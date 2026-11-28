@@ -17,7 +17,11 @@ func TestStore_MemoryRunPeaks(t *testing.T) {
 	ctx := t.Context()
 	a, b := insertAgentRun(t, store), insertAgentRun(t, store)
 	samples := []memory.Sample{
-		{At: testNow, Total: 100, Procs: []memory.ProcFact{{RunID: a, Pid: 1, RSS: 10}, {RunID: a, Pid: 2, RSS: 20}, {RunID: b, Pid: 3, RSS: 5}}},
+		{At: testNow, Total: 100, Procs: []memory.ProcFact{
+			{RunID: a, Pid: 1, RSS: 10},
+			{RunID: a, Pid: 2, RSS: 20},
+			{RunID: b, Pid: 3, RSS: 5},
+		}},
 		{At: testNow.Add(time.Minute), Total: 200, Procs: []memory.ProcFact{{RunID: a, Pid: 1, RSS: 25}}},
 	}
 	for _, sm := range samples {
