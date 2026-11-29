@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/url"
@@ -25,11 +26,43 @@ type Tick struct {
 	Label string
 }
 
+type ProcRow struct{ Args, GB string }
+
+type RunRow struct {
+	Ref, Title, GB string
+	Procs          []ProcRow
+}
+
+type BreakdownView struct {
+	Runs    []RunRow
+	OtherGB string
+}
+
 type MemoryCaption struct {
-	Label   string
-	GB      string
-	Spike   bool
-	Culprit option.Option[memory.Culprit]
+	Label     string
+	GB        string
+	Spike     bool
+	Culprit   option.Option[memory.Culprit]
+	Breakdown option.Option[BreakdownView]
+}
+
+func breakdownView(b memory.Breakdown, rows map[int64]Row) option.Option[BreakdownView] {
+	if len(b.Runs) == 0 {
+		return option.None[BreakdownView]()
+	}
+	v := BreakdownView{Runs: make([]RunRow, len(b.Runs)), OtherGB: gigabytes(b.Other)}
+	for i, r := range b.Runs {
+		row, known := rows[r.RunID]
+		ref := "run " + strconv.FormatInt(r.RunID, 10)
+		if known {
+			ref = row.Repo + row.Ticket()
+		}
+		v.Runs[i] = RunRow{Ref: ref, Title: row.Title, GB: gigabytes(r.RSS), Procs: make([]ProcRow, len(r.Procs))}
+		for j, p := range r.Procs {
+			v.Runs[i].Procs[j] = ProcRow{Args: cmp.Or(p.Args, p.Name), GB: gigabytes(p.RSS)}
+		}
+	}
+	return option.Some(v)
 }
 
 type MemoryChart struct {
@@ -166,7 +199,9 @@ func memoryPresetLinks(p ActivityParams, current memory.Window, now time.Time) [
 	return links
 }
 
-func (r *Reader) memoryChart(ctx context.Context, p ActivityParams, q url.Values, now time.Time) MemoryChart {
+func (r *Reader) memoryChart(
+	ctx context.Context, p ActivityParams, q url.Values, now time.Time, runRows map[int64]Row,
+) MemoryChart {
 	w, at := parseMemoryQuery(q, now)
 	live := w.Live(now)
 	if live {
@@ -183,7 +218,10 @@ func (r *Reader) memoryChart(ctx context.Context, p ActivityParams, q url.Values
 	chart.Buckets = memory.Buckets(w, peaks)
 	chart.Selected = memory.Select(chart.Buckets, at)
 	b := chart.Buckets[chart.Selected]
-	caption := MemoryCaption{Label: bucketLabel(b), Spike: b.Spike, Culprit: option.None[memory.Culprit]()}
+	caption := MemoryCaption{
+		Label: bucketLabel(b), Spike: b.Spike,
+		Culprit: option.None[memory.Culprit](), Breakdown: option.None[BreakdownView](),
+	}
 	if peak, ok := b.Peak.Get(); ok {
 		procs, err := r.store.MemoryProcesses(ctx, peak.Sample)
 		if err != nil {
@@ -191,6 +229,7 @@ func (r *Reader) memoryChart(ctx context.Context, p ActivityParams, q url.Values
 		}
 		caption.GB = gigabytes(peak.Used)
 		caption.Culprit = memory.CulpritOf(procs)
+		caption.Breakdown = breakdownView(memory.BreakdownOf(peak, procs), runRows)
 	}
 	chart.Caption = option.Some(caption)
 	return chart
