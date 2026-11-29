@@ -72,7 +72,12 @@ type MemoryChart struct {
 	Selected int
 	Caption  option.Option[MemoryCaption]
 	Live     bool
-	readErr  string
+
+	PrevPath, NextPath       string
+	PanPrevPath, PanNextPath string
+	ZoomInPath, ZoomOutPath  option.Option[string]
+
+	readErr string
 }
 
 func (c MemoryChart) ReadError() string { return c.readErr }
@@ -113,6 +118,39 @@ func (p ActivityPage) MemoryPollPath() string {
 
 func (p ActivityPage) memoryFrom() time.Time { return p.Memory.Buckets[0].Start }
 func (p ActivityPage) memoryTo() time.Time   { return p.Memory.Buckets[len(p.Memory.Buckets)-1].End }
+
+func (p ActivityPage) MemoryFrom() int64 { return p.memoryFrom().Unix() }
+func (p ActivityPage) MemoryTo() int64   { return p.memoryTo().Unix() }
+
+func (c MemoryChart) withLinks(p ActivityParams, w memory.Window, now time.Time) MemoryChart {
+	sel := c.Buckets[c.Selected]
+
+	prev := w.Pan(-1, now)
+	c.PanPrevPath = memoryPath(p, prev.From, prev.To, option.Some(prev.From))
+	if w.To.Before(now) {
+		next := w.Pan(1, now)
+		c.PanNextPath = memoryPath(p, next.From, next.To, option.Some(next.To.Add(-time.Second)))
+	}
+	c.PrevPath, c.NextPath = c.PanPrevPath, c.PanNextPath
+	if c.Selected > 0 {
+		c.PrevPath = memoryPath(p, w.From, w.To, option.Some(c.Buckets[c.Selected-1].Start))
+	}
+	if c.Selected < len(c.Buckets)-1 {
+		c.NextPath = memoryPath(p, w.From, w.To, option.Some(c.Buckets[c.Selected+1].Start))
+	}
+
+	centre := sel.Start.Add(w.Step() / 2)
+	zoomPath := func(z option.Option[memory.Window]) option.Option[string] {
+		zw, ok := z.Get()
+		if !ok {
+			return option.None[string]()
+		}
+		zw = zw.Pan(0, now)
+		return option.Some(memoryPath(p, zw.From, zw.To, option.Some(sel.Start)))
+	}
+	c.ZoomInPath, c.ZoomOutPath = zoomPath(w.ZoomIn(centre)), zoomPath(w.ZoomOut(centre))
+	return c
+}
 
 func memoryPath(p ActivityParams, from, to time.Time, at option.Option[time.Time]) string {
 	q, _ := url.ParseQuery(p.Encode())
@@ -232,5 +270,5 @@ func (r *Reader) memoryChart(
 		caption.Breakdown = breakdownView(memory.BreakdownOf(peak, procs), runRows)
 	}
 	chart.Caption = option.Some(caption)
-	return chart
+	return chart.withLinks(p, w, now)
 }
