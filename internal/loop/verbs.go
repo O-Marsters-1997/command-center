@@ -216,7 +216,7 @@ func (l *Loop) reRunOne(
 		if err := git.DeleteBranchIfExists(ctx, l.checkout(ticket.Repo), ticket.Branch); err != nil {
 			return 0, fmt.Errorf("clear stale branch before re-cutting %s: %w", ticket.Branch, err)
 		}
-		runID, err := l.cutAndSpawn(ctx, t, ticket, launched, baseBranch, promptHash, begin)
+		runID, err := l.cutAndSpawn(ctx, t, ticket, launched, baseBranch, entry.Unlock.BlockersMerged, promptHash, begin)
 		if err != nil {
 			return 0, fmt.Errorf("re-cut %s: %w", ticket.Branch, err)
 		}

@@ -45,6 +45,53 @@ func TestCompose(t *testing.T) {
 	})
 }
 
+func TestComposeBase(t *testing.T) {
+	t.Parallel()
+
+	blocked := plan.Ticket{URL: "sandbox://CC-2", BlockedBy: []plan.TicketURL{"sandbox://CC-1"}}
+	tests := []struct {
+		name    string
+		ticket  plan.Ticket
+		base    string
+		merged  bool
+		want    []string
+		notWant []string
+	}{
+		{
+			name: "no blockers names only the base", ticket: plan.Ticket{URL: "sandbox://CC-1"}, base: "main",
+			want: []string{"`origin/main`"}, notWant: []string{"blocking"},
+		},
+		{
+			name: "merged blockers are on the base", ticket: blocked, base: "main", merged: true,
+			want: []string{"`origin/main`", "has merged", "Do not ask whether to stack"},
+		},
+		{
+			name: "stacked on an open blocker names its branch", ticket: blocked, base: "cc-1-first",
+			want: []string{"`origin/cc-1-first`", "blocking ticket's branch"}, notWant: []string{"has merged"},
+		},
+		{
+			name: "an open blocker off main claims nothing", ticket: blocked, base: "main",
+			want: []string{"`origin/main`"}, notWant: []string{"blocking", "has merged"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := plan.ComposeBase(tt.ticket, tt.base, tt.merged)
+			for _, w := range tt.want {
+				if !strings.Contains(got, w) {
+					t.Errorf("ComposeBase(%q, %t) = %q, want it to contain %q", tt.base, tt.merged, got, w)
+				}
+			}
+			for _, w := range tt.notWant {
+				if strings.Contains(got, w) {
+					t.Errorf("ComposeBase(%q, %t) = %q, want it not to contain %q", tt.base, tt.merged, got, w)
+				}
+			}
+		})
+	}
+}
+
 func TestComposeFollowUp(t *testing.T) {
 	t.Parallel()
 

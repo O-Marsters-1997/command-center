@@ -46,6 +46,18 @@ func Compose(t Ticket) string {
 	return prompt
 }
 
+func ComposeBase(t Ticket, baseBranch string, blockersMerged bool) string {
+	note := fmt.Sprintf("\n\n## Base branch\n\nThis worktree was cut from `origin/%s`.", baseBranch)
+	switch {
+	case blockersMerged:
+		note += " Every blocking ticket has merged, so its code is already on it. " +
+			"Do not ask whether to stack or rebase."
+	case len(t.BlockedBy) > 0 && baseBranch != DefaultBaseBranch:
+		note += " That is the blocking ticket's branch, so its code is already on it."
+	}
+	return note
+}
+
 type RedCheck struct {
 	Name       string
 	DetailsURL string
