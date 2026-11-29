@@ -42,13 +42,6 @@ func (l *Loop) resolveOne(
 		return refuse(refusal)
 	}
 	pair := fmt.Sprintf("%s %s", at.BranchTip, at.BaseTip)
-	tried, err := l.store.HasEventDetail(ctx, ticket.URL, store.EventResolveStarted, pair)
-	if err != nil {
-		return handled{}, fmt.Errorf("check earlier resolve of %s: %w", ticket.URL, err)
-	}
-	if tried {
-		return refuse(fmt.Sprintf("a resolve already ran at %s", pair))
-	}
 	paths, err := git.ConflictedPaths(ctx, worktreePath)
 	if err != nil {
 		return handled{}, fmt.Errorf("read conflicts in %s: %w", worktreePath, err)

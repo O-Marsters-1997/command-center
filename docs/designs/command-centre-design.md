@@ -267,8 +267,9 @@ unconditional comparison would make `base moved` the steady state of every root 
    left mid-merge, verbs `resolve` and `abort` (`git merge --abort`), and the worktree path as
    copy-paste text. `resolve` is manual only: it launches an agent in that worktree with a
    prompt `plan` composes from the conflicted paths, both tips from the conflict event and both
-   sides' ticket titles. It runs once per `(branchTip, baseTip)` pair; a second attempt on the
-   same pair is refused. The agent commits with a `resolve:` subject and still cannot push or
+   sides' ticket titles. A resolve that fails with the merge still staged leaves the card in
+   refresh conflicted, so it can be tried again; a branch that moves past a failed resolve's
+   baseline leaves Failed. The agent commits with a `resolve:` subject and still cannot push or
    run `gh`. When it ends with a commit, `verify_command` runs before the push step sees the
    tip (item 5).
 4. On success the local tip differs from the pushed tip, so **the push step delivers it**
