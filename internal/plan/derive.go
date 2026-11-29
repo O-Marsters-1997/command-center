@@ -95,11 +95,16 @@ type Input struct {
 	Intents      map[TicketURL][]Intent
 	Latest       map[TicketURL]IntentRecord
 	Held         map[TicketURL][]Intent
-	Removals     map[TicketURL]string
+	Removals     map[TicketURL]RemovalRefusal
 	FiveHour     float64
 	Passes       map[TicketURL][]StepRun
 	Auto         map[TicketURL]AutoHistory
 	Verifies     map[TicketURL]VerifyFact
+}
+
+type RemovalRefusal struct {
+	Detail string
+	At     time.Time
 }
 
 type Entry struct {
@@ -164,7 +169,7 @@ type Snapshot struct {
 	held        map[TicketURL][]Intent
 	sessions    map[TicketURL]string
 	removals    map[TicketURL]Removal
-	refusals    map[TicketURL]string
+	refusals    map[TicketURL]RemovalRefusal
 	transitions []Transition
 	verdicts    map[TicketURL]string
 	repos       []RepoStatus

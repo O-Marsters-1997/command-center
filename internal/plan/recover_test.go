@@ -72,6 +72,7 @@ func TestSnapshot_AutoRemovals(t *testing.T) {
 	first := ticket("1", "cc-1")
 
 	checkedOut := map[plan.BranchRef]string{key(first.Branch): "/wt/cc-1"}
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
 	tests := []struct {
 		name      string
@@ -79,9 +80,12 @@ func TestSnapshot_AutoRemovals(t *testing.T) {
 		worktrees map[plan.BranchRef]string
 		intents   []plan.Intent
 		held      []plan.Intent
-		refusals  map[plan.TicketURL]string
+		refusals  map[plan.TicketURL]plan.RemovalRefusal
+		failed    bool
 		want      []plan.TicketURL
 	}{
+		{name: "no commits and issue closed", worktrees: checkedOut, failed: true, want: []plan.TicketURL{first.URL}},
+		{name: "pull request closed", pr: plan.Closed, worktrees: checkedOut, want: []plan.TicketURL{first.URL}},
 		{name: "merged with a worktree", pr: plan.Merged, worktrees: checkedOut, want: []plan.TicketURL{first.URL}},
 		{name: "open pull request", pr: plan.Open, worktrees: checkedOut},
 		{name: "worktree already gone", pr: plan.Merged},
@@ -89,8 +93,13 @@ func TestSnapshot_AutoRemovals(t *testing.T) {
 			intents: []plan.Intent{{ID: 1, Ticket: first.URL, Verb: plan.VerbRemoveWorktree}}},
 		{name: "intent held for undo", pr: plan.Merged, worktrees: checkedOut,
 			held: []plan.Intent{{ID: 1, Ticket: first.URL, Verb: plan.VerbRemoveWorktree}}},
-		{name: "removal refused before", pr: plan.Merged, worktrees: checkedOut,
-			refusals: map[plan.TicketURL]string{first.URL: "worktree is dirty"}},
+		{name: "removal refused just now", pr: plan.Merged, worktrees: checkedOut,
+			refusals: map[plan.TicketURL]plan.RemovalRefusal{first.URL: {Detail: "worktree is dirty", At: now}}},
+		{name: "removal refused long ago", pr: plan.Merged, worktrees: checkedOut,
+			refusals: map[plan.TicketURL]plan.RemovalRefusal{first.URL: {
+				Detail: "worktree is dirty", At: now.Add(-plan.RemovalRetryAfter),
+			}},
+			want: []plan.TicketURL{first.URL}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -98,9 +107,14 @@ func TestSnapshot_AutoRemovals(t *testing.T) {
 			obs := plan.NewObservation(time.Time{})
 			obs.PRs[key(first.Branch)] = plan.PR{Number: 1, State: tt.pr}
 			obs.Worktrees = tt.worktrees
+			outcome := plan.OutcomePush
+			if tt.failed {
+				outcome = plan.OutcomeFailed
+				obs.ClosedIssues[first.URL] = true
+			}
 			snap := derive(plan.Rules{}, plan.Input{
-				Tickets: []plan.Ticket{first}, Obs: obs,
-				Runs:     map[plan.TicketURL]plan.RunSummary{first.URL: {Outcome: option.Some(plan.OutcomePush)}},
+				Tickets: []plan.Ticket{first}, Obs: obs, Now: now,
+				Runs:     map[plan.TicketURL]plan.RunSummary{first.URL: {Outcome: option.Some(outcome)}},
 				Intents:  map[plan.TicketURL][]plan.Intent{first.URL: tt.intents},
 				Held:     map[plan.TicketURL][]plan.Intent{first.URL: tt.held},
 				Removals: tt.refusals,

@@ -8,10 +8,11 @@ package ccdb
 import (
 	"context"
 	"database/sql"
+	"time"
 )
 
 const listLatestRemovalRefusals = `-- name: ListLatestRemovalRefusals :many
-SELECT DISTINCT ON (ticket_id) ticket_id, detail
+SELECT DISTINCT ON (ticket_id) ticket_id, detail, at
 FROM events
 WHERE ticket_id IS NOT NULL AND kind = $1
 ORDER BY ticket_id, id DESC
@@ -20,6 +21,7 @@ ORDER BY ticket_id, id DESC
 type ListLatestRemovalRefusalsRow struct {
 	TicketID sql.NullString
 	Detail   string
+	At       time.Time
 }
 
 func (q *Queries) ListLatestRemovalRefusals(ctx context.Context, kind string) ([]ListLatestRemovalRefusalsRow, error) {
@@ -31,7 +33,7 @@ func (q *Queries) ListLatestRemovalRefusals(ctx context.Context, kind string) ([
 	var items []ListLatestRemovalRefusalsRow
 	for rows.Next() {
 		var i ListLatestRemovalRefusalsRow
-		if err := rows.Scan(&i.TicketID, &i.Detail); err != nil {
+		if err := rows.Scan(&i.TicketID, &i.Detail, &i.At); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
