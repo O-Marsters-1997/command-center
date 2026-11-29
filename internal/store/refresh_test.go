@@ -29,7 +29,9 @@ func TestStore_RefreshFacts(t *testing.T) {
 		t.Errorf("RefreshFacts()[CC-1] = %+v, want refused with reason %q", got, "conflict")
 	}
 
-	appendEvents(t, st, storepkg.Event{At: testNow, TicketURL: ticket.URL, Kind: storepkg.EventMergeAborted, Detail: "c1 b1 aborted"})
+	appendEvents(t, st, storepkg.Event{
+		At: testNow, TicketURL: ticket.URL, Kind: storepkg.EventMergeAborted, Detail: "c1 b1 aborted",
+	})
 	facts, err = st.RefreshFacts(t.Context())
 	if err != nil {
 		t.Fatalf("RefreshFacts after abort: %v", err)

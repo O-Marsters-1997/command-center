@@ -37,7 +37,8 @@ func (l *Loop) abortOne(ctx context.Context, e plan.Entry, obs plan.Observation)
 
 	delete(obs.MidMerge, ticket.Ref())
 	baseTip := obs.BranchTips[plan.BranchRef{Repo: ticket.Repo, Branch: e.Unlock.BaseBranch}]
-	return succeeded, l.event(ctx, url, store.EventMergeAborted, fmt.Sprintf("%s %s aborted", obs.BranchTips[ticket.Ref()], baseTip))
+	detail := fmt.Sprintf("%s %s aborted", obs.BranchTips[ticket.Ref()], baseTip)
+	return succeeded, l.event(ctx, url, store.EventMergeAborted, detail)
 }
 
 func idleWorktreeFor(ticket plan.Ticket, obs plan.Observation) (worktreePath, refusal string) {
