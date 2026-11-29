@@ -3483,9 +3483,8 @@ summary.prompt-bar:focus-visible {
 
   .pulse-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-    align-items: start;
   }
 
   .pulse-card {
@@ -3618,10 +3617,6 @@ summary.prompt-bar:focus-visible {
     gap: 2px;
     min-width: 0;
     font-size: var(--text-sm);
-  }
-
-  .pulse-grid-even {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .pulse-tiles[data-cols="3"] {
@@ -3784,13 +3779,6 @@ summary.prompt-bar:focus-visible {
   .stage-bar > .stage-fill {
     height: 100%;
     background: var(--stage);
-  }
-
-  @media (max-width: 1023px) {
-    .pulse-grid,
-    .pulse-grid-even {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   @media (max-width: 560px) {
