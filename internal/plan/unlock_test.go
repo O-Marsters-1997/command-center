@@ -49,6 +49,8 @@ func TestUnlocked(t *testing.T) {
 		prs      map[string]plan.PRState
 		stacking bool
 		wantBase string
+
+		wantMerged bool
 	}{
 		{
 			name:     "no blockers unlocks off main",
@@ -75,20 +77,20 @@ func TestUnlocked(t *testing.T) {
 			ticket:   dependent,
 			prs:      map[string]plan.PRState{"cc-1-first": plan.Merged},
 			stacking: false,
-			wantBase: "main",
+			wantBase: "main", wantMerged: true,
 		},
 		{
 			name:     "a merged blocker unlocks off main even while stacking is on",
 			ticket:   dependent,
 			prs:      map[string]plan.PRState{"cc-1-first": plan.Merged},
 			stacking: true,
-			wantBase: "main",
+			wantBase: "main", wantMerged: true,
 		},
 		{
 			name:     "two blockers both merged unlocks off main",
 			ticket:   fanIn,
 			prs:      map[string]plan.PRState{"cc-1-first": plan.Merged, "cc-3-third": plan.Merged},
-			wantBase: "main",
+			wantBase: "main", wantMerged: true,
 		},
 		{
 			name:   "a cross-repo blocker changes neither unlock nor base",
@@ -109,6 +111,10 @@ func TestUnlocked(t *testing.T) {
 			if !got.Unlocked || got.BaseBranch != tt.wantBase {
 				t.Errorf("Unlocked(%s, %v, stacking %t) = %+v, want unlocked off %q",
 					tt.ticket.URL, tt.prs, tt.stacking, got, tt.wantBase)
+			}
+			if got.BlockersMerged != tt.wantMerged {
+				t.Errorf("Unlocked(%s, %v).BlockersMerged = %t, want %t",
+					tt.ticket.URL, tt.prs, got.BlockersMerged, tt.wantMerged)
 			}
 			if got.Reason == "" {
 				t.Errorf("Unlocked(%s, %v).Reason = \"\", want one", tt.ticket.URL, tt.prs)

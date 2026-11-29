@@ -75,8 +75,8 @@ func (l *Loop) launchEligible(
 		if entry.Run.IsSome() {
 			err = l.advancePass(ctx, t, byTicket[ticketURL], entry)
 		} else {
-			_, err = l.cutAndSpawn(ctx, t, byTicket[ticketURL], entry.Ticket, entry.Unlock.BaseBranch, entry.PromptHash,
-				l.startOf(entry, t.obs))
+			_, err = l.cutAndSpawn(ctx, t, byTicket[ticketURL], entry.Ticket,
+				entry.Unlock.BaseBranch, entry.Unlock.BlockersMerged, entry.PromptHash, l.startOf(entry, t.obs))
 		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", ticketURL, err)
@@ -86,8 +86,8 @@ func (l *Loop) launchEligible(
 }
 
 func (l *Loop) cutAndSpawn(
-	ctx context.Context, t *tick, ticket store.Ticket, launched plan.Ticket, baseBranch, promptHash string,
-	begin start,
+	ctx context.Context, t *tick, ticket store.Ticket, launched plan.Ticket, baseBranch string,
+	blockersMerged bool, promptHash string, begin start,
 ) (plan.RunID, error) {
 	branch := ticket.Branch
 	repoPath := l.checkout(ticket.Repo)
@@ -115,7 +115,9 @@ func (l *Loop) cutAndSpawn(
 		return 0, fmt.Errorf("cut of %s reported success but git worktree list does not show it", branch)
 	}
 
-	runID, err := l.spawnRun(ctx, t, begin.spec(ticket, launched, worktreePath, baselineSHA, promptHash, nil))
+	spec := begin.spec(ticket, launched, worktreePath, baselineSHA, promptHash, nil)
+	spec.prompt += plan.ComposeBase(launched, baseBranch, blockersMerged)
+	runID, err := l.spawnRun(ctx, t, spec)
 	if err != nil {
 		return 0, fmt.Errorf("spawn agent in %s: %w", worktreePath, err)
 	}
