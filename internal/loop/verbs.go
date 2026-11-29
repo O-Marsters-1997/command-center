@@ -20,11 +20,12 @@ import (
 
 func (l *Loop) applyAbortIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
 	return l.eachIntentEntry(ctx, snap, plan.VerbAbort, func(_ plan.Intent, e plan.Entry) (handled, error) {
-		return l.abortOne(ctx, e.Ticket, obs)
+		return l.abortOne(ctx, e, obs)
 	})
 }
 
-func (l *Loop) abortOne(ctx context.Context, ticket plan.Ticket, obs plan.Observation) (handled, error) {
+func (l *Loop) abortOne(ctx context.Context, e plan.Entry, obs plan.Observation) (handled, error) {
+	ticket := e.Ticket
 	url := string(ticket.URL)
 	worktreePath, refusal := idleWorktreeFor(ticket, obs)
 	if refusal != "" {
@@ -35,7 +36,8 @@ func (l *Loop) abortOne(ctx context.Context, ticket plan.Ticket, obs plan.Observ
 	}
 
 	delete(obs.MidMerge, ticket.Ref())
-	return succeeded, l.event(ctx, url, store.EventMergeAborted, "")
+	baseTip := obs.BranchTips[plan.BranchRef{Repo: ticket.Repo, Branch: e.Unlock.BaseBranch}]
+	return succeeded, l.event(ctx, url, store.EventMergeAborted, fmt.Sprintf("%s %s aborted", obs.BranchTips[ticket.Ref()], baseTip))
 }
 
 func idleWorktreeFor(ticket plan.Ticket, obs plan.Observation) (worktreePath, refusal string) {

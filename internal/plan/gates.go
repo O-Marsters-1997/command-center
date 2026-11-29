@@ -187,6 +187,9 @@ func (s Snapshot) autoRefreshable(e Entry) bool {
 		return false
 	}
 	fact := s.refreshes[t.URL]
+	if held, ok := fact.Held.Get(); ok && s.obs.BranchTips[t.Ref()] == held.BranchTip && baseTip == held.BaseTip {
+		return false
+	}
 	if !fact.Tried {
 		return true
 	}

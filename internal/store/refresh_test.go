@@ -28,4 +28,14 @@ func TestStore_RefreshFacts(t *testing.T) {
 	if got := facts[plan.TicketURL(ticket.URL)]; !got.Refused || got.Reason != "conflict" {
 		t.Errorf("RefreshFacts()[CC-1] = %+v, want refused with reason %q", got, "conflict")
 	}
+
+	appendEvents(t, st, storepkg.Event{At: testNow, TicketURL: ticket.URL, Kind: storepkg.EventMergeAborted, Detail: "c1 b1 aborted"})
+	facts, err = st.RefreshFacts(t.Context())
+	if err != nil {
+		t.Fatalf("RefreshFacts after abort: %v", err)
+	}
+	held, ok := facts[plan.TicketURL(ticket.URL)].Held.Get()
+	if want := (plan.ConflictAt{BranchTip: "c1", BaseTip: "b1"}); !ok || held != want {
+		t.Errorf("RefreshFacts()[CC-1].Held = %+v, %v, want %+v", held, ok, want)
+	}
 }
