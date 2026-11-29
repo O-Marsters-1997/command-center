@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
 )
@@ -72,13 +73,17 @@ func parkExhausted(state State, reason Reason, history AutoHistory) (State, Reas
 	return Parked, Reason(fmt.Sprintf("still failing after %d automatic follow-ups: %s", history.Rounds, reason))
 }
 
+const RemovalRetryAfter = 10 * time.Minute
+
 func (s Snapshot) AutoRemovals() []TicketURL {
 	var out []TicketURL
 	for _, e := range s.Entries {
 		_, present := s.obs.Worktrees[e.Ticket.Ref()]
-		_, refused := s.refusals[e.Ticket.URL]
+		refusal, refused := s.refusals[e.Ticket.URL]
+		backingOff := refused && s.now.Sub(refusal.At) < RemovalRetryAfter
 		queued := len(s.intents[e.Ticket.URL]) + len(s.held[e.Ticket.URL])
-		if e.State != PRMerged || !present || refused || queued > 0 {
+		settled := e.State == PRMerged || e.State == IssueClosed || e.State == Withdrawn
+		if !settled || !present || backingOff || queued > 0 {
 			continue
 		}
 		out = append(out, e.Ticket.URL)
