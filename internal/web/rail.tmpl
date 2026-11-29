@@ -93,9 +93,7 @@
         {{- if .PRURL}}<a class="rail-title" href="{{.PRURL}}" target="_blank" rel="noopener" title="Open the merged PR">{{or .Title .Ref}}</a>
         {{- else}}<a class="rail-title" href="{{.Path}}" {{template "nav" .Path}}>{{or .Title .Ref}}</a>{{end}}
         <span class="sr-only">{{.Label}}</span>
-        {{- if .Pending}}
-        <span class="rail-broom" data-pending role="status" aria-label="Removing the worktree for {{.Ref}}" title="Removing the worktree">{{template "icon" "broom"}}</span>
-        {{- else if .Verb}}
+        {{- if .Verb}}
         <form class="rail-settled-act" method="post" action="/verb" hx-post="/verb" hx-disabled-elt="find button" hx-include="#rail-search" hx-target="#rail-body" hx-swap="outerHTML">
           <input type="hidden" name="ticket" value="{{.URL}}">
           <input type="hidden" name="from" value="rail">

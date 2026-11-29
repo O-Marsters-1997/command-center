@@ -260,14 +260,14 @@ func TestBuildRail(t *testing.T) {
 			name        string
 			pending     []plan.Verb
 			refusal     string
-			wantPending bool
+			wantListed  bool
 			wantRefusal string
 		}{
-			{name: "idle"},
-			{name: "queued", pending: []plan.Verb{plan.VerbRemoveWorktree}, wantPending: true},
-			{name: "another verb queued", pending: []plan.Verb{plan.VerbReRun}},
+			{name: "idle", wantListed: true},
+			{name: "queued", pending: []plan.Verb{plan.VerbRemoveWorktree}},
+			{name: "another verb queued", pending: []plan.Verb{plan.VerbReRun}, wantListed: true},
 			{
-				name: "refused", refusal: "worktree removal refused: worktree is dirty",
+				name: "refused", refusal: "worktree removal refused: worktree is dirty", wantListed: true,
 				wantRefusal: "worktree removal refused: worktree is dirty",
 			},
 		}
@@ -280,11 +280,13 @@ func TestBuildRail(t *testing.T) {
 				row.PendingVerbs = tt.pending
 				row.Refusal = tt.refusal
 
-				item := view.BuildRail([]view.Row{row}, testNow, view.RailParams{}).Settled.Items[0]
+				items := view.BuildRail([]view.Row{row}, testNow, view.RailParams{}).Settled.Items
 
-				if item.Pending != tt.wantPending || item.Refusal != tt.wantRefusal {
-					t.Errorf("BuildRail() item = {Pending: %v, Refusal: %q}, want {%v %q}",
-						item.Pending, item.Refusal, tt.wantPending, tt.wantRefusal)
+				if (len(items) == 1) != tt.wantListed {
+					t.Fatalf("BuildRail().Settled.Items = %d rows, want listed %v", len(items), tt.wantListed)
+				}
+				if tt.wantListed && items[0].Refusal != tt.wantRefusal {
+					t.Errorf("BuildRail() Refusal = %q, want %q", items[0].Refusal, tt.wantRefusal)
 				}
 			})
 		}

@@ -1310,22 +1310,6 @@
     height: 14px;
   }
 
-  .rail-broom[data-pending] .icon {
-    animation: rail-broom-spin 1s linear infinite;
-  }
-
-  @keyframes rail-broom-spin {
-    to {
-      rotate: 360deg;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .rail-broom[data-pending] .icon {
-      animation: none;
-    }
-  }
-
   .rail-card .rail-reason,
   .rail-card .rail-refusal {
     overflow-wrap: anywhere;
