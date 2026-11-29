@@ -72,7 +72,8 @@ func TestActivityPage_memory(t *testing.T) {
 			t.Error("Breakdown <details> is open, want collapsed")
 		}
 		text := disclosure.Text()
-		for _, want := range []string{"Breakdown", "cc-sandbox#", "1.0 GB", "gopls", "Everything else on the machine", "12.0 GB"} {
+		wants := []string{"Breakdown", "cc-sandbox#", "1.0 GB", "gopls", "Everything else on the machine", "12.0 GB"}
+		for _, want := range wants {
 			if !strings.Contains(text, want) {
 				t.Errorf("GET /activity breakdown = %q, want %q", text, want)
 			}
