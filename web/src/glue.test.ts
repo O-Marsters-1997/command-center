@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   ago,
+  carryResponseAttributes,
   elapsed,
   failureText,
   maxLiveLines,
@@ -23,6 +24,37 @@ test("a disabled verb's reason is its data-why", () => {
   expect(whyOf(target)).toBe("PR merged");
   expect(seen).toEqual(['[aria-disabled="true"][data-why]']);
   expect(whyOf({ closest: () => null })).toBeUndefined();
+});
+
+function attributeBag(initial: Record<string, string>) {
+  const attrs = new Map(Object.entries(initial));
+  return {
+    attrs,
+    getAttribute: (name: string) => attrs.get(name) ?? null,
+    setAttribute: (name: string, value: string) => void attrs.set(name, value),
+    removeAttribute: (name: string) => void attrs.delete(name),
+  };
+}
+
+test("the confirm dialog takes its target and swap from the verb form but never its sync", () => {
+  const verbForm = attributeBag({
+    "hx-target": "#session-actions",
+    "hx-swap": "outerHTML",
+    "hx-sync": "closest #session-actions:replace",
+  });
+  const dialogForm = attributeBag({ "hx-swap": "none", "hx-sync": "stale" });
+  carryResponseAttributes(verbForm, dialogForm);
+  expect(Object.fromEntries(dialogForm.attrs)).toEqual({
+    "hx-target": "#session-actions",
+    "hx-swap": "outerHTML",
+    "hx-sync": "stale",
+  });
+});
+
+test("the confirm dialog drops a swap the verb form does not set", () => {
+  const dialogForm = attributeBag({ "hx-target": "#board", "hx-swap": "outerHTML" });
+  carryResponseAttributes(attributeBag({}), dialogForm);
+  expect(dialogForm.attrs.size).toBe(0);
 });
 
 test("a failed response names its status", () => {
