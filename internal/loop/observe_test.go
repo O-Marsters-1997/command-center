@@ -3,6 +3,7 @@ package loop_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -97,6 +98,16 @@ func TestNewObserver(t *testing.T) {
 		}
 		if diff := cmp.Diff(map[plan.TicketURL]bool{closed: true}, obs.ClosedIssues); diff != "" {
 			t.Errorf("ClosedIssues mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("an mcp server in neither .mcp.json nor ~/.claude.json is a settings error", func(t *testing.T) {
+		t.Parallel()
+		f := newObserverFixture(t)
+		pushSettingsFile(t, f.repoPath, "mcp = [\"ghost\"]\n")
+		obs := f.observation(t)
+		if got := obs.SettingsErrors["repo"]; !strings.Contains(got, "ghost") {
+			t.Errorf("SettingsErrors[repo] = %q, want it to name ghost", got)
 		}
 	})
 
