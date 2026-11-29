@@ -175,7 +175,7 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 		if since, ok := e.StageSince.Get(); ok {
 			inStage = option.Some(Age{Age: shortAge(in.Now.Sub(since)), Stamp: since.UTC().Format(time.RFC3339)})
 		}
-		refusal := removalWarning(e.State, in.Removals[url])
+		refusal := removalWarning(e.State, in.Removals[url].Detail)
 		rows = append(rows, Row{
 			URL:            t.URL,
 			Repo:           t.Repo,

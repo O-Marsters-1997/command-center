@@ -3,7 +3,17 @@ package gh
 import (
 	"context"
 	"fmt"
+	"strings"
 )
+
+func (c CLI) MainAheadOf(ctx context.Context, fullName, rev string) (bool, error) {
+	out, err := c.Read(ctx, "", "api", "repos/"+fullName+"/compare/"+rev+"...main", "--jq", ".status")
+	if err != nil {
+		return false, fmt.Errorf("compare %s with main of %s: %w", rev, fullName, err)
+	}
+	status := strings.TrimSpace(string(out))
+	return status == "ahead" || status == "diverged", nil
+}
 
 type RepoSummary struct {
 	FullName      string

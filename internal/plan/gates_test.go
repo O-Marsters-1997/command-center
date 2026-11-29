@@ -352,6 +352,9 @@ func TestSnapshot_Refreshes(t *testing.T) {
 	conflictAt := func(branchTip, baseTip plan.SHA) plan.RefreshFact {
 		return plan.RefreshFact{Tried: true, Conflict: option.Some(plan.ConflictAt{BranchTip: branchTip, BaseTip: baseTip})}
 	}
+	heldAt := func(branchTip, baseTip plan.SHA) plan.RefreshFact {
+		return plan.RefreshFact{Held: option.Some(plan.ConflictAt{BranchTip: branchTip, BaseTip: baseTip})}
+	}
 	tests := []struct {
 		name     string
 		baseTip  plan.SHA
@@ -371,6 +374,20 @@ func TestSnapshot_Refreshes(t *testing.T) {
 		{
 			name: "conflict superseded by a new branch tip", baseTip: "b1", childTip: "c2", fact: conflictAt("c1", "b1"),
 			want: []plan.Refresh{{Ticket: child.URL, Row: row}},
+		},
+		{name: "held at the same tips", baseTip: "b1", childTip: "c1", fact: heldAt("c1", "b1")},
+		{
+			name: "held then the base moves", baseTip: "b2", childTip: "c1", fact: heldAt("c1", "b1"),
+			want: []plan.Refresh{{Ticket: child.URL, Row: row}},
+		},
+		{
+			name: "held then the branch moves", baseTip: "b1", childTip: "c2", fact: heldAt("c1", "b1"),
+			want: []plan.Refresh{{Ticket: child.URL, Row: row}},
+		},
+		{
+			name: "held but a human asks", baseTip: "b1", childTip: "c1", fact: heldAt("c1", "b1"),
+			intents: []plan.Intent{{ID: 1, Ticket: child.URL, Verb: plan.VerbRefresh}},
+			want:    []plan.Refresh{{Ticket: child.URL, Row: row, Requested: true}},
 		},
 		{
 			name: "requested once even when the base is unmoved", baseTip: "b0",

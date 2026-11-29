@@ -3,11 +3,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"strconv"
 	"time"
 
@@ -40,6 +42,14 @@ const (
 func isUniqueViolation(err error, constraint string) bool {
 	pgErr, ok := errors.AsType[*pgconn.PgError](err)
 	return ok && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
+}
+
+func Unreachable(err error) bool {
+	if _, ok := errors.AsType[*pgconn.ConnectError](err); ok {
+		return true
+	}
+	ne, ok := errors.AsType[net.Error](err)
+	return (ok && !ne.Timeout()) || errors.Is(err, driver.ErrBadConn)
 }
 
 type Store struct {

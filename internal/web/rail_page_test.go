@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -335,11 +336,27 @@ func TestRail(t *testing.T) {
 				"verb": {"remove-worktree"}, "ticket": {"sandbox://CC-1"}, "from": {"rail"},
 			},
 		})
-		after := htmltest.Parse(t, got.Body).One(t, `[data-group="settled"]`)
-		if buttons := after.Find(`button[value="remove-worktree"]`); len(buttons) != 0 {
-			t.Errorf("POST /verb from rail keeps the button: %s", buttons[0].HTML())
+		after := htmltest.Parse(t, got.Body)
+		if rows := after.Find(`[data-group="settled"]`); len(rows) != 0 {
+			t.Errorf("POST /verb from rail keeps the settled row: %s", rows[0].HTML())
 		}
-		after.One(t, `.rail-broom[data-pending][role="status"]`)
+	})
+
+	t.Run("a rail removal nudges the loop", func(t *testing.T) {
+		t.Parallel()
+		var nudged atomic.Bool
+		server := openNudgingServer(railStore(t, true), func() { nudged.Store(true) })
+
+		do(t, server, http.MethodPost, "/verb", req{
+			Header: http.Header{"Hx-Request": {"true"}},
+			Form: url.Values{
+				"verb": {"remove-worktree"}, "ticket": {"sandbox://CC-1"}, "from": {"rail"},
+			},
+		})
+
+		if !nudged.Load() {
+			t.Error("POST /verb did not nudge the loop")
+		}
 	})
 
 	t.Run("verb buttons carry no key", func(t *testing.T) {

@@ -46,11 +46,12 @@ func (t Ticket) Ref() BranchRef { return BranchRef{Repo: t.Repo, Branch: t.Branc
 type Reason string
 
 type Unlock struct {
-	Unlocked      bool
-	BaseBranch    string
-	Reason        Reason
-	Blocking      []TicketURL
-	BlockerClosed bool
+	Unlocked       bool
+	BaseBranch     string
+	Reason         Reason
+	Blocking       []TicketURL
+	BlockerClosed  bool
+	BlockersMerged bool
 }
 
 const DefaultBaseBranch = "main"
@@ -87,7 +88,9 @@ func unlockedOnBlocker(blocker Ticket, prs map[string]PRState, stacking bool) Un
 		}
 		return Unlock{Unlocked: true, BaseBranch: base, Reason: "every blocker has a pull request"}
 	case Merged:
-		return Unlock{Unlocked: true, BaseBranch: DefaultBaseBranch, Reason: "every blocker has a pull request"}
+		return Unlock{
+			Unlocked: true, BaseBranch: DefaultBaseBranch, Reason: "every blocker has a pull request", BlockersMerged: true,
+		}
 	case Closed:
 		return Unlock{
 			Reason: Reason(fmt.Sprintf(
@@ -112,7 +115,9 @@ func unlockedOnBlockers(blockers []Ticket, prs map[string]PRState) Unlock {
 		}
 	}
 	if len(unresolved) == 0 {
-		return Unlock{Unlocked: true, BaseBranch: DefaultBaseBranch, Reason: "every blocker has merged"}
+		return Unlock{
+			Unlocked: true, BaseBranch: DefaultBaseBranch, Reason: "every blocker has merged", BlockersMerged: true,
+		}
 	}
 	return Unlock{
 		Reason:   Reason(fmt.Sprintf("blocked by %s, not yet merged", joinURLs(unresolved))),

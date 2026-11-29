@@ -58,6 +58,7 @@ type Server struct {
 	nudger     Nudger
 	pushable   pushableCache
 	agentCmd   []string
+	build      buildSource
 }
 
 const pushableTTL = time.Minute
@@ -92,6 +93,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 		trackerFor: tracker.Resolve(gh.CLI{}),
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
 	}
+	s.build.rev, s.build.repo = readBuild()
+	s.build.aheadOf = gh.CLI{}.MainAheadOf
 	for _, opt := range opts {
 		opt(s)
 	}
@@ -108,6 +111,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /launch", s.handle(s.handleLaunchPicker))
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /rail", s.handle(s.handleRail))
+	mux.Handle("GET /build", s.handle(s.handleBuild))
 	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
 	mux.Handle("GET /graph.json", s.handle(s.handleGraph))
 	mux.Handle("GET /s/{owner}/{name}/{n}", s.handle(s.handleSession))
@@ -187,7 +191,7 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status, message := classify(err)
 	if status >= http.StatusInternalServerError {
 		s.logger.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
-		http.Error(w, "internal error", status)
+		http.Error(w, message, status)
 		return
 	}
 	if !hx.IsRequest(r) {
@@ -238,6 +242,9 @@ func classify(err error) (int, string) {
 		if errors.Is(err, m.target) {
 			return m.status, m.message
 		}
+	}
+	if store.Unreachable(err) {
+		return http.StatusServiceUnavailable, "database unreachable"
 	}
 	return http.StatusInternalServerError, "internal error"
 }
@@ -659,6 +666,7 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("queue verb intent: %w", err)
 	}
+	s.nudge()
 	if r.FormValue("from") == "rail" && hx.IsRequest(r) {
 		return s.handleRail(w, r)
 	}

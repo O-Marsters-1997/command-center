@@ -61,6 +61,7 @@ type RefreshFact struct {
 	Reason   string
 	Advanced bool
 	Conflict option.Option[ConflictAt]
+	Held     option.Option[ConflictAt]
 }
 
 type Recorded struct {
@@ -95,11 +96,16 @@ type Input struct {
 	Intents      map[TicketURL][]Intent
 	Latest       map[TicketURL]IntentRecord
 	Held         map[TicketURL][]Intent
-	Removals     map[TicketURL]string
+	Removals     map[TicketURL]RemovalRefusal
 	FiveHour     float64
 	Passes       map[TicketURL][]StepRun
 	Auto         map[TicketURL]AutoHistory
 	Verifies     map[TicketURL]VerifyFact
+}
+
+type RemovalRefusal struct {
+	Detail string
+	At     time.Time
 }
 
 type Entry struct {
@@ -164,7 +170,7 @@ type Snapshot struct {
 	held        map[TicketURL][]Intent
 	sessions    map[TicketURL]string
 	removals    map[TicketURL]Removal
-	refusals    map[TicketURL]string
+	refusals    map[TicketURL]RemovalRefusal
 	transitions []Transition
 	verdicts    map[TicketURL]string
 	repos       []RepoStatus
@@ -542,6 +548,9 @@ func (r Rules) runFor(
 	fact.PRMerged = ownState == Merged
 	fact.PRClosedUnmerged = ownState == Closed
 	fact.IssueClosed = in.Obs.ClosedIssues[t.URL]
+	if failedResolveLeftWork(summary, in.Obs, key) {
+		summary.Outcome = option.Some(OutcomePush)
+	}
 	if summary.Outcome.IsSome() {
 		fact.Outcome = summary.Outcome
 		fact.Question = summary.Question
@@ -579,6 +588,14 @@ func (r Rules) runFor(
 		elapsed = option.Some(in.Now.Sub(started.Unwrap()).Round(time.Second))
 	}
 	return option.Some(fact), elapsed, summary.LogPath
+}
+
+func failedResolveLeftWork(summary RunSummary, obs Observation, key BranchRef) bool {
+	if summary.Kind != RunKindResolve || summary.Outcome != option.Some(OutcomeFailed) {
+		return false
+	}
+	tip := obs.LocalTips[key]
+	return obs.MidMerge[key] || (tip != "" && tip != summary.BaselineSHA)
 }
 
 func (r Rules) ApplyVerdict(t Ticket, obs Observation, vf VerdictFacts) option.Option[verdict.Result] {

@@ -147,8 +147,15 @@
   <div class="rail-slot" id="rail"><div id="rail-body" hx-get="/rail" hx-trigger="load" hx-swap="outerHTML"></div></div>
   <div class="sidebar-foot">
     <footer class="rail-footer" id="rail-footer"></footer>
+    <div id="build" hx-get="/build" hx-trigger="load" hx-swap="innerHTML"></div>
     <button type="button" class="sidebar-item shortcuts-button w-full border-0 bg-transparent text-left" data-key="?" data-show-modal="key-sheet">{{template "icon" "keys"}}<span>Shortcuts</span><kbd>?</kbd></button>
   </div>
   {{template "keySheet" .}}
 </aside>
+{{- end}}
+
+{{define "build" -}}
+{{- if .Rev}}<p class="px-3 text-2xs text-muted" title="commit this server was built from">build <code>{{.Rev}}</code></p>
+{{- if .Ahead}}<p class="banner ribbon mx-2" data-glyph="attention" role="status">origin/main is ahead of this build</p>{{end}}
+{{- else}}<p class="px-3 text-2xs text-muted">build unknown</p>{{end}}
 {{- end}}

@@ -8,18 +8,18 @@ import (
 )
 
 // RemovalRefusals returns each ticket's latest remove-worktree refusal.
-func (s *Store) RemovalRefusals(ctx context.Context) (map[plan.TicketURL]string, error) {
+func (s *Store) RemovalRefusals(ctx context.Context) (map[plan.TicketURL]plan.RemovalRefusal, error) {
 	rows, err := s.q.ListLatestRemovalRefusals(ctx, string(EventRemoveWorktreeRefused))
 	if err != nil {
 		return nil, fmt.Errorf("select removal refusals: %w", err)
 	}
 
-	refusals := map[plan.TicketURL]string{}
+	refusals := map[plan.TicketURL]plan.RemovalRefusal{}
 	for _, row := range rows {
 		if !row.TicketID.Valid {
 			continue
 		}
-		refusals[plan.TicketURL(row.TicketID.String)] = row.Detail
+		refusals[plan.TicketURL(row.TicketID.String)] = plan.RemovalRefusal{Detail: row.Detail, At: row.At}
 	}
 	return refusals, nil
 }
