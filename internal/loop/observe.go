@@ -69,7 +69,7 @@ type repoRead struct {
 func issuesFor(tickets []store.Ticket, repo string) []string {
 	var urls []string
 	for _, t := range tickets {
-		if t.Repo == repo && strings.Contains(t.URL, "/issues/") {
+		if t.Repo == repo && strings.HasPrefix(t.URL, "https://github.com/") && strings.Contains(t.URL, "/issues/") {
 			urls = append(urls, t.URL)
 		}
 	}
