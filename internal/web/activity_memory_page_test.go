@@ -67,7 +67,7 @@ func TestActivityPage_memory(t *testing.T) {
 		t.Parallel()
 		section := mem(t, seeded(t), "/activity")
 
-		disclosure := section.One(t, "details")
+		disclosure := section.Find("details")[0]
 		if _, open := disclosure.Attr("open"); open {
 			t.Error("Breakdown <details> is open, want collapsed")
 		}
@@ -83,7 +83,7 @@ func TestActivityPage_memory(t *testing.T) {
 		t.Parallel()
 		path := fmt.Sprintf("/activity?from=%d&to=%d&at=%d",
 			testNow.Add(-24*time.Hour).Unix(), testNow.Add(15*time.Minute).Unix(), quietAt.Unix())
-		if n := len(htmltest.Parse(t, renderPath(t, newServer(seeded(t), testNow), path)).All("#mem details")); n != 0 {
+		if n := len(mem(t, seeded(t), path).Find("details")); n != 0 {
 			t.Errorf("GET %s has %d <details>, want none", path, n)
 		}
 	})

@@ -28,13 +28,13 @@ type Tick struct {
 
 type ProcRow struct{ Args, GB string }
 
-type RunRow struct {
+type BreakdownRun struct {
 	Ref, Title, GB string
 	Procs          []ProcRow
 }
 
 type BreakdownView struct {
-	Runs    []RunRow
+	Runs    []BreakdownRun
 	OtherGB string
 }
 
@@ -50,14 +50,14 @@ func breakdownView(b memory.Breakdown, rows map[int64]Row) option.Option[Breakdo
 	if len(b.Runs) == 0 {
 		return option.None[BreakdownView]()
 	}
-	v := BreakdownView{Runs: make([]RunRow, len(b.Runs)), OtherGB: gigabytes(b.Other)}
+	v := BreakdownView{Runs: make([]BreakdownRun, len(b.Runs)), OtherGB: gigabytes(b.Other)}
 	for i, r := range b.Runs {
 		row, known := rows[r.RunID]
 		ref := "run " + strconv.FormatInt(r.RunID, 10)
 		if known {
 			ref = row.Repo + row.Ticket()
 		}
-		v.Runs[i] = RunRow{Ref: ref, Title: row.Title, GB: gigabytes(r.RSS), Procs: make([]ProcRow, len(r.Procs))}
+		v.Runs[i] = BreakdownRun{Ref: ref, Title: row.Title, GB: gigabytes(r.RSS), Procs: make([]ProcRow, len(r.Procs))}
 		for j, p := range r.Procs {
 			v.Runs[i].Procs[j] = ProcRow{Args: cmp.Or(p.Args, p.Name), GB: gigabytes(p.RSS)}
 		}
