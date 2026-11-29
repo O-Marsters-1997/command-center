@@ -328,14 +328,25 @@ func (l *Loop) commitsSinceBaseline(
 		}
 		return commits, nil
 	}
-	tip, ok := obs.BranchTips[ticket.Ref()]
-	if !ok {
-		return 0, nil
-	}
 	repoPath := l.checkout(ticket.Repo)
-	commits, err := git.CommitsSince(ctx, repoPath, string(baselineSHA), string(tip))
+	localTip, localPresent, err := git.TipIfPresent(ctx, repoPath, "refs/heads/"+ticket.Branch)
 	if err != nil {
-		return 0, fmt.Errorf("count commits on %s/%s: %w", ticket.Repo, ticket.Branch, err)
+		return 0, err
 	}
-	return commits, nil
+	tips := make([]string, 0, 2)
+	if localPresent {
+		tips = append(tips, localTip)
+	}
+	if originTip, ok := obs.BranchTips[ticket.Ref()]; ok {
+		tips = append(tips, string(originTip))
+	}
+	most := 0
+	for _, tip := range tips {
+		commits, err := git.CommitsSince(ctx, repoPath, string(baselineSHA), tip)
+		if err != nil {
+			return 0, fmt.Errorf("count commits on %s/%s: %w", ticket.Repo, ticket.Branch, err)
+		}
+		most = max(most, commits)
+	}
+	return most, nil
 }

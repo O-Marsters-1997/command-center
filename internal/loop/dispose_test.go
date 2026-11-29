@@ -64,6 +64,22 @@ func TestDispose(t *testing.T) {
 		}
 	})
 
+	t.Run("counts unpushed commits on the local branch when the worktree is gone", func(t *testing.T) {
+		t.Parallel()
+		f := newRunFixture(t)
+		gittest.Run(t, f.worktreePath, "commit", "-q", "--allow-empty", "-m", "agent work")
+		gittest.Run(t, f.repoPath, "worktree", "remove", "--force", f.worktreePath)
+		f.spawn(t, 999, f.baseline, "/state/runs/1.jsonl")
+		fake := &runnertest.Runner{}
+		fake.Exit(999, 0)
+
+		f.tick(t, plan.Observation{}, fake)
+
+		if got := f.latest(t).Outcome; got != option.Some(plan.OutcomePush) {
+			t.Errorf("outcome = %v, want push", got)
+		}
+	})
+
 	t.Run("keeps the run's final message after disposal", func(t *testing.T) {
 		t.Parallel()
 		f := newRunFixture(t)
