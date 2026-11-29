@@ -109,7 +109,7 @@ func TestActivityPage_memory(t *testing.T) {
 			t.Fatalf("default window span = %v, want at least 24h", got)
 		}
 		in, _ := day.One(t, `a[aria-label="Zoom in"]`).Attr("href")
-		if got := span(t, mem(t, st, in)); got >= 12*time.Hour {
+		if got := span(t, mem(t, st, in)); got != span(t, day)/4 {
 			t.Errorf("zoom in span = %v, want a quarter of the day", got)
 		}
 		out, _ := day.One(t, `a[aria-label="Zoom out"]`).Attr("href")

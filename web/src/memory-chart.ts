@@ -106,6 +106,10 @@ document.addEventListener("pointerdown", (e) => {
   dragFrom = e.pointerType === "touch" || e.button !== 0 ? null : barUnder(e);
 });
 
+document.addEventListener("pointercancel", () => {
+  dragFrom = null;
+});
+
 document.addEventListener("pointerup", (e) => {
   const start = dragFrom;
   dragFrom = null;
@@ -113,7 +117,9 @@ document.addEventListener("pointerup", (e) => {
   if (!start || !end || start === end) return;
   const list = bars();
   const spans = list.map((bar) => ({ from: Number(bar.dataset.from), to: Number(bar.dataset.to) }));
-  const span = brushSpan(spans, list.indexOf(start), list.indexOf(end));
+  const [i, j] = [list.indexOf(start), list.indexOf(end)];
+  if (i < 0 || j < 0) return;
+  const span = brushSpan(spans, i, j);
   const section = document.getElementById("mem");
   if (section?.dataset.from === String(span.from) && section.dataset.to === String(span.to)) return;
   load(spanPath(location.pathname, location.search, span));

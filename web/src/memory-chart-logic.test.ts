@@ -23,9 +23,9 @@ test("brushSpan rejects an empty chart", () => {
   expect(() => brushSpan([], 0, 1)).toThrow(RangeError);
 });
 
-test("spanPath keeps the scope and drops the selection", () => {
+test("spanPath keeps the scope and selects the last bar of the span", () => {
   expect(spanPath("/activity", "?project=a&from=1&to=2&at=1", { from: 10, to: 30 })).toBe(
-    "/activity?project=a&from=10&to=30",
+    "/activity?project=a&from=10&to=30&at=29",
   );
 });
 
