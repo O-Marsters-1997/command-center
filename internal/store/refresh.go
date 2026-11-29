@@ -17,6 +17,11 @@ func (s *Store) RefreshFacts(ctx context.Context) (map[plan.TicketURL]plan.Refre
 	}
 	facts := make(map[plan.TicketURL]plan.RefreshFact, len(outcomes))
 	for ticketID, o := range outcomes {
+		if o.Kind == EventMergeAborted {
+			at, _ := parseConflictDetail(o.Detail)
+			facts[ticketID] = plan.RefreshFact{Held: option.Some(at)}
+			continue
+		}
 		fact := plan.RefreshFact{Tried: true}
 		if o.Kind == EventRefreshRefused {
 			fact.Refused, fact.Reason = true, o.Detail
@@ -47,7 +52,7 @@ type RefreshOutcome struct {
 
 func (s *Store) latestRefreshOutcomes(ctx context.Context) (map[plan.TicketURL]RefreshOutcome, error) {
 	kinds, err := encodeJSON("refresh outcome kinds", []EventKind{
-		EventRefreshRefused, EventRefreshConflicted, EventRefreshed, EventRestacked,
+		EventRefreshRefused, EventRefreshConflicted, EventRefreshed, EventRestacked, EventMergeAborted,
 	})
 	if err != nil {
 		return nil, err

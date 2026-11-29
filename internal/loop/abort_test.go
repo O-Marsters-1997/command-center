@@ -147,9 +147,9 @@ func TestAbort(t *testing.T) {
 			}
 			events := storetest.Events(t, c.store, "")
 			conflicts := len(storetest.Events(t, c.store, "refresh_conflicted"))
-			if !hasEvent(events, "merge_aborted", "") || conflicts != tt.wantConflicts {
+			if !hasEvent(events, "merge_aborted", " aborted") || conflicts != tt.wantConflicts {
 				t.Errorf("merge_aborted = %v, refresh_conflicted events = %d, want true and %d",
-					hasEvent(events, "merge_aborted", ""), conflicts, tt.wantConflicts)
+					hasEvent(events, "merge_aborted", " aborted"), conflicts, tt.wantConflicts)
 			}
 			if rec := intentOf(t, c.store, plan.VerbAbort); rec.Outcome != plan.IntentDone {
 				t.Errorf("abort outcome = %q, want %q", rec.Outcome, plan.IntentDone)

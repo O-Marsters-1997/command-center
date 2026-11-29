@@ -61,6 +61,7 @@ type RefreshFact struct {
 	Reason   string
 	Advanced bool
 	Conflict option.Option[ConflictAt]
+	Held     option.Option[ConflictAt]
 }
 
 type Recorded struct {
