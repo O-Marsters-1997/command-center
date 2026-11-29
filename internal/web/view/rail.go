@@ -251,7 +251,9 @@ func BuildRail(rows []Row, now time.Time, params RailParams) Rail {
 		case group == plan.GroupNeedsYou:
 			rail.NeedsYou = append(rail.NeedsYou, item(r))
 		case group == plan.GroupSettled && r.Worktree != "":
-			rail.Settled.Items = append(rail.Settled.Items, item(r))
+			if settled := item(r); !settled.Pending {
+				rail.Settled.Items = append(rail.Settled.Items, settled)
+			}
 		}
 		key, _ := railFeatureKey(r)
 		byFeature[key] = append(byFeature[key], r)

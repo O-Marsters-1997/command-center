@@ -659,6 +659,7 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("queue verb intent: %w", err)
 	}
+	s.nudge()
 	if r.FormValue("from") == "rail" && hx.IsRequest(r) {
 		return s.handleRail(w, r)
 	}
