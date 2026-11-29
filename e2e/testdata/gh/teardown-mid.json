@@ -1,6 +1,6 @@
 {
   "issue list": {
-    "stdout": "[]\n"
+    "stdout": "[{\"number\":1,\"title\":\"x\",\"url\":\"https://github.com/sandbox-org/teardown/issues/CC-1\"},{\"number\":3,\"title\":\"x\",\"url\":\"https://github.com/sandbox-org/teardown/issues/CC-3\"},{\"number\":4,\"title\":\"x\",\"url\":\"https://github.com/sandbox-org/teardown/issues/CC-4\"},{\"number\":7,\"title\":\"x\",\"url\":\"https://github.com/sandbox-org/teardown/issues/CC-7\"}]\n"
   },
   "pr list": {
     "stdout": "[{\"number\":10,\"headRefName\":\"cc-3-x\",\"headRefOid\":\"3333333333333333333333333333333333333333\",\"baseRefName\":\"main\",\"baseRefOid\":\"cafebabecafebabecafebabecafebabecafebabe\",\"isDraft\":false,\"state\":\"OPEN\",\"statusCheckRollup\":[],\"author\":{\"login\":\"cc-bot\"}},{\"number\":11,\"headRefName\":\"cc-7-x\",\"headRefOid\":\"7777777777777777777777777777777777777777\",\"baseRefName\":\"main\",\"baseRefOid\":\"cafebabecafebabecafebabecafebabecafebabe\",\"isDraft\":false,\"state\":\"OPEN\",\"statusCheckRollup\":[],\"author\":{\"login\":\"cc-bot\"}}]\n"
