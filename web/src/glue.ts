@@ -169,6 +169,20 @@ function eventElement(e: Event): Element | null {
   return e.target instanceof Element ? e.target : null;
 }
 
+type AttributeHolder = {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+};
+
+export function carryResponseAttributes(from: AttributeHolder, to: AttributeHolder): void {
+  for (const attr of ["hx-target", "hx-swap"]) {
+    const value = from.getAttribute(attr);
+    if (value === null) to.removeAttribute(attr);
+    else to.setAttribute(attr, value);
+  }
+}
+
 function openConfirm(button: HTMLButtonElement): void {
   const dialog = document.getElementById("confirm-dialog");
   const form = dialog?.querySelector("form");
@@ -182,11 +196,7 @@ function openConfirm(button: HTMLButtonElement): void {
     input.value = String(value);
     form.append(input);
   }
-  for (const attr of ["hx-target", "hx-swap", "hx-sync"]) {
-    const value = button.form.getAttribute(attr);
-    if (value === null) form.removeAttribute(attr);
-    else form.setAttribute(attr, value);
-  }
+  carryResponseAttributes(button.form, form);
   const title = dialog.querySelector("#confirm-title");
   if (title) title.textContent = button.value;
   const text = dialog.querySelector("[data-confirm-text]");
