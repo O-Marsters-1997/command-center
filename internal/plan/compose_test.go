@@ -150,7 +150,7 @@ func TestComposeResolve(t *testing.T) {
 	})
 	for _, want := range []string{
 		"Add the frontdoor", "Rewrite the frontdoor", "origin/pla-1", "aaa111", "bbb222",
-		"- web/frontdoor.go\n- web/routes.go", `"resolve: "`, "do not push",
+		"- web/frontdoor.go\n- web/routes.go", `"resolve: "`, "do not push", "separate commands", "hook blocks the commit, stop and report",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("ComposeResolve(brief) = %q, want it to mention %q", got, want)

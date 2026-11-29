@@ -76,7 +76,7 @@ func TestResolve(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses a second resolve at the same pair of tips", func(t *testing.T) {
+	t.Run("runs a second resolve at the same pair of tips", func(t *testing.T) {
 		t.Parallel()
 		root, repoPath := repoWithOrigin(t)
 		fake := &runnertest.Runner{}
@@ -92,15 +92,8 @@ func TestResolve(t *testing.T) {
 		c.queueResolve(t)
 		c.tick(t)
 
-		if got := len(fake.Spawns()); got != 0 {
-			t.Errorf("spawns = %d, want 0", got)
-		}
-		if !hasEvent(storetest.Events(t, c.store, ""), storepkg.EventResolveRefused, "already ran") {
-			t.Error("Events() has no resolve_refused saying a resolve already ran")
-		}
-		rec := intentOf(t, c.store, plan.VerbResolve)
-		if rec.Outcome != plan.IntentFailed || !strings.Contains(rec.Detail, "already ran") {
-			t.Errorf("resolve record = outcome %q, detail %q, want failed with the refusal", rec.Outcome, rec.Detail)
+		if got := len(fake.Spawns()); got != 1 {
+			t.Errorf("spawns = %d, want 1", got)
 		}
 	})
 

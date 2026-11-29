@@ -548,6 +548,9 @@ func (r Rules) runFor(
 	fact.PRMerged = ownState == Merged
 	fact.PRClosedUnmerged = ownState == Closed
 	fact.IssueClosed = in.Obs.ClosedIssues[t.URL]
+	if failedResolveLeftWork(summary, in.Obs, key) {
+		summary.Outcome = option.Some(OutcomePush)
+	}
 	if summary.Outcome.IsSome() {
 		fact.Outcome = summary.Outcome
 		fact.Question = summary.Question
@@ -585,6 +588,14 @@ func (r Rules) runFor(
 		elapsed = option.Some(in.Now.Sub(started.Unwrap()).Round(time.Second))
 	}
 	return option.Some(fact), elapsed, summary.LogPath
+}
+
+func failedResolveLeftWork(summary RunSummary, obs Observation, key BranchRef) bool {
+	if summary.Kind != RunKindResolve || summary.Outcome != option.Some(OutcomeFailed) {
+		return false
+	}
+	tip := obs.LocalTips[key]
+	return obs.MidMerge[key] || (tip != "" && tip != summary.BaselineSHA)
 }
 
 func (r Rules) ApplyVerdict(t Ticket, obs Observation, vf VerdictFacts) option.Option[verdict.Result] {
