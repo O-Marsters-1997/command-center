@@ -114,10 +114,10 @@
         <div class="factory-card-verbs">
           {{- $row := .}}
           {{- range .Buttons}}
-          <form method="post" action="/verb" hx-post="/verb" hx-disabled-elt="find button" hx-swap="none"{{with .Confirm}} hx-confirm="{{.}}"{{end}}>
+          <form method="post" action="/verb" hx-post="/verb" hx-disabled-elt="find button" hx-swap="none">
             <input type="hidden" name="ticket" value="{{$row.URL}}">
             <input type="hidden" name="return" value="{{$.FloorPath}}">
-            <button class="btn btn-sm" type="submit" name="verb" value="{{.Verb}}"{{if .Pending}} disabled{{end}}>{{.Label}}</button>
+            <button class="btn btn-sm" type="submit" name="verb" value="{{.Verb}}"{{with .Confirm}} data-confirm="{{.}}"{{end}}{{if .Pending}} disabled{{end}}>{{.Label}}</button>
             {{- if .Pending}}<span class="pending-mark" data-glyph="pending">queued</span>{{end}}
           </form>
           {{- end}}

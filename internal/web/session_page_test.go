@@ -681,12 +681,28 @@ func TestSessionPage(t *testing.T) {
 		for _, path := range []string{"/s/acme/web/1", "/s/acme/web/1/actions"} {
 			actions := htmltest.Parse(t, renderPath(t, srv, path)).One(t, "#session-actions")
 			form := actions.One(t, `form[hx-post="/verb"]`)
-			form.One(t, `button[name="verb"][value="kill"][disabled]`)
+			button := form.One(t, `button[name="verb"][value="kill"][disabled]`)
 			actions.One(t, `.pending-mark[data-glyph="pending"]`)
-			if confirm, _ := form.Attr("hx-confirm"); !strings.Contains(confirm, "kill on "+sessionTicket) {
+			if _, ok := form.Attr("hx-confirm"); ok {
+				t.Errorf("GET %s kill form carries hx-confirm, want the in-app dialog", path)
+			}
+			if confirm, _ := button.Attr("data-confirm"); !strings.Contains(confirm, "kill on "+sessionTicket) {
 				t.Errorf("GET %s kill confirmation = %q, want it to name kill on %s", path, confirm, sessionTicket)
 			}
 		}
+		page := htmltest.Parse(t, renderPath(t, srv, "/s/acme/web/1"))
+		page.One(t, `dialog#confirm-dialog form[hx-post="/verb"] [data-confirm-text]`)
+
+		board := htmltest.Parse(t, renderPath(t, srv, "/factory"))
+		card := board.One(t, `.factory-card-verbs form[hx-post="/verb"]`)
+		if _, ok := card.Attr("hx-confirm"); ok {
+			t.Error("GET /factory kill form carries hx-confirm, want the in-app dialog")
+		}
+		killButton := card.One(t, `button[value="kill"]`)
+		if confirm, _ := killButton.Attr("data-confirm"); !strings.Contains(confirm, "kill on "+sessionTicket) {
+			t.Errorf("GET /factory kill confirmation = %q, want it to name kill on %s", confirm, sessionTicket)
+		}
+		board.One(t, "dialog#confirm-dialog")
 	})
 
 	t.Run("the feature link carries the feature key", func(t *testing.T) {

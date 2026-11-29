@@ -169,6 +169,31 @@ function eventElement(e: Event): Element | null {
   return e.target instanceof Element ? e.target : null;
 }
 
+function openConfirm(button: HTMLButtonElement): void {
+  const dialog = document.getElementById("confirm-dialog");
+  const form = dialog?.querySelector("form");
+  if (!(dialog instanceof HTMLDialogElement) || !form || !button.form) return;
+  for (const old of form.querySelectorAll("input")) old.remove();
+  const fields = [...new FormData(button.form), ["verb", button.value]];
+  for (const [name, value] of fields) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = String(name);
+    input.value = String(value);
+    form.append(input);
+  }
+  for (const attr of ["hx-target", "hx-swap", "hx-sync"]) {
+    const value = button.form.getAttribute(attr);
+    if (value === null) form.removeAttribute(attr);
+    else form.setAttribute(attr, value);
+  }
+  const title = dialog.querySelector("#confirm-title");
+  if (title) title.textContent = button.value;
+  const text = dialog.querySelector("[data-confirm-text]");
+  if (text) text.textContent = button.dataset.confirm ?? "";
+  dialog.showModal();
+}
+
 function askForNote(): void {
   const tab = document.getElementById("request-tab-prompt");
   if (tab) selectTab(tab);
@@ -201,6 +226,11 @@ function initGlue(): void {
   });
 
   document.addEventListener("click", (e) => {
+    const confirmButton = eventElement(e)?.closest<HTMLButtonElement>("button[data-confirm]");
+    if (confirmButton) {
+      e.preventDefault();
+      openConfirm(confirmButton);
+    }
     const trigger = eventElement(e)?.closest("[data-show-modal]");
     const dialog = trigger && document.getElementById(trigger.getAttribute("data-show-modal") ?? "");
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
