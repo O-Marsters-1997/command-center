@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
@@ -132,6 +133,7 @@ type ActivityPage struct {
 	Pages    int
 	Verbs    []plan.Verb
 	Empty    string
+	Memory   MemoryChart
 	features []string
 	readErr  string
 }
@@ -219,6 +221,20 @@ type ActivityRow struct {
 	Took    time.Duration
 	Trail   []plan.IntentStep
 	Session string
+	Peak    option.Option[memory.RunPeak]
+}
+
+func (r ActivityRow) PeakText() string {
+	p, ok := r.Peak.Get()
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("Peak memory %.1f GB", float64(p.RSS)/1e9)
+}
+
+func (r ActivityRow) PeakHeavy() bool {
+	p, ok := r.Peak.Get()
+	return ok && p.Heavy()
 }
 
 func (r ActivityRow) Offset(s plan.IntentStep) string {
@@ -333,9 +349,17 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 	chrome.setCurrent("")
 	chrome.titled("Activity")
 	chrome.Crumbs = []Crumb{{Label: "Activity"}}
+	rowByRun := map[int64]Row{}
+	for _, row := range f.rows {
+		if run, ok := f.in.Runs[plan.TicketURL(row.URL)]; ok {
+			rowByRun[int64(run.ID)] = row
+		}
+	}
+	mem := r.memoryChart(ctx, params, q, now, rowByRun)
 	records, err := r.store.IntentHistory(ctx, now.Add(-activityRetention))
 	if err != nil {
 		page := NewActivityPage(chrome, params, nil, nil, now)
+		page.Memory = mem
 		page.readErr = fmt.Sprintf("Could not load activity: %v", err)
 		return page, nil
 	}
@@ -344,6 +368,8 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		tickets[plan.TicketURL(row.URL)] = row
 	}
 	var rows []ActivityRow
+	var runIDs []int64
+	runOf := map[int64]int64{}
 	for _, rec := range records {
 		ticket, known := tickets[rec.Ticket]
 		outsideProject := params.Project != "" && ticket.Project != params.Project
@@ -370,12 +396,27 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		if st.Ended.IsSome() {
 			row.Took = st.Ended.Unwrap().Sub(rec.ConsumedAt.UnwrapOr(rec.At))
 		}
+		if id, ok := rec.Run.Get(); ok {
+			runOf[rec.ID] = int64(id)
+			runIDs = append(runIDs, int64(id))
+		}
 		rows = append(rows, row)
+	}
+	peaks, err := r.store.MemoryRunPeaks(ctx, runIDs)
+	if err != nil && mem.readErr == "" {
+		mem.readErr = fmt.Sprintf("Could not load memory: %v", err)
+	}
+	for i := range rows {
+		if p, ok := peaks[runOf[rows[i].ID]]; ok {
+			rows[i].Peak = option.Some(p)
+		}
 	}
 	slices.SortFunc(rows, func(a, b ActivityRow) int {
 		return cmp.Or(b.Queued.Compare(a.Queued), cmp.Compare(b.ID, a.ID))
 	})
-	return NewActivityPage(chrome, params, rows, distinctFeatures(f.tickets), now), nil
+	page := NewActivityPage(chrome, params, rows, distinctFeatures(f.tickets), now)
+	page.Memory = mem
+	return page, nil
 }
 
 func (r *Reader) intentRun(
