@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
@@ -43,7 +44,7 @@ func NewObserver(st *store.Store, forge gh.Forge, cfg config.Config) ObserveFunc
 		for _, repo := range repos {
 			path := config.CheckoutPath(cfg.DataDir, repo.Name)
 			read := repoRead{
-				name: repo.Name, path: path, branches: branchesFor(tickets, repo.Name),
+				name: repo.Name, path: path, branches: branchesFor(tickets, repo.Name), issues: issuesFor(tickets, repo.Name),
 				pushed: pushedTipsFor(tickets, repo.Name, pushedTips),
 			}
 			part, err := observeRepo(ctx, forge, read, prevObs)
@@ -61,7 +62,18 @@ func NewObserver(st *store.Store, forge gh.Forge, cfg config.Config) ObserveFunc
 type repoRead struct {
 	name, path string
 	branches   []string
+	issues     []string
 	pushed     map[string]plan.SHA
+}
+
+func issuesFor(tickets []store.Ticket, repo string) []string {
+	var urls []string
+	for _, t := range tickets {
+		if t.Repo == repo && strings.Contains(t.URL, "/issues/") {
+			urls = append(urls, t.URL)
+		}
+	}
+	return urls
 }
 
 func pushedTipsFor(tickets []store.Ticket, repo string, tips map[plan.TicketURL]plan.SHA) map[string]plan.SHA {
@@ -139,6 +151,11 @@ func observePullRequests(ctx context.Context, forge gh.Forge, read repoRead, obs
 	}
 	for url, title := range titles {
 		obs.Titles[plan.TicketURL(url)] = title
+	}
+	for _, url := range read.issues {
+		if _, open := titles[url]; !open {
+			obs.ClosedIssues[plan.TicketURL(url)] = true
+		}
 	}
 	return nil
 }

@@ -402,6 +402,32 @@ func TestRemoveWorktree(t *testing.T) {
 		}
 	})
 
+	t.Run("clears a failed no-commit row whose issue is already closed without closing it again", func(t *testing.T) {
+		t.Parallel()
+		f := newRemoveWorktreeFixture(t, "cc-1")
+		obs := plan.Observation{
+			Worktrees:    map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			ClosedIssues: map[plan.TicketURL]bool{plan.TicketURL(f.ticket.URL): true},
+		}
+
+		if err := f.requestRemoveWorktree(t, obs); err != nil {
+			t.Fatalf("RunOnce: %v", err)
+		}
+		if _, err := os.Stat(f.worktreePath); !os.IsNotExist(err) {
+			t.Error("a failed no-commit row with a closed issue must be removable")
+		}
+		if calls := f.forge.Calls("CloseIssue"); len(calls) != 0 {
+			t.Errorf("CloseIssue calls = %+v, want none for an issue already closed", calls)
+		}
+		tickets, err := f.store.Tickets(t.Context())
+		if err != nil {
+			t.Fatalf("Tickets(): %v", err)
+		}
+		if len(tickets) != 0 {
+			t.Errorf("tickets = %+v, want the row withdrawn", tickets)
+		}
+	})
+
 	t.Run("tears down before closing the issue, and retries a failed close", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")

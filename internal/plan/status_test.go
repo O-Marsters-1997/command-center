@@ -177,6 +177,14 @@ func statusLatestRunOutcome(t *testing.T) {
 			reasonHas: []string{"no commits", "/state/runs/7.jsonl"},
 		},
 		{
+			name: "a dead run with no commits whose issue is closed derives issue closed",
+			latestRun: option.Some(plan.RunFact{
+				Alive: false, Outcome: option.Some(plan.OutcomeFailed), LogPath: "/state/runs/7.jsonl", IssueClosed: true,
+			}),
+			wantState: plan.IssueClosed,
+			reasonHas: []string{"no commits", "issue is closed"},
+		},
+		{
 			name: "a dead run with commits derives push pending",
 			latestRun: option.Some(plan.RunFact{
 				Alive: false, Outcome: option.Some(plan.OutcomePush), LogPath: "/state/runs/8.jsonl",

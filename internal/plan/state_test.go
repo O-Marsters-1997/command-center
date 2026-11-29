@@ -27,6 +27,7 @@ var stateDecisions = []struct {
 	{state: plan.ReviewMe, verbs: []plan.Verb{plan.VerbFollowUp}},
 	{state: plan.PRMerged, verbs: []plan.Verb{plan.VerbRemoveWorktree}},
 	{state: plan.Withdrawn, verbs: []plan.Verb{plan.VerbReRun, plan.VerbFollowUp, plan.VerbRemoveWorktree}},
+	{state: plan.IssueClosed, verbs: []plan.Verb{plan.VerbReRun, plan.VerbFollowUp, plan.VerbRemoveWorktree}},
 	{state: plan.Cancelled, verbs: []plan.Verb{plan.VerbLaunch}},
 	{state: plan.BaseMoved, verbs: []plan.Verb{plan.VerbRefresh, plan.VerbReRun, plan.VerbFollowUp}},
 	{state: plan.CIFailed, verbs: []plan.Verb{plan.VerbReRun, plan.VerbFollowUp, plan.VerbAdoptHead}},
@@ -68,6 +69,7 @@ func TestState_Stage(t *testing.T) {
 		plan.ReviewMe:                plan.StageReview,
 		plan.PRMerged:                plan.StageMerged,
 		plan.Withdrawn:               plan.StageNone,
+		plan.IssueClosed:             plan.StageNone,
 		plan.Cancelled:               plan.StageNone,
 	}
 	if len(want) != len(plan.AllStates()) {

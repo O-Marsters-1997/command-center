@@ -51,7 +51,7 @@ func removalFor(e Entry, pr PR) Removal {
 	switch {
 	case e.HoldsWorktree():
 		refusal = HeldWorktreeRefusal
-	case !merged && (e.Run.IsNone() || (!e.Unlock.BlockerClosed && pr.State != Closed)):
+	case !merged && e.State != IssueClosed && (e.Run.IsNone() || (!e.Unlock.BlockerClosed && pr.State != Closed)):
 		refusal = "neither merged nor withdrawn"
 	}
 	var tips []SHA
