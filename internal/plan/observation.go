@@ -63,6 +63,7 @@ type Observation struct {
 	BranchTips        map[BranchRef]SHA                `json:"branch_tips"`
 	LocalTips         map[BranchRef]SHA                `json:"local_tips"`
 	Titles            map[TicketURL]string             `json:"titles"`
+	ClosedIssues      map[TicketURL]bool               `json:"closed_issues"`
 	MidMerge          map[BranchRef]bool               `json:"mid_merge"`
 	ConflictsWithBase map[BranchRef]bool               `json:"conflicts_with_base"`
 	ConflictsWithPeer map[BranchRef]map[BranchRef]bool `json:"conflicts_with_peer"`
@@ -79,7 +80,7 @@ func NewObservation(at time.Time) Observation {
 		ObservedAt: at,
 		PRs:        map[BranchRef]PR{}, Worktrees: map[BranchRef]string{}, Runs: map[TicketURL]RunObservation{},
 		MergifyHash: map[string]string{}, BranchTips: map[BranchRef]SHA{}, LocalTips: map[BranchRef]SHA{},
-		Titles: map[TicketURL]string{}, MidMerge: map[BranchRef]bool{},
+		Titles: map[TicketURL]string{}, ClosedIssues: map[TicketURL]bool{}, MidMerge: map[BranchRef]bool{},
 		ConflictsWithBase: map[BranchRef]bool{}, ConflictsWithPeer: map[BranchRef]map[BranchRef]bool{},
 		HeadDescends: map[BranchRef]bool{},
 		Settings:     map[string]RepoSettings{}, SettingsErrors: map[string]string{},
@@ -95,6 +96,7 @@ func (o *Observation) Merge(src Observation) {
 	maps.Copy(o.LocalTips, src.LocalTips)
 	maps.Copy(o.MidMerge, src.MidMerge)
 	maps.Copy(o.Titles, src.Titles)
+	maps.Copy(o.ClosedIssues, src.ClosedIssues)
 	maps.Copy(o.ConflictsWithBase, src.ConflictsWithBase)
 	maps.Copy(o.ConflictsWithPeer, src.ConflictsWithPeer)
 	maps.Copy(o.HeadDescends, src.HeadDescends)
@@ -114,6 +116,7 @@ func (o *Observation) CarryForward(prev Observation, repo string) {
 	copyKeyed(o.ConflictsWithPeer, prev.ConflictsWithPeer, keep)
 	copyKeyed(o.HeadDescends, prev.HeadDescends, keep)
 	copyKeyed(o.Titles, prev.Titles, func(TicketURL) bool { return true })
+	copyKeyed(o.ClosedIssues, prev.ClosedIssues, func(TicketURL) bool { return true })
 	named := func(key string) bool { return key == repo }
 	copyKeyed(o.MergifyHash, prev.MergifyHash, named)
 	copyKeyed(o.Settings, prev.Settings, named)

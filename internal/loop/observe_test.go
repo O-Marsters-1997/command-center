@@ -73,6 +73,34 @@ func TestNewObserver(t *testing.T) {
 		}
 	})
 
+	t.Run("marks a tracked issue absent from the open list as closed", func(t *testing.T) {
+		t.Parallel()
+		root, _ := repoWithOrigin(t)
+		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
+		st := openStore(t)
+		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
+		open := plan.TicketURL("https://github.com/o/repo/issues/1")
+		closed := plan.TicketURL("https://github.com/o/repo/issues/2")
+		offTracker := plan.TicketURL("sandbox://PLA-3")
+		if err := st.UpsertTickets(t.Context(), []storepkg.Ticket{
+			{URL: string(open), Repo: "repo", Branch: "cc-1"},
+			{URL: string(closed), Repo: "repo", Branch: "cc-2"},
+			{URL: string(offTracker), Repo: "repo", Branch: "cc-3"},
+		}); err != nil {
+			t.Fatalf("UpsertTickets: %v", err)
+		}
+		forge := &ghtest.Forge{}
+		forge.Seed(ghtest.Seed{Titles: map[string]string{string(open): "Open one"}})
+
+		obs, err := loop.NewObserver(st, forge, cfg)(t.Context())
+		if err != nil {
+			t.Fatalf("observe() error = %v", err)
+		}
+		if diff := cmp.Diff(map[plan.TicketURL]bool{closed: true}, obs.ClosedIssues); diff != "" {
+			t.Errorf("ClosedIssues mismatch (-want +got):\n%s", diff)
+		}
+	})
+
 	t.Run("an mcp server in neither .mcp.json nor ~/.claude.json is a settings error", func(t *testing.T) {
 		t.Parallel()
 		f := newObserverFixture(t)

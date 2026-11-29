@@ -285,8 +285,10 @@ func (l *Loop) removeWorktreeOne(
 		}
 	}
 
-	if err := l.forge.CloseIssue(ctx, repoPath, url); err != nil {
-		return refuse(err.Error())
+	if !obs.ClosedIssues[ticket.URL] {
+		if err := l.forge.CloseIssue(ctx, repoPath, url); err != nil {
+			return refuse(err.Error())
+		}
 	}
 
 	var detail string

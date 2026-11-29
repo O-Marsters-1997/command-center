@@ -541,6 +541,7 @@ func (r Rules) runFor(
 	fact.PROpen = ownState == Open
 	fact.PRMerged = ownState == Merged
 	fact.PRClosedUnmerged = ownState == Closed
+	fact.IssueClosed = in.Obs.ClosedIssues[t.URL]
 	if summary.Outcome.IsSome() {
 		fact.Outcome = summary.Outcome
 		fact.Question = summary.Question

@@ -149,6 +149,7 @@ const (
 	Parked
 	Verifying
 	WaitingToVerify
+	IssueClosed
 )
 
 type RunFact struct {
@@ -161,6 +162,7 @@ type RunFact struct {
 	PROpen                   bool
 	PRMerged                 bool
 	PRClosedUnmerged         bool
+	IssueClosed              bool
 	Verdict                  option.Option[verdict.Result]
 	RefreshRefused           bool
 	RefreshRefusedReason     Reason
@@ -248,6 +250,10 @@ func statusFromRun(latest option.Option[RunFact], unlock Unlock, raise RaiseMode
 	case OutcomeUnknown:
 		fallthrough
 	default:
+		if run.IssueClosed {
+			return IssueClosed, Reason(fmt.Sprintf(
+				"no commits after this run's baseline and its issue is closed; log at %s", run.LogPath)), true
+		}
 		if len(run.InFlight) > 0 {
 			return Failed, Reason(fmt.Sprintf(
 				"no commits: the agent ended its turn with %s still running; log at %s",

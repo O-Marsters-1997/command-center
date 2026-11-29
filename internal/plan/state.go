@@ -64,6 +64,10 @@ var stateInfo = map[State]stateSpec{
 		name: "withdrawn", label: "PR closed", glyph: GlyphFailed,
 		verbs: []Verb{VerbReRun, VerbFollowUp, VerbRemoveWorktree},
 	},
+	IssueClosed: {
+		name: "issue_closed", label: "Issue closed", glyph: GlyphFailed,
+		verbs: []Verb{VerbReRun, VerbFollowUp, VerbRemoveWorktree},
+	},
 	Cancelled: {name: "cancelled", label: "Cancelled", glyph: GlyphReady, verbs: []Verb{VerbLaunch}},
 	BaseMoved: {
 		name: "base_moved", label: "Base moved", glyph: GlyphPending, stage: StagePR,

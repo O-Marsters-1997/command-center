@@ -82,6 +82,17 @@ func TestSnapshot_Removal(t *testing.T) {
 			want: plan.Removal{},
 		},
 		{
+			name: "failed run with no commits and a closed issue is removable",
+			in: plan.Input{
+				Obs: plan.Observation{
+					PRs:          openPRs(blocker, child),
+					ClosedIssues: map[plan.TicketURL]bool{child.URL: true},
+				},
+				Runs: map[plan.TicketURL]plan.RunSummary{child.URL: {Outcome: option.Some(plan.OutcomeFailed)}},
+			},
+			want: plan.Removal{},
+		},
+		{
 			name: "neither merged nor withdrawn",
 			in:   plan.Input{Obs: plan.Observation{PRs: openPRs(blocker, child)}, Runs: ran},
 			want: plan.Removal{Refusal: "neither merged nor withdrawn"},
