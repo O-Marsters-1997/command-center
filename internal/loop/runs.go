@@ -331,7 +331,7 @@ func (l *Loop) commitsSinceBaseline(
 	repoPath := l.checkout(ticket.Repo)
 	localTip, localPresent, err := git.TipIfPresent(ctx, repoPath, "refs/heads/"+ticket.Branch)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("read local tip of %s/%s: %w", ticket.Repo, ticket.Branch, err)
 	}
 	tips := make([]string, 0, 2)
 	if localPresent {
