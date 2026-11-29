@@ -13,6 +13,14 @@ export function brushSpan(bars: BarSpan[], start: number, end: number): BarSpan 
   return { from: first.from, to: last.to };
 }
 
+export function spanPath(pathname: string, search: string, span: BarSpan): string {
+  const q = new URLSearchParams(search);
+  q.set("from", String(span.from));
+  q.set("to", String(span.to));
+  q.set("at", String(span.to - 1));
+  return `${pathname}?${q}`;
+}
+
 export function move(index: number, delta: -1 | 1, count: number): Move {
   const next = index + delta;
   if (next < 0 || next >= count) {

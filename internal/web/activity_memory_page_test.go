@@ -3,6 +3,7 @@ package web_test
 import (
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -86,6 +87,48 @@ func TestActivityPage_memory(t *testing.T) {
 		if got, ok := mem(t, st, past).Attr("hx-trigger"); ok {
 			t.Errorf("past #mem hx-trigger = %q, want none", got)
 		}
+	})
+
+	span := func(t *testing.T, section htmltest.Node) time.Duration {
+		t.Helper()
+		from, _ := section.Attr("data-from")
+		to, _ := section.Attr("data-to")
+		f, ferr := strconv.ParseInt(from, 10, 64)
+		e, terr := strconv.ParseInt(to, 10, 64)
+		if ferr != nil || terr != nil {
+			t.Fatalf("#mem data-from/data-to = %q/%q, want unix seconds", from, to)
+		}
+		return time.Duration(e-f) * time.Second
+	}
+
+	t.Run("zoom and pan links reopen a window of the new span", func(t *testing.T) {
+		t.Parallel()
+		st := seeded(t)
+		day := mem(t, st, "/activity")
+		if got := span(t, day); got < 24*time.Hour {
+			t.Fatalf("default window span = %v, want at least 24h", got)
+		}
+		in, _ := day.One(t, `a[aria-label="Zoom in"]`).Attr("href")
+		if got := span(t, mem(t, st, in)); got != span(t, day)/4 {
+			t.Errorf("zoom in span = %v, want a quarter of the day", got)
+		}
+		out, _ := day.One(t, `a[aria-label="Zoom out"]`).Attr("href")
+		if got := span(t, mem(t, st, out)); got != 4*span(t, day) {
+			t.Errorf("zoom out span = %v, want four times %v", got, span(t, day))
+		}
+		if _, ok := day.Attr("data-pan-next"); ok {
+			t.Error("live #mem has data-pan-next, want none: it cannot pan past now")
+		}
+		prev, _ := day.Attr("data-pan-prev")
+		if got := span(t, mem(t, st, prev)); got != span(t, day) {
+			t.Errorf("pan back span = %v, want %v", got, span(t, day))
+		}
+	})
+
+	t.Run("a window at the span limits disables its zoom control", func(t *testing.T) {
+		t.Parallel()
+		path := fmt.Sprintf("/activity?from=%d&to=%d", testNow.Add(-7*24*time.Hour).Unix(), testNow.Unix())
+		mem(t, seeded(t), path).One(t, `span[aria-disabled="true"][aria-label="Zoom out"]`)
 	})
 
 	t.Run("a store error renders in #mem and the page still loads", func(t *testing.T) {
