@@ -68,6 +68,24 @@ href="{{.}}" hx-get="{{.}}" hx-target="#mem" hx-select="#mem" hx-swap="outerHTML
     {{- if .Culprit.IsSome}}{{with .Culprit.Unwrap}}Mostly <code class="font-mono text-[0.9em]">{{.Name}}</code> across {{.Runs}} run{{if ne .Runs 1}}s{{end}}.{{end}}{{else}}No agents running.{{end}}
     {{- else}}No samples.{{end}}
   </p>
+  {{- if .Breakdown.IsSome}}{{with .Breakdown.Unwrap}}
+  <details class="mt-2 text-sm">
+    <summary class="cursor-pointer text-muted hover:text-fg">Breakdown</summary>
+    <ul class="m-0 mt-2 list-none space-y-1 p-0">
+      {{- range .Runs}}
+      <li>
+        <details>
+          <summary class="flex cursor-pointer items-baseline gap-2"><span class="font-mono text-xs text-fg-2">{{.Ref}}</span><span class="min-w-0 flex-1 truncate">{{.Title}}</span><span class="font-mono text-xs tabular-nums">{{.GB}}</span></summary>
+          <ul class="m-0 list-none py-1 pl-4">
+            {{- range .Procs}}<li class="flex items-baseline gap-2"><code class="min-w-0 flex-1 truncate font-mono text-xs">{{.Args}}</code><span class="font-mono text-xs tabular-nums text-fg-2">{{.GB}}</span></li>{{end}}
+          </ul>
+        </details>
+      </li>
+      {{- end}}
+      <li class="flex items-baseline gap-2"><span class="min-w-0 flex-1">Everything else on the machine</span><span class="font-mono text-xs tabular-nums">{{.OtherGB}}</span></li>
+    </ul>
+  </details>
+  {{- end}}{{end}}
   {{- end}}{{end}}
 </section>
 {{- end}}

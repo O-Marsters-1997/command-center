@@ -63,6 +63,32 @@ func TestActivityPage_memory(t *testing.T) {
 		}
 	})
 
+	t.Run("the breakdown is collapsed and lists each run and the rest of the machine", func(t *testing.T) {
+		t.Parallel()
+		section := mem(t, seeded(t), "/activity")
+
+		disclosure := section.Find("details")[0]
+		if _, open := disclosure.Attr("open"); open {
+			t.Error("Breakdown <details> is open, want collapsed")
+		}
+		text := disclosure.Text()
+		wants := []string{"Breakdown", "cc-sandbox#", "1.0 GB", "gopls", "Everything else on the machine", "12.0 GB"}
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Errorf("GET /activity breakdown = %q, want %q", text, want)
+			}
+		}
+	})
+
+	t.Run("a bucket with no run processes has no breakdown", func(t *testing.T) {
+		t.Parallel()
+		path := fmt.Sprintf("/activity?from=%d&to=%d&at=%d",
+			testNow.Add(-24*time.Hour).Unix(), testNow.Add(15*time.Minute).Unix(), quietAt.Unix())
+		if n := len(mem(t, seeded(t), path).Find("details")); n != 0 {
+			t.Errorf("GET %s has %d <details>, want none", path, n)
+		}
+	})
+
 	t.Run("the at bucket is selected and a bucket with no run processes says so", func(t *testing.T) {
 		t.Parallel()
 		path := fmt.Sprintf("/activity?from=%d&to=%d&at=%d",

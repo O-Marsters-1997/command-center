@@ -349,7 +349,13 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 	chrome.setCurrent("")
 	chrome.titled("Activity")
 	chrome.Crumbs = []Crumb{{Label: "Activity"}}
-	mem := r.memoryChart(ctx, params, q, now)
+	rowByRun := map[int64]Row{}
+	for _, row := range f.rows {
+		if run, ok := f.in.Runs[plan.TicketURL(row.URL)]; ok {
+			rowByRun[int64(run.ID)] = row
+		}
+	}
+	mem := r.memoryChart(ctx, params, q, now, rowByRun)
 	records, err := r.store.IntentHistory(ctx, now.Add(-activityRetention))
 	if err != nil {
 		page := NewActivityPage(chrome, params, nil, nil, now)
