@@ -8,6 +8,7 @@ const wideViewport = "(min-width: 760px)";
 
 export function failureText(event: "responseError" | "sendError", status?: number): string {
   if (event === "sendError") return "Could not reach the server.";
+  if (status === 503) return "The database is unreachable.";
   return `The server failed (${status ?? "no status"}). The cause is in its log.`;
 }
 
