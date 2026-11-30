@@ -55,6 +55,7 @@ type Board struct {
 	Launched         option.Option[Age] `json:"launched"`
 	TicketCount      int                `json:"ticket_count"`
 	WaveCount        int                `json:"wave_count"`
+	LaunchCount      int                `json:"launch_count"`
 
 	in    plan.Input
 	snap  plan.Snapshot
@@ -99,10 +100,6 @@ func mergedRow(t store.Ticket) Row {
 		State: plan.PRMerged, Stage: plan.StageMerged, Label: plan.PRMerged.Label(), Glyph: plan.PRMerged.Glyph(),
 		SessionPath: SessionPath(t.URL),
 	}
-}
-
-func (b Board) LaunchCount() int {
-	return len(slices.DeleteFunc(rowsIn(b.Groups), func(r Row) bool { return !r.Launchable }))
 }
 
 func (b Board) OpenCount() int {
@@ -216,6 +213,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Launched:         launched,
 		TicketCount:      len(scoped),
 		WaveCount:        plan.WaveCount(blocking),
+		LaunchCount:      len(slices.DeleteFunc(slices.Clone(scoped), func(r Row) bool { return !r.Launchable })),
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),

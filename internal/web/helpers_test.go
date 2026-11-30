@@ -74,7 +74,7 @@ type resp struct {
 }
 
 var legacyPage = regexp.MustCompile(
-	`^/(tickets|factory|build|activity|insights|repos|f/[^/?]+(/graph)?|` +
+	`^/(tickets|factory|build|activity|insights|repos|` +
 		`repos/[^/?]+/[^/?]+)?(\?.*)?$`)
 
 func do(t *testing.T, h http.Handler, method, target string, r req) resp {
