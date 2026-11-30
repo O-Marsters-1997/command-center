@@ -64,6 +64,9 @@ The stack is unusual and the wrong assumption is expensive.
 - **Shared components live in `web/src/ui`**, each with a `*.stories.tsx` file rendered at
   `/dev/catalogue`. `design/manifest` maps each design prototype screen or component to a story or
   route.
+- **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.
+  `just route-check /route` and `just design-shots` drive it with `@playwright/test`, a second approved
+  `web/` package; run `bunx playwright install chromium` once.
 - **Tailwind v4, CSS-first.** `web/app.css` holds the `@theme` oklch tokens. The
   theme is light only: no dark block, no toggle
   ([ADR 1](docs/adr/0001-one-global-stylesheet.md)). There is no `tailwind.config.*` and will not be one.

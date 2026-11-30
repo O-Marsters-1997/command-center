@@ -118,5 +118,14 @@ ci:
     just test
     just test-e2e
 
+web-dev:
+    cd web && bun install --frozen-lockfile && bun scripts/web-dev.ts
+
+route-check route="/":
+    cd web && bun scripts/route-check.ts {{route}}
+
+design-shots:
+    cd web && bun scripts/design-shots.ts
+
 demo *args: assets
     set -o pipefail; go run -tags=demo ./cmd/cc demo {{args}} 2>&1 | {{log_view}}
