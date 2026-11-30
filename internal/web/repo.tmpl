@@ -1,3 +1,9 @@
+{{define "importRefusal" -}}
+<p class="banner ribbon mb-2" data-glyph="failed" role="status">
+  import of {{.Feature}} refused {{.Age}}. {{.Message}}
+</p>
+{{- end}}
+
 {{template "shellStart" .}}
 {{template "scopeCrumbs" .}}
 {{template "shellAction" .}}

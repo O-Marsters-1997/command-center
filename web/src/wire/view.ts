@@ -883,10 +883,6 @@ export interface FeatureOffer {
   path: string;
   other_repos: string[];
 }
-export interface SwatchSet {
-  hues: number /* int */[];
-  checked: number /* int */;
-}
 export interface ImportError {
   at: string;
   feature: string;
@@ -901,17 +897,17 @@ export interface RepoRow {
   glyph: plan.GlyphWord;
   status: string;
   open_tickets: number /* int */;
+  count: string;
   badge: string;
   steps: CheckStep[];
   offers: FeatureOffer[];
 }
 export interface ReposPage extends Chrome, ProjectsPane {
   last_import_error: Option<ImportError>;
-  query: string;
-  search: Option<RepoSearch>;
 }
 export interface RepoGroup {
   scope: ScopeEntry;
+  anchor: string;
   count: number /* int */;
   rows: RepoRow[];
 }

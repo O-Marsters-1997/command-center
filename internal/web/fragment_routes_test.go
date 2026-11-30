@@ -25,7 +25,6 @@ func TestFragmentRoutes(t *testing.T) {
 	server := fragmentServer(t)
 	for _, tt := range []struct{ name, route, host string }{
 		{name: "board", route: "/board", host: "/tickets"},
-		{name: "search", route: "/repos/search?q=api", host: "/repos?q=api"},
 		{name: "banner", route: "/repos/banner?repo=acme/alpha", host: "/repos/acme/alpha"},
 	} {
 		t.Run(tt.name+" sends a plain request to its host page", func(t *testing.T) {
