@@ -51,24 +51,24 @@ func TestLayout(t *testing.T) {
 
 	t.Run("is a well-formed document branded Command Centre", func(t *testing.T) {
 		t.Parallel()
-		body := renderPath(t, newServer(shellStore(t, &now, ""), now), "/insights")
+		body := renderPath(t, newServer(shellStore(t, &now, ""), now), "/repos")
 
 		if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(body)), "<!doctype html>") {
-			t.Errorf("GET /insights does not open a document: %q", body[:min(len(body), 40)])
+			t.Errorf("GET /repos does not open a document: %q", body[:min(len(body), 40)])
 		}
 		root := htmltest.Parse(t, body)
 		if lang, _ := root.One(t, "html").Attr("lang"); lang != "en" {
-			t.Errorf("GET /insights html lang = %q, want en", lang)
+			t.Errorf("GET /repos html lang = %q, want en", lang)
 		}
-		if got := root.One(t, "head title").Text(); !strings.Contains(got, "Insights") {
-			t.Errorf("GET /insights title = %q, want it to name Insights", got)
+		if got := root.One(t, "head title").Text(); !strings.Contains(got, "Projects") {
+			t.Errorf("GET /repos title = %q, want it to name Projects", got)
 		}
 		if got := root.One(t, ".sidebar-brand").Text(); !strings.Contains(got, "Command Centre") {
-			t.Errorf("GET /insights brand = %q, want Command Centre", got)
+			t.Errorf("GET /repos brand = %q, want Command Centre", got)
 		}
 	})
 
-	for _, path := range []string{"/insights", "/repos"} {
+	for _, path := range []string{"/repos"} {
 		t.Run(path+" renders the full layout around main", func(t *testing.T) {
 			t.Parallel()
 			root := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), path))
@@ -80,18 +80,18 @@ func TestLayout(t *testing.T) {
 
 	t.Run("a sidebar link swaps main", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), "/insights"))
+		root := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), "/repos"))
 		link := root.One(t, `nav#sidebar-nav a[href="/insights"]`)
 
 		want := map[string]string{"hx-get": "/insights", "hx-select": "#main", "hx-target": "#main", "hx-push-url": "true"}
 		if diff := cmp.Diff(want, attrs(link, "hx-get", "hx-select", "hx-target", "hx-push-url")); diff != "" {
-			t.Errorf("GET /insights sidebar link mismatch (-want +got):\n%s", diff)
+			t.Errorf("GET /tickets insights sidebar link mismatch (-want +got):\n%s", diff)
 		}
 	})
 
 	t.Run("the sidebar omits feature links when no ticket carries a feature", func(t *testing.T) {
 		t.Parallel()
-		sidebar := htmltest.Parse(t, renderPath(t, seededServer(t), "/insights")).One(t, "aside#sidebar")
+		sidebar := htmltest.Parse(t, renderPath(t, seededServer(t), "/repos")).One(t, "aside#sidebar")
 		for _, link := range sidebar.Find("a[href]") {
 			if href, _ := link.Attr("href"); strings.HasPrefix(href, "/f/") {
 				t.Errorf("GET /tickets sidebar links a feature: %s", link.HTML())
@@ -99,7 +99,7 @@ func TestLayout(t *testing.T) {
 		}
 	})
 
-	for _, path := range []string{"/insights", "/repos"} {
+	for _, path := range []string{"/repos"} {
 		t.Run(path+" carries the shortcut sheet outside main", func(t *testing.T) {
 			t.Parallel()
 			root := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), path))
@@ -127,7 +127,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("loads htmx, the SSE extension and the glue from the binary", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/insights"))
+		root := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/repos"))
 		root.One(t, `script[src="/assets/htmx.min.js"]`)
 		root.One(t, `script[src="/assets/sse.min.js"]`)
 		root.One(t, `script[type="module"][src="/assets/dist/glue.js"]`)
@@ -135,7 +135,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("links the built stylesheet and inlines none", func(t *testing.T) {
 		t.Parallel()
-		head := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/insights")).One(t, "head")
+		head := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/repos")).One(t, "head")
 		head.One(t, `link[rel="stylesheet"][href="/assets/app.css"]`)
 		if styles := head.Find("style"); len(styles) != 0 {
 			t.Errorf("GET /tickets inlines a stylesheet: %s", styles[0].HTML())
@@ -144,7 +144,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("swaps refusal responses into the flash", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, newServer(openStore(t), testNow), "/insights"))
+		root := htmltest.Parse(t, renderPath(t, newServer(openStore(t), testNow), "/repos"))
 		if got, _ := root.One(t, "#flash").Attr("aria-live"); got != "polite" {
 			t.Errorf("GET /tickets #flash aria-live = %q, want polite", got)
 		}

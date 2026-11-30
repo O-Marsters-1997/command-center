@@ -186,7 +186,7 @@ func TestServer(t *testing.T) {
 	t.Run("pages serve without a cookie", func(t *testing.T) {
 		t.Parallel()
 		server := newServer(seededStore(t, testNow), testNow)
-		if got := do(t, server, http.MethodGet, "/insights", req{}); got.Code != http.StatusOK {
+		if got := do(t, server, http.MethodGet, "/repos", req{}); got.Code != http.StatusOK {
 			t.Errorf("GET /tickets without a cookie status = %d, want 200", got.Code)
 		}
 	})
@@ -202,7 +202,7 @@ func TestServer(t *testing.T) {
 			t.Fatalf("Close: %v", err)
 		}
 
-		rec := do(t, server, http.MethodGet, "/insights", req{})
+		rec := do(t, server, http.MethodGet, "/repos", req{})
 		if rec.Code != http.StatusInternalServerError {
 			t.Fatalf("GET /tickets on a closed store status = %d, want 500", rec.Code)
 		}

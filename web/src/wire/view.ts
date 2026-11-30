@@ -345,9 +345,11 @@ export interface Gauge {
   calibrating: boolean;
   cc_pct: number /* int */;
   resets_at: string;
+  resets_in: string;
   no_reading: boolean;
   stale: boolean;
   read_at: string;
+  read_ago: string;
 }
 export interface SpendPaused {
   pct: number /* int */;
@@ -484,14 +486,48 @@ export interface InsightsPage extends Chrome {
   cost: insight.Cost;
   limits: Gauge[];
   chart_src: string;
-  hotspots: insight.HotspotRow[];
-  pairs: insight.StackPair[];
+  hotspots: HotspotView[];
+  pairs: PairView[];
   rework: insight.Rework;
   rework_src: string;
   rework_view: TileView[];
-  parks: insight.ParkRow[];
-  jobs: insight.JobRow[];
+  parks: ParkView[];
+  jobs: JobView[];
   stages: insight.Stages;
+  stage_flow: StageRow[];
+  stage_ranked: StageRow[];
+  stage_bars: StageBarView[];
+  stage_source: string;
+  skills: SkillView[];
+  bands: BandView[];
+}
+export interface ParkView {
+  reason: string;
+  example: string;
+  times: number /* int */;
+  tokens: string;
+  share: number /* int */;
+}
+export interface JobView {
+  name: string;
+  repo: string;
+  failures: number /* int */;
+  fix_tokens: string;
+  share: number /* int */;
+}
+export interface HotspotView {
+  path: string;
+  generated: boolean;
+  tickets: number /* int */;
+  repeats: number /* int */;
+  share: number /* int */;
+}
+export interface PairView {
+  a: string;
+  b: string;
+  a_name: string;
+  b_name: string;
+  path: string;
 }
 export interface StageRow {
   label: string;

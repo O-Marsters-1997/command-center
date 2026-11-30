@@ -10,6 +10,7 @@ import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
 import { FeaturePage } from "./feature/page.tsx";
 import LaunchPage from "./launch-page.tsx";
+import { Insights } from "./pages/insights.tsx";
 import { Shell } from "./rail.tsx";
 import Tickets from "./tickets.tsx";
 import { ConnectionBanner } from "./ui/connection-banner.tsx";
@@ -43,7 +44,7 @@ const routes = defineRoutes([
   { path: "/s/:owner/:name/:n", component: Session },
   { path: "/s/:owner/:name/:n/changes", component: ChangesPage },
   { path: "/activity", component: Activity },
-  { path: "/insights", component: blank("insights") },
+  { path: "/insights", component: Insights },
   { path: "/ticket/:ticket/log", component: blank("log") },
   { path: "/repos", component: blank("repos") },
   { path: "/repos/:owner/:name", component: blank("repo") },
