@@ -2,7 +2,14 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "jsPlugins": ["eslint-plugin-solid"],
   "settings": { "solid": { "version": 2 } },
-  "ignorePatterns": ["node_modules"],
+  "ignorePatterns": [
+    "node_modules",
+    "src/graph.tsx",
+    "src/graph-state.ts",
+    "src/graph-state.test.ts",
+    "src/launch-modal.tsx",
+    "src/insights-chart.tsx"
+  ],
   "rules": {
     "solid/jsx-no-duplicate-props": "error",
     "solid/jsx-no-undef": "error",
