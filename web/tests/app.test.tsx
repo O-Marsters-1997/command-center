@@ -8,7 +8,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 test("navigating between routes keeps the rail slot mounted", async () => {
   vi.stubGlobal("fetch", async (url: string) =>
-    Response.json(url.includes("/activity/tray") ? { glyph: "done", in_progress: [], recent: [] } : []),
+    Response.json(
+      url.includes("/activity/tray")
+        ? { glyph: "done", in_progress: [], recent: [] }
+        : { sections: [], ticket_count: 0 },
+    ),
   );
   const history = memoryHistory("/tickets");
   const App = createApp(history);
