@@ -111,12 +111,13 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.HandleFunc("GET "+pattern, serveShell)
 		mux.Handle("GET /legacy"+pattern, s.handle(h))
 	}
-	mux.HandleFunc("GET /factory", serveShell)
+	for _, pattern := range shellOnlyPages {
+		mux.HandleFunc("GET "+pattern, serveShell)
+	}
 	mux.HandleFunc("GET /{$}", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
-	mux.Handle("GET /graph.json", s.handle(s.handleGraph))
 	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
 	mux.HandleFunc("GET /s/{owner}/{name}/{n}/changes", serveShell)
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", s.handle(s.handleExpand))
@@ -135,7 +136,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/tickets", s.handle(s.handleTickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
 	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))
-	mux.Handle("GET /api/f/{feature}/graph", s.handle(s.handleFeatureGraph))
 	mux.Handle("GET /api/f/{feature}/launch", s.handle(s.handleFeatureLaunch))
 	mux.Handle("GET /api/launch", s.handle(s.handleLaunchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
@@ -305,19 +305,11 @@ func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) handleFeature(w http.ResponseWriter, r *http.Request) error {
-	return s.renderFeature(w, r, "feature.tmpl")
-}
-
-func (s *Server) handleFeatureGraph(w http.ResponseWriter, r *http.Request) error {
-	return s.renderFeature(w, r, "feature_graph.tmpl")
-}
-
-func (s *Server) renderFeature(w http.ResponseWriter, r *http.Request, tmpl string) error {
 	board, err := s.featureBoard(r)
 	if err != nil {
 		return fmt.Errorf("load feature board: %w", err)
 	}
-	return respondView(w, r, tmpl, board)
+	return writeView(w, r, board)
 }
 
 func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
@@ -384,14 +376,6 @@ func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) erro
 		return fmt.Errorf("load tray: %w", err)
 	}
 	return renderFragment(w, r, "/", "trayFragment", tray)
-}
-
-func (s *Server) handleGraph(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.view.Board(r.Context(), s.clock.Now(), view.ParseParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load board: %w", err)
-	}
-	return writeJSON(w, view.Graph(board.Groups))
 }
 
 func (s *Server) handleInsightsChart(w http.ResponseWriter, r *http.Request) error {

@@ -12,7 +12,7 @@ export const AllWords = () => (
 );
 
 export const Pulsing = () => (
-  <Glyph word="running" pulse>
+  <Glyph word="running" pulse title="Running">
     running
   </Glyph>
 );

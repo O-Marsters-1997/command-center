@@ -21,7 +21,6 @@ func testLayoutTitleAndCurrentNav(t *testing.T) {
 		{name: "insights", path: "/insights", wantTitle: "Insights · Command Centre", wantCurrent: "/insights"},
 		{name: "repos", path: "/repos", wantTitle: "Projects · Command Centre", wantCurrent: "/repos"},
 		{name: "launch", path: "/launch", wantTitle: "Launch · Command Centre", wantCurrent: "/tickets"},
-		{name: "feature", path: "/f/board-scope", wantTitle: "board-scope · Command Centre", wantCurrent: "/tickets"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
