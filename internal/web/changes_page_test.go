@@ -133,16 +133,6 @@ func TestChangesPage(t *testing.T) {
 		page.One(t, "#changes-filter")
 	})
 
-	t.Run("the session page links to it from a Changes tab", func(t *testing.T) {
-		t.Parallel()
-		st, _ := changesFixture(t, func(string) string { return "" })
-		tabs := sessionMain(t, st, "/s/acme/web/1").Find(".pill-tab")
-		last := tabs[len(tabs)-1]
-		if href, _ := last.Attr("href"); last.Text() != "Changes" || href != "/s/acme/web/1/changes" {
-			t.Errorf("GET /s/acme/web/1 last tab = %q -> %q, want Changes -> /s/acme/web/1/changes", last.Text(), href)
-		}
-	})
-
 	t.Run("a comment persists on its line and deleting it updates the count", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })

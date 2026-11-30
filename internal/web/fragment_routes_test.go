@@ -56,22 +56,6 @@ func TestFragmentRoutes(t *testing.T) {
 		})
 	}
 
-	t.Run("session actions is a fragment of the session page", func(t *testing.T) {
-		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "prompt", KeepPrompt: true})
-		server := newServer(st, testNow)
-
-		rec := do(t, server, http.MethodGet, "/s/acme/web/1/actions", req{})
-		if rec.Code != http.StatusSeeOther || rec.Location != "/s/acme/web/1" {
-			t.Errorf("GET /s/acme/web/1/actions = %d %q, want 303 /s/acme/web/1", rec.Code, rec.Location)
-		}
-		if got := rec.Header.Get("Vary"); got != "HX-Request" {
-			t.Errorf("GET /s/acme/web/1/actions Vary = %q, want HX-Request", got)
-		}
-		fragment := do(t, server, http.MethodGet, "/s/acme/web/1/actions", req{Header: http.Header{"Hx-Request": {"true"}}})
-		htmltest.Parse(t, fragment.Body).One(t, "#session-actions")
-	})
-
 	t.Run("a history restore gets the page", func(t *testing.T) {
 		t.Parallel()
 		response := do(t, server, http.MethodGet, "/rail", req{

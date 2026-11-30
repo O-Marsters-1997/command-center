@@ -3,9 +3,9 @@ package web
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"io"
 	"io/fs"
 	"net/http"
@@ -40,7 +40,7 @@ func (s *Server) handleLog(w http.ResponseWriter, r *http.Request) error {
 	}
 	mode := view.ParseLogFilter(r.URL.Query().Get("log"))
 
-	path, ended, err := s.latestRunLog(ctx, ticketURL)
+	path, err := s.latestRunLog(ctx, ticketURL)
 	if err != nil {
 		return fmt.Errorf("load latest run log: %w", err)
 	}
@@ -50,7 +50,7 @@ func (s *Server) handleLog(w http.ResponseWriter, r *http.Request) error {
 	flusher := http.NewResponseController(w)
 
 	follow := logFollow{
-		TicketURL: ticketURL, Path: path, Ended: ended, Offset: offset, AfterRecord: afterRecord, Mode: mode,
+		TicketURL: ticketURL, Path: path, Offset: offset, AfterRecord: afterRecord, Mode: mode,
 	}
 	err = s.followLog(ctx, w, flusher, follow)
 	switch {
@@ -71,7 +71,6 @@ func (s *Server) handleLog(w http.ResponseWriter, r *http.Request) error {
 type logFollow struct {
 	TicketURL   string
 	Path        string
-	Ended       bool
 	Offset      int64
 	AfterRecord int64
 	Mode        view.LogFilter
@@ -80,42 +79,45 @@ type logFollow struct {
 func (s *Server) followLog(ctx context.Context, w io.Writer, flusher *http.ResponseController, f logFollow) error {
 	var tail agentlog.Tail
 	for {
-		sent, err := sendLines(w, &tail, &f)
+		path, err := s.latestRunLog(ctx, f.TicketURL)
 		if err != nil {
+			return fmt.Errorf("load latest run log: %w", err)
+		}
+		if path != f.Path {
+			if err := sendLines(w, &tail, &f); err != nil {
+				return fmt.Errorf("drain previous run log: %w", err)
+			}
+			f.Path, f.Offset, tail = path, 0, agentlog.Tail{}
+			if err := writeRunBoundary(w); err != nil {
+				return fmt.Errorf("write run boundary: %w", err)
+			}
+		}
+		if err := sendLines(w, &tail, &f); err != nil {
 			return fmt.Errorf("send lines: %w", err)
 		}
-		records, err := s.sendRecords(ctx, w, &f)
-		if err != nil {
+		if err := s.sendRecords(ctx, w, &f); err != nil {
 			return fmt.Errorf("send records: %w", err)
 		}
-		sent += records
 		if err := flushStream(flusher); err != nil {
 			return fmt.Errorf("flush stream: %w", err)
-		}
-		if f.Ended && sent == 0 {
-			// EventSource reconnects when the server closes without an explicit end event.
-			return writeEnd(w, flusher)
 		}
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("follow run log: %w", ctx.Err())
 		case <-time.After(logPollInterval):
 		}
-		if f.Path, f.Ended, err = s.latestRunLog(ctx, f.TicketURL); err != nil {
-			return fmt.Errorf("load latest run log: %w", err)
-		}
 	}
 }
 
-func (s *Server) latestRunLog(ctx context.Context, ticketURL string) (path string, ended bool, err error) {
-	path, ended, err = s.store.LatestRunLog(ctx, ticketURL)
+func (s *Server) latestRunLog(ctx context.Context, ticketURL string) (string, error) {
+	path, _, err := s.store.LatestRunLog(ctx, ticketURL)
 	if errors.Is(err, store.ErrNotFound) {
-		return "", true, nil
+		return "", nil
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("read latest run log for %s: %w", ticketURL, err)
+		return "", fmt.Errorf("read latest run log for %s: %w", ticketURL, err)
 	}
-	return path, ended, nil
+	return path, nil
 }
 
 func queryOffset(r *http.Request, key string) (int64, error) {
@@ -148,38 +150,32 @@ func flushStream(flusher *http.ResponseController) error {
 	return fmt.Errorf("%w: %w", errClientGone, err)
 }
 
-func (s *Server) sendRecords(ctx context.Context, w io.Writer, f *logFollow) (int, error) {
-	sent := 0
+func (s *Server) sendRecords(ctx context.Context, w io.Writer, f *logFollow) error {
 	err := view.EachTicketEvent(ctx, s.store, f.TicketURL, f.AfterRecord, func(record store.Event) error {
 		f.AfterRecord = record.ID
 		event := view.RecordOf(record)
 		if !view.RecordShown(record) || !view.EventShown(f.Mode, event) {
 			return nil
 		}
-		rendered, err := renderLogLine(view.LineOf(event))
-		if err != nil {
-			return fmt.Errorf("render record %d: %w", record.ID, err)
+		if err := writeLine(w, f.Offset, view.LineOf(event)); err != nil {
+			return fmt.Errorf("write record %d: %w", record.ID, err)
 		}
-		if err := writeEvent(w, f.Offset, string(rendered)); err != nil {
-			return fmt.Errorf("write event: %w", err)
-		}
-		sent++
 		return nil
 	})
 	if err != nil {
-		return sent, fmt.Errorf("read ticket events for %s: %w", f.TicketURL, err)
+		return fmt.Errorf("read ticket events for %s: %w", f.TicketURL, err)
 	}
-	return sent, nil
+	return nil
 }
 
-func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (sent int, err error) {
+func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (err error) {
 	path, mode := follow.Path, follow.Mode
 	f, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return 0, nil
+		return nil
 	}
 	if err != nil {
-		return 0, fmt.Errorf("open log %s: %w", path, err)
+		return fmt.Errorf("open log %s: %w", path, err)
 	}
 	defer func() {
 		if closeErr := f.Close(); closeErr != nil {
@@ -188,16 +184,16 @@ func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (sent int, e
 	}()
 
 	if _, err := f.Seek(follow.Offset, io.SeekStart); err != nil {
-		return 0, fmt.Errorf("seek log %s: %w", path, err)
+		return fmt.Errorf("seek log %s: %w", path, err)
 	}
 	reader := bufio.NewReader(f)
 	for {
 		line, err := reader.ReadString('\n')
 		if errors.Is(err, io.EOF) {
-			return sent, nil
+			return nil
 		}
 		if err != nil {
-			return sent, fmt.Errorf("read log %s: %w", path, err)
+			return fmt.Errorf("read log %s: %w", path, err)
 		}
 		follow.Offset += int64(len(line))
 
@@ -208,35 +204,27 @@ func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (sent int, e
 			logLine := view.LineOf(event)
 			isCommand := event.Kind == agentlog.Cmd || event.Kind == agentlog.Commit
 			logLine.Replace = isCommand && event.Done && event.CallID != "" && mode != view.LogFails
-			rendered, err := renderLogLine(logLine)
-			if err != nil {
-				return sent, fmt.Errorf("render log line: %w", err)
+			if err := writeLine(w, follow.Offset, logLine); err != nil {
+				return fmt.Errorf("write log line: %w", err)
 			}
-			if err := writeEvent(w, follow.Offset, string(rendered)); err != nil {
-				return sent, fmt.Errorf("write event: %w", err)
-			}
-			sent++
 		}
 	}
 }
 
-func writeEvent(w io.Writer, id int64, data string) error {
-	var frame strings.Builder
-	fmt.Fprintf(&frame, "id: %d\n", id)
-	for line := range strings.SplitSeq(data, "\n") {
-		fmt.Fprintf(&frame, "data: %s\n", line)
+func writeLine(w io.Writer, id int64, line view.LogLine) error {
+	data, err := json.Marshal(line)
+	if err != nil {
+		return fmt.Errorf("encode log line: %w", err)
 	}
-	frame.WriteString("\n")
-	if _, err := io.WriteString(w, frame.String()); err != nil {
+	if _, err := fmt.Fprintf(w, "id: %d\ndata: %s\n\n", id, data); err != nil {
 		return fmt.Errorf("%w: %w", errClientGone, err)
 	}
 	return nil
 }
 
-func renderLogLine(line view.LogLine) (template.HTML, error) {
-	var buf strings.Builder
-	if err := templates.ExecuteTemplate(&buf, "logline", line); err != nil {
-		return "", fmt.Errorf("render log line: %w", err)
+func writeRunBoundary(w io.Writer) error {
+	if _, err := io.WriteString(w, "event: run\ndata: {}\n\n"); err != nil {
+		return fmt.Errorf("%w: %w", errClientGone, err)
 	}
-	return template.HTML(buf.String()), nil
+	return nil
 }
