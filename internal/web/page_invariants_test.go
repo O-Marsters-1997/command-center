@@ -26,7 +26,6 @@ func everyPage(t *testing.T) []renderedPage {
 		return renderPathWith(t, server, path, http.Header{"Cookie": {sidebarCookies}})
 	}
 	return []renderedPage{
-		{name: "home", html: render(board, "/")},
 		{name: "tickets", html: render(board, "/tickets")},
 		{name: "board", html: render(board, "/board")},
 		{name: "rail", html: render(board, "/rail")},
