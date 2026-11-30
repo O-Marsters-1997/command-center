@@ -18,7 +18,6 @@
   "include": ["src", "vite.config.ts"],
   "exclude": [
     "src/graph.tsx",
-    "src/launch-modal.tsx",
     "src/insights-chart.tsx",
     "src/island.ts",
     "src/graph-state.ts",

@@ -31,8 +31,6 @@ func (s *Server) legacyPages() map[string]pageHandler {
 		"/factory":                      s.handleFactory,
 		"/f/{feature}":                  s.handleFeature,
 		"/f/{feature}/graph":            s.handleFeatureGraph,
-		"/f/{feature}/launch":           s.handleFeatureLaunch,
-		"/launch":                       s.handleLaunchPicker,
 		"/build":                        s.handleBuild,
 		"/s/{owner}/{name}/{n}":         s.handleSession,
 		"/s/{owner}/{name}/{n}/changes": s.handleChanges,
