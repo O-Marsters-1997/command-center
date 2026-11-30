@@ -15,7 +15,8 @@ guards) belongs inside Biome, `tsc` and `bun test`, not in hand-written JavaScri
 ## Decision
 
 - Client code is strict TypeScript in `web/src`, with pure logic separate from the DOM listener and
-  unit-tested. The keyboard dispatcher is `web/src/keys.ts`; page-wide glue (relative times, the
+  unit-tested. The keyboard dispatcher is `web/src/keys.ts`, mounted once at the Solid app root
+  (`web/src/app.tsx`); page-wide glue (relative times, the
   rail cookie, the current-link marks, the home page's desktop redirect) is `web/src/glue.ts`.
 - Templates carry no inline `<script>`, `on*` attribute, `hx-on` or JavaScript trigger filter. A
   template hands data to the glue through `data-*` attributes, and htmx runs with `allowEval:false`.
@@ -25,8 +26,10 @@ guards) belongs inside Biome, `tsc` and `bun test`, not in hand-written JavaScri
 - `just build`, `just run` and `just demo` depend on `assets`. Go tests that read a built file skip
   when it is absent, so `test`, `e2e` and `lint` stay Go-only.
 - CI's `assets` job builds the directory, so a type error or a broken Tailwind scan fails CI.
-- `data-key` is the only contract between Go templates and the dispatcher (one binding per element,
-  `mod+` for the platform modifier, a space for a chord).
+- `data-key` is the only contract between components and the dispatcher: a component renders it,
+  from a view-model value, on the control the key activates (one binding per element, `mod+` for
+  the platform modifier, a space for a chord). The help sheet (`?`) renders `view.Keymap` from
+  `/api/keymap`, so verb keys and help text stay single-sourced in Go.
 
 ## Consequences
 

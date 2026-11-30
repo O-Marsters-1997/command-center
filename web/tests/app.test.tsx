@@ -1,10 +1,13 @@
 import { memoryHistory } from "@solidjs/router";
 import { render } from "@solidjs/testing-library";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/app.tsx";
 import { interact } from "./diagnostics.ts";
 
+afterEach(() => vi.unstubAllGlobals());
+
 test("navigating between routes keeps the rail slot mounted", async () => {
+  vi.stubGlobal("fetch", async () => Response.json([]));
   const history = memoryHistory("/tickets");
   const App = createApp(history);
   const { container } = render(() => <App />);
