@@ -3,8 +3,9 @@ package web_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
+
+	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 )
 
 func TestAppShell(t *testing.T) {
@@ -22,10 +23,9 @@ func TestAppShell(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("GET %s status = %d, want 200", path, rec.Code)
 			}
-			body := rec.Body.String()
-			if !strings.Contains(body, `<div id="app">`) || !strings.Contains(body, "/assets/dist/app.js") {
-				t.Errorf("GET %s did not return the app shell", path)
-			}
+			page := htmltest.Parse(t, rec.Body.String())
+			page.One(t, `div#app`)
+			page.One(t, `script[type="module"][src="/assets/dist/app.js"]`)
 		})
 	}
 }
