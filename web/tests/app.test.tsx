@@ -13,6 +13,7 @@ test("navigating between routes keeps the rail slot mounted", async () => {
     stubApi({
       "/api/keymap": [],
       "/api/rail": emptyRail,
+      "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
       "/api/tickets": { sections: [], ticket_count: 0 },
     }),
   );

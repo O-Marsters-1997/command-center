@@ -15,6 +15,11 @@ async function post(path: string, fields: Record<string, string>): Promise<void>
 
 export const postVerb = (fields: Record<string, string>) => post("/verb", fields);
 
+export async function postUndo(fields: Record<string, string>): Promise<void> {
+  await fetch("/verb/undo", { method: "POST", body: new URLSearchParams(fields) });
+  invalidate();
+}
+
 export async function postLaunch(body: URLSearchParams): Promise<void> {
   const res = await fetch("/launch", { method: "POST", body });
   if (!res.ok) throw new Error((await res.text()).trim() || `launch: ${res.status}`);

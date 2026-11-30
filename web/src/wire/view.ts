@@ -35,6 +35,15 @@ export interface ActivityPage extends Chrome {
   verbs: plan.Verb[];
   empty: string;
   memory: MemoryChart;
+  tabs: ActivityTab[];
+  features: string[];
+  read_error: string;
+  first: number /* int */;
+  last: number /* int */;
+  newer_path: string;
+  older_path: string;
+  clear_path: string;
+  filtered: boolean;
 }
 export interface ActivityTab {
   label: string;
@@ -47,6 +56,7 @@ export interface ActivityDay {
   key: string;
   label: string;
   counts: { [key: plan.IntentOutcome]: number /* int */};
+  tallies: ActivityTab[];
   rows: ActivityRow[];
 }
 export interface ActivityRow {
@@ -60,10 +70,16 @@ export interface ActivityRow {
   feature: string;
   outcome: plan.IntentOutcome;
   detail: string;
-  took: number;
-  trail: plan.IntentStep[];
+  duration: string;
+  trail: ActivityStep[];
   session: string;
-  peak: Option<memory.RunPeak>;
+  peak_note: string;
+  peak_heavy: boolean;
+}
+export interface ActivityStep {
+  phase: plan.IntentPhase;
+  outcome: plan.IntentOutcome;
+  offset: string;
 }
 export interface Tray {
   glyph: plan.GlyphWord;
@@ -117,6 +133,7 @@ export interface Row {
   feature: string;
   project: string;
   project_hue: number /* int */;
+  project_initial: string;
   title: string;
   state: plan.State;
   stage: plan.Stage;

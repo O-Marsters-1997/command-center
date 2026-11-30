@@ -8,7 +8,11 @@ import { emptyRail, stubApi } from "./rail-fixture.ts";
 
 const keymap: KeyGroup[] = [{ title: "Anywhere", rows: [{ keys: "C", does: "Launch a feature" }] }];
 
-const api = stubApi({ "/api/keymap": keymap, "/api/rail": emptyRail });
+const api = stubApi({
+  "/api/keymap": keymap,
+  "/api/rail": emptyRail,
+  "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
+});
 
 afterEach(() => vi.unstubAllGlobals());
 

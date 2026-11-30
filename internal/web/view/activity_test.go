@@ -108,12 +108,12 @@ func TestNewActivityPage(t *testing.T) {
 
 		page := view.NewActivityPage(view.Chrome{}, view.ActivityParams{Page: 9}, many, nil, testNow)
 
-		if page.Page != 2 || page.Pages != 2 || page.Params.Page != 2 || page.Last() != 30 || page.First() != 26 {
+		if page.Page != 2 || page.Pages != 2 || page.Params.Page != 2 || page.Last != 30 || page.First != 26 {
 			t.Errorf("page %d of %d shows %d-%d, want page 2 of 2 showing 26-30",
-				page.Page, page.Pages, page.First(), page.Last())
+				page.Page, page.Pages, page.First, page.Last)
 		}
-		if page.OlderPath() != "" || page.NewerPath() != "/activity" {
-			t.Errorf("paths = %q/%q, want no older and newer back to /activity", page.OlderPath(), page.NewerPath())
+		if page.OlderPath != "" || page.NewerPath != "/activity" {
+			t.Errorf("paths = %q/%q, want no older and newer back to /activity", page.OlderPath, page.NewerPath)
 		}
 	})
 
@@ -278,9 +278,9 @@ func TestActivityRow_Peak(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			row := view.ActivityRow{Peak: tt.peak}
-			if row.PeakText() != tt.wantText || row.PeakHeavy() != tt.wantHeavy {
-				t.Errorf("PeakText, PeakHeavy = %q, %v; want %q, %v", row.PeakText(), row.PeakHeavy(), tt.wantText, tt.wantHeavy)
+			row := view.ActivityRow{}.WithPeak(tt.peak)
+			if row.PeakNote != tt.wantText || row.PeakHeavy != tt.wantHeavy {
+				t.Errorf("PeakNote, PeakHeavy = %q, %v; want %q, %v", row.PeakNote, row.PeakHeavy, tt.wantText, tt.wantHeavy)
 			}
 		})
 	}

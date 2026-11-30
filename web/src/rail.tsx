@@ -1,6 +1,7 @@
 import { useLocation } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
 import { createSignal, Errored, For, Loading, onCleanup, onSettled, Show } from "solid-js";
+import { ActivityTray } from "./activity-tray.tsx";
 import { shortAge } from "./clock.ts";
 import { elapsed } from "./elapsed.ts";
 import { KeySheet } from "./key-sheet.tsx";
@@ -448,6 +449,7 @@ function Sidebar(props: { state: SidebarState }) {
             <RailFooter view={view} at={tick()} />
           </Loading>
         </Errored>
+        <ActivityTray />
         <KeySheet />
       </div>
     </aside>
