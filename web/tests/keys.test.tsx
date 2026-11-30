@@ -4,13 +4,16 @@ import { afterEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/app.tsx";
 import type { KeyGroup } from "../src/wire/view.ts";
 import { interact } from "./diagnostics.ts";
+import { emptyRail, stubApi } from "./rail-fixture.ts";
 
 const keymap: KeyGroup[] = [{ title: "Anywhere", rows: [{ keys: "C", does: "Launch a feature" }] }];
+
+const api = stubApi({ "/api/keymap": keymap, "/api/rail": emptyRail });
 
 afterEach(() => vi.unstubAllGlobals());
 
 test("a keypress activates the visible data-key control", async () => {
-  vi.stubGlobal("fetch", async () => Response.json(keymap));
+  vi.stubGlobal("fetch", api);
   const App = createApp(memoryHistory("/tickets"));
   const { container } = render(() => <App />);
   const button = container.querySelector<HTMLButtonElement>('[data-key="?"]');
@@ -29,7 +32,7 @@ test("a keypress activates the visible data-key control", async () => {
 });
 
 test("the help sheet lists the keymap groups from JSON", async () => {
-  vi.stubGlobal("fetch", async () => Response.json(keymap));
+  vi.stubGlobal("fetch", api);
   const App = createApp(memoryHistory("/tickets"));
   const { container } = render(() => <App />);
 

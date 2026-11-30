@@ -191,9 +191,8 @@ func TestProtectedChanges(t *testing.T) {
 		if got := board.One(t, "a[data-ref] .flag-warning").Text(); got != "protected" {
 			t.Errorf("GET /tickets flag = %q, want %q", got, "protected")
 		}
-		rail := htmltest.Parse(t, renderPath(t, server, "/rail"))
-		if got := rail.One(t, ".rail-link .flag-warning").Text(); got != "protected" {
-			t.Errorf("GET /rail flag = %q, want %q", got, "protected")
+		if got := protectedRailItems(railJSON(t, server, "/api/rail")); got == 0 {
+			t.Error("GET /api/rail flags no item protected, want one")
 		}
 
 		item := sessionMain(t, st, "/s/acme/web/1").One(t, ".session-protected li")
@@ -217,8 +216,8 @@ func TestProtectedChanges(t *testing.T) {
 		if got := htmltest.Parse(t, renderPath(t, server, "/tickets")).Find(".flag-warning"); len(got) != 0 {
 			t.Errorf("GET /tickets shows %d flags, want none", len(got))
 		}
-		if got := htmltest.Parse(t, renderPath(t, server, "/rail")).Find(".flag-warning"); len(got) != 0 {
-			t.Errorf("GET /rail shows %d flags, want none", len(got))
+		if got := protectedRailItems(railJSON(t, server, "/api/rail")); got != 0 {
+			t.Errorf("GET /api/rail flags %d items protected, want none", got)
 		}
 		if got := sessionMain(t, st, "/s/acme/web/1").Find(".session-protected"); len(got) != 0 {
 			t.Errorf("GET /s/acme/web/1 lists protected changes, want none")
