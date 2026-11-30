@@ -1,17 +1,6 @@
-<<<<<<< HEAD
-const paths = {
-  chev: "m9 6 6 6-6 6",
-  x: "M6 6l12 12M18 6 6 18",
-};
-
-export function Icon(props: { name: keyof typeof paths }) {
-  return (
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={paths[props.name]} />
-=======
 import { Match, Switch } from "solid-js";
 
-export type IconName = "chev" | "broom" | "search" | "panel" | "term";
+export type IconName = "chev" | "x" | "broom" | "search" | "panel" | "term";
 
 export function Icon(props: { name: IconName }) {
   return (
@@ -19,6 +8,9 @@ export function Icon(props: { name: IconName }) {
       <Switch>
         <Match when={props.name === "chev"}>
           <path d="m9 6 6 6-6 6" />
+        </Match>
+        <Match when={props.name === "x"}>
+          <path d="M6 6l12 12M18 6 6 18" />
         </Match>
         <Match when={props.name === "broom"}>
           <path d="M19 3 11 11" />
@@ -38,7 +30,6 @@ export function Icon(props: { name: IconName }) {
           <path d="M12 19h7" />
         </Match>
       </Switch>
->>>>>>> origin/issue-1269/rail
     </svg>
   );
 }

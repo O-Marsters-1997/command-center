@@ -159,6 +159,7 @@ export interface Row {
   launchable: boolean;
   selectable: boolean;
   armed: boolean;
+  buttons: VerbButton[];
   session_path: string;
 }
 export interface Check extends plan.CheckState {
