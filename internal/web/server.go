@@ -304,7 +304,6 @@ func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load board: %w", err)
 	}
-	board.Sidebar = sidebarFrom(r)
 	return writeView(w, r, board)
 }
 
