@@ -23,5 +23,5 @@ exec cc tick --count 1
 
 exec cc request GET /tickets
 stdout '>Ship the first slice</b>'
-exec cc request -hx GET /rail
-stdout 'tick failed'
+exec cc request GET /api/rail
+stdout '"error":\{'
