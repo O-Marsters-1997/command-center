@@ -18,6 +18,12 @@ export async function postUndo(fields: Record<string, string>): Promise<void> {
   invalidate();
 }
 
+export async function postLaunch(body: URLSearchParams): Promise<void> {
+  const res = await fetch("/launch", { method: "POST", body });
+  if (!res.ok) throw new Error((await res.text()).trim() || `launch: ${res.status}`);
+  invalidate();
+}
+
 export function createVerb(fields: () => Record<string, string>) {
   const [error, setError] = createSignal<string>();
   const run = async () => {

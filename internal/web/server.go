@@ -116,6 +116,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	}
 	mux.HandleFunc("GET /activity", serveShell)
 	mux.HandleFunc("GET /{$}", serveShell)
+	mux.HandleFunc("GET /launch", serveShell)
+	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
@@ -136,7 +138,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/tickets", s.handle(s.handleTickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
 	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))
-	mux.Handle("GET /api/f/{feature}/launch", s.handle(s.handleFeatureLaunch))
 	mux.Handle("GET /api/launch", s.handle(s.handleLaunchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
@@ -159,7 +160,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /projects/{name}/delete", s.handle(s.handleDeleteProject))
 	mux.Handle("POST /repos/{owner}/{name}/project", s.handle(s.handleSetRepoProject))
 	mux.Handle("POST /features/{feature}/import", s.handle(s.handleImportFeature))
-	mux.Handle("GET /launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /launch/candidates.json", s.handle(s.handleCandidatesJSON))
 	mux.Handle("GET /events", s.handle(s.handleEvents))
 	mux.Handle("POST /launch/open", s.handle(s.handleLaunchOpen))
@@ -327,32 +327,12 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 	return board, nil
 }
 
-func (s *Server) handleFeatureLaunch(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.featureBoard(r)
-	if err != nil {
-		return fmt.Errorf("load feature board: %w", err)
-	}
-	modal, err := s.view.FeatureModal(r.Context(), s.clock.Now(), board.FeatureScope)
-	if err != nil {
-		return fmt.Errorf("load feature modal: %w", err)
-	}
-	board.Launch = option.Some(modal)
-	return respondView(w, r, "feature.tmpl", board)
-}
-
 func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) error {
 	page, err := s.view.LaunchPicker(r.Context(), s.clock.Now())
 	if err != nil {
 		return fmt.Errorf("load launch picker: %w", err)
 	}
-	if requested := r.URL.Query()["ticket"]; len(requested) > 0 {
-		modal, err := s.launchModal(r.Context(), s.clock.Now(), "", requested)
-		if err != nil {
-			return err
-		}
-		page.Launch = option.Some(modal)
-	}
-	return respondView(w, r, "launch_picker.tmpl", page)
+	return writeView(w, r, page)
 }
 
 func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
@@ -462,7 +442,8 @@ func (s *Server) handleLaunchOpen(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	return renderFragment(w, r, modal.Path(), "launchDialog", modal)
+	http.Redirect(w, r, modal.Path(), http.StatusSeeOther)
+	return nil
 }
 
 func (s *Server) handleCandidates(w http.ResponseWriter, r *http.Request) error {
@@ -471,7 +452,7 @@ func (s *Server) handleCandidates(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	return renderFragment(w, r, modal.Path(), "launchDialog", modal)
+	return writeView(w, r, modal)
 }
 
 func (s *Server) launchModal(

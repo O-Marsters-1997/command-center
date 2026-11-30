@@ -27,9 +27,6 @@ func TestFragmentRoutes(t *testing.T) {
 		{name: "board", route: "/board", host: "/tickets"},
 		{name: "search", route: "/repos/search?q=api", host: "/repos?q=api"},
 		{name: "banner", route: "/repos/banner?repo=acme/alpha", host: "/repos/acme/alpha"},
-		{name: "feature candidates", route: "/launch/candidates?feature=project%3Ax", host: "/f/project:x/launch"},
-		{name: "ticket candidates", route: "/launch/candidates?ticket=sandbox%3A%2F%2FCC-1",
-			host: "/launch?ticket=sandbox%3A%2F%2FCC-1"},
 	} {
 		t.Run(tt.name+" sends a plain request to its host page", func(t *testing.T) {
 			t.Parallel()

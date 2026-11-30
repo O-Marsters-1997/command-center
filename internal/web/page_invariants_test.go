@@ -18,7 +18,6 @@ func everyPage(t *testing.T) []renderedPage {
 		Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
 	})
 	board := newServer(railStore(t, true), testNow)
-	features := threeFeatureServer(t)
 	repos := reposServer(t, new(atomic.Int32))
 	render := func(server *web.Server, path string) string {
 		t.Helper()
@@ -28,8 +27,6 @@ func everyPage(t *testing.T) []renderedPage {
 		{name: "tickets", html: render(board, "/tickets")},
 		{name: "board", html: render(board, "/board")},
 		{name: "insights", html: render(board, "/insights")},
-		{name: "feature launch", html: render(features, "/f/board-scope/launch")},
-		{name: "launch picker", html: render(features, "/launch")},
 		{name: "session", html: render(newServer(failed, testNow), "/s/acme/web/1")},
 		{name: "repos", html: render(repos, "/repos")},
 		{name: "repo", html: render(repos, "/repos/acme/new")},
