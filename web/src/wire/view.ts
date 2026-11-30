@@ -157,6 +157,7 @@ export interface Row {
   spend_pct_week: number /* float64 */;
   protected: plan.PathMatch[];
   launchable: boolean;
+  buttons: VerbButton[];
   session_path: string;
 }
 export interface Check extends plan.CheckState {

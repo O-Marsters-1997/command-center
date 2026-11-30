@@ -1,7 +1,11 @@
 import { invalidate } from "./stream.ts";
 
-export async function postVerb(fields: Record<string, string>): Promise<void> {
-  const res = await fetch("/verb", { method: "POST", body: new URLSearchParams(fields) });
-  if (!res.ok) throw new Error(`verb ${fields.verb}: ${res.status}`);
+async function post(path: string, fields: Record<string, string>): Promise<void> {
+  const res = await fetch(path, { method: "POST", body: new URLSearchParams(fields) });
+  if (!res.ok) throw new Error(`${path} ${fields.verb ?? fields.ticket}: ${res.status}`);
   invalidate();
 }
+
+export const postVerb = (fields: Record<string, string>) => post("/verb", fields);
+
+export const postLaunch = (ticket: string) => post("/launch", { ticket });

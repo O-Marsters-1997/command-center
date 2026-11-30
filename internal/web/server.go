@@ -111,6 +111,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.HandleFunc("GET "+pattern, serveShell)
 		mux.Handle("GET /legacy"+pattern, s.handle(h))
 	}
+	mux.HandleFunc("GET /factory", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /rail", s.handle(s.handleRail))
 	mux.Handle("GET /stream", s.handle(s.handleStream))

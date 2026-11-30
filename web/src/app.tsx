@@ -1,6 +1,7 @@
 import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
+import { FactoryPage } from "./factory.tsx";
 import { KeySheet } from "./key-sheet.tsx";
 import { initKeys } from "./keys.ts";
 
@@ -24,7 +25,7 @@ const routes = defineRoutes([
   ...(import.meta.env.DEV ? devRoutes() : []),
   { path: "/", component: blank("home") },
   { path: "/tickets", component: blank("tickets") },
-  { path: "/factory", component: blank("factory") },
+  { path: "/factory", component: FactoryPage },
   { path: "/f/:feature", component: blank("feature") },
   { path: "/f/:feature/graph", component: blank("feature-graph") },
   { path: "/f/:feature/launch", component: blank("feature-launch") },

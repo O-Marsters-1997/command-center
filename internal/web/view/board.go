@@ -68,7 +68,7 @@ type Row struct {
 	Protected      []plan.PathMatch                 `json:"protected"`
 
 	Launchable  bool         `json:"launchable"`
-	Buttons     []VerbButton `json:"-"`
+	Buttons     []VerbButton `json:"buttons"`
 	SessionPath string       `json:"session_path"`
 	VerbPath    string       `json:"-"`
 	Log         LogDetail    `json:"-"`
@@ -144,6 +144,7 @@ func applyViewState(rows []Row, params Params) {
 		r.VerbPath = params.verbPath()
 		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
 		r.Buttons = r.VerbButtons()
+		r.Ref = r.Ticket()
 	}
 }
 
