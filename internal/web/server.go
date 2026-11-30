@@ -111,6 +111,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.HandleFunc("GET "+pattern, serveShell)
 		mux.Handle("GET /legacy"+pattern, s.handle(h))
 	}
+	mux.HandleFunc("GET /{$}", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
@@ -293,7 +294,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load home: %w", err)
 	}
-	return respondView(w, r, "home.tmpl", home)
+	return writeView(w, r, home)
 }
 
 func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {

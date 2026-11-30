@@ -200,7 +200,7 @@ test("a query that matches nothing says so", async () => {
 
 test("the rail recovers on the next stream tick after a failed load", async () => {
   body = railWith({ needs_you: [item({ glyph: "failed", label: "Failed" })] });
-  fetchMock.mockImplementationOnce(async () => new Response(null, { status: 503 }));
+  fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }));
   const { container } = await mount();
   expect(container.querySelector("#rail [role=alert]")?.textContent).toBe("The rail failed to load.");
 

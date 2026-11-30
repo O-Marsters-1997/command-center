@@ -1,16 +1,11 @@
 import { ago, elapsed } from "./elapsed";
+import { failureText } from "./failure";
 import { applyViewed, toggleViewed } from "./viewed";
 
 export { ago, elapsed };
 export const maxLiveLines = 1000;
 
 const wideViewport = "(min-width: 760px)";
-
-export function failureText(event: "responseError" | "sendError", status?: number): string {
-  if (event === "sendError") return "Could not reach the server.";
-  if (status === 503) return "The database is unreachable.";
-  return `The server failed (${status ?? "no status"}). The cause is in its log.`;
-}
 
 export function scopeOf(href: string, origin: string): string {
   const q = new URL(href, origin).searchParams;

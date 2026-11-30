@@ -1,8 +1,12 @@
 import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
+import { BoardPage } from "./board.tsx";
+import { HomePage } from "./home.tsx";
+import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
 import { Shell } from "./rail.tsx";
+import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
@@ -22,8 +26,15 @@ const devRoutes = () => {
 
 const routes = defineRoutes([
   ...(import.meta.env.DEV ? devRoutes() : []),
-  { path: "/", component: blank("home") },
-  { path: "/tickets", component: blank("tickets") },
+  { path: "/", component: HomePage },
+  {
+    path: "/tickets",
+    component: () => (
+      <section data-route="tickets">
+        <BoardPage path="/tickets" />
+      </section>
+    ),
+  },
   { path: "/factory", component: blank("factory") },
   { path: "/f/:feature", component: blank("feature") },
   { path: "/f/:feature/graph", component: blank("feature-graph") },
@@ -42,12 +53,18 @@ const routes = defineRoutes([
 export function createApp(history?: RouterHistory) {
   const Router = createRouter(history ? { routes, history } : { routes });
   return () => {
-    onSettled(() => initKeys());
+    onSettled(() => {
+      initKeys();
+      return watchOnline();
+    });
     return (
       <Router>
         {(props) => (
           <Shell>
-            <main id="main">{props.children}</main>
+            <main id="main">
+              <ConnectionBanner notice={notice()} />
+              {props.children}
+            </main>
           </Shell>
         )}
       </Router>

@@ -25,7 +25,6 @@ func everyPage(t *testing.T) []renderedPage {
 		return renderPath(t, server, path)
 	}
 	return []renderedPage{
-		{name: "home", html: render(board, "/")},
 		{name: "tickets", html: render(board, "/tickets")},
 		{name: "board", html: render(board, "/board")},
 		{name: "insights", html: render(board, "/insights")},

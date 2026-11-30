@@ -12,3 +12,5 @@ export const Variants = () => (
     <Button disabled>Disabled</Button>
   </div>
 );
+
+export const Failed = () => <Button error="The server failed (500). The cause is in its log.">Kill</Button>;
