@@ -3,10 +3,10 @@ import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router"
 import { onSettled } from "solid-js";
 import { BoardPage } from "./board.tsx";
 import { HomePage } from "./home.tsx";
-import { KeySheet } from "./key-sheet.tsx";
 import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
 import LaunchPage from "./launch-page.tsx";
+import { Shell } from "./rail.tsx";
 import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
@@ -61,15 +61,12 @@ export function createApp(history?: RouterHistory) {
     return (
       <Router>
         {(props) => (
-          <>
-            <aside id="rail">
-              <KeySheet />
-            </aside>
+          <Shell>
             <main id="main">
               <ConnectionBanner notice={notice()} />
               {props.children}
             </main>
-          </>
+          </Shell>
         )}
       </Router>
     );
