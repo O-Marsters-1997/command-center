@@ -46,20 +46,19 @@ func EachTicketEvent(
 
 type Board struct {
 	Chrome           `tstype:",extends"`
-	Groups           []Group                    `json:"groups"`
-	Sections         []Section                  `json:"sections"`
-	Tabs             []FilterTab                `json:"tabs"`
-	Context          RowContext                 `json:"context"`
-	BoardPath        string                     `json:"board_path"`
-	BoardPollSeconds int                        `json:"board_poll_seconds"`
-	Launched         option.Option[Age]         `json:"launched"`
-	TicketCount      int                        `json:"ticket_count"`
-	OpenCount        int                        `json:"open_count"`
-	FeatureCount     int                        `json:"feature_count"`
-	ProjectCount     int                        `json:"project_count"`
-	WaveCount        int                        `json:"wave_count"`
-	LaunchCount      int                        `json:"launch_count"`
-	Launch           option.Option[LaunchModal] `json:"launch"`
+	Groups           []Group            `json:"groups"`
+	Sections         []Section          `json:"sections"`
+	Tabs             []FilterTab        `json:"tabs"`
+	Context          RowContext         `json:"context"`
+	BoardPath        string             `json:"board_path"`
+	BoardPollSeconds int                `json:"board_poll_seconds"`
+	Launched         option.Option[Age] `json:"launched"`
+	TicketCount      int                `json:"ticket_count"`
+	OpenCount        int                `json:"open_count"`
+	FeatureCount     int                `json:"feature_count"`
+	ProjectCount     int                `json:"project_count"`
+	WaveCount        int                `json:"wave_count"`
+	LaunchCount      int                `json:"launch_count"`
 
 	in    plan.Input
 	snap  plan.Snapshot
