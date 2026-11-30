@@ -308,7 +308,9 @@ func groupDays(rows []ActivityRow, now time.Time) []ActivityDay {
 		day := &days[len(days)-1]
 		day.Rows = append(day.Rows, r)
 		day.Counts[r.Outcome]++
-		day.Tallies = tallies(day.Counts)
+	}
+	for i := range days {
+		days[i].Tallies = tallies(days[i].Counts)
 	}
 	return days
 }
@@ -399,7 +401,7 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		row := ActivityRow{
 			ID: rec.ID, Queued: rec.At, Glyph: st.Glyph, Action: string(rec.Verb), Auto: rec.QueuedBy == plan.QueuedByLoop,
 			Ref: ticketRef(string(rec.Ticket)), Outcome: st.Outcome, Detail: st.Detail, Trail: trailOf(rec.At, plan.Trail(st)),
-			Duration: time.Duration(0).String(),
+			Duration: "0s",
 		}
 		if known {
 			row.Ref, row.Title, row.Feature = ticket.Repo+ticket.Ticket(), ticket.Title, ticket.Feature
