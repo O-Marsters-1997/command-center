@@ -6,10 +6,14 @@ export type Tab = { id: string; label: string; panel: JSX.Element };
 export function Tabs(props: { label: string; tabs: Tab[] }) {
   const base = createUniqueId();
   const [selected, setSelected] = createSignal<string>();
-  const current = () => selected() ?? props.tabs[0]?.id;
+  const current = () => {
+    const id = selected();
+    return props.tabs.some((t) => t.id === id) ? id : props.tabs[0]?.id;
+  };
   let list!: HTMLDivElement;
 
   const move = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const tabs = props.tabs;
     const at = tabs.findIndex((t) => t.id === current());
     const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];

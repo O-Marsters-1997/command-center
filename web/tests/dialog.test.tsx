@@ -51,3 +51,26 @@ test("opening shows the dialog and closing returns focus to the opener", async (
   expect(dialog.open).toBe(false);
   expect(document.activeElement).toBe(opener);
 });
+
+test("a native close, as Escape produces, syncs the prop and returns focus", async () => {
+  const { container } = render(() => <Harness />);
+  const opener = container.querySelector<HTMLButtonElement>("#opener")!;
+  const dialog = container.querySelector("dialog")!;
+
+  await interact("open then Escape", async () => {
+    opener.focus();
+    opener.click();
+    flush();
+    container.querySelector<HTMLButtonElement>("#inside")!.focus();
+    dialog.removeAttribute("open");
+    dialog.dispatchEvent(new Event("close"));
+    flush();
+  });
+  expect(document.activeElement).toBe(opener);
+
+  await interact("reopen", async () => {
+    opener.click();
+    flush();
+  });
+  expect(dialog.open).toBe(true);
+});

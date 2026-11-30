@@ -3,7 +3,11 @@ import type { GlyphWord } from "../wire/plan.ts";
 
 export function Banner(props: { word: GlyphWord; note?: boolean; children?: JSX.Element }) {
   return (
-    <p class={["banner", "ribbon", { note: props.note }]} data-glyph={props.word} role="status">
+    <p
+      class={["banner", "ribbon", { note: props.note }]}
+      data-glyph={props.word}
+      role={props.word === "failed" ? "alert" : "status"}
+    >
       {props.children}
     </p>
   );
