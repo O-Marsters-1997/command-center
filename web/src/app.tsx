@@ -3,6 +3,7 @@ import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router"
 import { onSettled } from "solid-js";
 import Session from "./session.tsx";
 import { BoardPage } from "./board.tsx";
+import { ChangesPage } from "./changes-page.tsx";
 import { HomePage } from "./home.tsx";
 import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
@@ -44,7 +45,7 @@ const routes = defineRoutes([
   { path: "/launch", component: LaunchPage },
   { path: "/build", component: blank("build") },
   { path: "/s/:owner/:name/:n", component: Session },
-  { path: "/s/:owner/:name/:n/changes", component: blank("changes") },
+  { path: "/s/:owner/:name/:n/changes", component: ChangesPage },
   { path: "/activity", component: blank("activity") },
   { path: "/insights", component: blank("insights") },
   { path: "/ticket/:ticket/log", component: blank("log") },
