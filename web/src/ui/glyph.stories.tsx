@@ -11,8 +11,10 @@ export const AllWords = () => (
   </div>
 );
 
+export const Titled = () => <Glyph word="ready" title="Ready to launch" />;
+
 export const Pulsing = () => (
-  <Glyph word="running" pulse>
+  <Glyph word="running" pulse title="Running">
     running
   </Glyph>
 );

@@ -1,8 +1,10 @@
 package web_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -15,6 +17,7 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func railStore(t *testing.T, withWorktree bool) *storepkg.Store {
@@ -50,128 +53,117 @@ func railStore(t *testing.T, withWorktree bool) *storepkg.Store {
 	return st
 }
 
-func testRailLinksSwapMain(t *testing.T) {
-	t.Parallel()
-
-	links := htmltest.Parse(t, renderPath(t, newServer(railStore(t, true), testNow), "/rail")).Find("a.rail-link")
-	if len(links) == 0 {
-		t.Fatal("GET /rail renders no links")
-	}
-	want := map[string]string{"hx-select": "#main", "hx-target": "#main", "hx-push-url": "true"}
-	for _, link := range links {
-		if diff := cmp.Diff(want, attrs(link, "hx-select", "hx-target", "hx-push-url")); diff != "" {
-			t.Errorf("GET /rail link %s mismatch (-want +got):\n%s", link.HTML(), diff)
-		}
-	}
-}
-
-func testRailSettled(t *testing.T) {
-	t.Parallel()
-
-	withRail := htmltest.Parse(t, renderPath(t, newServer(railStore(t, true), testNow), "/rail")).One(t, "#rail-body")
-	settled := withRail.One(t, `[data-group="settled"]`)
-	settled.One(t, `button[value="remove-worktree"]`)
-	title := settled.One(t, "a.rail-title")
-	if got, want := title.Text(), "Billing export"; got != want {
-		t.Errorf("GET /rail settled title = %q, want %q", got, want)
-	}
-	if href, _ := title.Attr("href"); href != "https://github.com/acme/web/pull/1" {
-		t.Errorf("GET /rail settled title href = %q, want the merged PR", href)
-	}
-	withoutRail := htmltest.Parse(t, renderPath(t, newServer(railStore(t, false), testNow), "/rail")).One(t, "#rail-body")
-	if settled := withoutRail.Find(`[data-group="settled"]`); len(settled) != 0 {
-		t.Errorf("GET /rail keeps the settled group once the worktree is gone: %s", settled[0].HTML())
-	}
-}
-
-func testRailRequestState(t *testing.T) {
-	t.Parallel()
-
-	st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Alive: true})
-	server := newServer(st, testNow)
-	got := do(t, server, http.MethodGet, "/rail", req{Header: http.Header{
-		"Hx-Request":     {"true"},
-		"Hx-Current-Url": {"http://cc/s/acme/web/1"},
-		"Cookie":         {"rail-closed=feature:checkout"},
-	}})
-
-	rail := htmltest.Parse(t, got.Body).One(t, "#rail-body")
-	checkout := rail.One(t, `[data-rail-key="feature:checkout"]`)
-	if _, ok := checkout.Attr("open"); ok {
-		t.Errorf("checkout rendered open: %s", checkout.HTML())
-	}
-	rail.One(t, `a[aria-current="page"]`)
-}
-
-func testRailLoopError(t *testing.T) {
-	t.Parallel()
-
-	st := railStore(t, true)
-	tickErr := storepkg.TickError{At: testNow.Add(time.Second), Message: "gh exploded"}
-	if err := st.RecordTickError(t.Context(), tickErr); err != nil {
-		t.Fatalf("RecordTickError: %v", err)
-	}
-	body := renderPath(t, newServer(st, testNow), "/rail")
-	footer := htmltest.Parse(t, body).One(t, "#rail-footer")
-	if got := footer.Text(); !strings.Contains(got, "gh exploded") {
-		t.Errorf("rail error not shown: %q", got)
-	}
-}
-
-func testRailQuery(t *testing.T) {
-	t.Parallel()
-
-	server := newServer(railStore(t, true), testNow)
-	body := renderPath(t, server, "/rail?q=billing")
-
-	rail := htmltest.Parse(t, body).One(t, "#rail-body")
-	for _, selector := range []string{`[data-rail-forced]`, `[data-group="settled"]`} {
-		if got := rail.Find(selector); len(got) == 0 {
-			t.Errorf("GET /rail?q=billing is missing %s", selector)
-		}
-	}
-	plain := htmltest.Parse(t, renderPath(t, server, "/rail")).One(t, "#rail-body")
-	if forced := plain.Find("[data-rail-forced]"); len(forced) != 0 {
-		t.Errorf("unqueried rail forces open a feature: %s", forced[0].HTML())
-	}
-}
-
-func testRailQueryMissing(t *testing.T) {
-	t.Parallel()
-
-	body := renderPath(t, newServer(railStore(t, true), testNow), "/rail?q=zzzz")
-	rail := htmltest.Parse(t, body).One(t, "#rail-body")
-	if got := rail.Text(); !strings.Contains(got, "zzzz") {
-		t.Errorf("GET /rail?q=zzzz text = %q, want it to say nothing matches zzzz", got)
-	}
-	if groups := rail.Find("[data-group]"); len(groups) != 0 {
-		t.Errorf("unmatched query renders a section: %s", groups[0].HTML())
-	}
-}
-
-func railHealth(t *testing.T, store *storepkg.Store, now time.Time) []string {
+func railJSON(t *testing.T, server http.Handler, target string) view.Rail {
 	t.Helper()
-	return nodeTexts(htmltest.Parse(t, renderPath(t, newServer(store, now), "/rail")).Find(".rail-health"))
+	rec := do(t, server, http.MethodGet, target, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s = %d, want 200: %s", target, rec.Code, rec.Body)
+	}
+	var rail view.Rail
+	if err := json.Unmarshal([]byte(rec.Body), &rail); err != nil {
+		t.Fatalf("GET %s: decode: %v", target, err)
+	}
+	return rail
 }
 
-func nodeTexts(nodes []htmltest.Node) []string {
-	var texts []string
-	for _, n := range nodes {
-		texts = append(texts, n.Text())
+func protectedRailItems(rail view.Rail) int {
+	items := slices.Clone(rail.NeedsYou)
+	for _, f := range rail.Features {
+		items = slices.Concat(items, f.Working, f.Waiting)
 	}
-	return texts
+	return len(slices.DeleteFunc(items, func(it view.RailItem) bool { return !it.Protected }))
+}
+
+func railHealth(t *testing.T, store *storepkg.Store, now time.Time) view.RailHealth {
+	t.Helper()
+	return railJSON(t, newServer(store, now), "/api/rail").Health
+}
+
+func removeWorktreeForm() url.Values {
+	return url.Values{"verb": {"remove-worktree"}, "ticket": {"sandbox://CC-1"}, "from": {"rail"}}
 }
 
 func TestRail(t *testing.T) {
 	t.Parallel()
 
-	t.Run("every link swaps main", testRailLinksSwapMain)
-	t.Run("drops a settled ticket once its worktree is gone", testRailSettled)
-	t.Run("keeps the expanded set and selection from the request", testRailRequestState)
-	t.Run("shows a loop error in the footer", testRailLoopError)
-	t.Run("a query narrows and forces open without touching the cookie", testRailQuery)
-	t.Run("a query with no match anywhere says so", testRailQueryMissing)
-	t.Run("a needs-you card shows the reason before the last line", func(t *testing.T) {
+	t.Run("drops a settled ticket once its worktree is gone", func(t *testing.T) {
+		t.Parallel()
+		with := railJSON(t, newServer(railStore(t, true), testNow), "/api/rail").Settled.Items
+		if len(with) != 1 {
+			t.Fatalf("settled items = %d, want 1", len(with))
+		}
+		if got := with[0]; got.Verb != plan.VerbRemoveWorktree || got.Title != "Billing export" ||
+			got.PRURL != "https://github.com/acme/web/pull/1" {
+			t.Errorf("settled item = {verb %q title %q pr %q}, want remove-worktree on the merged PR",
+				got.Verb, got.Title, got.PRURL)
+		}
+		if without := railJSON(t, newServer(railStore(t, false), testNow), "/api/rail").Settled.Items; len(without) != 0 {
+			t.Errorf("settled items without a worktree = %d, want 0", len(without))
+		}
+	})
+
+	t.Run("keeps the closed set and selection from the request", func(t *testing.T) {
+		t.Parallel()
+		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Alive: true})
+		rail := railJSON(t, newServer(st, testNow), "/api/rail?current=/s/acme/web/1&closed=feature:checkout")
+
+		var checkout *view.RailFeature
+		var selected int
+		for i, f := range rail.Features {
+			if f.Key == "feature:checkout" {
+				checkout = &rail.Features[i]
+			}
+			for _, item := range slices.Concat(f.Working, f.Waiting) {
+				if item.Selected {
+					selected++
+				}
+			}
+		}
+		if checkout == nil || checkout.Open {
+			t.Errorf("checkout feature = %+v, want present and closed", checkout)
+		}
+		if selected != 1 {
+			t.Errorf("selected items = %d, want 1", selected)
+		}
+	})
+
+	t.Run("shows a loop error", func(t *testing.T) {
+		t.Parallel()
+		st := railStore(t, true)
+		tickErr := storepkg.TickError{At: testNow.Add(time.Second), Message: "gh exploded"}
+		if err := st.RecordTickError(t.Context(), tickErr); err != nil {
+			t.Fatalf("RecordTickError: %v", err)
+		}
+		got, ok := railHealth(t, st, testNow).Error.Get()
+		if !ok || got.Message != "gh exploded" {
+			t.Errorf("health error = %+v, %t, want gh exploded", got, ok)
+		}
+	})
+
+	t.Run("a query narrows and forces open", func(t *testing.T) {
+		t.Parallel()
+		server := newServer(railStore(t, true), testNow)
+		rail := railJSON(t, server, "/api/rail?q=billing&closed=feature:project:billing&closed=settled")
+		if rail.Query != "billing" || !rail.Settled.Open || len(rail.Features) != 1 || !rail.Features[0].Open {
+			t.Errorf("GET /api/rail?q=billing = query %q settled open %t features %+v, want everything forced open",
+				rail.Query, rail.Settled.Open, rail.Features)
+		}
+		plain := railJSON(t, server, "/api/rail?closed=feature:project:billing")
+		if plain.Query != "" || plain.Features[0].Open {
+			t.Errorf("unqueried rail = query %q first feature open %t, want the closed set kept",
+				plain.Query, plain.Features[0].Open)
+		}
+	})
+
+	t.Run("a query with no match anywhere is empty and echoed", func(t *testing.T) {
+		t.Parallel()
+		rail := railJSON(t, newServer(railStore(t, true), testNow), "/api/rail?q=zzzz")
+		if rail.Query != "zzzz" || len(rail.NeedsYou)+len(rail.Features)+len(rail.Settled.Items) != 0 {
+			t.Errorf("GET /api/rail?q=zzzz = %+v, want an echoed query and no rows", rail)
+		}
+	})
+
+	t.Run("a needs-you card carries the reason before the last line", func(t *testing.T) {
 		t.Parallel()
 		failed, _ := sessionStoreEnding(t, sessionRunOpts{
 			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
@@ -182,27 +174,24 @@ func TestRail(t *testing.T) {
 		}); err != nil {
 			t.Fatalf("AppendEvent(%q): %v", sessionTicket, err)
 		}
-		rail := htmltest.Parse(t, renderPath(t, newServer(failed, testNow), "/rail"))
-		card := rail.One(t, `[data-group="needs-you"] .rail-reason`)
-		label := card.One(t, "b").Text()
-		got := strings.TrimSpace(strings.TrimPrefix(card.Text(), label))
-		reason, ok := strings.CutSuffix(got, "Tests are red.")
-		if !ok || strings.TrimSpace(reason) == "" {
-			t.Errorf("GET /rail needs-you card = %q, want a reason then %q", card.Text(), "Tests are red.")
+		needs := railJSON(t, newServer(failed, testNow), "/api/rail").NeedsYou
+		if len(needs) != 1 || needs[0].Detail == "" || needs[0].Last != "Tests are red." {
+			t.Errorf("needs you = %+v, want one card with a reason and the last line", needs)
 		}
 	})
+
 	t.Run("an empty needs-you section is absent", func(t *testing.T) {
 		t.Parallel()
 		now := testNow
-		rail := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), "/rail"))
-		if got := rail.Find(`[data-group="needs-you"]`); len(got) != 0 {
-			t.Errorf("GET /rail with nothing needing you renders %s", got[0].HTML())
+		if got := railJSON(t, newServer(shellStore(t, &now, ""), now), "/api/rail").NeedsYou; len(got) != 0 {
+			t.Errorf("needs you = %+v, want none", got)
 		}
 	})
+
 	t.Run("narrows to the project in the current URL", testRailProjectScope)
 	t.Run("renders the latest stored reading", testRailLatestReading)
 	t.Run("gauges survive a repeated poll", testRailGaugesStable)
-	t.Run("a stale reading shows its age", testRailStaleReading)
+	t.Run("a stale reading says so", testRailStaleReading)
 	t.Run("insights limits say no reading", testInsightsNoReading)
 
 	t.Run("the observe chip reads stale at sixty seconds", func(t *testing.T) {
@@ -211,59 +200,52 @@ func TestRail(t *testing.T) {
 		for _, tt := range []struct {
 			name string
 			age  time.Duration
-			want []string
+			want bool
 		}{
 			{name: "fresh", age: 2 * time.Second},
 			{name: "a normal tick gap", age: 40 * time.Second},
-			{name: "at sixty", age: 60 * time.Second, want: []string{"last good observe: 1m0s ago"}},
-			{name: "well past", age: 5 * time.Minute, want: []string{"last good observe: 5m0s ago"}},
+			{name: "at sixty", age: 60 * time.Second, want: true},
+			{name: "well past", age: 5 * time.Minute, want: true},
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
 				got := railHealth(t, shellStore(t, &observedAt, ""), observedAt.Add(tt.age))
-				if diff := cmp.Diff(tt.want, got); diff != "" {
-					t.Errorf("GET /rail chips mismatch (-want +got):\n%s", diff)
+				if got.Stale != tt.want || got.Observe.Stamp != observedAt.UTC().Format(time.RFC3339) {
+					t.Errorf("health at %s = stale %t stamp %q, want stale %t", tt.age, got.Stale, got.Observe.Stamp, tt.want)
 				}
 			})
 		}
 		t.Run("no observation", func(t *testing.T) {
 			t.Parallel()
-			got := railHealth(t, shellStore(t, nil, ""), observedAt)
-			want := []string{"last good observe: never"}
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("GET /rail chips mismatch (-want +got):\n%s", diff)
+			if got := railHealth(t, shellStore(t, nil, ""), observedAt); !got.Stale || got.Observe.Stamp != "" {
+				t.Errorf("health with no observation = stale %t stamp %q, want stale and no stamp", got.Stale, got.Observe.Stamp)
 			}
 		})
 	})
 
 	t.Run("the age carries the absolute instant", func(t *testing.T) {
 		t.Parallel()
-		body := renderPath(t, newServer(seededStore(t, testNow), testNow.Add(90*time.Second)), "/rail")
-		if got := htmltest.Parse(t, body).One(t, `time[datetime="2026-08-20T12:00:15Z"]`).Text(); got != "1m15s ago" {
-			t.Errorf("GET /rail clock = %q, want 1m15s ago", got)
+		health := railHealth(t, seededStore(t, testNow), testNow.Add(90*time.Second))
+		got, ok := health.Error.Get()
+		if !ok || got.Age.Stamp != "2026-08-20T12:00:15Z" {
+			t.Errorf("health error = %+v, %t, want the tick error stamped 2026-08-20T12:00:15Z", got, ok)
 		}
 	})
 
-	t.Run("the banner only opens on a failed tick", func(t *testing.T) {
+	t.Run("the tick error opens only on a failed tick", func(t *testing.T) {
 		t.Parallel()
 		observedAt := testNow
-		now := observedAt.Add(45 * time.Second)
-
-		fresh := newServer(shellStore(t, &observedAt, ""), observedAt.Add(2*time.Second))
-		quiet := htmltest.Parse(t, renderPath(t, fresh, "/rail"))
-		if banners := quiet.Find(".rail-health.banner"); len(banners) != 0 {
-			t.Errorf("GET /rail with no failed tick opened a banner: %s", banners[0].HTML())
+		fresh := railHealth(t, shellStore(t, &observedAt, ""), observedAt.Add(2*time.Second))
+		if fresh.Error.IsSome() {
+			t.Errorf("health with no failed tick = %+v, want no error", fresh.Error)
 		}
-		failed := newServer(shellStore(t, &observedAt, "gh is unavailable"), now)
-		banner := htmltest.Parse(t, renderPath(t, failed, "/rail")).One(t, ".rail-health.banner")
-		for _, want := range []string{"tick failed 44s ago", "gh is unavailable"} {
-			if got := banner.Text(); !strings.Contains(got, want) {
-				t.Errorf("GET /rail banner = %q, want %q", got, want)
-			}
+		failed := railHealth(t, shellStore(t, &observedAt, "gh is unavailable"), observedAt.Add(45*time.Second))
+		if got, ok := failed.Error.Get(); !ok || got.Message != "gh is unavailable" {
+			t.Errorf("health after a failed tick = %+v, %t, want gh is unavailable", got, ok)
 		}
 	})
 
-	t.Run("the banner closes once a tick succeeds", func(t *testing.T) {
+	t.Run("the tick error closes once a tick succeeds", func(t *testing.T) {
 		t.Parallel()
 		observedAt := testNow
 		store := shellStore(t, &observedAt, "")
@@ -271,10 +253,8 @@ func TestRail(t *testing.T) {
 		if err := store.RecordTickError(t.Context(), tickErr); err != nil {
 			t.Fatalf("RecordTickError: %v", err)
 		}
-
-		rail := htmltest.Parse(t, renderPath(t, newServer(store, observedAt.Add(2*time.Second)), "/rail"))
-		if banners := rail.Find(".rail-health"); len(banners) != 0 {
-			t.Errorf("GET /rail keeps the banner after recovery: %s", banners[0].HTML())
+		if got := railHealth(t, store, observedAt.Add(2*time.Second)).Error; got.IsSome() {
+			t.Errorf("health after recovery = %+v, want no error", got)
 		}
 	})
 
@@ -305,16 +285,19 @@ func TestRail(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/tickets"))
-				got := nodeTexts(page.Find("[data-scope-menu] summary .rail-count"))
+				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/insights"))
+				var got []string
+				for _, n := range page.Find("[data-scope-menu] summary .rail-count") {
+					got = append(got, n.Text())
+				}
 				if diff := cmp.Diff(tt.want, got); diff != "" {
-					t.Errorf("GET /tickets scope counts mismatch (-want +got):\n%s", diff)
+					t.Errorf("GET /insights scope counts mismatch (-want +got):\n%s", diff)
 				}
 			})
 		}
 	})
 
-	t.Run("a queued verb reads queued and keeps its refusal", func(t *testing.T) {
+	t.Run("a queued verb keeps its refusal and drops the settled row", func(t *testing.T) {
 		t.Parallel()
 		st := railStore(t, true)
 		if err := st.AppendEvent(t.Context(), storepkg.Event{
@@ -324,21 +307,14 @@ func TestRail(t *testing.T) {
 		}
 		server := newServer(st, testNow)
 
-		before := htmltest.Parse(t, renderPath(t, server, "/rail")).One(t, `[data-group="settled"]`)
-		refused := before.One(t, `button[value="remove-worktree"][data-refused]`)
-		if got, _ := refused.Attr("title"); !strings.Contains(got, "worktree is dirty") {
-			t.Errorf("GET /rail settled broom title = %q, want the refusal %q", got, "worktree is dirty")
+		before := railJSON(t, server, "/api/rail").Settled.Items
+		if len(before) != 1 || !strings.Contains(before[0].Refusal, "worktree is dirty") {
+			t.Fatalf("settled before the verb = %+v, want one row carrying the refusal", before)
 		}
 
-		got := do(t, server, http.MethodPost, "/verb", req{
-			Header: http.Header{"Hx-Request": {"true"}},
-			Form: url.Values{
-				"verb": {"remove-worktree"}, "ticket": {"sandbox://CC-1"}, "from": {"rail"},
-			},
-		})
-		after := htmltest.Parse(t, got.Body)
-		if rows := after.Find(`[data-group="settled"]`); len(rows) != 0 {
-			t.Errorf("POST /verb from rail keeps the settled row: %s", rows[0].HTML())
+		do(t, server, http.MethodPost, "/verb", req{Form: removeWorktreeForm()})
+		if after := railJSON(t, server, "/api/rail").Settled.Items; len(after) != 0 {
+			t.Errorf("settled after POST /verb = %+v, want the row gone", after)
 		}
 	})
 
@@ -347,32 +323,10 @@ func TestRail(t *testing.T) {
 		var nudged atomic.Bool
 		server := openNudgingServer(railStore(t, true), func() { nudged.Store(true) })
 
-		do(t, server, http.MethodPost, "/verb", req{
-			Header: http.Header{"Hx-Request": {"true"}},
-			Form: url.Values{
-				"verb": {"remove-worktree"}, "ticket": {"sandbox://CC-1"}, "from": {"rail"},
-			},
-		})
+		do(t, server, http.MethodPost, "/verb", req{Form: removeWorktreeForm()})
 
 		if !nudged.Load() {
 			t.Error("POST /verb did not nudge the loop")
-		}
-	})
-
-	t.Run("verb buttons carry no key", func(t *testing.T) {
-		t.Parallel()
-		failed, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
-		})
-		rail := htmltest.Parse(t, renderPath(t, newServer(failed, testNow), "/rail"))
-		buttons := rail.One(t, "#rail-body").Find(`button[name="verb"]`)
-		if len(buttons) == 0 {
-			t.Fatal("GET /rail has no verb buttons")
-		}
-		for _, button := range buttons {
-			if key, ok := button.Attr("data-key"); ok {
-				t.Errorf("GET /rail verb carries key %q: %s", key, button.HTML())
-			}
 		}
 	})
 }

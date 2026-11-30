@@ -1,6 +1,9 @@
 package web
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 const shellHTML = `<!doctype html>
 <html lang="en">
@@ -22,23 +25,24 @@ func serveShell(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write([]byte(shellHTML))
 }
 
+var shellOnlyPages = []string{"/f/{feature}", "/f/{feature}/graph"}
+
+func (s *Server) logOrShell(w http.ResponseWriter, r *http.Request) {
+	if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
+		s.handle(s.handleLog).ServeHTTP(w, r)
+		return
+	}
+	serveShell(w, r)
+}
+
 type pageHandler func(http.ResponseWriter, *http.Request) error
 
 func (s *Server) legacyPages() map[string]pageHandler {
 	return map[string]pageHandler{
-		"/tickets":                      s.handleTickets,
-		"/factory":                      s.handleFactory,
-		"/f/{feature}":                  s.handleFeature,
-		"/f/{feature}/graph":            s.handleFeatureGraph,
-		"/f/{feature}/launch":           s.handleFeatureLaunch,
-		"/launch":                       s.handleLaunchPicker,
-		"/build":                        s.handleBuild,
-		"/s/{owner}/{name}/{n}":         s.handleSession,
-		"/s/{owner}/{name}/{n}/changes": s.handleChanges,
-		"/activity":                     s.handleActivity,
-		"/insights":                     s.handleInsightsPage,
-		"/ticket/{ticket}/log":          s.handleLog,
-		"/repos":                        s.handleRepos,
-		"/repos/{owner}/{name}":         s.handleRepo,
+		"/factory":              s.handleFactory,
+		"/build":                s.handleBuild,
+		"/insights":             s.handleInsightsPage,
+		"/repos":                s.handleRepos,
+		"/repos/{owner}/{name}": s.handleRepo,
 	}
 }

@@ -1,7 +1,6 @@
 package web_test
 
 import (
-	"net/http"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -19,28 +18,19 @@ func everyPage(t *testing.T) []renderedPage {
 		Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
 	})
 	board := newServer(railStore(t, true), testNow)
-	features := threeFeatureServer(t)
 	repos := reposServer(t, new(atomic.Int32))
 	render := func(server *web.Server, path string) string {
 		t.Helper()
-		return renderPathWith(t, server, path, http.Header{"Cookie": {sidebarCookies}})
+		return renderPath(t, server, path)
 	}
 	return []renderedPage{
-		{name: "tickets", html: render(board, "/tickets")},
 		{name: "board", html: render(board, "/board")},
-		{name: "rail", html: render(board, "/rail")},
 		{name: "insights", html: render(board, "/insights")},
-		{name: "feature", html: render(features, "/f/board-scope")},
-		{name: "feature graph", html: render(features, "/f/board-scope/graph")},
-		{name: "feature launch", html: render(features, "/f/board-scope/launch")},
-		{name: "launch picker", html: render(features, "/launch")},
 		{name: "session", html: render(newServer(failed, testNow), "/s/acme/web/1")},
 		{name: "repos", html: render(repos, "/repos")},
 		{name: "repo", html: render(repos, "/repos/acme/new")},
 	}
 }
-
-const sidebarCookies = "rail-width=9000; rail-collapsed=1"
 
 func isThirdParty(url string) bool {
 	return strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "//")
@@ -67,42 +57,11 @@ func TestPageInvariants(t *testing.T) {
 			}
 		})
 
-		t.Run(page.name+" renders the sidebar from its cookies", func(t *testing.T) {
-			t.Parallel()
-			root := htmltest.Parse(t, page.html)
-			apps := root.Find(".app")
-			if len(apps) == 0 {
-				return
-			}
-			if _, ok := apps[0].Attr("data-collapsed"); !ok {
-				t.Errorf("%s .app is not collapsed under %q", page.name, sidebarCookies)
-			}
-			if got, _ := root.One(t, ".sidebar-resizer").Attr("aria-valuenow"); got != "440" {
-				t.Errorf("%s resizer aria-valuenow = %q, want 440 (clamped)", page.name, got)
-			}
-			if got, _ := root.One(t, "button[data-sidebar-toggle]").Attr("aria-expanded"); got != "false" {
-				t.Errorf("%s sidebar toggle aria-expanded = %q, want false", page.name, got)
-			}
-		})
-
 		t.Run(page.name+" disables every hx-post form in flight", func(t *testing.T) {
 			t.Parallel()
 			for _, form := range htmltest.Parse(t, page.html).Find("form[hx-post]") {
 				if _, ok := form.Attr("hx-disabled-elt"); !ok {
 					t.Errorf("%s hx-post form lacks hx-disabled-elt: %s", page.name, form.HTML())
-				}
-			}
-		})
-
-		t.Run(page.name+" lets a closed activity tray stay hidden", func(t *testing.T) {
-			t.Parallel()
-			for _, tray := range htmltest.Parse(t, page.html).Find("#activity-tray") {
-				class, _ := tray.Attr("class")
-				for _, token := range strings.Fields(class) {
-					switch token {
-					case "flex", "block", "grid", "inline-flex", "inline-block", "contents":
-						t.Errorf("%s #activity-tray has display utility %q outside :popover-open", page.name, token)
-					}
 				}
 			}
 		})
@@ -145,7 +104,7 @@ func TestPageInvariants(t *testing.T) {
 
 	t.Run("the htmx config forbids eval and injected styles", func(t *testing.T) {
 		t.Parallel()
-		page := renderPath(t, newServer(seededStore(t, testNow), testNow), "/tickets")
+		page := renderPath(t, newServer(seededStore(t, testNow), testNow), "/insights")
 		meta := htmltest.Parse(t, page).One(t, `meta[name="htmx-config"]`)
 		config, _ := meta.Attr("content")
 		for _, want := range []string{`"allowEval":false`, `"includeIndicatorStyles":false`} {

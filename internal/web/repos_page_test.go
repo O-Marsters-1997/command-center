@@ -446,7 +446,7 @@ func testNoticeRaisesRefusedRepo(t *testing.T) {
 	server := openServer(st, fixedClock(testNow), "")
 
 	for _, tt := range []struct{ name, path string }{
-		{name: "tickets", path: "/tickets"},
+		{name: "insights", path: "/insights"},
 		{name: "refused repo", path: "/repos/acme/beta"},
 		{name: "repos", path: "/repos"},
 	} {

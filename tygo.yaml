@@ -10,6 +10,7 @@ type_mappings:
   plan.Verb: "plan.Verb"
   plan.ReviewComment: "plan.ReviewComment"
   plan.IntentOutcome: "plan.IntentOutcome"
+  plan.IntentPhase: "plan.IntentPhase"
   plan.Effort: "plan.Effort"
   plan.SHA: "plan.SHA"
   plan.PathMatch: "plan.PathMatch"

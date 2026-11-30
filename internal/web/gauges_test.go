@@ -32,28 +32,21 @@ func testRailLatestReading(t *testing.T) {
 	}
 
 	server := newServer(store, observedAt.Add(45*time.Second))
-	footer := htmltest.Parse(t, renderPath(t, server, "/rail")).One(t, "footer.rail-footer")
-	if got, _ := footer.Attr("hx-swap-oob"); got != "true" {
-		t.Errorf("rail footer hx-swap-oob = %q, want true", got)
-	}
-	gauges := footer.Find("span.rail-gauge")
+	gauges := railJSON(t, server, "/api/rail").Gauges
 	if len(gauges) != 2 {
 		t.Fatalf("rail gauges = %d, want 2", len(gauges))
 	}
-	for i, want := range []struct{ label, pct, width string }{
-		{label: "five-hour", pct: "42%", width: "width: 42%"},
-		{label: "weekly", pct: "no reading", width: "width: 0%"},
+	for i, want := range []struct {
+		label     string
+		pct       int
+		noReading bool
+	}{
+		{label: "five-hour", pct: 42},
+		{label: "weekly", noReading: true},
 	} {
-		gauge := gauges[i]
-		if got := gauge.Find("span")[0].Text(); got != want.label {
-			t.Errorf("gauge label = %q, want %q in %s", got, want.label, gauge.HTML())
-		}
-		if got := gauge.One(t, "span.rail-pct").Text(); got != want.pct {
-			t.Errorf("%s gauge percentage = %q, want %q in %s", want.label, got, want.pct, gauge.HTML())
-		}
-		fill := gauge.One(t, "span.meter span.meter-fill")
-		if got, _ := fill.Attr("style"); got != want.width {
-			t.Errorf("%s gauge fill width = %q, want %q in %s", want.label, got, want.width, gauge.HTML())
+		if got := gauges[i]; got.Label != want.label || got.Pct != want.pct || got.NoReading != want.noReading {
+			t.Errorf("gauge %d = {%q %d%% noReading=%t}, want {%q %d%% noReading=%t}",
+				i, got.Label, got.Pct, got.NoReading, want.label, want.pct, want.noReading)
 		}
 	}
 }
@@ -71,12 +64,10 @@ func testRailStaleReading(t *testing.T) {
 	}
 
 	server := newServer(store, testNow)
-	gauge := htmltest.Parse(t, renderPath(t, server, "/rail")).One(t, "footer.rail-footer").Find("span.rail-gauge")[0]
-	if got := gauge.One(t, "span.rail-pct").Text(); got != "42% · read 3h ago" {
-		t.Errorf("stale gauge text = %q, want %q in %s", got, "42% · read 3h ago", gauge.HTML())
-	}
-	if _, stale := gauge.One(t, "span.meter").Attr("data-stale"); !stale {
-		t.Errorf("stale gauge meter lacks data-stale in %s", gauge.HTML())
+	gauge := railJSON(t, server, "/api/rail").Gauges[0]
+	if !gauge.Stale || gauge.Pct != 42 || !gauge.ReadAt.Equal(reading.At) {
+		t.Errorf("stale gauge = {stale=%t %d%% read %s}, want stale 42%% read %s",
+			gauge.Stale, gauge.Pct, gauge.ReadAt, reading.At)
 	}
 }
 
@@ -109,15 +100,10 @@ func testRailGaugesStable(t *testing.T) {
 	}
 
 	server := newServer(store, observedAt.Add(45*time.Second))
-	markup := func() []string {
-		footer := htmltest.Parse(t, renderPath(t, server, "/rail")).One(t, "footer.rail-footer")
-		gauges := footer.Find("span.rail-gauge")
-		if len(gauges) != 2 {
-			t.Fatalf("rail gauges = %d, want 2", len(gauges))
-		}
-		return []string{gauges[0].HTML(), gauges[1].HTML()}
+	first, second := railJSON(t, server, "/api/rail").Gauges, railJSON(t, server, "/api/rail").Gauges
+	if len(first) != 2 {
+		t.Fatalf("rail gauges = %d, want 2", len(first))
 	}
-	first, second := markup(), markup()
 	if diff := cmp.Diff(first, second); diff != "" {
 		t.Errorf("GET /rail gauges changed between polls (-first +second):\n%s", diff)
 	}
@@ -150,7 +136,7 @@ func testLayoutSpendLimitNotice(t *testing.T) {
 				Logger: slog.New(slog.DiscardHandler), Store: store,
 				Clock: fixedClock(observedAt.Add(45 * time.Second)), SpendLimit5h: 80,
 			})
-			notices := htmltest.Parse(t, renderPath(t, server, "/tickets")).One(t, "#notices")
+			notices := htmltest.Parse(t, renderPath(t, server, "/insights")).One(t, "#notices")
 			if paused := strings.Contains(notices.Text(), "spawning paused"); paused != tt.wantPaused {
 				t.Errorf("GET /tickets notices = %q, paused %v, want %v", notices.Text(), paused, tt.wantPaused)
 			}

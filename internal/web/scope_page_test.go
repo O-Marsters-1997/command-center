@@ -68,7 +68,7 @@ func testBoardScope(t *testing.T) {
 		refs                       func(*testing.T, *web.Server, string) []string
 	}{
 		{"repo", "/board?repo=repo", "/board?repo=other", threeRepoServer, boardRefs},
-		{"feature", "/f/board-scope", "/f/sqlc-migration", threeFeatureServer, featureRefs},
+		{"feature", "/api/f/board-scope", "/api/f/sqlc-migration", threeFeatureServer, featureAPIRefs},
 	} {
 		t.Run(tt.name+" admits a group whole and drops an unrelated one", func(t *testing.T) {
 			t.Parallel()
@@ -157,14 +157,9 @@ func testBoardScope(t *testing.T) {
 		}
 		server := openServer(st, fixedClock(testNow), "")
 
-		root := htmltest.Parse(t, renderPath(t, server, "/tickets?project=ACME"))
-		for _, href := range []string{
-			"/s/acme/alpha/1?project=acme", "/tickets?project=acme", "/insights?project=acme",
-			"/repos?project=acme", "/launch?project=acme",
-		} {
-			if links := root.Find(`a[href="` + href + `"]`); len(links) == 0 {
-				t.Errorf("GET /tickets?project=ACME has no link to %s", href)
-			}
+		root := htmltest.Parse(t, renderPath(t, server, "/board?all=1&project=ACME"))
+		if links := root.Find(`a[href="/s/acme/alpha/1?project=acme"]`); len(links) == 0 {
+			t.Error("GET /board?all=1&project=ACME has no scoped link to the session")
 		}
 		board := root.One(t, "div#board")
 		if get, _ := board.Attr("hx-get"); get != "/board?all=1&project=acme" {
@@ -177,7 +172,7 @@ func testBoardScope(t *testing.T) {
 			t.Errorf("GET /tickets?project=ACME includes the unrelated ticket: %s", others[0].HTML())
 		}
 
-		unknown := renderPath(t, server, "/tickets?project="+url.QueryEscape("nope"))
+		unknown := renderPath(t, server, "/board?all=1&project="+url.QueryEscape("nope"))
 		webtest.RowFor(t, unknown, "https://github.com/acme/solo/issues/4")
 		if get, _ := htmltest.Parse(t, unknown).One(t, "div#board").Attr("hx-get"); get != "/board?all=1" {
 			t.Errorf("GET /tickets?project=nope board hx-get = %q, want /board?all=1", get)

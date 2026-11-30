@@ -15,7 +15,9 @@ const stories = [
   "Button",
   "Dialog",
   "Tabs",
+  "PillNav",
   "Menu",
+  "Icon",
 ];
 
 test("the catalogue renders every primitive at both widths", async () => {

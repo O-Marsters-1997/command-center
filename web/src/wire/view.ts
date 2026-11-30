@@ -35,6 +35,15 @@ export interface ActivityPage extends Chrome {
   verbs: plan.Verb[];
   empty: string;
   memory: MemoryChart;
+  tabs: ActivityTab[];
+  features: string[];
+  read_error: string;
+  first: number /* int */;
+  last: number /* int */;
+  newer_path: string;
+  older_path: string;
+  clear_path: string;
+  filtered: boolean;
 }
 export interface ActivityTab {
   label: string;
@@ -47,6 +56,7 @@ export interface ActivityDay {
   key: string;
   label: string;
   counts: { [key: plan.IntentOutcome]: number /* int */};
+  tallies: ActivityTab[];
   rows: ActivityRow[];
 }
 export interface ActivityRow {
@@ -60,10 +70,16 @@ export interface ActivityRow {
   feature: string;
   outcome: plan.IntentOutcome;
   detail: string;
-  took: number;
-  trail: plan.IntentStep[];
+  duration: string;
+  trail: ActivityStep[];
   session: string;
-  peak: Option<memory.RunPeak>;
+  peak_note: string;
+  peak_heavy: boolean;
+}
+export interface ActivityStep {
+  phase: plan.IntentPhase;
+  outcome: plan.IntentOutcome;
+  offset: string;
 }
 export interface Tray {
   glyph: plan.GlyphWord;
@@ -117,6 +133,7 @@ export interface Row {
   feature: string;
   project: string;
   project_hue: number /* int */;
+  project_initial: string;
   title: string;
   state: plan.State;
   stage: plan.Stage;
@@ -148,6 +165,7 @@ export interface Row {
   pr_number: number /* int */;
   pr_url: string;
   pgid: string;
+  elapsed: string;
   started: string;
   spend_tokens: number /* int */;
   checks_passed: number /* int */;
@@ -159,6 +177,7 @@ export interface Row {
   launchable: boolean;
   selectable: boolean;
   armed: boolean;
+  feature_title: string;
   session_path: string;
 }
 export interface Check extends plan.CheckState {
@@ -201,10 +220,10 @@ export interface LaunchModal {
   efforts: plan.Effort[];
   workflows: string[];
   workflow: string;
+  candidates: Candidate[];
 }
 export interface LaunchPicker extends Chrome {
   features: LaunchFeature[];
-  launch: Option<LaunchModal>;
 }
 export interface LaunchFeature {
   name: string;
@@ -220,7 +239,9 @@ export interface LaunchFeature {
 export interface ChangedFile extends git.FileDiff {
   id: string; // "f-<index>"
   protected: Option<plan.PathMatch>;
-  gaps: number /* int */[]; // hidden lines before each hunk; len(Gaps) == len(Hunks)
+  gaps: GapRow[]; // hidden lines before each hunk; len(Gaps) == len(Hunks)
+  diff_hash: string;
+  bar: string[];
 }
 export interface Changes {
   ticket: plan.TicketURL;
@@ -231,7 +252,7 @@ export interface Changes {
   files: ChangedFile[];
   added: number /* int */;
   deleted: number /* int */;
-  comments: { [key: string]: plan.ReviewComment[]}; // by path
+  comments: { [key: string]: PendingComment[]}; // by path
   can_follow_up: boolean;
   can_raise: boolean;
 }
@@ -247,17 +268,6 @@ export interface ChangesPage extends Chrome, Changes {
   reason: string;
   request: RequestChanges;
 }
-export interface ReviewThread {
-  session_path: string;
-  comment: plan.ReviewComment;
-  pending: number /* int */;
-}
-export interface ReviewForm {
-  session_path: string;
-  path: string;
-  side: plan.Side;
-  line: number /* int */;
-}
 export interface CommentAnchor {
   ticket: plan.TicketURL;
   tip: plan.SHA;
@@ -271,8 +281,6 @@ export interface DiffLine {
 export interface RaiseResult {
   prurl: string;
   problem: string;
-}
-export interface TreeNode extends TreeDir {
 }
 
 //////////
@@ -358,23 +366,15 @@ export interface Expand {
   hunk: number /* int */; // the hunk whose gap is expanded
   edge: ExpandEdge;
 }
-export interface LineRow extends git.DiffLine {
-  session_path: string;
-  path: string;
-  comments: plan.ReviewComment[];
-}
 export interface GapRow {
-  session_path: string;
-  path: string;
-  hunk: number /* int */;
   above: number /* int */; // lines already revealed from the top edge
   below: number /* int */; // lines already revealed from the bottom edge
   remaining: number /* int */;
-  section: string;
+  can_expand_all: boolean;
 }
 export interface Expansion {
   edge: ExpandEdge;
-  rows: LineRow[];
+  rows: git.DiffLine[];
   gap: GapRow;
 }
 
@@ -459,33 +459,6 @@ export interface ScopeTab {
 //////////
 // source: frame.go
 
-
-//////////
-// source: graph.go
-
-export interface GraphRow {
-  url: string;
-  ref: string;
-  title: string;
-  state: plan.State;
-  reason: string;
-  label: string;
-  detail: string;
-  glyph: plan.GlyphWord;
-  alive: boolean;
-  blocking: string[];
-  after: string[];
-  pr_number: number /* int */;
-  elapsed: string;
-  checks_passed: number /* int */;
-  checks_total: number /* int */;
-  protected: plan.PathMatch[];
-  session_path: string;
-}
-export interface GraphGroup {
-  root: Option<GraphRow>;
-  children: GraphRow[];
-}
 
 //////////
 // source: insights.go
@@ -828,8 +801,11 @@ export interface Board extends Chrome {
   board_poll_seconds: number /* int */;
   launched: Option<Age>;
   ticket_count: number /* int */;
+  open_count: number /* int */;
+  feature_count: number /* int */;
+  project_count: number /* int */;
   wave_count: number /* int */;
-  launch: Option<LaunchModal>;
+  launch_count: number /* int */;
 }
 export interface Reader {
 }
@@ -927,13 +903,18 @@ export interface RequestChanges {
   tip: plan.SHA;
   note: string;
   prompt: plan.FollowUpPrompt;
-  comments: plan.ReviewComment[]; // sorted by path, then line
+  preview: PreviewParts;
+  comments: PendingComment[]; // sorted by path, then line
+  attachment: string; // the review-comments.json the agent receives
   models: string[];
   model: string; // config.AgentModel unless chosen
   efforts: plan.Effort[];
   effort: plan.Effort; // "" is the default effort
   can_send: boolean;
   why: string; // shown beside a disabled send
+}
+export interface PendingComment extends plan.ReviewComment {
+  id: number /* int64 */;
 }
 export interface PreviewParts {
   before: string;
@@ -942,27 +923,8 @@ export interface PreviewParts {
 }
 export interface SentRequest {
   session_path: string;
-  comments: plan.ReviewComment[];
-  count: string;
-  model: string;
-  effort: plan.Effort;
-}
-export interface RequestPart extends RequestChanges {
-  swap: boolean;
-}
-export interface HunkLine {
-  text: string;
-  kind: string; // "added", "deleted" or ""
-}
-export interface RequestItem {
-  session_path: string;
-  comment: plan.ReviewComment;
-}
-export interface RemovedComment extends RequestItem {
-  part: RequestPart;
-}
-export interface RestoredComment extends RequestItem {
-  part: RequestPart;
+  comments: PendingComment[];
+  meta: string;
 }
 
 //////////
@@ -1024,18 +986,12 @@ export interface SessionPage extends Chrome {
   transcript_path: string;
   raw_path: string;
   changes_path: string;
-  actions_path: string;
   insights_path: string;
   insights_on: boolean;
   insights: SessionInsights;
   actions: VerbButton[];
   callout: boolean;
   prurl: string;
-  toast: string;
-  undo_id: number /* int64 */;
-  undo_verb: plan.Verb;
-  reset_composer: boolean;
-  fragment: boolean;
   pending_messages: string[];
   model: string;
   models: string[];
@@ -1043,6 +999,15 @@ export interface SessionPage extends Chrome {
   launched: Option<Age>;
   steps: StepCell[];
   selected: Option<StepCell>;
+  empty: boolean;
+  agent_running: boolean;
+  awaiting_input: boolean;
+  follow_up: boolean;
+  fix_ci: boolean;
+  fix_ci_prompt: string;
+  has_log: boolean;
+  worked: WorkedLine;
+  protected_links: ProtectedLink[];
 }
 export interface StepCell {
   step: string;
@@ -1082,9 +1047,12 @@ export interface RawLog {
   total: number /* int */;
 }
 export interface SessionInsights {
-  report: insight.TicketReport;
   figures: Figure[];
   chart_src: string;
+  spent: boolean;
+  tools: ToolBar[];
+  stages: StageRow[];
+  runs: RunRow[];
 }
 export interface Figure {
   label: string;

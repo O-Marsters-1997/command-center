@@ -11,6 +11,8 @@ var (
 	BuildFloor      = buildFloor
 	BuildTree       = buildTree
 	HunkGaps        = hunkGaps
+	BarOf           = ChangedFile.bar
+	DiffHashOf      = ChangedFile.diffHash
 	BuildTiles      = buildTiles
 	ShortAge        = shortAge
 )

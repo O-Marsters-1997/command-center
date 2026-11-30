@@ -24,13 +24,9 @@ func TestFragmentRoutes(t *testing.T) {
 
 	server := fragmentServer(t)
 	for _, tt := range []struct{ name, route, host string }{
-		{name: "rail", route: "/rail", host: "/"},
 		{name: "board", route: "/board", host: "/tickets"},
 		{name: "search", route: "/repos/search?q=api", host: "/repos?q=api"},
 		{name: "banner", route: "/repos/banner?repo=acme/alpha", host: "/repos/acme/alpha"},
-		{name: "feature candidates", route: "/launch/candidates?feature=project%3Ax", host: "/f/project:x/launch"},
-		{name: "ticket candidates", route: "/launch/candidates?ticket=sandbox%3A%2F%2FCC-1",
-			host: "/launch?ticket=sandbox%3A%2F%2FCC-1"},
 	} {
 		t.Run(tt.name+" sends a plain request to its host page", func(t *testing.T) {
 			t.Parallel()
@@ -56,29 +52,13 @@ func TestFragmentRoutes(t *testing.T) {
 		})
 	}
 
-	t.Run("session actions is a fragment of the session page", func(t *testing.T) {
-		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "prompt", KeepPrompt: true})
-		server := newServer(st, testNow)
-
-		rec := do(t, server, http.MethodGet, "/s/acme/web/1/actions", req{})
-		if rec.Code != http.StatusSeeOther || rec.Location != "/s/acme/web/1" {
-			t.Errorf("GET /s/acme/web/1/actions = %d %q, want 303 /s/acme/web/1", rec.Code, rec.Location)
-		}
-		if got := rec.Header.Get("Vary"); got != "HX-Request" {
-			t.Errorf("GET /s/acme/web/1/actions Vary = %q, want HX-Request", got)
-		}
-		fragment := do(t, server, http.MethodGet, "/s/acme/web/1/actions", req{Header: http.Header{"Hx-Request": {"true"}}})
-		htmltest.Parse(t, fragment.Body).One(t, "#session-actions")
-	})
-
 	t.Run("a history restore gets the page", func(t *testing.T) {
 		t.Parallel()
-		response := do(t, server, http.MethodGet, "/rail", req{
+		response := do(t, server, http.MethodGet, "/board", req{
 			Header: http.Header{"Hx-Request": {"true"}, "Hx-History-Restore-Request": {"true"}},
 		})
 		if response.Code != http.StatusSeeOther {
-			t.Errorf("history-restore GET /rail status = %d, want 303", response.Code)
+			t.Errorf("history-restore GET /board status = %d, want 303", response.Code)
 		}
 	})
 

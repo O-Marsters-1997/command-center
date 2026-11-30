@@ -109,7 +109,7 @@ func request(
 }
 
 var legacyPage = regexp.MustCompile(
-	`^/(tickets|factory|launch|build|activity|insights|repos|f/[^/?]+(/graph|/launch)?|` +
+	`^/(factory|launch|build|activity|insights|repos|f/[^/?]+(/graph|/launch)?|` +
 		`s/[^/?]+/[^/?]+/[^/?]+(/changes)?|ticket/[^/?]+/log|repos/[^/?]+/[^/?]+)?(\?.*)?$`)
 
 type requestSpec struct {
@@ -134,6 +134,9 @@ func send(
 	var body io.Reader
 	if form != "" {
 		body = strings.NewReader(form)
+	}
+	if method == http.MethodGet && path == "/tickets" {
+		path, htmx = "/board?all=1", true
 	}
 	if method == http.MethodGet && legacyPage.MatchString(path) {
 		path = "/legacy" + path

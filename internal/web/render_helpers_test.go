@@ -11,7 +11,7 @@ import (
 
 func renderPage(t *testing.T, server *web.Server) string {
 	t.Helper()
-	return renderPath(t, server, "/tickets")
+	return renderPath(t, server, "/board?all=1")
 }
 
 func renderBoard(t *testing.T, server *web.Server) string {

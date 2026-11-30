@@ -111,42 +111,41 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.HandleFunc("GET "+pattern, serveShell)
 		mux.Handle("GET /legacy"+pattern, s.handle(h))
 	}
+	for _, pattern := range shellOnlyPages {
+		mux.HandleFunc("GET "+pattern, serveShell)
+	}
+	mux.HandleFunc("GET /activity", serveShell)
 	mux.HandleFunc("GET /{$}", serveShell)
+	mux.HandleFunc("GET /tickets", serveShell)
+	mux.HandleFunc("GET /launch", serveShell)
+	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
-	mux.Handle("GET /rail", s.handle(s.handleRail))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
-	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
-	mux.Handle("GET /graph.json", s.handle(s.handleGraph))
 	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/expand", s.handle(s.handleExpand))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/comment", s.handle(s.handleCommentForm))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments", s.handle(s.handleAddComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments/restore", s.handle(s.handleRestoreComment))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/comments/{id}", s.handle(s.handleComment))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/comments/{id}/edit", s.handle(s.handleEditCommentForm))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments/{id}", s.handle(s.handleEditComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments/{id}/delete", s.handle(s.handleDeleteComment))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestDialog))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/request/preview", s.handle(s.handleRequestPreview))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestChanges))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request/comments/restore", s.handle(s.handleRestoreRequestComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request/comments/{id}/remove", s.handle(s.handleRemoveRequestComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
-	mux.Handle("GET /s/{owner}/{name}/{n}/actions", s.handle(s.handleSessionActions))
+	mux.HandleFunc("GET /s/{owner}/{name}/{n}/changes", serveShell)
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", s.handle(s.handleExpand))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments", s.handle(s.handleAddComment))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/restore", s.handle(s.handleRestoreComment))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/{id}", s.handle(s.handleEditComment))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/{id}/delete", s.handle(s.handleDeleteComment))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequest))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestChanges))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
+	mux.HandleFunc("GET /s/{owner}/{name}/{n}", serveShell)
+	mux.HandleFunc("GET /ticket/{ticket}/log", s.logOrShell)
 	mux.Handle("GET /insights/chart", s.handle(s.handleInsightsChart))
 	mux.Handle("GET /insights/rework", s.handle(s.handleInsightsRework))
 	mux.Handle("GET /api/home", s.handle(s.handleIndex))
 	mux.Handle("GET /api/tickets", s.handle(s.handleTickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
 	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))
-	mux.Handle("GET /api/f/{feature}/graph", s.handle(s.handleFeatureGraph))
-	mux.Handle("GET /api/f/{feature}/launch", s.handle(s.handleFeatureLaunch))
 	mux.Handle("GET /api/launch", s.handle(s.handleLaunchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
 	mux.Handle("GET /api/build", s.handle(s.handleBuild))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", s.handle(s.handleActivity))
+	mux.Handle("GET /api/activity/tray", s.handle(s.handleActivityTray))
 	mux.Handle("GET /api/insights", s.handle(s.handleInsightsPage))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/{owner}/{name}", s.handle(s.handleRepo))
@@ -162,7 +161,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /projects/{name}/delete", s.handle(s.handleDeleteProject))
 	mux.Handle("POST /repos/{owner}/{name}/project", s.handle(s.handleSetRepoProject))
 	mux.Handle("POST /features/{feature}/import", s.handle(s.handleImportFeature))
-	mux.Handle("GET /launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /launch/candidates.json", s.handle(s.handleCandidatesJSON))
 	mux.Handle("GET /events", s.handle(s.handleEvents))
 	mux.Handle("POST /launch/open", s.handle(s.handleLaunchOpen))
@@ -295,7 +293,6 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load home: %w", err)
 	}
-	home.Sidebar = sidebarFrom(r)
 	return writeView(w, r, home)
 }
 
@@ -306,24 +303,15 @@ func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load board: %w", err)
 	}
-	board.Sidebar = sidebarFrom(r)
-	return respondView(w, r, "tickets.tmpl", board)
+	return writeView(w, r, board)
 }
 
 func (s *Server) handleFeature(w http.ResponseWriter, r *http.Request) error {
-	return s.renderFeature(w, r, "feature.tmpl")
-}
-
-func (s *Server) handleFeatureGraph(w http.ResponseWriter, r *http.Request) error {
-	return s.renderFeature(w, r, "feature_graph.tmpl")
-}
-
-func (s *Server) renderFeature(w http.ResponseWriter, r *http.Request, tmpl string) error {
 	board, err := s.featureBoard(r)
 	if err != nil {
 		return fmt.Errorf("load feature board: %w", err)
 	}
-	return respondView(w, r, tmpl, board)
+	return writeView(w, r, board)
 }
 
 func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
@@ -337,21 +325,7 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 	if board.FeatureScope != feature {
 		return view.Board{}, errorf(http.StatusNotFound, "no feature %q", feature)
 	}
-	board.Sidebar = sidebarFrom(r)
 	return board, nil
-}
-
-func (s *Server) handleFeatureLaunch(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.featureBoard(r)
-	if err != nil {
-		return fmt.Errorf("load feature board: %w", err)
-	}
-	modal, err := s.view.FeatureModal(r.Context(), s.clock.Now(), board.FeatureScope)
-	if err != nil {
-		return fmt.Errorf("load feature modal: %w", err)
-	}
-	board.Launch = option.Some(modal)
-	return respondView(w, r, "feature.tmpl", board)
 }
 
 func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) error {
@@ -359,57 +333,23 @@ func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load launch picker: %w", err)
 	}
-	if requested := r.URL.Query()["ticket"]; len(requested) > 0 {
-		modal, err := s.launchModal(r.Context(), s.clock.Now(), "", requested)
-		if err != nil {
-			return err
-		}
-		page.Launch = option.Some(modal)
-	}
-	page.Sidebar = sidebarFrom(r)
-	return respondView(w, r, "launch_picker.tmpl", page)
-}
-
-const (
-	railClosedCookie    = "rail-closed"
-	railWidthCookie     = "rail-width"
-	railCollapsedCookie = "rail-collapsed"
-)
-
-func sidebarFrom(r *http.Request) view.Sidebar {
-	return view.ParseSidebar(cookieValue(r, railWidthCookie), cookieValue(r, railCollapsedCookie))
-}
-
-func cookieValue(r *http.Request, name string) string {
-	c, err := r.Cookie(name)
-	if err != nil {
-		return ""
-	}
-	return c.Value
+	return writeView(w, r, page)
 }
 
 func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
-	currentURL := r.Header.Get(hx.HeaderCurrentURL)
-	if isAPI(r) {
-		currentURL = r.URL.Query().Get("current")
-	}
+	q := r.URL.Query()
+	current := q.Get("current")
 	params := view.RailParams{
-		Sel:   view.RailSelection(currentURL),
-		Query: strings.TrimSpace(r.FormValue("q")),
+		Sel:    view.RailSelection(current),
+		Query:  strings.TrimSpace(q.Get("q")),
+		Closed: q["closed"],
 	}
-	params.Project, params.Repo = view.RailScope(currentURL)
-	if isAPI(r) {
-		params.Closed = r.URL.Query()["closed"]
-	} else if c, err := r.Cookie(railClosedCookie); err == nil {
-		if value, err := url.QueryUnescape(c.Value); err == nil && value != "" {
-			params.Closed = strings.Split(value, view.RailClosedSeparator)
-		}
-	}
+	params.Project, params.Repo = view.RailScope(current)
 	rail, err := s.view.Rail(r.Context(), s.clock.Now(), params)
 	if err != nil {
 		return fmt.Errorf("load rail: %w", err)
 	}
-	return renderFragment(w, r, "/", "rail", rail)
+	return writeView(w, r, rail)
 }
 
 func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) error {
@@ -417,15 +357,7 @@ func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load tray: %w", err)
 	}
-	return renderFragment(w, r, "/", "trayFragment", tray)
-}
-
-func (s *Server) handleGraph(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.view.Board(r.Context(), s.clock.Now(), view.ParseParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load board: %w", err)
-	}
-	return writeJSON(w, view.Graph(board.Groups))
+	return writeView(w, r, tray)
 }
 
 func (s *Server) handleInsightsChart(w http.ResponseWriter, r *http.Request) error {
@@ -511,7 +443,8 @@ func (s *Server) handleLaunchOpen(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	return renderFragment(w, r, modal.Path(), "launchDialog", modal)
+	http.Redirect(w, r, modal.Path(), http.StatusSeeOther)
+	return nil
 }
 
 func (s *Server) handleCandidates(w http.ResponseWriter, r *http.Request) error {
@@ -520,7 +453,7 @@ func (s *Server) handleCandidates(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	return renderFragment(w, r, modal.Path(), "launchDialog", modal)
+	return writeView(w, r, modal)
 }
 
 func (s *Server) launchModal(
@@ -691,15 +624,12 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("queue verb intent: %w", err)
 	}
 	s.nudge()
-	if r.FormValue("from") == "rail" && hx.IsRequest(r) {
-		return s.handleRail(w, r)
-	}
 	var undoID int64
 	if undoable {
 		undoID = id
 	}
 	if fromSession {
-		return s.afterSessionVerb(w, r, ticketURL, verb, "Queued "+string(verb), undoID)
+		return writeVerbResult(w, undoID)
 	}
 	return s.redirectOrSwap(w, r)
 }
@@ -711,20 +641,16 @@ func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || idErr != nil || ticketURL == "" {
 		return errorf(http.StatusBadRequest, "ticket, verb and intent are required")
 	}
-	toast := "Undid " + string(verb)
+	fromTray := r.FormValue("from") == "tray"
 	switch err := s.store.WithdrawHeldIntent(r.Context(), id, s.clock.Now()); {
 	case errors.Is(err, store.ErrIntentTooLate):
-		if !hx.IsRequest(r) {
+		if !fromTray {
 			return errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
 		}
-		toast = "Too late to undo " + string(verb)
 	case err != nil:
 		return fmt.Errorf("withdraw verb intent: %w", err)
 	}
-	if r.FormValue("from") == "tray" && hx.IsRequest(r) {
-		return s.handleActivityTray(w, r)
-	}
-	return s.afterSessionVerb(w, r, ticketURL, verb, toast, 0)
+	return writeVerbResult(w, 0)
 }
 
 func (s *Server) redirectOrSwap(w http.ResponseWriter, r *http.Request) error {
@@ -796,7 +722,6 @@ func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 		}
 		page.Search = option.Some(search)
 	}
-	page.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "repos.tmpl", page)
 }
 
@@ -810,7 +735,6 @@ func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load repo page: %w", err)
 	}
-	page.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "repo.tmpl", page)
 }
 
@@ -975,6 +899,5 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load insights page: %w", err)
 	}
-	data.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "insights.tmpl", data)
 }

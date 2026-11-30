@@ -7,7 +7,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/web/hx"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -28,18 +27,7 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("load session insights: %w", err)
 		}
 	}
-	page.Sidebar = sidebarFrom(r)
-	return respondView(w, r, "session.tmpl", page)
-}
-
-func (s *Server) handleSessionActions(w http.ResponseWriter, r *http.Request) error {
-	ref := sessionRef(r)
-	page, err := s.view.Session(r.Context(), s.clock.Now(), ref, option.None[view.RawFilter]())
-	if err != nil {
-		return fmt.Errorf("load session: %w", err)
-	}
-	page.Fragment = true
-	return renderFragment(w, r, page.TranscriptPath, "sessionActions", page)
+	return writeView(w, r, page)
 }
 
 func sessionRef(r *http.Request) view.SessionRef {
@@ -49,24 +37,18 @@ func sessionRef(r *http.Request) view.SessionRef {
 	}
 }
 
-func (s *Server) afterSessionVerb(
-	w http.ResponseWriter, r *http.Request, ticketURL string, verb plan.Verb, toast string, undoID int64,
-) error {
-	ref, err := view.ParseSessionRef(plan.TicketURL(ticketURL))
+type verbResult struct {
+	UndoID int64 `json:"undo_id"`
+}
+
+func writeVerbResult(w http.ResponseWriter, undoID int64) error {
+	body, err := encodeJSON(verbResult{UndoID: undoID})
 	if err != nil {
-		return errorf(http.StatusBadRequest, "%q has no session page", ticketURL)
+		return err
 	}
-	if !hx.IsRequest(r) {
-		seeOther(w, r, ref.Path())
-		return nil
+	w.Header().Set("Content-Type", "application/json")
+	if _, err := w.Write(body); err != nil {
+		return fmt.Errorf("write verb result: %w", err)
 	}
-	page, err := s.view.Session(r.Context(), s.clock.Now(), ref, option.None[view.RawFilter]())
-	if err != nil {
-		return fmt.Errorf("load session: %w", err)
-	}
-	page.Toast = toast
-	page.UndoID, page.UndoVerb = undoID, verb
-	page.ResetComposer = undoID != 0 && verb == plan.VerbFollowUp
-	page.Fragment = true
-	return renderHTML(w, "sessionActions", page)
+	return nil
 }
