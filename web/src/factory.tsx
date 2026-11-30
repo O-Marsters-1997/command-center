@@ -98,7 +98,6 @@ function Card(props: {
   onVerb: (ask: Ask, confirm: boolean) => void;
   onLaunch: (ticket: string) => void;
 }) {
-  const selectable = () => props.card.launchable && !items(props.card.pending_verbs).includes("launch");
   return (
     <article
       class="factory-card"
@@ -108,7 +107,7 @@ function Card(props: {
     >
       <a class="grid gap-1 text-inherit no-underline" href={props.card.session_path}>
         <span class="flex items-center gap-1.5">
-          <Glyph word={props.card.glyph} pulse={props.card.alive} />
+          <Glyph word={props.card.glyph} pulse={props.card.alive} title={props.card.label} />
           <span class="font-mono text-xs text-meta">{props.card.ref}</span>
           <Show when={props.card.in_stage}>
             {(age) => (
@@ -123,7 +122,7 @@ function Card(props: {
       <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
         <Mark mark={{ name: props.card.project, hue: props.card.project_hue }} />
         <span class="truncate">
-          {props.card.feature.replace(/^project:/, "") || props.card.repo} · {props.card.repo}
+          {props.card.feature_title} ·{props.card.repo}
         </span>
       </span>
       <Show when={props.card.alive && props.card.step}>
@@ -177,7 +176,7 @@ function Card(props: {
             )}
           </For>
           <Show
-            when={selectable()}
+            when={props.card.selectable}
             fallback={
               <Show when={props.card.launchable}>
                 <span class="pending-mark" data-glyph="pending">
@@ -187,7 +186,7 @@ function Card(props: {
             }
           >
             <Button small variant="primary" onClick={() => props.onLaunch(props.card.url)}>
-              {props.card.glyph === "blocked" ? "Arm" : "Launch"}
+              {props.card.will_arm ? "Arm" : "Launch"}
             </Button>
           </Show>
         </div>
