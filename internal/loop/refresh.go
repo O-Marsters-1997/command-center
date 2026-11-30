@@ -121,6 +121,65 @@ func (l *Loop) refreshOne(
 	return succeeded, nil
 }
 
+func (l *Loop) refreshForReRun(
+	ctx context.Context, t *tick, entry plan.Entry, worktreePath, base string,
+) (conflict string, err error) {
+	ticket := entry.Ticket
+	ref := "origin/" + base
+	if t.obs.MidMerge[ticket.Ref()] {
+		return "", errors.New("a merge is already in progress")
+	}
+	current, err := git.Ancestor(ctx, worktreePath, ref, "HEAD")
+	if err != nil {
+		return "", fmt.Errorf("check %s is on %s: %w", ref, ticket.Branch, err)
+	}
+	if current {
+		return "", nil
+	}
+	ahead, err := git.CommitsSince(ctx, worktreePath, ref, "HEAD")
+	if err != nil {
+		return "", fmt.Errorf("count commits on %s: %w", ticket.Branch, err)
+	}
+	var advance error
+	switch {
+	case ahead == 0:
+		return "", wrapGit("fast-forward to "+ref, git.MergeFFOnly(ctx, worktreePath, ref))
+	case entry.LastPush.IsSome() || t.obs.PRs[ticket.Ref()].State == plan.Open:
+		advance = git.Merge(ctx, worktreePath, ref)
+	default:
+		mergeBase, err := git.MergeBase(ctx, worktreePath, ref, "HEAD")
+		if err != nil {
+			return "", fmt.Errorf("rebase %s: %w", ticket.Branch, err)
+		}
+		advance = git.Rebase(ctx, worktreePath, ref, mergeBase)
+	}
+	if advance == nil {
+		return "", nil
+	}
+	conflicted, err := git.MidMerge(ctx, worktreePath)
+	if err != nil {
+		return "", fmt.Errorf("check %s for a conflict: %w", worktreePath, errors.Join(advance, err))
+	}
+	if !conflicted {
+		return "", fmt.Errorf("refresh %s: %w", ticket.Branch, advance)
+	}
+	url := string(ticket.URL)
+	conflicts, pathsErr := conflictPaths(ctx, worktreePath)
+	if pathsErr != nil {
+		l.logger.WarnContext(ctx, "read conflicted paths", "ticket", url, "err", pathsErr)
+	}
+	baseTip := t.obs.BranchTips[plan.BranchRef{Repo: ticket.Repo, Branch: base}]
+	if err := l.store.RecordRefreshConflict(
+		ctx, url, conflictDetail(t.obs.BranchTips[ticket.Ref()], baseTip, advance), conflicts,
+	); err != nil {
+		return "", fmt.Errorf("record conflict of %s: %w", url, err)
+	}
+	if err := git.MergeAbort(ctx, worktreePath); err != nil {
+		return "", fmt.Errorf("abort refresh of %s: %w", ticket.Branch, err)
+	}
+	return "merge conflict with " + ref, nil
+}
+
 func conflictPaths(ctx context.Context, worktreePath string) ([]insight.ConflictPath, error) {
 	paths, err := git.ConflictedPaths(ctx, worktreePath)
 	if err != nil {

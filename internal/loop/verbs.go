@@ -198,43 +198,52 @@ func (l *Loop) applyReRunIntents(
 		if baseBranch == "" {
 			baseBranch = plan.DefaultBaseBranch
 		}
-		runID, err := l.reRunOne(ctx, snap, t, ticket, entry, baseBranch)
-		if err != nil {
-			return handled{}, err
+		switch {
+		case !entry.Unlock.Unlocked:
+			return failedWith(string(entry.Unlock.Reason)), nil
+		case entry.RedBlocker != "":
+			return failedWith(fmt.Sprintf("waiting on %s's CI", entry.RedBlocker)), nil
 		}
-		return spawned(runID), nil
+		return l.reRunOne(ctx, snap, t, ticket, entry, baseBranch)
 	})
 }
 
 func (l *Loop) reRunOne(
 	ctx context.Context, snap plan.Snapshot, t *tick, ticket store.Ticket, entry plan.Entry, baseBranch string,
-) (plan.RunID, error) {
+) (handled, error) {
 	launched, promptHash := entry.Ticket, entry.PromptHash
 	begin := l.startOf(entry, t.obs)
 	if !snap.SlotFree(begin.step.Command, t.started()) {
-		return 0, errIntentPending
+		return handled{}, errIntentPending
 	}
 	worktreePath, ok := t.obs.Worktrees[ticket.Ref()]
 	if !ok {
 		if err := git.DeleteBranchIfExists(ctx, l.checkout(ticket.Repo), ticket.Branch); err != nil {
-			return 0, fmt.Errorf("clear stale branch before re-cutting %s: %w", ticket.Branch, err)
+			return handled{}, fmt.Errorf("clear stale branch before re-cutting %s: %w", ticket.Branch, err)
 		}
 		runID, err := l.cutAndSpawn(ctx, t, ticket, launched, baseBranch, entry.Unlock.BlockersMerged, promptHash, begin)
 		if err != nil {
-			return 0, fmt.Errorf("re-cut %s: %w", ticket.Branch, err)
+			return handled{}, fmt.Errorf("re-cut %s: %w", ticket.Branch, err)
 		}
-		return runID, nil
+		return spawned(runID), nil
+	}
+
+	if conflict, err := l.refreshForReRun(ctx, t, entry, worktreePath, baseBranch); err != nil || conflict != "" {
+		if err != nil {
+			return l.refuse(ctx, ticket.URL, store.EventRefreshRefused, err.Error())
+		}
+		return failedWith(conflict), nil
 	}
 
 	baselineSHA, err := l.baseline(ctx, ticket)
 	if err != nil {
-		return 0, err
+		return handled{}, err
 	}
 	runID, err := l.spawnRun(ctx, t, begin.spec(ticket, launched, worktreePath, baselineSHA, promptHash, nil))
 	if err != nil {
-		return 0, fmt.Errorf("spawn re-run in %s: %w", worktreePath, err)
+		return handled{}, fmt.Errorf("spawn re-run in %s: %w", worktreePath, err)
 	}
-	return runID, nil
+	return spawned(runID), nil
 }
 
 func (l *Loop) applyRemoveWorktreeIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
