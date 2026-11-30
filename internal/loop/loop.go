@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type Loop struct {
@@ -32,6 +33,7 @@ type Loop struct {
 	trackerFor tracker.Resolver
 	nudgeCh    chan struct{}
 	workflows  map[string]plan.Workflow
+	publisher  stream.Publisher
 
 	lastObserved time.Time
 }
@@ -172,6 +174,7 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return l.failTick(ctx, err)
 	}
+	l.publisher.Publish(stream.Tick)
 	snap, err := l.derive(ctx, t)
 	if err != nil {
 		return l.failTick(ctx, fmt.Errorf("derive: %w", err))
@@ -179,7 +182,9 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	if err := l.recordRepoProblems(ctx, snap); err != nil {
 		return l.failTick(ctx, fmt.Errorf("record repo problems: %w", err))
 	}
-	return l.failTick(ctx, l.act(ctx, snap.Skipping(), t, byURL))
+	err = l.act(ctx, snap.Skipping(), t, byURL)
+	l.publisher.Publish(stream.Tick)
+	return l.failTick(ctx, err)
 }
 
 func (l *Loop) failTick(ctx context.Context, err error) error {
@@ -280,6 +285,7 @@ func (l *Loop) act(ctx context.Context, snap plan.Snapshot, t *tick, byURL map[p
 	if err := l.queueAutoRemovals(ctx, snap); err != nil {
 		return fmt.Errorf("auto removal: %w", err)
 	}
+	l.publisher.Publish(stream.Tick)
 	snap, err := l.derive(ctx, t)
 	if err != nil {
 		return fmt.Errorf("derive for push: %w", err)

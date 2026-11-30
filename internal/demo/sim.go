@@ -22,6 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -182,15 +183,16 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}
 
+	hub := stream.NewHub()
 	lp := loop.New(
 		loop.Deps{
 			Logger: logger, Store: st, Clock: clock, Runner: agent, Observe: loop.NewObserver(st, forge, cfg),
 			Config: cfg, Workspace: ws,
 		},
-		loop.WithForge(forge), loop.WithTracker(resolve),
+		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
 	server := web.NewServer(
-		web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1},
+		web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub},
 		web.WithTrackerSource(resolve),
 	)
 
@@ -198,7 +200,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, store: st,
 		loop: lp, server: server,
 		issues:     issues,
-		sampler:    &loop.Sampler{Logger: logger, Store: st, Meter: NewMeter(agent), Clock: clock},
+		sampler:    &loop.Sampler{Logger: logger, Store: st, Meter: NewMeter(agent), Clock: clock, Publisher: hub},
 		authorised: map[string]bool{},
 	}
 	for _, feature := range features(issues) {

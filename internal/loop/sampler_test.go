@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter"
@@ -17,6 +18,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
+	"github.com/O-Marsters-1997/command-center/internal/stream/streamtest"
 )
 
 type sampleFixture struct {
@@ -107,6 +110,22 @@ func TestSampler_SampleOnce(t *testing.T) {
 		}
 		if got := f.count(t, "SELECT count(*) FROM memory_processes"); got != 2 {
 			t.Errorf("processes = %d, want 2", got)
+		}
+	})
+
+	t.Run("a reading publishes memory", func(t *testing.T) {
+		t.Parallel()
+		f := newSampleFixture(t)
+		published := &streamtest.Fake{}
+		s := f.sampler(metertest.Meter{Total: 1}, fixedClock(f.at))
+		s.Publisher = published
+
+		if err := s.SampleOnce(t.Context()); err != nil {
+			t.Fatalf("SampleOnce() error = %v", err)
+		}
+
+		if diff := cmp.Diff([]stream.Topic{stream.Memory}, published.Topics()); diff != "" {
+			t.Errorf("topics published by one sample (-want +got):\n%s", diff)
 		}
 	})
 

@@ -18,6 +18,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 var testAt = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
@@ -79,6 +80,7 @@ type fixtureConfig struct {
 	cutFails   bool
 	tickets    []storepkg.Ticket
 	extraRepo  string
+	publisher  stream.Publisher
 }
 
 type fixtureOption func(*fixtureConfig)
@@ -92,6 +94,10 @@ func withSpendLimit5h(limit int) fixtureOption {
 func withFailingCut() fixtureOption { return func(c *fixtureConfig) { c.cutFails = true } }
 
 func withExtraRepo(name string) fixtureOption { return func(c *fixtureConfig) { c.extraRepo = name } }
+
+func withPublisher(p stream.Publisher) fixtureOption {
+	return func(c *fixtureConfig) { c.publisher = p }
+}
 
 func withTickets(tickets ...storepkg.Ticket) fixtureOption {
 	return func(c *fixtureConfig) { c.tickets = tickets }
@@ -127,9 +133,13 @@ func newLoopFixture(t *testing.T, opts ...fixtureOption) *loopFixture {
 	if fc.cutFails {
 		cut = loop.WithWorktrees(failingCut{})
 	}
+	loopOpts := []loop.Option{loop.WithForge(forge), cut}
+	if fc.publisher != nil {
+		loopOpts = append(loopOpts, loop.WithPublisher(fc.publisher))
+	}
 	return &loopFixture{
 		Store:   store,
-		Loop:    newLoop(store, noOpObserve, fixedClock(testAt), cfg, ws, fake, loop.WithForge(forge), cut),
+		Loop:    newLoop(store, noOpObserve, fixedClock(testAt), cfg, ws, fake, loopOpts...),
 		Fake:    fake,
 		Forge:   forge,
 		Cfg:     cfg,

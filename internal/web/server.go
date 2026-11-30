@@ -28,6 +28,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web/hx"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -59,6 +60,8 @@ type Server struct {
 	pushable   pushableCache
 	agentCmd   []string
 	build      buildSource
+	hub        *stream.Hub
+	heartbeat  time.Duration
 }
 
 const pushableTTL = time.Minute
@@ -92,6 +95,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 		logger: d.Logger, store: d.Store, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		trackerFor: tracker.Resolve(gh.CLI{}),
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
+		hub:        cmp.Or(d.Hub, stream.NewHub()),
+		heartbeat:  streamHeartbeat,
 	}
 	s.build.rev, s.build.repo = readBuild()
 	s.build.aheadOf = gh.CLI{}.MainAheadOf
@@ -111,6 +116,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /launch", s.handle(s.handleLaunchPicker))
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /rail", s.handle(s.handleRail))
+	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /build", s.handle(s.handleBuild))
 	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
 	mux.Handle("GET /graph.json", s.handle(s.handleGraph))

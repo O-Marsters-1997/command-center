@@ -20,6 +20,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -104,6 +105,8 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	if seams.Validate != nil {
 		loopOpts = append(loopOpts, loop.WithValidator(seams.Validate))
 	}
+	hub := stream.NewHub()
+	loopOpts = append(loopOpts, loop.WithPublisher(hub))
 	lp := loop.New(loop.Deps{
 		Logger: logger, Store: st, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
 		Config: cfg, Workspace: ws,
@@ -111,7 +114,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	server := web.NewServer(web.Deps{
 		Logger: logger, Store: st, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
-		AgentCommand: cfg.AgentCommand,
+		AgentCommand: cfg.AgentCommand, Hub: hub,
 	})
 
 	return &App{
@@ -120,7 +123,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		lock:    lock,
 		store:   st,
 		loop:    lp,
-		sampler: &loop.Sampler{Logger: logger, Store: st, Meter: seams.Meter, Clock: seams.Clock},
+		sampler: &loop.Sampler{Logger: logger, Store: st, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub},
 		server:  server,
 	}, nil
 }

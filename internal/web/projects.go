@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) error {
@@ -66,6 +67,7 @@ func (s *Server) handleSetRepoProject(w http.ResponseWriter, r *http.Request) er
 }
 
 func (s *Server) respondRepoGroups(w http.ResponseWriter, r *http.Request) error {
+	s.hub.Publish(stream.Projects)
 	seeOther(w, r, returnPath(r.FormValue("return"), "/repos", "/repos"))
 	return nil
 }
