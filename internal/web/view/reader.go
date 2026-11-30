@@ -58,6 +58,7 @@ type Board struct {
 	FeatureCount     int                        `json:"feature_count"`
 	ProjectCount     int                        `json:"project_count"`
 	WaveCount        int                        `json:"wave_count"`
+	LaunchCount      int                        `json:"launch_count"`
 	Launch           option.Option[LaunchModal] `json:"launch"`
 
 	in    plan.Input
@@ -103,10 +104,6 @@ func mergedRow(t store.Ticket) Row {
 		State: plan.PRMerged, Stage: plan.StageMerged, Label: plan.PRMerged.Label(), Glyph: plan.PRMerged.Glyph(),
 		SessionPath: SessionPath(t.URL),
 	}
-}
-
-func (b Board) LaunchCount() int {
-	return len(slices.DeleteFunc(rowsIn(b.Groups), func(r Row) bool { return !r.Launchable }))
 }
 
 func distinctCount(rows []Row, of func(Row) string) int {
@@ -211,6 +208,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		FeatureCount:     distinctCount(scoped, func(r Row) string { return r.Feature }),
 		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
 		WaveCount:        plan.WaveCount(blocking),
+		LaunchCount:      len(slices.DeleteFunc(slices.Clone(scoped), func(r Row) bool { return !r.Launchable })),
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),

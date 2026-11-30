@@ -22,16 +22,6 @@ func TestFeatureLaunchPage(t *testing.T) {
 		root.One(t, `dialog#launch-modal-body`).One(t, `cc-launch-modal[feature="board-scope"]`)
 	})
 
-	t.Run("the feature page has no dialog until launch is opened", func(t *testing.T) {
-		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, threeFeatureServer(t), "/f/board-scope"))
-
-		root.One(t, `div#board`)
-		if dialogs := root.Find(`dialog#launch-modal-body`); len(dialogs) != 0 {
-			t.Errorf("GET /f/board-scope rendered the launch dialog: %s", dialogs[0].HTML())
-		}
-	})
-
 	t.Run("an unknown feature is 404", func(t *testing.T) {
 		t.Parallel()
 		if rec := do(t, threeFeatureServer(t), http.MethodGet, "/f/bogus/launch", req{}); rec.Code != http.StatusNotFound {

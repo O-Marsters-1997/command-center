@@ -68,7 +68,7 @@ func testBoardScope(t *testing.T) {
 		refs                       func(*testing.T, *web.Server, string) []string
 	}{
 		{"repo", "/board?repo=repo", "/board?repo=other", threeRepoServer, boardRefs},
-		{"feature", "/f/board-scope", "/f/sqlc-migration", threeFeatureServer, featureRefs},
+		{"feature", "/api/f/board-scope", "/api/f/sqlc-migration", threeFeatureServer, featureAPIRefs},
 	} {
 		t.Run(tt.name+" admits a group whole and drops an unrelated one", func(t *testing.T) {
 			t.Parallel()
