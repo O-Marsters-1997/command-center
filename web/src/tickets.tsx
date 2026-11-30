@@ -24,7 +24,7 @@ function RowOwner(props: { row: Row; context: Board["context"] }) {
     <Show when={props.context === "feature"} fallback={props.row.repo}>
       <span class="chip max-w-full border-border-soft text-muted">
         <Show when={props.row.project}>
-          <Avatar initial={props.row.project.charAt(0).toUpperCase()} hue={props.row.project_hue} title={props.row.project} />
+          <Avatar initial={props.row.project_initial} hue={props.row.project_hue} title={props.row.project} />
         </Show>
         <span class="truncate">{props.row.feature_title}</span>
       </span>

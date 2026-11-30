@@ -24,6 +24,7 @@ type Row struct {
 	Feature        string                           `json:"feature"`
 	Project        string                           `json:"project"`
 	ProjectHue     int                              `json:"project_hue"`
+	ProjectInitial string                           `json:"project_initial"`
 	Title          string                           `json:"title"`
 	State          plan.State                       `json:"state"`
 	Stage          plan.Stage                       `json:"stage"`
@@ -185,6 +186,7 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 			Feature:        t.Feature,
 			Project:        projects[t.Repo].Name,
 			ProjectHue:     projects[t.Repo].Hue,
+			ProjectInitial: initial(projects[t.Repo].Name),
 			Title:          cmp.Or(in.Obs.Titles[url], pr.Title),
 			State:          e.State,
 			Stage:          e.State.Stage(),
