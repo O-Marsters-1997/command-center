@@ -181,6 +181,7 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 		refusal := removalWarning(e.State, in.Removals[url].Detail)
 		rows = append(rows, Row{
 			URL:            t.URL,
+			Ref:            ticketRef(t.URL),
 			Repo:           t.Repo,
 			Feature:        t.Feature,
 			Project:        projects[t.Repo].Name,
