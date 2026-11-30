@@ -1,22 +1,37 @@
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig({
-  plugins: [tailwindcss(), solid()],
-  build: {
-    outDir: "../internal/web/assets/dist",
-    emptyOutDir: false,
-    lib: {
-      entry: { app: "src/main.tsx" },
-      formats: ["es"],
-      fileName: (_format, entryName) => `${entryName}.js`,
-      cssFileName: "app",
+export default defineConfig(({ mode }) => {
+  const api = `http://127.0.0.1:${loadEnv(mode, ".", "CC_").CC_API_PORT ?? 7777}`;
+  return {
+    plugins: [tailwindcss(), solid()],
+    server: {
+      proxy: {
+        "/api": api,
+        "/stream": api,
+        "/graph.json": api,
+        "/ticket": {
+          target: api,
+          bypass: (req) => (req.headers.accept?.includes("text/event-stream") ? undefined : req.url),
+        },
+      },
     },
-  },
-  test: {
-    environment: "jsdom",
-    include: ["tests/**/*.test.tsx"],
-    setupFiles: ["tests/setup.ts"],
-  },
+    build: {
+      outDir: "../internal/web/assets/dist",
+      emptyOutDir: false,
+      lib: {
+        entry: { app: "src/main.tsx" },
+        formats: ["es"],
+        fileName: (_format, entryName) => `${entryName}.js`,
+        cssFileName: "app",
+      },
+    },
+    test: {
+      environment: "jsdom",
+      include: ["tests/**/*.test.tsx"],
+      setupFiles: ["tests/setup.ts"],
+    },
+  };
 });
