@@ -10,9 +10,12 @@ Glossary: `CONTEXT.md`. Mechanism: `docs/designs/command-centre-design.md`. Deci
 
 - **Load the `go-idiomatic` skill before editing any `.go` file**, tests included. Existing code
   that breaks it is not licence to match it.
+- **Load the `solid-app` skill before editing anything under `web/src/`.** The `require-solid-skill`
+  hook refuses Edit and Write there until it has loaded.
 - Comments follow `~/.claude/rules/comments.md`.
 - **Write source files with Edit or Write, never Bash heredocs, `sed -i` or `perl -pi`.** The
-  `require-go-skills` and `check-written-comments` hooks only see Edit and Write.
+  `require-go-skills`, `require-solid-skill` and `check-written-comments` hooks only see Edit and
+  Write.
 - Use **bun** in `web/`, never npm, pnpm or yarn.
 - Open pull requests as drafts. The repo is squash-merge only, so GitHub's PR state is the only
   honest merge test.
@@ -33,8 +36,8 @@ One binary, `cmd/cc`, wired together in `internal/app`.
   migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
-- `internal/web`: handlers and `html/template` pages. It derives per render through `plan` and
-  caches nothing.
+- `internal/web`: the app shell, the JSON view-model endpoints and `/stream`. It derives per
+  request through `plan` and caches nothing.
 - `internal/adapter`: the edges to the outside world, `command`, `gh`, `git`, `tracker` and
   `runner`, with each test double beside its adapter (`gh/ghtest`, `git/gittest` and so on).
 - `internal/config` and `internal/demo` sit beside `internal/app`, which composes the tiers.
@@ -44,59 +47,133 @@ One binary, `cmd/cc`, wired together in `internal/app`.
 The stack is unusual and the wrong assumption is expensive.
 
 - **The visual target is `DESIGN.md` (Signal)**, with `PRODUCT.md` as the product record
-  `/impeccable` reads. Check a changed page against `DESIGN.md` at 1440px and 390px.
-
-- **Go `html/template` renders every page** (`internal/web/*.tmpl`). No React, no app framework.
-- **htmx drives updates.** Pages are path routes (`/s/{owner}/{name}/{n}`, `/f/{feature}`, `/tickets`
-  and so on), each rendered in full by one handler. Rail links fetch a page with
-  `hx-select="#main"` and `hx-push-url`, swapping `#main` and never the rail. The rail polls
-  `GET /rail` inside a scroll container that does not swap
-  ([ADR 15](docs/adr/0015-pages-are-routes-beside-a-polling-rail.md)). Do not remove or rename an
-  `hx-` attribute, `#main`, or the rail's scroll container. `id="board"` stays as the swap target of the
-  board's poll and verb forms, and the board sections by attention
-  ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)). A link that swaps `#main` takes its attributes
-  from the `nav` partial in `layout.tmpl`; the TS copy of that bundle is in `web/src/graph.tsx`, so change both together.
-- **Two Solid islands**, `web/src/graph.tsx` and `web/src/launch-modal.tsx`, opt out of shadow DOM
-  ([ADR 1](docs/adr/0001-one-global-stylesheet.md)), so their classes are page-global. They share
-  `web/src/layout.ts`; neither imports the other. Load the `solid-islands` skill before editing
-  `web/src/` or adding a `cc-*` element.
+  `/impeccable` reads. Check a changed route against `DESIGN.md` at 1440px and 390px with
+  `just design-shots`.
+- **One Solid 2 app** in `web/src` renders every page. Go answers each page path with the shell and
+  serves JSON. No React, no app framework.
+- **View models are the wire.** `internal/web/view` structs are the JSON, and `just wire` generates
+  `web/src/wire/*.ts` from them, checked in CI as sqlc output is
+  ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Never hand-edit it. Times travel as
+  RFC3339 stamps.
+- **Data comes through `useView(path)`** and the pushed `/stream`
+  ([ADR 29](docs/adr/0029-the-ui-is-one-solid-app-over-a-pushed-stream.md)). The rail sits outside
+  the router's outlet and never remounts.
+- **No derivation in TS** ([ADR 13](docs/adr/0013-only-plan-derives.md)). The client maps a glyph
+  word to `glyph glyph-{word}` and renders the labels and keys `view` supplies. TS code that
+  recomputes a `plan` value is a bug.
+- **Shared components live in `web/src/ui`**, each with a `*.stories.tsx` file rendered at
+  `/dev/catalogue`. `design/manifest` maps each design prototype screen or component to a story or
+  route.
 - **Tailwind v4, CSS-first.** `web/app.css` holds the `@theme` oklch tokens. The
   theme is light only: no dark block, no toggle
   ([ADR 1](docs/adr/0001-one-global-stylesheet.md)). There is no `tailwind.config.*` and will not be one.
 - **Go never depends on Node.** `test`, `e2e` and `lint` are Go-only; the tests that read the built
-  built assets skip when they are absent. Everything in `dist` is generated and gitignored
+  assets skip when they are absent. Everything in `dist` is generated and gitignored
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md)).
+- **Dev loop:** `just web-dev` starts `cc demo` and Vite behind a proxy and prints the Vite URL.
 
-**Do not load `tailwind-shadcn`**: it mistakes `solid-js` for a shadcn-solid project. Add no
-component library, CLI scaffolding or new package to `web/`, test tooling included: island logic
-lives in pure `.ts` under `bun test`. The one exception is `@tanstack/charts`, the only approved
-chart package, used by `web/src/insights-chart.tsx` (`cc-insights-chart`).
+**Package allowlist for `web/`:** Solid and its tooling, `@tanstack/charts` (the only chart
+package), `@playwright/test` and `@tailwindcss/vite`. Add no component library, CLI scaffolding or
+other package. Dialogs use `<dialog>` and menus use the `popover` attribute. Do not load
+`tailwind-shadcn`: it mistakes `solid-js` for a shadcn-solid project.
 
-- Utilities go in the template, for layout and spacing.
-- The state grammar stays named classes, because Go composes them at render time and Tailwind's
-  purge cannot see them: the `glyph` family (`glyph glyph-{word}`), `ribbon`, `meter`, `meter-fill`,
-  `segbar-segment`, `banner`, `flag`, `flag-warning`, `avatar`, the `line-*` family, and the
-  `[data-glyph]` and `[data-hue]` mappings ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)).
-- Go never returns a utility string. `plan.Glyph` returns one of eight words and the template
-  composes the class.
-- Colour is an oklch token in `@theme` with no dark counterpart, never a literal in a template.
+- Utilities go in the component, for layout and spacing.
+- The state grammar stays named classes, because `view` supplies the words: the `glyph` family
+  (`glyph glyph-{word}`), `ribbon`, `meter`, `meter-fill`, `segbar-segment`, `banner`, `flag`,
+  `flag-warning`, `avatar`, the `line-*` family, and the `[data-glyph]` and `[data-hue]` mappings
+  ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)).
+- Colour is an oklch token in `@theme` with no dark counterpart, never a literal in a component.
+
+### Working in Solid
+
+Read the installed guidance, never copies: `node_modules/solid-js/CHEATSHEET.md`,
+`node_modules/solid-js/skills/solid-2.0/SKILL.md` (before the first edit),
+`node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md` and
+`node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md`.
+
+House rules:
+
+- A bracketed diagnostic code (`[STRICT_READ_UNTRACKED]` and so on) is a defect. Fix it through its
+  repair-guide anchor; never silence it with `untrack()` or a lint disable.
+- Name every signal, memo and effect with the `{ name }` option, so attribution reports read well.
+
+Definition of done for a frontend change:
+
+- `tsc` is clean.
+- `oxlint` with `eslint-plugin-solid` `v2-strict` is clean.
+- Vitest with the diagnostics matchers is green.
+- The changed route loads through Playwright on `just web-dev` with no bracketed diagnostic code in
+  the console, and the `/__solid/diagnostics` costs for the touched component have been read.
+- The route is checked against `DESIGN.md` at 1440px and 390px with `just design-shots`.
+- Every shared component it touches has a catalogue story.
+
+Solid's official rules block, from https://docs.solidjs.com/guides/ai-tools.md:
+
+## Solid 2.0
+
+This project uses Solid 2.0 (`solid-js` 2.x with `@solidjs/web`). Components run once;
+there is no re-render. Read `node_modules/solid-js/CHEATSHEET.md` before writing Solid code,
+especially its last section, "What changed from 1.x".
+
+Rules that matter most:
+
+- Props are read, never destructured: `props.name` inside JSX, a memo, or an effect.
+  `function Comp({ name })` loses reactivity. Pass values, not accessors: `<Child count={count()} />`.
+- `createEffect(compute, apply)` takes two functions. The first reads reactive values and
+  returns a result; the second receives it and performs side effects. One argument is an error.
+- Stores are written through the draft: `setStore(s => { s.user.name = "Ada" })`.
+  There are no path setters and no `produce`.
+- Read reactive values inside JSX, a memo, or an effect, never at the top of a component body.
+- Do not write a signal or store from a memo, an effect's compute function, or a component body.
+  Write from event handlers, `onSettled`, or actions.
+
+Names that no longer exist, and what to use:
+
+- `solid-js/web` -> `@solidjs/web`; `solid-js/store` -> `solid-js`
+- `Suspense` -> `Loading`; `SuspenseList` -> `Reveal`; `ErrorBoundary` -> `Errored`
+- `mergeProps` -> `merge`; `splitProps` -> `omit`; `unwrap` -> `snapshot`; `onMount` -> `onSettled`
+- `createResource` -> an async `createMemo` or `createStore(fn)` read under `<Loading>`
+- `createSelector` -> `createProjection`; `createComputed` -> `createMemo` or a two-function `createEffect`
+- `batch` -> writes batch on a microtask (`flush()` applies them now); `on()` -> the compute half of `createEffect`
+- `startTransition` / `useTransition` -> built in; `isPending()` reports an in-flight change
+- `Index` -> `<For keyed={false}>`; `indexArray` -> `mapArray`; `createMutable` -> `createStore` with draft setters
+- `onError` / `catchError` -> `<Errored>` or the `error` option of `createEffect`
+- `classList` -> `class={{ active: isActive() }}`; `use:` directives -> `ref={factory(args)}`
+- `Context.Provider` -> `<Context value={...}>`; `equalFn` -> `isEqual`; `getListener` -> `getObserver`
+
+Tooling:
+
+- Skills: `node_modules/solid-js/skills/solid-2.0/SKILL.md` (primer),
+  `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md` (every warning code and its fix),
+  `node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md` (capture evidence, assert budgets),
+  `node_modules/@solidjs/web/skills/server-components/SKILL.md` (server components and slots).
+- A console warning with a bracketed code, such as `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, is a defect.
+  Look it up in the repair guide; do not suppress it.
+- Verify a reactive change with `captureArtifact` and `expectNoDiagnostics` from `@solidjs/diagnostics`,
+  or `POST /__solid/diagnostics` on the dev server with `{"method":"begin"}` ... `{"method":"end"}`.
+- Lint with `eslint-plugin-solid/configs/v2` (or `v2-strict`).
+- Docs: https://docs.solidjs.com/llms.txt; append `.md` to any page URL for its Markdown.
 
 ## Tests
 
 - Before writing or reviewing a test, load the testing-policy skill.
-- `go-idiomatic`'s Testing section is the authority on how a test is written.
+- `go-idiomatic`'s Testing section is the authority on how a Go test is written.
+- Pure logic in `web/src/*.ts` runs under `bun test`. Components run under Vitest with the
+  `@solidjs/diagnostics/vitest` matchers. Playwright journeys run against the real `cc` binary in
+  demo mode.
 - `internal/store/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
   a database per test cloned from a migration-hashed template. It sweeps disconnected test databases
   older than five minutes and its container stops after five idle minutes. Set `CC_TEST_DATABASE_URL`
   to use an existing Postgres server instead of Docker; run `just test-db-down` to remove the
   container explicitly.
-- `e2e/` drives the real `cc` binary against a fake `gh`, under the `e2e` build tag.
+- `e2e/` drives the real `cc` binary against a fake `gh` and `tp`, under the `e2e` build tag.
 
 ## Boundaries: never hand-edit
 
 - `internal/store/ccdb/**` → `just sqlc`, committed with the query or migration change
+- `web/src/wire/**` → `just wire`, committed with the `internal/web/view` change
 - `internal/web/assets/dist/**` → `just assets`, gitignored; a binary built without it is unstyled
-  and has no keys or islands, so `just build` and `just run` depend on `assets`
+  and has no app, so `just build` and `just run` depend on `assets`
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md))
 - `.github/**`, `go.mod`, `go.sum` are deny-listed for agent pushes. Work that needs a CI change
   stops and says so. Work that needs a Go dependency imports it, then stops and names the `go get`
