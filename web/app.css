@@ -3003,6 +3003,23 @@ summary.prompt-bar:focus-visible {
     padding: 0;
   }
 
+  .menu:popover-open {
+    position: fixed;
+    inset: auto;
+    position-anchor: var(--anchor);
+    top: anchor(bottom);
+    left: anchor(left);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 4px 0 0;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-overlay);
+  }
+
   .step-cell[aria-current="page"] {
     border-color: var(--color-accent-line);
     background: var(--color-accent-soft);

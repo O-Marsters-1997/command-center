@@ -1,0 +1,18 @@
+import type { GlyphWord } from "../wire/plan.ts";
+
+export function Meter(props: { word: GlyphWord; percent: number; stale?: boolean; label: string }) {
+  return (
+    <span
+      class="meter"
+      data-glyph={props.word}
+      data-stale={props.stale ? "" : undefined}
+      role="meter"
+      aria-label={props.label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={props.percent}
+    >
+      <span class="meter-fill" style={{ width: `${props.percent}%` }} />
+    </span>
+  );
+}

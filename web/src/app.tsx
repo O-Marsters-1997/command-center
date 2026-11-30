@@ -1,8 +1,24 @@
+import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
+const devRoutes = () => {
+  const Catalogue = lazy(() => import("./catalogue.tsx"));
+  return [
+    {
+      path: "/dev/catalogue",
+      component: () => (
+        <Loading>
+          <Catalogue />
+        </Loading>
+      ),
+    },
+  ];
+};
+
 const routes = defineRoutes([
+  ...(import.meta.env.DEV ? devRoutes() : []),
   { path: "/", component: blank("home") },
   { path: "/tickets", component: blank("tickets") },
   { path: "/factory", component: blank("factory") },
