@@ -111,10 +111,10 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.HandleFunc("GET "+pattern, serveShell)
 		mux.Handle("GET /legacy"+pattern, s.handle(h))
 	}
+	mux.HandleFunc("GET /activity", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /rail", s.handle(s.handleRail))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
-	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
 	mux.Handle("GET /graph.json", s.handle(s.handleGraph))
 	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
 	mux.Handle("GET /s/{owner}/{name}/{n}/changes/expand", s.handle(s.handleExpand))
@@ -146,6 +146,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/build", s.handle(s.handleBuild))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", s.handle(s.handleActivity))
+	mux.Handle("GET /api/activity/tray", s.handle(s.handleActivityTray))
 	mux.Handle("GET /api/insights", s.handle(s.handleInsightsPage))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/{owner}/{name}", s.handle(s.handleRepo))
@@ -416,7 +417,7 @@ func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load tray: %w", err)
 	}
-	return renderFragment(w, r, "/", "trayFragment", tray)
+	return writeView(w, r, tray)
 }
 
 func (s *Server) handleGraph(w http.ResponseWriter, r *http.Request) error {
@@ -719,9 +720,6 @@ func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
 		toast = "Too late to undo " + string(verb)
 	case err != nil:
 		return fmt.Errorf("withdraw verb intent: %w", err)
-	}
-	if r.FormValue("from") == "tray" && hx.IsRequest(r) {
-		return s.handleActivityTray(w, r)
 	}
 	return s.afterSessionVerb(w, r, ticketURL, verb, toast, 0)
 }

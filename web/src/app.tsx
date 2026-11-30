@@ -1,6 +1,8 @@
 import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
+import Activity from "./activity.tsx";
+import { ActivityTray } from "./activity-tray.tsx";
 import { KeySheet } from "./key-sheet.tsx";
 import { initKeys } from "./keys.ts";
 
@@ -32,7 +34,7 @@ const routes = defineRoutes([
   { path: "/build", component: blank("build") },
   { path: "/s/:owner/:name/:n", component: blank("session") },
   { path: "/s/:owner/:name/:n/changes", component: blank("changes") },
-  { path: "/activity", component: blank("activity") },
+  { path: "/activity", component: Activity },
   { path: "/insights", component: blank("insights") },
   { path: "/ticket/:ticket/log", component: blank("log") },
   { path: "/repos", component: blank("repos") },
@@ -49,6 +51,7 @@ export function createApp(history?: RouterHistory) {
           <>
             <aside id="rail">
               <KeySheet />
+              <ActivityTray />
             </aside>
             <main id="main">{props.children}</main>
           </>

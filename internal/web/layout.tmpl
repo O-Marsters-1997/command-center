@@ -63,8 +63,22 @@
 {{- end}}
 
 {{define "shellContent" -}}
-  {{template "tray" .Tray}}
 {{template "shellContentBare" .}}
+{{- end}}
+
+{{define "rightbarStart" -}}
+<button type="button" class="btn stack-toggle" popovertarget="rightbar">Panel</button>
+<aside id="rightbar" class="rightbar stack-panel" popover aria-label="Details">
+  <input type="checkbox" id="rb-collapse" class="sr-only" aria-label="Sidebar collapsed">
+  <div class="rb-bar">
+    <label for="rb-collapse" class="rb-collapse" title="Collapse or expand the sidebar">{{template "icon" "chev"}}</label>
+  </div>
+  <div class="rb-panel rb-details">
+{{- end}}
+
+{{define "rightbarEnd" -}}
+  </div>
+</aside>
 {{- end}}
 
 {{define "shellContentBare" -}}
