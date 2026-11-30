@@ -96,7 +96,8 @@ func TestFactoryPage(t *testing.T) {
 			t.Errorf("blocked column = %+v, want CC-2 after CC-1", blocked)
 		}
 		_, at = page.column(t, "working")
-		if working := page.Lanes[0].Cols[at]; len(working.Cards) != 0 || !strings.Contains(working.Empty, "No agents running") {
+		working := page.Lanes[0].Cols[at]
+		if len(working.Cards) != 0 || !strings.Contains(working.Empty, "No agents running") {
 			t.Errorf("working column = %+v, want empty with its line", working)
 		}
 	})
