@@ -52,10 +52,10 @@ type Verify struct {
 type VerifyPhase int
 
 const (
-	VerifyNone VerifyPhase = iota
-	VerifyWaiting
-	VerifyRunning
-	VerifyFailed
+	VerifyNone    VerifyPhase = 0
+	VerifyWaiting VerifyPhase = 1
+	VerifyRunning VerifyPhase = 2
+	VerifyFailed  VerifyPhase = 3
 )
 
 func (f VerifyFact) overdue(now time.Time) bool {

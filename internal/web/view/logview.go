@@ -36,46 +36,46 @@ func EventShown(mode LogFilter, e agentlog.Event) bool {
 	return KindShown(mode, e.Kind)
 }
 
-type phaseView struct {
-	Skill string
-	Note  string
-	At    string
-	Items []logItem
+type PhaseView struct {
+	Skill string    `json:"skill"`
+	Note  string    `json:"note"`
+	At    string    `json:"at"`
+	Items []LogItem `json:"items"`
 }
 
-type logItem struct {
-	Kind      string
-	Line      LogLine
-	Group     callGroup
-	Folded    bool
-	FirstFail bool
+type LogItem struct {
+	Kind      string    `json:"kind"`
+	Line      LogLine   `json:"line"`
+	Group     CallGroup `json:"group"`
+	Folded    bool      `json:"folded"`
+	FirstFail bool      `json:"first_fail"`
 }
 
-type callGroup struct {
-	Calls  int
-	Failed int
-	Mix    string // tool-mix summary, shown on hover and when open
-	Lines  []LogLine
+type CallGroup struct {
+	Calls  int       `json:"calls"`
+	Failed int       `json:"failed"`
+	Mix    string    `json:"mix"` // tool-mix summary, shown on hover and when open
+	Lines  []LogLine `json:"lines"`
 }
 
 type LogDetail struct {
-	Path       string
-	Streaming  bool
-	Lines      int
-	PhaseCount int
-	Phases     []phaseView
-	StreamPath string
-	Worked     workedLine
-	Summary    WorkedSummary
-	Final      option.Option[LogLine]
+	Path       string                 `json:"path"`
+	Streaming  bool                   `json:"streaming"`
+	Lines      int                    `json:"lines"`
+	PhaseCount int                    `json:"phase_count"`
+	Phases     []PhaseView            `json:"phases"`
+	StreamPath string                 `json:"stream_path"`
+	Worked     WorkedLine             `json:"worked"`
+	Summary    WorkedSummary          `json:"summary"`
+	Final      option.Option[LogLine] `json:"final"`
 }
 
 type LogSource struct {
-	Path      string
-	Streaming bool
-	TicketURL string
-	Records   []store.Event
-	Checks    []Check
+	Path      string        `json:"path"`
+	Streaming bool          `json:"streaming"`
+	TicketURL string        `json:"ticket_url"`
+	Records   []store.Event `json:"records"`
+	Checks    []Check       `json:"checks"`
 }
 
 func BuildLogDetail(src LogSource, params Params) LogDetail {
@@ -125,7 +125,7 @@ var shownRecords = []store.EventKind{
 	store.EventRunLaunched, store.EventPushed, store.EventRunDisposed,
 }
 
-func gridChecks(phases []phaseView, checks []Check) {
+func gridChecks(phases []PhaseView, checks []Check) {
 	if len(checks) == 0 {
 		return
 	}
@@ -142,7 +142,7 @@ func gridChecks(phases []phaseView, checks []Check) {
 	}
 	last.Verb, last.Arg, last.Checks = "checks", "", checks
 	for i := range phases {
-		phases[i].Items = slices.DeleteFunc(phases[i].Items, func(it logItem) bool {
+		phases[i].Items = slices.DeleteFunc(phases[i].Items, func(it LogItem) bool {
 			return it.Line.Record == store.EventChecksLanded && it.Line.Checks == nil
 		})
 	}
@@ -213,10 +213,10 @@ func takeFinalAnswer(run *agentlog.Run) string {
 	return final
 }
 
-func buildPhases(phases []agentlog.Phase, mode LogFilter) []phaseView {
+func buildPhases(phases []agentlog.Phase, mode LogFilter) []PhaseView {
 	firstFail := firstFailureIndex(phases)
 	idx := 0
-	var views []phaseView
+	var views []PhaseView
 	for _, phase := range phases {
 		b := phaseBuilder{mode: mode}
 		for _, event := range phase.Events {
@@ -224,14 +224,14 @@ func buildPhases(phases []agentlog.Phase, mode LogFilter) []phaseView {
 			idx++
 		}
 		b.flush()
-		views = append(views, phaseView{Skill: phase.Skill, Note: phase.Note, At: formatOffset(phase.At), Items: b.items})
+		views = append(views, PhaseView{Skill: phase.Skill, Note: phase.Note, At: formatOffset(phase.At), Items: b.items})
 	}
 	return views
 }
 
 type phaseBuilder struct {
 	mode    LogFilter
-	items   []logItem
+	items   []LogItem
 	pending []callPair
 }
 
@@ -240,12 +240,12 @@ func (b *phaseBuilder) add(event agentlog.Event, anchor bool) {
 	case agentlog.Say:
 		b.flush()
 		if KindShown(b.mode, event.Kind) {
-			b.items = append(b.items, logItem{Kind: "say", Line: sayLine(event.Detail)})
+			b.items = append(b.items, LogItem{Kind: "say", Line: sayLine(event.Detail)})
 		}
 	case agentlog.Record, agentlog.Commit:
 		b.flush()
 		if KindShown(b.mode, event.Kind) {
-			b.items = append(b.items, logItem{Kind: event.Kind.String(), Line: LineOf(event)})
+			b.items = append(b.items, LogItem{Kind: event.Kind.String(), Line: LineOf(event)})
 		}
 	case agentlog.Pass, agentlog.Fail:
 		b.answer(event, anchor)
@@ -280,17 +280,17 @@ func (b *phaseBuilder) flush() {
 		}
 	}
 	if len(shown) > 0 {
-		group := callGroup{Calls: len(shown), Mix: mixOf(shown).summary()}
+		group := CallGroup{Calls: len(shown), Mix: mixOf(shown).summary()}
 		for _, p := range shown {
 			group.Lines = append(group.Lines, flattenLine(p.line()))
 			if p.failed() {
 				group.Failed++
 			}
 		}
-		b.items = append(b.items, logItem{Kind: "calls", Group: group, Folded: true})
+		b.items = append(b.items, LogItem{Kind: "calls", Group: group, Folded: true})
 	}
 	if hiddenAnchor {
-		b.items = append(b.items, logItem{Kind: "anchor", FirstFail: true})
+		b.items = append(b.items, LogItem{Kind: "anchor", FirstFail: true})
 	}
 }
 

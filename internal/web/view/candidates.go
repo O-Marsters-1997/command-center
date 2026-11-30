@@ -33,18 +33,18 @@ type Candidate struct {
 }
 
 type LaunchModal struct {
-	Feature      string
-	Project      ProjectMark
-	FeatureQuery string
-	TicketQuery  string
-	Pending      bool
-	Refused      string
-	Empty        bool
-	Models       []string
-	DefaultModel string
-	Efforts      []plan.Effort
-	Workflows    []string
-	Workflow     string
+	Feature      string        `json:"feature"`
+	Project      ProjectMark   `json:"project"`
+	FeatureQuery string        `json:"feature_query"`
+	TicketQuery  string        `json:"ticket_query"`
+	Pending      bool          `json:"pending"`
+	Refused      string        `json:"refused"`
+	Empty        bool          `json:"empty"`
+	Models       []string      `json:"models"`
+	DefaultModel string        `json:"default_model"`
+	Efforts      []plan.Effort `json:"efforts"`
+	Workflows    []string      `json:"workflows"`
+	Workflow     string        `json:"workflow"`
 }
 
 func newLaunchModal() LaunchModal {
@@ -65,17 +65,17 @@ func (m LaunchModal) EffortList() string {
 }
 
 type LaunchPicker struct {
-	Chrome
-	Features []LaunchFeature
-	Launch   option.Option[LaunchModal]
+	Chrome   `tstype:",extends"`
+	Features []LaunchFeature            `json:"features"`
+	Launch   option.Option[LaunchModal] `json:"launch"`
 }
 
 type LaunchFeature struct {
-	Name     string
-	Project  ProjectMark
-	Path     string
-	Now      int
-	OnUnlock int
+	Name     string      `json:"name"`
+	Project  ProjectMark `json:"project"`
+	Path     string      `json:"path"`
+	Now      int         `json:"now"`
+	OnUnlock int         `json:"on_unlock"`
 }
 
 func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker, error) {

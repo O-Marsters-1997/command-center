@@ -31,41 +31,41 @@ const (
 )
 
 type FactoryParams struct {
-	Params
-	BlockedAll bool
-	By         LaneBy
-	Closed     []string
+	Params     `tstype:",extends"`
+	BlockedAll bool     `json:"blocked_all"`
+	By         LaneBy   `json:"by"`
+	Closed     []string `json:"closed"`
 }
 
 type Factory struct {
-	Chrome
-	Scope       ScopeBar
-	Counts      FactoryCounts
-	Lanes       []Lane
-	LaneTabs    []ScopeTab
-	ExpandAll   string
-	CollapseAll string
-	FloorPath   string
-	PollSeconds int
+	Chrome      `tstype:",extends"`
+	Scope       ScopeBar      `json:"scope"`
+	Counts      FactoryCounts `json:"counts"`
+	Lanes       []Lane        `json:"lanes"`
+	LaneTabs    []ScopeTab    `json:"lane_tabs"`
+	ExpandAll   string        `json:"expand_all"`
+	CollapseAll string        `json:"collapse_all"`
+	FloorPath   string        `json:"floor_path"`
+	PollSeconds int           `json:"poll_seconds"`
 }
 
 type Lane struct {
-	Key      string
-	Name     string
-	Mark     ProjectMark
-	Columns  []Column
-	Segments []LaneSegment
-	Count    int
-	Working  int
-	NeedsYou int
-	Open     bool
-	Toggle   string
+	Key      string        `json:"key"`
+	Name     string        `json:"name"`
+	Mark     ProjectMark   `json:"mark"`
+	Columns  []Column      `json:"columns"`
+	Segments []LaneSegment `json:"segments"`
+	Count    int           `json:"count"`
+	Working  int           `json:"working"`
+	NeedsYou int           `json:"needs_you"`
+	Open     bool          `json:"open"`
+	Toggle   string        `json:"toggle"`
 }
 
 type LaneSegment struct {
-	Glyph plan.GlyphWord
-	Title string
-	Count int
+	Glyph plan.GlyphWord `json:"glyph"`
+	Title string         `json:"title"`
+	Count int            `json:"count"`
 }
 
 func (by LaneBy) lane(r Row) (key, name string) {
@@ -82,30 +82,30 @@ func (by LaneBy) lane(r Row) (key, name string) {
 }
 
 type FactoryCounts struct {
-	Working   int
-	NeedsYou  int
-	Reviewing int
-	Merged    int
+	Working   int `json:"working"`
+	NeedsYou  int `json:"needs_you"`
+	Reviewing int `json:"reviewing"`
+	Merged    int `json:"merged"`
 }
 
 type Column struct {
-	Stage    plan.Stage
-	Glyph    plan.GlyphWord
-	Title    string
-	Empty    string
-	Cards    []Card
-	Total    int
-	Hidden   int
-	More     string
-	Fewer    string
-	SeeAll   string
-	Oldest   option.Option[Age]
-	Pressure bool
+	Stage    plan.Stage         `json:"stage"`
+	Glyph    plan.GlyphWord     `json:"glyph"`
+	Title    string             `json:"title"`
+	Empty    string             `json:"empty"`
+	Cards    []Card             `json:"cards"`
+	Total    int                `json:"total"`
+	Hidden   int                `json:"hidden"`
+	More     string             `json:"more"`
+	Fewer    string             `json:"fewer"`
+	SeeAll   string             `json:"see_all"`
+	Oldest   option.Option[Age] `json:"oldest"`
+	Pressure bool               `json:"pressure"`
 }
 
 type Card struct {
-	Row
-	Flagged bool
+	Row     `tstype:",extends"`
+	Flagged bool `json:"flagged"`
 }
 
 func newCard(r Row) Card {
@@ -341,19 +341,19 @@ func floorColumns(byStage map[plan.Stage][]Card, fp FactoryParams) []Column {
 }
 
 type ScopeBar struct {
-	AllProjects ScopeTab
-	Projects    []ScopeTab
-	Features    []ScopeTab
-	Repos       []ScopeTab
-	Clear       string
+	AllProjects ScopeTab   `json:"all_projects"`
+	Projects    []ScopeTab `json:"projects"`
+	Features    []ScopeTab `json:"features"`
+	Repos       []ScopeTab `json:"repos"`
+	Clear       string     `json:"clear"`
 }
 
 type ScopeTab struct {
-	Label   string
-	Path    string
-	Count   int
-	Current bool
-	Mark    ProjectMark
+	Label   string      `json:"label"`
+	Path    string      `json:"path"`
+	Count   int         `json:"count"`
+	Current bool        `json:"current"`
+	Mark    ProjectMark `json:"mark"`
 }
 
 func BuildScopeBar(rows []Row, q url.Values) ScopeBar {

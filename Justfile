@@ -4,6 +4,9 @@ default:
 build: assets
     go build -o bin/cc ./cmd/cc
 
+wire:
+    go tool tygo generate
+
 log_view := "{ command -v hl >/dev/null && hl -P || cat; }"
 
 run *args: assets

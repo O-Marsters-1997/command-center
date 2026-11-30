@@ -16,12 +16,12 @@ const (
 )
 
 type ScopeEntry struct {
-	Label   string
-	Kind    string
-	Value   string
-	Hue     int
-	Initial string
-	Path    string
+	Label   string `json:"label"`
+	Kind    string `json:"kind"`
+	Value   string `json:"value"`
+	Hue     int    `json:"hue"`
+	Initial string `json:"initial"`
+	Path    string `json:"path"`
 }
 
 func ScopeList(projects []store.Project, repos []store.Repo) []ScopeEntry {
@@ -51,10 +51,10 @@ func ScopeList(projects []store.Project, repos []store.Repo) []ScopeEntry {
 const maxScopeKeys = 9
 
 type ScopeChoice struct {
-	ScopeEntry
-	Key     string
-	Current bool
-	Avatar  bool
+	ScopeEntry `tstype:",extends"`
+	Key        string `json:"key"`
+	Current    bool   `json:"current"`
+	Avatar     bool   `json:"avatar"`
 }
 
 func scopeChoices(entries []ScopeEntry, project, repo string) []ScopeChoice {
@@ -72,8 +72,8 @@ func scopeChoices(entries []ScopeEntry, project, repo string) []ScopeChoice {
 }
 
 type ProjectMark struct {
-	Name string
-	Hue  int
+	Name string `json:"name"`
+	Hue  int    `json:"hue"`
 }
 
 func (r Row) Mark() ProjectMark { return ProjectMark{Name: r.Project, Hue: r.ProjectHue} }

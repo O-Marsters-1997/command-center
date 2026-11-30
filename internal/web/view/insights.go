@@ -34,13 +34,13 @@ var reworkMetrics = []insight.ReworkMetric{insight.ReworkGreen, insight.ReworkCo
 var insightMetrics = []insight.Metric{insight.MetricTokens, insight.MetricPct, insight.MetricWall, insight.MetricTools}
 
 type InsightsParams struct {
-	Params
-	Range   insight.Range
-	Metric  insight.Metric
-	Rework  insight.ReworkMetric
-	View    insight.View
-	Repo    string
-	Feature string
+	Params  `tstype:",extends"`
+	Range   insight.Range        `json:"range"`
+	Metric  insight.Metric       `json:"metric"`
+	Rework  insight.ReworkMetric `json:"rework"`
+	View    insight.View         `json:"view"`
+	Repo    string               `json:"repo"`
+	Feature string               `json:"feature"`
 }
 
 func ParseInsightsParams(q url.Values) InsightsParams {
@@ -99,43 +99,48 @@ func (p InsightsParams) path(base string, edit func(*InsightsParams)) string {
 }
 
 type InsightsPage struct {
-	Chrome
-	Params   InsightsParams
-	Scope    string
-	Repos    []ScopeTab
-	Features []ScopeTab
-	Ranges   []ScopeTab
-	Tiles    []TileView
-	Cost     insight.Cost
-	Limits   []Gauge
-	ChartSrc string
-	Hotspots []insight.HotspotRow
-	Pairs    []insight.StackPair
+	Chrome   `tstype:",extends"`
+	Params   InsightsParams       `json:"params"`
+	Scope    string               `json:"scope"`
+	Repos    []ScopeTab           `json:"repos"`
+	Features []ScopeTab           `json:"features"`
+	Ranges   []ScopeTab           `json:"ranges"`
+	Tiles    []TileView           `json:"tiles"`
+	Cost     insight.Cost         `json:"cost"`
+	Limits   []Gauge              `json:"limits"`
+	ChartSrc string               `json:"chart_src"`
+	Hotspots []insight.HotspotRow `json:"hotspots"`
+	Pairs    []insight.StackPair  `json:"pairs"`
 
-	Rework     insight.Rework
-	ReworkSrc  string
-	ReworkView []TileView
-	Parks      []insight.ParkRow
-	Jobs       []insight.JobRow
-	Stages     insight.Stages
+	Rework     insight.Rework    `json:"rework"`
+	ReworkSrc  string            `json:"rework_src"`
+	ReworkView []TileView        `json:"rework_view"`
+	Parks      []insight.ParkRow `json:"parks"`
+	Jobs       []insight.JobRow  `json:"jobs"`
+	Stages     insight.Stages    `json:"stages"`
 }
 
 type StageRow struct {
-	Label, Hue, Tokens string
-	Pct, Width         string
-	Top                bool
-	share              float64
+	Label  string `json:"label"`
+	Hue    string `json:"hue"`
+	Tokens string `json:"tokens"`
+	Pct    string `json:"pct"`
+	Width  string `json:"width"`
+	Top    bool   `json:"top"`
+	share  float64
 }
 
 type StageBarView struct {
-	Label string
-	Rows  []StageRow
+	Label string     `json:"label"`
+	Rows  []StageRow `json:"rows"`
 }
 
 type SkillView struct {
-	Skill, Tokens, Pct string
-	Tickets            int
-	Width              int
+	Skill   string `json:"skill"`
+	Tokens  string `json:"tokens"`
+	Pct     string `json:"pct"`
+	Tickets int    `json:"tickets"`
+	Width   int    `json:"width"`
 }
 
 const stageRampSteps = 6
@@ -244,8 +249,12 @@ func share(n, top int) int {
 }
 
 type BandView struct {
-	Label, Glyph, Share, Tokens, Wall string
-	Count                             int
+	Label  string `json:"label"`
+	Glyph  string `json:"glyph"`
+	Share  string `json:"share"`
+	Tokens string `json:"tokens"`
+	Wall   string `json:"wall"`
+	Count  int    `json:"count"`
 }
 
 var bandLooks = map[insight.PushBand]struct{ label, glyph string }{
@@ -279,10 +288,12 @@ func ticketName(ticket string) string {
 }
 
 type TileView struct {
-	insight.Tile
-	Label, Figure, Chip string
-	Path                string
-	Spark               string
+	insight.Tile `tstype:",extends"`
+	Label        string `json:"label"`
+	Figure       string `json:"figure"`
+	Chip         string `json:"chip"`
+	Path         string `json:"path"`
+	Spark        string `json:"spark"`
 }
 
 var tileLabels = map[insight.Metric]string{

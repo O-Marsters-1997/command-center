@@ -9,12 +9,12 @@ import (
 )
 
 type Params struct {
-	Log     LogFilter
-	Repo    string
-	Project string
-	Feature string
-	Filter  SectionKey
-	All     bool
+	Log     LogFilter  `json:"log"`
+	Repo    string     `json:"repo"`
+	Project string     `json:"project"`
+	Feature string     `json:"feature"`
+	Filter  SectionKey `json:"filter"`
+	All     bool       `json:"all"`
 }
 
 func ParseParams(q url.Values) Params {

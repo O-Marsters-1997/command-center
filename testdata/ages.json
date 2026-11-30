@@ -1,0 +1,10 @@
+[
+  {"seconds": 0, "want": "now"},
+  {"seconds": 59, "want": "now"},
+  {"seconds": 60, "want": "1m"},
+  {"seconds": 3599, "want": "59m"},
+  {"seconds": 3600, "want": "1h"},
+  {"seconds": 86399, "want": "23h"},
+  {"seconds": 86400, "want": "1d"},
+  {"seconds": 259200, "want": "3d"}
+]

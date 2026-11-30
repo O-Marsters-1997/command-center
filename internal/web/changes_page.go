@@ -34,5 +34,5 @@ func (s *Server) handleChanges(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load changes: %w", err)
 	}
 	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "changes.tmpl", page)
+	return respondView(w, r, "changes.tmpl", page)
 }

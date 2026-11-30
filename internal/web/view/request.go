@@ -15,17 +15,17 @@ import (
 )
 
 type RequestChanges struct {
-	SessionPath string
-	Tip         plan.SHA
-	Note        string
-	Prompt      plan.FollowUpPrompt
-	Comments    []plan.ReviewComment // sorted by path, then line
-	Models      []string
-	Model       string // config.AgentModel unless chosen
-	Efforts     []plan.Effort
-	Effort      plan.Effort // "" is the default effort
-	CanSend     bool
-	Why         string // shown beside a disabled send
+	SessionPath string               `json:"session_path"`
+	Tip         plan.SHA             `json:"tip"`
+	Note        string               `json:"note"`
+	Prompt      plan.FollowUpPrompt  `json:"prompt"`
+	Comments    []plan.ReviewComment `json:"comments"` // sorted by path, then line
+	Models      []string             `json:"models"`
+	Model       string               `json:"model"` // config.AgentModel unless chosen
+	Efforts     []plan.Effort        `json:"efforts"`
+	Effort      plan.Effort          `json:"effort"` // "" is the default effort
+	CanSend     bool                 `json:"can_send"`
+	Why         string               `json:"why"` // shown beside a disabled send
 }
 
 const hunkTailLines = 4
@@ -85,7 +85,9 @@ func countNoun(n int, one, many string) string {
 }
 
 type PreviewParts struct {
-	Before, Note, After string
+	Before string `json:"before"`
+	Note   string `json:"note"`
+	After  string `json:"after"`
 }
 
 func (r RequestChanges) Preview() PreviewParts {
@@ -110,11 +112,11 @@ func (r RequestChanges) Sent(model string, effort plan.Effort) SentRequest {
 }
 
 type SentRequest struct {
-	SessionPath string
-	Comments    []plan.ReviewComment
-	Count       string
-	Model       string
-	Effort      plan.Effort
+	SessionPath string               `json:"session_path"`
+	Comments    []plan.ReviewComment `json:"comments"`
+	Count       string               `json:"count"`
+	Model       string               `json:"model"`
+	Effort      plan.Effort          `json:"effort"`
 }
 
 func (s SentRequest) Meta() string {
@@ -150,8 +152,8 @@ func (r RequestChanges) JSON() (string, error) {
 }
 
 type RequestPart struct {
-	RequestChanges
-	Swap bool
+	RequestChanges `tstype:",extends"`
+	Swap           bool `json:"swap"`
 }
 
 func (r RequestChanges) Part() RequestPart { return RequestPart{RequestChanges: r} }
@@ -159,13 +161,13 @@ func (r RequestChanges) Part() RequestPart { return RequestPart{RequestChanges: 
 func (r RequestChanges) SwapPart() RequestPart { return RequestPart{RequestChanges: r, Swap: true} }
 
 type HunkLine struct {
-	Text string
-	Kind string // "added", "deleted" or ""
+	Text string `json:"text"`
+	Kind string `json:"kind"` // "added", "deleted" or ""
 }
 
 type RequestItem struct {
-	SessionPath string
-	Comment     plan.ReviewComment
+	SessionPath string             `json:"session_path"`
+	Comment     plan.ReviewComment `json:"comment"`
 }
 
 func (r RequestChanges) Items() []RequestItem {
@@ -202,8 +204,8 @@ func (i RequestItem) Tail() []HunkLine {
 }
 
 type RemovedComment struct {
-	RequestItem
-	Part RequestPart
+	RequestItem `tstype:",extends"`
+	Part        RequestPart `json:"part"`
 }
 
 func (c RemovedComment) Vals() (string, error) { return restoreVals(c.Comment) }
@@ -219,8 +221,8 @@ func restoreVals(c plan.ReviewComment) (string, error) {
 }
 
 type RestoredComment struct {
-	RequestItem
-	Part RequestPart
+	RequestItem `tstype:",extends"`
+	Part        RequestPart `json:"part"`
 }
 
 func (r *Reader) RequestChanges(

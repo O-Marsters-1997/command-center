@@ -24,16 +24,16 @@ const (
 )
 
 type Expand struct {
-	Path string
-	Hunk int // the hunk whose gap is expanded
-	Edge ExpandEdge
+	Path string     `json:"path"`
+	Hunk int        `json:"hunk"` // the hunk whose gap is expanded
+	Edge ExpandEdge `json:"edge"`
 }
 
 type LineRow struct {
-	git.DiffLine
-	SessionPath string
-	Path        string
-	Comments    []plan.ReviewComment
+	git.DiffLine `tstype:",extends"`
+	SessionPath  string               `json:"session_path"`
+	Path         string               `json:"path"`
+	Comments     []plan.ReviewComment `json:"comments"`
 }
 
 func lineID(path string, side plan.Side, line int) string {
@@ -62,13 +62,13 @@ func (r LineRow) CommentURL() string {
 }
 
 type GapRow struct {
-	SessionPath string
-	Path        string
-	Hunk        int
-	Above       int // lines already revealed from the top edge
-	Below       int // lines already revealed from the bottom edge
-	Remaining   int
-	Section     string
+	SessionPath string `json:"session_path"`
+	Path        string `json:"path"`
+	Hunk        int    `json:"hunk"`
+	Above       int    `json:"above"` // lines already revealed from the top edge
+	Below       int    `json:"below"` // lines already revealed from the bottom edge
+	Remaining   int    `json:"remaining"`
+	Section     string `json:"section"`
 }
 
 func (g GapRow) CanExpandAll() bool { return g.Remaining < expandStep }
@@ -82,9 +82,9 @@ func (g GapRow) ExpandURL(edge ExpandEdge) string {
 }
 
 type Expansion struct {
-	Edge ExpandEdge
-	Rows []LineRow
-	Gap  GapRow
+	Edge ExpandEdge `json:"edge"`
+	Rows []LineRow  `json:"rows"`
+	Gap  GapRow     `json:"gap"`
 }
 
 func (p ChangesPage) Row(path string, l git.DiffLine) LineRow {
