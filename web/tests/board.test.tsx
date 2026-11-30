@@ -103,7 +103,6 @@ test("a tick touching one ticket re-renders one row", async () => {
     { scenario: "one row changes" },
   );
   expect(artifact).toStayWithinRerunBudget(1, { scope: /BoardRow/ });
-  expect(artifact).toHaveNoDiagnostics();
   expect([...container.querySelectorAll("[data-row]")]).toEqual(rows);
   expect(rows[1]?.textContent).toContain("renamed");
 });

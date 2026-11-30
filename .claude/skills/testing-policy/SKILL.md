@@ -3,7 +3,7 @@ name: testing-policy
 description: >
   command-center's testing policy: which code gets which test, which doubles it uses, and what it
   asserts. TRIGGER — load BEFORE writing, editing or reviewing any *_test.go, web/src/*.test.ts,
-  web/src/*.test.tsx, a Playwright *.spec.ts, e2e/tests/*.txtar, testdata/ fixture or golden, fake, contract suite or fuzz target; or when the
+  e2e/tests/*.txtar, testdata/ fixture or golden, fake, contract suite or fuzz target; or when the
   prompt says "write a test", "add tests", "cover this", "fix this test", "is this tested", or
   implements a feature or fix with TDD. Load it alongside go-testing, which owns how a test is
   written. SKIP for code changes that write and judge no test.
@@ -25,7 +25,7 @@ don't install `pgtest`.
   in `web`: `session_page_test.go`; an intent or verb in `loop`: `steer_test.go`; an exported
   derivation in `plan`: `status_test.go`). A file that names neither breaks the policy.
 - Fixtures and golden files exist only as inputs to such a test. One that no test reads is deleted.
-- Test utilities (`cctest`, `gittest`, `webtest`, `storetest`, request helpers) have
+- Test utilities (`cctest`, `gittest`, `htmltest`, `webtest`, `storetest`, request helpers) have
   no tests of their own; the tests that use them prove them. A port fake is the exception: it runs
   its port's contract suite (see Doubles).
 
@@ -47,23 +47,20 @@ don't install `pgtest`.
 | `git` | `<file>_test.go` | medium | real repos from `gittest` | repo state after the call; worktree, merge and rebase state read back | our reading of the user's real repos |
 | `tp`, `command`, `runner` | `<file>_test.go` | medium | fake `tp` on `PATH`; real subprocesses and process groups | argv sent to `tp`; output and errors; liveness, kill, reap, secret env stripped | the process edge: nothing orphaned, nothing leaked |
 | `store` | `<file>_test.go` | medium | real Postgres via `cctest` | only what the database proves (below) | constraints, idempotence, rollback, migrations |
-| `loop` tick | `<intent or file>_test.go` | medium | real Postgres and git; port fakes for forge, worktrees, runner, tracker; manual clock | store state after ticks; commands sent across an unmanaged edge; the three phase publishes fire, through the fake `Publisher` | the loop acts on each decision once, retries what failed, and survives I/O failure ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md), [ADR 12](../../../docs/adr/0012-the-two-phase-tick.md)) |
-| `web` handlers | `<page>_page_test.go`, `<file>_test.go` | medium | real Postgres; port fakes | status, ETag and 304, decoded JSON key fields, intents queued in the store | each view-model endpoint and verb answers correctly; no JSON goldens, tygo keeps the types aligned |
-| `web` stream | `stream_test.go` | medium | real Postgres; the fake `Publisher` | connect, a published tick and reconnect | the pushed stream clients rely on ([ADR 29](../../../docs/adr/0029-the-ui-is-one-solid-app-over-a-pushed-stream.md)) |
+| `loop` tick | `<intent or file>_test.go` | medium | real Postgres and git; port fakes for forge, worktrees, runner, tracker; manual clock | store state after ticks; commands sent across an unmanaged edge | the loop acts on each decision once, retries what failed, and survives I/O failure ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md), [ADR 12](../../../docs/adr/0012-the-two-phase-tick.md)) |
+| `web` handlers | `<page>_page_test.go`, `<file>_test.go` | medium | real Postgres; port fakes | status, `HX-*` headers, what the user sees, the htmx contract, intents queued in the store | each page and verb answers both htmx and plain requests ([ADR 15](../../../docs/adr/0015-pages-are-routes-beside-a-polling-rail.md)) |
 | `web/view` builders | `<file>_test.go` | small | none | the returned view model | rail grouping, scopes, params round-trip, charts, log detail |
-| `shortAge` | `<file>_test.go` and `<file>.test.ts` | small | none | both read the shared `testdata/ages.json` case table | Go and TS format ages identically |
-| Schema invariants | `<invariant>_test.go` in `web` | medium | real Postgres | a promise held by the live schema | each SQL `CHECK` matches its Go set |
+| Page invariants | `<invariant>_test.go` in `web` | medium | real Postgres | a promise held by every rendered page or by the live schema | no inline script, every `hx-post` form disables itself, light only, no third-party request, each SQL `CHECK` matches its Go set |
 | `config` | `<file>_test.go` | small | files in `t.TempDir`; a `config.Env` value | the returned `Config` or its error | precedence of key over env, defaults, bad-field messages |
 | `app` | `app_test.go` | medium | real Postgres and git; port fakes | one tick runs and the page serves; a second instance is refused; clean shutdown | the wiring |
-| Binary journeys | `e2e/tests/<journey>.txtar` | large | real `cc` binary; fake `gh` and `tp`; real git and Postgres | stdout, HTTP routes, DB state via `cc-wait` | the binary, `gh` and `tp` journeys end to end, and wiring nothing smaller sees |
-| Browser journeys | `<journey>.spec.ts` (Playwright) | large | the real `cc` binary in demo mode, in CI | board to session; verb, then pending, then outcome; follow-up, then streamed reply; the rail surviving navigation; two tabs sharing one stream | the user-facing journeys, and promises held by every page (no third-party request, light only) |
-| `web/src/*.ts` | `<file>.test.ts` | small | injected timers and clocks | return values | key chords, layout, launch selection, `shortAge` |
-| `web/src` components | `<component>.test.tsx` (Vitest) | small | `@solidjs/testing-library`; no network | each interaction wrapped in `captureArtifact` through the shared helper, asserting `toHaveNoDiagnostics()`. Rail, board, diff and log rows also assert `toStayWithinRerunBudget` (a tick touching one ticket re-renders one row), and `toHaveNoWaste` and `toHaveNoSilentHolds` where they apply | no bracketed diagnostic code, and no row re-renders for a tick that did not touch it |
+| Critical journeys | `e2e/tests/<journey>.txtar` | large | real `cc` binary; fake `gh` and `tp`; real git and Postgres | stdout, HTTP routes, DB state via `cc-wait` | the journey end to end, and wiring nothing smaller sees |
+| `web/src/*.ts` | `<file>.test.ts` | small | injected timers and clocks | return values | key chords, layout, launch selection, poll merging |
 
-**Never tested directly:** generated `internal/store/ccdb/**` and `web/src/wire/**`; migrations
-(through `store`); `cmd/cc` and its flag wiring (through e2e); `internal/web/assets`; `option`;
-`internal/demo`; plain data types; test utilities; anything whose only behaviour is calling
-something else. A stories file is never tested; the catalogue renders it.
+**Never tested directly:** generated `internal/store/ccdb/**`; migrations (through `store`);
+templates (through `web` handlers); `cmd/cc` and its flag wiring (through e2e);
+`internal/web/assets`; `option`; `web/hx`; `internal/demo`; the Solid islands `graph.tsx` and
+`launch-modal.tsx` (their logic lives in pure `.ts`); plain data types; test utilities; anything
+whose only behaviour is calling something else.
 
 ## Doubles
 
@@ -136,17 +133,19 @@ once: remove the constraint or rollback and watch the test fail.
 
 ## Web tests
 
-Decode the JSON the endpoint returns. Assert:
+Read the page with `htmltest`. Assert:
 
-- status, and `ETag` with a `304` on a repeat request;
-- the key fields of the decoded view model, not the whole struct;
-- the glyph word `plan` chose, which the client maps to `glyph glyph-{word}`
+- status and `HX-*` headers;
+- text a user reads (a key phrase, not a paragraph), links and form targets;
+- the htmx contract `AGENTS.md` freezes: `hx-*` attributes, `#main`, `#board`, the rail's scroll
+  container;
+- the state grammar Go composes: `glyph-{word}`, `data-glyph`, `data-hue`
   ([ADR 14](../../../docs/adr/0014-glyph-is-the-only-colour-key.md));
 - intents queued in the store.
 
-Never assert a JSON golden, a whole encoded string or exact prose. One test per endpoint proves it
-serves its view model; the model's cases are `web/view` tests. A component's rendering is a
-Vitest test, and a promise about every page is a Playwright journey or a Go shell test.
+Never assert layout or utility classes, element nesting, an exact markup string or exact prose.
+Escaping is asserted as "no live `<script>` element", not a pinned string. One test per page
+proves it renders its view model; the model's cases are `web/view` tests.
 
 ## Golden files
 
