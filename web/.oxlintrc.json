@@ -7,8 +7,7 @@
     "src/graph.tsx",
     "src/graph-state.ts",
     "src/graph-state.test.ts",
-    "src/launch-modal.tsx",
-    "src/insights-chart.tsx"
+    "src/launch-modal.tsx"
   ],
   "rules": {
     "solid/jsx-no-duplicate-props": "error",

@@ -4,7 +4,6 @@
   "exclude": [
     "src/graph.tsx",
     "src/launch-modal.tsx",
-    "src/insights-chart.tsx",
     "src/island.ts",
     "src/graph-state.ts",
     "src/graph-state.test.ts"

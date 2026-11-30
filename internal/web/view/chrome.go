@@ -132,11 +132,11 @@ type Gauge struct {
 	Calibrating bool      `json:"calibrating"`
 	CCPct       int       `json:"cc_pct"`
 	ResetsAt    time.Time `json:"resets_at"`
-	ResetsIn    string    `json:"-"`
+	ResetsIn    string    `json:"resets_in"`
 	NoReading   bool      `json:"no_reading"`
 	Stale       bool      `json:"stale"`
 	ReadAt      time.Time `json:"read_at"`
-	ReadAgo     string    `json:"-"`
+	ReadAgo     string    `json:"read_ago"`
 }
 
 const staleReadingAge = time.Hour

@@ -18,6 +18,7 @@ const stories = [
   "PillNav",
   "Menu",
   "Icon",
+  "Chart",
 ];
 
 test("the catalogue renders every primitive at both widths", async () => {
@@ -25,7 +26,9 @@ test("the catalogue renders every primitive at both widths", async () => {
   const { container } = render(() => <App />);
 
   await interact("load the catalogue", async () => {
-    await vi.waitFor(() => expect(container.querySelector("[data-route=catalogue]")).not.toBeNull());
+    await vi.waitFor(() => expect(container.querySelector("[data-route=catalogue]")).not.toBeNull(), {
+      timeout: 10_000,
+    });
   });
 
   for (const title of stories) {

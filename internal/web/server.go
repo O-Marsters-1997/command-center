@@ -118,6 +118,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.HandleFunc("GET /{$}", serveShell)
 	mux.HandleFunc("GET /tickets", serveShell)
 	mux.HandleFunc("GET /launch", serveShell)
+	mux.HandleFunc("GET /insights", serveShell)
 	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
@@ -900,5 +901,5 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load insights page: %w", err)
 	}
-	return respondView(w, r, "insights.tmpl", data)
+	return writeView(w, r, data)
 }

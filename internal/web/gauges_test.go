@@ -1,6 +1,7 @@
 package web_test
 
 import (
+	"encoding/json"
 	"log/slog"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func testRailLatestReading(t *testing.T) {
@@ -75,14 +77,19 @@ func testInsightsNoReading(t *testing.T) {
 	t.Parallel()
 
 	server := newServer(seededStore(t, testNow), testNow)
-	limits := htmltest.Parse(t, renderPath(t, server, "/insights")).One(t, `ul[aria-label="limits"]`).Text()
-	for _, want := range []string{"No reading", "reset unknown"} {
-		if !strings.Contains(limits, want) {
-			t.Errorf("GET /insights limits = %q, want it to contain %q", limits, want)
-		}
+	var page struct {
+		Limits []view.Gauge `json:"limits"`
 	}
-	if strings.Contains(limits, "0%") {
-		t.Errorf("GET /insights limits = %q, want no 0%% without a reading", limits)
+	if err := json.Unmarshal([]byte(renderPath(t, server, "/api/insights")), &page); err != nil {
+		t.Fatalf("GET /api/insights: decode: %v", err)
+	}
+	if len(page.Limits) == 0 {
+		t.Fatal("GET /api/insights limits = none, want one per window")
+	}
+	for _, g := range page.Limits {
+		if !g.NoReading || g.Pct != 0 {
+			t.Errorf("GET /api/insights limit %q = %+v, want no reading", g.Label, g)
+		}
 	}
 }
 
@@ -136,7 +143,7 @@ func testLayoutSpendLimitNotice(t *testing.T) {
 				Logger: slog.New(slog.DiscardHandler), Store: store,
 				Clock: fixedClock(observedAt.Add(45 * time.Second)), SpendLimit5h: 80,
 			})
-			notices := htmltest.Parse(t, renderPath(t, server, "/insights")).One(t, "#notices")
+			notices := htmltest.Parse(t, renderPath(t, server, "/repos")).One(t, "#notices")
 			if paused := strings.Contains(notices.Text(), "spawning paused"); paused != tt.wantPaused {
 				t.Errorf("GET /tickets notices = %q, paused %v, want %v", notices.Text(), paused, tt.wantPaused)
 			}
