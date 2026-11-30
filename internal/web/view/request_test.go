@@ -37,21 +37,18 @@ func TestNewRequestChanges(t *testing.T) {
 			Message: "mind the API", Comments: 3,
 			Attachment: plan.RunIDPlaceholder + "." + plan.ReviewAttachmentName,
 		}.Compose()
-		parts := got.Preview()
+		parts := got.Preview
 		if joined := parts.Before + parts.Note + parts.After; joined != want {
 			t.Errorf("Preview joined = %q, want Compose() = %q", joined, want)
 		}
 		if parts.Note != "mind the API" {
 			t.Errorf("Preview note = %q, want %q", parts.Note, "mind the API")
 		}
-		if !strings.Contains(got.Subtitle(), "Branch tip 01234567 · 3 pending comments") {
-			t.Errorf("Subtitle() = %q, want the tip and count", got.Subtitle())
-		}
 	})
 
 	t.Run("a note that repeats the boilerplate is marked in its own slot", func(t *testing.T) {
 		t.Parallel()
-		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "branch", comments).Preview()
+		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "branch", comments).Preview
 		inSlot := strings.HasSuffix(got.Before, "on this branch.\n\n") &&
 			strings.HasPrefix(got.After, "\n\nAddress every review")
 		if !inSlot {

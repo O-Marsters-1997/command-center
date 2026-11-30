@@ -26,7 +26,9 @@ type ChangedFile struct {
 	git.FileDiff `tstype:",extends"`
 	ID           string                        `json:"id"` // "f-<index>"
 	Protected    option.Option[plan.PathMatch] `json:"protected"`
-	Gaps         []int                         `json:"gaps"` // hidden lines before each hunk; len(Gaps) == len(Hunks)
+	Gaps         []GapRow                      `json:"gaps"` // hidden lines before each hunk; len(Gaps) == len(Hunks)
+	DiffHash     string                        `json:"diff_hash"`
+	Bar          [5]string                     `json:"bar"`
 }
 
 type Changes struct {
@@ -39,18 +41,10 @@ type Changes struct {
 	Added   int                   `json:"added"`
 	Deleted int                   `json:"deleted"`
 
-	Comments map[string][]plan.ReviewComment `json:"comments"` // by path
+	Comments map[string][]PendingComment `json:"comments"` // by path
 
 	CanFollowUp bool `json:"can_follow_up"`
 	CanRaise    bool `json:"can_raise"`
-}
-
-func (c Changes) Pending() int {
-	n := 0
-	for _, cs := range c.Comments {
-		n += len(cs)
-	}
-	return n
 }
 
 type TreeDir struct {
@@ -120,20 +114,21 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	matches := plan.Classify(paths, plan.Policy{Deny: settings.Deny, Protect: settings.Protect})
 	changes := Changes{
 		Ticket: plan.TicketURL(row.URL), Base: base, Tip: tip, State: entry.State, PR: option.None[string](),
-		Comments:    map[string][]plan.ReviewComment{},
+		Comments:    map[string][]PendingComment{},
 		CanFollowUp: slices.Contains(plan.Verbs(entry.State), plan.VerbFollowUp),
 		CanRaise:    slices.Contains(plan.Verbs(entry.State), plan.VerbRaise),
 	}
 	for _, c := range pending {
-		changes.Comments[c.Path] = append(changes.Comments[c.Path], c)
+		changes.Comments[c.Path] = append(changes.Comments[c.Path], PendingComment{ID: c.ID, ReviewComment: c})
 	}
 	if row.PRURL != "" {
 		changes.PR = option.Some(row.PRURL)
 	}
 	for i, d := range diffs {
 		file := ChangedFile{
-			FileDiff: d, ID: "f-" + strconv.Itoa(i), Protected: option.None[plan.PathMatch](), Gaps: hunkGaps(d.Hunks),
+			FileDiff: d, ID: "f-" + strconv.Itoa(i), Protected: option.None[plan.PathMatch](), Gaps: gapRows(d.Hunks),
 		}
+		file.DiffHash, file.Bar = file.diffHash(), file.bar()
 		if i := slices.IndexFunc(matches, func(m plan.PathMatch) bool { return m.Path == d.Path }); i >= 0 {
 			file.Protected = option.Some(matches[i])
 		}
@@ -164,42 +159,6 @@ func lineSide(l git.DiffLine) (plan.Side, int) {
 		return plan.SideOld, l.OldLine
 	}
 	return plan.SideNew, l.NewLine
-}
-
-func (p ChangesPage) At(path string, l git.DiffLine) []plan.ReviewComment {
-	return commentsAt(p.Comments[path], l)
-}
-
-func commentsAt(comments []plan.ReviewComment, l git.DiffLine) []plan.ReviewComment {
-	side, line := lineSide(l)
-	var out []plan.ReviewComment
-	for _, c := range comments {
-		if c.Side == side && c.Line == line {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
-type ReviewThread struct {
-	SessionPath string             `json:"session_path"`
-	Comment     plan.ReviewComment `json:"comment"`
-	Pending     int                `json:"pending"`
-}
-
-type ReviewForm struct {
-	SessionPath string    `json:"session_path"`
-	Path        string    `json:"path"`
-	Side        plan.Side `json:"side"`
-	Line        int       `json:"line"`
-}
-
-func (t ReviewThread) LineID() string { return lineID(t.Comment.Path, t.Comment.Side, t.Comment.Line) }
-
-func (t ReviewThread) Vals() (string, error) { return restoreVals(t.Comment) }
-
-func (p ChangesPage) Thread(c plan.ReviewComment) ReviewThread {
-	return ReviewThread{SessionPath: p.SessionPath, Comment: c}
 }
 
 var ErrNoSuchLine = errors.New("view: no such diff line")
@@ -346,47 +305,7 @@ func (d *TreeDir) compact() {
 	slices.SortFunc(d.Dirs, func(a, b TreeDir) int { return cmp.Compare(a.Name, b.Name) })
 }
 
-type TreeNode struct {
-	TreeDir `tstype:",extends"`
-	files   []ChangedFile
-}
-
-func (p ChangesPage) TreeRoot() TreeNode { return TreeNode{TreeDir: p.Tree, files: p.Files} }
-
-func (n TreeNode) Subdirs() []TreeNode {
-	nodes := make([]TreeNode, len(n.Dirs))
-	for i, d := range n.Dirs {
-		nodes[i] = TreeNode{TreeDir: d, files: n.files}
-	}
-	return nodes
-}
-
-func (n TreeNode) Members() []ChangedFile {
-	members := make([]ChangedFile, len(n.Files))
-	for i, idx := range n.Files {
-		members[i] = n.files[idx]
-	}
-	return members
-}
-
-func (d TreeDir) Total() int {
-	n := len(d.Files)
-	for _, c := range d.Dirs {
-		n += c.Total()
-	}
-	return n
-}
-
-func (f ChangedFile) Dir() string {
-	if d := path.Dir(f.Path); d != "." {
-		return d + "/"
-	}
-	return ""
-}
-
-func (f ChangedFile) Base() string { return path.Base(f.Path) }
-
-func (f ChangedFile) DiffHash() string {
+func (f ChangedFile) diffHash() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\x00%s\x00%s\x00%t\x00", f.OldPath, f.Path, f.Kind, f.Binary)
 	for _, hunk := range f.Hunks {
@@ -397,14 +316,6 @@ func (f ChangedFile) DiffHash() string {
 	}
 	sum := sha256.Sum256([]byte(b.String()))
 	return hex.EncodeToString(sum[:8])
-}
-
-func (f ChangedFile) KindLabel() string {
-	k := string(f.Kind)
-	if k == "" {
-		return ""
-	}
-	return strings.ToUpper(k[:1]) + k[1:]
 }
 
 type gapSpan struct {
@@ -438,7 +349,16 @@ func hunkGaps(hunks []git.Hunk) []int {
 	return gaps
 }
 
-func (f ChangedFile) Bar() [5]string {
+func gapRows(hunks []git.Hunk) []GapRow {
+	counts := hunkGaps(hunks)
+	rows := make([]GapRow, len(counts))
+	for i, n := range counts {
+		rows[i] = GapRow{Remaining: n, CanExpandAll: n < expandStep}
+	}
+	return rows
+}
+
+func (f ChangedFile) bar() [5]string {
 	var cells [5]string
 	total := f.Added + f.Deleted
 	if total == 0 {
