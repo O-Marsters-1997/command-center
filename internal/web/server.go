@@ -131,7 +131,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request/comments/restore", s.handle(s.handleRestoreRequestComment))
 	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request/comments/{id}/remove", s.handle(s.handleRemoveRequestComment))
 	mux.Handle("POST /s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
-	mux.Handle("GET /s/{owner}/{name}/{n}/actions", s.handle(s.handleSessionActions))
+	mux.HandleFunc("GET /s/{owner}/{name}/{n}", serveShell)
+	mux.HandleFunc("GET /ticket/{ticket}/log", s.logOrShell)
 	mux.Handle("GET /insights/chart", s.handle(s.handleInsightsChart))
 	mux.Handle("GET /insights/rework", s.handle(s.handleInsightsRework))
 	mux.Handle("GET /api/home", s.handle(s.handleIndex))
@@ -665,7 +666,7 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 		undoID = id
 	}
 	if fromSession {
-		return s.afterSessionVerb(w, r, ticketURL, verb, "Queued "+string(verb), undoID)
+		return writeVerbResult(w, undoID)
 	}
 	return s.redirectOrSwap(w, r)
 }
@@ -677,20 +678,19 @@ func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || idErr != nil || ticketURL == "" {
 		return errorf(http.StatusBadRequest, "ticket, verb and intent are required")
 	}
-	toast := "Undid " + string(verb)
+	fromTray := r.FormValue("from") == "tray" && hx.IsRequest(r)
 	switch err := s.store.WithdrawHeldIntent(r.Context(), id, s.clock.Now()); {
 	case errors.Is(err, store.ErrIntentTooLate):
-		if !hx.IsRequest(r) {
+		if !fromTray {
 			return errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
 		}
-		toast = "Too late to undo " + string(verb)
 	case err != nil:
 		return fmt.Errorf("withdraw verb intent: %w", err)
 	}
-	if r.FormValue("from") == "tray" && hx.IsRequest(r) {
+	if fromTray {
 		return s.handleActivityTray(w, r)
 	}
-	return s.afterSessionVerb(w, r, ticketURL, verb, toast, 0)
+	return writeVerbResult(w, 0)
 }
 
 func (s *Server) redirectOrSwap(w http.ResponseWriter, r *http.Request) error {

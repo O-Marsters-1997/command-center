@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -19,10 +20,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 const logTicket = "https://github.com/o/r/issues/77"
+
+var eventStream = http.Header{"Accept": {"text/event-stream"}}
 
 func logStreamPath(from int64) string {
 	return fmt.Sprintf("/ticket/%s/log?from=%d", url.PathEscape(logTicket), from)
@@ -64,10 +67,8 @@ func jsonToolLine(text string) string {
 type sseEvent struct {
 	Name string
 	ID   string
-	Data []string
+	Data string
 }
-
-func (e sseEvent) HTML() string { return strings.Join(e.Data, "\n") }
 
 func parseSSE(body string) []sseEvent {
 	var events []sseEvent
@@ -85,7 +86,7 @@ func parseSSE(body string) []sseEvent {
 			case "id":
 				e.ID = value
 			case "data":
-				e.Data = append(e.Data, value)
+				e.Data = value
 			}
 		}
 		events = append(events, e)
@@ -103,29 +104,83 @@ func messageEvents(events []sseEvent) []sseEvent {
 	return out
 }
 
+func decodeLine(t *testing.T, e sseEvent) view.LogLine {
+	t.Helper()
+
+	var line view.LogLine
+	if err := json.Unmarshal([]byte(e.Data), &line); err != nil {
+		t.Fatalf("stream data %q is not a JSON log line: %v", e.Data, err)
+	}
+	return line
+}
+
+func decodeLines(t *testing.T, events []sseEvent) []view.LogLine {
+	t.Helper()
+
+	var lines []view.LogLine
+	for _, e := range messageEvents(events) {
+		lines = append(lines, decodeLine(t, e))
+	}
+	return lines
+}
+
 func callArgs(t *testing.T, events []sseEvent) []string {
 	t.Helper()
 
 	var args []string
-	for _, e := range messageEvents(events) {
-		for _, arg := range htmltest.Parse(t, e.HTML()).Find(".call-arg") {
-			args = append(args, arg.Text())
-		}
+	for _, line := range decodeLines(t, events) {
+		args = append(args, line.Arg)
 	}
 	return args
+}
+
+type flushObserver struct {
+	http.ResponseWriter
+	onFlush func()
+}
+
+func (w flushObserver) Flush() {
+	w.ResponseWriter.(http.Flusher).Flush()
+	w.onFlush()
+}
+
+func streamBatches(
+	t *testing.T, store *storepkg.Store, now time.Time, path string, header http.Header, batches int,
+	afterFlush func(flush int, body string),
+) string {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	server := newServer(store, now)
+	flushed := 0
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rec := w.(*httptest.ResponseRecorder)
+		server.ServeHTTP(flushObserver{ResponseWriter: w, onFlush: func() {
+			flushed++
+			if afterFlush != nil {
+				afterFlush(flushed, rec.Body.String())
+			}
+			if flushed == batches {
+				cancel()
+			}
+		}}, r.WithContext(ctx))
+	})
+	rec := do(t, h, http.MethodGet, path, req{Header: header})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s = %d, want 200: %s", path, rec.Code, rec.Body)
+	}
+	if flushed < batches {
+		t.Fatalf("GET %s returned after %d flushes, want %d", path, flushed, batches)
+	}
+	return rec.Body
 }
 
 func streamedFrom(t *testing.T, logPath string, query string) []sseEvent {
 	t.Helper()
 
-	now := testNow
-	store, runID := runStore(t, logPath, now)
-	endRun(t, store, runID, now)
-	rec := do(t, newServer(store, now), http.MethodGet, logStreamPath(0)+query, req{})
-	if rec.Code != http.StatusOK {
-		t.Fatalf("GET log stream = %d, want 200: %s", rec.Code, rec.Body)
-	}
-	return parseSSE(rec.Body)
+	store, _ := runStore(t, logPath, testNow)
+	return parseSSE(streamBatches(t, store, testNow, logStreamPath(0)+query, eventStream, 1, nil))
 }
 
 func endRun(t *testing.T, store *storepkg.Store, runID int64, at time.Time) {
@@ -142,354 +197,203 @@ func endRun(t *testing.T, store *storepkg.Store, runID int64, at time.Time) {
 func TestLogStream(t *testing.T) {
 	t.Parallel()
 
-	for name, run := range map[string]func(*testing.T){
-		"streams one event per line":                  testLogStreamsOneEventPerLine,
-		"applies the log filter":                      testLogStreamFilter,
-		"carries multi-line output as one event":      testLogStreamMultiLineOutput,
-		"resumes from the offset the fragment drew":   testLogStreamResumesFromOffset,
-		"is empty for a ticket with no run":           testLogStreamEmptyWithoutRun,
-		"sends an error frame when the log is unread": testLogStreamErrorFrame,
-		"refuses a malformed offset":                  testLogStreamMalformedOffset,
-		"retires itself when the run has ended":       testLogStreamRetiresWhenRunEnded,
-		"resumes a reconnect from Last-Event-ID":      testLogStreamResumesFromLastEventID,
-		"follows until the run ends":                  testLogStreamFollowsUntilRunEnds,
-		"leaves the run alone when the client leaves": testLogStreamLeavesRunAlone,
-		"is connected from the session page":          testSessionConnectsToStream,
-		"loads the SSE extension and glue":            testPageLoadsSSEExtension,
-	} {
-		t.Run(name, run)
-	}
-}
+	t.Run("streams one JSON log line per event", func(t *testing.T) {
+		t.Parallel()
+		logPath := filepath.Join(t.TempDir(), "run.jsonl")
+		first, xss, third := jsonToolLine("first"), jsonToolLine(`<script>alert(1)</script>`), jsonToolLine("third")
+		appendLines(t, logPath, first, xss, third)
+		store, _ := runStore(t, logPath, testNow)
 
-func testLogStreamsOneEventPerLine(t *testing.T) {
-	t.Helper()
-	t.Parallel()
+		body := streamBatches(t, store, testNow, logStreamPath(0), eventStream, 1, nil)
 
-	now := testNow
-	logPath := filepath.Join(t.TempDir(), "run.jsonl")
-	first, xss, third := jsonToolLine("first"), jsonToolLine(`<script>alert(1)</script>`), jsonToolLine("third")
-	appendLines(t, logPath, first, xss, third)
-	store, runID := runStore(t, logPath, now)
-	endRun(t, store, runID, now)
-	server := newServer(store, now)
-
-	rec := do(t, server, http.MethodGet, logStreamPath(0), req{})
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200: %s", rec.Code, rec.Body)
-	}
-	if got := rec.Header.Get("Content-Type"); got != "text/event-stream" {
-		t.Errorf("Content-Type = %q, want text/event-stream", got)
-	}
-	events := parseSSE(rec.Body)
-	messages := messageEvents(events)
-	if len(messages) != 3 {
-		t.Fatalf("stream carried %d events, want 3: %q", len(messages), rec.Body)
-	}
-	if want := strconv.Itoa(len(first) + 1); messages[0].ID != want {
-		t.Errorf("first event id = %q, want %q", messages[0].ID, want)
-	}
-	wantArgs := []string{"first", `<script>alert(1)</script>`, "third"}
-	if diff := cmp.Diff(wantArgs, callArgs(t, events)); diff != "" {
-		t.Errorf("streamed call args mismatch (-want +got):\n%s", diff)
-	}
-	for _, e := range messages {
-		if scripts := htmltest.Parse(t, e.HTML()).Find("script"); len(scripts) != 0 {
-			t.Errorf("stream carries %d live <script> elements, want 0", len(scripts))
+		events := parseSSE(body)
+		messages := messageEvents(events)
+		if len(messages) != 3 {
+			t.Fatalf("stream carried %d events, want 3: %q", len(messages), body)
 		}
-	}
-}
-
-func testLogStreamFilter(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	logPath := writeRunLog(t, mustReadTestdata(t, "run.jsonl"))
-	events := streamedFrom(t, logPath, "&log=fails")
-
-	messages := messageEvents(events)
-	if len(messages) != 1 {
-		t.Fatalf("log=fails streamed %d events, want 1 (the run's one failure): %v", len(messages), messages)
-	}
-	if got := messages[0].HTML(); !strings.Contains(got, "FAIL") {
-		t.Errorf("log=fails streamed %q, want the failing output", got)
-	}
-}
-
-func testLogStreamMultiLineOutput(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	logPath := writeRunLog(t, `{"type":"user","message":{"content":[{"type":"tool_result","is_error":true,`+
-		`"content":"--- FAIL: TestX\nwant y"}]}}`+"\n")
-	events := streamedFrom(t, logPath, "")
-
-	messages := messageEvents(events)
-	if len(messages) != 1 {
-		t.Fatalf("stream carried %d events, want exactly 1: %v", len(messages), events)
-	}
-	failAt, wantAt := -1, -1
-	for i, line := range messages[0].Data {
-		switch {
-		case strings.Contains(line, "--- FAIL: TestX"):
-			failAt = i
-		case strings.Contains(line, "want y"):
-			wantAt = i
+		if want := strconv.Itoa(len(first) + 1); messages[0].ID != want {
+			t.Errorf("first event id = %q, want %q", messages[0].ID, want)
 		}
-	}
-	if failAt < 0 || wantAt < 0 || failAt == wantAt {
-		t.Errorf("output lines are on data lines %d and %d of %q, want one data line per output line",
-			failAt, wantAt, messages[0].Data)
-	}
-}
+		wantArgs := []string{"first", `<script>alert(1)</script>`, "third"}
+		if diff := cmp.Diff(wantArgs, callArgs(t, events)); diff != "" {
+			t.Errorf("streamed call args mismatch (-want +got):\n%s", diff)
+		}
+		if lines := decodeLines(t, events); lines[0].Shape != view.LineCall || lines[0].Verb != "Ran" {
+			t.Errorf("first line = %+v, want a Ran call", lines[0])
+		}
+	})
 
-func testLogStreamResumesFromOffset(t *testing.T) {
-	t.Helper()
-	t.Parallel()
+	t.Run("serves the app shell to a plain page load", func(t *testing.T) {
+		t.Parallel()
+		rec := do(t, newServer(openStore(t), testNow), http.MethodGet, logStreamPath(0), req{})
+		if got := rec.Header.Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
+			t.Errorf("Content-Type = %q, want the shell's text/html", got)
+		}
+	})
 
-	now := testNow
-	logPath := filepath.Join(t.TempDir(), "run.jsonl")
-	alreadyRead, newOne := jsonToolLine("already read"), jsonToolLine("new one")
-	appendLines(t, logPath, alreadyRead, newOne)
-	store, runID := runStore(t, logPath, now)
-	endRun(t, store, runID, now)
-	server := newServer(store, now)
+	t.Run("applies the log filter", func(t *testing.T) {
+		t.Parallel()
+		logPath := writeRunLog(t, mustReadTestdata(t, "run.jsonl"))
+		lines := decodeLines(t, streamedFrom(t, logPath, "&log=fails"))
 
-	from := int64(len(alreadyRead) + 1)
-	rec := do(t, server, http.MethodGet, logStreamPath(from), req{})
+		if len(lines) != 1 || !strings.Contains(lines[0].Output, "FAIL") || !lines[0].Failed {
+			t.Fatalf("log=fails streamed %+v, want the run's one failure", lines)
+		}
+	})
 
-	body := rec.Body
-	if strings.Contains(body, "already read") {
-		t.Errorf("stream resent a line the fragment already rendered:\n%q", body)
-	}
-	if diff := cmp.Diff([]string{"new one"}, callArgs(t, parseSSE(body))); diff != "" {
-		t.Errorf("streamed call args after the offset mismatch (-want +got):\n%s", diff)
-	}
-}
+	t.Run("carries multi-line output as one event", func(t *testing.T) {
+		t.Parallel()
+		logPath := writeRunLog(t, `{"type":"user","message":{"content":[{"type":"tool_result","is_error":true,`+
+			`"content":"--- FAIL: TestX\nwant y"}]}}`+"\n")
+		events := streamedFrom(t, logPath, "")
 
-func testLogStreamEmptyWithoutRun(t *testing.T) {
-	t.Helper()
-	t.Parallel()
+		lines := decodeLines(t, events)
+		if len(events) != 1 || len(lines) != 1 || !strings.Contains(lines[0].Output, "--- FAIL: TestX\nwant y") {
+			t.Errorf("stream = %+v, want one event holding both output lines", events)
+		}
+	})
 
-	now := testNow
-	server := newServer(seededStore(t, now), now)
+	t.Run("resumes from the offset the page drew", func(t *testing.T) {
+		t.Parallel()
+		logPath := filepath.Join(t.TempDir(), "run.jsonl")
+		alreadyRead, newOne := jsonToolLine("already read"), jsonToolLine("new one")
+		appendLines(t, logPath, alreadyRead, newOne)
+		store, _ := runStore(t, logPath, testNow)
 
-	rec := do(t, server, http.MethodGet, logStreamPath(0), req{})
+		body := streamBatches(t, store, testNow, logStreamPath(int64(len(alreadyRead)+1)), eventStream, 1, nil)
 
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200: %s", rec.Code, rec.Body)
-	}
-	if body := rec.Body; body != "event: end\ndata:\n\n" {
-		t.Errorf("stream for a ticket with no run is not an empty one that retires itself: %q", body)
-	}
-}
+		if diff := cmp.Diff([]string{"new one"}, callArgs(t, parseSSE(body))); diff != "" {
+			t.Errorf("streamed call args after the offset mismatch (-want +got):\n%s", diff)
+		}
+	})
 
-func testLogStreamErrorFrame(t *testing.T) {
-	t.Helper()
-	t.Parallel()
+	t.Run("resumes a reconnect from Last-Event-ID", func(t *testing.T) {
+		t.Parallel()
+		logPath := filepath.Join(t.TempDir(), "run.jsonl")
+		seen, notYet := jsonToolLine("seen already"), jsonToolLine("not yet")
+		appendLines(t, logPath, seen, notYet)
+		store, _ := runStore(t, logPath, testNow)
+		header := http.Header{"Accept": {"text/event-stream"}, "Last-Event-Id": {strconv.Itoa(len(seen) + 1)}}
 
-	now := testNow
-	store, runID := runStore(t, t.TempDir(), now)
-	endRun(t, store, runID, now)
-	server := newServer(store, now)
+		body := streamBatches(t, store, testNow, logStreamPath(0), header, 1, nil)
 
-	rec := do(t, server, http.MethodGet, logStreamPath(0), req{})
+		if diff := cmp.Diff([]string{"not yet"}, callArgs(t, parseSSE(body))); diff != "" {
+			t.Errorf("reconnect call args mismatch (-want +got):\n%s", diff)
+		}
+	})
 
-	if body := rec.Body; !strings.Contains(body, "event: error\ndata: ") {
-		t.Errorf("stream = %q, want an error frame", body)
-	}
-}
+	t.Run("stays open for a ticket with no run", func(t *testing.T) {
+		t.Parallel()
+		body := streamBatches(t, seededStore(t, testNow), testNow, logStreamPath(0), eventStream, 2, nil)
 
-func testLogStreamMalformedOffset(t *testing.T) {
-	t.Helper()
-	t.Parallel()
+		if body != "" {
+			t.Errorf("stream for a ticket with no run = %q, want nothing yet and still open", body)
+		}
+	})
 
-	now := testNow
-	server := newServer(seededStore(t, now), now)
+	t.Run("sends an error frame when the log is unread", func(t *testing.T) {
+		t.Parallel()
+		store, runID := runStore(t, t.TempDir(), testNow)
+		endRun(t, store, runID, testNow)
 
-	rec := do(t, server, http.MethodGet, fmt.Sprintf("/ticket/%s/log?from=abc", url.PathEscape(logTicket)), req{})
+		rec := do(t, newServer(store, testNow), http.MethodGet, logStreamPath(0), req{Header: eventStream})
 
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("status = %d, want 400", rec.Code)
-	}
-}
+		if !strings.Contains(rec.Body, "event: error\ndata: ") {
+			t.Errorf("stream = %q, want an error frame", rec.Body)
+		}
+	})
 
-func testLogStreamRetiresWhenRunEnded(t *testing.T) {
-	t.Helper()
-	t.Parallel()
+	t.Run("refuses a malformed offset", func(t *testing.T) {
+		t.Parallel()
+		server := newServer(seededStore(t, testNow), testNow)
 
-	now := testNow
-	logPath := filepath.Join(t.TempDir(), "run.jsonl")
-	appendLines(t, logPath, "last line")
-	store, runID := runStore(t, logPath, now)
-	endRun(t, store, runID, now)
-	server := newServer(store, now)
+		target := fmt.Sprintf("/ticket/%s/log?from=abc", url.PathEscape(logTicket))
+		if rec := do(t, server, http.MethodGet, target, req{Header: eventStream}); rec.Code != http.StatusBadRequest {
+			t.Errorf("status = %d, want 400", rec.Code)
+		}
+	})
 
-	rec := do(t, server, http.MethodGet, logStreamPath(0), req{})
+	t.Run("follows appended lines after the run has ended", func(t *testing.T) {
+		t.Parallel()
+		logPath := filepath.Join(t.TempDir(), "run.jsonl")
+		appendLines(t, logPath, jsonToolLine("before"))
+		store, runID := runStore(t, logPath, testNow)
+		endRun(t, store, runID, testNow)
 
-	if body := rec.Body; !strings.HasSuffix(body, "event: end\ndata:\n\n") {
-		t.Errorf("the stream does not end on the sentinel sse-close listens for:\n%q", body)
-	}
-}
-
-func testLogStreamResumesFromLastEventID(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	now := testNow
-	logPath := filepath.Join(t.TempDir(), "run.jsonl")
-	swappedAlready, notYet := jsonToolLine("swapped already"), jsonToolLine("not yet")
-	appendLines(t, logPath, swappedAlready, notYet)
-	store, runID := runStore(t, logPath, now)
-	endRun(t, store, runID, now)
-	server := newServer(store, now)
-
-	rec := do(t, server, http.MethodGet, logStreamPath(0), req{Header: http.Header{
-		"Last-Event-Id": {strconv.Itoa(len(swappedAlready) + 1)},
-	}})
-
-	body := rec.Body
-	if strings.Contains(body, "swapped already") {
-		t.Errorf("a reconnect resent a line the browser had already swapped:\n%q", body)
-	}
-	if diff := cmp.Diff([]string{"not yet"}, callArgs(t, parseSSE(body))); diff != "" {
-		t.Errorf("reconnect call args mismatch (-want +got):\n%s", diff)
-	}
-}
-
-func testLogStreamFollowsUntilRunEnds(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	now := testNow
-	logPath := filepath.Join(t.TempDir(), "run.jsonl")
-	appendLines(t, logPath, jsonToolLine("before"))
-	store, runID := runStore(t, logPath, now)
-	flushed := 0
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rec := w.(*httptest.ResponseRecorder)
-		newServer(store, now).ServeHTTP(flushObserver{ResponseWriter: w, onFlush: func() {
-			flushed++
-			switch flushed {
-			case 1:
-				if body := rec.Body.String(); !strings.Contains(body, "before") || strings.Contains(body, "after") {
+		body := streamBatches(t, store, testNow, logStreamPath(0), eventStream, 2, func(flush int, body string) {
+			if flush == 1 {
+				if !strings.Contains(body, "before") || strings.Contains(body, "after") {
 					t.Errorf("first flush = %q, want only the initial event", body)
 				}
 				appendLines(t, logPath, jsonToolLine("after"))
-			case 2:
-				if body := rec.Body.String(); !strings.Contains(body, "after") || strings.Contains(body, "event: end") {
-					t.Errorf("second flush = %q, want the appended event before closure", body)
-				}
-				endRun(t, store, runID, now)
 			}
-		}}, r.WithContext(ctx))
+		})
+
+		if diff := cmp.Diff([]string{"before", "after"}, callArgs(t, parseSSE(body))); diff != "" {
+			t.Errorf("streamed call args mismatch (-want +got):\n%s", diff)
+		}
+		if strings.Contains(body, "event: end") {
+			t.Errorf("stream closed on a finished run: %q", body)
+		}
 	})
-	got := do(t, h, http.MethodGet, logStreamPath(0), req{})
-	if got.Code != http.StatusOK || !strings.Contains(got.Body, "before") || !strings.Contains(got.Body, "after") {
-		t.Errorf("stream = %d %q, want both lines", got.Code, got.Body)
-	}
-	if first, second := strings.Index(got.Body, "before"), strings.Index(got.Body, "after"); first < 0 || second < first {
-		t.Errorf("stream lines arrived out of order: %q", got.Body)
-	}
-	if !strings.Contains(got.Body, "event: end") {
-		t.Errorf("stream did not close after run ended: %q", got.Body)
-	}
-}
 
-type flushObserver struct {
-	http.ResponseWriter
-	onFlush func()
-}
+	t.Run("carries a resumed run into the same stream behind a run boundary", func(t *testing.T) {
+		t.Parallel()
+		dir := t.TempDir()
+		first, second := filepath.Join(dir, "1.jsonl"), filepath.Join(dir, "2.jsonl")
+		appendLines(t, first, jsonToolLine("first run"))
+		store, runID := runStore(t, first, testNow)
+		endRun(t, store, runID, testNow)
 
-func (w flushObserver) Flush() {
-	w.ResponseWriter.(http.Flusher).Flush()
-	w.onFlush()
-}
+		body := streamBatches(t, store, testNow, logStreamPath(0), eventStream, 3, func(flush int, _ string) {
+			if flush != 1 {
+				return
+			}
+			appendLines(t, first, jsonToolLine("late first run"))
+			appendLines(t, second, jsonToolLine("reply"))
+			storetest.Run(t, store, storetest.RunOpts{
+				TicketURL: logTicket, Kind: plan.RunKindFollowUp, PromptHash: "hash-2",
+				Pgid: 4243, StartedAt: testNow.Add(time.Minute), LogPath: second,
+			})
+		})
 
-func testLogStreamLeavesRunAlone(t *testing.T) {
-	t.Helper()
-	t.Parallel()
+		var order []string
+		for _, e := range parseSSE(body) {
+			switch e.Name {
+			case "run":
+				order = append(order, "run")
+			case "":
+				order = append(order, decodeLine(t, e).Arg)
+			}
+		}
+		want := []string{"first run", "late first run", "run", "reply"}
+		if diff := cmp.Diff(want, order); diff != "" {
+			t.Errorf("stream order mismatch (-want +got):\n%s", diff)
+		}
+	})
 
-	now := testNow
-	logPath := filepath.Join(t.TempDir(), "run.jsonl")
-	appendLines(t, logPath, jsonToolLine("still running"))
-	store, _ := runStore(t, logPath, now)
-	server := newServer(store, now)
+	t.Run("leaves the run alone when the client leaves", func(t *testing.T) {
+		t.Parallel()
+		logPath := filepath.Join(t.TempDir(), "run.jsonl")
+		appendLines(t, logPath, jsonToolLine("still running"))
+		store, _ := runStore(t, logPath, testNow)
 
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
-	flushed := false
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		server.ServeHTTP(flushObserver{ResponseWriter: w, onFlush: func() {
-			flushed = true
-			if !strings.Contains(w.(*httptest.ResponseRecorder).Body.String(), "still running") {
+		streamBatches(t, store, testNow, logStreamPath(0), eventStream, 1, func(_ int, body string) {
+			if !strings.Contains(body, "still running") {
 				t.Error("client disconnected before the first stream event was flushed")
 			}
-			cancel()
-		}}, r.WithContext(ctx))
-	})
-	do(t, h, http.MethodGet, logStreamPath(0), req{})
-	if !flushed {
-		t.Error("stream returned without a flush from which the client could disconnect")
-	}
+		})
 
-	runs, err := store.LatestRunsByTicket(t.Context())
-	if err != nil {
-		t.Fatalf("LatestRunsByTicket: %v", err)
-	}
-	run := runs[logTicket]
-	if run.Outcome.IsSome() || run.EndedAt.IsSome() {
-		t.Errorf("a disconnected reader disposed of the run: outcome=%v ended=%v", run.Outcome, run.EndedAt)
-	}
-	if run.Pgid != option.Some(4242) {
-		t.Errorf("a disconnected reader changed the pgid: %v", run.Pgid)
-	}
-}
-
-func testSessionConnectsToStream(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	now := testNow
-	logPath := writeLog(t, 3)
-	info, err := os.Stat(logPath)
-	if err != nil {
-		t.Fatalf("Stat(%s): %v", logPath, err)
-	}
-	ticket := "https://github.com/o/r/issues/76"
-	server := newServer(detailStore(t, logPath, now, now), now)
-
-	rec := do(t, server, http.MethodGet, sessionPagePath(ticket), req{})
-	main := htmltest.Parse(t, rec.Body).One(t, "main#main")
-	stream := fmt.Sprintf("/ticket/%s/log?from=%d&records=0", url.PathEscape(ticket), info.Size())
-	main.One(t, `[hx-ext="sse"][sse-connect="`+stream+`"][sse-swap="message"][sse-close="end"][hx-swap="beforeend"]`)
-	for _, call := range main.Find(".call-head") {
-		if call.One(t, ".call-arg").Text() == "step 3" {
-			if got := call.One(t, ".call-verb").Text(); got != "Ran" {
-				t.Errorf("call verb = %q, want Ran: %s", got, call.HTML())
-			}
-			return
+		runs, err := store.LatestRunsByTicket(t.Context())
+		if err != nil {
+			t.Fatalf("LatestRunsByTicket: %v", err)
 		}
-	}
-	t.Error("session transcript has no step 3 call")
-}
-
-func testPageLoadsSSEExtension(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	now := testNow
-	server := newServer(seededStore(t, now), now)
-
-	asset := do(t, server, http.MethodGet, "/assets/sse.min.js", req{})
-	if asset.Code != http.StatusOK {
-		t.Fatalf("GET /assets/sse.min.js = %d, want 200", asset.Code)
-	}
-
-	rec := do(t, server, http.MethodGet, "/insights", req{})
-	root := htmltest.Parse(t, rec.Body)
-	root.One(t, `script[src="/assets/sse.min.js"]`)
-	root.One(t, `script[type="module"][src="/assets/dist/glue.js"]`)
+		run := runs[logTicket]
+		if run.Outcome.IsSome() || run.EndedAt.IsSome() {
+			t.Errorf("a disconnected reader disposed of the run: outcome=%v ended=%v", run.Outcome, run.EndedAt)
+		}
+		if run.Pgid != option.Some(4242) {
+			t.Errorf("a disconnected reader changed the pgid: %v", run.Pgid)
+		}
+	})
 }
