@@ -1,15 +1,10 @@
+import { failureText } from "./failure";
 import { initSidebar } from "./sidebar";
 
 export const maxLiveLines = 1000;
 
 const railCookieName = "rail-closed";
 const wideViewport = "(min-width: 760px)";
-
-export function failureText(event: "responseError" | "sendError", status?: number): string {
-  if (event === "sendError") return "Could not reach the server.";
-  if (status === 503) return "The database is unreachable.";
-  return `The server failed (${status ?? "no status"}). The cause is in its log.`;
-}
 
 export function ago(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));

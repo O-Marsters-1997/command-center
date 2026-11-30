@@ -111,14 +111,20 @@ test("a failed verb rejects and refetches nothing", async () => {
   expect(fetchMock.mock.calls.length).toBe(before + 1);
 });
 
+test("a 409 verb rejects with the row's state from the body", async () => {
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockImplementationOnce(async () => new Response("o/r#1 is merged and does not offer kill", { status: 409 }));
+  await expect(postVerb({ verb: "kill", ticket: "a" })).rejects.toThrow("o/r#1 is merged and does not offer kill");
+});
+
 test("connectStream invalidates on every source message and closes", () => {
   const close = vi.fn();
-  let emit = () => {};
-  const stop = connectStream((onChange) => {
-    emit = onChange;
+  let emit = (_event: "event" | "up" | "down") => {};
+  const stop = connectStream((onEvent) => {
+    emit = onEvent;
     return close;
   });
-  emit();
+  emit("event");
   stop();
   expect(close).toHaveBeenCalled();
 });

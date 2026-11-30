@@ -1,27 +1,36 @@
 import { createRoot, createSignal } from "solid-js";
+import { streamAlive, streamLost } from "./connection.ts";
 
-export type StreamSource = (onChange: () => void) => () => void;
+export type StreamEvent = "event" | "up" | "down";
+export type StreamSource = (onEvent: (event: StreamEvent) => void) => () => void;
 
 const [streamSeq, setStreamSeq] = createRoot(() => createSignal(0));
 export { streamSeq };
 
 export const invalidate = () => setStreamSeq((n) => n + 1);
 
-function directSource(onChange: () => void) {
+export function handleStreamEvent(event: StreamEvent) {
+  if (event === "down") return streamLost();
+  streamAlive();
+  invalidate();
+}
+
+function directSource(onEvent: (event: StreamEvent) => void) {
   const source = new EventSource("/stream");
-  source.onmessage = onChange;
-  source.onopen = onChange;
+  source.onmessage = () => onEvent("event");
+  source.onopen = () => onEvent("up");
+  source.onerror = () => onEvent("down");
   return () => source.close();
 }
 
-export const sharedWorkerSource: StreamSource = (onChange) => {
-  if (typeof SharedWorker === "undefined") return directSource(onChange);
+export const sharedWorkerSource: StreamSource = (onEvent) => {
+  if (typeof SharedWorker === "undefined") return directSource(onEvent);
   const worker = new SharedWorker(new URL("./stream-worker.ts", import.meta.url), { type: "module" });
-  worker.port.onmessage = () => onChange();
+  worker.port.onmessage = (e: MessageEvent<{ type: StreamEvent }>) => onEvent(e.data.type);
   worker.port.start();
   return () => worker.port.close();
 };
 
 export function connectStream(source: StreamSource = sharedWorkerSource) {
-  return source(invalidate);
+  return source(handleStreamEvent);
 }
