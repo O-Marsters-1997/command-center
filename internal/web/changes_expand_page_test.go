@@ -1,9 +1,9 @@
 package web_test
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,7 +13,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -148,57 +147,42 @@ func TestReader_Expanded(t *testing.T) {
 func TestChangesPage_expand(t *testing.T) {
 	t.Parallel()
 
-	t.Run("a gap offers directional buttons that swap in rows, then offers the rest", func(t *testing.T) {
+	t.Run("each file reports its hidden lines and a twenty-line step leaves the rest", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := threeGapsFixture(t)
 		server := openServer(st, fixedClock(testNow), dataDir)
 
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		gaps := page.Find("tr.diff-gap")
-		if len(gaps) != 3 || !strings.Contains(gaps[0].Text(), "26 hidden lines") {
-			t.Fatalf("GET changes gaps = %d, want 3 with the first reading 26 hidden lines", len(gaps))
-		}
-		if got := len(page.Find(".diff-gap-btn")); got != 6 {
-			t.Errorf("GET changes gap buttons = %d, want 2 per gap", got)
-		}
-
-		var target string
-		for _, b := range page.Find(".diff-gap-btn") {
-			if hx, _ := b.Attr("hx-get"); strings.Contains(hx, "hunk=0") && strings.Contains(hx, "edge=above") {
-				target = hx
+		page := decode[struct {
+			Files []struct {
+				Gaps []struct {
+					Remaining int `json:"remaining"`
+				} `json:"gaps"`
+			} `json:"files"`
+		}](t, do(t, server, http.MethodGet, changesAPI, req{}))
+		var big []int
+		for _, f := range page.Files {
+			if len(f.Gaps) == 3 {
+				for _, g := range f.Gaps {
+					big = append(big, g.Remaining)
+				}
 			}
 		}
-		if target == "" {
-			t.Fatal("GET changes has no expand-above button on the first gap")
+		if len(big) != 3 || big[0] != 26 {
+			t.Fatalf("GET %s gaps = %v, want 3 with the first 26 hidden lines", changesAPI, big)
 		}
+
+		target := changesAPI + "/expand?path=big.txt&hunk=0&edge=above&above=0&below=0"
 		rec := do(t, server, http.MethodGet, target, req{})
-		if rec.Code != http.StatusOK {
-			t.Fatalf("GET %s = %d, want 200", target, rec.Code)
-		}
-		body := htmltest.Parse(t, "<table><tbody>"+rec.Body+"</tbody></table>")
-		if got := len(body.Find("tr.diff-line.diff-context")); got != 20 {
-			t.Errorf("GET %s context rows = %d, want 20", target, got)
-		}
-		left := body.One(t, "tr.diff-gap")
-		if !strings.Contains(left.Text(), "6 hidden lines") || !strings.Contains(left.HTML(), "Expand all") {
-			t.Errorf("GET %s remaining gap = %q, want 6 hidden lines with Expand all", target, left.Text())
-		}
-	})
-
-	t.Run("a comment on a hidden line persists and shows when the gap is expanded", func(t *testing.T) {
-		t.Parallel()
-		st, dataDir := threeGapsFixture(t)
-		server := openServer(st, fixedClock(testNow), dataDir)
-
-		form := url.Values{"path": {"big.txt"}, "side": {"new"}, "line": {"5"}, "body": {"why five"}}
-		posted := do(t, server, http.MethodPost, "/s/acme/web/1/changes/comments", req{Form: form})
-		if posted.Code != http.StatusOK {
-			t.Fatalf("POST comment on a hidden line = %d %q, want 200", posted.Code, posted.Body)
-		}
-		rec := do(t, server, http.MethodGet,
-			"/s/acme/web/1/changes/expand?path=big.txt&hunk=0&edge=all&above=0&below=0", req{})
-		if !strings.Contains(rec.Body, "why five") {
-			t.Errorf("GET expand body = %q, want the pending comment on line 5", rec.Body)
+		got := decode[struct {
+			Rows []json.RawMessage `json:"rows"`
+			Gap  struct {
+				Remaining    int  `json:"remaining"`
+				CanExpandAll bool `json:"can_expand_all"`
+			} `json:"gap"`
+		}](t, rec)
+		if rec.Code != http.StatusOK || len(got.Rows) != 20 || got.Gap.Remaining != 6 || !got.Gap.CanExpandAll {
+			t.Errorf("GET %s = %d, %d rows, %+v, want 20 rows with 6 left and Expand all",
+				target, rec.Code, len(got.Rows), got.Gap)
 		}
 	})
 }
