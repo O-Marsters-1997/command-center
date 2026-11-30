@@ -213,7 +213,7 @@ export function FactoryPage() {
     if (confirm) setAsk(a);
     else void run(postVerb({ ticket: a.ticket, verb: a.verb }));
   };
-  const onLaunch = (ticket: string) => void run(postLaunch(ticket));
+  const onLaunch = (ticket: string) => void run(postLaunch(new URLSearchParams({ ticket })));
 
   return (
     <section data-route="factory" class="factory">

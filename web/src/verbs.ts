@@ -15,7 +15,11 @@ async function post(path: string, fields: Record<string, string>): Promise<void>
 
 export const postVerb = (fields: Record<string, string>) => post("/verb", fields);
 
-export const postLaunch = (ticket: string) => post("/launch", { ticket });
+export async function postLaunch(body: URLSearchParams): Promise<void> {
+  const res = await fetch("/launch", { method: "POST", body });
+  if (!res.ok) throw new Error((await res.text()).trim() || `launch: ${res.status}`);
+  invalidate();
+}
 
 export function createVerb(fields: () => Record<string, string>) {
   const [error, setError] = createSignal<string>();

@@ -9,6 +9,7 @@ import { HomePage } from "./home.tsx";
 import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
 import { FeaturePage } from "./feature/page.tsx";
+import LaunchPage from "./launch-page.tsx";
 import { Shell } from "./rail.tsx";
 import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
@@ -42,8 +43,8 @@ const routes = defineRoutes([
   { path: "/factory", component: FactoryPage },
   { path: "/f/:feature", component: () => <FeaturePage mode="board" /> },
   { path: "/f/:feature/graph", component: () => <FeaturePage mode="graph" /> },
-  { path: "/f/:feature/launch", component: blank("feature-launch") },
-  { path: "/launch", component: blank("launch") },
+  { path: "/f/:feature/launch", component: LaunchPage },
+  { path: "/launch", component: LaunchPage },
   { path: "/build", component: blank("build") },
   { path: "/s/:owner/:name/:n", component: Session },
   { path: "/s/:owner/:name/:n/changes", component: ChangesPage },

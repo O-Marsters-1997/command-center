@@ -202,10 +202,10 @@ export interface LaunchModal {
   efforts: plan.Effort[];
   workflows: string[];
   workflow: string;
+  candidates: Candidate[];
 }
 export interface LaunchPicker extends Chrome {
   features: LaunchFeature[];
-  launch: Option<LaunchModal>;
 }
 export interface LaunchFeature {
   name: string;
@@ -785,7 +785,6 @@ export interface Board extends Chrome {
   ticket_count: number /* int */;
   wave_count: number /* int */;
   launch_count: number /* int */;
-  launch: Option<LaunchModal>;
 }
 export interface Reader {
 }
