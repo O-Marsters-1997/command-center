@@ -49,10 +49,6 @@ type Rail struct {
 	Query    string        `json:"query"`
 }
 
-func (r Rail) NoMatch() bool {
-	return r.Query != "" && len(r.NeedsYou) == 0 && len(r.Features) == 0 && len(r.Settled.Items) == 0
-}
-
 type RailItem struct {
 	URL       string         `json:"url"`
 	Ref       string         `json:"ref"`
@@ -87,19 +83,6 @@ type RailFeature struct {
 	Ready   int           `json:"ready"`
 	Merged  int           `json:"merged"`
 	Total   int           `json:"total"`
-}
-
-func (f RailFeature) WaitingCount() int { return len(f.Waiting) + f.Blocked + f.Ready }
-
-func (f RailFeature) WaitingLine() string {
-	var parts []string
-	if f.Blocked > 0 {
-		parts = append(parts, fmt.Sprintf("%d blocked", f.Blocked))
-	}
-	if f.Ready > 0 {
-		parts = append(parts, fmt.Sprintf("%d ready", f.Ready))
-	}
-	return strings.Join(parts, ", ")
 }
 
 type RailSettled struct {
@@ -156,7 +139,7 @@ func railFromFrame(f frame, params RailParams) Rail {
 	params.Repo = f.params.Repo
 	params.Project, params.ProjectRepos = f.project.Name, f.project.Repos
 	rail := BuildRail(f.rows, f.now, params)
-	rail.Gauges = f.chrome.Gauges
+	rail.Gauges = nonNil(f.chrome.Gauges)
 	rail.Health = RailHealth{
 		Observe: f.chrome.Observe, Stale: f.chrome.ObserveStale, Error: f.chrome.LastError,
 	}
@@ -304,7 +287,26 @@ func BuildRail(rows []Row, now time.Time, params RailParams) Rail {
 	slices.SortFunc(rail.Features, func(a, b RailFeature) int {
 		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Key, b.Key))
 	})
-	return filterRail(rail, params.Query)
+	return nonNilRail(filterRail(rail, params.Query))
+}
+
+func nonNilRail(rail Rail) Rail {
+	rail.NeedsYou = nonNil(rail.NeedsYou)
+	rail.Features = nonNil(rail.Features)
+	rail.Settled.Items = nonNil(rail.Settled.Items)
+	for i, f := range rail.Features {
+		rail.Features[i].Working = nonNil(f.Working)
+		rail.Features[i].Waiting = nonNil(f.Waiting)
+		rail.Features[i].Marks = nonNil(f.Marks)
+	}
+	return rail
+}
+
+func nonNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
 }
 
 func filterRail(rail Rail, query string) Rail {

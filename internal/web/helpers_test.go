@@ -113,7 +113,7 @@ func isFragmentRoute(path string) bool {
 		return strings.Contains(path, "/actions")
 	}
 	return slices.ContainsFunc(
-		[]string{"/rail", "/board", "/repos/search", "/repos/banner", "/launch/candidates?"},
+		[]string{"/board", "/repos/search", "/repos/banner", "/launch/candidates?"},
 		func(route string) bool { return strings.HasPrefix(path, route) },
 	)
 }

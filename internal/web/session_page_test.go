@@ -349,9 +349,8 @@ func TestProtectedChanges(t *testing.T) {
 		if got := board.One(t, "a[data-ref] .flag-warning").Text(); got != "protected" {
 			t.Errorf("GET /tickets flag = %q, want %q", got, "protected")
 		}
-		rail := htmltest.Parse(t, renderPath(t, server, "/rail"))
-		if got := rail.One(t, ".rail-link .flag-warning").Text(); got != "protected" {
-			t.Errorf("GET /rail flag = %q, want %q", got, "protected")
+		if got := protectedRailItems(railJSON(t, server, "/api/rail")); got == 0 {
+			t.Error("GET /api/rail flags no item protected, want one")
 		}
 
 		page, _ := getSession(t, st, "/s/acme/web/1")
@@ -371,6 +370,9 @@ func TestProtectedChanges(t *testing.T) {
 
 		if got := htmltest.Parse(t, renderPath(t, newServer(st, testNow), "/tickets")).Find(".flag-warning"); len(got) != 0 {
 			t.Errorf("GET /tickets shows %d flags, want none", len(got))
+		}
+		if got := protectedRailItems(railJSON(t, newServer(st, testNow), "/api/rail")); got != 0 {
+			t.Errorf("GET /api/rail flags %d items protected, want none", got)
 		}
 		if page, _ := getSession(t, st, "/s/acme/web/1"); len(page.ProtectedLinks) != 0 {
 			t.Errorf("GET /api/s/acme/web/1 protected links = %v, want none", page.ProtectedLinks)

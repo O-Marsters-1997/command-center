@@ -3,8 +3,8 @@ cc-config two-tasks
 
 stdin statusline.json
 exec cc record-usage
-exec cc request -hx GET /rail
-stdout 'rail-pct">42%'
+exec cc request GET /api/rail
+stdout '"pct":42'
 
 stdin garbage.txt
 exec cc record-usage
