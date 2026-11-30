@@ -24,6 +24,8 @@ const row = (n: number, over: Partial<Row> = {}): Row =>
     alive: false,
     queued: false,
     launchable: true,
+    selectable: true,
+    armed: false,
     pending_verbs: [],
     protected: [],
     locked_behind: 0,
@@ -64,7 +66,7 @@ async function settle() {
 test("renders sections by attention with a selectable row", async () => {
   stubFetch();
   version = 1;
-  body = board([row(1), row(2, { launchable: false, glyph: "running", alive: true })]);
+  body = board([row(1), row(2, { selectable: false, glyph: "running", alive: true })]);
   const { container } = render(() => <BoardPage path="/tickets" />);
   await settle();
   expect(container.querySelector("[data-section=ready] h2")?.textContent).toContain("Ready");

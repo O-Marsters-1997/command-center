@@ -21,7 +21,7 @@ function BoardRow(props: { row: Row; context: string }) {
       data-row
     >
       <Show
-        when={props.row.launchable && !props.row.pending_verbs?.includes("launch")}
+        when={props.row.selectable}
         fallback={<span class="w-8 shrink-0 border-b border-border-soft" aria-hidden="true" />}
       >
         <label class="flex w-8 shrink-0 cursor-pointer items-center justify-center border-b border-border-soft">
@@ -30,7 +30,7 @@ function BoardRow(props: { row: Row; context: string }) {
             data-select
             value={props.row.url}
             data-feature={props.row.feature}
-            data-armed={props.row.glyph === "blocked" ? "" : undefined}
+            data-armed={props.row.armed ? "" : undefined}
             aria-label={`select ${props.row.ref}`}
           />
         </label>
@@ -40,9 +40,7 @@ function BoardRow(props: { row: Row; context: string }) {
         href={props.row.session_path}
         data-ref={props.row.ref}
       >
-        <Glyph word={props.row.glyph} pulse={props.row.alive}>
-          <span class="sr-only">{props.row.label}</span>
-        </Glyph>
+        <Glyph word={props.row.glyph} pulse={props.row.alive} title={props.row.label} />
         <span class="hidden font-mono text-xs text-meta md:inline">{props.row.ref}</span>
         <span class="grid min-w-0">
           <b class="truncate text-sm font-medium">{props.row.title || "untitled"}</b>
