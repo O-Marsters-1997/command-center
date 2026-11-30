@@ -22,7 +22,7 @@ func testLayoutScopeMenu(t *testing.T) {
 			t.Fatalf("CreateProject(acme): %v", err)
 		}
 
-		page := renderPath(t, openServer(st, fixedClock(testNow), ""), "/tickets")
+		page := renderPath(t, openServer(st, fixedClock(testNow), ""), "/insights")
 		menu := htmltest.Parse(t, page).One(t, "[data-scope-menu]")
 		if got := menu.One(t, "summary").Text(); !strings.Contains(got, "All projects") {
 			t.Errorf("GET /tickets scope summary = %q, want All projects", got)
@@ -48,12 +48,12 @@ func testLayoutScopeMenu(t *testing.T) {
 		}
 		server := openServer(st, fixedClock(testNow), "")
 
-		project := htmltest.Parse(t, renderPath(t, server, "/tickets?project=acme")).One(t, "[data-scope-menu] summary")
+		project := htmltest.Parse(t, renderPath(t, server, "/insights?project=acme")).One(t, "[data-scope-menu] summary")
 		project.One(t, `[data-hue][aria-hidden="true"]`)
 		if got := project.Text(); !strings.Contains(got, "acme") {
 			t.Errorf("GET /tickets?project=acme scope summary = %q, want acme", got)
 		}
-		repo := htmltest.Parse(t, renderPath(t, server, "/tickets?repo=acme%2Fsolo")).One(t, "[data-scope-menu] summary")
+		repo := htmltest.Parse(t, renderPath(t, server, "/insights?repo=acme%2Fsolo")).One(t, "[data-scope-menu] summary")
 		if got := repo.Text(); !strings.Contains(got, "acme/solo") {
 			t.Errorf("GET /tickets?repo=acme/solo scope summary = %q, want acme/solo", got)
 		}

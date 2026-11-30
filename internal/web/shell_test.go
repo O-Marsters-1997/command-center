@@ -51,24 +51,24 @@ func TestLayout(t *testing.T) {
 
 	t.Run("is a well-formed document branded Command Centre", func(t *testing.T) {
 		t.Parallel()
-		body := renderPath(t, newServer(shellStore(t, &now, ""), now), "/tickets")
+		body := renderPath(t, newServer(shellStore(t, &now, ""), now), "/factory")
 
-		if !strings.HasPrefix(strings.ToLower(body), "<!doctype html>") {
-			t.Errorf("GET /tickets does not open a document: %q", body[:min(len(body), 40)])
+		if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(body)), "<!doctype html>") {
+			t.Errorf("GET /factory does not open a document: %q", body[:min(len(body), 40)])
 		}
 		root := htmltest.Parse(t, body)
 		if lang, _ := root.One(t, "html").Attr("lang"); lang != "en" {
-			t.Errorf("GET /tickets html lang = %q, want en", lang)
+			t.Errorf("GET /factory html lang = %q, want en", lang)
 		}
-		if got := root.One(t, "head title").Text(); !strings.Contains(got, "Tickets") {
-			t.Errorf("GET /tickets title = %q, want it to name Tickets", got)
+		if got := root.One(t, "head title").Text(); !strings.Contains(got, "Factory") {
+			t.Errorf("GET /factory title = %q, want it to name Factory", got)
 		}
 		if got := root.One(t, ".sidebar-brand").Text(); !strings.Contains(got, "Command Centre") {
-			t.Errorf("GET /tickets brand = %q, want Command Centre", got)
+			t.Errorf("GET /factory brand = %q, want Command Centre", got)
 		}
 	})
 
-	for _, path := range []string{"/tickets", "/insights", "/repos"} {
+	for _, path := range []string{"/insights", "/repos"} {
 		t.Run(path+" renders the full layout around main", func(t *testing.T) {
 			t.Parallel()
 			root := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), path))
@@ -91,7 +91,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("the sidebar omits feature links when no ticket carries a feature", func(t *testing.T) {
 		t.Parallel()
-		sidebar := htmltest.Parse(t, renderPath(t, seededServer(t), "/tickets")).One(t, "aside#sidebar")
+		sidebar := htmltest.Parse(t, renderPath(t, seededServer(t), "/insights")).One(t, "aside#sidebar")
 		for _, link := range sidebar.Find("a[href]") {
 			if href, _ := link.Attr("href"); strings.HasPrefix(href, "/f/") {
 				t.Errorf("GET /tickets sidebar links a feature: %s", link.HTML())
@@ -99,7 +99,7 @@ func TestLayout(t *testing.T) {
 		}
 	})
 
-	for _, path := range []string{"/tickets", "/insights", "/repos"} {
+	for _, path := range []string{"/insights", "/repos"} {
 		t.Run(path+" carries the shortcut sheet outside main", func(t *testing.T) {
 			t.Parallel()
 			root := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), path))
@@ -127,7 +127,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("loads htmx, the SSE extension and the glue from the binary", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPage(t, newServer(seededStore(t, testNow), testNow)))
+		root := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/insights"))
 		root.One(t, `script[src="/assets/htmx.min.js"]`)
 		root.One(t, `script[src="/assets/sse.min.js"]`)
 		root.One(t, `script[type="module"][src="/assets/dist/glue.js"]`)
@@ -135,7 +135,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("links the built stylesheet and inlines none", func(t *testing.T) {
 		t.Parallel()
-		head := htmltest.Parse(t, renderPage(t, newServer(seededStore(t, testNow), testNow))).One(t, "head")
+		head := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/insights")).One(t, "head")
 		head.One(t, `link[rel="stylesheet"][href="/assets/app.css"]`)
 		if styles := head.Find("style"); len(styles) != 0 {
 			t.Errorf("GET /tickets inlines a stylesheet: %s", styles[0].HTML())
@@ -144,7 +144,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("swaps refusal responses into the flash", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPage(t, newServer(openStore(t), testNow)))
+		root := htmltest.Parse(t, renderPath(t, newServer(openStore(t), testNow), "/insights"))
 		if got, _ := root.One(t, "#flash").Attr("aria-live"); got != "polite" {
 			t.Errorf("GET /tickets #flash aria-live = %q, want polite", got)
 		}

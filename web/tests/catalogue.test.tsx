@@ -15,6 +15,7 @@ const stories = [
   "Button",
   "Dialog",
   "Tabs",
+  "PillNav",
   "Menu",
   "Icon",
 ];

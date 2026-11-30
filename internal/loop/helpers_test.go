@@ -212,13 +212,15 @@ func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...we
 
 func renderPage(t *testing.T, server *web.Server) string {
 	t.Helper()
-	return renderPath(t, server, "/legacy/tickets")
+	return renderPath(t, server, "/board?all=1")
 }
 
 func renderPath(t *testing.T, server *web.Server, path string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	server.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	request := httptest.NewRequest(http.MethodGet, path, nil)
+	request.Header.Set("Hx-Request", "true")
+	server.ServeHTTP(rec, request)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET %s status = %d, want 200: %s", path, rec.Code, rec.Body)
 	}
