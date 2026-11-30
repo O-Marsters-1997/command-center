@@ -389,6 +389,9 @@ func (r *Reader) importError(ctx context.Context, now time.Time) (option.Option[
 		return option.None[ImportError](), nil
 	}
 	return option.Some(ImportError{
-		Age: relative(now, lastErr.At).Age, At: lastErr.At.UTC().Format(time.RFC3339), Feature: lastErr.Feature, Message: lastErr.Message,
+		Age:     relative(now, lastErr.At).Age,
+		At:      lastErr.At.UTC().Format(time.RFC3339),
+		Feature: lastErr.Feature,
+		Message: lastErr.Message,
 	}), nil
 }

@@ -30,7 +30,7 @@ func TestAPIPages(t *testing.T) {
 		{"/api/rail", []string{"needs_you", "features"}},
 		{"/api/rail?current=/tickets&closed=cc-sandbox", []string{"needs_you", "features"}},
 		{"/api/launch/candidates?ticket=sandbox://CC-1", []string{"models"}},
-		{"/api/build",[]string{"rev", "ahead"}},
+		{"/api/build", []string{"rev", "ahead"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
