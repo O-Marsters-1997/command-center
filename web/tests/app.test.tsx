@@ -7,7 +7,7 @@ import { interact } from "./diagnostics.ts";
 afterEach(() => vi.unstubAllGlobals());
 
 test("navigating between routes keeps the rail slot mounted", async () => {
-  vi.stubGlobal("fetch", async () => Response.json([]));
+  vi.stubGlobal("fetch", async () => Response.json({ sections: [], ticket_count: 0 }));
   const history = memoryHistory("/tickets");
   const App = createApp(history);
   const { container } = render(() => <App />);
