@@ -222,7 +222,9 @@ export interface LaunchFeature {
 export interface ChangedFile extends git.FileDiff {
   id: string; // "f-<index>"
   protected: Option<plan.PathMatch>;
-  gaps: number /* int */[]; // hidden lines before each hunk; len(Gaps) == len(Hunks)
+  gaps: GapRow[]; // hidden lines before each hunk; len(Gaps) == len(Hunks)
+  diff_hash: string;
+  bar: string[];
 }
 export interface Changes {
   ticket: plan.TicketURL;
@@ -233,7 +235,7 @@ export interface Changes {
   files: ChangedFile[];
   added: number /* int */;
   deleted: number /* int */;
-  comments: { [key: string]: plan.ReviewComment[]}; // by path
+  comments: { [key: string]: PendingComment[]}; // by path
   can_follow_up: boolean;
   can_raise: boolean;
 }
@@ -249,17 +251,6 @@ export interface ChangesPage extends Chrome, Changes {
   reason: string;
   request: RequestChanges;
 }
-export interface ReviewThread {
-  session_path: string;
-  comment: plan.ReviewComment;
-  pending: number /* int */;
-}
-export interface ReviewForm {
-  session_path: string;
-  path: string;
-  side: plan.Side;
-  line: number /* int */;
-}
 export interface CommentAnchor {
   ticket: plan.TicketURL;
   tip: plan.SHA;
@@ -273,8 +264,6 @@ export interface DiffLine {
 export interface RaiseResult {
   prurl: string;
   problem: string;
-}
-export interface TreeNode extends TreeDir {
 }
 
 //////////
@@ -360,23 +349,15 @@ export interface Expand {
   hunk: number /* int */; // the hunk whose gap is expanded
   edge: ExpandEdge;
 }
-export interface LineRow extends git.DiffLine {
-  session_path: string;
-  path: string;
-  comments: plan.ReviewComment[];
-}
 export interface GapRow {
-  session_path: string;
-  path: string;
-  hunk: number /* int */;
   above: number /* int */; // lines already revealed from the top edge
   below: number /* int */; // lines already revealed from the bottom edge
   remaining: number /* int */;
-  section: string;
+  can_expand_all: boolean;
 }
 export interface Expansion {
   edge: ExpandEdge;
-  rows: LineRow[];
+  rows: git.DiffLine[];
   gap: GapRow;
 }
 
@@ -932,13 +913,18 @@ export interface RequestChanges {
   tip: plan.SHA;
   note: string;
   prompt: plan.FollowUpPrompt;
-  comments: plan.ReviewComment[]; // sorted by path, then line
+  preview: PreviewParts;
+  comments: PendingComment[]; // sorted by path, then line
+  attachment: string; // the review-comments.json the agent receives
   models: string[];
   model: string; // config.AgentModel unless chosen
   efforts: plan.Effort[];
   effort: plan.Effort; // "" is the default effort
   can_send: boolean;
   why: string; // shown beside a disabled send
+}
+export interface PendingComment extends plan.ReviewComment {
+  id: number /* int64 */;
 }
 export interface PreviewParts {
   before: string;
@@ -947,27 +933,8 @@ export interface PreviewParts {
 }
 export interface SentRequest {
   session_path: string;
-  comments: plan.ReviewComment[];
-  count: string;
-  model: string;
-  effort: plan.Effort;
-}
-export interface RequestPart extends RequestChanges {
-  swap: boolean;
-}
-export interface HunkLine {
-  text: string;
-  kind: string; // "added", "deleted" or ""
-}
-export interface RequestItem {
-  session_path: string;
-  comment: plan.ReviewComment;
-}
-export interface RemovedComment extends RequestItem {
-  part: RequestPart;
-}
-export interface RestoredComment extends RequestItem {
-  part: RequestPart;
+  comments: PendingComment[];
+  meta: string;
 }
 
 //////////
