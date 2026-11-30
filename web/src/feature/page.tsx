@@ -8,10 +8,8 @@ import { Segbar } from "../ui/segbar.tsx";
 import { TrayPanel } from "../ui/tray-panel.tsx";
 import { useView } from "../view.ts";
 import type { Board } from "../wire/view.ts";
-import { FeatureBoard } from "./board.tsx";
+import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function ago(stamp: string): string {
   const age = shortAge(stamp);

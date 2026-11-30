@@ -11,7 +11,7 @@ function trailing(row: Row): string {
   return "";
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const plural =(n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function BoardRow(props: { row: Row }) {
   return (
