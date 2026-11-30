@@ -165,6 +165,7 @@ function LiveLog(props: { path: string }) {
   createEffect(
     () => props.path,
     (path) => {
+      setItems([]);
       const source = new EventSource(path);
       source.onmessage = (e) => setItems((prev) => appendLive(prev, JSON.parse(e.data) as LogLine));
       source.addEventListener("run", () => setItems((prev) => appendBoundary(prev)));

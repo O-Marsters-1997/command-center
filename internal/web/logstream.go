@@ -87,9 +87,12 @@ func (s *Server) followLog(ctx context.Context, w io.Writer, flusher *http.Respo
 			if err := sendLines(w, &tail, &f); err != nil {
 				return fmt.Errorf("drain previous run log: %w", err)
 			}
+			resumed := f.Path != ""
 			f.Path, f.Offset, tail = path, 0, agentlog.Tail{}
-			if err := writeRunBoundary(w); err != nil {
-				return fmt.Errorf("write run boundary: %w", err)
+			if resumed {
+				if err := writeRunBoundary(w); err != nil {
+					return fmt.Errorf("write run boundary: %w", err)
+				}
 			}
 		}
 		if err := sendLines(w, &tail, &f); err != nil {
