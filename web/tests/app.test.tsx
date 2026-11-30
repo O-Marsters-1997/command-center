@@ -23,11 +23,11 @@ test("navigating between routes keeps the rail slot mounted", async () => {
   const rail = container.querySelector("#rail");
   expect(container.querySelector("[data-route=tickets]")).not.toBeNull();
 
-  await interact("navigate to a session", async () => {
-    history.set({ value: "/s/o/r/7" });
+  await interact("navigate to the factory", async () => {
+    history.set({ value: "/factory" });
     await Promise.resolve();
   });
 
-  expect(container.querySelector("[data-route=session]")).not.toBeNull();
+  expect(container.querySelector("[data-route=factory]")).not.toBeNull();
   expect(container.querySelector("#rail")).toBe(rail);
 });

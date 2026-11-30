@@ -2,6 +2,7 @@ import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
 import Activity from "./activity.tsx";
+import Session from "./session.tsx";
 import { BoardPage } from "./board.tsx";
 import { HomePage } from "./home.tsx";
 import { notice, watchOnline } from "./connection.ts";
@@ -42,7 +43,7 @@ const routes = defineRoutes([
   { path: "/f/:feature/launch", component: blank("feature-launch") },
   { path: "/launch", component: blank("launch") },
   { path: "/build", component: blank("build") },
-  { path: "/s/:owner/:name/:n", component: blank("session") },
+  { path: "/s/:owner/:name/:n", component: Session },
   { path: "/s/:owner/:name/:n/changes", component: blank("changes") },
   { path: "/activity", component: Activity },
   { path: "/insights", component: blank("insights") },
