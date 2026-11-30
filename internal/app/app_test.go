@@ -147,7 +147,7 @@ func TestNew(t *testing.T) {
 			t.Fatalf("RunOnce() error = %v", err)
 		}
 
-		page := get(t, inst, "/tickets")
+		page := get(t, inst, "/legacy/tickets")
 		if got := webtest.RowFor(t, page, "sandbox://CC-2").State; got != "Ready to launch" {
 			t.Errorf("GET /tickets: CC-2 state = %q, want %q once its blocker has an open PR", got, "Ready to launch")
 		}

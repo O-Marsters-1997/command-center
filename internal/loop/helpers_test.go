@@ -212,7 +212,7 @@ func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...we
 
 func renderPage(t *testing.T, server *web.Server) string {
 	t.Helper()
-	return renderPath(t, server, "/tickets")
+	return renderPath(t, server, "/legacy/tickets")
 }
 
 func renderPath(t *testing.T, server *web.Server, path string) string {

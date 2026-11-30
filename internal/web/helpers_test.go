@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -72,11 +73,18 @@ type resp struct {
 	Location string
 }
 
+var legacyPage = regexp.MustCompile(
+	`^/(tickets|factory|launch|build|activity|insights|repos|f/[^/?]+(/graph|/launch)?|` +
+		`s/[^/?]+/[^/?]+/[^/?]+(/changes)?|ticket/[^/?]+/log|repos/[^/?]+/[^/?]+)?(\?.*)?$`)
+
 func do(t *testing.T, h http.Handler, method, target string, r req) resp {
 	t.Helper()
 	body := ""
 	if r.Form != nil {
 		body = r.Form.Encode()
+	}
+	if method == http.MethodGet && legacyPage.MatchString(target) {
+		target = "/legacy" + target
 	}
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	if r.Form != nil {

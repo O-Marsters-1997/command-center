@@ -5,15 +5,24 @@
     "moduleResolution": "bundler",
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web",
     "types": ["vite/client"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["src", "vite.config.ts"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": [
+    "src/graph.tsx",
+    "src/launch-modal.tsx",
+    "src/insights-chart.tsx",
+    "src/island.ts",
+    "src/graph-state.ts",
+    "src/graph-state.test.ts",
+    "src/**/*.test.ts"
+  ]
 }

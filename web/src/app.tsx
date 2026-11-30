@@ -1,0 +1,35 @@
+import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
+
+const blank = (name: string) => () => <section data-route={name} />;
+
+const routes = defineRoutes([
+  { path: "/", component: blank("home") },
+  { path: "/tickets", component: blank("tickets") },
+  { path: "/factory", component: blank("factory") },
+  { path: "/f/:feature", component: blank("feature") },
+  { path: "/f/:feature/graph", component: blank("feature-graph") },
+  { path: "/f/:feature/launch", component: blank("feature-launch") },
+  { path: "/launch", component: blank("launch") },
+  { path: "/build", component: blank("build") },
+  { path: "/s/:owner/:name/:n", component: blank("session") },
+  { path: "/s/:owner/:name/:n/changes", component: blank("changes") },
+  { path: "/activity", component: blank("activity") },
+  { path: "/insights", component: blank("insights") },
+  { path: "/ticket/:ticket/log", component: blank("log") },
+  { path: "/repos", component: blank("repos") },
+  { path: "/repos/:owner/:name", component: blank("repo") },
+]);
+
+export function createApp(history?: RouterHistory) {
+  const Router = createRouter(history ? { routes, history } : { routes });
+  return () => (
+    <Router>
+      {(props) => (
+        <>
+          <aside id="rail" />
+          <main id="main">{props.children}</main>
+        </>
+      )}
+    </Router>
+  );
+}
