@@ -1,4 +1,7 @@
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
+import { onSettled } from "solid-js";
+import { KeySheet } from "./key-sheet.tsx";
+import { initKeys } from "./keys.ts";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
@@ -22,14 +25,19 @@ const routes = defineRoutes([
 
 export function createApp(history?: RouterHistory) {
   const Router = createRouter(history ? { routes, history } : { routes });
-  return () => (
-    <Router>
-      {(props) => (
-        <>
-          <aside id="rail" />
-          <main id="main">{props.children}</main>
-        </>
-      )}
-    </Router>
-  );
+  return () => {
+    onSettled(() => initKeys());
+    return (
+      <Router>
+        {(props) => (
+          <>
+            <aside id="rail">
+              <KeySheet />
+            </aside>
+            <main id="main">{props.children}</main>
+          </>
+        )}
+      </Router>
+    );
+  };
 }

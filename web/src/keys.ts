@@ -243,5 +243,3 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
     state.clear();
   };
 }
-
-if (typeof document !== "undefined") initKeys();

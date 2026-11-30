@@ -1,0 +1,60 @@
+import { createMemo, Errored, For, Loading } from "solid-js";
+import type { KeyGroup } from "./wire/view.ts";
+
+async function fetchKeymap(): Promise<KeyGroup[]> {
+  const res = await fetch("/api/keymap");
+  if (!res.ok) throw new Error(`keymap: ${res.status}`);
+  return res.json();
+}
+
+export function KeySheet() {
+  let dialog: HTMLDialogElement | undefined;
+  const keymap = createMemo(fetchKeymap);
+
+  return (
+    <>
+      <button
+        type="button"
+        class="sidebar-item shortcuts-button"
+        data-key="?"
+        onClick={() => dialog?.showModal()}
+      >
+        <span>Shortcuts</span>
+        <kbd>?</kbd>
+      </button>
+      <dialog ref={dialog} id="key-sheet" class="key-sheet" aria-labelledby="key-sheet-title">
+        <form method="dialog" class="key-sheet-head">
+          <h2 id="key-sheet-title">Keyboard shortcuts</h2>
+          <button type="submit" class="btn btn-ghost btn-sm">
+            Close
+          </button>
+        </form>
+        <div class="key-sheet-body">
+          <Errored fallback={<p role="alert">Shortcuts failed to load.</p>}>
+            <Loading fallback={<p>Loading shortcuts…</p>}>
+              <For each={keymap()}>
+                {(group) => (
+                  <>
+                    <h3 class="key-group">{group.title}</h3>
+                    <dl class="key-list">
+                      <For each={group.rows}>
+                        {(row) => (
+                          <div class="key-row">
+                            <dt>
+                              <kbd>{row.keys}</kbd>
+                            </dt>
+                            <dd>{row.does}</dd>
+                          </div>
+                        )}
+                      </For>
+                    </dl>
+                  </>
+                )}
+              </For>
+            </Loading>
+          </Errored>
+        </div>
+      </dialog>
+    </>
+  );
+}

@@ -1,0 +1,39 @@
+import { memoryHistory } from "@solidjs/router";
+import { render } from "@solidjs/testing-library";
+import { afterEach, expect, test, vi } from "vitest";
+import { createApp } from "../src/app.tsx";
+import type { KeyGroup } from "../src/wire/view.ts";
+import { interact } from "./diagnostics.ts";
+
+const keymap: KeyGroup[] = [{ title: "Anywhere", rows: [{ keys: "C", does: "Launch a feature" }] }];
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("a keypress activates the visible data-key control", async () => {
+  vi.stubGlobal("fetch", async () => Response.json(keymap));
+  const App = createApp(memoryHistory("/tickets"));
+  const { container } = render(() => <App />);
+  const button = container.querySelector<HTMLButtonElement>('[data-key="?"]');
+  const dialog = container.querySelector<HTMLDialogElement>("#key-sheet");
+  if (!button || !dialog) throw new Error("shell is missing the shortcuts control");
+  vi.spyOn(button, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+  const showModal = vi.fn();
+  dialog.showModal = showModal;
+
+  await interact("press ?", async () => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }));
+    await Promise.resolve();
+  });
+
+  expect(showModal).toHaveBeenCalledOnce();
+});
+
+test("the help sheet lists the keymap groups from JSON", async () => {
+  vi.stubGlobal("fetch", async () => Response.json(keymap));
+  const App = createApp(memoryHistory("/tickets"));
+  const { container } = render(() => <App />);
+
+  await vi.waitFor(() => expect(container.querySelector(".key-group")?.textContent).toBe("Anywhere"));
+  expect(container.querySelector(".key-row dd")?.textContent).toBe("Launch a feature");
+  expect(container.querySelector(".key-row kbd")?.textContent).toBe("C");
+});
