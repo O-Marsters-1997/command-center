@@ -16,7 +16,7 @@ type featureRow struct {
 	URL         string   `json:"url"`
 	Ref         string   `json:"ref"`
 	Selectable  bool     `json:"selectable"`
-	WillArm     bool     `json:"will_arm"`
+	WillArm     bool     `json:"armed"`
 	SessionPath string   `json:"session_path"`
 	Blocking    []string `json:"blocking"`
 }

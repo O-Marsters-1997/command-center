@@ -158,7 +158,7 @@ export interface Row {
   protected: plan.PathMatch[];
   launchable: boolean;
   selectable: boolean;
-  will_arm: boolean;
+  armed: boolean;
   session_path: string;
 }
 export interface Check extends plan.CheckState {

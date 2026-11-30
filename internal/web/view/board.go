@@ -68,8 +68,8 @@ type Row struct {
 	Protected      []plan.PathMatch                 `json:"protected"`
 
 	Launchable  bool         `json:"launchable"`
-	Selectable  bool         `json:"selectable"`
-	WillArm     bool         `json:"will_arm"`
+	Pickable    bool         `json:"selectable"`
+	Armed       bool         `json:"armed"`
 	Buttons     []VerbButton `json:"-"`
 	SessionPath string       `json:"session_path"`
 	VerbPath    string       `json:"-"`
@@ -139,8 +139,8 @@ func applyViewState(rows []Row, params Params) {
 		r.SessionPath = params.withScope(cmp.Or(SessionPath(r.URL), ticketsPath))
 		r.VerbPath = params.verbPath()
 		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
-		r.Selectable = r.Launchable && !slices.Contains(r.PendingVerbs, plan.VerbLaunch)
-		r.WillArm = r.Glyph == plan.GlyphBlocked
+		r.Pickable = r.Selectable()
+		r.Armed = r.WillArm()
 		r.Buttons = r.VerbButtons()
 	}
 }

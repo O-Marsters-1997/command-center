@@ -29,7 +29,7 @@ function BoardRow(props: { row: Row }) {
             data-select
             value={props.row.url}
             data-feature={props.row.feature}
-            data-armed={props.row.will_arm ? "" : undefined}
+            data-armed={props.row.armed ? "" : undefined}
             aria-label={`select ${props.row.ref}`}
           />
         </label>
