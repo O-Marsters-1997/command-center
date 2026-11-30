@@ -114,7 +114,7 @@ type Card struct {
 func newCard(r Row) Card {
 	flagged := r.Stage != plan.StageReview && (r.Glyph == plan.GlyphFailed || r.Glyph == plan.GlyphAttention)
 	return Card{
-		Row: r, Flagged: flagged, Selectable: r.Selectable(), WillArm: r.WillArm(), FeatureTitle: r.FeatureTitle(),
+		Row: r, Flagged: flagged, Selectable: r.Selectable(), WillArm: r.WillArm(), FeatureTitle: featureTitle(r),
 	}
 }
 

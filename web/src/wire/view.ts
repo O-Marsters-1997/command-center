@@ -441,6 +441,9 @@ export interface Column {
 }
 export interface Card extends Row {
   flagged: boolean;
+  selectable: boolean;
+  will_arm: boolean;
+  feature_title: string;
 }
 export interface ScopeBar {
   all_projects: ScopeTab;

@@ -42,5 +42,5 @@ func (s *Server) legacyPages() map[string]pageHandler {
 		"/build":                s.handleBuild,
 		"/insights":             s.handleInsightsPage,
 		"/repos":                s.handleRepos,
-		"/repos/{owner}/{name}": s.handleRepo,	}
+		"/repos/{owner}/{name}": s.handleRepo}
 }
