@@ -145,7 +145,7 @@ func TestVerb(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ReadAll(response body): %v", err)
 		}
-		htmltest.Parse(t, string(body)).One(t, `main#main[data-home]`).One(t, `a[href="/tickets"]`)
+		htmltest.Parse(t, string(body)).One(t, `div#app`)
 	})
 
 	t.Run("follow-up queues the prompt, model and effort as its payload", func(t *testing.T) {

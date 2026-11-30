@@ -1,17 +1,22 @@
-import { defineConfig } from "vite";
-import solid from "vite-plugin-solid";
+import { defineConfig } from "vitest/config";
+import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [solid()],
+  plugins: [tailwindcss(), solid()],
   build: {
     outDir: "../internal/web/assets/dist",
     emptyOutDir: false,
-    minify: "esbuild",
     lib: {
-      entry: { graph: "src/graph.tsx", "launch-modal": "src/launch-modal.tsx", "insights-chart": "src/insights-chart.tsx", keys: "src/keys.ts", glue: "src/glue.ts", changes: "src/changes.ts", "memory-chart": "src/memory-chart.ts" },
+      entry: { app: "src/main.tsx" },
       formats: ["es"],
       fileName: (_format, entryName) => `${entryName}.js`,
+      cssFileName: "app",
     },
-    rollupOptions: { output: { entryFileNames: "[name].js", chunkFileNames: "[name].js" } },
+  },
+  test: {
+    environment: "jsdom",
+    include: ["tests/**/*.test.tsx"],
+    setupFiles: ["tests/setup.ts"],
   },
 });

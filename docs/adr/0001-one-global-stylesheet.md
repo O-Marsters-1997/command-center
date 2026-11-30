@@ -16,7 +16,8 @@ must not depend on a third-party origin.
 
 ## Decision
 
-- The compiled stylesheet is served from `/assets/app.css`.
+- Vite builds the stylesheet with `@tailwindcss/vite`, from the `app.css` the app entry imports, and
+  Go serves it from `/assets/app.css`. There is no separate Tailwind CLI step.
 - Every island calls `noShadowDOM()` first, so one global sheet styles Go- and Solid-rendered markup.
 - Templates use utilities for layout and spacing. The state grammar is named classes in
   `@layer components`: the `glyph` family, `ribbon`, `meter`, `meter-fill`, `segbar-segment`,

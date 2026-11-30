@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -107,6 +108,10 @@ func request(
 	return nil
 }
 
+var legacyPage = regexp.MustCompile(
+	`^/(tickets|factory|launch|build|activity|insights|repos|f/[^/?]+(/graph|/launch)?|` +
+		`s/[^/?]+/[^/?]+/[^/?]+(/changes)?|ticket/[^/?]+/log|repos/[^/?]+/[^/?]+)?(\?.*)?$`)
+
 type requestSpec struct {
 	method, path, form, origin string
 	htmx                       bool
@@ -129,6 +134,9 @@ func send(
 	var body io.Reader
 	if form != "" {
 		body = strings.NewReader(form)
+	}
+	if method == http.MethodGet && legacyPage.MatchString(path) {
+		path = "/legacy" + path
 	}
 	req, err := http.NewRequestWithContext(ctx, method, server.URL+path, body)
 	if err != nil {
