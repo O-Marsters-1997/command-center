@@ -93,7 +93,6 @@ func TestActivitySidebar(t *testing.T) {
 		path        string
 		wantSidebar bool
 	}{
-		{"/s/acme/web/2", true},
 		{"/f/checkout", true},
 		{"/f/checkout/graph", true},
 		{"/insights", false},

@@ -1,6 +1,9 @@
 package web
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 const shellHTML = `<!doctype html>
 <html lang="en">
@@ -22,6 +25,14 @@ func serveShell(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write([]byte(shellHTML))
 }
 
+func (s *Server) logOrShell(w http.ResponseWriter, r *http.Request) {
+	if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
+		s.handle(s.handleLog).ServeHTTP(w, r)
+		return
+	}
+	serveShell(w, r)
+}
+
 type pageHandler func(http.ResponseWriter, *http.Request) error
 
 func (s *Server) legacyPages() map[string]pageHandler {
@@ -31,11 +42,9 @@ func (s *Server) legacyPages() map[string]pageHandler {
 		"/f/{feature}":                  s.handleFeature,
 		"/f/{feature}/graph":            s.handleFeatureGraph,
 		"/build":                        s.handleBuild,
-		"/s/{owner}/{name}/{n}":         s.handleSession,
 		"/s/{owner}/{name}/{n}/changes": s.handleChanges,
 		"/activity":                     s.handleActivity,
 		"/insights":                     s.handleInsightsPage,
-		"/ticket/{ticket}/log":          s.handleLog,
 		"/repos":                        s.handleRepos,
 		"/repos/{owner}/{name}":         s.handleRepo,
 	}
