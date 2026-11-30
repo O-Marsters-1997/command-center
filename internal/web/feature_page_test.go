@@ -133,8 +133,9 @@ func TestFeaturePage(t *testing.T) {
 		server := newServer(store, testNow)
 
 		launched := getFeature(t, server, "/api/f/board-scope")
-		if launched.Launched == nil || launched.Launched.Stamp != launchedAt.UTC().Format(time.RFC3339) {
-			t.Errorf("GET /api/f/board-scope launched = %+v, want stamp %s", launched.Launched, launchedAt.UTC().Format(time.RFC3339))
+		wantStamp := launchedAt.UTC().Format(time.RFC3339)
+		if launched.Launched == nil || launched.Launched.Stamp != wantStamp {
+			t.Errorf("GET /api/f/board-scope launched = %+v, want stamp %s", launched.Launched, wantStamp)
 		}
 		if launched.TicketCount != 2 || launched.WaveCount != 2 {
 			t.Errorf("GET /api/f/board-scope tickets, waves = %d, %d, want 2, 2", launched.TicketCount, launched.WaveCount)
@@ -145,7 +146,8 @@ func TestFeaturePage(t *testing.T) {
 			t.Errorf("GET /api/f/sqlc-migration launched = %+v, want null", unlaunched.Launched)
 		}
 		if unlaunched.TicketCount != 1 || unlaunched.WaveCount != 1 {
-			t.Errorf("GET /api/f/sqlc-migration tickets, waves = %d, %d, want 1, 1", unlaunched.TicketCount, unlaunched.WaveCount)
+			t.Errorf("GET /api/f/sqlc-migration tickets, waves = %d, %d, want 1, 1",
+				unlaunched.TicketCount, unlaunched.WaveCount)
 		}
 	})
 }

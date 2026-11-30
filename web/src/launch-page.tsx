@@ -78,7 +78,7 @@ function Picks(props: { picker: LaunchPicker }) {
             <li>
               <a class="launch-pick" href={f.path}>
                 <Show when={f.project.name}>
-                  <Avatar initial={f.project.name.charAt(0).toUpperCase()} hue={f.project.hue} />
+                  <Avatar initial={f.project.name.charAt(0).toUpperCase()} hue={f.project.hue as 1 | 2 | 3} />
                 </Show>
                 <span class="launch-pick-name">{f.name}</span>
                 <span class="launch-pick-n">
@@ -300,7 +300,7 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
       <header class="launch-head">
         <Show when={props.modal.project.name}>
           <span class="launch-proj">
-            <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} hue={props.modal.project.hue} />
+            <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} hue={props.modal.project.hue as 1 | 2 | 3} />
             {props.modal.project.name}
           </span>
         </Show>
