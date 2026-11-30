@@ -3,6 +3,7 @@ import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router"
 import { onSettled } from "solid-js";
 import { KeySheet } from "./key-sheet.tsx";
 import { initKeys } from "./keys.ts";
+import Tickets from "./tickets.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
@@ -23,7 +24,7 @@ const devRoutes = () => {
 const routes = defineRoutes([
   ...(import.meta.env.DEV ? devRoutes() : []),
   { path: "/", component: blank("home") },
-  { path: "/tickets", component: blank("tickets") },
+  { path: "/tickets", component: Tickets },
   { path: "/factory", component: blank("factory") },
   { path: "/f/:feature", component: blank("feature") },
   { path: "/f/:feature/graph", component: blank("feature-graph") },

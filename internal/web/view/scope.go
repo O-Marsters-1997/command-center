@@ -78,7 +78,7 @@ type ProjectMark struct {
 
 func (r Row) Mark() ProjectMark { return ProjectMark{Name: r.Project, Hue: r.ProjectHue} }
 
-func (r Row) FeatureTitle() string {
+func featureTitle(r Row) string {
 	return strings.TrimPrefix(cmp.Or(r.Feature, r.Repo), "project:")
 }
 

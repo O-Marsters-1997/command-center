@@ -27,7 +27,6 @@ func everyPage(t *testing.T) []renderedPage {
 	}
 	return []renderedPage{
 		{name: "home", html: render(board, "/")},
-		{name: "tickets", html: render(board, "/tickets")},
 		{name: "board", html: render(board, "/board")},
 		{name: "rail", html: render(board, "/rail")},
 		{name: "insights", html: render(board, "/insights")},
@@ -146,7 +145,7 @@ func TestPageInvariants(t *testing.T) {
 
 	t.Run("the htmx config forbids eval and injected styles", func(t *testing.T) {
 		t.Parallel()
-		page := renderPath(t, newServer(seededStore(t, testNow), testNow), "/tickets")
+		page := renderPath(t, newServer(seededStore(t, testNow), testNow), "/insights")
 		meta := htmltest.Parse(t, page).One(t, `meta[name="htmx-config"]`)
 		config, _ := meta.Attr("content")
 		for _, want := range []string{`"allowEval":false`, `"includeIndicatorStyles":false`} {

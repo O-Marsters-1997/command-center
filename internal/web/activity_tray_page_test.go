@@ -74,7 +74,7 @@ func TestActivityTray(t *testing.T) {
 
 	t.Run("every page carries the button and the polling popover", func(t *testing.T) {
 		t.Parallel()
-		doc := htmltest.Parse(t, do(t, newServer(seededStoreAtTestNow(t), testNow), http.MethodGet, "/tickets", req{}).Body)
+		doc := htmltest.Parse(t, do(t, newServer(seededStoreAtTestNow(t), testNow), http.MethodGet, "/insights", req{}).Body)
 
 		body := doc.One(t, "main#main #activity-tray-body")
 		if got, _ := body.Attr("hx-get"); got != "/activity/tray" {

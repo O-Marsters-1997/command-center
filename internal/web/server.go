@@ -111,6 +111,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.HandleFunc("GET "+pattern, serveShell)
 		mux.Handle("GET /legacy"+pattern, s.handle(h))
 	}
+	mux.HandleFunc("GET /tickets", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /rail", s.handle(s.handleRail))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
@@ -306,7 +307,7 @@ func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load board: %w", err)
 	}
 	board.Sidebar = sidebarFrom(r)
-	return respondView(w, r, "tickets.tmpl", board)
+	return writeView(w, r, board)
 }
 
 func (s *Server) handleFeature(w http.ResponseWriter, r *http.Request) error {

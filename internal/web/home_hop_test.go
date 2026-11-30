@@ -39,7 +39,7 @@ func TestHomePage(t *testing.T) {
 	t.Run("other pages are not home and link back to it", func(t *testing.T) {
 		t.Parallel()
 		server := newServer(seededStore(t, testNow), testNow)
-		if _, ok := htmltest.Parse(t, renderPath(t, server, "/tickets")).One(t, "main#main").Attr("data-home"); ok {
+		if _, ok := htmltest.Parse(t, renderPath(t, server, "/factory")).One(t, "main#main").Attr("data-home"); ok {
 			t.Errorf("GET /tickets main is marked data-home")
 		}
 		htmltest.Parse(t, renderPath(t, server, "/insights")).One(t, `main#main a[href="/"]`)

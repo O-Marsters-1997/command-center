@@ -403,7 +403,7 @@ func BuildScopeBar(rows []Row, q url.Values) ScopeBar {
 				}
 				return pickProject(v)
 			}),
-		Features: scopeTabs(inProject, func(r Row) (string, string) { return r.Feature, r.FeatureTitle() }, feature,
+		Features: scopeTabs(inProject, func(r Row) (string, string) { return r.Feature, featureTitle(r) }, feature,
 			toggle("feature", feature)),
 		Repos: scopeTabs(inProject, func(r Row) (string, string) { return r.Repo, r.Repo }, repo,
 			toggle("repo", repo)),

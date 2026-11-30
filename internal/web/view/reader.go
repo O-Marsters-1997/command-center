@@ -54,6 +54,9 @@ type Board struct {
 	BoardPollSeconds int                        `json:"board_poll_seconds"`
 	Launched         option.Option[Age]         `json:"launched"`
 	TicketCount      int                        `json:"ticket_count"`
+	OpenCount        int                        `json:"open_count"`
+	FeatureCount     int                        `json:"feature_count"`
+	ProjectCount     int                        `json:"project_count"`
 	WaveCount        int                        `json:"wave_count"`
 	Launch           option.Option[LaunchModal] `json:"launch"`
 
@@ -104,18 +107,6 @@ func mergedRow(t store.Ticket) Row {
 
 func (b Board) LaunchCount() int {
 	return len(slices.DeleteFunc(rowsIn(b.Groups), func(r Row) bool { return !r.Launchable }))
-}
-
-func (b Board) OpenCount() int {
-	return openCount(rowsIn(b.Groups))
-}
-
-func (b Board) FeatureCount() int {
-	return distinctCount(rowsIn(b.Groups), func(r Row) string { return r.Feature })
-}
-
-func (b Board) ProjectCount() int {
-	return distinctCount(rowsIn(b.Groups), func(r Row) string { return r.Project })
 }
 
 func distinctCount(rows []Row, of func(Row) string) int {
@@ -216,6 +207,9 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Context:          context,
 		Launched:         launched,
 		TicketCount:      len(scoped),
+		OpenCount:        openCount(scoped),
+		FeatureCount:     distinctCount(scoped, func(r Row) string { return r.Feature }),
+		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
 		WaveCount:        plan.WaveCount(blocking),
 		Chrome:           chrome,
 		Groups:           groups,

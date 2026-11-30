@@ -488,7 +488,7 @@ func testPageLoadsSSEExtension(t *testing.T) {
 		t.Fatalf("GET /assets/sse.min.js = %d, want 200", asset.Code)
 	}
 
-	rec := do(t, server, http.MethodGet, "/tickets", req{})
+	rec := do(t, server, http.MethodGet, "/insights", req{})
 	root := htmltest.Parse(t, rec.Body)
 	root.One(t, `script[src="/assets/sse.min.js"]`)
 	root.One(t, `script[type="module"][src="/assets/dist/glue.js"]`)

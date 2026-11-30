@@ -150,7 +150,7 @@ func testLayoutSpendLimitNotice(t *testing.T) {
 				Logger: slog.New(slog.DiscardHandler), Store: store,
 				Clock: fixedClock(observedAt.Add(45 * time.Second)), SpendLimit5h: 80,
 			})
-			notices := htmltest.Parse(t, renderPath(t, server, "/tickets")).One(t, "#notices")
+			notices := htmltest.Parse(t, renderPath(t, server, "/insights")).One(t, "#notices")
 			if paused := strings.Contains(notices.Text(), "spawning paused"); paused != tt.wantPaused {
 				t.Errorf("GET /tickets notices = %q, paused %v, want %v", notices.Text(), paused, tt.wantPaused)
 			}

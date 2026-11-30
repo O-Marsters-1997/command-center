@@ -55,7 +55,7 @@ type Row struct {
 	PRNumber       int                              `json:"pr_number"`
 	PRURL          string                           `json:"pr_url"`
 	Pgid           string                           `json:"pgid"`
-	Elapsed        string                           `json:"-"`
+	Elapsed        string                           `json:"elapsed"`
 	ElapsedSeconds int                              `json:"-"`
 	Started        string                           `json:"started"`
 	LogPath        string                           `json:"-"`
@@ -67,11 +67,14 @@ type Row struct {
 	SpendPctWeek   float64                          `json:"spend_pct_week"`
 	Protected      []plan.PathMatch                 `json:"protected"`
 
-	Launchable  bool         `json:"launchable"`
-	Buttons     []VerbButton `json:"-"`
-	SessionPath string       `json:"session_path"`
-	VerbPath    string       `json:"-"`
-	Log         LogDetail    `json:"-"`
+	Launchable   bool         `json:"launchable"`
+	Selectable   bool         `json:"selectable"`
+	WillArm      bool         `json:"will_arm"`
+	FeatureTitle string       `json:"feature_title"`
+	Buttons      []VerbButton `json:"-"`
+	SessionPath  string       `json:"session_path"`
+	VerbPath     string       `json:"-"`
+	Log          LogDetail    `json:"-"`
 }
 
 type Check struct {
@@ -80,12 +83,6 @@ type Check struct {
 }
 
 func (r Row) Ticket() string { return ticketRef(r.URL) }
-
-func (r Row) Selectable() bool {
-	return r.Launchable && !slices.Contains(r.PendingVerbs, plan.VerbLaunch)
-}
-
-func (r Row) WillArm() bool { return r.Glyph == plan.GlyphBlocked }
 
 func ticketRef(url string) string { return "#" + path.Base(url) }
 
@@ -143,6 +140,9 @@ func applyViewState(rows []Row, params Params) {
 		r.SessionPath = params.withScope(cmp.Or(SessionPath(r.URL), ticketsPath))
 		r.VerbPath = params.verbPath()
 		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
+		r.Selectable = r.Launchable && !slices.Contains(r.PendingVerbs, plan.VerbLaunch)
+		r.WillArm = r.Glyph == plan.GlyphBlocked
+		r.FeatureTitle = featureTitle(*r)
 		r.Buttons = r.VerbButtons()
 	}
 }

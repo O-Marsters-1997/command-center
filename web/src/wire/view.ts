@@ -148,6 +148,7 @@ export interface Row {
   pr_number: number /* int */;
   pr_url: string;
   pgid: string;
+  elapsed: string;
   started: string;
   spend_tokens: number /* int */;
   checks_passed: number /* int */;
@@ -157,6 +158,9 @@ export interface Row {
   spend_pct_week: number /* float64 */;
   protected: plan.PathMatch[];
   launchable: boolean;
+  selectable: boolean;
+  will_arm: boolean;
+  feature_title: string;
   session_path: string;
 }
 export interface Check extends plan.CheckState {
@@ -826,6 +830,9 @@ export interface Board extends Chrome {
   board_poll_seconds: number /* int */;
   launched: Option<Age>;
   ticket_count: number /* int */;
+  open_count: number /* int */;
+  feature_count: number /* int */;
+  project_count: number /* int */;
   wave_count: number /* int */;
   launch: Option<LaunchModal>;
 }

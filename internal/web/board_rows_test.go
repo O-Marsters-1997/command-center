@@ -35,18 +35,6 @@ func trackedPage(t *testing.T, store *storepkg.Store) string {
 func testBoardRows(t *testing.T) {
 	t.Parallel()
 
-	t.Run("the page nests the board swap's bytes", func(t *testing.T) {
-		t.Parallel()
-		server := seededServer(t)
-		full := renderPath(t, server, "/tickets")
-		swap := strings.TrimSpace(renderPath(t, server, "/board?all=1"))
-
-		if !strings.Contains(full, swap) {
-			t.Errorf("GET /tickets does not nest GET /board?all=1; board refs = %v, page refs = %v",
-				ticketRefs(webtest.BoardRows(t, swap)), ticketRefs(webtest.BoardRows(t, full)))
-		}
-	})
-
 	t.Run("only a red compat check waits on the producer's deploy", func(t *testing.T) {
 		t.Parallel()
 		ticket := storepkg.Ticket{URL: "sandbox://CC-1", Repo: "repo", Branch: "cc-1"}

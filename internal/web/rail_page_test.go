@@ -305,7 +305,7 @@ func TestRail(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/tickets"))
+				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/insights"))
 				got := nodeTexts(page.Find("[data-scope-menu] summary .rail-count"))
 				if diff := cmp.Diff(tt.want, got); diff != "" {
 					t.Errorf("GET /tickets scope counts mismatch (-want +got):\n%s", diff)
