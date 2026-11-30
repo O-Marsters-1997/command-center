@@ -1,4 +1,4 @@
-import { createProjection } from "solid-js";
+import { createProjection, type ProjectionOptions } from "solid-js";
 import { databaseDown, databaseUp } from "./connection.ts";
 import { failureText } from "./failure.ts";
 import { streamSeq } from "./stream.ts";
@@ -30,7 +30,7 @@ async function fetchView(path: string): Promise<object> {
   return body;
 }
 
-export function useView<T extends object>(path: () => string, rowKey: string) {
+export function useView<T extends object>(path: () => string, rowKey: NonNullable<ProjectionOptions["key"]>) {
   return createProjection<T>(
     (_draft: T) => {
       streamSeq();

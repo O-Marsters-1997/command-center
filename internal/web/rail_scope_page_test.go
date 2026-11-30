@@ -1,13 +1,15 @@
 package web_test
 
 import (
-	"net/http"
+	"net/url"
+	"slices"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 )
 
 func testRailProjectScope(t *testing.T) {
@@ -39,29 +41,21 @@ func testRailProjectScope(t *testing.T) {
 	}
 	server := newServer(st, testNow)
 
-	rail := func(currentURL string) string {
-		return do(t, server, http.MethodGet, "/rail", req{Header: http.Header{
-			"Hx-Request":     {"true"},
-			"Hx-Current-Url": {currentURL},
-		}}).Body
+	paths := func(current string) []string {
+		var got []string
+		for _, f := range railJSON(t, server, "/api/rail?current="+url.QueryEscape(current)).Features {
+			for _, item := range f.Working {
+				got = append(got, item.Path)
+			}
+		}
+		slices.Sort(got)
+		return got
 	}
 
-	scoped := htmltest.Parse(t, rail("http://cc/tickets?project=acme"))
-	scopedGroup := scoped.One(t, "#rail-body").One(t, `[data-group="in-flight"]`)
-	if got := len(scopedGroup.Find(`a[href="/s/acme/alpha/1?project=acme"]`)); got != 1 {
-		t.Errorf("scoped rail alpha links = %d, want 1", got)
+	if diff := cmp.Diff([]string{"/s/acme/alpha/1?project=acme"}, paths("/tickets?project=acme")); diff != "" {
+		t.Errorf("scoped rail paths mismatch (-want +got):\n%s", diff)
 	}
-	if got := len(scopedGroup.Find("a.rail-link")); got != 1 {
-		t.Errorf("scoped rail ticket links = %d, want 1", got)
-	}
-	unscoped := htmltest.Parse(t, rail("http://cc/tickets")).One(t, "#rail-body").One(t, `[data-group="in-flight"]`)
-	if got := len(unscoped.Find(`a[href="/s/acme/alpha/1"]`)); got != 1 {
-		t.Errorf("unscoped rail alpha links = %d, want 1", got)
-	}
-	if got := len(unscoped.Find(`a[href="/s/acme/solo/4"]`)); got != 1 {
-		t.Errorf("unscoped rail solo links = %d, want 1", got)
-	}
-	if got := len(unscoped.Find("a.rail-link")); got != 2 {
-		t.Errorf("unscoped rail ticket links = %d, want 2", got)
+	if diff := cmp.Diff([]string{"/s/acme/alpha/1", "/s/acme/solo/4"}, paths("/tickets")); diff != "" {
+		t.Errorf("unscoped rail paths mismatch (-want +got):\n%s", diff)
 	}
 }

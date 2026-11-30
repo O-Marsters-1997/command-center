@@ -148,11 +148,8 @@ func TestBuildRail(t *testing.T) {
 		if diff := cmp.Diff([]string{"#6", "#11"}, refs(billing.Waiting)); diff != "" {
 			t.Errorf("billing.Waiting mismatch (-want +got):\n%s", diff)
 		}
-		if got, want := billing.WaitingCount(), 5; got != want {
-			t.Errorf("billing.WaitingCount() = %d, want %d", got, want)
-		}
-		if got, want := billing.WaitingLine(), "2 blocked, 1 ready"; got != want {
-			t.Errorf("billing.WaitingLine() = %q, want %q", got, want)
+		if billing.Blocked != 2 || billing.Ready != 1 {
+			t.Errorf("billing blocked, ready = %d, %d, want 2, 1", billing.Blocked, billing.Ready)
 		}
 		if !billing.Open {
 			t.Error("BuildRail(closed=feature:idle) billing.Open = false, want true")
@@ -432,27 +429,6 @@ func TestBuildRail(t *testing.T) {
 			})
 		}
 	})
-}
-
-func TestRail_NoMatch(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		query string
-		want  bool
-	}{
-		{query: "zzz", want: true},
-		{query: "", want: false},
-		{query: "billing", want: false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.query, func(t *testing.T) {
-			t.Parallel()
-			if got := view.BuildRail(searchRows(), testNow, view.RailParams{Query: tt.query}).NoMatch(); got != tt.want {
-				t.Errorf("BuildRail(%q).NoMatch() = %v, want %v", tt.query, got, tt.want)
-			}
-		})
-	}
 }
 
 func TestRailScope(t *testing.T) {
