@@ -66,7 +66,8 @@ func testRailStaleReading(t *testing.T) {
 	server := newServer(store, testNow)
 	gauge := railJSON(t, server, "/api/rail").Gauges[0]
 	if !gauge.Stale || gauge.Pct != 42 || !gauge.ReadAt.Equal(reading.At) {
-		t.Errorf("stale gauge = {stale=%t %d%% read %s}, want stale 42%% read %s", gauge.Stale, gauge.Pct, gauge.ReadAt, reading.At)
+		t.Errorf("stale gauge = {stale=%t %d%% read %s}, want stale 42%% read %s",
+			gauge.Stale, gauge.Pct, gauge.ReadAt, reading.At)
 	}
 }
 

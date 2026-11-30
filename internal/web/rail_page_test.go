@@ -94,7 +94,8 @@ func TestRail(t *testing.T) {
 		}
 		if got := with[0]; got.Verb != plan.VerbRemoveWorktree || got.Title != "Billing export" ||
 			got.PRURL != "https://github.com/acme/web/pull/1" {
-			t.Errorf("settled item = {verb %q title %q pr %q}, want remove-worktree on the merged PR", got.Verb, got.Title, got.PRURL)
+			t.Errorf("settled item = {verb %q title %q pr %q}, want remove-worktree on the merged PR",
+				got.Verb, got.Title, got.PRURL)
 		}
 		if without := railJSON(t, newServer(railStore(t, false), testNow), "/api/rail").Settled.Items; len(without) != 0 {
 			t.Errorf("settled items without a worktree = %d, want 0", len(without))
@@ -149,7 +150,8 @@ func TestRail(t *testing.T) {
 		}
 		plain := railJSON(t, server, "/api/rail?closed=feature:project:billing")
 		if plain.Query != "" || plain.Features[0].Open {
-			t.Errorf("unqueried rail = query %q first feature open %t, want the closed set kept", plain.Query, plain.Features[0].Open)
+			t.Errorf("unqueried rail = query %q first feature open %t, want the closed set kept",
+				plain.Query, plain.Features[0].Open)
 		}
 	})
 
