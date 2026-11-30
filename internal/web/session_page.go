@@ -28,7 +28,6 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("load session insights: %w", err)
 		}
 	}
-	page.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "session.tmpl", page)
 }
 

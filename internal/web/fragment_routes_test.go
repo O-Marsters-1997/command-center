@@ -24,7 +24,6 @@ func TestFragmentRoutes(t *testing.T) {
 
 	server := fragmentServer(t)
 	for _, tt := range []struct{ name, route, host string }{
-		{name: "rail", route: "/rail", host: "/"},
 		{name: "board", route: "/board", host: "/tickets"},
 		{name: "search", route: "/repos/search?q=api", host: "/repos?q=api"},
 		{name: "banner", route: "/repos/banner?repo=acme/alpha", host: "/repos/acme/alpha"},
@@ -74,11 +73,11 @@ func TestFragmentRoutes(t *testing.T) {
 
 	t.Run("a history restore gets the page", func(t *testing.T) {
 		t.Parallel()
-		response := do(t, server, http.MethodGet, "/rail", req{
+		response := do(t, server, http.MethodGet, "/board", req{
 			Header: http.Header{"Hx-Request": {"true"}, "Hx-History-Restore-Request": {"true"}},
 		})
 		if response.Code != http.StatusSeeOther {
-			t.Errorf("history-restore GET /rail status = %d, want 303", response.Code)
+			t.Errorf("history-restore GET /board status = %d, want 303", response.Code)
 		}
 	})
 

@@ -1,7 +1,6 @@
 package web_test
 
 import (
-	"net/http"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -23,12 +22,11 @@ func everyPage(t *testing.T) []renderedPage {
 	repos := reposServer(t, new(atomic.Int32))
 	render := func(server *web.Server, path string) string {
 		t.Helper()
-		return renderPathWith(t, server, path, http.Header{"Cookie": {sidebarCookies}})
+		return renderPath(t, server, path)
 	}
 	return []renderedPage{
 		{name: "tickets", html: render(board, "/tickets")},
 		{name: "board", html: render(board, "/board")},
-		{name: "rail", html: render(board, "/rail")},
 		{name: "insights", html: render(board, "/insights")},
 		{name: "feature", html: render(features, "/f/board-scope")},
 		{name: "feature graph", html: render(features, "/f/board-scope/graph")},
@@ -39,8 +37,6 @@ func everyPage(t *testing.T) []renderedPage {
 		{name: "repo", html: render(repos, "/repos/acme/new")},
 	}
 }
-
-const sidebarCookies = "rail-width=9000; rail-collapsed=1"
 
 func isThirdParty(url string) bool {
 	return strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "//")
@@ -64,24 +60,6 @@ func TestPageInvariants(t *testing.T) {
 				if _, external := attrs["src"]; tag.Data == "script" && !external {
 					t.Errorf("%s has an inline script: %s", page.name, tag.String())
 				}
-			}
-		})
-
-		t.Run(page.name+" renders the sidebar from its cookies", func(t *testing.T) {
-			t.Parallel()
-			root := htmltest.Parse(t, page.html)
-			apps := root.Find(".app")
-			if len(apps) == 0 {
-				return
-			}
-			if _, ok := apps[0].Attr("data-collapsed"); !ok {
-				t.Errorf("%s .app is not collapsed under %q", page.name, sidebarCookies)
-			}
-			if got, _ := root.One(t, ".sidebar-resizer").Attr("aria-valuenow"); got != "440" {
-				t.Errorf("%s resizer aria-valuenow = %q, want 440 (clamped)", page.name, got)
-			}
-			if got, _ := root.One(t, "button[data-sidebar-toggle]").Attr("aria-expanded"); got != "false" {
-				t.Errorf("%s sidebar toggle aria-expanded = %q, want false", page.name, got)
 			}
 		})
 

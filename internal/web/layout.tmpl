@@ -1,3 +1,5 @@
+{{define "mark"}}{{if .Name}}<span class="avatar" data-hue="{{.Hue}}" title="{{.Name}}" aria-hidden="true">{{.Initial}}</span>{{end}}{{end}}
+
 {{define "nav"}}hx-get="{{.}}" hx-select="#main" hx-target="#main" hx-swap="outerHTML" hx-push-url="true"{{end}}
 
 {{define "navItem"}}<a class="sidebar-item" href="{{.Path}}" data-key="{{.Key}}" {{template "nav" .Path}}{{if .Current}} aria-current="page"{{end}}>{{template "icon" .Icon}}<span>{{.Label}}</span>{{with .Badge}}<span class="sidebar-count{{if $.Warn}} sidebar-count-warn{{end}}">{{.}}</span>{{end}}</a>{{end}}
@@ -143,7 +145,7 @@
     <button type="button" class="btn btn-ghost btn-sm btn-icon sidebar-toggle" data-key="[" data-sidebar-toggle aria-controls="sidebar" aria-expanded="{{not .Sidebar.Collapsed}}" aria-label="Toggle sidebar" title="Toggle sidebar  [">{{template "icon" "panel"}}</button>
   </div>
   <form class="rail-search-wrap" role="search">
-    <input id="rail-search" class="rail-search" data-key="mod+k" type="search" name="q" placeholder="Search or jump to…" aria-label="Search sessions" autocomplete="off" hx-get="/rail" hx-sync="#rail-body:replace" hx-trigger="input changed delay:150ms, search" hx-target="#rail-body" hx-swap="outerHTML">
+    <input id="rail-search" class="rail-search" data-key="mod+k" type="search" name="q" placeholder="Search or jump to…" aria-label="Search sessions" autocomplete="off">
     {{template "icon" "search"}}<kbd aria-hidden="true">⌘K</kbd>
   </form>
   <details class="scope-menu mx-2" data-scope-menu>
@@ -158,7 +160,7 @@
     {{range .Nav}}{{template "navItem" .}}
     {{end}}
   </nav>
-  <div class="rail-slot" id="rail"><div id="rail-body" hx-get="/rail" hx-trigger="load" hx-swap="outerHTML"></div></div>
+  <div class="rail-slot" id="rail"></div>
   <div class="sidebar-foot">
     <footer class="rail-footer" id="rail-footer"></footer>
     <div id="build" hx-get="/build" hx-trigger="load" hx-swap="innerHTML"></div>
