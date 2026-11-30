@@ -17,7 +17,7 @@ function directSource(onChange: () => void) {
 export const sharedWorkerSource: StreamSource = (onChange) => {
   if (typeof SharedWorker === "undefined") return directSource(onChange);
   const worker = new SharedWorker(new URL("./stream-worker.ts", import.meta.url), { type: "module" });
-  worker.port.onmessage = onChange;
+  worker.port.onmessage = () => onChange();
   worker.port.start();
   return () => worker.port.close();
 };

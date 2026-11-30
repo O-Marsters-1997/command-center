@@ -16,7 +16,11 @@ export function persisted<T>(
     value as Accessor<Exclude<T, Function>>,
     (next) => {
       setValue(() => next);
-      localStorage.setItem(key, JSON.stringify(next));
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        return;
+      }
     },
   ];
 }

@@ -64,6 +64,15 @@ test("a refetch changing one row re-renders only that row, and a 304 changes not
   expect(unchanged.artifact).toStayWithinRerunBudget(0, { scope: /li/ });
   expect([...container.querySelectorAll("li")]).toEqual(items);
 
+  const touched: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const r of records) {
+      const el = r.target instanceof Element ? r.target : r.target.parentElement;
+      touched.push(el?.closest("li")?.getAttribute("data-ticket") ?? "?");
+    }
+  });
+  observer.observe(container, { subtree: true, childList: true, characterData: true, attributes: true });
+
   version = 2;
   body = { rows: [body.rows[0]!, { ticket: "b", title: "B2" }, body.rows[2]!] };
   const changed = await captureArtifact(
@@ -74,6 +83,9 @@ test("a refetch changing one row re-renders only that row, and a 304 changes not
     { scenario: "one row changes" },
   );
   expect(changed.artifact).toStayWithinRerunBudget(1, { scope: /li/ });
+  await Promise.resolve();
+  expect([...new Set(touched)]).toEqual(["b"]);
+  observer.disconnect();
   expect([...container.querySelectorAll("li")]).toEqual(items);
   expect(items.map((li) => li.textContent)).toEqual(["A", "B2", "C"]);
 });
@@ -89,6 +101,14 @@ test("a 2xx verb refetches mounted views at once", async () => {
   await postVerb({ verb: "merge", ticket: "a" });
   await settle();
   expect(fetchMock.mock.calls.length).toBe(before + 2);
+});
+
+test("a failed verb rejects and refetches nothing", async () => {
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }));
+  const before = fetchMock.mock.calls.length;
+  await expect(postVerb({ verb: "merge", ticket: "a" })).rejects.toThrow();
+  expect(fetchMock.mock.calls.length).toBe(before + 1);
 });
 
 test("connectStream invalidates on every source message and closes", () => {

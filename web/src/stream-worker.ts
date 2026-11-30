@@ -12,7 +12,7 @@ function connect() {
     if (opened) broadcast({ type: "reconnect" });
     opened = true;
   };
-  source.onmessage = (e: MessageEvent<string>) => broadcast({ type: "event", event: JSON.parse(e.data) });
+  source.onmessage = () => broadcast({ type: "event" });
 }
 
 (self as unknown as { onconnect: (e: MessageEvent) => void }).onconnect = (e) => {
