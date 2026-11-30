@@ -21,7 +21,7 @@ import type {
 } from "../wire/view.ts";
 
 const accent = () =>
-  getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim() || "gray";
+  getComputedStyle(document.documentElement).getPropertyValue("--color-viz").trim() || "gray";
 
 async function getJson(src: string): Promise<unknown> {
   const res = await fetch(src);

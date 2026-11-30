@@ -16,5 +16,7 @@ var (
 	BuildTiles      = buildTiles
 	StageRows       = stageRows
 	StageRanked     = stageRanked
+	ParkViews       = parkViews
+	HotspotViews    = hotspotViews
 	ShortAge        = shortAge
 )

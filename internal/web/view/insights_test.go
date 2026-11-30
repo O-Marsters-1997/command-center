@@ -109,3 +109,35 @@ func TestStageRanked(t *testing.T) {
 		t.Errorf("StageRanked() Top = %v %v, want only the first", ranked[0].Top, ranked[1].Top)
 	}
 }
+
+func TestLedgerShares(t *testing.T) {
+	t.Parallel()
+	t.Run("parks scale to the most frequent reason and format tokens", func(t *testing.T) {
+		t.Parallel()
+		got := view.ParkViews([]insight.ParkRow{
+			{Reason: "ci", Times: 4, Tokens: 1500},
+			{Reason: "scope", Times: 1, Tokens: 12},
+		})
+		want := []view.ParkView{
+			{Reason: "ci", Times: 4, Tokens: "1.5k", Share: 100},
+			{Reason: "scope", Times: 1, Tokens: "12", Share: 25},
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("ParkViews() mismatch (-want +got):\n%s", diff)
+		}
+	})
+	t.Run("hotspots scale to the widest path and an empty ledger has no shares", func(t *testing.T) {
+		t.Parallel()
+		got := view.HotspotViews([]insight.HotspotRow{{Path: "a.go", Tickets: 2}, {Path: "b.go", Tickets: 1, Repeats: 1}})
+		want := []view.HotspotView{
+			{Path: "a.go", Tickets: 2, Share: 100},
+			{Path: "b.go", Tickets: 1, Repeats: 1, Share: 50},
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("HotspotViews() mismatch (-want +got):\n%s", diff)
+		}
+		if got := view.HotspotViews(nil); len(got) != 0 {
+			t.Errorf("HotspotViews(nil) = %v, want none", got)
+		}
+	})
+}

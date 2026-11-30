@@ -142,7 +142,7 @@ export function ticketChart(wire: ChartWire) {
       lineY(dots, {
         x: "merged",
         y: "rolling",
-        stroke: token("accent"),
+        stroke: token("viz"),
         strokeWidth: 2,
         strokeDasharray: "5 4",
       }),
@@ -150,7 +150,7 @@ export function ticketChart(wire: ChartWire) {
         x: "merged",
         y: "value",
         r: 4.5,
-        fill: token("accent"),
+        fill: token("viz"),
         fillOpacity: 0.8,
       }),
     ],
@@ -176,10 +176,10 @@ export function spendChart(wire: TicketWire, color: string) {
       lineY(steps, {
         x: "at",
         y: "tokens",
-        stroke: token("accent"),
+        stroke: token("viz"),
         strokeWidth: 2.25,
       }),
-      dot(steps, { x: "at", y: "tokens", r: 3.5, fill: token("accent") }),
+      dot(steps, { x: "at", y: "tokens", r: 3.5, fill: token("viz") }),
     ],
     gradients: [
       {
@@ -216,7 +216,7 @@ export function weekChart(wire: ChartWire, color: string) {
       lineY(rows, {
         x: "week",
         y: "value",
-        stroke: token("accent"),
+        stroke: token("viz"),
         strokeWidth: 2.25,
       }),
     ],
