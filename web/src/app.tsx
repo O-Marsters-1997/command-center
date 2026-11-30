@@ -4,6 +4,7 @@ import { onSettled } from "solid-js";
 import Activity from "./activity.tsx";
 import Session from "./session.tsx";
 import { ChangesPage } from "./changes-page.tsx";
+import { FactoryPage } from "./factory.tsx";
 import { HomePage } from "./home.tsx";
 import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
@@ -33,7 +34,7 @@ const routes = defineRoutes([
   ...(import.meta.env.DEV ? devRoutes() : []),
   { path: "/", component: HomePage },
   { path: "/tickets", component: Tickets },
-  { path: "/factory", component: blank("factory") },
+  { path: "/factory", component: FactoryPage },
   { path: "/f/:feature", component: () => <FeaturePage mode="board" /> },
   { path: "/f/:feature/graph", component: () => <FeaturePage mode="graph" /> },
   { path: "/f/:feature/launch", component: LaunchPage },

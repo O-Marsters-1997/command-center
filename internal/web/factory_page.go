@@ -19,5 +19,5 @@ func (s *Server) handleFactory(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load factory: %w", err)
 	}
-	return respondView(w, r, "factory.tmpl", page)
+	return writeView(w, r, page)
 }

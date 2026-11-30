@@ -72,7 +72,7 @@ type Row struct {
 	Pickable     bool         `json:"selectable"`
 	Armed        bool         `json:"armed"`
 	FeatureTitle string       `json:"feature_title"`
-	Buttons      []VerbButton `json:"-"`
+	Buttons      []VerbButton `json:"buttons"`
 	SessionPath  string       `json:"session_path"`
 	VerbPath     string       `json:"-"`
 	Log          LogDetail    `json:"-"`
@@ -151,6 +151,7 @@ func applyViewState(rows []Row, params Params) {
 		r.Armed = r.WillArm()
 		r.FeatureTitle = featureTitle(*r)
 		r.Buttons = r.VerbButtons()
+		r.Ref = r.Ticket()
 	}
 }
 

@@ -109,7 +109,7 @@ func request(
 }
 
 var legacyPage = regexp.MustCompile(
-	`^/(factory|launch|build|activity|insights|repos|f/[^/?]+(/graph|/launch)?|` +
+	`^/(launch|build|activity|insights|repos|f/[^/?]+(/graph|/launch)?|` +
 		`s/[^/?]+/[^/?]+/[^/?]+(/changes)?|ticket/[^/?]+/log|repos/[^/?]+/[^/?]+)?(\?.*)?$`)
 
 type requestSpec struct {

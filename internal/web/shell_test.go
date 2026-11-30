@@ -51,20 +51,20 @@ func TestLayout(t *testing.T) {
 
 	t.Run("is a well-formed document branded Command Centre", func(t *testing.T) {
 		t.Parallel()
-		body := renderPath(t, newServer(shellStore(t, &now, ""), now), "/factory")
+		body := renderPath(t, newServer(shellStore(t, &now, ""), now), "/insights")
 
 		if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(body)), "<!doctype html>") {
-			t.Errorf("GET /factory does not open a document: %q", body[:min(len(body), 40)])
+			t.Errorf("GET /insights does not open a document: %q", body[:min(len(body), 40)])
 		}
 		root := htmltest.Parse(t, body)
 		if lang, _ := root.One(t, "html").Attr("lang"); lang != "en" {
-			t.Errorf("GET /factory html lang = %q, want en", lang)
+			t.Errorf("GET /insights html lang = %q, want en", lang)
 		}
-		if got := root.One(t, "head title").Text(); !strings.Contains(got, "Factory") {
-			t.Errorf("GET /factory title = %q, want it to name Factory", got)
+		if got := root.One(t, "head title").Text(); !strings.Contains(got, "Insights") {
+			t.Errorf("GET /insights title = %q, want it to name Insights", got)
 		}
 		if got := root.One(t, ".sidebar-brand").Text(); !strings.Contains(got, "Command Centre") {
-			t.Errorf("GET /factory brand = %q, want Command Centre", got)
+			t.Errorf("GET /insights brand = %q, want Command Centre", got)
 		}
 	})
 

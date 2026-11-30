@@ -104,13 +104,18 @@ type Column struct {
 }
 
 type Card struct {
-	Row     `tstype:",extends"`
-	Flagged bool `json:"flagged"`
+	Row          `tstype:",extends"`
+	Flagged      bool   `json:"flagged"`
+	Selectable   bool   `json:"selectable"`
+	WillArm      bool   `json:"will_arm"`
+	FeatureTitle string `json:"feature_title"`
 }
 
 func newCard(r Row) Card {
 	flagged := r.Stage != plan.StageReview && (r.Glyph == plan.GlyphFailed || r.Glyph == plan.GlyphAttention)
-	return Card{Row: r, Flagged: flagged}
+	return Card{
+		Row: r, Flagged: flagged, Selectable: r.Selectable(), WillArm: r.WillArm(), FeatureTitle: featureTitle(r),
+	}
 }
 
 func oldestInStage(cards []Card) option.Option[Age] {

@@ -1,9 +1,11 @@
 package web_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,12 +14,63 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
+	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
-func factoryColumn(t *testing.T, root htmltest.Node, stage string) htmltest.Node {
+type factoryJSON struct {
+	ExpandAll   string `json:"expand_all"`
+	CollapseAll string `json:"collapse_all"`
+	Lanes       []struct {
+		Open   bool   `json:"open"`
+		Toggle string `json:"toggle"`
+		Name   string `json:"name"`
+		Cols   []struct {
+			Stage  string `json:"stage"`
+			Empty  string `json:"empty"`
+			Total  int    `json:"total"`
+			Hidden int    `json:"hidden"`
+			More   string `json:"more"`
+			Fewer  string `json:"fewer"`
+			SeeAll string `json:"see_all"`
+			Cards  []struct {
+				URL        string   `json:"url"`
+				Glyph      string   `json:"glyph"`
+				After      []string `json:"after"`
+				Launchable bool     `json:"launchable"`
+				Buttons    []struct {
+					Verb    string `json:"verb"`
+					Confirm string `json:"confirm"`
+				} `json:"buttons"`
+			} `json:"cards"`
+		} `json:"columns"`
+	} `json:"lanes"`
+}
+
+func getFactory(t *testing.T, server *web.Server, query string) factoryJSON {
 	t.Helper()
-	return root.One(t, fmt.Sprintf(`section[data-stage="%s"]`, stage))
+	rec := do(t, server, http.MethodGet, "/api/factory"+query, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/factory%s = %d, want 200: %s", query, rec.Code, rec.Body)
+	}
+	var page factoryJSON
+	if err := json.Unmarshal([]byte(rec.Body), &page); err != nil {
+		t.Fatalf("decode /api/factory%s: %v", query, err)
+	}
+	return page
+}
+
+func (f factoryJSON) column(t *testing.T, stage string) (cards []string, col int) {
+	t.Helper()
+	for i, c := range f.Lanes[0].Cols {
+		if c.Stage == stage {
+			for _, card := range c.Cards {
+				cards = append(cards, card.URL)
+			}
+			return cards, i
+		}
+	}
+	t.Fatalf("no %s column", stage)
+	return nil, 0
 }
 
 func TestFactoryPage(t *testing.T) {
@@ -25,25 +78,27 @@ func TestFactoryPage(t *testing.T) {
 
 	t.Run("six columns in stage order each hold their tickets", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/factory"))
+		page := getFactory(t, newServer(seededStore(t, testNow), testNow), "")
 
 		var got []string
-		for _, col := range root.Find("section.factory-col") {
-			stage, _ := col.Attr("data-stage")
-			got = append(got, stage)
+		for _, col := range page.Lanes[0].Cols {
+			got = append(got, col.Stage)
 		}
 		if diff := cmp.Diff([]string{"blocked", "ready", "working", "pr", "review", "merged"}, got); diff != "" {
-			t.Errorf("GET /factory columns mismatch (-want +got):\n%s", diff)
+			t.Errorf("GET /api/factory columns mismatch (-want +got):\n%s", diff)
 		}
-		if text := factoryColumn(t, root, "ready").Text(); !strings.Contains(text, "#CC-1") {
-			t.Errorf("ready column = %q, want #CC-1", text)
+		if ready, _ := page.column(t, "ready"); !slices.Contains(ready, "sandbox://CC-1") {
+			t.Errorf("ready column = %q, want CC-1", ready)
 		}
-		blocked := factoryColumn(t, root, "blocked").Text()
-		if !strings.Contains(blocked, "#CC-2") || !strings.Contains(blocked, "After #CC-1") {
-			t.Errorf("blocked column = %q, want #CC-2 after #CC-1", blocked)
+		_, at := page.column(t, "blocked")
+		blocked := page.Lanes[0].Cols[at].Cards
+		if len(blocked) == 0 || blocked[0].URL != "sandbox://CC-2" || !slices.Contains(blocked[0].After, "#CC-1") {
+			t.Errorf("blocked column = %+v, want CC-2 after CC-1", blocked)
 		}
-		if text := factoryColumn(t, root, "working").Text(); !strings.Contains(text, "No agents running") {
-			t.Errorf("working column = %q, want its empty line", text)
+		_, at = page.column(t, "working")
+		working := page.Lanes[0].Cols[at]
+		if len(working.Cards) != 0 || !strings.Contains(working.Empty, "No agents running") {
+			t.Errorf("working column = %+v, want empty with its line", working)
 		}
 	})
 
@@ -70,56 +125,43 @@ func TestFactoryPage(t *testing.T) {
 		}
 		server := newServer(st, testNow)
 
-		root := htmltest.Parse(t, renderPath(t, server, "/factory"))
-		blocked := factoryColumn(t, root, "blocked")
-		if got := len(blocked.Find("article")); got != 4 {
-			t.Errorf("blocked cards = %d, want 4", got)
+		page := getFactory(t, server, "")
+		_, at := page.column(t, "blocked")
+		blocked := page.Lanes[0].Cols[at]
+		if len(blocked.Cards) != 4 || blocked.Hidden != 2 || blocked.More != "/factory?blocked=all" {
+			t.Errorf("blocked = %d cards, %d hidden, more %q; want 4, 2, /factory?blocked=all",
+				len(blocked.Cards), blocked.Hidden, blocked.More)
 		}
-		more := blocked.One(t, `a[href="/factory?blocked=all"]`)
-		if !strings.Contains(more.Text(), "Show 2 more") {
-			t.Errorf("show more = %q, want Show 2 more", more.Text())
-		}
-		merged := factoryColumn(t, root, "merged")
-		if got := len(merged.Find("article")); got != 10 {
-			t.Errorf("merged cards = %d, want 10", got)
-		}
-		seeAll := merged.One(t, `a[href="/tickets?filter=done"]`)
-		if !strings.Contains(seeAll.Text(), "See all 12 merged") {
-			t.Errorf("see all = %q, want See all 12 merged", seeAll.Text())
+		_, at = page.column(t, "merged")
+		merged := page.Lanes[0].Cols[at]
+		if len(merged.Cards) != 10 || merged.Total != 12 || merged.SeeAll != "/tickets?filter=done" {
+			t.Errorf("merged = %d cards of %d, see all %q; want 10 of 12, /tickets?filter=done",
+				len(merged.Cards), merged.Total, merged.SeeAll)
 		}
 
-		all := htmltest.Parse(t, renderPath(t, server, "/factory?blocked=all"))
-		blocked = factoryColumn(t, all, "blocked")
-		if got := len(blocked.Find("article")); got != 6 {
-			t.Errorf("GET /factory?blocked=all blocked cards = %d, want 6", got)
-		}
-		blocked.One(t, `a[href="/factory"]`)
-		if poll, _ := all.One(t, "div#factory").Attr("hx-get"); poll != "/factory?blocked=all" {
-			t.Errorf("poll path = %q, want /factory?blocked=all", poll)
+		all := getFactory(t, server, "?blocked=all")
+		_, at = all.column(t, "blocked")
+		blocked = all.Lanes[0].Cols[at]
+		if len(blocked.Cards) != 6 || blocked.Fewer != "/factory" {
+			t.Errorf("blocked=all = %d cards, fewer %q; want 6, /factory", len(blocked.Cards), blocked.Fewer)
 		}
 	})
 
-	t.Run("scope narrows the floor and survives the poll", func(t *testing.T) {
+	t.Run("scope narrows the floor", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
 		storetest.FeatureTicket(t, st, "sandbox://A-1", "cc-sandbox", "project:alpha")
 		storetest.FeatureTicket(t, st, "sandbox://Z-1", "cc-sandbox", "project:zeta")
 
-		root := htmltest.Parse(t, renderPath(t, newServer(st, testNow), "/factory?feature=project:alpha"))
+		page := getFactory(t, newServer(st, testNow), "?feature=project:alpha")
 		var cards []string
-		for _, card := range root.Find("article.factory-card") {
-			cards = append(cards, card.Text())
+		for _, col := range page.Lanes[0].Cols {
+			for _, card := range col.Cards {
+				cards = append(cards, card.URL)
+			}
 		}
-		if len(cards) != 1 || !strings.Contains(cards[0], "#A-1") {
-			t.Errorf("scoped cards = %q, want only #A-1", cards)
-		}
-		got := attrs(root.One(t, "div#factory"), "hx-get", "hx-trigger", "hx-select", "hx-sync", "hx-swap")
-		want := map[string]string{
-			"hx-get": "/factory?feature=project%3Aalpha", "hx-trigger": "every 5s", "hx-select": "#factory",
-			"hx-sync": "this:drop", "hx-swap": "outerHTML transition:true",
-		}
-		if diff := cmp.Diff(want, got); diff != "" {
-			t.Errorf("GET /factory poll mismatch (-want +got):\n%s", diff)
+		if diff := cmp.Diff([]string{"sandbox://A-1"}, cards); diff != "" {
+			t.Errorf("scoped cards mismatch (-want +got):\n%s", diff)
 		}
 	})
 
@@ -131,87 +173,69 @@ func TestFactoryPage(t *testing.T) {
 		storetest.FeatureTicket(t, st, "sandbox://Z-1", "cc-sandbox", "project:zeta")
 		server := newServer(st, testNow)
 
-		root := htmltest.Parse(t, renderPath(t, server, "/factory?by=feature"))
-		if got := len(root.Find("article.factory-card")); got != 3 {
-			t.Errorf("grouped cards = %d, want the 3 of the ungrouped floor", got)
+		count := func(p factoryJSON) (n int) {
+			for _, lane := range p.Lanes {
+				for _, col := range lane.Cols {
+					n += len(col.Cards)
+				}
+			}
+			return n
 		}
-		heads := root.Find("a.factory-lane-head")
-		if len(heads) != 2 {
-			t.Fatalf("lane heads = %d, want 2", len(heads))
+		page := getFactory(t, server, "?by=feature")
+		if len(page.Lanes) != 2 || count(page) != 3 {
+			t.Fatalf("grouped = %d lanes, %d cards; want 2, 3", len(page.Lanes), count(page))
 		}
-		if diff := cmp.Diff(
-			map[string]string{"aria-expanded": "true", "href": "/factory?by=feature&closed=f%3Aproject%3Aalpha"},
-			attrs(heads[0], "aria-expanded", "href"),
-		); diff != "" {
-			t.Errorf("first lane head mismatch (-want +got):\n%s", diff)
+		if !page.Lanes[0].Open || page.Lanes[0].Toggle != "/factory?by=feature&closed=f%3Aproject%3Aalpha" {
+			t.Errorf("first lane = open %v toggle %q", page.Lanes[0].Open, page.Lanes[0].Toggle)
 		}
 
-		folded := htmltest.Parse(t, renderPath(t, server, "/factory?by=feature&closed=f:project:alpha"))
-		if got := len(folded.Find("article.factory-card")); got != 1 {
-			t.Errorf("cards with alpha folded = %d, want 1", got)
+		folded := getFactory(t, server, "?by=feature&closed=f:project:alpha")
+		if folded.Lanes[0].Open || count(folded) != 1 {
+			t.Errorf("alpha folded: open %v, %d cards; want closed, 1", folded.Lanes[0].Open, count(folded))
 		}
-		head := folded.Find("a.factory-lane-head")[0]
-		if expanded, _ := head.Attr("aria-expanded"); expanded != "false" {
-			t.Errorf("folded lane aria-expanded = %q, want false", expanded)
-		}
-		if poll, _ := folded.One(t, "div#factory").Attr("hx-get"); poll != "/factory?by=feature&closed=f%3Aproject%3Aalpha" {
-			t.Errorf("poll path = %q, want the fold kept", poll)
-		}
-		got := map[string]string{}
-		for _, a := range folded.Find("a.btn-ghost") {
-			href, _ := a.Attr("href")
-			got[strings.TrimSpace(a.Text())] = href
-		}
-		want := map[string]string{
-			"Expand all":   "/factory?by=feature",
-			"Collapse all": "/factory?by=feature&closed=f%3Aproject%3Aalpha&closed=f%3Aproject%3Azeta",
-		}
-		for text := range got {
-			if _, ok := want[text]; !ok {
-				delete(got, text)
-			}
-		}
-		if diff := cmp.Diff(want, got); diff != "" {
-			t.Errorf("fold-all links mismatch (-want +got):\n%s", diff)
+		if folded.ExpandAll != "/factory?by=feature" ||
+			folded.CollapseAll != "/factory?by=feature&closed=f%3Aproject%3Aalpha&closed=f%3Aproject%3Azeta" {
+			t.Errorf("fold-all links = %q, %q", folded.ExpandAll, folded.CollapseAll)
 		}
 	})
 
-	t.Run("a card's verb queues the same intent as the session verb", func(t *testing.T) {
+	t.Run("a card carries the verbs and the launch the page posts", func(t *testing.T) {
 		t.Parallel()
 		st := seededRunning(t)
 		server := newServer(st, testNow)
 
-		root := htmltest.Parse(t, renderPath(t, server, "/factory"))
-		form := factoryColumn(t, root, "working").One(t, `form[action="/verb"]`)
-		fields := url.Values{}
-		for _, in := range form.Find("input") {
-			name, _ := in.Attr("name")
-			value, _ := in.Attr("value")
-			fields.Set(name, value)
+		page := getFactory(t, server, "")
+		_, at := page.column(t, "working")
+		card := page.Lanes[0].Cols[at].Cards[0]
+		var kill string
+		for _, b := range card.Buttons {
+			if b.Verb == "kill" {
+				kill = b.Confirm
+			}
 		}
-		fields.Set("verb", "kill")
-		got := do(t, server, http.MethodPost, "/verb", req{Form: fields})
+		if !strings.Contains(kill, "kill on "+card.URL) {
+			t.Fatalf("working card kill confirmation = %q, want it to name kill on %s", kill, card.URL)
+		}
+		got := do(t, server, http.MethodPost, "/verb", req{
+			Form: url.Values{"ticket": {card.URL}, "verb": {"kill"}, "return": {"/factory"}},
+		})
 		if got.Code != http.StatusSeeOther || got.Location != "/factory" {
 			t.Fatalf("POST /verb from the floor = %d %q, want 303 /factory", got.Code, got.Location)
 		}
 		if diff := cmp.Diff([]string{"sandbox://CC-1 "}, pendingVerbs(t, st, "kill")); diff != "" {
 			t.Errorf("pending kill intents mismatch (-want +got):\n%s", diff)
 		}
-		queued := factoryColumn(t, htmltest.Parse(t, renderPath(t, server, "/factory")), "working")
-		if text := queued.Text(); !strings.Contains(text, "queued") {
-			t.Errorf("working column after kill = %q, want queued", text)
-		}
 	})
 
-	t.Run("ready cards launch and blocked cards arm", func(t *testing.T) {
+	t.Run("ready and blocked cards are launchable", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/factory"))
-
-		if got := factoryColumn(t, root, "ready").One(t, `form[action="/launch"] button`).Text(); got != "Launch" {
-			t.Errorf("ready card button = %q, want Launch", got)
-		}
-		if got := factoryColumn(t, root, "blocked").One(t, `form[action="/launch"] button`).Text(); got != "Arm" {
-			t.Errorf("blocked card button = %q, want Arm", got)
+		page := getFactory(t, newServer(seededStore(t, testNow), testNow), "")
+		for _, stage := range []string{"ready", "blocked"} {
+			_, at := page.column(t, stage)
+			cards := page.Lanes[0].Cols[at].Cards
+			if len(cards) == 0 || !cards[0].Launchable {
+				t.Errorf("%s column first card = %+v, want launchable", stage, cards)
+			}
 		}
 	})
 
@@ -222,19 +246,6 @@ func TestFactoryPage(t *testing.T) {
 		})
 		if got.Code != http.StatusSeeOther || got.Location != "/factory?feature=project%3Aalpha" {
 			t.Errorf("POST /launch = %d %q, want 303 back to the floor", got.Code, got.Location)
-		}
-	})
-
-	t.Run("the rail links to the floor", func(t *testing.T) {
-		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, newServer(seededStore(t, testNow), testNow), "/factory"))
-
-		links := root.Find(`nav#sidebar-nav a`)
-		if len(links) == 0 {
-			t.Fatal("rail nav has no links")
-		}
-		if diff := cmp.Diff(navAttrs("/factory"), attrs(links[0], navAttrNames...)); diff != "" {
-			t.Errorf("first rail link htmx attributes mismatch (-want +got):\n%s", diff)
 		}
 	})
 }

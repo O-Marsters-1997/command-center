@@ -1,6 +1,6 @@
 import { Match, Switch } from "solid-js";
 
-export type IconName = "chev" | "broom" | "search" | "panel" | "term";
+export type IconName = "chev" | "x" | "broom" | "search" | "panel" | "term";
 
 export function Icon(props: { name: IconName }) {
   return (
@@ -8,6 +8,9 @@ export function Icon(props: { name: IconName }) {
       <Switch>
         <Match when={props.name === "chev"}>
           <path d="m9 6 6 6-6 6" />
+        </Match>
+        <Match when={props.name === "x"}>
+          <path d="M6 6l12 12M18 6 6 18" />
         </Match>
         <Match when={props.name === "broom"}>
           <path d="M19 3 11 11" />

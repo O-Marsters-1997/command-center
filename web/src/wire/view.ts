@@ -178,6 +178,7 @@ export interface Row {
   selectable: boolean;
   armed: boolean;
   feature_title: string;
+  buttons: VerbButton[];
   session_path: string;
 }
 export interface Check extends plan.CheckState {
@@ -440,6 +441,9 @@ export interface Column {
 }
 export interface Card extends Row {
   flagged: boolean;
+  selectable: boolean;
+  will_arm: boolean;
+  feature_title: string;
 }
 export interface ScopeBar {
   all_projects: ScopeTab;

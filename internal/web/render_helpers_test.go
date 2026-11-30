@@ -46,11 +46,3 @@ func attrs(n htmltest.Node, names ...string) map[string]string {
 	}
 	return got
 }
-
-func navAttrs(href string) map[string]string {
-	return map[string]string{
-		"hx-get": href, "hx-select": "#main", "hx-target": "#main", "hx-swap": "outerHTML", "hx-push-url": "true",
-	}
-}
-
-var navAttrNames = []string{"hx-get", "hx-select", "hx-target", "hx-swap", "hx-push-url"}

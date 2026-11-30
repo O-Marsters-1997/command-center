@@ -2,16 +2,18 @@ import { createSignal } from "solid-js";
 import { failureText, verbFailure } from "./failure.ts";
 import { invalidate } from "./stream.ts";
 
-export async function postVerb(fields: Record<string, string>): Promise<void> {
+async function post(path: string, fields: Record<string, string>): Promise<void> {
   let res: Response;
   try {
-    res = await fetch("/verb", { method: "POST", body: new URLSearchParams(fields) });
+    res = await fetch(path, { method: "POST", body: new URLSearchParams(fields) });
   } catch {
     throw new Error(failureText("sendError"));
   }
   if (!res.ok) throw new Error(verbFailure(res.status, await res.text()));
   invalidate();
 }
+
+export const postVerb = (fields: Record<string, string>) => post("/verb", fields);
 
 export async function postUndo(fields: Record<string, string>): Promise<void> {
   await fetch("/verb/undo", { method: "POST", body: new URLSearchParams(fields) });
