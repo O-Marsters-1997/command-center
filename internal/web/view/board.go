@@ -70,7 +70,7 @@ type Row struct {
 	Launchable  bool         `json:"launchable"`
 	Pickable    bool         `json:"selectable"`
 	Armed       bool         `json:"armed"`
-	Buttons    []VerbButton `json:"-"`
+	Buttons     []VerbButton `json:"-"`
 	SessionPath string       `json:"session_path"`
 	VerbPath    string       `json:"-"`
 	Log         LogDetail    `json:"-"`
