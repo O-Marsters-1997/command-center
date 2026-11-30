@@ -157,7 +157,8 @@ export interface Row {
   spend_pct_week: number /* float64 */;
   protected: plan.PathMatch[];
   launchable: boolean;
-  buttons: VerbButton[];
+  selectable: boolean;
+  armed: boolean;
   session_path: string;
 }
 export interface Check extends plan.CheckState {
@@ -439,9 +440,6 @@ export interface Column {
 }
 export interface Card extends Row {
   flagged: boolean;
-  selectable: boolean;
-  will_arm: boolean;
-  feature_title: string;
 }
 export interface ScopeBar {
   all_projects: ScopeTab;
