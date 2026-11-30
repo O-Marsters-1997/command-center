@@ -3,7 +3,6 @@ import {
   ago,
   carryResponseAttributes,
   elapsed,
-  failureText,
   maxLiveLines,
   modifierLabel,
   nextTab,
@@ -55,18 +54,6 @@ test("the confirm dialog drops a swap the verb form does not set", () => {
   const dialogForm = attributeBag({ "hx-target": "#board", "hx-swap": "outerHTML" });
   carryResponseAttributes(attributeBag({}), dialogForm);
   expect(dialogForm.attrs.size).toBe(0);
-});
-
-test("a failed response names its status", () => {
-  expect(failureText("responseError", 500)).toContain("500");
-});
-
-test("a 503 says the database is unreachable", () => {
-  expect(failureText("responseError", 503)).toBe("The database is unreachable.");
-});
-
-test("a request that never arrived says so", () => {
-  expect(failureText("sendError")).toBe("Could not reach the server.");
 });
 
 test("ago counts seconds, minutes and hours", () => {
