@@ -285,7 +285,7 @@ func TestRail(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/repos"))
+				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/repos/acme/alpha"))
 				var got []string
 				for _, n := range page.Find("[data-scope-menu] summary .rail-count") {
 					got = append(got, n.Text())

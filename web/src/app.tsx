@@ -13,6 +13,7 @@ import LaunchPage from "./launch-page.tsx";
 import { Insights } from "./pages/insights.tsx";
 import { Shell } from "./rail.tsx";
 import Tickets from "./tickets.tsx";
+import ReposPage from "./repos.tsx";
 import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
@@ -46,7 +47,7 @@ const routes = defineRoutes([
   { path: "/activity", component: Activity },
   { path: "/insights", component: Insights },
   { path: "/ticket/:ticket/log", component: blank("log") },
-  { path: "/repos", component: blank("repos") },
+  { path: "/repos", component: ReposPage },
   { path: "/repos/:owner/:name", component: blank("repo") },
 ]);
 

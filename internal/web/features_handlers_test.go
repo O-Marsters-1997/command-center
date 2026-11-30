@@ -9,7 +9,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 )
 
 func TestFeatures(t *testing.T) {
@@ -31,16 +30,14 @@ func TestFeatures(t *testing.T) {
 			t.Fatalf("RecordImportRefusal(project:y): %v", err)
 		}
 
-		result := do(t, newServer(store, testNow), http.MethodGet, "/repos", req{})
-		if result.Code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", result.Code)
+		page := apiRepos(t, newServer(store, testNow))
+		refusal, ok := page.LastImportError.Get()
+		if !ok {
+			t.Fatal("GET /api/repos has no last import error")
 		}
-		body := result.Body
-		root := htmltest.Parse(t, body).One(t, "main#main")
-		text := root.Text()
-		if !strings.Contains(text, "project:y") || !strings.Contains(text, ticketURL) ||
-			!strings.Contains(text, "already belongs to feature") {
-			t.Error("refusal text missing feature, ticket URL, or already belongs to feature")
+		if refusal.Feature != "project:y" || !strings.Contains(refusal.Message, ticketURL) ||
+			!strings.Contains(refusal.Message, "already belongs to feature") {
+			t.Errorf("import refusal = %+v, want feature project:y naming %s and the owning feature", refusal, ticketURL)
 		}
 	})
 

@@ -17,7 +17,7 @@ func testLayoutTitleAndCurrentNav(t *testing.T) {
 		wantTitle   string
 		wantCurrent string
 	}{
-		{name: "repos", path: "/repos", wantTitle: "Projects · Command Centre", wantCurrent: "/repos"},
+		{name: "repo", path: "/repos/acme/alpha", wantTitle: "acme/alpha · Command Centre", wantCurrent: "/repos"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -42,7 +42,7 @@ func testLayoutTitleAndCurrentNav(t *testing.T) {
 func testLayoutSidebarOOB(t *testing.T) {
 	t.Parallel()
 
-	page := renderPath(t, threeFeatureServer(t), "/repos")
+	page := renderPath(t, threeFeatureServer(t), "/repos/acme/alpha")
 
 	root := htmltest.Parse(t, page)
 	root.One(t, "#sidebar-head")

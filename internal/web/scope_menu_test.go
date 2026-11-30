@@ -22,10 +22,10 @@ func testLayoutScopeMenu(t *testing.T) {
 			t.Fatalf("CreateProject(acme): %v", err)
 		}
 
-		page := renderPath(t, openServer(st, fixedClock(testNow), ""), "/repos")
+		page := renderPath(t, openServer(st, fixedClock(testNow), ""), "/repos/acme/alpha")
 		menu := htmltest.Parse(t, page).One(t, "[data-scope-menu]")
-		if got := menu.One(t, "summary").Text(); !strings.Contains(got, "All projects") {
-			t.Errorf("GET /tickets scope summary = %q, want All projects", got)
+		if got := menu.One(t, "summary").Text(); !strings.Contains(got, "acme") {
+			t.Errorf("GET /repos/acme/alpha scope summary = %q, want acme", got)
 		}
 		var got []string
 		for _, link := range menu.Find("nav a") {

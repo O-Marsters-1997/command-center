@@ -74,8 +74,7 @@ type resp struct {
 }
 
 var legacyPage = regexp.MustCompile(
-	`^/(build|activity|repos|` +
-		`repos/[^/?]+/[^/?]+)?(\?.*)?$`)
+	`^/(build|activity|repos/[^/?]+/[^/?]+)?(\?.*)?$`)
 
 func do(t *testing.T, h http.Handler, method, target string, r req) resp {
 	t.Helper()
@@ -113,7 +112,7 @@ func isFragmentRoute(path string) bool {
 		return strings.Contains(path, "/actions")
 	}
 	return slices.ContainsFunc(
-		[]string{"/board", "/repos/search", "/repos/banner"},
+		[]string{"/board", "/repos/banner"},
 		func(route string) bool { return strings.HasPrefix(path, route) },
 	)
 }

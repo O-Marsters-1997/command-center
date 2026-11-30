@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
@@ -40,28 +40,6 @@ type FeatureOffer struct {
 	OtherRepos []string    `json:"other_repos"`
 }
 
-func (o FeatureOffer) LaunchPath() string { return FeatureLaunchPath(o.Feature) }
-
-func (o FeatureOffer) ID() string {
-	return "offer-" + strings.Map(func(r rune) rune {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			return r
-		}
-		return '-'
-	}, o.Repo+"-"+o.Feature)
-}
-
-type SwatchSet struct {
-	Hues    []int `json:"hues"`
-	Checked int   `json:"checked"`
-}
-
-func (n NewProjectForm) Swatches() SwatchSet { return SwatchSet{Hues: n.Hues, Checked: n.DefaultHue} }
-
-func (g RepoGroup) Swatches() SwatchSet { return SwatchSet{Hues: hues(), Checked: g.Scope.Hue} }
-
-func (g RepoGroup) Anchor() string { return "p-" + g.Scope.Value }
-
 type ImportError struct {
 	Age     string `json:"-"`
 	At      string `json:"at"`
@@ -78,6 +56,7 @@ type RepoRow struct {
 	Glyph         plan.GlyphWord `json:"glyph"`
 	Status        string         `json:"status"`
 	OpenTickets   int            `json:"open_tickets"`
+	Count         string         `json:"count"`
 	Badge         string         `json:"badge"`
 	Steps         []CheckStep    `json:"steps"`
 	Offers        []FeatureOffer `json:"offers"`
@@ -87,14 +66,13 @@ type ReposPage struct {
 	Chrome          `tstype:",extends"`
 	ProjectsPane    `tstype:",extends"`
 	LastImportError option.Option[ImportError] `json:"last_import_error"`
-	Query           string                     `json:"query"`
-	Search          option.Option[RepoSearch]  `json:"search"`
 }
 
 type RepoGroup struct {
-	Scope ScopeEntry `json:"scope"`
-	Count int        `json:"count"`
-	Rows  []RepoRow  `json:"rows"`
+	Scope  ScopeEntry `json:"scope"`
+	Anchor string     `json:"anchor"`
+	Count  int        `json:"count"`
+	Rows   []RepoRow  `json:"rows"`
 }
 
 type NewProjectForm struct {
@@ -145,8 +123,21 @@ func trackedRow(r store.Repo, open int) RepoRow {
 	steps := checkSteps(state, r)
 	return RepoRow{
 		FullName: r.Name, Tracked: true, Path: RepoPath(r.Name), Project: r.Project,
-		Glyph: glyph, Status: repoStatus(state, steps), OpenTickets: open, Badge: repoBadge(state),
+		Glyph: glyph, Status: repoStatus(state, steps), OpenTickets: open, Count: repoCount(glyph, open),
+		Badge: repoBadge(state),
 	}
+}
+
+func repoCount(glyph plan.GlyphWord, open int) string {
+	switch {
+	case glyph == plan.GlyphDone && open > 0:
+		return strconv.Itoa(open) + " open"
+	case glyph == plan.GlyphDone:
+		return "No open tickets"
+	case glyph == plan.GlyphFailed:
+		return "Refused"
+	}
+	return "Checking"
 }
 
 func repoBadge(state BannerState) string {
@@ -158,14 +149,6 @@ func repoBadge(state BannerState) string {
 	case BannerUnknown, BannerUntracked, BannerCloning:
 	}
 	return "Checking"
-}
-
-func (r *Reader) SearchHit(ctx context.Context, repo string) (RepoRow, error) {
-	b, err := r.Banner(ctx, repo)
-	if err != nil {
-		return RepoRow{}, fmt.Errorf("load banner: %w", err)
-	}
-	return RepoRow{FullName: b.Repo, Tracked: true, Path: RepoPath(b.Repo), Glyph: b.Glyph, Badge: repoBadge(b.State)}, nil
 }
 
 func repoStatus(state BannerState, steps []CheckStep) string {
@@ -253,7 +236,7 @@ func repoGroups(f frame, intents []store.VerbIntent, offers map[string][]ImportO
 	slices.Sort(loose)
 	var groups []RepoGroup
 	add := func(scope ScopeEntry, members []string) {
-		group := RepoGroup{Scope: scope, Count: len(members)}
+		group := RepoGroup{Scope: scope, Anchor: "p-" + scope.Value, Count: len(members)}
 		for _, name := range members {
 			row := trackedRow(byName[name], open[name])
 			if byName[name].Phase == plan.RepoReady {

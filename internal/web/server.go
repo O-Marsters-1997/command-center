@@ -120,6 +120,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.HandleFunc("GET /launch", serveShell)
 	mux.HandleFunc("GET /insights", serveShell)
 	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
+	mux.HandleFunc("GET /repos", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
@@ -155,7 +156,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", s.handle(s.handleChanges))
 	mux.Handle("GET /assets/", http.FileServerFS(assetsDir))
 	mux.HandleFunc("GET /assets/app.css", s.handleStylesheet)
-	mux.Handle("GET /repos/search", s.handle(s.handleRepoSearch))
+	mux.Handle("GET /api/repos/search", s.handle(s.handleRepoSearch))
 	mux.Handle("GET /repos/banner", s.handle(s.handleBanner))
 	mux.Handle("POST /repos/track", s.handle(s.handleTrack))
 	mux.Handle("POST /projects", s.handle(s.handleCreateProject))
@@ -716,15 +717,7 @@ func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load repos: %w", err)
 	}
-	page.Query = r.URL.Query().Get("q")
-	if strings.TrimSpace(page.Query) != "" {
-		search, err := s.searchRepos(r.Context(), page.Query)
-		if err != nil {
-			return err
-		}
-		page.Search = option.Some(search)
-	}
-	return respondView(w, r, "repos.tmpl", page)
+	return writeView(w, r, page)
 }
 
 func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
@@ -793,13 +786,6 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 		seeOther(w, r, view.RepoPath(repo))
 		return nil
 	}
-	if r.FormValue("hit") != "" {
-		hit, err := s.view.SearchHit(r.Context(), repo)
-		if err != nil {
-			return fmt.Errorf("load search hit: %w", err)
-		}
-		return renderHTML(w, "repoHit", hit)
-	}
 	banner, err := s.view.Banner(r.Context(), repo)
 	if err != nil {
 		return fmt.Errorf("load banner: %w", err)
@@ -809,15 +795,14 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) handleRepoSearch(w http.ResponseWriter, r *http.Request) error {
 	query := r.URL.Query().Get("q")
-	host := "/repos?q=" + url.QueryEscape(query)
 	if strings.TrimSpace(query) == "" {
-		return renderFragment(w, r, host, "repoResults", view.RepoSearch{})
+		return writeView(w, r, view.RepoSearch{})
 	}
 	search, err := s.searchRepos(r.Context(), query)
 	if err != nil {
 		return fmt.Errorf("search repos: %w", err)
 	}
-	return renderFragment(w, r, host, "repoResults", search)
+	return writeView(w, r, search)
 }
 
 func (s *Server) searchRepos(ctx context.Context, query string) (view.RepoSearch, error) {

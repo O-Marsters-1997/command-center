@@ -2,14 +2,18 @@ package web_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
@@ -18,6 +22,7 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 var (
@@ -40,6 +45,50 @@ func reposServer(t *testing.T, calls *atomic.Int32) *web.Server {
 		}))
 }
 
+func apiGet[T any](t *testing.T, server *web.Server, path string) T {
+	t.Helper()
+	rec := do(t, server, http.MethodGet, path, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s = %d, want 200: %s", path, rec.Code, rec.Body)
+	}
+	var got T
+	if err := json.Unmarshal([]byte(rec.Body), &got); err != nil {
+		t.Fatalf("GET %s: decode body: %v", path, err)
+	}
+	return got
+}
+
+func apiRepos(t *testing.T, server *web.Server) view.ReposPage {
+	t.Helper()
+	return apiGet[view.ReposPage](t, server, "/api/repos")
+}
+
+func apiSearch(t *testing.T, server *web.Server, query string) view.RepoSearch {
+	t.Helper()
+	return apiGet[view.RepoSearch](t, server, "/api/repos/search?q="+url.QueryEscape(query))
+}
+
+func repoRow(t *testing.T, page view.ReposPage, name string) view.RepoRow {
+	t.Helper()
+	for _, group := range page.Groups {
+		for _, row := range group.Rows {
+			if row.FullName == name {
+				return row
+			}
+		}
+	}
+	t.Fatalf("no row for %s in %+v", name, page.Groups)
+	return view.RepoRow{}
+}
+
+func searchNames(search view.RepoSearch) []string {
+	names := make([]string, 0, len(search.Rows))
+	for _, row := range search.Rows {
+		names = append(names, row.FullName)
+	}
+	return names
+}
+
 func TestReposPage(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +96,7 @@ func TestReposPage(t *testing.T) {
 		"lists exactly the known repos":                 testReposPageListsKnownRepos,
 		"search merges pushable matches":                testRepoSearchMergesPushable,
 		"search marks a non-main default branch":        testRepoSearchMarksDefaultBranch,
-		"search caps at six and explains no match":      testRepoSearchCapsAtSixAndExplainsNoMatch,
-		"tracking from a search hit answers the row":    testTrackFromSearchHitAnswersRow,
+		"search caps at six and answers no match":       testRepoSearchCapsAtSixAndExplainsNoMatch,
 		"search makes one gh call within the window":    testRepoSearchOneGhCall,
 		"board renders while the pushable fetch blocks": testBoardRendersWhilePushableBlocked,
 		"search refetches once the cache expires":       testRepoSearchRefetches,
@@ -75,20 +123,18 @@ func testReposPageListsKnownRepos(t *testing.T) {
 		}
 	})
 
-	for _, tt := range []struct{ name, path string }{
-		{name: "repos", path: "/repos"},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			body := renderPath(t, server, tt.path)
-			root := htmltest.Parse(t, body)
-			for _, repo := range []string{"acme/alpha", "acme/beta"} {
-				root.One(t, `a[href="/repos/`+repo+`"]`)
-			}
-			if api := root.Find(`a[href="/repos/acme/api"]`); len(api) != 0 {
-				t.Errorf("GET %s listed unknown repo: %s", tt.path, api[0].HTML())
-			}
-		})
+	page := apiRepos(t, server)
+	var got []string
+	for _, group := range page.Groups {
+		for _, row := range group.Rows {
+			got = append(got, row.FullName)
+		}
+	}
+	if diff := cmp.Diff([]string{"acme/alpha", "acme/beta"}, got); diff != "" {
+		t.Errorf("GET /api/repos rows mismatch (-want +got):\n%s", diff)
+	}
+	if rec := do(t, server, http.MethodGet, "/repos", req{}); rec.Code != http.StatusOK {
+		t.Errorf("GET /repos = %d, want the app shell", rec.Code)
 	}
 }
 
@@ -99,46 +145,46 @@ func testRepoSearchMergesPushable(t *testing.T) {
 	var calls atomic.Int32
 	server := reposServer(t, &calls)
 
-	body := renderPath(t, server, "/repos/search?q=API")
-	root := htmltest.Parse(t, body)
-	for _, repo := range []string{"acme/api", "acme/payments-api"} {
-		row := searchRow(t, body, repo)
-		if links := row.Find(`a[href="/repos/` + repo + `"]`); len(links) != 1 {
-			t.Errorf("search result %s links = %d, want the name only: %s", repo, len(links), row.HTML())
-		}
-		if strings.Contains(row.Text(), "not tracked") {
-			t.Errorf("search result %s carries the old not-tracked prose: %s", repo, row.HTML())
-		}
+	search := apiSearch(t, server, "API")
+	got := searchNames(search)
+	slices.Sort(got)
+	if diff := cmp.Diff([]string{"acme/api", "acme/payments-api"}, got); diff != "" {
+		t.Errorf("search API names mismatch (-want +got):\n%s", diff)
 	}
-	trackButton(t, searchRow(t, body, "acme/api"))
-	if other := root.Find(`a[href="/repos/acme/ro"]`); len(other) != 0 {
-		t.Errorf("search listed a non-pushable repo: %s", other[0].HTML())
+	for _, row := range search.Rows {
+		if row.Tracked {
+			t.Errorf("untracked hit %s is marked tracked", row.FullName)
+		}
+		if want := "/repos/" + row.FullName; row.Path != want {
+			t.Errorf("hit %s path = %q, want %q", row.FullName, row.Path, want)
+		}
 	}
 
-	tracked := renderPath(t, server, "/repos/search?q=alpha")
-	trackedRoot := htmltest.Parse(t, tracked)
-	if rows := trackedRoot.Find(`.track-hit`); len(rows) != 1 {
-		t.Errorf("tracked search rows = %d, want one", len(rows))
-	} else {
-		link := rows[0].One(t, `a[href="/repos/acme/alpha"]`)
-		if got := link.Text(); got != "acme/alpha" {
-			t.Errorf("tracked repo link text = %q, want acme/alpha", got)
-		}
-		badge := rows[0].One(t, ".badge")
-		if got := strings.TrimSpace(badge.Text()); got != "Ready" {
-			t.Errorf("tracked repo badge = %q, want Ready", got)
-		}
-		if forms := rows[0].Find("form"); len(forms) != 0 {
-			t.Errorf("tracked repo offers tracking: %s", rows[0].HTML())
-		}
+	tracked := apiSearch(t, server, "alpha")
+	if len(tracked.Rows) != 1 {
+		t.Fatalf("tracked search rows = %+v, want one", tracked.Rows)
+	}
+	if row := tracked.Rows[0]; !row.Tracked || row.FullName != "acme/alpha" || row.Badge != "Ready" {
+		t.Errorf("tracked search row = %+v, want tracked acme/alpha badged Ready", row)
 	}
 }
 
-func trackButton(t *testing.T, row htmltest.Node) {
+func testRepoSearchMarksDefaultBranch(t *testing.T) {
 	t.Helper()
-	form := row.One(t, `form[hx-post="/repos/track"]`)
-	if got := strings.TrimSpace(form.One(t, "button").Text()); got != "Track" {
-		t.Errorf("track button = %q, want Track", got)
+	t.Parallel()
+
+	var calls atomic.Int32
+	server := reposServer(t, &calls)
+
+	byName := map[string]view.RepoRow{}
+	for _, row := range apiSearch(t, server, "api").Rows {
+		byName[row.FullName] = row
+	}
+	if got := byName["acme/payments-api"].RefusedBranch; got != "master" {
+		t.Errorf("master-default repo refused branch = %q, want master", got)
+	}
+	if got := byName["acme/api"].RefusedBranch; got != "" {
+		t.Errorf("main-default repo refused branch = %q, want none", got)
 	}
 }
 
@@ -153,68 +199,16 @@ func testRepoSearchCapsAtSixAndExplainsNoMatch(t *testing.T) {
 	server := openServer(openStore(t), fixedClock(testNow), "",
 		web.WithPushableSource(func(context.Context) ([]gh.RepoSummary, error) { return many, nil }))
 
-	if rows := htmltest.Parse(t, renderPath(t, server, "/repos/search?q=svc")).Find(".track-hit"); len(rows) != 6 {
-		t.Errorf("search rows = %d, want 6", len(rows))
+	if search := apiSearch(t, server, "svc"); len(search.Rows) != 6 {
+		t.Errorf("search rows = %d, want 6", len(search.Rows))
 	}
-	none := renderPath(t, server, "/repos/search?q=zzz")
-	if got := htmltest.Parse(t, none).Text(); !strings.Contains(got, "No repos on GitHub match") {
-		t.Errorf("no-match search text = %q", got)
+	none := apiSearch(t, server, "zzz")
+	if len(none.Rows) != 0 || none.Query != "zzz" {
+		t.Errorf("no-match search = %+v, want no rows for query zzz", none)
 	}
-	if rows := htmltest.Parse(t, renderPath(t, server, "/repos/search?q=")).Find(".track-hit"); len(rows) != 0 {
-		t.Errorf("empty query rendered %d hits, want none", len(rows))
+	if empty := apiSearch(t, server, ""); len(empty.Rows) != 0 {
+		t.Errorf("empty query returned %d rows, want none", len(empty.Rows))
 	}
-}
-
-func testTrackFromSearchHitAnswersRow(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	server := reposServer(t, new(atomic.Int32))
-	rec := do(t, server, http.MethodPost, "/repos/track", req{
-		Form:   url.Values{"repo": {"acme/api"}, "hit": {"1"}},
-		Header: http.Header{"Hx-Request": {"true"}},
-	})
-	if rec.Code != http.StatusOK {
-		t.Fatalf("POST /repos/track = %d, want 200", rec.Code)
-	}
-	row := htmltest.Parse(t, rec.Body).One(t, ".track-hit")
-	if got := strings.TrimSpace(row.One(t, ".badge").Text()); got != "Checking" {
-		t.Errorf("tracked hit badge = %q, want Checking", got)
-	}
-	if forms := row.Find("form"); len(forms) != 0 {
-		t.Errorf("tracked hit still offers tracking: %s", row.HTML())
-	}
-}
-
-func testRepoSearchMarksDefaultBranch(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	var calls atomic.Int32
-	server := reposServer(t, &calls)
-
-	body := renderPath(t, server, "/repos/search?q=api")
-	paymentsRow, apiRow := searchRow(t, body, "acme/payments-api"), searchRow(t, body, "acme/api")
-	if got := strings.TrimSpace(paymentsRow.One(t, ".badge").Text()); got != "Refused: master" {
-		t.Errorf("master-default repo badge = %q, want Refused: master", got)
-	}
-	if forms := paymentsRow.Find("form"); len(forms) != 0 {
-		t.Errorf("master-default repo offers tracking: %s", paymentsRow.HTML())
-	}
-	if badges := apiRow.Find(".badge"); len(badges) != 0 {
-		t.Errorf("main-default repo is marked: %s", apiRow.HTML())
-	}
-}
-
-func searchRow(t *testing.T, body, fullName string) htmltest.Node {
-	t.Helper()
-	for _, row := range htmltest.Parse(t, body).Find(".track-hit") {
-		if len(row.Find(`a[href="/repos/`+fullName+`"]`)) != 0 {
-			return row
-		}
-	}
-	t.Fatalf("no search row for %s", fullName)
-	return htmltest.Node{}
 }
 
 func testRepoSearchOneGhCall(t *testing.T) {
@@ -225,7 +219,7 @@ func testRepoSearchOneGhCall(t *testing.T) {
 	server := reposServer(t, &calls)
 
 	for _, q := range []string{"a", "ap", "api"} {
-		renderPath(t, server, "/repos/search?q="+q)
+		apiSearch(t, server, q)
 	}
 	if got := calls.Load(); got != 1 {
 		t.Errorf("three keystrokes made %d gh calls, want 1", got)
@@ -247,7 +241,7 @@ func testBoardRendersWhilePushableBlocked(t *testing.T) {
 	))
 	searchDone := make(chan int, 1)
 	go func() {
-		response := do(t, server, http.MethodGet, "/repos/search?q=api", req{Header: http.Header{"Hx-Request": {"true"}}})
+		response := do(t, server, http.MethodGet, "/api/repos/search?q=api", req{})
 		searchDone <- response.Code
 	}()
 	<-started
@@ -261,7 +255,7 @@ func testBoardRendersWhilePushableBlocked(t *testing.T) {
 	}
 	close(release)
 	if status := <-searchDone; status != http.StatusOK {
-		t.Errorf("GET /repos/search = %d, want 200", status)
+		t.Errorf("GET /api/repos/search = %d, want 200", status)
 	}
 }
 
@@ -276,9 +270,9 @@ func testRepoSearchRefetches(t *testing.T) {
 		return pushable, nil
 	}))
 
-	renderPath(t, server, "/repos/search?q=api")
+	apiSearch(t, server, "api")
 	clock.at = clock.at.Add(61 * time.Second)
-	renderPath(t, server, "/repos/search?q=api")
+	apiSearch(t, server, "api")
 	if got := calls.Load(); got != 2 {
 		t.Errorf("gh calls across the 60s window = %d, want 2", got)
 	}
@@ -297,11 +291,12 @@ func testRepoSearchFallsBack(t *testing.T) {
 			return nil, errors.New("gh: not logged in")
 		}))
 
-	body := renderPath(t, server, "/repos/search?q=alpha")
-	root := htmltest.Parse(t, body)
-	root.One(t, `a[href="/repos/acme/alpha"]`)
-	if got := root.Text(); !strings.Contains(got, "gh search failed") || !strings.Contains(got, "not logged in") {
-		t.Errorf("failed search message = %q", got)
+	search := apiSearch(t, server, "alpha")
+	if diff := cmp.Diff([]string{"acme/alpha"}, searchNames(search)); diff != "" {
+		t.Errorf("fallback search names mismatch (-want +got):\n%s", diff)
+	}
+	if !strings.Contains(search.SearchError, "not logged in") {
+		t.Errorf("search error = %q, want it to name the gh failure", search.SearchError)
 	}
 }
 
@@ -388,25 +383,25 @@ func TestProjectsPageImports(t *testing.T) {
 			"github.com/acme/beta": &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:y": {issue(3)}}},
 		})))
 
-	main := htmltest.Parse(t, renderPath(t, server, "/repos")).One(t, "main#main")
+	page := apiRepos(t, server)
 
-	alpha := main.One(t, `ul[aria-label="features of acme/alpha"]`)
-	if got := alpha.Text(); !strings.Contains(got, "also labelled in acme/beta") {
-		t.Errorf("alpha offers = %q, want the other repo named", got)
+	want := map[string][]view.FeatureOffer{
+		"acme/alpha": {
+			{Feature: "project:x", State: view.ImportDone, Ready: 1, Repo: "acme/alpha", Path: "/f/project:x/launch"},
+			{Feature: "project:y", State: view.ImportAvailable, Tickets: 2, Repo: "acme/alpha", Path: "/f/project:y/launch",
+				OtherRepos: []string{"acme/beta"}},
+		},
+		"acme/beta": {
+			{Feature: "project:y", State: view.ImportDone, Ready: 1, Repo: "acme/beta", Path: "/f/project:y/launch",
+				OtherRepos: []string{"acme/alpha"}},
+		},
 	}
-	alpha.One(t, `a[href="/f/project:x/launch"]`)
-	form := alpha.One(t, `form[action="/features/project:y/import"]`)
-	form.One(t, `input[name="repo"][value="acme/alpha"]`)
-	if got := form.One(t, "button").Text(); got != "Import 2 tickets" {
-		t.Errorf("alpha import button = %q, want Import 2 tickets", got)
-	}
-	if forms := alpha.Find(`form[action="/features/project:x/import"]`); len(forms) != 0 {
-		t.Errorf("imported feature offers import: %s", forms[0].HTML())
-	}
-
-	beta := main.One(t, `ul[aria-label="features of acme/beta"]`)
-	if forms := beta.Find(`form[action$="/import"]`); len(forms) != 0 {
-		t.Errorf("beta already imported project:y yet offers import: %s", forms[0].HTML())
+	for name, offers := range want {
+		got := repoRow(t, page, name).Offers
+		slices.SortFunc(got, func(a, b view.FeatureOffer) int { return strings.Compare(a.Feature, b.Feature) })
+		if diff := cmp.Diff(offers, got); diff != "" {
+			t.Errorf("%s offers mismatch (-want +got):\n%s", name, diff)
+		}
 	}
 }
 
@@ -447,7 +442,6 @@ func testNoticeRaisesRefusedRepo(t *testing.T) {
 
 	for _, tt := range []struct{ name, path string }{
 		{name: "refused repo", path: "/repos/acme/beta"},
-		{name: "repos", path: "/repos"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -476,20 +470,15 @@ func testReposPageRowStates(t *testing.T) {
 	if err := st.UpsertRepo(t.Context(), refused); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", refused.Name, err)
 	}
-	server := openServer(st, fixedClock(testNow), "")
+	page := apiRepos(t, openServer(st, fixedClock(testNow), ""))
 
-	root := htmltest.Parse(t, renderPath(t, server, "/repos")).One(t, `[data-scope="repo"]`)
-	alpha := root.One(t, `a[href="/repos/acme/alpha"]`)
-	alpha.One(t, ".glyph-done")
-	for _, want := range []string{"Checks passed", "No open tickets"} {
-		if got := alpha.Text(); !strings.Contains(got, want) {
-			t.Errorf("ready row = %q, want %q", got, want)
-		}
+	alpha := repoRow(t, page, "acme/alpha")
+	if alpha.Glyph != plan.GlyphDone || alpha.Status != "Checks passed" || alpha.Count != "No open tickets" {
+		t.Errorf("ready row = %+v, want done, Checks passed, No open tickets", alpha)
 	}
-	beta := root.One(t, `a[href="/repos/acme/beta"]`)
-	beta.One(t, ".glyph-failed")
-	if got := beta.Text(); !strings.Contains(got, "Failed: squash-only merges") {
-		t.Errorf("refused row = %q, want Failed: squash-only merges", got)
+	beta := repoRow(t, page, "acme/beta")
+	if beta.Glyph != plan.GlyphFailed || beta.Status != "Failed: squash-only merges" || beta.Count != "Refused" {
+		t.Errorf("refused row = %+v, want failed, Failed: squash-only merges", beta)
 	}
 }
 
