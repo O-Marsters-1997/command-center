@@ -10,19 +10,23 @@ import (
 )
 
 type CheckStep struct {
-	Label string
-	Glyph plan.GlyphWord
-	Meta  string
+	Label string         `json:"label"`
+	Glyph plan.GlyphWord `json:"glyph"`
+	Meta  string         `json:"meta"`
 }
 
 type Banner struct {
-	Repo  string
-	State BannerState
-	Glyph plan.GlyphWord
-	Text  string
-	Steps []CheckStep
+	Repo  string         `json:"repo"`
+	State BannerState    `json:"state"`
+	Glyph plan.GlyphWord `json:"glyph"`
+	Text  string         `json:"text"`
+	Steps []CheckStep    `json:"steps"`
 
-	Defaults bool
+	Defaults bool `json:"defaults"`
+}
+
+func UnreachableBanner() Banner {
+	return Banner{Glyph: plan.GlyphFailed, Text: "Database unreachable.", Steps: []CheckStep{}}
 }
 
 func (b Banner) Polling() bool { return b.State == BannerCloning }

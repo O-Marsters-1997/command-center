@@ -23,26 +23,26 @@ import (
 var ErrNoLocalTip = errors.New("view: ticket has no local tip")
 
 type ChangedFile struct {
-	git.FileDiff
-	ID        string // "f-<index>"
-	Protected option.Option[plan.PathMatch]
-	Gaps      []int // hidden lines before each hunk; len(Gaps) == len(Hunks)
+	git.FileDiff `tstype:",extends"`
+	ID           string                        `json:"id"` // "f-<index>"
+	Protected    option.Option[plan.PathMatch] `json:"protected"`
+	Gaps         []int                         `json:"gaps"` // hidden lines before each hunk; len(Gaps) == len(Hunks)
 }
 
 type Changes struct {
-	Ticket  plan.TicketURL
-	Base    string
-	Tip     plan.SHA
-	State   plan.State
-	PR      option.Option[string] // the PR's URL once one is open
-	Files   []ChangedFile
-	Added   int
-	Deleted int
+	Ticket  plan.TicketURL        `json:"ticket"`
+	Base    string                `json:"base"`
+	Tip     plan.SHA              `json:"tip"`
+	State   plan.State            `json:"state"`
+	PR      option.Option[string] `json:"pr"` // the PR's URL once one is open
+	Files   []ChangedFile         `json:"files"`
+	Added   int                   `json:"added"`
+	Deleted int                   `json:"deleted"`
 
-	Comments map[string][]plan.ReviewComment // by path
+	Comments map[string][]plan.ReviewComment `json:"comments"` // by path
 
-	CanFollowUp bool
-	CanRaise    bool
+	CanFollowUp bool `json:"can_follow_up"`
+	CanRaise    bool `json:"can_raise"`
 }
 
 func (c Changes) Pending() int {
@@ -54,19 +54,19 @@ func (c Changes) Pending() int {
 }
 
 type TreeDir struct {
-	Name  string // compacted: "internal/loop"
-	Path  string
-	Dirs  []TreeDir
-	Files []int // indexes into Changes.Files
+	Name  string    `json:"name"` // compacted: "internal/loop"
+	Path  string    `json:"path"`
+	Dirs  []TreeDir `json:"dirs"`
+	Files []int     `json:"files"` // indexes into Changes.Files
 }
 
 type ChangesPage struct {
-	Chrome
-	Changes
-	SessionPath string
-	Tree        TreeDir
-	Reason      plan.Reason
-	Request     RequestChanges
+	Chrome      `tstype:",extends"`
+	Changes     `tstype:",extends"`
+	SessionPath string         `json:"session_path"`
+	Tree        TreeDir        `json:"tree"`
+	Reason      plan.Reason    `json:"reason"`
+	Request     RequestChanges `json:"request"`
 }
 
 type changeSet struct {
@@ -182,16 +182,16 @@ func commentsAt(comments []plan.ReviewComment, l git.DiffLine) []plan.ReviewComm
 }
 
 type ReviewThread struct {
-	SessionPath string
-	Comment     plan.ReviewComment
-	Pending     int
+	SessionPath string             `json:"session_path"`
+	Comment     plan.ReviewComment `json:"comment"`
+	Pending     int                `json:"pending"`
 }
 
 type ReviewForm struct {
-	SessionPath string
-	Path        string
-	Side        plan.Side
-	Line        int
+	SessionPath string    `json:"session_path"`
+	Path        string    `json:"path"`
+	Side        plan.Side `json:"side"`
+	Line        int       `json:"line"`
 }
 
 func (t ReviewThread) LineID() string { return lineID(t.Comment.Path, t.Comment.Side, t.Comment.Line) }
@@ -205,15 +205,15 @@ func (p ChangesPage) Thread(c plan.ReviewComment) ReviewThread {
 var ErrNoSuchLine = errors.New("view: no such diff line")
 
 type CommentAnchor struct {
-	Ticket plan.TicketURL
-	Tip    plan.SHA
-	Hunk   string
+	Ticket plan.TicketURL `json:"ticket"`
+	Tip    plan.SHA       `json:"tip"`
+	Hunk   string         `json:"hunk"`
 }
 
 type DiffLine struct {
-	Path string
-	Side plan.Side
-	Line int
+	Path string    `json:"path"`
+	Side plan.Side `json:"side"`
+	Line int       `json:"line"`
 }
 
 func (r *Reader) CommentAnchor(
@@ -287,8 +287,8 @@ func (r *Reader) SessionSnapshot(
 }
 
 type RaiseResult struct {
-	PRURL   string
-	Problem plan.Reason
+	PRURL   string      `json:"prurl"`
+	Problem plan.Reason `json:"problem"`
 }
 
 func (r *Reader) RaiseResult(ctx context.Context, now time.Time, ref SessionRef) (RaiseResult, error) {
@@ -347,8 +347,8 @@ func (d *TreeDir) compact() {
 }
 
 type TreeNode struct {
-	TreeDir
-	files []ChangedFile
+	TreeDir `tstype:",extends"`
+	files   []ChangedFile
 }
 
 func (p ChangesPage) TreeRoot() TreeNode { return TreeNode{TreeDir: p.Tree, files: p.Files} }

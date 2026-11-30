@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "bun test --conditions browser ./src && vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "lint": "biome lint .",
+    "lint": "oxlint .",
     "format": "biome format --write ."
   },
   "devDependencies": {
@@ -16,7 +16,9 @@
     "@solidjs/testing-library": "1.0.0-rc.2",
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "4.3.5",
+    "eslint-plugin-solid": "0.20.1",
     "jsdom": "31.0.1",
+    "oxlint": "1.95.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.7.3",
     "vite": "^8",

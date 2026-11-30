@@ -3,13 +3,13 @@ package view
 import "github.com/O-Marsters-1997/command-center/internal/plan"
 
 type KeyRow struct {
-	Keys string
-	Does string
+	Keys string `json:"keys"`
+	Does string `json:"does"`
 }
 
 type KeyGroup struct {
-	Title string
-	Rows  []KeyRow
+	Title string   `json:"title"`
+	Rows  []KeyRow `json:"rows"`
 }
 
 var Keymap = []KeyGroup{

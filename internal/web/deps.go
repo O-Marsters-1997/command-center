@@ -8,6 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type Nudger interface{ Nudge() }
@@ -23,11 +24,14 @@ type Deps struct {
 	SpendLimit5h     int
 	BoardPollSeconds int
 	AgentCommand     []string
+	Hub              *stream.Hub
 }
 
 type Option func(*Server)
 
 func WithTrackerSource(r tracker.Resolver) Option { return func(s *Server) { s.trackerFor = r } }
+
+func WithStreamHeartbeat(d time.Duration) Option { return func(s *Server) { s.heartbeat = d } }
 
 func WithPushableSource(list func(context.Context) ([]gh.RepoSummary, error)) Option {
 	return func(s *Server) { s.pushable.list = list }

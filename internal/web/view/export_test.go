@@ -12,4 +12,5 @@ var (
 	BuildTree       = buildTree
 	HunkGaps        = hunkGaps
 	BuildTiles      = buildTiles
+	ShortAge        = shortAge
 )

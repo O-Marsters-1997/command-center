@@ -11,5 +11,5 @@ func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load activity page: %w", err)
 	}
 	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "activity.tmpl", page)
+	return respondView(w, r, "activity.tmpl", page)
 }

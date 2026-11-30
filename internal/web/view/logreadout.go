@@ -8,14 +8,14 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 )
 
-type workedLine struct {
-	Label string
-	Stats string
+type WorkedLine struct {
+	Label string `json:"label"`
+	Stats string `json:"stats"`
 }
 
 type WorkedSummary struct {
-	Wall  string
-	Turns int
+	Wall  string `json:"wall"`
+	Turns int    `json:"turns"`
 }
 
 type runStats struct {
@@ -43,8 +43,8 @@ func storedStats(m option.Option[agentlog.RunMetrics]) (runStats, bool) {
 	return runStats{wall: m.Unwrap().Wall.Unwrap(), turns: m.Unwrap().Turns}, true
 }
 
-func (s runStats) worked() workedLine {
-	line := workedLine{Label: "Worked for " + formatShort(s.wall)}
+func (s runStats) worked() WorkedLine {
+	line := WorkedLine{Label: "Worked for " + formatShort(s.wall)}
 	if s.turns > 0 {
 		line.Stats = "· " + plural(s.turns, "turn", "turns")
 	}

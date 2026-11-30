@@ -8,33 +8,33 @@ import (
 )
 
 type StackLink struct {
-	Ref     string
-	Title   string
-	Glyph   plan.GlyphWord
-	Label   string
-	Path    string
-	Metric  string
-	Wave    int
-	Current bool
+	Ref     string         `json:"ref"`
+	Title   string         `json:"title"`
+	Glyph   plan.GlyphWord `json:"glyph"`
+	Label   string         `json:"label"`
+	Path    string         `json:"path"`
+	Metric  string         `json:"metric"`
+	Wave    int            `json:"wave"`
+	Current bool           `json:"current"`
 }
 
 type StackFold struct {
-	Label string
-	Links []StackLink
+	Label string      `json:"label"`
+	Links []StackLink `json:"links"`
 }
 
 type Stack struct {
-	Blockers      []StackLink
-	Unlocks       []StackLink
-	Feature       string
-	Project       ProjectMark
-	Merged        int
-	Total         int
-	MergedPercent int
-	GraphPath     string
-	BoardPath     string
-	InFlight      []StackLink
-	Folds         []StackFold // Ready to launch, Blocked, Merged, in that order
+	Blockers      []StackLink `json:"blockers"`
+	Unlocks       []StackLink `json:"unlocks"`
+	Feature       string      `json:"feature"`
+	Project       ProjectMark `json:"project"`
+	Merged        int         `json:"merged"`
+	Total         int         `json:"total"`
+	MergedPercent int         `json:"merged_percent"`
+	GraphPath     string      `json:"graph_path"`
+	BoardPath     string      `json:"board_path"`
+	InFlight      []StackLink `json:"in_flight"`
+	Folds         []StackFold `json:"folds"` // Ready to launch, Blocked, Merged, in that order
 }
 
 func (r Row) stackMetric() string {

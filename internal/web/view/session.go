@@ -27,52 +27,52 @@ import (
 var ErrSessionNotFound = errors.New("view: no such session")
 
 type SessionPage struct {
-	Chrome
-	Row            Row
-	Stack          Stack
-	Ref            string
-	Prompt         Prompt
-	Turns          []Turn
-	Raw            bool
-	RawLog         RawLog
-	TranscriptPath string
-	RawPath        string
-	ChangesPath    string
-	ActionsPath    string
-	InsightsPath   string
-	InsightsOn     bool
-	Insights       SessionInsights
-	Actions        []VerbButton
-	Callout        bool
-	PRURL          string
-	Toast          string
-	UndoID         int64
-	UndoVerb       plan.Verb
-	ResetComposer  bool
-	Fragment       bool
+	Chrome         `tstype:",extends"`
+	Row            Row             `json:"row"`
+	Stack          Stack           `json:"stack"`
+	Ref            string          `json:"ref"`
+	Prompt         Prompt          `json:"prompt"`
+	Turns          []Turn          `json:"turns"`
+	Raw            bool            `json:"raw"`
+	RawLog         RawLog          `json:"raw_log"`
+	TranscriptPath string          `json:"transcript_path"`
+	RawPath        string          `json:"raw_path"`
+	ChangesPath    string          `json:"changes_path"`
+	ActionsPath    string          `json:"actions_path"`
+	InsightsPath   string          `json:"insights_path"`
+	InsightsOn     bool            `json:"insights_on"`
+	Insights       SessionInsights `json:"insights"`
+	Actions        []VerbButton    `json:"actions"`
+	Callout        bool            `json:"callout"`
+	PRURL          string          `json:"prurl"`
+	Toast          string          `json:"toast"`
+	UndoID         int64           `json:"undo_id"`
+	UndoVerb       plan.Verb       `json:"undo_verb"`
+	ResetComposer  bool            `json:"reset_composer"`
+	Fragment       bool            `json:"fragment"`
 
-	PendingMessages []string
-	Model           string
-	Models          []string
-	Efforts         []plan.Effort
-	Launched        option.Option[Age]
-	Steps           []StepCell
-	Selected        option.Option[StepCell]
+	PendingMessages []string                `json:"pending_messages"`
+	Model           string                  `json:"model"`
+	Models          []string                `json:"models"`
+	Efforts         []plan.Effort           `json:"efforts"`
+	Launched        option.Option[Age]      `json:"launched"`
+	Steps           []StepCell              `json:"steps"`
+	Selected        option.Option[StepCell] `json:"selected"`
 	stepsPath       string
 }
 
 func (s SessionPage) StepsPath() string { return s.stepsPath }
 
 type StepCell struct {
-	Step    string
-	Round   int
-	Glyph   plan.GlyphWord
-	Model   string
-	Wall    string
-	PctWeek float64
-	Turns   int
-	Live    bool
-	RunID   plan.RunID
+	Step    string         `json:"step"`
+	Round   int            `json:"round"`
+	Glyph   plan.GlyphWord `json:"glyph"`
+	Model   string         `json:"model"`
+	Wall    string         `json:"wall"`
+	PctWeek float64        `json:"pct_week"`
+	Turns   int            `json:"turns"`
+	Live    bool           `json:"live"`
+	RunID   plan.RunID     `json:"run_id"`
 }
 
 func (c StepCell) Label() string {
@@ -152,22 +152,22 @@ func (s SessionPage) Running() bool { return s.Row.State == plan.Running }
 func (s SessionPage) AwaitingInput() bool { return s.Row.State == plan.AwaitingInput }
 
 type Turn struct {
-	You string
-	Log LogDetail
-	Ask string
+	You string    `json:"you"`
+	Log LogDetail `json:"log"`
+	Ask string    `json:"ask"`
 }
 
 type Prompt struct {
-	Text string
-	Lead string
-	Kept bool
+	Text string `json:"text"`
+	Lead string `json:"lead"`
+	Kept bool   `json:"kept"`
 }
 
 type SessionRef struct {
-	Owner string
-	Name  string
-	N     string
-	Run   plan.RunID
+	Owner string     `json:"owner"`
+	Name  string     `json:"name"`
+	N     string     `json:"n"`
+	Run   plan.RunID `json:"run"`
 }
 
 func ParseSessionRef(ticketURL plan.TicketURL) (SessionRef, error) {
@@ -211,15 +211,15 @@ func sessionCrumbs(row Row) []Crumb {
 }
 
 type RawFilter struct {
-	Type  string
-	Query string
+	Type  string `json:"type"`
+	Query string `json:"query"`
 }
 
 type RawLog struct {
-	Filter RawFilter
-	Types  []string
-	Lines  []agentlog.RawLine
-	Total  int
+	Filter RawFilter          `json:"filter"`
+	Types  []string           `json:"types"`
+	Lines  []agentlog.RawLine `json:"lines"`
+	Total  int                `json:"total"`
 }
 
 func (r *Reader) Session(
@@ -349,12 +349,15 @@ func (r *Reader) Session(
 }
 
 type SessionInsights struct {
-	Report   insight.TicketReport
-	Figures  []Figure
-	ChartSrc string
+	Report   insight.TicketReport `json:"report"`
+	Figures  []Figure             `json:"figures"`
+	ChartSrc string               `json:"chart_src"`
 }
 
-type Figure struct{ Label, Value string }
+type Figure struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
 
 type TicketChartWire struct {
 	Steps []struct {
@@ -364,16 +367,20 @@ type TicketChartWire struct {
 }
 
 type RunRow struct {
-	ID                                     int64
-	Step, Start, Duration, Tokens, Outcome string
-	ToolCalls                              int
-	Mix                                    string
+	ID        int64  `json:"id"`
+	Step      string `json:"step"`
+	Start     string `json:"start"`
+	Duration  string `json:"duration"`
+	Tokens    string `json:"tokens"`
+	Outcome   string `json:"outcome"`
+	ToolCalls int    `json:"tool_calls"`
+	Mix       string `json:"mix"`
 }
 
 type ToolBar struct {
-	Name  string
-	Calls int
-	Pct   int
+	Name  string `json:"name"`
+	Calls int    `json:"calls"`
+	Pct   int    `json:"pct"`
 }
 
 func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref SessionRef) (SessionInsights, error) {

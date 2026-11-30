@@ -12,33 +12,33 @@ import (
 )
 
 type Chrome struct {
-	Running        int
-	Observe        Age
-	ObserveStale   bool
-	LastError      option.Option[TickError]
-	Gauges         []Gauge
-	SpendPaused    option.Option[SpendPaused]
-	RefusedRepos   []RefusedRepo
-	OpenTickets    int
-	PageTitle      string
-	Home           bool
-	Keymap         []KeyGroup
-	Crumbs         []Crumb
-	RepoScope      string
-	FeatureScope   string
-	ProjectScope   string
-	ProjectHue     int
-	ProjectInitial string
-	ScopeMenu      []ScopeChoice
-	Launch         NavItem
-	Nav            []NavItem
-	Sidebar        Sidebar
-	Tray           Tray
+	Running        int                        `json:"running"`
+	Observe        Age                        `json:"observe"`
+	ObserveStale   bool                       `json:"observe_stale"`
+	LastError      option.Option[TickError]   `json:"last_error"`
+	Gauges         []Gauge                    `json:"gauges"`
+	SpendPaused    option.Option[SpendPaused] `json:"spend_paused"`
+	RefusedRepos   []RefusedRepo              `json:"refused_repos"`
+	OpenTickets    int                        `json:"open_tickets"`
+	PageTitle      string                     `json:"page_title"`
+	Home           bool                       `json:"home"`
+	Keymap         []KeyGroup                 `json:"-"`
+	Crumbs         []Crumb                    `json:"crumbs"`
+	RepoScope      string                     `json:"repo_scope"`
+	FeatureScope   string                     `json:"feature_scope"`
+	ProjectScope   string                     `json:"project_scope"`
+	ProjectHue     int                        `json:"project_hue"`
+	ProjectInitial string                     `json:"project_initial"`
+	ScopeMenu      []ScopeChoice              `json:"scope_menu"`
+	Launch         NavItem                    `json:"launch_nav"`
+	Nav            []NavItem                  `json:"nav"`
+	Sidebar        Sidebar                    `json:"-"`
+	Tray           Tray                       `json:"tray"`
 }
 
 type Sidebar struct {
-	Width     int
-	Collapsed bool
+	Width     int  `json:"width"`
+	Collapsed bool `json:"collapsed"`
 }
 
 const (
@@ -69,10 +69,10 @@ const (
 )
 
 type Crumb struct {
-	Label   string
-	Path    string
-	Project option.Option[ProjectMark]
-	Mono    bool
+	Label   string                     `json:"label"`
+	Path    string                     `json:"path"`
+	Project option.Option[ProjectMark] `json:"project"`
+	Mono    bool                       `json:"mono"`
 }
 
 func projectCrumb(m ProjectMark) Crumb {
@@ -88,13 +88,13 @@ func featureCrumbs(rows []Row, feature string) []Crumb {
 }
 
 type NavItem struct {
-	Label   string
-	Path    string
-	Key     string
-	Icon    string
-	Badge   string
-	Warn    bool
-	Current bool
+	Label   string `json:"label"`
+	Path    string `json:"path"`
+	Key     string `json:"key"`
+	Icon    string `json:"icon"`
+	Badge   string `json:"badge"`
+	Warn    bool   `json:"warn"`
+	Current bool   `json:"current"`
 }
 
 func (c *Chrome) setCurrent(key string) {
@@ -120,31 +120,32 @@ func (c *Chrome) scopeToProject(p store.Project) {
 }
 
 type Age struct {
-	Age   string
-	Stamp string
+	Age   string `json:"-"`
+	Stamp string `json:"stamp"`
 }
 
 type RefusedRepo struct {
-	Name   string
-	Reason string
-	Path   string
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+	Path   string `json:"path"`
 }
 
 type TickError struct {
-	Age     Age
-	Message string
+	Age     Age    `json:"age"`
+	Message string `json:"message"`
 }
 
 type Gauge struct {
-	Label       string
-	Pct         int
-	Calibrating bool
-	CCPct       int
-	ResetsAt    time.Time
-	ResetsIn    string
-	NoReading   bool
-	Stale       bool
-	ReadAgo     string
+	Label       string    `json:"label"`
+	Pct         int       `json:"pct"`
+	Calibrating bool      `json:"calibrating"`
+	CCPct       int       `json:"cc_pct"`
+	ResetsAt    time.Time `json:"resets_at"`
+	ResetsIn    string    `json:"-"`
+	NoReading   bool      `json:"no_reading"`
+	Stale       bool      `json:"stale"`
+	ReadAt      time.Time `json:"read_at"`
+	ReadAgo     string    `json:"-"`
 }
 
 const staleReadingAge = time.Hour
@@ -170,7 +171,7 @@ func deriveGauge(
 	reading, ok := gauges[window]
 	gauge := Gauge{Label: label, Pct: spend.Pct(reading.Utilization), ResetsAt: reading.ResetsAt, NoReading: !ok}
 	if age := now.Sub(reading.At); ok && age > staleReadingAge {
-		gauge.Stale, gauge.ReadAgo = true, "read "+shortAge(age)+" ago"
+		gauge.Stale, gauge.ReadAgo, gauge.ReadAt = true, "read "+shortAge(age)+" ago", reading.At
 	}
 	w := split[window]
 	gauge.CCPct, gauge.Calibrating = spend.Share(gauge.Pct, w.Fit, w.CCUSD)
@@ -178,6 +179,6 @@ func deriveGauge(
 }
 
 type SpendPaused struct {
-	Pct   int
-	Limit int
+	Pct   int `json:"pct"`
+	Limit int `json:"limit"`
 }
