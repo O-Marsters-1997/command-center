@@ -1,6 +1,6 @@
 import type { GlyphWord } from "../wire/plan.ts";
 
-export function Meter(props: { word: GlyphWord; percent: number; stale?: boolean; label: string }) {
+export function Meter(props: { word?: GlyphWord; percent: number; stale?: boolean; label: string }) {
   return (
     <span
       class="meter"

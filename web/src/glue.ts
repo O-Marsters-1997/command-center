@@ -1,35 +1,10 @@
+import { ago, elapsed } from "./elapsed";
 import { failureText } from "./failure";
-import { initSidebar } from "./sidebar";
 
+export { ago, elapsed };
 export const maxLiveLines = 1000;
 
-const railCookieName = "rail-closed";
 const wideViewport = "(min-width: 760px)";
-
-export function ago(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 60) return `${s}s ago`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m${s % 60 ? `${s % 60}s` : ""} ago`;
-  const h = Math.floor(m / 60);
-  return `${h}h${m % 60 ? `${m % 60}m` : ""} ago`;
-}
-
-export function elapsed(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  const m = Math.floor(s / 60);
-  return m < 60 ? `${m}m${s % 60}s` : `${Math.floor(m / 60)}h${m % 60}m`;
-}
-
-export function railClosedCookie(cookie: string, key: string, open: boolean): string {
-  const current = cookie
-    .split("; ")
-    .filter((c) => c.startsWith(`${railCookieName}=`))
-    .flatMap((c) => decodeURIComponent(c.slice(railCookieName.length + 1)).split("|"))
-    .filter((k) => k !== "" && k !== key);
-  if (!open) current.push(key);
-  return `${railCookieName}=${encodeURIComponent(current.join("|"))}; path=/; max-age=31536000; samesite=lax`;
-}
 
 export function scopeOf(href: string, origin: string): string {
   const q = new URL(href, origin).searchParams;
@@ -262,16 +237,6 @@ function initGlue(): void {
     }
   });
 
-  document.addEventListener(
-    "toggle",
-    (e) => {
-      const el = eventElement(e);
-      if (!(el instanceof HTMLDetailsElement) || !el.dataset.railKey || el.hasAttribute("data-rail-forced")) return;
-      document.cookie = railClosedCookie(document.cookie, el.dataset.railKey, el.open);
-    },
-    true,
-  );
-
   document.addEventListener("htmx:sseMessage", (e) => {
     const pre = eventElement(e);
     while (pre && pre.childElementCount > maxLiveLines) pre.firstElementChild?.remove();
@@ -282,7 +247,6 @@ function initGlue(): void {
   }
   document.addEventListener("htmx:afterSwap", tickStarted);
   document.addEventListener("htmx:afterSettle", hop);
-  initSidebar(document);
 
   setInterval(tickTimes, 1000);
   setInterval(tickStarted, 1000);
