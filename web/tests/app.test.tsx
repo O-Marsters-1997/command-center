@@ -3,11 +3,12 @@ import { render } from "@solidjs/testing-library";
 import { afterEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/app.tsx";
 import { interact } from "./diagnostics.ts";
+import { emptyRail, stubApi } from "./rail-fixture.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
 test("navigating between routes keeps the rail slot mounted", async () => {
-  vi.stubGlobal("fetch", async () => Response.json([]));
+  vi.stubGlobal("fetch", stubApi({ "/api/keymap": [], "/api/rail": emptyRail }));
   const history = memoryHistory("/tickets");
   const App = createApp(history);
   const { container } = render(() => <App />);

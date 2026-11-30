@@ -112,7 +112,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.Handle("GET /legacy"+pattern, s.handle(h))
 	}
 	mux.Handle("GET /board", s.handle(s.renderBoard))
-	mux.Handle("GET /rail", s.handle(s.handleRail))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
 	mux.Handle("GET /graph.json", s.handle(s.handleGraph))
@@ -294,7 +293,6 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load home: %w", err)
 	}
-	home.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "home.tmpl", home)
 }
 
@@ -305,7 +303,6 @@ func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load board: %w", err)
 	}
-	board.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "tickets.tmpl", board)
 }
 
@@ -336,7 +333,6 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 	if board.FeatureScope != feature {
 		return view.Board{}, errorf(http.StatusNotFound, "no feature %q", feature)
 	}
-	board.Sidebar = sidebarFrom(r)
 	return board, nil
 }
 
@@ -365,50 +361,23 @@ func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) erro
 		}
 		page.Launch = option.Some(modal)
 	}
-	page.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "launch_picker.tmpl", page)
 }
 
-const (
-	railClosedCookie    = "rail-closed"
-	railWidthCookie     = "rail-width"
-	railCollapsedCookie = "rail-collapsed"
-)
-
-func sidebarFrom(r *http.Request) view.Sidebar {
-	return view.ParseSidebar(cookieValue(r, railWidthCookie), cookieValue(r, railCollapsedCookie))
-}
-
-func cookieValue(r *http.Request, name string) string {
-	c, err := r.Cookie(name)
-	if err != nil {
-		return ""
-	}
-	return c.Value
-}
-
 func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
-	currentURL := r.Header.Get(hx.HeaderCurrentURL)
-	if isAPI(r) {
-		currentURL = r.URL.Query().Get("current")
-	}
+	q := r.URL.Query()
+	current := q.Get("current")
 	params := view.RailParams{
-		Sel:   view.RailSelection(currentURL),
-		Query: strings.TrimSpace(r.FormValue("q")),
+		Sel:    view.RailSelection(current),
+		Query:  strings.TrimSpace(q.Get("q")),
+		Closed: q["closed"],
 	}
-	params.Project, params.Repo = view.RailScope(currentURL)
-	if isAPI(r) {
-		params.Closed = r.URL.Query()["closed"]
-	} else if c, err := r.Cookie(railClosedCookie); err == nil {
-		if value, err := url.QueryUnescape(c.Value); err == nil && value != "" {
-			params.Closed = strings.Split(value, view.RailClosedSeparator)
-		}
-	}
+	params.Project, params.Repo = view.RailScope(current)
 	rail, err := s.view.Rail(r.Context(), s.clock.Now(), params)
 	if err != nil {
 		return fmt.Errorf("load rail: %w", err)
 	}
-	return renderFragment(w, r, "/", "rail", rail)
+	return writeView(w, r, rail)
 }
 
 func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) error {
@@ -690,9 +659,6 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("queue verb intent: %w", err)
 	}
 	s.nudge()
-	if r.FormValue("from") == "rail" && hx.IsRequest(r) {
-		return s.handleRail(w, r)
-	}
 	var undoID int64
 	if undoable {
 		undoID = id
@@ -795,7 +761,6 @@ func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 		}
 		page.Search = option.Some(search)
 	}
-	page.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "repos.tmpl", page)
 }
 
@@ -809,7 +774,6 @@ func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load repo page: %w", err)
 	}
-	page.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "repo.tmpl", page)
 }
 
@@ -974,6 +938,5 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load insights page: %w", err)
 	}
-	data.Sidebar = sidebarFrom(r)
 	return respondView(w, r, "insights.tmpl", data)
 }

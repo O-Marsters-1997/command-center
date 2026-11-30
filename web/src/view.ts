@@ -1,4 +1,4 @@
-import { createProjection } from "solid-js";
+import { createProjection, type ProjectionOptions } from "solid-js";
 import { streamSeq } from "./stream.ts";
 
 const cached = new Map<string, { etag: string; body: object }>();
@@ -14,7 +14,7 @@ async function fetchView(path: string): Promise<object> {
   return body;
 }
 
-export function useView<T extends object>(path: () => string, rowKey: string) {
+export function useView<T extends object>(path: () => string, rowKey: NonNullable<ProjectionOptions["key"]>) {
   return createProjection<T>(
     (_draft: T) => {
       streamSeq();

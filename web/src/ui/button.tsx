@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 export function Button(props: {
   variant?: "primary" | "ghost" | "danger";
   small?: boolean;
+  class?: string;
   type?: "button" | "submit";
   disabled?: boolean;
   onClick?: () => void;
@@ -12,6 +13,7 @@ export function Button(props: {
     <button
       type={props.type ?? "button"}
       class={[
+        props.class,
         "btn",
         {
           "btn-primary": props.variant === "primary",

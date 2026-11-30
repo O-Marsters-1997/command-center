@@ -7,7 +7,6 @@ import {
   maxLiveLines,
   modifierLabel,
   nextTab,
-  railClosedCookie,
   scopeOf,
   shouldHop,
   whyOf,
@@ -81,14 +80,6 @@ test("ago counts seconds, minutes and hours", () => {
 test("elapsed is the rail timer", () => {
   expect(elapsed(185_000)).toBe("3m5s");
   expect(elapsed(3_720_000)).toBe("1h2m");
-});
-
-test("railClosedCookie adds a closed key and drops a reopened one", () => {
-  const base = "a=b; rail-closed=x%7Cy";
-  expect(railClosedCookie(base, "z", false)).toStartWith("rail-closed=x%7Cy%7Cz; path=/");
-  expect(railClosedCookie(base, "x", true)).toStartWith("rail-closed=y; path=/");
-  expect(railClosedCookie(base, "y", false)).toStartWith("rail-closed=x%7Cy;");
-  expect(railClosedCookie("", "k", false)).toStartWith("rail-closed=k;");
 });
 
 test("scopeOf prefers project over repo", () => {

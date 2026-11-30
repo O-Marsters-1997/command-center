@@ -1,8 +1,8 @@
 import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
-import { KeySheet } from "./key-sheet.tsx";
 import { initKeys } from "./keys.ts";
+import { Shell } from "./rail.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
@@ -46,12 +46,9 @@ export function createApp(history?: RouterHistory) {
     return (
       <Router>
         {(props) => (
-          <>
-            <aside id="rail">
-              <KeySheet />
-            </aside>
+          <Shell>
             <main id="main">{props.children}</main>
-          </>
+          </Shell>
         )}
       </Router>
     );

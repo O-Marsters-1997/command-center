@@ -2,7 +2,6 @@ package view
 
 import (
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
@@ -49,14 +48,6 @@ const (
 
 func (Sidebar) Min() int { return sidebarMin }
 func (Sidebar) Max() int { return sidebarMax }
-
-func ParseSidebar(width, collapsed string) Sidebar {
-	w, err := strconv.Atoi(width)
-	if err != nil {
-		w = sidebarInitial
-	}
-	return Sidebar{Width: min(max(w, sidebarMin), sidebarMax), Collapsed: collapsed == "1"}
-}
 
 const (
 	keyFactory  = "g f"
