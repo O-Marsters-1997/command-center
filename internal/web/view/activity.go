@@ -133,7 +133,6 @@ type ActivityPage struct {
 	Pages     int                        `json:"pages"`
 	Verbs     []plan.Verb                `json:"verbs"`
 	Empty     string                     `json:"empty"`
-	Memory    MemoryChart                `json:"memory"`
 	Tabs      []ActivityTab              `json:"tabs"`
 	Features  []string                   `json:"features"`
 	ReadError string                     `json:"read_error"`
@@ -362,17 +361,9 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 	chrome.setCurrent("")
 	chrome.titled("Activity")
 	chrome.Crumbs = []Crumb{{Label: "Activity"}}
-	rowByRun := map[int64]Row{}
-	for _, row := range f.rows {
-		if run, ok := f.in.Runs[plan.TicketURL(row.URL)]; ok {
-			rowByRun[int64(run.ID)] = row
-		}
-	}
-	mem := r.memoryChart(ctx, params, q, now, rowByRun)
 	records, err := r.store.IntentHistory(ctx, now.Add(-activityRetention))
 	if err != nil {
 		page := NewActivityPage(chrome, params, nil, nil, now)
-		page.Memory = mem
 		page.ReadError = fmt.Sprintf("Could not load activity: %v", err)
 		return page, nil
 	}
@@ -416,10 +407,7 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		}
 		rows = append(rows, row)
 	}
-	peaks, err := r.store.MemoryRunPeaks(ctx, runIDs)
-	if err != nil && mem.readErr == "" {
-		mem.readErr = fmt.Sprintf("Could not load memory: %v", err)
-	}
+	peaks, peaksErr := r.store.MemoryRunPeaks(ctx, runIDs)
 	for i := range rows {
 		if p, ok := peaks[runOf[rows[i].ID]]; ok {
 			rows[i] = rows[i].WithPeak(option.Some(p))
@@ -429,7 +417,9 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		return cmp.Or(b.Queued.Compare(a.Queued), cmp.Compare(b.ID, a.ID))
 	})
 	page := NewActivityPage(chrome, params, rows, distinctFeatures(f.tickets), now)
-	page.Memory = mem
+	if peaksErr != nil {
+		page.ReadError = fmt.Sprintf("Could not load memory: %v", peaksErr)
+	}
 	return page, nil
 }
 

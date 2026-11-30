@@ -1,6 +1,7 @@
 import { Errored, For, Loading, onCleanup, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { activitySearch, clockTime } from "./activity-query.ts";
+import { Memory } from "./memory.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
@@ -262,6 +263,7 @@ export default function Activity() {
           <Show when={view.read_error}>
             <Banner word="failed">{view.read_error}</Banner>
           </Show>
+          <Memory />
           <Filters page={view} />
         </Loading>
       </Errored>

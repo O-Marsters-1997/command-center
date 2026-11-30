@@ -146,6 +146,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", s.handle(s.handleActivity))
 	mux.Handle("GET /api/activity/tray", s.handle(s.handleActivityTray))
+	mux.Handle("GET /api/memory", s.handle(s.handleMemory))
 	mux.Handle("GET /api/insights", s.handle(s.handleInsightsPage))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/{owner}/{name}", s.handle(s.handleRepo))

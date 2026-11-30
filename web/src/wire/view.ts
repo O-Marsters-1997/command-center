@@ -34,7 +34,6 @@ export interface ActivityPage extends Chrome {
   pages: number /* int */;
   verbs: plan.Verb[];
   empty: string;
-  memory: MemoryChart;
   tabs: ActivityTab[];
   features: string[];
   read_error: string;
@@ -698,13 +697,22 @@ export interface MemoryCaption {
   culprit: Option<memory.Culprit>;
   breakdown: Option<BreakdownView>;
 }
+export interface MemoryBar {
+  start: string;
+  end: string;
+  pct: number /* int */;
+  title: string;
+  spike: boolean;
+  path: string;
+  selected: boolean;
+}
 export interface MemoryChart {
   presets: RangeLink[];
-  buckets: memory.Bucket[];
+  bars: MemoryBar[];
   ticks: Tick[];
-  selected: number /* int */;
+  threshold: number /* int */;
   caption: Option<MemoryCaption>;
-  live: boolean;
+  read_error: string;
   prev_path: string;
   next_path: string;
   pan_prev_path: string;
