@@ -39,7 +39,6 @@ type pageHandler func(http.ResponseWriter, *http.Request) error
 
 func (s *Server) legacyPages() map[string]pageHandler {
 	return map[string]pageHandler{
-		"/tickets":              s.handleTickets,
 		"/factory":              s.handleFactory,
 		"/build":                s.handleBuild,
 		"/activity":             s.handleActivity,

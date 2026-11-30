@@ -99,7 +99,7 @@ func TestLayout(t *testing.T) {
 		}
 	})
 
-	for _, path := range []string{"/tickets", "/insights", "/repos"} {
+	for _, path := range []string{"/insights", "/repos"} {
 		t.Run(path+" carries the shortcut sheet outside main", func(t *testing.T) {
 			t.Parallel()
 			root := htmltest.Parse(t, renderPath(t, newServer(shellStore(t, &now, ""), now), path))

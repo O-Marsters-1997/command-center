@@ -115,6 +115,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		mux.HandleFunc("GET "+pattern, serveShell)
 	}
 	mux.HandleFunc("GET /{$}", serveShell)
+	mux.HandleFunc("GET /tickets", serveShell)
 	mux.HandleFunc("GET /launch", serveShell)
 	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
 	mux.Handle("GET /board", s.handle(s.renderBoard))
