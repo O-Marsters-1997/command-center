@@ -1,6 +1,7 @@
 package web_test
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -15,10 +16,75 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 )
 
 var awaitingSettings = map[string]plan.RepoSettings{"acme/web": {Raise: plan.RaiseManual}}
+
+const changesAPI = "/api/s/acme/web/1/changes"
+
+type commentBody struct {
+	ID   int64  `json:"id"`
+	Path string `json:"path"`
+	Line int    `json:"line"`
+	Side string `json:"side"`
+	Hunk string `json:"hunk"`
+	Body string `json:"body"`
+	Tip  string `json:"tip"`
+}
+
+type changesBody struct {
+	Tip         string `json:"tip"`
+	Added       int    `json:"added"`
+	Deleted     int    `json:"deleted"`
+	CanFollowUp bool   `json:"can_follow_up"`
+	CanRaise    bool   `json:"can_raise"`
+	Reason      string `json:"reason"`
+	Files       []struct {
+		ID        string          `json:"id"`
+		Path      string          `json:"Path"`
+		DiffHash  string          `json:"diff_hash"`
+		Protected json.RawMessage `json:"protected"`
+	} `json:"files"`
+	Comments map[string][]commentBody `json:"comments"`
+	Request  requestBody              `json:"request"`
+}
+
+type requestBody struct {
+	CanSend bool   `json:"can_send"`
+	Why     string `json:"why"`
+	Preview struct {
+		Note string `json:"note"`
+	} `json:"preview"`
+	Comments []commentBody `json:"comments"`
+}
+
+func decode[T any](t *testing.T, rec resp) T {
+	t.Helper()
+	var v T
+	if err := json.Unmarshal([]byte(rec.Body), &v); err != nil {
+		t.Fatalf("decode %q: %v", rec.Body, err)
+	}
+	return v
+}
+
+func getChanges(t *testing.T, server http.Handler) changesBody {
+	t.Helper()
+	rec := do(t, server, http.MethodGet, changesAPI, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s = %d %q, want 200", changesAPI, rec.Code, rec.Body)
+	}
+	return decode[changesBody](t, rec)
+}
+
+func addComment(t *testing.T, server http.Handler, line, body string) commentBody {
+	t.Helper()
+	form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {line}, "body": {body}}
+	rec := do(t, server, http.MethodPost, changesAPI+"/comments", req{Form: form})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST comment = %d %q, want 200", rec.Code, rec.Body)
+	}
+	return decode[commentBody](t, rec)
+}
 
 func changesFixture(t *testing.T, tip func(repo string) string) (*storepkg.Store, string) {
 	t.Helper()
@@ -63,74 +129,39 @@ func changesFixtureAs(
 func TestChangesPage(t *testing.T) {
 	t.Parallel()
 
-	t.Run("lists every changed file with totals, protected flags and the viewed key", func(t *testing.T) {
+	t.Run("lists every changed file with totals, protected paths and a diff hash", func(t *testing.T) {
 		t.Parallel()
 		var sha string
 		st, dataDir := changesFixture(t, func(repo string) string {
 			sha = gittest.Run(t, repo, "rev-parse", "cc-1")
 			return sha
 		})
-		server := openServer(st, fixedClock(testNow), dataDir)
+		got := getChanges(t, openServer(st, fixedClock(testNow), dataDir))
 
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		if got := len(page.Find("details.diff-file")); got != 2 {
-			t.Errorf("GET /s/acme/web/1/changes files = %d, want 2", got)
+		if len(got.Files) != 2 || got.Added != 2 || got.Tip != sha {
+			t.Fatalf("GET %s files, added, tip = %d, %d, %q, want 2, 2, %q", changesAPI, len(got.Files), got.Added, got.Tip, sha)
 		}
-		if got := page.One(t, ".changes-toolbar").Text(); !strings.Contains(got, "2 files") || !strings.Contains(got, "+2") {
-			t.Errorf("GET /s/acme/web/1/changes toolbar = %q, want 2 files and +2", got)
-		}
-		flagged := page.Find("details.diff-file .flag-warning")
-		if len(flagged) != 1 || flagged[0].Text() != "protected" {
-			t.Errorf("GET /s/acme/web/1/changes protected flags = %d, want one reading %q", len(flagged), "protected")
-		}
-		root := page.One(t, "[data-changes]")
-		if got, _ := root.Attr("data-ticket"); got != sessionTicket {
-			t.Errorf("GET /s/acme/web/1/changes data-ticket = %q, want %q", got, sessionTicket)
-		}
-		if got, _ := root.Attr("data-tip"); got != sha {
-			t.Errorf("GET /s/acme/web/1/changes data-tip = %q, want %q", got, sha)
-		}
-		for _, f := range page.Find("details.diff-file") {
-			if got, _ := f.Attr("data-diff-hash"); got == "" {
-				t.Errorf("GET /s/acme/web/1/changes file %q has no data-diff-hash", f.Text())
+		protected := 0
+		for _, f := range got.Files {
+			if f.DiffHash == "" {
+				t.Errorf("GET %s file %q has no diff_hash", changesAPI, f.Path)
+			}
+			if string(f.Protected) != "null" {
+				protected++
 			}
 		}
+		if protected != 1 {
+			t.Errorf("GET %s protected files = %d, want 1", changesAPI, protected)
+		}
 	})
 
-	t.Run("the tree lists each folder with its count, kind dot and a link to the file card", func(t *testing.T) {
+	t.Run("the shell serves the page path", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
-		server := openServer(st, fixedClock(testNow), dataDir)
-
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		counts := page.Find(".tree-dir [data-dir-count]")
-		if len(counts) != 2 || counts[0].Text() != "0/1" {
-			t.Fatalf("GET changes folder counts = %d, want 2 folders reading 0/1", len(counts))
+		rec := do(t, openServer(st, fixedClock(testNow), dataDir), http.MethodGet, "/s/acme/web/1/changes", req{})
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body, `id="app"`) {
+			t.Errorf("GET /s/acme/web/1/changes = %d %q, want the shell", rec.Code, rec.Body)
 		}
-		if got := len(page.Find(".tree-file .tree-kind-added")); got != 2 {
-			t.Errorf("GET changes added dots = %d, want 2", got)
-		}
-		link := page.One(t, `.tree-file a[href="#f-1"]`)
-		if link.Text() != "a.go" {
-			t.Errorf("GET changes tree link f-1 = %q, want a.go", link.Text())
-		}
-		page.One(t, "details.diff-file#f-1")
-	})
-
-	t.Run("rows, toolbar and tree carry the hooks the changes script needs", func(t *testing.T) {
-		t.Parallel()
-		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
-		server := openServer(st, fixedClock(testNow), dataDir)
-
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		page.One(t, `script[type="module"][src="/assets/dist/changes.js"]`)
-		page.One(t, `details.diff-file#f-1[data-kind="added"]`)
-		if got := len(page.Find("tr.diff-line[data-kind=added][data-side=new][data-line]")); got != 2 {
-			t.Errorf("GET changes annotated rows = %d, want 2", got)
-		}
-		page.One(t, "#changes-ws")
-		page.One(t, "#changes-wrap")
-		page.One(t, "#changes-filter")
 	})
 
 	t.Run("the session page links to it from a Changes tab", func(t *testing.T) {
@@ -143,40 +174,29 @@ func TestChangesPage(t *testing.T) {
 		}
 	})
 
-	t.Run("a comment persists on its line and deleting it updates the count", func(t *testing.T) {
+	t.Run("a comment persists on its line and deleting it removes it", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
 		server := openServer(st, fixedClock(testNow), dataDir)
 
-		form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {"1"}, "body": {"rename this"}}
-		posted := do(t, server, http.MethodPost, "/s/acme/web/1/changes/comments", req{Form: form})
-		if posted.Code != http.StatusOK || !strings.Contains(posted.Body, "(1 pending comment)") {
-			t.Fatalf("POST comment = %d %q, want 200 with a count of 1", posted.Code, posted.Body)
+		posted := addComment(t, server, "1", "rename this")
+		if posted.ID == 0 || !strings.HasPrefix(posted.Hunk, "@@") || !strings.HasSuffix(posted.Hunk, "+package a") {
+			t.Fatalf("POST comment = %+v, want an id and the hunk through the line", posted)
+		}
+		got := getChanges(t, server)
+		if on := got.Comments["src/a.go"]; len(on) != 1 || on[0].Body != "rename this" || on[0].Line != 1 {
+			t.Fatalf("GET %s comments = %+v, want one on line 1", changesAPI, got.Comments)
+		}
+		if len(got.Request.Comments) != 1 {
+			t.Errorf("GET %s request comments = %d, want 1", changesAPI, len(got.Request.Comments))
 		}
 
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		threads := page.Find(".review-thread")
-		if len(threads) != 1 || !strings.Contains(threads[0].Text(), "rename this") ||
-			!strings.Contains(threads[0].Text(), "Pending") || !strings.Contains(threads[0].Text(), "Line 1") {
-			t.Fatalf("GET changes threads = %d, want one Pending Line 1 thread reading %q", len(threads), "rename this")
+		deletePath := changesAPI + "/comments/" + strconv.FormatInt(posted.ID, 10) + "/delete"
+		if rec := do(t, server, http.MethodPost, deletePath, req{}); rec.Code != http.StatusNoContent {
+			t.Fatalf("POST delete = %d %q, want 204", rec.Code, rec.Body)
 		}
-		if got := page.One(t, "#request-changes").Text(); !strings.Contains(got, "(1 pending comment)") {
-			t.Errorf("GET changes request button = %q, want the pending count in its name", got)
-		}
-
-		comments, err := st.ReviewComments(t.Context(), sessionTicket)
-		if err != nil || len(comments) != 1 || !strings.HasPrefix(comments[0].Hunk, "@@") ||
-			!strings.HasSuffix(comments[0].Hunk, "+package a") {
-			t.Fatalf("ReviewComments = %+v, %v, want one with the hunk through the line", comments, err)
-		}
-		deletePath := "/s/acme/web/1/changes/comments/" + strconv.FormatInt(comments[0].ID, 10) + "/delete"
-		deleted := do(t, server, http.MethodPost, deletePath, req{})
-		if deleted.Code != http.StatusOK || strings.Contains(deleted.Body, "pending comment") {
-			t.Fatalf("POST delete = %d %q, want 200 with no count", deleted.Code, deleted.Body)
-		}
-		page = htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		if got := len(page.Find(".review-thread")); got != 0 {
-			t.Errorf("GET changes threads after delete = %d, want 0", got)
+		if left := getChanges(t, server).Comments; len(left) != 0 {
+			t.Errorf("GET %s comments after delete = %+v, want none", changesAPI, left)
 		}
 	})
 
@@ -184,63 +204,45 @@ func TestChangesPage(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
 		server := openServer(st, fixedClock(testNow), dataDir)
-		base := "/s/acme/web/1/changes/comments"
-		form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {"1"}, "body": {"rename this"}}
-		do(t, server, http.MethodPost, base, req{Form: form})
-		comments, err := st.ReviewComments(t.Context(), sessionTicket)
-		if err != nil || len(comments) != 1 {
-			t.Fatalf("ReviewComments = %v, %v, want one", comments, err)
-		}
-		one := comments[0]
-		id := strconv.FormatInt(one.ID, 10)
+		one := addComment(t, server, "1", "rename this")
+		base := changesAPI + "/comments/" + strconv.FormatInt(one.ID, 10)
 
-		editForm := do(t, server, http.MethodGet, base+"/"+id+"/edit", req{})
-		if editForm.Code != http.StatusOK || !strings.Contains(editForm.Body, "rename this") {
-			t.Fatalf("GET edit = %d %q, want 200 with the body in a textarea", editForm.Code, editForm.Body)
+		edited := do(t, server, http.MethodPost, base, req{Form: url.Values{"body": {"first\nsecond"}}})
+		if got := decode[commentBody](t, edited); edited.Code != http.StatusOK || got.Body != "first\nsecond" {
+			t.Fatalf("POST edit = %d %+v, want 200 with the line break kept", edited.Code, got)
 		}
-		edited := do(t, server, http.MethodPost, base+"/"+id, req{Form: url.Values{"body": {"first\nsecond"}}})
-		if edited.Code != http.StatusOK || !strings.Contains(edited.Body, "first\nsecond") {
-			t.Fatalf("POST edit = %d %q, want 200 with the line break kept", edited.Code, edited.Body)
-		}
-		blank := do(t, server, http.MethodPost, base+"/"+id, req{Form: url.Values{"body": {"  "}}})
+		blank := do(t, server, http.MethodPost, base, req{Form: url.Values{"body": {"  "}}})
 		if blank.Code != http.StatusBadRequest {
 			t.Errorf("POST edit with a blank body = %d, want %d", blank.Code, http.StatusBadRequest)
 		}
 
-		deleted := do(t, server, http.MethodPost, base+"/"+id+"/delete", req{})
-		if deleted.Code != http.StatusOK || !strings.Contains(deleted.Body, "Undo") {
-			t.Fatalf("POST delete = %d %q, want 200 with an Undo toast", deleted.Code, deleted.Body)
+		if rec := do(t, server, http.MethodPost, base+"/delete", req{}); rec.Code != http.StatusNoContent {
+			t.Fatalf("POST delete = %d, want 204", rec.Code)
 		}
 		restore := url.Values{
-			"tip": {string(one.Tip)}, "path": {one.Path}, "side": {string(one.Side)},
+			"tip": {one.Tip}, "path": {one.Path}, "side": {one.Side},
 			"line": {strconv.Itoa(one.Line)}, "hunk": {one.Hunk}, "body": {"first\nsecond"},
 		}
-		restored := do(t, server, http.MethodPost, base+"/restore", req{Form: restore})
-		if restored.Code != http.StatusOK || !strings.Contains(restored.Body, `<tbody hx-swap-oob="afterend:#l-`) ||
-			!strings.Contains(restored.Body, `<tr class="review-thread"`) {
-			t.Fatalf("POST restore = %d %q, want 200 placing the card after its line", restored.Code, restored.Body)
+		restored := do(t, server, http.MethodPost, changesAPI+"/comments/restore", req{Form: restore})
+		if got := decode[commentBody](t, restored); restored.Code != http.StatusOK || got.ID == 0 || got.Hunk != one.Hunk {
+			t.Fatalf("POST restore = %d %+v, want 200 with a new id and the original hunk", restored.Code, got)
 		}
-
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		threads := page.Find(".review-thread")
-		if len(threads) != 1 || !strings.Contains(threads[0].Text(), "first") {
-			t.Errorf("GET changes threads after undo = %d, want one reading %q", len(threads), "first")
+		on := getChanges(t, server).Comments["src/a.go"]
+		if len(on) != 1 || !strings.HasPrefix(on[0].Body, "first") {
+			t.Errorf("GET %s comments after undo = %+v, want one reading %q", changesAPI, on, "first")
 		}
-		page.One(t, "tr.diff-line.has-comment")
-		page.One(t, "#comments-drawer")
 	})
 
 	t.Run("request changes queues one follow-up quoting the comments and clears them", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
 		server := openServer(st, fixedClock(testNow), dataDir)
-		form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {"1"}, "body": {"rename this"}}
-		do(t, server, http.MethodPost, "/s/acme/web/1/changes/comments", req{Form: form})
+		addComment(t, server, "1", "rename this")
 
 		note := url.Values{"note": {"mind the API"}}
-		rec := do(t, server, http.MethodPost, "/s/acme/web/1/changes/request", req{Form: note})
-		if rec.Code != http.StatusSeeOther {
-			t.Fatalf("POST request = %d, want %d", rec.Code, http.StatusSeeOther)
+		rec := do(t, server, http.MethodPost, changesAPI+"/request", req{Form: note})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("POST request = %d %q, want 200", rec.Code, rec.Body)
 		}
 		comments, err := st.ReviewComments(t.Context(), sessionTicket)
 		if err != nil || len(comments) != 0 {
@@ -282,20 +284,12 @@ func TestChangesPage(t *testing.T) {
 		}
 		server := openServer(st, fixedClock(testNow), dataDir)
 
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		if v, _ := page.One(t, "#request-changes").Attr("aria-disabled"); v != "true" {
-			t.Errorf("GET changes Request changes aria-disabled = %q, want true", v)
+		got := getChanges(t, server)
+		if got.CanFollowUp || !strings.Contains(got.Reason, "merged") || got.Request.CanSend {
+			t.Errorf("GET %s can_follow_up, reason, can_send = %v, %q, %v, want refused with the merged reason",
+				changesAPI, got.CanFollowUp, got.Reason, got.Request.CanSend)
 		}
-		if got := page.One(t, "#request-why").Text(); !strings.Contains(got, "merged") {
-			t.Errorf("GET changes reason = %q, want the state's reason", got)
-		}
-		if v, _ := page.One(t, "#request-changes").Attr("data-why"); !strings.Contains(v, "merged") {
-			t.Errorf("GET changes data-why = %q, want the state's reason", v)
-		}
-		if v, _ := page.One(t, "#request-changes").Attr("aria-describedby"); v != "request-why" {
-			t.Errorf("GET changes aria-describedby = %q, want request-why", v)
-		}
-		rec := do(t, server, http.MethodPost, "/s/acme/web/1/changes/request", req{Form: url.Values{"note": {"x"}}})
+		rec := do(t, server, http.MethodPost, changesAPI+"/request", req{Form: url.Values{"note": {"x"}}})
 		if rec.Code != http.StatusConflict {
 			t.Errorf("POST request = %d, want %d", rec.Code, http.StatusConflict)
 		}
@@ -305,30 +299,19 @@ func TestChangesPage(t *testing.T) {
 		}
 	})
 
-	t.Run("the modal sends the chosen model and effort and shows the sent state", func(t *testing.T) {
+	t.Run("sending names the chosen model and effort", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
 		server := openServer(st, fixedClock(testNow), dataDir)
-		form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {"1"}, "body": {"rename this"}}
-		do(t, server, http.MethodPost, "/s/acme/web/1/changes/comments", req{Form: form})
+		addComment(t, server, "1", "rename this")
 
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		if got := page.One(t, "#req-sub").Text(); !strings.Contains(got, "1 pending comment") {
-			t.Errorf("GET changes modal subtitle = %q, want the pending count", got)
-		}
-		if len(page.Find("#request-dialog [role=tab]")) != 2 {
-			t.Error("GET changes modal tabs != 2, want Prompt and Comments")
-		}
-
-		hx := http.Header{"Hx-Request": {"true"}}
 		send := url.Values{"note": {"mind the API"}, "model": {"opus"}, "effort": {"high"}}
-		rec := do(t, server, http.MethodPost, "/s/acme/web/1/changes/request", req{Form: send, Header: hx})
-		if rec.Code != http.StatusOK || !strings.Contains(rec.Body, "Sent to the agent") ||
-			!strings.Contains(rec.Body, "1 comment · opus · high") {
-			t.Fatalf("POST request = %d %q, want the sent state naming comment, model and effort", rec.Code, rec.Body)
-		}
-		if got := strings.Count(rec.Body, `hx-swap-oob="delete"`); got != 1 {
-			t.Errorf("POST request out-of-band row deletes = %d, want 1, one per sent comment", got)
+		rec := do(t, server, http.MethodPost, changesAPI+"/request", req{Form: send})
+		if got := decode[struct {
+			Meta     string        `json:"meta"`
+			Comments []commentBody `json:"comments"`
+		}](t, rec); rec.Code != http.StatusOK || got.Meta != "1 comment · opus · high" || len(got.Comments) != 1 {
+			t.Fatalf("POST request = %d %+v, want the sent state naming comment, model and effort", rec.Code, got)
 		}
 		intents, err := st.PendingVerbIntents(t.Context(), plan.VerbFollowUp)
 		if err != nil || len(intents) != 1 {
@@ -345,62 +328,24 @@ func TestChangesPage(t *testing.T) {
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
 		server := openServer(st, fixedClock(testNow), dataDir)
 		send := url.Values{"note": {"x"}, "model": {"gpt"}}
-		rec := do(t, server, http.MethodPost, "/s/acme/web/1/changes/request", req{Form: send})
+		rec := do(t, server, http.MethodPost, changesAPI+"/request", req{Form: send})
 		if rec.Code != http.StatusBadRequest {
 			t.Errorf("POST request with model gpt = %d, want %d", rec.Code, http.StatusBadRequest)
 		}
 	})
 
-	t.Run("the preview previews the typed note and disables send when there is nothing to send", func(t *testing.T) {
+	t.Run("the preview marks the typed note and disables send when there is nothing to send", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
 		server := openServer(st, fixedClock(testNow), dataDir)
-		hx := http.Header{"Hx-Request": {"true"}}
 
-		empty := do(t, server, http.MethodGet, "/s/acme/web/1/changes/request/preview", req{Header: hx})
-		if !strings.Contains(empty.Body, `aria-disabled="true"`) {
-			t.Errorf("GET preview with no note or comments = %q, want a disabled send", empty.Body)
+		empty := decode[requestBody](t, do(t, server, http.MethodGet, changesAPI+"/request", req{}))
+		if empty.CanSend || empty.Why == "" {
+			t.Errorf("GET request with no note or comments = %+v, want send disabled with a reason", empty)
 		}
-		typed := do(t, server, http.MethodGet, "/s/acme/web/1/changes/request/preview?note=mind+the+API", req{Header: hx})
-		if !strings.Contains(typed.Body, `<span class="u">mind the API</span>`) ||
-			!strings.Contains(typed.Body, `type="submit"`) {
-			t.Errorf("GET preview with a note = %q, want the highlighted note and an enabled send", typed.Body)
-		}
-	})
-
-	t.Run("a comment removed in the modal can be restored", func(t *testing.T) {
-		t.Parallel()
-		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
-		server := openServer(st, fixedClock(testNow), dataDir)
-		form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {"1"}, "body": {"rename this"}}
-		do(t, server, http.MethodPost, "/s/acme/web/1/changes/comments", req{Form: form})
-		comments, err := st.ReviewComments(t.Context(), sessionTicket)
-		if err != nil || len(comments) != 1 {
-			t.Fatalf("ReviewComments = %v, %v, want one", comments, err)
-		}
-		hx := http.Header{"Hx-Request": {"true"}}
-
-		removePath := "/s/acme/web/1/changes/request/comments/" + strconv.FormatInt(comments[0].ID, 10) + "/remove"
-		removed := do(t, server, http.MethodPost, removePath, req{Header: hx})
-		if removed.Code != http.StatusOK || !strings.Contains(removed.Body, "Undo") {
-			t.Fatalf("POST remove = %d %q, want an undo row", removed.Code, removed.Body)
-		}
-		if left, err := st.ReviewComments(t.Context(), sessionTicket); err != nil || len(left) != 0 {
-			t.Fatalf("ReviewComments after remove = %v, %v, want none", left, err)
-		}
-
-		restore := url.Values{
-			"tip": {string(comments[0].Tip)}, "path": {"src/a.go"}, "side": {"new"}, "line": {"1"},
-			"hunk": {comments[0].Hunk}, "body": {"rename this"},
-		}
-		restored := do(t, server, http.MethodPost, "/s/acme/web/1/changes/request/comments/restore",
-			req{Form: restore, Header: hx})
-		if restored.Code != http.StatusOK || !strings.Contains(restored.Body, "rename this") {
-			t.Fatalf("POST restore = %d %q, want the comment back", restored.Code, restored.Body)
-		}
-		back, err := st.ReviewComments(t.Context(), sessionTicket)
-		if err != nil || len(back) != 1 || back[0].Hunk != comments[0].Hunk {
-			t.Errorf("ReviewComments after restore = %+v, %v, want the original comment", back, err)
+		typed := decode[requestBody](t, do(t, server, http.MethodGet, changesAPI+"/request?note=mind+the+API", req{}))
+		if !typed.CanSend || typed.Preview.Note != "mind the API" {
+			t.Errorf("GET request with a note = %+v, want send enabled and the note marked", typed)
 		}
 	})
 
@@ -409,7 +354,7 @@ func TestChangesPage(t *testing.T) {
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
 		form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {"99"}, "body": {"x"}}
 		server := openServer(st, fixedClock(testNow), dataDir)
-		rec := do(t, server, http.MethodPost, "/s/acme/web/1/changes/comments", req{Form: form})
+		rec := do(t, server, http.MethodPost, changesAPI+"/comments", req{Form: form})
 		if rec.Code != http.StatusBadRequest {
 			t.Errorf("POST comment on line 99 = %d, want %d", rec.Code, http.StatusBadRequest)
 		}
@@ -423,13 +368,10 @@ func TestChangesPage(t *testing.T) {
 			return sha
 		})
 		server := openServer(st, fixedClock(testNow), dataDir)
-		form := url.Values{"path": {"src/a.go"}, "side": {"new"}, "line": {"1"}, "body": {"rename this"}}
-		do(t, server, http.MethodPost, "/s/acme/web/1/changes/comments", req{Form: form})
+		addComment(t, server, "1", "rename this")
 
-		page := htmltest.Parse(t, renderPath(t, server, "/s/acme/web/1/changes"))
-		got := page.One(t, "#raise-popover").Text()
-		if !strings.Contains(got, "Raise PR") || !strings.Contains(got, "discards") {
-			t.Errorf("GET changes popover = %q, want Raise PR and the discard warning", got)
+		if got := getChanges(t, server); !got.CanRaise {
+			t.Errorf("GET %s can_raise = false, want true", changesAPI)
 		}
 
 		consumer := make(chan error, 1)
@@ -459,12 +401,13 @@ func TestChangesPage(t *testing.T) {
 				}
 			}
 		}()
-		hx := http.Header{"Hx-Request": {"true"}}
-		rec := do(t, server, http.MethodPost, "/s/acme/web/1/changes/raise", req{Form: url.Values{"sha": {sha}}, Header: hx})
+		rec := do(t, server, http.MethodPost, changesAPI+"/raise", req{Form: url.Values{"sha": {sha}}})
 		if err := <-consumer; err != nil {
 			t.Fatalf("consuming the raise intent: %v", err)
 		}
-		if rec.Code != http.StatusOK || !strings.Contains(rec.Body, "Pull request") {
+		if got := decode[struct {
+			PRURL string `json:"prurl"`
+		}](t, rec); rec.Code != http.StatusOK || got.PRURL == "" {
 			t.Fatalf("POST raise = %d %q, want 200 with a PR link", rec.Code, rec.Body)
 		}
 		comments, err := st.ReviewComments(t.Context(), sessionTicket)
@@ -481,7 +424,7 @@ func TestChangesPage(t *testing.T) {
 			return sha
 		})
 		server := openServer(st, fixedClock(testNow), dataDir)
-		rec := do(t, server, http.MethodPost, "/s/acme/web/1/changes/raise", req{Form: url.Values{"sha": {sha}}})
+		rec := do(t, server, http.MethodPost, changesAPI+"/raise", req{Form: url.Values{"sha": {sha}}})
 		if rec.Code != http.StatusConflict {
 			t.Errorf("POST raise = %d, want %d", rec.Code, http.StatusConflict)
 		}
@@ -494,9 +437,9 @@ func TestChangesPage(t *testing.T) {
 	t.Run("a ticket with no local tip is not found", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(string) string { return "" })
-		rec := do(t, openServer(st, fixedClock(testNow), dataDir), http.MethodGet, "/s/acme/web/1/changes", req{})
+		rec := do(t, openServer(st, fixedClock(testNow), dataDir), http.MethodGet, changesAPI, req{})
 		if rec.Code != http.StatusNotFound {
-			t.Errorf("GET /s/acme/web/1/changes status = %d, want %d", rec.Code, http.StatusNotFound)
+			t.Errorf("GET %s status = %d, want %d", changesAPI, rec.Code, http.StatusNotFound)
 		}
 	})
 }

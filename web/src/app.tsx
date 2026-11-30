@@ -1,6 +1,7 @@
 import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
+import { ChangesPage } from "./changes-page.tsx";
 import { KeySheet } from "./key-sheet.tsx";
 import { initKeys } from "./keys.ts";
 
@@ -31,7 +32,7 @@ const routes = defineRoutes([
   { path: "/launch", component: blank("launch") },
   { path: "/build", component: blank("build") },
   { path: "/s/:owner/:name/:n", component: blank("session") },
-  { path: "/s/:owner/:name/:n/changes", component: blank("changes") },
+  { path: "/s/:owner/:name/:n/changes", component: ChangesPage },
   { path: "/activity", component: blank("activity") },
   { path: "/insights", component: blank("insights") },
   { path: "/ticket/:ticket/log", component: blank("log") },

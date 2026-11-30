@@ -1,5 +1,4 @@
 import { initSidebar } from "./sidebar";
-import { applyViewed, toggleViewed } from "./viewed";
 
 export const maxLiveLines = 1000;
 
@@ -92,17 +91,6 @@ function selectTab(tab: HTMLElement): void {
     if (panel) panel.hidden = !on;
   }
   tab.focus();
-}
-
-function setTreeOpen(open: boolean): void {
-  document.getElementById("changes-tree")?.toggleAttribute("data-open", open);
-  for (const btn of document.querySelectorAll("button[data-toggle-tree]")) {
-    btn.setAttribute("aria-expanded", String(open));
-  }
-}
-
-function applyAllViewed(): void {
-  for (const root of document.querySelectorAll<HTMLElement>("[data-changes]")) applyViewed(root);
 }
 
 function show(text: string): void {
@@ -256,18 +244,6 @@ function initGlue(): void {
     const tab = eventElement(e)?.closest<HTMLElement>("[role=tab][data-tab]");
     if (tab) selectTab(tab);
 
-    const toggle = eventElement(e)?.closest("[data-toggle-tree]");
-    if (toggle) setTreeOpen(!document.getElementById("changes-tree")?.hasAttribute("data-open"));
-    else if (eventElement(e)?.closest("#changes-tree a")) setTreeOpen(false);
-
-    const copy = eventElement(e)?.closest<HTMLElement>("[data-copy-path]");
-    if (copy) {
-      e.preventDefault();
-      void navigator.clipboard?.writeText(copy.dataset.copyPath ?? "");
-    }
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") setTreeOpen(false);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -311,15 +287,6 @@ function initGlue(): void {
   }
   document.addEventListener("htmx:afterSwap", tickStarted);
   document.addEventListener("htmx:afterSettle", hop);
-  document.addEventListener("htmx:afterSettle", applyAllViewed);
-  document.addEventListener("change", (e) => {
-    const box = eventElement(e);
-    const root = box?.closest<HTMLElement>("[data-changes]");
-    const file = box?.closest<HTMLElement>("[data-file]");
-    if (!(box instanceof HTMLInputElement) || !box.hasAttribute("data-viewed") || !root || !file) return;
-    toggleViewed(root, file.dataset.file ?? "", box.checked);
-  });
-  applyAllViewed();
   initSidebar(document);
 
   setInterval(tickTimes, 1000);

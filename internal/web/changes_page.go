@@ -25,7 +25,7 @@ func (s *Server) handleExpand(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("expand gap: %w", err)
 	}
-	return renderHTML(w, "expansion", x)
+	return writeView(w, r, x)
 }
 
 func (s *Server) handleChanges(w http.ResponseWriter, r *http.Request) error {
@@ -34,5 +34,5 @@ func (s *Server) handleChanges(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load changes: %w", err)
 	}
 	page.Sidebar = sidebarFrom(r)
-	return respondView(w, r, "changes.tmpl", page)
+	return writeView(w, r, page)
 }
