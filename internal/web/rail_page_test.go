@@ -285,13 +285,13 @@ func TestRail(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/tickets"))
+				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/insights"))
 				var got []string
 				for _, n := range page.Find("[data-scope-menu] summary .rail-count") {
 					got = append(got, n.Text())
 				}
 				if diff := cmp.Diff(tt.want, got); diff != "" {
-					t.Errorf("GET /tickets scope counts mismatch (-want +got):\n%s", diff)
+					t.Errorf("GET /insights scope counts mismatch (-want +got):\n%s", diff)
 				}
 			})
 		}

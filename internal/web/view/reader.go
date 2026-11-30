@@ -54,6 +54,9 @@ type Board struct {
 	BoardPollSeconds int                `json:"board_poll_seconds"`
 	Launched         option.Option[Age] `json:"launched"`
 	TicketCount      int                `json:"ticket_count"`
+	OpenCount        int                `json:"open_count"`
+	FeatureCount     int                `json:"feature_count"`
+	ProjectCount     int                `json:"project_count"`
 	WaveCount        int                `json:"wave_count"`
 	LaunchCount      int                `json:"launch_count"`
 
@@ -100,18 +103,6 @@ func mergedRow(t store.Ticket) Row {
 		State: plan.PRMerged, Stage: plan.StageMerged, Label: plan.PRMerged.Label(), Glyph: plan.PRMerged.Glyph(),
 		SessionPath: SessionPath(t.URL),
 	}
-}
-
-func (b Board) OpenCount() int {
-	return openCount(rowsIn(b.Groups))
-}
-
-func (b Board) FeatureCount() int {
-	return distinctCount(rowsIn(b.Groups), func(r Row) string { return r.Feature })
-}
-
-func (b Board) ProjectCount() int {
-	return distinctCount(rowsIn(b.Groups), func(r Row) string { return r.Project })
 }
 
 func distinctCount(rows []Row, of func(Row) string) int {
@@ -212,6 +203,9 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Context:          context,
 		Launched:         launched,
 		TicketCount:      len(scoped),
+		OpenCount:        openCount(scoped),
+		FeatureCount:     distinctCount(scoped, func(r Row) string { return r.Feature }),
+		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
 		WaveCount:        plan.WaveCount(blocking),
 		LaunchCount:      len(slices.DeleteFunc(slices.Clone(scoped), func(r Row) bool { return !r.Launchable })),
 		Chrome:           chrome,

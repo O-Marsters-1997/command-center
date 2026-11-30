@@ -24,6 +24,7 @@ type Row struct {
 	Feature        string                           `json:"feature"`
 	Project        string                           `json:"project"`
 	ProjectHue     int                              `json:"project_hue"`
+	ProjectInitial string                           `json:"project_initial"`
 	Title          string                           `json:"title"`
 	State          plan.State                       `json:"state"`
 	Stage          plan.Stage                       `json:"stage"`
@@ -55,7 +56,7 @@ type Row struct {
 	PRNumber       int                              `json:"pr_number"`
 	PRURL          string                           `json:"pr_url"`
 	Pgid           string                           `json:"pgid"`
-	Elapsed        string                           `json:"-"`
+	Elapsed        string                           `json:"elapsed"`
 	ElapsedSeconds int                              `json:"-"`
 	Started        string                           `json:"started"`
 	LogPath        string                           `json:"-"`
@@ -67,13 +68,14 @@ type Row struct {
 	SpendPctWeek   float64                          `json:"spend_pct_week"`
 	Protected      []plan.PathMatch                 `json:"protected"`
 
-	Launchable  bool         `json:"launchable"`
-	Pickable    bool         `json:"selectable"`
-	Armed       bool         `json:"armed"`
-	Buttons     []VerbButton `json:"buttons"`
-	SessionPath string       `json:"session_path"`
-	VerbPath    string       `json:"-"`
-	Log         LogDetail    `json:"-"`
+	Launchable   bool         `json:"launchable"`
+	Pickable     bool         `json:"selectable"`
+	Armed        bool         `json:"armed"`
+	FeatureTitle string       `json:"feature_title"`
+	Buttons      []VerbButton `json:"buttons"`
+	SessionPath  string       `json:"session_path"`
+	VerbPath     string       `json:"-"`
+	Log          LogDetail    `json:"-"`
 }
 
 type Check struct {
@@ -147,6 +149,7 @@ func applyViewState(rows []Row, params Params) {
 		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
 		r.Pickable = r.Selectable()
 		r.Armed = r.WillArm()
+		r.FeatureTitle = featureTitle(*r)
 		r.Buttons = r.VerbButtons()
 		r.Ref = r.Ticket()
 	}
@@ -191,6 +194,7 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 			Feature:        t.Feature,
 			Project:        projects[t.Repo].Name,
 			ProjectHue:     projects[t.Repo].Hue,
+			ProjectInitial: initial(projects[t.Repo].Name),
 			Title:          cmp.Or(in.Obs.Titles[url], pr.Title),
 			State:          e.State,
 			Stage:          e.State.Stage(),

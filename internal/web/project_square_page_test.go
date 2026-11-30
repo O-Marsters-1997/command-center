@@ -30,7 +30,7 @@ func squarePages(t *testing.T) (session, board string) {
 	if rec := do(t, server, http.MethodPost, "/projects", req{Form: form}); rec.Code != http.StatusSeeOther {
 		t.Fatalf("POST /projects status = %d, want 303", rec.Code)
 	}
-	return renderPath(t, server, "/api/s/acme/alpha/1"), renderPath(t, server, "/tickets")
+	return renderPath(t, server, "/api/s/acme/alpha/1"), renderPage(t, server)
 }
 
 func testBoardSquares(t *testing.T) {

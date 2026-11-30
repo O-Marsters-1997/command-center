@@ -148,6 +148,7 @@ export interface Row {
   pr_number: number /* int */;
   pr_url: string;
   pgid: string;
+  elapsed: string;
   started: string;
   spend_tokens: number /* int */;
   checks_passed: number /* int */;
@@ -159,6 +160,7 @@ export interface Row {
   launchable: boolean;
   selectable: boolean;
   armed: boolean;
+  feature_title: string;
   buttons: VerbButton[];
   session_path: string;
 }
@@ -783,6 +785,9 @@ export interface Board extends Chrome {
   board_poll_seconds: number /* int */;
   launched: Option<Age>;
   ticket_count: number /* int */;
+  open_count: number /* int */;
+  feature_count: number /* int */;
+  project_count: number /* int */;
   wave_count: number /* int */;
   launch_count: number /* int */;
 }

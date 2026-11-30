@@ -345,7 +345,7 @@ func TestProtectedChanges(t *testing.T) {
 		st := protectedPushStore(t, matches)
 		server := newServer(st, testNow)
 
-		board := htmltest.Parse(t, renderPath(t, server, "/tickets"))
+		board := htmltest.Parse(t, renderPage(t, server))
 		if got := board.One(t, "a[data-ref] .flag-warning").Text(); got != "protected" {
 			t.Errorf("GET /tickets flag = %q, want %q", got, "protected")
 		}
@@ -368,7 +368,7 @@ func TestProtectedChanges(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, nil)
 
-		if got := htmltest.Parse(t, renderPath(t, newServer(st, testNow), "/tickets")).Find(".flag-warning"); len(got) != 0 {
+		if got := htmltest.Parse(t, renderPage(t, newServer(st, testNow))).Find(".flag-warning"); len(got) != 0 {
 			t.Errorf("GET /tickets shows %d flags, want none", len(got))
 		}
 		if got := protectedRailItems(railJSON(t, newServer(st, testNow), "/api/rail")); got != 0 {

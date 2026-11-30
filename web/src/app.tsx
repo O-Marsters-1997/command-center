@@ -2,7 +2,6 @@ import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
 import Session from "./session.tsx";
-import { BoardPage } from "./board.tsx";
 import { ChangesPage } from "./changes-page.tsx";
 import { FactoryPage } from "./factory.tsx";
 import { HomePage } from "./home.tsx";
@@ -11,6 +10,7 @@ import { initKeys } from "./keys.ts";
 import { FeaturePage } from "./feature/page.tsx";
 import LaunchPage from "./launch-page.tsx";
 import { Shell } from "./rail.tsx";
+import Tickets from "./tickets.tsx";
 import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
@@ -32,14 +32,7 @@ const devRoutes = () => {
 const routes = defineRoutes([
   ...(import.meta.env.DEV ? devRoutes() : []),
   { path: "/", component: HomePage },
-  {
-    path: "/tickets",
-    component: () => (
-      <section data-route="tickets">
-        <BoardPage path="/tickets" />
-      </section>
-    ),
-  },
+  { path: "/tickets", component: Tickets },
   { path: "/factory", component: FactoryPage },
   { path: "/f/:feature", component: () => <FeaturePage mode="board" /> },
   { path: "/f/:feature/graph", component: () => <FeaturePage mode="graph" /> },

@@ -7,6 +7,6 @@ export const Hues = () => (
     <Avatar initial="A" />
     <Avatar initial="B" hue={1} />
     <Avatar initial="C" hue={2} />
-    <Avatar initial="D" hue={3} />
+    <Avatar initial="D" hue={3} title="project d" />
   </div>
 );
