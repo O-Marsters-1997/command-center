@@ -109,7 +109,7 @@ Definition of done for a frontend change:
 
 Solid's official rules block, from https://docs.solidjs.com/guides/ai-tools.md:
 
-## Solid 2.0
+#### Solid 2.0
 
 This project uses Solid 2.0 (`solid-js` 2.x with `@solidjs/web`). Components run once;
 there is no re-render. Read `node_modules/solid-js/CHEATSHEET.md` before writing Solid code,
