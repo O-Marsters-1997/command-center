@@ -59,13 +59,13 @@ func (r ActivityRange) phrase() string {
 }
 
 type ActivityParams struct {
-	Query   string
-	Outcome plan.IntentOutcome
-	Verb    plan.Verb
-	Project string
-	Feature string
-	Range   ActivityRange
-	Page    int
+	Query   string             `json:"query"`
+	Outcome plan.IntentOutcome `json:"outcome"`
+	Verb    plan.Verb          `json:"verb"`
+	Project string             `json:"project"`
+	Feature string             `json:"feature"`
+	Range   ActivityRange      `json:"range"`
+	Page    int                `json:"page"`
 }
 
 func ParseActivityParams(q url.Values, rail Params) ActivityParams {
@@ -124,16 +124,16 @@ func (p ActivityParams) pagePath(page int) string {
 }
 
 type ActivityPage struct {
-	Chrome
-	Params   ActivityParams
-	Counts   map[plan.IntentOutcome]int
-	Days     []ActivityDay
-	Total    int
-	Page     int
-	Pages    int
-	Verbs    []plan.Verb
-	Empty    string
-	Memory   MemoryChart
+	Chrome   `tstype:",extends"`
+	Params   ActivityParams             `json:"params"`
+	Counts   map[plan.IntentOutcome]int `json:"counts"`
+	Days     []ActivityDay              `json:"days"`
+	Total    int                        `json:"total"`
+	Page     int                        `json:"page"`
+	Pages    int                        `json:"pages"`
+	Verbs    []plan.Verb                `json:"verbs"`
+	Empty    string                     `json:"empty"`
+	Memory   MemoryChart                `json:"memory"`
 	features []string
 	readErr  string
 }
@@ -168,11 +168,11 @@ func (p ActivityPage) ClearPath() string {
 }
 
 type ActivityTab struct {
-	Label   string
-	Value   plan.IntentOutcome
-	Glyph   plan.GlyphWord
-	Count   int
-	Current bool
+	Label   string             `json:"label"`
+	Value   plan.IntentOutcome `json:"value"`
+	Glyph   plan.GlyphWord     `json:"glyph"`
+	Count   int                `json:"count"`
+	Current bool               `json:"current"`
 }
 
 var activityOutcomes = []ActivityTab{
@@ -199,29 +199,29 @@ func (p ActivityPage) Tabs() []ActivityTab {
 }
 
 type ActivityDay struct {
-	Key    string
-	Label  string
-	Counts map[plan.IntentOutcome]int
-	Rows   []ActivityRow
+	Key    string                     `json:"key"`
+	Label  string                     `json:"label"`
+	Counts map[plan.IntentOutcome]int `json:"counts"`
+	Rows   []ActivityRow              `json:"rows"`
 }
 
 func (d ActivityDay) Tallies() []ActivityTab { return tallies(d.Counts) }
 
 type ActivityRow struct {
-	ID      int64
-	Queued  time.Time
-	Glyph   plan.GlyphWord
-	Action  string
-	Auto    bool
-	Ref     string
-	Title   string
-	Feature string
-	Outcome plan.IntentOutcome
-	Detail  string
-	Took    time.Duration
-	Trail   []plan.IntentStep
-	Session string
-	Peak    option.Option[memory.RunPeak]
+	ID      int64                         `json:"id"`
+	Queued  time.Time                     `json:"queued"`
+	Glyph   plan.GlyphWord                `json:"glyph"`
+	Action  string                        `json:"action"`
+	Auto    bool                          `json:"auto"`
+	Ref     string                        `json:"ref"`
+	Title   string                        `json:"title"`
+	Feature string                        `json:"feature"`
+	Outcome plan.IntentOutcome            `json:"outcome"`
+	Detail  string                        `json:"detail"`
+	Took    time.Duration                 `json:"took"`
+	Trail   []plan.IntentStep             `json:"trail"`
+	Session string                        `json:"session"`
+	Peak    option.Option[memory.RunPeak] `json:"peak"`
 }
 
 func (r ActivityRow) PeakText() string {
@@ -442,30 +442,30 @@ const (
 )
 
 type Tray struct {
-	Glyph      plan.GlyphWord
-	InProgress []TrayItem
-	Recent     []TrayLine
+	Glyph      plan.GlyphWord `json:"glyph"`
+	InProgress []TrayItem     `json:"in_progress"`
+	Recent     []TrayLine     `json:"recent"`
 }
 
 type TrayItem struct {
-	ID        int64
-	Ticket    string
-	Verb      plan.Verb
-	Action    string
-	Ref       string
-	Phase     string
-	Glyph     plan.GlyphWord
-	Since     Age
-	UndoUntil option.Option[time.Time]
-	Auto      bool
-	Path      string
+	ID        int64                    `json:"id"`
+	Ticket    string                   `json:"ticket"`
+	Verb      plan.Verb                `json:"verb"`
+	Action    string                   `json:"action"`
+	Ref       string                   `json:"ref"`
+	Phase     string                   `json:"phase"`
+	Glyph     plan.GlyphWord           `json:"glyph"`
+	Since     Age                      `json:"since"`
+	UndoUntil option.Option[time.Time] `json:"undo_until"`
+	Auto      bool                     `json:"auto"`
+	Path      string                   `json:"path"`
 }
 
 type TrayLine struct {
-	At     time.Time
-	Action string
-	Ref    string
-	Phase  string
+	At     time.Time `json:"at"`
+	Action string    `json:"action"`
+	Ref    string    `json:"ref"`
+	Phase  string    `json:"phase"`
 }
 
 func buildTray(records []plan.IntentRecord, runs map[plan.TicketURL]plan.RunSummary, now time.Time) Tray {

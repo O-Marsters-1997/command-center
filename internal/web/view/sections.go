@@ -10,11 +10,11 @@ const (
 )
 
 type Section struct {
-	Key   SectionKey
-	Glyph plan.GlyphWord
-	Stat  string
-	Title string
-	Rows  []Row
+	Key   SectionKey     `json:"key"`
+	Glyph plan.GlyphWord `json:"glyph"`
+	Stat  string         `json:"stat"`
+	Title string         `json:"title"`
+	Rows  []Row          `json:"rows"`
 }
 
 var sectionOrder = []Section{
@@ -62,11 +62,11 @@ func Sectioned(rows []Row) []Section {
 }
 
 type FilterTab struct {
-	Key     SectionKey
-	Title   string
-	Path    string
-	Count   int
-	Current bool
+	Key     SectionKey `json:"key"`
+	Title   string     `json:"title"`
+	Path    string     `json:"path"`
+	Count   int        `json:"count"`
+	Current bool       `json:"current"`
 }
 
 func filterSections(sections []Section, filter SectionKey) []Section {

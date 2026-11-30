@@ -18,6 +18,9 @@ func seeOther(w http.ResponseWriter, r *http.Request, to string) {
 }
 
 func renderFragment(w http.ResponseWriter, r *http.Request, host, block string, data any) error {
+	if isAPI(r) {
+		return writeView(w, r, data)
+	}
 	w.Header().Add("Vary", hx.HeaderRequest)
 	if !hx.IsRequest(r) {
 		seeOther(w, r, host)

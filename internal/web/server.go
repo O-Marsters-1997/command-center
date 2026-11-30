@@ -142,6 +142,23 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /insights", s.handle(s.handleInsightsPage))
 	mux.Handle("GET /insights/chart", s.handle(s.handleInsightsChart))
 	mux.Handle("GET /insights/rework", s.handle(s.handleInsightsRework))
+	mux.Handle("GET /api/home", s.handle(s.handleIndex))
+	mux.Handle("GET /api/tickets", s.handle(s.handleTickets))
+	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
+	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))
+	mux.Handle("GET /api/f/{feature}/graph", s.handle(s.handleFeatureGraph))
+	mux.Handle("GET /api/f/{feature}/launch", s.handle(s.handleFeatureLaunch))
+	mux.Handle("GET /api/launch", s.handle(s.handleLaunchPicker))
+	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
+	mux.Handle("GET /api/rail", s.handle(s.handleRail))
+	mux.Handle("GET /api/build", s.handle(s.handleBuild))
+	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
+	mux.Handle("GET /api/activity", s.handle(s.handleActivity))
+	mux.Handle("GET /api/insights", s.handle(s.handleInsightsPage))
+	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
+	mux.Handle("GET /api/repos/{owner}/{name}", s.handle(s.handleRepo))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", s.handle(s.handleChanges))
 	mux.Handle("GET /assets/", http.FileServerFS(assetsDir))
 	mux.HandleFunc("GET /assets/app.css", s.handleStylesheet)
 	mux.Handle("GET /ticket/{ticket}/log", s.handle(s.handleLog))
@@ -197,6 +214,12 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status, message := classify(err)
 	if status >= http.StatusInternalServerError {
 		s.logger.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+		if isAPI(r) && status == http.StatusServiceUnavailable {
+			if err := writeUnreachable(w); err != nil {
+				s.logger.ErrorContext(r.Context(), "write unreachable banner", "err", err)
+			}
+			return
+		}
 		http.Error(w, message, status)
 		return
 	}
@@ -283,7 +306,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load home: %w", err)
 	}
 	home.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "home.tmpl", home)
+	return respondView(w, r, "home.tmpl", home)
 }
 
 func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
@@ -294,7 +317,7 @@ func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load board: %w", err)
 	}
 	board.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "tickets.tmpl", board)
+	return respondView(w, r, "tickets.tmpl", board)
 }
 
 func (s *Server) handleFeature(w http.ResponseWriter, r *http.Request) error {
@@ -310,7 +333,7 @@ func (s *Server) renderFeature(w http.ResponseWriter, r *http.Request, tmpl stri
 	if err != nil {
 		return fmt.Errorf("load feature board: %w", err)
 	}
-	return renderHTML(w, tmpl, board)
+	return respondView(w, r, tmpl, board)
 }
 
 func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
@@ -338,7 +361,7 @@ func (s *Server) handleFeatureLaunch(w http.ResponseWriter, r *http.Request) err
 		return fmt.Errorf("load feature modal: %w", err)
 	}
 	board.Launch = option.Some(modal)
-	return renderHTML(w, "feature.tmpl", board)
+	return respondView(w, r, "feature.tmpl", board)
 }
 
 func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) error {
@@ -354,7 +377,7 @@ func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) erro
 		page.Launch = option.Some(modal)
 	}
 	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "launch_picker.tmpl", page)
+	return respondView(w, r, "launch_picker.tmpl", page)
 }
 
 const (
@@ -377,12 +400,17 @@ func cookieValue(r *http.Request, name string) string {
 
 func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 	currentURL := r.Header.Get(hx.HeaderCurrentURL)
+	if isAPI(r) {
+		currentURL = r.URL.Query().Get("current")
+	}
 	params := view.RailParams{
 		Sel:   view.RailSelection(currentURL),
 		Query: strings.TrimSpace(r.FormValue("q")),
 	}
 	params.Project, params.Repo = view.RailScope(currentURL)
-	if c, err := r.Cookie(railClosedCookie); err == nil {
+	if isAPI(r) {
+		params.Closed = r.URL.Query()["closed"]
+	} else if c, err := r.Cookie(railClosedCookie); err == nil {
 		if value, err := url.QueryUnescape(c.Value); err == nil && value != "" {
 			params.Closed = strings.Split(value, view.RailClosedSeparator)
 		}
@@ -779,7 +807,7 @@ func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 		page.Search = option.Some(search)
 	}
 	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "repos.tmpl", page)
+	return respondView(w, r, "repos.tmpl", page)
 }
 
 func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
@@ -793,7 +821,7 @@ func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load repo page: %w", err)
 	}
 	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "repo.tmpl", page)
+	return respondView(w, r, "repo.tmpl", page)
 }
 
 func (s *Server) handleBanner(w http.ResponseWriter, r *http.Request) error {
@@ -958,5 +986,5 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) erro
 		return fmt.Errorf("load insights page: %w", err)
 	}
 	data.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "insights.tmpl", data)
+	return respondView(w, r, "insights.tmpl", data)
 }

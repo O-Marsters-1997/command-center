@@ -40,10 +40,10 @@ type StepRun struct {
 type NextKind int
 
 const (
-	NextNone NextKind = iota
-	NextRun
-	NextDone
-	NextPark
+	NextNone NextKind = 0
+	NextRun  NextKind = 1
+	NextDone NextKind = 2
+	NextPark NextKind = 3
 )
 
 type Next struct {

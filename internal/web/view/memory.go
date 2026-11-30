@@ -17,33 +17,39 @@ const memoryMaxSpan = 31 * 24 * time.Hour
 var memoryPresets = []memory.Preset{memory.Preset1h, memory.Preset6h, memory.Preset24h, memory.Preset7d}
 
 type RangeLink struct {
-	Label, Path string
-	Current     bool
+	Label   string `json:"label"`
+	Path    string `json:"path"`
+	Current bool   `json:"current"`
 }
 
 type Tick struct {
-	Left  float64
-	Label string
+	Left  float64 `json:"left"`
+	Label string  `json:"label"`
 }
 
-type ProcRow struct{ Args, GB string }
+type ProcRow struct {
+	Args string `json:"args"`
+	GB   string `json:"gb"`
+}
 
 type BreakdownRun struct {
-	Ref, Title, GB string
-	Procs          []ProcRow
+	Ref   string    `json:"ref"`
+	Title string    `json:"title"`
+	GB    string    `json:"gb"`
+	Procs []ProcRow `json:"procs"`
 }
 
 type BreakdownView struct {
-	Runs    []BreakdownRun
-	OtherGB string
+	Runs    []BreakdownRun `json:"runs"`
+	OtherGB string         `json:"other_gb"`
 }
 
 type MemoryCaption struct {
-	Label     string
-	GB        string
-	Spike     bool
-	Culprit   option.Option[memory.Culprit]
-	Breakdown option.Option[BreakdownView]
+	Label     string                        `json:"label"`
+	GB        string                        `json:"gb"`
+	Spike     bool                          `json:"spike"`
+	Culprit   option.Option[memory.Culprit] `json:"culprit"`
+	Breakdown option.Option[BreakdownView]  `json:"breakdown"`
 }
 
 func breakdownView(b memory.Breakdown, rows map[int64]Row) option.Option[BreakdownView] {
@@ -66,16 +72,19 @@ func breakdownView(b memory.Breakdown, rows map[int64]Row) option.Option[Breakdo
 }
 
 type MemoryChart struct {
-	Presets  []RangeLink
-	Buckets  []memory.Bucket
-	Ticks    []Tick
-	Selected int
-	Caption  option.Option[MemoryCaption]
-	Live     bool
+	Presets  []RangeLink                  `json:"presets"`
+	Buckets  []memory.Bucket              `json:"buckets"`
+	Ticks    []Tick                       `json:"ticks"`
+	Selected int                          `json:"selected"`
+	Caption  option.Option[MemoryCaption] `json:"caption"`
+	Live     bool                         `json:"live"`
 
-	PrevPath, NextPath       string
-	PanPrevPath, PanNextPath string
-	ZoomInPath, ZoomOutPath  option.Option[string]
+	PrevPath    string                `json:"prev_path"`
+	NextPath    string                `json:"next_path"`
+	PanPrevPath string                `json:"pan_prev_path"`
+	PanNextPath string                `json:"pan_next_path"`
+	ZoomInPath  option.Option[string] `json:"zoom_in_path"`
+	ZoomOutPath option.Option[string] `json:"zoom_out_path"`
 
 	readErr string
 }

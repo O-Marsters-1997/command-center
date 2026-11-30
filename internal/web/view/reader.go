@@ -45,17 +45,17 @@ func EachTicketEvent(
 }
 
 type Board struct {
-	Chrome
-	Groups           []Group
-	Sections         []Section
-	Tabs             []FilterTab
-	Context          RowContext
-	BoardPath        string
-	BoardPollSeconds int
-	Launched         option.Option[Age]
-	TicketCount      int
-	WaveCount        int
-	Launch           option.Option[LaunchModal]
+	Chrome           `tstype:",extends"`
+	Groups           []Group                    `json:"groups"`
+	Sections         []Section                  `json:"sections"`
+	Tabs             []FilterTab                `json:"tabs"`
+	Context          RowContext                 `json:"context"`
+	BoardPath        string                     `json:"board_path"`
+	BoardPollSeconds int                        `json:"board_poll_seconds"`
+	Launched         option.Option[Age]         `json:"launched"`
+	TicketCount      int                        `json:"ticket_count"`
+	WaveCount        int                        `json:"wave_count"`
+	Launch           option.Option[LaunchModal] `json:"launch"`
 
 	in    plan.Input
 	snap  plan.Snapshot
@@ -152,8 +152,8 @@ type Reader struct {
 }
 
 type ReaderSettings struct {
-	BoardPollSeconds int
-	SpendLimit5h     int
+	BoardPollSeconds int `json:"board_poll_seconds"`
+	SpendLimit5h     int `json:"spend_limit5h"`
 }
 
 func NewReader(st *store.Store, dataDir string, settings ReaderSettings) *Reader {

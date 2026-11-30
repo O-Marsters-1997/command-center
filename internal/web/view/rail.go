@@ -19,8 +19,8 @@ const RailClosedSeparator = "|"
 const ticketsPath = "/tickets"
 
 type Home struct {
-	Chrome
-	Target string
+	Chrome `tstype:",extends"`
+	Target string `json:"target"`
 }
 
 func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
@@ -41,12 +41,12 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 const railSettledKey = "settled"
 
 type Rail struct {
-	NeedsYou []RailItem
-	Features []RailFeature
-	Settled  RailSettled
-	Gauges   []Gauge
-	Health   RailHealth
-	Query    string
+	NeedsYou []RailItem    `json:"needs_you"`
+	Features []RailFeature `json:"features"`
+	Settled  RailSettled   `json:"settled"`
+	Gauges   []Gauge       `json:"gauges"`
+	Health   RailHealth    `json:"health"`
+	Query    string        `json:"query"`
 }
 
 func (r Rail) NoMatch() bool {
@@ -54,39 +54,39 @@ func (r Rail) NoMatch() bool {
 }
 
 type RailItem struct {
-	URL       string
-	Ref       string
-	Title     string
-	Repo      string
-	Feature   string
-	Project   ProjectMark
-	Glyph     plan.GlyphWord
-	Label     string
-	Detail    string
-	Verb      plan.Verb
-	Pending   bool
-	Refusal   string
-	Reply     bool
-	Path      string
-	Selected  bool
-	Started   string
-	Updated   Age
-	Last      string
-	Protected bool
-	PRURL     string
+	URL       string         `json:"url"`
+	Ref       string         `json:"ref"`
+	Title     string         `json:"title"`
+	Repo      string         `json:"repo"`
+	Feature   string         `json:"feature"`
+	Project   ProjectMark    `json:"project"`
+	Glyph     plan.GlyphWord `json:"glyph"`
+	Label     string         `json:"label"`
+	Detail    string         `json:"detail"`
+	Verb      plan.Verb      `json:"verb"`
+	Pending   bool           `json:"pending"`
+	Refusal   string         `json:"refusal"`
+	Reply     bool           `json:"reply"`
+	Path      string         `json:"path"`
+	Selected  bool           `json:"selected"`
+	Started   string         `json:"started"`
+	Updated   Age            `json:"updated"`
+	Last      string         `json:"last"`
+	Protected bool           `json:"protected"`
+	PRURL     string         `json:"prurl"`
 }
 
 type RailFeature struct {
-	Key     string
-	Name    string
-	Open    bool
-	Marks   []ProjectMark
-	Working []RailItem
-	Waiting []RailItem
-	Blocked int
-	Ready   int
-	Merged  int
-	Total   int
+	Key     string        `json:"key"`
+	Name    string        `json:"name"`
+	Open    bool          `json:"open"`
+	Marks   []ProjectMark `json:"marks"`
+	Working []RailItem    `json:"working"`
+	Waiting []RailItem    `json:"waiting"`
+	Blocked int           `json:"blocked"`
+	Ready   int           `json:"ready"`
+	Merged  int           `json:"merged"`
+	Total   int           `json:"total"`
 }
 
 func (f RailFeature) WaitingCount() int { return len(f.Waiting) + f.Blocked + f.Ready }
@@ -103,25 +103,25 @@ func (f RailFeature) WaitingLine() string {
 }
 
 type RailSettled struct {
-	Key   string
-	Open  bool
-	Items []RailItem
+	Key   string     `json:"key"`
+	Open  bool       `json:"open"`
+	Items []RailItem `json:"items"`
 }
 
 type RailHealth struct {
-	Observe Age
-	Stale   bool
-	Error   option.Option[TickError]
+	Observe Age                      `json:"observe"`
+	Stale   bool                     `json:"stale"`
+	Error   option.Option[TickError] `json:"error"`
 }
 
 type RailParams struct {
-	Sel     string
-	Closed  []string
-	Query   string
-	Project string
-	Repo    string
+	Sel     string   `json:"sel"`
+	Closed  []string `json:"closed"`
+	Query   string   `json:"query"`
+	Project string   `json:"project"`
+	Repo    string   `json:"repo"`
 
-	ProjectRepos []string
+	ProjectRepos []string `json:"project_repos"`
 }
 
 func RailScope(currentURL string) (project, repo string) {

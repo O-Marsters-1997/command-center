@@ -9,11 +9,11 @@ import (
 )
 
 type VerbButton struct {
-	Verb    plan.Verb
-	Label   string
-	Key     string
-	Confirm string
-	Pending bool
+	Verb    plan.Verb `json:"verb"`
+	Label   string    `json:"label"`
+	Key     string    `json:"key"`
+	Confirm string    `json:"confirm"`
+	Pending bool      `json:"pending"`
 }
 
 type verbPresentation struct {

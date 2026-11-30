@@ -29,7 +29,7 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "session.tmpl", page)
+	return respondView(w, r, "session.tmpl", page)
 }
 
 func (s *Server) handleSessionActions(w http.ResponseWriter, r *http.Request) error {
