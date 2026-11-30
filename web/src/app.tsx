@@ -4,7 +4,9 @@ import { onSettled } from "solid-js";
 import { BoardPage } from "./board.tsx";
 import { HomePage } from "./home.tsx";
 import { KeySheet } from "./key-sheet.tsx";
+import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
+import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
@@ -51,7 +53,10 @@ const routes = defineRoutes([
 export function createApp(history?: RouterHistory) {
   const Router = createRouter(history ? { routes, history } : { routes });
   return () => {
-    onSettled(() => initKeys());
+    onSettled(() => {
+      initKeys();
+      return watchOnline();
+    });
     return (
       <Router>
         {(props) => (
@@ -59,7 +64,10 @@ export function createApp(history?: RouterHistory) {
             <aside id="rail">
               <KeySheet />
             </aside>
-            <main id="main">{props.children}</main>
+            <main id="main">
+              <ConnectionBanner notice={notice()} />
+              {props.children}
+            </main>
           </>
         )}
       </Router>
