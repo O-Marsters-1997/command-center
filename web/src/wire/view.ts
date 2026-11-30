@@ -991,18 +991,12 @@ export interface SessionPage extends Chrome {
   transcript_path: string;
   raw_path: string;
   changes_path: string;
-  actions_path: string;
   insights_path: string;
   insights_on: boolean;
   insights: SessionInsights;
   actions: VerbButton[];
   callout: boolean;
   prurl: string;
-  toast: string;
-  undo_id: number /* int64 */;
-  undo_verb: plan.Verb;
-  reset_composer: boolean;
-  fragment: boolean;
   pending_messages: string[];
   model: string;
   models: string[];
@@ -1010,6 +1004,15 @@ export interface SessionPage extends Chrome {
   launched: Option<Age>;
   steps: StepCell[];
   selected: Option<StepCell>;
+  empty: boolean;
+  agent_running: boolean;
+  awaiting_input: boolean;
+  follow_up: boolean;
+  fix_ci: boolean;
+  fix_ci_prompt: string;
+  has_log: boolean;
+  worked: WorkedLine;
+  protected_links: ProtectedLink[];
 }
 export interface StepCell {
   step: string;
@@ -1049,9 +1052,12 @@ export interface RawLog {
   total: number /* int */;
 }
 export interface SessionInsights {
-  report: insight.TicketReport;
   figures: Figure[];
   chart_src: string;
+  spent: boolean;
+  tools: ToolBar[];
+  stages: StageRow[];
+  runs: RunRow[];
 }
 export interface Figure {
   label: string;
