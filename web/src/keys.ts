@@ -44,7 +44,7 @@ export function isApplePlatform(source: PlatformSource): boolean {
   return applePlatform.test(source.userAgentData?.platform ?? source.platform ?? "");
 }
 
-function isField(el: Focused | null): boolean {
+export function isField(el: Focused | null): boolean {
   return el !== null && (el.matches(fieldSelector) || el.isContentEditable === true);
 }
 

@@ -3,6 +3,8 @@ export type Move = { kind: "select"; index: number } | { kind: "pan"; dir: -1 | 
 
 export const settleMs = 150;
 
+export const unix = (stamp: string): number => Math.floor(Date.parse(stamp) / 1000);
+
 export function brushSpan(bars: BarSpan[], start: number, end: number): BarSpan {
   const clamp = (i: number) => Math.min(Math.max(i, 0), bars.length - 1);
   const first = bars[clamp(Math.min(start, end))];

@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { brushSpan, move, spanPath } from "./memory-chart-logic";
+import { brushSpan, move, spanPath, unix } from "./memory-chart-logic";
+
+test("unix reads an RFC3339 stamp as whole seconds", () => {
+  expect(unix("2026-08-20T12:00:00Z")).toBe(1787227200);
+  expect(unix("2026-08-20T13:00:00+01:00")).toBe(1787227200);
+});
 
 const bars = [
   { from: 0, to: 10 },
