@@ -29,7 +29,7 @@ const row = (over: object) => ({
   spend_pct_week: 0,
   spend_tokens: 0,
   selectable: true,
-  will_arm: false,
+  armed: false,
   session_path: "/s/acme/web/1",
   ...over,
 });
@@ -50,7 +50,7 @@ const board = {
     {
       key: "blocked",
       title: "Blocked",
-      rows: [row({ url: "https://github.com/acme/web/issues/2", ref: "#2", title: "", glyph: "blocked", will_arm: true, locked_behind: 1 })],
+      rows: [row({ url: "https://github.com/acme/web/issues/2", ref: "#2", title: "", glyph: "blocked", armed: true, locked_behind: 1 })],
     },
   ],
 };

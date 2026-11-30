@@ -159,7 +159,7 @@ export interface Row {
   protected: plan.PathMatch[];
   launchable: boolean;
   selectable: boolean;
-  will_arm: boolean;
+  armed: boolean;
   feature_title: string;
   session_path: string;
 }

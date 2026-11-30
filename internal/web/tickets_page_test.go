@@ -20,7 +20,7 @@ type ticketsBoard struct {
 			Label        string `json:"label"`
 			FeatureTitle string `json:"feature_title"`
 			Selectable   bool   `json:"selectable"`
-			WillArm      bool   `json:"will_arm"`
+			WillArm      bool   `json:"armed"`
 		} `json:"rows"`
 	} `json:"sections"`
 	Tabs []struct {
