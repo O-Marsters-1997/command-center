@@ -175,6 +175,7 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 		return l.failTick(ctx, err)
 	}
 	l.publisher.Publish(stream.Tick)
+	defer l.publisher.Publish(stream.Tick)
 	snap, err := l.derive(ctx, t)
 	if err != nil {
 		return l.failTick(ctx, fmt.Errorf("derive: %w", err))
@@ -182,9 +183,7 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	if err := l.recordRepoProblems(ctx, snap); err != nil {
 		return l.failTick(ctx, fmt.Errorf("record repo problems: %w", err))
 	}
-	err = l.act(ctx, snap.Skipping(), t, byURL)
-	l.publisher.Publish(stream.Tick)
-	return l.failTick(ctx, err)
+	return l.failTick(ctx, l.act(ctx, snap.Skipping(), t, byURL))
 }
 
 func (l *Loop) failTick(ctx context.Context, err error) error {
