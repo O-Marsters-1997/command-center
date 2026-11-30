@@ -181,7 +181,8 @@ func TestChangesPage_expand(t *testing.T) {
 			} `json:"gap"`
 		}](t, rec)
 		if rec.Code != http.StatusOK || len(got.Rows) != 20 || got.Gap.Remaining != 6 || !got.Gap.CanExpandAll {
-			t.Errorf("GET %s = %d, %d rows, %+v, want 20 rows with 6 left and Expand all", target, rec.Code, len(got.Rows), got.Gap)
+			t.Errorf("GET %s = %d, %d rows, %+v, want 20 rows with 6 left and Expand all",
+				target, rec.Code, len(got.Rows), got.Gap)
 		}
 	})
 }
