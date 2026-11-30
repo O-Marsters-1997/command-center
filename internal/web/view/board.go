@@ -68,6 +68,8 @@ type Row struct {
 	Protected      []plan.PathMatch                 `json:"protected"`
 
 	Launchable  bool         `json:"launchable"`
+	Selectable  bool         `json:"selectable"`
+	WillArm     bool         `json:"will_arm"`
 	Buttons     []VerbButton `json:"-"`
 	SessionPath string       `json:"session_path"`
 	VerbPath    string       `json:"-"`
@@ -80,12 +82,6 @@ type Check struct {
 }
 
 func (r Row) Ticket() string { return ticketRef(r.URL) }
-
-func (r Row) Selectable() bool {
-	return r.Launchable && !slices.Contains(r.PendingVerbs, plan.VerbLaunch)
-}
-
-func (r Row) WillArm() bool { return r.Glyph == plan.GlyphBlocked }
 
 func ticketRef(url string) string { return "#" + path.Base(url) }
 
@@ -143,6 +139,8 @@ func applyViewState(rows []Row, params Params) {
 		r.SessionPath = params.withScope(cmp.Or(SessionPath(r.URL), ticketsPath))
 		r.VerbPath = params.verbPath()
 		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
+		r.Selectable = r.Launchable && !slices.Contains(r.PendingVerbs, plan.VerbLaunch)
+		r.WillArm = r.Glyph == plan.GlyphBlocked
 		r.Buttons = r.VerbButtons()
 	}
 }
@@ -181,6 +179,7 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 		refusal := removalWarning(e.State, in.Removals[url].Detail)
 		rows = append(rows, Row{
 			URL:            t.URL,
+			Ref:            ticketRef(t.URL),
 			Repo:           t.Repo,
 			Feature:        t.Feature,
 			Project:        projects[t.Repo].Name,

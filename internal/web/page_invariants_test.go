@@ -31,8 +31,6 @@ func everyPage(t *testing.T) []renderedPage {
 		{name: "board", html: render(board, "/board")},
 		{name: "rail", html: render(board, "/rail")},
 		{name: "insights", html: render(board, "/insights")},
-		{name: "feature", html: render(features, "/f/board-scope")},
-		{name: "feature graph", html: render(features, "/f/board-scope/graph")},
 		{name: "feature launch", html: render(features, "/f/board-scope/launch")},
 		{name: "launch picker", html: render(features, "/launch")},
 		{name: "session", html: render(newServer(failed, testNow), "/s/acme/web/1")},

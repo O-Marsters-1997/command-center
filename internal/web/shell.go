@@ -22,6 +22,8 @@ func serveShell(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write([]byte(shellHTML))
 }
 
+var shellOnlyPages = []string{"/f/{feature}", "/f/{feature}/graph"}
+
 type pageHandler func(http.ResponseWriter, *http.Request) error
 
 func (s *Server) legacyPages() map[string]pageHandler {
@@ -29,8 +31,6 @@ func (s *Server) legacyPages() map[string]pageHandler {
 		"/{$}":                          s.handleIndex,
 		"/tickets":                      s.handleTickets,
 		"/factory":                      s.handleFactory,
-		"/f/{feature}":                  s.handleFeature,
-		"/f/{feature}/graph":            s.handleFeatureGraph,
 		"/f/{feature}/launch":           s.handleFeatureLaunch,
 		"/launch":                       s.handleLaunchPicker,
 		"/build":                        s.handleBuild,

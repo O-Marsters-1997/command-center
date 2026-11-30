@@ -1,0 +1,141 @@
+import { Errored, For, Loading, Match, Show, Switch } from "solid-js";
+import { useParams } from "@solidjs/router";
+import { shortAge } from "../clock.ts";
+import { Banner } from "../ui/banner.tsx";
+import { Glyph } from "../ui/glyph.tsx";
+import { Rightbar } from "../ui/rightbar.tsx";
+import { Segbar } from "../ui/segbar.tsx";
+import { TrayPanel } from "../ui/tray-panel.tsx";
+import { useView } from "../view.ts";
+import type { Board } from "../wire/view.ts";
+import { FeatureBoard } from "./board.tsx";
+import { FeatureGraph } from "./graph.tsx";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function ago(stamp: string): string {
+  const age = shortAge(stamp);
+  return age === "now" ? age : `${age} ago`;
+}
+
+function FeatureHead(props: { board: Board }) {
+  return (
+    <header class="feature-head">
+      <h1>{props.board.feature_scope}</h1>
+      <p>
+        <Show when={props.board.project_scope}>{props.board.project_scope} · </Show>
+        <Show when={props.board.launched}>
+          {(launched) => (
+            <>
+              launched <time datetime={launched().stamp}>{ago(launched().stamp)}</time> ·{" "}
+            </>
+          )}
+        </Show>
+        {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} ·{" "}
+        <kbd>V</kbd> switches view
+      </p>
+      <div class="feature-stats">
+        <Segbar segments={props.board.sections.map((s) => ({ word: s.glyph, count: s.rows.length }))} />
+        <For each={props.board.sections} keyed={(section) => section.key}>
+          {(section) => (
+            <Glyph word={section().glyph}>
+              {section().rows.length} {section().stat}
+            </Glyph>
+          )}
+        </For>
+      </div>
+    </header>
+  );
+}
+
+function FeatureDetails(props: { board: Board }) {
+  return (
+    <>
+      <h2 class="stack-title">{props.board.feature_scope}</h2>
+      <dl class="stack-props">
+        <Show when={props.board.project_scope}>
+          <dt>Project</dt>
+          <dd>{props.board.project_scope}</dd>
+        </Show>
+        <dt>Tickets</dt>
+        <dd>{props.board.ticket_count}</dd>
+        <dt>Waves</dt>
+        <dd>{props.board.wave_count}</dd>
+        <For each={props.board.sections} keyed={(section) => section.key}>
+          {(section) => (
+            <>
+              <dt>{section().title}</dt>
+              <dd>{section().rows.length}</dd>
+            </>
+          )}
+        </For>
+      </dl>
+    </>
+  );
+}
+
+export function FeaturePage(props: { mode: "board" | "graph" }) {
+  const params = useParams<{ feature: string }>();
+  const feature = () => encodeURIComponent(params.feature ?? "");
+  const board = useView<Board>(() => `/f/${feature()}`, "url");
+
+  return (
+    <section data-route={props.mode === "graph" ? "feature-graph" : "feature"} class="has-rightbar">
+      <Errored
+        fallback={(err) => (
+          <div class="rb-main">
+            <Banner word="failed">Feature failed to load: {String(err())}</Banner>
+          </div>
+        )}
+      >
+        <Loading
+          fallback={
+            <div class="rb-main">
+              <Banner word="pending">Loading feature</Banner>
+            </div>
+          }
+        >
+          <div class="rb-main">
+            <div class="flex items-center justify-between gap-2">
+              <nav class="pill-tabs" aria-label="feature views">
+                <a
+                  class="pill-tab"
+                  href={`/f/${feature()}/graph`}
+                  data-key={props.mode === "board" ? "v" : undefined}
+                  aria-current={props.mode === "graph" ? "page" : undefined}
+                >
+                  Graph
+                </a>
+                <a
+                  class="pill-tab"
+                  href={`/f/${feature()}`}
+                  data-key={props.mode === "graph" ? "v" : undefined}
+                  aria-current={props.mode === "board" ? "page" : undefined}
+                >
+                  Board
+                </a>
+              </nav>
+              <a class="btn" href={`/f/${feature()}/launch`} data-key="c">
+                Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
+              </a>
+            </div>
+            <FeatureHead board={board} />
+            <Switch>
+              <Match when={props.mode === "graph"}>
+                <FeatureGraph groups={board.groups} />
+              </Match>
+              <Match when={props.mode === "board"}>
+                <FeatureBoard sections={board.sections} />
+              </Match>
+            </Switch>
+          </div>
+          <Rightbar
+            inProgress={board.tray.in_progress.length}
+            details={<FeatureDetails board={board} />}
+            activity={<TrayPanel tray={board.tray} />}
+          />
+        </Loading>
+      </Errored>
+    </section>
+  );
+}

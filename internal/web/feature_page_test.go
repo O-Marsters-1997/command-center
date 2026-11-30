@@ -1,87 +1,123 @@
 package web_test
 
 import (
+	"encoding/json"
 	"net/http"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
 
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
+	"github.com/O-Marsters-1997/command-center/internal/web"
 )
+
+type featureRow struct {
+	URL         string   `json:"url"`
+	Ref         string   `json:"ref"`
+	Selectable  bool     `json:"selectable"`
+	WillArm     bool     `json:"will_arm"`
+	SessionPath string   `json:"session_path"`
+	Blocking    []string `json:"blocking"`
+}
+
+type featureJSON struct {
+	FeatureScope string `json:"feature_scope"`
+	TicketCount  int    `json:"ticket_count"`
+	WaveCount    int    `json:"wave_count"`
+	LaunchCount  int    `json:"launch_count"`
+	Launched     *struct {
+		Stamp string `json:"stamp"`
+	} `json:"launched"`
+	Sections []struct {
+		Key  string       `json:"key"`
+		Rows []featureRow `json:"rows"`
+	} `json:"sections"`
+	Groups []struct {
+		Root     *featureRow  `json:"root"`
+		Children []featureRow `json:"children"`
+	} `json:"groups"`
+}
+
+func getFeature(t *testing.T, server *web.Server, path string) featureJSON {
+	t.Helper()
+	rec := do(t, server, http.MethodGet, path, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s: status = %d, want 200: %s", path, rec.Code, rec.Body)
+	}
+	var got featureJSON
+	if err := json.Unmarshal([]byte(rec.Body), &got); err != nil {
+		t.Fatalf("GET %s: decode: %v", path, err)
+	}
+	return got
+}
+
+func featureAPIRefs(t *testing.T, server *web.Server, path string) []string {
+	t.Helper()
+	var refs []string
+	for _, section := range getFeature(t, server, path).Sections {
+		for _, row := range section.Rows {
+			refs = append(refs, row.Ref)
+		}
+	}
+	return refs
+}
 
 func TestFeaturePage(t *testing.T) {
 	t.Parallel()
 
-	t.Run("sections the board and names dependencies", func(t *testing.T) {
+	t.Run("sections the board and marks launchable rows", func(t *testing.T) {
 		t.Parallel()
-		page := renderPath(t, threeFeatureServer(t), "/f/board-scope")
+		got := getFeature(t, threeFeatureServer(t), "/api/f/board-scope")
 
-		board := htmltest.Parse(t, page).One(t, "div#board")
 		var keys []string
-		for _, section := range board.Find("section[data-section]") {
-			key, _ := section.Attr("data-section")
-			keys = append(keys, key)
-		}
-		if got := strings.Join(keys, ","); got != "ready,blocked" {
-			t.Errorf("GET /f/board-scope sections = %q, want ready,blocked", got)
-		}
-		if got := len(board.Find("a[data-ref]")); got != 2 {
-			t.Errorf("GET /f/board-scope rows = %d, want 2", got)
-		}
-		if found := board.Find("form"); len(found) != 0 {
-			t.Errorf("GET /f/board-scope board has a form: %s", found[0].HTML())
-		}
-	})
-
-	t.Run("launchable rows carry a checkbox and the groups offer select all", func(t *testing.T) {
-		t.Parallel()
-		board := htmltest.Parse(t, renderPath(t, threeFeatureServer(t), "/f/board-scope")).One(t, "div#board")
-
-		if got := len(board.Find("input[data-select]")); got != 2 {
-			t.Errorf("GET /f/board-scope checkboxes = %d, want one per launchable row", got)
-		}
-		board.One(t, `section[data-section="ready"] button[data-select-all]`)
-		board.One(t, `section[data-section="blocked"] button[data-select-clear]`)
-		board.One(t, `section[data-section="blocked"] input[data-select][data-armed]`)
-		board.One(t, `#select-bar[hidden] a[data-select-launch]`)
-	})
-
-	t.Run("the top bar offers Launch with the count of tickets to launch", func(t *testing.T) {
-		t.Parallel()
-		main := htmltest.Parse(t, renderPath(t, threeFeatureServer(t), "/f/board-scope")).One(t, "main#main")
-		if got := main.One(t, `a[href="/f/board-scope/launch"]`).Text(); !strings.Contains(got, "Launch · 2") {
-			t.Errorf("GET /f/board-scope launch button = %q, want Launch · 2", got)
-		}
-	})
-
-	t.Run("the tab pair marks the board current", func(t *testing.T) {
-		t.Parallel()
-		main := htmltest.Parse(t, renderPath(t, threeFeatureServer(t), "/f/board-scope")).One(t, "main#main")
-
-		for _, tt := range []struct{ href, current string }{
-			{"/f/board-scope", "page"}, {"/f/board-scope/graph", ""},
-		} {
-			link := main.One(t, `nav[aria-label="feature views"] a[href="`+tt.href+`"]`)
-			want := navAttrs(tt.href)
-			want["aria-current"] = tt.current
-			if diff := cmp.Diff(want, attrs(link, append(navAttrNames, "aria-current")...)); diff != "" {
-				t.Errorf("GET /f/board-scope tab %s mismatch (-want +got):\n%s", tt.href, diff)
+		var armed []string
+		for _, section := range got.Sections {
+			keys = append(keys, section.Key)
+			for _, row := range section.Rows {
+				if !row.Selectable {
+					t.Errorf("GET /api/f/board-scope row %s selectable = false, want true", row.Ref)
+				}
+				if row.WillArm {
+					armed = append(armed, row.Ref)
+				}
 			}
 		}
-		main.One(t, `a[href="/f/board-scope/launch"][data-key="c"]`)
+		if diff := cmp.Diff([]string{"ready", "blocked"}, keys); diff != "" {
+			t.Errorf("GET /api/f/board-scope sections mismatch (-want +got):\n%s", diff)
+		}
+		if diff := cmp.Diff([]string{"#CHILD"}, armed); diff != "" {
+			t.Errorf("GET /api/f/board-scope armed rows mismatch (-want +got):\n%s", diff)
+		}
+		if got.LaunchCount != 2 {
+			t.Errorf("GET /api/f/board-scope launch_count = %d, want 2", got.LaunchCount)
+		}
+	})
+
+	t.Run("the groups carry the dependency edges the graph draws", func(t *testing.T) {
+		t.Parallel()
+		got := getFeature(t, threeFeatureServer(t), "/api/f/board-scope")
+
+		if len(got.Groups) != 1 || got.Groups[0].Root == nil || len(got.Groups[0].Children) != 1 {
+			t.Fatalf("GET /api/f/board-scope groups = %+v, want one root with one child", got.Groups)
+		}
+		child := got.Groups[0].Children[0]
+		if diff := cmp.Diff([]string{"sandbox://ROOT"}, child.Blocking); diff != "" {
+			t.Errorf("GET /api/f/board-scope child blocking mismatch (-want +got):\n%s", diff)
+		}
+		if child.SessionPath == "" {
+			t.Errorf("GET /api/f/board-scope child session_path is empty")
+		}
 	})
 
 	t.Run("an unknown feature is 404", func(t *testing.T) {
 		t.Parallel()
-		if rec := do(t, threeFeatureServer(t), http.MethodGet, "/f/bogus", req{}); rec.Code != http.StatusNotFound {
-			t.Errorf("GET /f/bogus status = %d, want 404", rec.Code)
+		if rec := do(t, threeFeatureServer(t), http.MethodGet, "/api/f/bogus", req{}); rec.Code != http.StatusNotFound {
+			t.Errorf("GET /api/f/bogus status = %d, want 404", rec.Code)
 		}
 	})
 
-	t.Run("the header names the launch, tickets and waves", func(t *testing.T) {
+	t.Run("names the launch, tickets and waves", func(t *testing.T) {
 		t.Parallel()
 		ctx := t.Context()
 		store := threeFeatureStore(t)
@@ -96,21 +132,20 @@ func TestFeaturePage(t *testing.T) {
 		}
 		server := newServer(store, testNow)
 
-		launched := htmltest.Parse(t, renderPath(t, server, "/f/board-scope")).One(t, "main#main")
-		stamp := launchedAt.UTC().Format(time.RFC3339)
-		if got := launched.One(t, `time[datetime="`+stamp+`"]`).Text(); got != "2h0m0s ago" {
-			t.Errorf("GET /f/board-scope launch time = %q, want 2h0m0s ago", got)
+		launched := getFeature(t, server, "/api/f/board-scope")
+		if launched.Launched == nil || launched.Launched.Stamp != launchedAt.UTC().Format(time.RFC3339) {
+			t.Errorf("GET /api/f/board-scope launched = %+v, want stamp %s", launched.Launched, launchedAt.UTC().Format(time.RFC3339))
 		}
-		if got := launched.One(t, "header.feature-head").Text(); !strings.Contains(got, "2 tickets in 2 waves") {
-			t.Errorf("GET /f/board-scope header = %q, want 2 tickets in 2 waves", got)
+		if launched.TicketCount != 2 || launched.WaveCount != 2 {
+			t.Errorf("GET /api/f/board-scope tickets, waves = %d, %d, want 2, 2", launched.TicketCount, launched.WaveCount)
 		}
 
-		unlaunched := htmltest.Parse(t, renderPath(t, server, "/f/sqlc-migration")).One(t, "main#main")
-		if times := unlaunched.Find("time[datetime]"); len(times) != 0 {
-			t.Errorf("GET /f/sqlc-migration has a launch time: %s", times[0].HTML())
+		unlaunched := getFeature(t, server, "/api/f/sqlc-migration")
+		if unlaunched.Launched != nil {
+			t.Errorf("GET /api/f/sqlc-migration launched = %+v, want null", unlaunched.Launched)
 		}
-		if got := unlaunched.One(t, "header.feature-head").Text(); !strings.Contains(got, "1 ticket in 1 wave") {
-			t.Errorf("GET /f/sqlc-migration header = %q, want 1 ticket in 1 wave", got)
+		if unlaunched.TicketCount != 1 || unlaunched.WaveCount != 1 {
+			t.Errorf("GET /api/f/sqlc-migration tickets, waves = %d, %d, want 1, 1", unlaunched.TicketCount, unlaunched.WaveCount)
 		}
 	})
 }

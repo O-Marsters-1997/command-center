@@ -157,6 +157,8 @@ export interface Row {
   spend_pct_week: number /* float64 */;
   protected: plan.PathMatch[];
   launchable: boolean;
+  selectable: boolean;
+  will_arm: boolean;
   session_path: string;
 }
 export interface Check extends plan.CheckState {
@@ -457,33 +459,6 @@ export interface ScopeTab {
 //////////
 // source: frame.go
 
-
-//////////
-// source: graph.go
-
-export interface GraphRow {
-  url: string;
-  ref: string;
-  title: string;
-  state: plan.State;
-  reason: string;
-  label: string;
-  detail: string;
-  glyph: plan.GlyphWord;
-  alive: boolean;
-  blocking: string[];
-  after: string[];
-  pr_number: number /* int */;
-  elapsed: string;
-  checks_passed: number /* int */;
-  checks_total: number /* int */;
-  protected: plan.PathMatch[];
-  session_path: string;
-}
-export interface GraphGroup {
-  root: Option<GraphRow>;
-  children: GraphRow[];
-}
 
 //////////
 // source: insights.go
@@ -827,6 +802,7 @@ export interface Board extends Chrome {
   launched: Option<Age>;
   ticket_count: number /* int */;
   wave_count: number /* int */;
+  launch_count: number /* int */;
   launch: Option<LaunchModal>;
 }
 export interface Reader {
