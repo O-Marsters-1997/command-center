@@ -26,7 +26,7 @@ type Banner struct {
 }
 
 func UnreachableBanner() Banner {
-	return Banner{Glyph: plan.GlyphFailed, Text: "Database unreachable."}
+	return Banner{Glyph: plan.GlyphFailed, Text: "Database unreachable.", Steps: []CheckStep{}}
 }
 
 func (b Banner) Polling() bool { return b.State == BannerCloning }
