@@ -417,7 +417,8 @@ func TestSessionPage(t *testing.T) {
 		if page.Model != config.AgentModel || !slices.Contains(page.Models, config.AgentModel) {
 			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
 		}
-		if kill, ok := verbOf(page, plan.VerbKill); !ok || kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+		kill, ok := verbOf(page, plan.VerbKill)
+		if !ok || kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want an unqueued verb that asks to confirm", kill)
 		}
 		if _, ok := verbOf(page, plan.VerbReRun); ok {
@@ -727,7 +728,8 @@ func TestSessionPage(t *testing.T) {
 			t.Fatalf("QueueVerbIntent(kill): %v", err)
 		}
 		page, _ := getSession(t, st, "/s/acme/web/1")
-		if kill, ok := verbOf(page, plan.VerbKill); !ok || !kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+		kill, ok := verbOf(page, plan.VerbKill)
+		if !ok || !kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want a pending verb that names its target", kill)
 		}
 	})
@@ -903,7 +905,8 @@ func TestSessionInsightsTab(t *testing.T) {
 	t.Run("an unmerged ticket labels its figures so far", func(t *testing.T) {
 		t.Parallel()
 		page, _ := getSessionAt(t, insightsTicketStore(t, now, false), now, "/s/acme/alpha/7?log=insights")
-		if got := figures(page); got["Launch to merge"] != "—" || got["Tokens so far"] != "1.5k" || got["Tool calls so far"] != "7" {
+		got := figures(page)
+		if got["Launch to merge"] != "—" || got["Tokens so far"] != "1.5k" || got["Tool calls so far"] != "7" {
 			t.Errorf("figures = %v, want a dash for launch to merge and so-far labels", got)
 		}
 	})
