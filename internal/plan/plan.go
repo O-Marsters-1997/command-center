@@ -79,6 +79,27 @@ func Unlocked(t Ticket, byURL map[TicketURL]Ticket, prs map[string]PRState, stac
 	}
 }
 
+func blockersLanded(t Ticket, byURL map[TicketURL]Ticket, obs Observation, u Unlock) Unlock {
+	if !u.BlockersMerged {
+		return u
+	}
+	for _, url := range t.BlockedBy {
+		blocker := byURL[url]
+		if blocker.Repo != t.Repo {
+			continue
+		}
+		pr := obs.PRs[blocker.Ref()]
+		if pr.State == Merged && pr.BaseRef != "" && pr.BaseRef != DefaultBaseBranch {
+			return Unlock{
+				Reason: Reason(fmt.Sprintf(
+					"blocked by %s: %s merged into %s, not %s", url, blocker.Branch, pr.BaseRef, DefaultBaseBranch)),
+				Blocking: []TicketURL{url},
+			}
+		}
+	}
+	return u
+}
+
 func unlockedOnBlocker(blocker Ticket, prs map[string]PRState, stacking bool) Unlock {
 	switch prs[blocker.Branch] {
 	case Open:

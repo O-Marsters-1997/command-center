@@ -189,6 +189,49 @@ func TestSnapshot_RedBlocker(t *testing.T) {
 			t.Errorf("child.Unlock.Unlocked = false, want true")
 		}
 	})
+
+	t.Run("the entry names the red blocker so a re-run can be refused", func(t *testing.T) {
+		t.Parallel()
+		got := entry(t, derive(rules, input("FAILURE", true)), child.URL)
+
+		if got.RedBlocker != parent.URL {
+			t.Errorf("child.RedBlocker = %q, want %q", got.RedBlocker, parent.URL)
+		}
+	})
+}
+
+func TestSnapshot_BlockerLandedOffBase(t *testing.T) {
+	t.Parallel()
+
+	parent := ticket("1", "cc-1-parent")
+	child := ticket("2", "cc-2-child", parent.URL)
+	build := func(baseRef string) plan.Entry {
+		in := plan.Input{
+			Tickets:     []plan.Ticket{parent, child},
+			Memberships: map[plan.TicketURL]plan.LaunchMembership{child.URL: authorised(child)},
+			Obs: plan.Observation{PRs: map[plan.BranchRef]plan.PR{
+				key(parent.Branch): {State: plan.Merged, BaseRef: baseRef},
+			}},
+		}
+		return entry(t, derive(plan.Rules{MaxAgents: 2}, in), child.URL)
+	}
+
+	t.Run("a blocker merged into a feature branch does not unlock the child", func(t *testing.T) {
+		t.Parallel()
+		got := build("feat/x")
+
+		want := plan.Reason("blocked by sandbox://CC-1: cc-1-parent merged into feat/x, not main")
+		if got.Unlock.Unlocked || got.Unlock.Reason != want {
+			t.Errorf("child unlock = %v %q, want blocked %q", got.Unlock.Unlocked, got.Unlock.Reason, want)
+		}
+	})
+
+	t.Run("a blocker merged into main unlocks the child", func(t *testing.T) {
+		t.Parallel()
+		if got := build("main"); !got.Unlock.Unlocked {
+			t.Errorf("child unlock = %q, want unlocked", got.Unlock.Reason)
+		}
+	})
 }
 
 func TestSnapshot_LaunchContext(t *testing.T) {

@@ -130,6 +130,7 @@ type Entry struct {
 	Workflow       string
 	Raise          RaiseMode
 	LockedBehind   int
+	RedBlocker     TicketURL
 	StageSince     option.Option[time.Time]
 }
 
@@ -283,7 +284,7 @@ func (r Rules) Derive(in Input) Snapshot {
 	unlocks := Unlocks(in.Tickets)
 	var parked, staged []Transition
 	for _, t := range in.Tickets {
-		unlock := Unlocked(t, byURL, prs, r.Stacking[t.Repo])
+		unlock := blockersLanded(t, byURL, in.Obs, Unlocked(t, byURL, prs, r.Stacking[t.Repo]))
 		base := unlock.BaseBranch
 		if base == "" {
 			base = ProspectiveBase(t, byURL, r.Stacking[t.Repo])
@@ -357,7 +358,7 @@ func (r Rules) Derive(in Input) Snapshot {
 			OpensAsDraft: len(gating) > 0,
 			PromptHash:   membership.PromptHash, LastPush: lastPush,
 			Restacked: in.Restacked[t.URL], LaunchID: membership.LaunchID, Base: base,
-			Next: next, Workflow: membership.Workflow, Raise: raise,
+			Next: next, Workflow: membership.Workflow, Raise: raise, RedBlocker: redBlocker,
 			StageSince: in.Recorded[t.URL].StageSince,
 		}
 		if stage := state.Stage(); stage != in.Recorded[t.URL].Stage {

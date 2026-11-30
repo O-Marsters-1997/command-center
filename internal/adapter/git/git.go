@@ -87,6 +87,14 @@ func RevParse(ctx context.Context, repoPath, ref string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+func MergeBase(ctx context.Context, repoPath, a, b string) (string, error) {
+	out, err := git(ctx, repoPath, "merge-base", a, b)
+	if err != nil {
+		return "", fmt.Errorf("find merge base of %s and %s: %w", a, b, err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
 func TipIfPresent(ctx context.Context, repoPath, ref string) (sha string, present bool, err error) {
 	out, ok, err := gitRun(ctx, repoPath, "rev-parse", "--verify", "-q", ref)
 	if err != nil {
