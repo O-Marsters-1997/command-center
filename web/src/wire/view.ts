@@ -133,6 +133,7 @@ export interface Row {
   feature: string;
   project: string;
   project_hue: number /* int */;
+  project_initial: string;
   title: string;
   state: plan.State;
   stage: plan.Stage;
