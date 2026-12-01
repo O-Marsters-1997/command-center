@@ -10,10 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -29,25 +27,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
-	"github.com/O-Marsters-1997/command-center/internal/web/hx"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 //go:embed assets all:assets/dist
 var assetsDir embed.FS
-
-//go:embed *.tmpl
-var templateFiles embed.FS
-
-var templates = template.Must(template.New("").
-	Funcs(template.FuncMap{
-		"pathEscape":        url.PathEscape,
-		"queryEscape":       url.QueryEscape,
-		"featurePath":       view.FeaturePath,
-		"featureGraphPath":  view.FeatureGraphPath,
-		"featureLaunchPath": view.FeatureLaunchPath,
-	}).
-	ParseFS(templateFiles, "*.tmpl"))
 
 type Server struct {
 	logger     *slog.Logger
@@ -107,10 +91,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	mux := http.NewServeMux()
-	for pattern, h := range s.legacyPages() {
-		mux.HandleFunc("GET "+pattern, serveShell)
-		mux.Handle("GET /legacy"+pattern, s.handle(h))
-	}
 	for _, pattern := range shellOnlyPages {
 		mux.HandleFunc("GET "+pattern, serveShell)
 	}
@@ -121,7 +101,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.HandleFunc("GET /insights", serveShell)
 	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
 	mux.HandleFunc("GET /repos", serveShell)
-	mux.Handle("GET /board", s.handle(s.renderBoard))
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
 	mux.HandleFunc("GET /s/{owner}/{name}/{n}/changes", serveShell)
@@ -157,7 +136,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /assets/", http.FileServerFS(assetsDir))
 	mux.HandleFunc("GET /assets/app.css", s.handleStylesheet)
 	mux.Handle("GET /api/repos/search", s.handle(s.handleRepoSearch))
-	mux.Handle("GET /repos/banner", s.handle(s.handleBanner))
 	mux.Handle("POST /repos/track", s.handle(s.handleTrack))
 	mux.Handle("POST /projects", s.handle(s.handleCreateProject))
 	mux.Handle("POST /projects/{name}", s.handle(s.handleEditProject))
@@ -214,17 +192,7 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		http.Error(w, message, status)
 		return
 	}
-	if !hx.IsRequest(r) {
-		http.Error(w, message, status)
-		return
-	}
-	w.Header().Set(hx.HeaderRetarget, "#flash")
-	w.Header().Set(hx.HeaderReswap, "innerHTML")
-	w.Header().Set(hx.HeaderReselect, "p.banner")
-	if renderErr := renderHTMLStatus(w, http.StatusUnprocessableEntity, "flash", message); renderErr != nil {
-		s.logger.ErrorContext(r.Context(), "render flash", "err", renderErr)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-	}
+	http.Error(w, message, status)
 }
 
 type statusError struct {
@@ -397,31 +365,6 @@ func writeJSON(w http.ResponseWriter, v any) error {
 		return fmt.Errorf("write json: %w", err)
 	}
 	return nil
-}
-
-func renderHTML(w http.ResponseWriter, name string, data any) error {
-	return renderHTMLStatus(w, http.StatusOK, name, data)
-}
-
-func renderHTMLStatus(w http.ResponseWriter, status int, name string, data any) error {
-	var buf bytes.Buffer
-	if err := templates.ExecuteTemplate(&buf, name, data); err != nil {
-		return fmt.Errorf("execute template: %w", err)
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(status)
-	if _, err := buf.WriteTo(w); err != nil {
-		return fmt.Errorf("write response: %w", err)
-	}
-	return nil
-}
-
-func (s *Server) renderBoard(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.view.Board(r.Context(), s.clock.Now(), view.ParseParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load board: %w", err)
-	}
-	return renderFragment(w, r, view.TicketsPath(r.URL.RawQuery), "board", board)
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {
@@ -634,7 +577,8 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 	if fromSession {
 		return writeVerbResult(w, undoID)
 	}
-	return s.redirectOrSwap(w, r)
+	seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
+	return nil
 }
 
 func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
@@ -654,14 +598,6 @@ func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("withdraw verb intent: %w", err)
 	}
 	return writeVerbResult(w, 0)
-}
-
-func (s *Server) redirectOrSwap(w http.ResponseWriter, r *http.Request) error {
-	if !hx.IsRequest(r) {
-		seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
-		return nil
-	}
-	return s.renderBoard(w, r)
 }
 
 func nonBlank(values []string) []string {
@@ -730,32 +666,7 @@ func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load repo page: %w", err)
 	}
-	return respondView(w, r, "repo.tmpl", page)
-}
-
-func (s *Server) handleBanner(w http.ResponseWriter, r *http.Request) error {
-	banner, err := s.view.Banner(r.Context(), r.URL.Query().Get("repo"))
-	if err != nil {
-		return fmt.Errorf("load banner: %w", err)
-	}
-	repo := r.URL.Query().Get("repo")
-	host := "/repos"
-	if validRepo(repo) {
-		host = view.RepoPath(repo)
-	}
-	if hx.IsRequest(r) {
-		rawSeen := r.URL.Query().Get("seen")
-		if rawSeen != "" {
-			if seen, ok := view.ParseBannerState(rawSeen); !ok || seen != banner.State {
-				w.Header().Set(hx.HeaderRefresh, "true")
-			}
-		}
-		if rawSeen != "" && !banner.Polling() {
-			w.Header().Add("Vary", hx.HeaderRequest)
-			return renderHTMLStatus(w, hx.StatusStopPolling, "repoBanner", banner)
-		}
-	}
-	return renderFragment(w, r, host, "repoBanner", banner)
+	return writeView(w, r, page)
 }
 
 var repoName = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
@@ -782,15 +693,8 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 	if queued {
 		s.nudge()
 	}
-	if !hx.IsRequest(r) {
-		seeOther(w, r, view.RepoPath(repo))
-		return nil
-	}
-	banner, err := s.view.Banner(r.Context(), repo)
-	if err != nil {
-		return fmt.Errorf("load banner: %w", err)
-	}
-	return renderHTML(w, "repoBanner", banner)
+	seeOther(w, r, view.RepoPath(repo))
+	return nil
 }
 
 func (s *Server) handleRepoSearch(w http.ResponseWriter, r *http.Request) error {
@@ -845,7 +749,8 @@ func (s *Server) handleImportFeature(w http.ResponseWriter, r *http.Request) err
 		seeOther(w, r, returnPath(r.PostForm.Get("return"), "/repos", "/repos"))
 		return nil
 	}
-	return s.redirectOrSwap(w, r)
+	seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
+	return nil
 }
 
 func (s *Server) importOffers(ctx context.Context) map[string][]view.ImportOffer {

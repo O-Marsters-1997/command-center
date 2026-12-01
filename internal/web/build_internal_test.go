@@ -77,7 +77,7 @@ func TestHandleBuild(t *testing.T) {
 		{name: "current build", rev: rev, want: "0123456"},
 		{name: "main moved on", rev: rev, ahead: true, want: "0123456", wantAhead: true},
 		{name: "compare fails", rev: rev, aheadErr: errors.New("offline"), want: "0123456"},
-		{name: "unstamped build", want: "build unknown"},
+		{name: "unstamped build", want: `"rev":""`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -97,7 +97,7 @@ func TestHandleBuild(t *testing.T) {
 			if !strings.Contains(body, tt.want) {
 				t.Errorf("handleBuild() body = %q, want it to contain %q", body, tt.want)
 			}
-			if got := strings.Contains(body, "origin/main is ahead"); got != tt.wantAhead {
+			if got := strings.Contains(body, `"ahead":true`); got != tt.wantAhead {
 				t.Errorf("handleBuild() ahead notice = %t, want %t", got, tt.wantAhead)
 			}
 		})

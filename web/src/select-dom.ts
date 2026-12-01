@@ -112,15 +112,6 @@ export function initSelection(doc: Document, signal: AbortSignal): Selection {
     { signal },
   );
 
-  doc.addEventListener(
-    "htmx:afterSwap",
-    () => {
-      if (!doc.querySelector("#board")) selected = [];
-      render();
-    },
-    { signal },
-  );
-
   function cursorRow(): HTMLElement | undefined {
     return rows(doc).find((r) => rowUrl(r) === cursor);
   }

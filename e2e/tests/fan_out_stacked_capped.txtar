@@ -40,9 +40,9 @@ grep -count=3 '^cut cc-' $WORK/cut.log
 # A tick reconciles liveness before it launches anything, so the tick that spawns a run cannot
 # also observe it running (spawn_and_dispose.txtar's own invariant) -- one more tick to observe it.
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout -count=2 'title="Agent running"'
-stdout -count=2 'waiting for a slot'
+exec cc request GET /api/tickets
+stdout -count=4 '"label":"Agent running"'
+stdout -count=8 'waiting for a slot'
 ! stdout 'waiting on https://github.com/sandbox-org/fan-out/issues/CC-1'
 
 # Kill one running dependent: its process group empties, the same tick's liveness pass disposes
@@ -55,9 +55,9 @@ stdout -count=4 'run_launched'
 grep -count=4 '^cut cc-' $WORK/cut.log
 
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout -count=2 'title="Agent running"'
-stdout -count=1 'waiting for a slot'
+exec cc request GET /api/tickets
+stdout -count=4 '"label":"Agent running"'
+stdout -count=4 'waiting for a slot'
 
 # Kill the last two: the second kill's freed slot starts the last dependent, and nothing is ever
 # left "capped" once every task has had its turn.
@@ -71,6 +71,6 @@ exec cc tick --count 1
 exec cc request POST '/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4'
 exec cc request POST '/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
 exec cc tick --count 1
-exec cc request GET /tickets
+exec cc request GET /api/tickets
 ! stdout 'waiting for a slot'
-! stdout 'title="Blocked"'
+! stdout '"label":"Blocked"'

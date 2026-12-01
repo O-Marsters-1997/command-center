@@ -25,7 +25,7 @@ func serveShell(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write([]byte(shellHTML))
 }
 
-var shellOnlyPages = []string{"/factory", "/f/{feature}", "/f/{feature}/graph"}
+var shellOnlyPages = []string{"/factory", "/build", "/repos/{owner}/{name}", "/f/{feature}", "/f/{feature}/graph"}
 
 func (s *Server) logOrShell(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
@@ -33,12 +33,4 @@ func (s *Server) logOrShell(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	serveShell(w, r)
-}
-
-type pageHandler func(http.ResponseWriter, *http.Request) error
-
-func (s *Server) legacyPages() map[string]pageHandler {
-	return map[string]pageHandler{
-		"/build":                s.handleBuild,
-		"/repos/{owner}/{name}": s.handleRepo}
 }

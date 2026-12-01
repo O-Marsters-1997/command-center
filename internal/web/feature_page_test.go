@@ -8,7 +8,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -52,15 +54,25 @@ func getFeature(t *testing.T, server *web.Server, path string) featureJSON {
 	return got
 }
 
-func featureAPIRefs(t *testing.T, server *web.Server, path string) []string {
+func threeFeatureServer(t *testing.T) *web.Server {
 	t.Helper()
-	var refs []string
-	for _, section := range getFeature(t, server, path).Sections {
-		for _, row := range section.Rows {
-			refs = append(refs, row.Ref)
-		}
+	return newServer(threeFeatureStore(t), testNow)
+}
+
+func threeFeatureStore(t *testing.T) *storepkg.Store {
+	t.Helper()
+	store := openStore(t)
+	storetest.Tickets(t, store,
+		storepkg.Ticket{URL: "sandbox://ROOT", Feature: "board-scope", Branch: "root"},
+		storepkg.Ticket{
+			URL: "sandbox://CHILD", Feature: "board-scope", Branch: "child", BlockedBy: []string{"sandbox://ROOT"},
+		},
+		storepkg.Ticket{URL: "sandbox://LONE", Feature: "sqlc-migration", Branch: "lone"},
+	)
+	if err := store.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow}); err != nil {
+		t.Fatalf("SaveObservation: %v", err)
 	}
-	return refs
+	return store
 }
 
 func TestFeaturePage(t *testing.T) {

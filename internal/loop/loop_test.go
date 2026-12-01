@@ -34,7 +34,6 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
-	"github.com/O-Marsters-1997/command-center/internal/web/webtest"
 )
 
 type manualClock struct {
@@ -446,7 +445,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		if got := len(fake.Spawns()); got != 1 {
 			t.Errorf("spawns = %d, want only the implement run", got)
 		}
-		row := webtest.RowFor(t, renderPage(t, openServer(store, fixedClock(at), "")), issue.URL)
+		row := rowFor(t, openServer(store, fixedClock(at), ""), issue.URL)
 		if row.State != "Ready for review" {
 			t.Errorf("row state = %q, want Ready for review", row.State)
 		}
@@ -540,11 +539,10 @@ func TestLoop_Run(t *testing.T) {
 		<-ticks
 
 		req := httptest.NewRequest(http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import", nil)
-		req.Header.Set("HX-Request", "true")
 		rec := httptest.NewRecorder()
 		server.ServeHTTP(rec, req)
-		if rec.Code != http.StatusOK {
-			t.Fatalf("POST import status = %d, want 200: %s", rec.Code, rec.Body)
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("POST import status = %d, want 303: %s", rec.Code, rec.Body)
 		}
 
 		<-ticks

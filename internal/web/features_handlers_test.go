@@ -48,11 +48,9 @@ func TestFeatures(t *testing.T) {
 		store := openStore(t)
 		var nudged atomic.Bool
 		server := openNudgingServer(store, func() { nudged.Store(true) })
-		result := do(t, server, http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import", req{
-			Header: http.Header{"Hx-Request": {"true"}},
-		})
-		if result.Code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", result.Code)
+		result := do(t, server, http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import", req{})
+		if result.Code != http.StatusSeeOther {
+			t.Fatalf("status = %d, want 303", result.Code)
 		}
 		if !nudged.Load() {
 			t.Error("handleImportFeature did not nudge the loop")
@@ -91,7 +89,7 @@ func TestFeatures(t *testing.T) {
 		}
 	})
 
-	t.Run("handle import feature redirects without htmx", func(t *testing.T) {
+	t.Run("handle import feature redirects home", func(t *testing.T) {
 		t.Parallel()
 
 		result := do(t, newServer(openStore(t), testNow), http.MethodPost,
