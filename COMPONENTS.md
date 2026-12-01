@@ -166,6 +166,7 @@ Source: `web/src/ui/icon.tsx`
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | `IconName` | yes |  |
+| `class` | `string` | no |  |
 
 Variants:
 

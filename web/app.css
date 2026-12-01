@@ -1232,97 +1232,10 @@
   min-width: 0;
 }
 
-.rb-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.rb-tabs {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.rb-tabs label,
-.rb-collapse {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 28px;
-  padding: 0 var(--space-3);
-  border-radius: 999px;
-  color: var(--color-fg-2);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.rb-tabs input:checked + label {
-  background: var(--color-surface-2);
-  color: var(--color-fg);
-}
-
-.rb-tabs input:focus-visible + label,
-.rightbar:has(#rb-collapse:focus-visible) .rb-collapse {
-  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent-line);
-}
-
-.rb-panel {
-  display: none;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.rightbar:has(#rb-details:checked) .rb-details,
-.rightbar:has(#rb-activity:checked) .rb-activity {
-  display: flex;
-}
-
-.rb-collapse svg {
-  transition: transform 0.15s;
-}
-
 @media (min-width: 1180px) {
   .has-rightbar:has(#rb-collapse:checked) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-
-  .rightbar:has(#rb-collapse:checked) .rb-tabs,
-  .rightbar:has(#rb-collapse:checked) .rb-panel {
-    display: none;
-  }
-
-  .rightbar:has(#rb-collapse:checked) .rb-collapse svg {
-    transform: rotate(180deg);
-  }
-}
-
-@media (max-width: 1179px) {
-  .rb-collapse {
-    display: none;
-  }
-}
-
-.stack-toggle {
-  display: none;
-}
-
-.stack-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  position: sticky;
-  inset: 0 auto auto;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  margin: 0;
-  padding: var(--space-4) var(--space-3);
-  border: 0;
-  border-left: 1px solid var(--color-border-soft);
-  background: var(--color-surface);
-  color: inherit;
 }
 
 .stack-title {
@@ -1363,29 +1276,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .stack-toggle {
-    display: inline-flex;
-    grid-row: 1;
-    justify-self: end;
-  }
-
   .rb-main {
     grid-row: 2;
-  }
-
-  .stack-panel:not(:popover-open) {
-    display: none;
-  }
-
-  .stack-panel:popover-open {
-    position: fixed;
-    inset: calc(var(--topbar-h) + var(--space-2)) var(--space-2) var(--space-2) auto;
-    width: 300px;
-    max-width: calc(100vw - var(--space-4));
-    overflow-y: auto;
-    border: 0;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-overlay);
   }
 }
 

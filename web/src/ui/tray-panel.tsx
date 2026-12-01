@@ -41,7 +41,7 @@ export function TrayPanel(props: { tray: Tray }) {
         fallback={<p class="m-0 text-muted">Nothing in progress</p>}
       >
         <section aria-label="In progress">
-          <h2 class="rail-heading">In progress</h2>
+          <h2 class="mx-2 mt-0 mb-1 text-xs font-medium text-muted">In progress</h2>
           <ul class="m-0 flex list-none flex-col gap-1 p-0">
             <For each={props.tray.in_progress} keyed={(item) => item.id}>
               {(item) => (
@@ -85,7 +85,7 @@ export function TrayPanel(props: { tray: Tray }) {
         </p>
       </Show>
       <section aria-label="Recent">
-        <h2 class="rail-heading">Recent</h2>
+        <h2 class="mx-2 mt-0 mb-1 text-xs font-medium text-muted">Recent</h2>
         <ul class="m-0 flex list-none flex-col gap-1 p-0">
           <For each={props.tray.recent} keyed={(line) => `${line.at} ${line.ref} ${line.action}`}>
             {(line) => (
