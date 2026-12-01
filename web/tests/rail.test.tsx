@@ -115,7 +115,7 @@ test("the closed set and sidebar state persist in localStorage and not in cookie
       details.open = false;
       details.dispatchEvent(new Event("toggle"));
     }
-    first.container.querySelector<HTMLButtonElement>(".sidebar-toggle")?.click();
+    first.container.querySelector<HTMLButtonElement>('[aria-label="Toggle sidebar"]')?.click();
     await settle();
   });
   expect(JSON.parse(localStorage.getItem("rail-closed") ?? "null")).toEqual(["feature:billing"]);
@@ -131,7 +131,7 @@ test("the closed set and sidebar state persist in localStorage and not in cookie
 test("the width keys step and clamp the sidebar and persist it", async () => {
   body = emptyRail;
   const { container } = await mount();
-  const resizer = container.querySelector<HTMLElement>(".sidebar-resizer");
+  const resizer = container.querySelector<HTMLElement>('[role="separator"]');
 
   await interact("press ArrowRight on the resizer", async () => {
     resizer?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
