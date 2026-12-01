@@ -3,9 +3,10 @@ import { defineConfig } from "vitest/config";
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const api = `http://127.0.0.1:${loadEnv(mode, ".", "CC_").CC_API_PORT ?? 7777}`;
   return {
+    base: command === "build" ? "/assets/dist/" : "/",
     plugins: [tailwindcss(), solid()],
     server: {
       proxy: {
