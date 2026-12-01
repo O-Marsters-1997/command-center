@@ -349,14 +349,14 @@ function RailFooter(props: { view: Rail; at: number }) {
         when={props.view.health.error}
         fallback={
           <Show when={props.view.health.stale}>
-            <Banner word="attention" class="rail-health">
+            <Banner word="attention" class="text-inherit">
               last good observe: {stampAgo(props.view.health.observe.stamp, props.at)}
             </Banner>
           </Show>
         }
       >
         {(error) => (
-          <Banner word="failed" class="rail-health">
+          <Banner word="failed" class="text-inherit">
             tick failed {stampAgo(error().age.stamp, props.at)}: {error().message}
           </Banner>
         )}
