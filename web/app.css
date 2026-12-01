@@ -1674,81 +1674,20 @@
     color: inherit;
   }
 
-  .pane {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-    background: var(--color-surface);
-    border-left: 1px solid var(--color-border);
-  }
-
-  .pane > #main {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .topbar {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-    height: var(--topbar-h);
-    padding: 0 var(--space-3) 0 var(--space-4);
-    border-bottom: 1px solid var(--color-border-soft);
-  }
-
   .back {
     display: none;
     align-items: center;
-    min-width: var(--hit-min);
     min-height: var(--hit-min);
-    margin-left: calc(var(--space-2) * -1);
+    margin-bottom: var(--space-3);
     color: var(--color-fg-2);
-  }
-
-  .crumbs {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    list-style: none;
-    color: var(--color-muted);
-    white-space: nowrap;
-  }
-
-  .crumbs li + li::before {
-    content: "/";
-    margin-right: 7px;
-    color: var(--color-border-strong);
-  }
-
-  .crumbs a {
-    color: var(--color-muted);
-  }
-
-  .crumbs li:last-child {
-    overflow: hidden;
-    color: var(--color-fg);
-    font-weight: var(--font-weight-medium);
-    text-overflow: ellipsis;
-  }
-
-  .topbar-action {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
   }
 
   .content {
     flex: 1;
+    min-width: 0;
     padding: 28px;
+    background: var(--color-surface);
+    border-left: 1px solid var(--color-border);
   }
 
   .page-purpose {
@@ -1773,14 +1712,14 @@
       display: none;
     }
 
-    .app:has(#main[data-home]) .sidebar {
+    .app:has([data-route="home"]) .sidebar {
       display: flex;
       width: 100%;
       height: auto;
       min-height: 100vh;
     }
 
-    .app:has(#main[data-home]) .pane {
+    .app:has([data-route="home"]) .content {
       display: none;
     }
 
@@ -1797,9 +1736,7 @@
     .rail-verb,
     .rail-feature > summary,
     .rail-card .rail-link,
-    .sidebar-head .btn,
-    .topbar-action > *,
-    .topbar-action button {
+    .sidebar-head .btn {
       min-height: var(--hit-min);
     }
 

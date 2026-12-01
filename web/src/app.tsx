@@ -62,7 +62,10 @@ export function createApp(history?: RouterHistory) {
       <Router>
         {(props) => (
           <Shell>
-            <main id="main">
+            <main id="main" class="content">
+              <a class="back" href="/">
+                ‹ Sections
+              </a>
               <ConnectionBanner notice={notice()} />
               {props.children}
             </main>
