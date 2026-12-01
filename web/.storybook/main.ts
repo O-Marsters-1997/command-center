@@ -6,7 +6,10 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   viteFinal: (viteConfig) =>
     process.env.VITEST
-      ? { ...viteConfig, plugins: viteConfig.plugins?.filter((p) => !(p && "name" in p && p.name === "solid")) }
+      ? {
+          ...viteConfig,
+          plugins: viteConfig.plugins?.filter((p) => !(p && "name" in p && p.name === "solid")),
+        }
       : viteConfig,
 };
 export default config;

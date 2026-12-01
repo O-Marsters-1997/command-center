@@ -47,7 +47,8 @@ export default defineConfig(({ command, mode }) => {
           plugins: [storybookTest({ configDir: ".storybook" })],
           test: {
             name: "storybook",
-            browser: { enabled: true, provider: playwright(), instances: [{ browser: "chromium" }] },          },
+            browser: { enabled: true, provider: playwright(), instances: [{ browser: "chromium" }] },
+          },
         },
       ],
     },
