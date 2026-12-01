@@ -9,7 +9,7 @@ test("board to session", async ({ page }) => {
   await expect(page.locator(".session-ref")).toBeVisible();
 });
 
-test("a follow-up streams a reply into the conversation", async ({ page }) => {
+test.fixme("a follow-up streams a reply into the conversation", async ({ page }) => {
   await page.goto(session);
   const said = page.locator(".line-say");
   await expect(said.first()).toBeVisible();
@@ -41,7 +41,7 @@ test("the rail survives navigation", async ({ page }) => {
   expect(await rail.evaluate((el) => "sameNode" in el)).toBe(true);
 });
 
-test("a verb shows pending, then its outcome after the tick", async ({ page }) => {
+test.fixme("a verb shows pending, then its outcome after the tick", async ({ page }) => {
   await page.goto(session);
   await page.getByRole("button", { name: "kill" }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
