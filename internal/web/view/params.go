@@ -9,12 +9,12 @@ import (
 )
 
 type Params struct {
-	Log     LogFilter
-	Repo    string
-	Project string
-	Feature string
-	Filter  SectionKey
-	All     bool
+	Log     LogFilter  `json:"log"`
+	Repo    string     `json:"repo"`
+	Project string     `json:"project"`
+	Feature string     `json:"feature"`
+	Filter  SectionKey `json:"filter"`
+	All     bool       `json:"all"`
 }
 
 func ParseParams(q url.Values) Params {
@@ -110,8 +110,6 @@ func (v Params) PagePath() string {
 		return withQuery(ticketsPath, v.Query())
 	}
 }
-
-func TicketsPath(rawQuery string) string { return withQuery(ticketsPath, rawQuery) }
 
 func FeaturePath(feature string) string { return "/f/" + url.PathEscape(feature) }
 

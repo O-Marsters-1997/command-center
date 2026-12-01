@@ -8,24 +8,25 @@ cc-fake-gh no-prs
 
 exec cc tick --count 1
 
-exec cc request GET /repos
-stdout 'action="/features/project:two-tasks/import"'
+exec cc request GET /api/repos
+stdout '"feature":"project:two-tasks","state":"available"'
 
-exec cc request -hx -form 'feature=project:two-tasks' POST /launch/open
-stdout 'importing project:two-tasks'
+exec cc request -form 'feature=project:two-tasks' POST /launch/open
+exec cc request GET '/api/launch/candidates?feature=project:two-tasks'
+stdout '"pending":true'
 
 exec cc tick --count 1
 
-exec cc request GET '/launch/candidates.json?feature=project:two-tasks'
+exec cc request GET '/api/launch/candidates?feature=project:two-tasks'
 stdout '"label":"now"'
 stdout '"label":"on unlock"'
 
 exec cc request POST '/launch?ticket=https://github.com/sandbox-org/two-tasks/issues/CC-1&ticket=https://github.com/sandbox-org/two-tasks/issues/CC-2'
 exec cc tick --count 1
-exec cc request GET /tickets
+exec cc request GET /api/tickets
 
-stdout 'data-ref="#CC-1"'
-stdout 'data-ref="#CC-2"'
-stdout 'title="Queued"'
+stdout '"ref":"#CC-1"'
+stdout '"ref":"#CC-2"'
+stdout '"label":"Queued"'
 stdout 'waiting for a slot'
-stdout 'waiting on #CC-1&#39;s PR'
+stdout 'waiting on #CC-1.s PR'

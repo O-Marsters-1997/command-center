@@ -8,12 +8,10 @@ import (
 	"maps"
 	"net/url"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -33,18 +31,19 @@ type Candidate struct {
 }
 
 type LaunchModal struct {
-	Feature      string
-	Project      ProjectMark
-	FeatureQuery string
-	TicketQuery  string
-	Pending      bool
-	Refused      string
-	Empty        bool
-	Models       []string
-	DefaultModel string
-	Efforts      []plan.Effort
-	Workflows    []string
-	Workflow     string
+	Feature      string        `json:"feature"`
+	Project      ProjectMark   `json:"project"`
+	FeatureQuery string        `json:"feature_query"`
+	TicketQuery  string        `json:"ticket_query"`
+	Pending      bool          `json:"pending"`
+	Refused      string        `json:"refused"`
+	Empty        bool          `json:"empty"`
+	Models       []string      `json:"models"`
+	DefaultModel string        `json:"default_model"`
+	Efforts      []plan.Effort `json:"efforts"`
+	Workflows    []string      `json:"workflows"`
+	Workflow     string        `json:"workflow"`
+	Candidates   []Candidate   `json:"candidates"`
 }
 
 func newLaunchModal() LaunchModal {
@@ -52,30 +51,17 @@ func newLaunchModal() LaunchModal {
 		Workflows: slices.Sorted(maps.Keys(config.Workflows())), Workflow: config.DefaultWorkflow}
 }
 
-func (m LaunchModal) ModelList() string { return strings.Join(m.Models, ",") }
-
-func (m LaunchModal) WorkflowList() string { return strings.Join(m.Workflows, ",") }
-
-func (m LaunchModal) EffortList() string {
-	efforts := make([]string, len(m.Efforts))
-	for i, e := range m.Efforts {
-		efforts[i] = string(e)
-	}
-	return strings.Join(efforts, ",")
-}
-
 type LaunchPicker struct {
-	Chrome
-	Features []LaunchFeature
-	Launch   option.Option[LaunchModal]
+	Chrome   `tstype:",extends"`
+	Features []LaunchFeature `json:"features"`
 }
 
 type LaunchFeature struct {
-	Name     string
-	Project  ProjectMark
-	Path     string
-	Now      int
-	OnUnlock int
+	Name     string      `json:"name"`
+	Project  ProjectMark `json:"project"`
+	Path     string      `json:"path"`
+	Now      int         `json:"now"`
+	OnUnlock int         `json:"on_unlock"`
 }
 
 func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker, error) {
@@ -238,6 +224,7 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
+	modal.Candidates = candidates
 
 	if len(candidates) == 0 {
 		lastErr, failed, err := r.store.LastImportError(ctx)
@@ -258,10 +245,12 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load candidate inputs: %w", err)
 	}
-	if _, err := previewCandidates(requested, in); err != nil {
+	candidates, err := previewCandidates(requested, in)
+	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
 	modal := newLaunchModal()
+	modal.Candidates = candidates
 	modal.TicketQuery = candidateQuery(requested)
 	return modal, nil
 }

@@ -1,11 +1,16 @@
-import type { Row } from "./types";
+import type { GlyphWord } from "./wire/plan.ts";
 
-type Card = Pick<
-  Row,
-  "glyph" | "label" | "detail" | "after" | "pr_number" | "checks_passed" | "checks_total"
->;
+interface Card {
+  glyph: GlyphWord;
+  label: string;
+  detail: string;
+  after: string[] | null;
+  pr_number: number;
+  checks_passed: number;
+  checks_total: number;
+}
 
-export function cardTag(row: Pick<Row, "glyph" | "label">): string {
+export function cardTag(row: Pick<Card, "glyph" | "label">): string {
   return row.glyph === "failed" || row.glyph === "attention" ? row.label : "";
 }
 
@@ -16,7 +21,7 @@ export function subline(row: Card): string {
   return `PR #${row.pr_number}${checks}`;
 }
 
-export function waveSubtitle(col: number, rows: Pick<Row, "glyph">[]): string {
+export function waveSubtitle(col: number, rows: Pick<Card, "glyph">[]): string {
   if (col > 0 && rows.every((r) => r.glyph === "blocked")) return `unlocks as wave ${col} merges`;
   const live = rows.filter((r) => r.glyph === "running" || r.glyph === "pending" || r.glyph === "checking");
   return `${live.length} in progress`;

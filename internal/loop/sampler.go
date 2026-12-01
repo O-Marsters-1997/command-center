@@ -8,6 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type Sampler struct {
@@ -15,6 +16,8 @@ type Sampler struct {
 	Store  *store.Store
 	Meter  meter.Meter
 	Clock  Clock
+
+	Publisher stream.Publisher
 }
 
 func (s *Sampler) Run(ctx context.Context) error {
@@ -57,6 +60,9 @@ func (s *Sampler) SampleOnce(ctx context.Context) error {
 	}
 	if err := s.Store.RecordMemorySample(ctx, sample); err != nil {
 		return fmt.Errorf("record memory sample: %w", err)
+	}
+	if s.Publisher != nil {
+		s.Publisher.Publish(stream.Memory)
 	}
 	return nil
 }

@@ -15,29 +15,33 @@ import (
 )
 
 type RequestChanges struct {
-	SessionPath string
-	Tip         plan.SHA
-	Note        string
-	Prompt      plan.FollowUpPrompt
-	Comments    []plan.ReviewComment // sorted by path, then line
-	Models      []string
-	Model       string // config.AgentModel unless chosen
-	Efforts     []plan.Effort
-	Effort      plan.Effort // "" is the default effort
-	CanSend     bool
-	Why         string // shown beside a disabled send
+	SessionPath string              `json:"session_path"`
+	Tip         plan.SHA            `json:"tip"`
+	Note        string              `json:"note"`
+	Prompt      plan.FollowUpPrompt `json:"prompt"`
+	Preview     PreviewParts        `json:"preview"`
+	Comments    []PendingComment    `json:"comments"`   // sorted by path, then line
+	Attachment  string              `json:"attachment"` // the review-comments.json the agent receives
+	Models      []string            `json:"models"`
+	Model       string              `json:"model"` // config.AgentModel unless chosen
+	Efforts     []plan.Effort       `json:"efforts"`
+	Effort      plan.Effort         `json:"effort"` // "" is the default effort
+	CanSend     bool                `json:"can_send"`
+	Why         string              `json:"why"` // shown beside a disabled send
 }
-
-const hunkTailLines = 4
 
 func NewRequestChanges(
 	sessionPath string, tip plan.SHA, offered bool, reason plan.Reason, note string, comments []plan.ReviewComment,
 ) RequestChanges {
 	note = strings.TrimSpace(note)
-	sorted := slices.Clone(comments)
-	slices.SortStableFunc(sorted, func(a, b plan.ReviewComment) int {
+	ordered := slices.Clone(comments)
+	slices.SortStableFunc(ordered, func(a, b plan.ReviewComment) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line))
 	})
+	sorted := make([]PendingComment, len(ordered))
+	for i, c := range ordered {
+		sorted[i] = PendingComment{ID: c.ID, ReviewComment: c}
+	}
 	r := RequestChanges{
 		SessionPath: sessionPath,
 		Tip:         tip,
@@ -52,6 +56,8 @@ func NewRequestChanges(
 		Model:    config.AgentModel,
 		Efforts:  plan.AllEfforts(),
 	}
+	r.Preview = r.preview()
+	r.Attachment = attachmentJSON(ordered)
 	switch {
 	case !offered:
 		r.Why = string(reason)
@@ -63,19 +69,25 @@ func NewRequestChanges(
 	return r
 }
 
-func (r RequestChanges) Subtitle() string {
-	return "Branch tip " + sha8(r.Tip) + " · " + r.Pending()
+type PendingComment struct {
+	ID                 int64 `json:"id"`
+	plan.ReviewComment `tstype:",extends"`
 }
 
-func (r RequestChanges) Pending() string {
-	return countNoun(len(r.Comments), "pending comment", "pending comments")
+func attachmentJSON(comments []plan.ReviewComment) string {
+	if len(comments) == 0 {
+		return "[]"
+	}
+	raw, err := json.MarshalIndent(comments, "", "  ")
+	if err != nil {
+		return "[]"
+	}
+	return string(raw)
 }
 
-func (r RequestChanges) Attached() string {
+func (r RequestChanges) attached() string {
 	return countNoun(len(r.Comments), "comment", "comments")
 }
-
-func sha8(s plan.SHA) string { return string(s[:min(len(s), 8)]) }
 
 func countNoun(n int, one, many string) string {
 	if n == 1 {
@@ -85,10 +97,12 @@ func countNoun(n int, one, many string) string {
 }
 
 type PreviewParts struct {
-	Before, Note, After string
+	Before string `json:"before"`
+	Note   string `json:"note"`
+	After  string `json:"after"`
 }
 
-func (r RequestChanges) Preview() PreviewParts {
+func (r RequestChanges) preview() PreviewParts {
 	if r.Note == "" {
 		return PreviewParts{Before: r.Prompt.Compose()}
 	}
@@ -103,124 +117,20 @@ func (r RequestChanges) Preview() PreviewParts {
 }
 
 func (r RequestChanges) Sent(model string, effort plan.Effort) SentRequest {
+	effortLabel := string(effort)
+	if effortLabel == "" {
+		effortLabel = "default effort"
+	}
 	return SentRequest{
-		SessionPath: r.SessionPath, Comments: r.Comments, Count: r.Attached(),
-		Model: model, Effort: effort,
+		SessionPath: r.SessionPath, Comments: r.Comments,
+		Meta: r.attached() + " · " + model + " · " + effortLabel,
 	}
 }
 
 type SentRequest struct {
-	SessionPath string
-	Comments    []plan.ReviewComment
-	Count       string
-	Model       string
-	Effort      plan.Effort
-}
-
-func (s SentRequest) Meta() string {
-	effort := string(s.Effort)
-	if effort == "" {
-		effort = "default effort"
-	}
-	return s.Count + " · " + s.Model + " · " + effort
-}
-
-func (s SentRequest) Shown() []plan.ReviewComment {
-	return s.Comments[:min(len(s.Comments), 8)]
-}
-
-func (s SentRequest) More() int { return max(0, len(s.Comments)-8) }
-
-func (r RequestChanges) NoteHint() string {
-	if len(r.Comments) > 0 {
-		return "optional when there are comments"
-	}
-	return "required with no comments"
-}
-
-func (r RequestChanges) JSON() (string, error) {
-	if len(r.Comments) == 0 {
-		return "[]", nil
-	}
-	raw, err := json.MarshalIndent(r.Comments, "", "  ")
-	if err != nil {
-		return "", fmt.Errorf("encode review comments: %w", err)
-	}
-	return string(raw), nil
-}
-
-type RequestPart struct {
-	RequestChanges
-	Swap bool
-}
-
-func (r RequestChanges) Part() RequestPart { return RequestPart{RequestChanges: r} }
-
-func (r RequestChanges) SwapPart() RequestPart { return RequestPart{RequestChanges: r, Swap: true} }
-
-type HunkLine struct {
-	Text string
-	Kind string // "added", "deleted" or ""
-}
-
-type RequestItem struct {
-	SessionPath string
-	Comment     plan.ReviewComment
-}
-
-func (r RequestChanges) Items() []RequestItem {
-	items := make([]RequestItem, len(r.Comments))
-	for i, c := range r.Comments {
-		items[i] = RequestItem{SessionPath: r.SessionPath, Comment: c}
-	}
-	return items
-}
-
-func (i RequestItem) Where() string { return i.Comment.Path + ":" + strconv.Itoa(i.Comment.Line) }
-
-func (i RequestItem) Side() string {
-	if i.Comment.Side == plan.SideOld {
-		return "Removed line " + strconv.Itoa(i.Comment.Line)
-	}
-	return "Line " + strconv.Itoa(i.Comment.Line)
-}
-
-func (i RequestItem) Tail() []HunkLine {
-	lines := strings.Split(i.Comment.Hunk, "\n")
-	lines = lines[max(0, len(lines)-hunkTailLines):]
-	out := make([]HunkLine, len(lines))
-	for n, l := range lines {
-		out[n].Text = l
-		switch {
-		case strings.HasPrefix(l, "+"):
-			out[n].Kind = "added"
-		case strings.HasPrefix(l, "-"):
-			out[n].Kind = "deleted"
-		}
-	}
-	return out
-}
-
-type RemovedComment struct {
-	RequestItem
-	Part RequestPart
-}
-
-func (c RemovedComment) Vals() (string, error) { return restoreVals(c.Comment) }
-
-func restoreVals(c plan.ReviewComment) (string, error) {
-	raw, err := json.Marshal(map[string]any{
-		"tip": c.Tip, "path": c.Path, "line": c.Line, "side": c.Side, "hunk": c.Hunk, "body": c.Body,
-	})
-	if err != nil {
-		return "", fmt.Errorf("encode removed comment: %w", err)
-	}
-	return string(raw), nil
-}
-
-type RestoredComment struct {
-	RequestItem
-	Part RequestPart
+	SessionPath string           `json:"session_path"`
+	Comments    []PendingComment `json:"comments"`
+	Meta        string           `json:"meta"`
 }
 
 func (r *Reader) RequestChanges(

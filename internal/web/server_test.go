@@ -86,18 +86,6 @@ func seededStore(t *testing.T, observedAt time.Time) *storepkg.Store {
 	return store
 }
 
-func seededServer(t *testing.T) *web.Server {
-	t.Helper()
-
-	store := seededStore(t, testNow)
-	if err := store.QueueLaunchIntent(t.Context(), storepkg.LaunchRequest{
-		Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testNow,
-	}); err != nil {
-		t.Fatalf("QueueLaunchIntent: %v", err)
-	}
-	return newServer(store, testNow.Add(45*time.Second))
-}
-
 func seededStoreAtTestNow(t *testing.T) *storepkg.Store {
 	t.Helper()
 	return seededStore(t, testNow)
@@ -118,19 +106,6 @@ func pendingMutationIntentCount(t *testing.T, store *storepkg.Store) int {
 		t.Fatalf("PendingEditTicketIntents: %v", err)
 	}
 	return count + len(edits)
-}
-
-func runningRowStore(t *testing.T, ticket storepkg.Ticket, startedAt, now time.Time) *storepkg.Store {
-	t.Helper()
-
-	store := openStore(t)
-	storetest.Tickets(t, store, ticket)
-	storetest.Run(t, store, storetest.RunOpts{
-		TicketURL: ticket.URL, Kind: "agent", PromptHash: "hash-1",
-		Pgid: 4242, StartedAt: startedAt, LogPath: "/state/runs/1.jsonl",
-		Alive: true, ObservedAt: now,
-	})
-	return store
 }
 
 func requireBuiltStylesheet(t *testing.T) {
@@ -186,7 +161,7 @@ func TestServer(t *testing.T) {
 	t.Run("pages serve without a cookie", func(t *testing.T) {
 		t.Parallel()
 		server := newServer(seededStore(t, testNow), testNow)
-		if got := do(t, server, http.MethodGet, "/tickets", req{}); got.Code != http.StatusOK {
+		if got := do(t, server, http.MethodGet, "/repos/acme/alpha", req{}); got.Code != http.StatusOK {
 			t.Errorf("GET /tickets without a cookie status = %d, want 200", got.Code)
 		}
 	})
@@ -202,7 +177,7 @@ func TestServer(t *testing.T) {
 			t.Fatalf("Close: %v", err)
 		}
 
-		rec := do(t, server, http.MethodGet, "/tickets", req{})
+		rec := do(t, server, http.MethodGet, "/api/tickets", req{})
 		if rec.Code != http.StatusInternalServerError {
 			t.Fatalf("GET /tickets on a closed store status = %d, want 500", rec.Code)
 		}
@@ -305,13 +280,4 @@ func TestServer(t *testing.T) {
 		}
 	})
 
-	t.Run("serves htmx from the binary", func(t *testing.T) {
-		t.Parallel()
-		server := newServer(seededStore(t, testNow), testNow)
-		for _, asset := range []string{"/assets/htmx.min.js", "/assets/sse.min.js"} {
-			if rec := do(t, server, http.MethodGet, asset, req{}); rec.Code != http.StatusOK {
-				t.Errorf("GET %s status = %d, want 200", asset, rec.Code)
-			}
-		}
-	})
 }

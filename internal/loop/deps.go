@@ -11,6 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type forge interface {
@@ -57,6 +58,8 @@ func WithValidator(v ValidateFunc) Option { return func(l *Loop) { l.validate = 
 
 func WithRemoteOf(r RemoteFunc) Option { return func(l *Loop) { l.remoteOf = r } }
 
+func WithPublisher(p stream.Publisher) Option { return func(l *Loop) { l.publisher = p } }
+
 func WithTracker(t tracker.Resolver) Option { return func(l *Loop) { l.trackerFor = t } }
 
 func New(d Deps, opts ...Option) *Loop {
@@ -67,6 +70,7 @@ func New(d Deps, opts ...Option) *Loop {
 		validate:  ValidateRepo,
 		nudgeCh:   make(chan struct{}, 1),
 		workflows: config.Workflows(),
+		publisher: stream.Discard{},
 	}
 	for _, opt := range opts {
 		opt(l)

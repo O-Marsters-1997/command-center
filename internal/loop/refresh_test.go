@@ -22,7 +22,6 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/webtest"
 )
 
 func forcePushDivergentCommit(t *testing.T, root, branch string) {
@@ -692,7 +691,7 @@ func TestRefresh(t *testing.T) {
 		}
 		c.tick(t)
 
-		if row := webtest.RowFor(t, renderPage(t, c.server), c.f.child.URL); row.State != "Refresh conflicted" {
+		if row := rowFor(t, c.server, c.f.child.URL); row.State != "Refresh conflicted" {
 			t.Errorf("child state = %q, want Refresh conflicted", row.State)
 		}
 	})
@@ -711,7 +710,7 @@ func TestRefresh(t *testing.T) {
 		}
 		c.tick(t)
 
-		if row := webtest.RowFor(t, renderPage(t, c.server), c.f.child.URL); row.State == "Refresh conflicted" {
+		if row := rowFor(t, c.server, c.f.child.URL); row.State == "Refresh conflicted" {
 			t.Errorf("child state after hand resolution = %q, want it cleared", row.State)
 		}
 		pushes := planInput(t, c.store).Verdict.PushRows

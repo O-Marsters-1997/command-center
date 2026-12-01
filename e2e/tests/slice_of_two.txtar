@@ -19,7 +19,7 @@ exec cc tick --count 1
 exec cc request GET /events
 stdout 'authorised with 2 member'
 stdout -count=1 'run_launched'
-exec cc request GET /tickets
+exec cc request GET /api/tickets
 stdout 'waiting on #CC-1'
 
 cc-wait agent-done.log 'commits.sh repo-cc-1-x'
@@ -55,7 +55,7 @@ grep -count=2 'commits.sh' $WORK/agent.log
 
 # Nothing was cd-ed into and ps was never run: the whole run is driven by cc request and cc
 # tick alone, against the repo's siblings on disk.
-exec cc request GET /tickets
-stdout 'data-ref="#CC-1"'
-stdout 'data-ref="#CC-2"'
-! stdout 'title="Blocked"'
+exec cc request GET /api/tickets
+stdout '"ref":"#CC-1"'
+stdout '"ref":"#CC-2"'
+! stdout '"label":"Blocked"'

@@ -210,15 +210,37 @@ func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...we
 	return web.NewServer(deps, opts...)
 }
 
-func renderPage(t *testing.T, server *web.Server) string {
+type boardRow struct {
+	URL   string `json:"url"`
+	State string `json:"label"`
+}
+
+func rowFor(t *testing.T, server *web.Server, ticketURL string) boardRow {
 	t.Helper()
-	return renderPath(t, server, "/tickets")
+	var board struct {
+		Sections []struct {
+			Rows []boardRow `json:"rows"`
+		} `json:"sections"`
+	}
+	if err := json.Unmarshal([]byte(renderPath(t, server, "/api/tickets")), &board); err != nil {
+		t.Fatalf("GET /api/tickets: decode: %v", err)
+	}
+	for _, section := range board.Sections {
+		for _, row := range section.Rows {
+			if row.URL == ticketURL {
+				return row
+			}
+		}
+	}
+	t.Fatalf("no board row for %s", ticketURL)
+	return boardRow{}
 }
 
 func renderPath(t *testing.T, server *web.Server, path string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	server.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	request := httptest.NewRequest(http.MethodGet, path, nil)
+	server.ServeHTTP(rec, request)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET %s status = %d, want 200: %s", path, rec.Code, rec.Body)
 	}

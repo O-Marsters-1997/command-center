@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 )
@@ -17,33 +18,39 @@ const memoryMaxSpan = 31 * 24 * time.Hour
 var memoryPresets = []memory.Preset{memory.Preset1h, memory.Preset6h, memory.Preset24h, memory.Preset7d}
 
 type RangeLink struct {
-	Label, Path string
-	Current     bool
+	Label   string `json:"label"`
+	Path    string `json:"path"`
+	Current bool   `json:"current"`
 }
 
 type Tick struct {
-	Left  float64
-	Label string
+	Left  float64 `json:"left"`
+	Label string  `json:"label"`
 }
 
-type ProcRow struct{ Args, GB string }
+type ProcRow struct {
+	Args string `json:"args"`
+	GB   string `json:"gb"`
+}
 
 type BreakdownRun struct {
-	Ref, Title, GB string
-	Procs          []ProcRow
+	Ref   string    `json:"ref"`
+	Title string    `json:"title"`
+	GB    string    `json:"gb"`
+	Procs []ProcRow `json:"procs"`
 }
 
 type BreakdownView struct {
-	Runs    []BreakdownRun
-	OtherGB string
+	Runs    []BreakdownRun `json:"runs"`
+	OtherGB string         `json:"other_gb"`
 }
 
 type MemoryCaption struct {
-	Label     string
-	GB        string
-	Spike     bool
-	Culprit   option.Option[memory.Culprit]
-	Breakdown option.Option[BreakdownView]
+	Label     string                        `json:"label"`
+	GB        string                        `json:"gb"`
+	Spike     bool                          `json:"spike"`
+	Culprit   option.Option[memory.Culprit] `json:"culprit"`
+	Breakdown option.Option[BreakdownView]  `json:"breakdown"`
 }
 
 func breakdownView(b memory.Breakdown, rows map[int64]Row) option.Option[BreakdownView] {
@@ -65,26 +72,38 @@ func breakdownView(b memory.Breakdown, rows map[int64]Row) option.Option[Breakdo
 	return option.Some(v)
 }
 
-type MemoryChart struct {
-	Presets  []RangeLink
-	Buckets  []memory.Bucket
-	Ticks    []Tick
-	Selected int
-	Caption  option.Option[MemoryCaption]
-	Live     bool
-
-	PrevPath, NextPath       string
-	PanPrevPath, PanNextPath string
-	ZoomInPath, ZoomOutPath  option.Option[string]
-
-	readErr string
+type MemoryBar struct {
+	Start    time.Time `json:"start"`
+	End      time.Time `json:"end"`
+	Pct      int       `json:"pct"`
+	Title    string    `json:"title"`
+	Spike    bool      `json:"spike"`
+	Path     string    `json:"path"`
+	Selected bool      `json:"selected"`
 }
 
-func (c MemoryChart) ReadError() string { return c.readErr }
+type MemoryChart struct {
+	Presets   []RangeLink                  `json:"presets"`
+	Bars      []MemoryBar                  `json:"bars"`
+	Ticks     []Tick                       `json:"ticks"`
+	Threshold int                          `json:"threshold"`
+	Caption   option.Option[MemoryCaption] `json:"caption"`
+	ReadError string                       `json:"read_error"`
 
-func (c MemoryChart) Threshold() int { return int(memory.SpikeRatio * 100) }
+	PrevPath    string                `json:"prev_path"`
+	NextPath    string                `json:"next_path"`
+	PanPrevPath string                `json:"pan_prev_path"`
+	PanNextPath string                `json:"pan_next_path"`
+	ZoomInPath  option.Option[string] `json:"zoom_in_path"`
+	ZoomOutPath option.Option[string] `json:"zoom_out_path"`
 
-func (c MemoryChart) Pct(b memory.Bucket) int {
+	buckets  []memory.Bucket
+	selected int
+}
+
+const memorySpikePct = int(memory.SpikeRatio * 100)
+
+func bucketPct(b memory.Bucket) int {
 	p, ok := b.Peak.Get()
 	if !ok || p.Total <= 0 {
 		return 0
@@ -92,38 +111,20 @@ func (c MemoryChart) Pct(b memory.Bucket) int {
 	return int(min(100, max(0, p.Used*100/p.Total)))
 }
 
-func (c MemoryChart) Title(b memory.Bucket) string {
+func bucketTitle(b memory.Bucket) string {
 	p, ok := b.Peak.Get()
 	if !ok {
 		return bucketLabel(b) + ", no samples"
 	}
 	title := bucketLabel(b) + ", " + gigabytes(p.Used)
 	if b.Spike {
-		title += fmt.Sprintf(", over %d%%", c.Threshold())
+		title += fmt.Sprintf(", over %d%%", memorySpikePct)
 	}
 	return title
 }
 
-func (p ActivityPage) MemoryBucketPath(b memory.Bucket) string {
-	return memoryPath(p.Params, p.memoryFrom(), p.memoryTo(), option.Some(b.Start))
-}
-
-func (p ActivityPage) MemoryPollPath() string {
-	at := option.None[time.Time]()
-	if c := p.Memory; c.Selected < len(c.Buckets)-1 {
-		at = option.Some(c.Buckets[c.Selected].Start)
-	}
-	return memoryPath(p.Params, p.memoryFrom(), p.memoryTo(), at)
-}
-
-func (p ActivityPage) memoryFrom() time.Time { return p.Memory.Buckets[0].Start }
-func (p ActivityPage) memoryTo() time.Time   { return p.Memory.Buckets[len(p.Memory.Buckets)-1].End }
-
-func (p ActivityPage) MemoryFrom() int64 { return p.memoryFrom().Unix() }
-func (p ActivityPage) MemoryTo() int64   { return p.memoryTo().Unix() }
-
 func (c MemoryChart) withLinks(p ActivityParams, w memory.Window, now time.Time) MemoryChart {
-	sel := c.Buckets[c.Selected]
+	sel := c.buckets[c.selected]
 
 	prev := w.Pan(-1, now)
 	c.PanPrevPath = memoryPath(p, prev.From, prev.To, option.Some(prev.From))
@@ -132,11 +133,18 @@ func (c MemoryChart) withLinks(p ActivityParams, w memory.Window, now time.Time)
 		c.PanNextPath = memoryPath(p, next.From, next.To, option.Some(next.To.Add(-time.Second)))
 	}
 	c.PrevPath, c.NextPath = c.PanPrevPath, c.PanNextPath
-	if c.Selected > 0 {
-		c.PrevPath = memoryPath(p, w.From, w.To, option.Some(c.Buckets[c.Selected-1].Start))
+	if c.selected > 0 {
+		c.PrevPath = memoryPath(p, w.From, w.To, option.Some(c.buckets[c.selected-1].Start))
 	}
-	if c.Selected < len(c.Buckets)-1 {
-		c.NextPath = memoryPath(p, w.From, w.To, option.Some(c.Buckets[c.Selected+1].Start))
+	if c.selected < len(c.buckets)-1 {
+		c.NextPath = memoryPath(p, w.From, w.To, option.Some(c.buckets[c.selected+1].Start))
+	}
+	c.Bars = make([]MemoryBar, len(c.buckets))
+	for i, b := range c.buckets {
+		c.Bars[i] = MemoryBar{
+			Start: b.Start, End: b.End, Pct: bucketPct(b), Title: bucketTitle(b), Spike: b.Spike,
+			Path: memoryPath(p, w.From, w.To, option.Some(b.Start)), Selected: i == c.selected,
+		}
 	}
 
 	centre := sel.Start.Add(w.Step() / 2)
@@ -237,6 +245,26 @@ func memoryPresetLinks(p ActivityParams, current memory.Window, now time.Time) [
 	return links
 }
 
+func (r *Reader) MemoryChart(ctx context.Context, now time.Time, q url.Values) (MemoryChart, error) {
+	params := ParseActivityParams(q, ParseParams(q))
+	f, err := r.loadFrame(ctx, now, Params{Project: params.Project, Feature: params.Feature})
+	if err != nil {
+		return MemoryChart{}, fmt.Errorf("load frame: %w", err)
+	}
+	params.Project, params.Feature = f.params.Project, f.params.Feature
+	return r.memoryChart(ctx, params, q, now, runRows(f.rows, f.in.Runs)), nil
+}
+
+func runRows(rows []Row, runs map[plan.TicketURL]plan.RunSummary) map[int64]Row {
+	byRun := map[int64]Row{}
+	for _, row := range rows {
+		if run, ok := runs[plan.TicketURL(row.URL)]; ok {
+			byRun[int64(run.ID)] = row
+		}
+	}
+	return byRun
+}
+
 func (r *Reader) memoryChart(
 	ctx context.Context, p ActivityParams, q url.Values, now time.Time, runRows map[int64]Row,
 ) MemoryChart {
@@ -245,17 +273,24 @@ func (r *Reader) memoryChart(
 	if live {
 		w = slideToNow(w, now)
 	}
-	chart := MemoryChart{Presets: memoryPresetLinks(p, w, now), Ticks: memoryTicks(w), Live: live}
+	chart := MemoryChart{
+		Presets: memoryPresetLinks(p, w, now), Ticks: memoryTicks(w), Threshold: memorySpikePct,
+		Caption: option.None[MemoryCaption](), ZoomInPath: option.None[string](), ZoomOutPath: option.None[string](),
+	}
 	failed := func(err error) MemoryChart {
-		return MemoryChart{Presets: chart.Presets, readErr: fmt.Sprintf("Could not load memory: %v", err)}
+		return MemoryChart{
+			Presets: chart.Presets, Bars: []MemoryBar{}, Ticks: []Tick{}, Threshold: memorySpikePct,
+			Caption: chart.Caption, ZoomInPath: chart.ZoomInPath, ZoomOutPath: chart.ZoomOutPath,
+			ReadError: fmt.Sprintf("Could not load memory: %v", err),
+		}
 	}
 	peaks, err := r.store.MemoryPeaks(ctx, w, w.Step())
 	if err != nil {
 		return failed(err)
 	}
-	chart.Buckets = memory.Buckets(w, peaks)
-	chart.Selected = memory.Select(chart.Buckets, at)
-	b := chart.Buckets[chart.Selected]
+	chart.buckets = memory.Buckets(w, peaks)
+	chart.selected = memory.Select(chart.buckets, at)
+	b := chart.buckets[chart.selected]
 	caption := MemoryCaption{
 		Label: bucketLabel(b), Spike: b.Spike,
 		Culprit: option.None[memory.Culprit](), Breakdown: option.None[BreakdownView](),

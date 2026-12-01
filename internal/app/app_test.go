@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -26,8 +27,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/web/hx"
-	"github.com/O-Marsters-1997/command-center/internal/web/webtest"
 )
 
 const sandboxRepo = "sandbox-org/cc-sandbox"
@@ -122,7 +121,6 @@ func freePort(t *testing.T) int {
 func get(t *testing.T, inst *app.App, path string) string {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
-	req.Header.Set(hx.HeaderRequest, "true")
 	rec := httptest.NewRecorder()
 	inst.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -147,9 +145,27 @@ func TestNew(t *testing.T) {
 			t.Fatalf("RunOnce() error = %v", err)
 		}
 
-		page := get(t, inst, "/tickets")
-		if got := webtest.RowFor(t, page, "sandbox://CC-2").State; got != "Ready to launch" {
-			t.Errorf("GET /tickets: CC-2 state = %q, want %q once its blocker has an open PR", got, "Ready to launch")
+		var board struct {
+			Sections []struct {
+				Rows []struct {
+					URL   string `json:"url"`
+					Label string `json:"label"`
+				} `json:"rows"`
+			} `json:"sections"`
+		}
+		if err := json.Unmarshal([]byte(get(t, inst, "/api/tickets")), &board); err != nil {
+			t.Fatalf("GET /api/tickets: decode: %v", err)
+		}
+		var got string
+		for _, section := range board.Sections {
+			for _, row := range section.Rows {
+				if row.URL == "sandbox://CC-2" {
+					got = row.Label
+				}
+			}
+		}
+		if got != "Ready to launch" {
+			t.Errorf("GET /api/tickets: CC-2 state = %q, want %q once its blocker has an open PR", got, "Ready to launch")
 		}
 	})
 

@@ -51,18 +51,18 @@ func (b *buildSource) mainAhead(ctx context.Context, now time.Time) (bool, error
 }
 
 type buildView struct {
-	Rev   string
-	Ahead bool
+	Rev   string `json:"rev"`
+	Ahead bool   `json:"ahead"`
 }
 
 func (s *Server) handleBuild(w http.ResponseWriter, r *http.Request) error {
 	b := &s.build
 	if b.rev == "" {
-		return renderHTML(w, "build", buildView{})
+		return writeView(w, r, buildView{})
 	}
 	ahead, err := b.mainAhead(r.Context(), s.clock.Now())
 	if err != nil {
 		s.logger.WarnContext(r.Context(), "compare build with main", "err", err)
 	}
-	return renderHTML(w, "build", buildView{Rev: b.rev[:min(revDisplayLen, len(b.rev))], Ahead: ahead})
+	return writeView(w, r, buildView{Rev: b.rev[:min(revDisplayLen, len(b.rev))], Ahead: ahead})
 }

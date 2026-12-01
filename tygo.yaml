@@ -1,0 +1,169 @@
+type_mappings:
+  time.Time: "string"
+  time.Duration: "number"
+  time.Second: "1e9"
+  time.Minute: "6e10"
+  time.Hour: "3.6e12"
+  option.Option: "Option"
+  plan.State: "plan.State"
+  plan.GlyphWord: "plan.GlyphWord"
+  plan.Verb: "plan.Verb"
+  plan.ReviewComment: "plan.ReviewComment"
+  plan.IntentOutcome: "plan.IntentOutcome"
+  plan.IntentPhase: "plan.IntentPhase"
+  plan.Effort: "plan.Effort"
+  plan.SHA: "plan.SHA"
+  plan.PathMatch: "plan.PathMatch"
+  plan.TicketURL: "plan.TicketURL"
+  plan.Stage: "plan.Stage"
+  plan.Side: "plan.Side"
+  plan.RunID: "plan.RunID"
+  plan.Reason: "string"
+  plan.StepName: "plan.StepName"
+  plan.RedCheck: "plan.RedCheck"
+  plan.IntentStep: "plan.IntentStep"
+  plan.IntentStatus: "plan.IntentStatus"
+  plan.FollowUpPrompt: "plan.FollowUpPrompt"
+  plan.CheckState: "plan.CheckState"
+  insight.View: "insight.View"
+  insight.ReworkMetric: "insight.ReworkMetric"
+  insight.Tile: "insight.Tile"
+  insight.TicketReport: "insight.TicketReport"
+  insight.Stages: "insight.Stages"
+  insight.StackPair: "insight.StackPair"
+  insight.Rework: "insight.Rework"
+  insight.Range: "insight.Range"
+  insight.ParkRow: "insight.ParkRow"
+  insight.Metric: "insight.Metric"
+  insight.JobRow: "insight.JobRow"
+  insight.HotspotRow: "insight.HotspotRow"
+  insight.Cost: "insight.Cost"
+  memory.RunPeak: "memory.RunPeak"
+  memory.Culprit: "memory.Culprit"
+  memory.Bucket: "memory.Bucket"
+  store.EventKind: "store.EventKind"
+  store.Event: "{ ID: number; At: string; TicketURL: string; Kind: store.EventKind; Detail: string }"
+  git.FileDiff: "git.FileDiff"
+  git.DiffLine: "git.DiffLine"
+  agentlog.RawLine: "agentlog.RawLine"
+  verdict.Predicate: "verdict.Predicate"
+  verdict.Result: "verdict.Result"
+
+packages:
+  - path: github.com/O-Marsters-1997/command-center/internal/web/view
+    output_path: web/src/wire/view.ts
+    enum_style: union
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/plan
+    output_path: web/src/wire/plan.ts
+    enum_style: union
+    include_files: [vocab.go, review.go, intent.go, compose.go, ids.go, push.go, workflow.go, disposition.go]
+    frontmatter: |
+      export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
+      export type Reason = string;
+      export type ConflictAt = string;
+      export interface CheckState {
+        name: string;
+        status: string;
+        conclusion: string;
+        details_url: string;
+        started_at: string;
+        completed_at: string;
+        attempt: number;
+      }
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/plan/insight
+    output_path: web/src/wire/insight.ts
+    enum_style: union
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/plan/memory
+    output_path: web/src/wire/memory.ts
+    enum_style: union
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/plan/agentlog
+    output_path: web/src/wire/agentlog.ts
+    enum_style: union
+    include_files: [raw.go]
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/adapter/git
+    output_path: web/src/wire/git.ts
+    enum_style: union
+    include_files: [diff.go]
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/store
+    output_path: web/src/wire/store.ts
+    enum_style: union
+    include_files: [events.go]
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/plan/verdict
+    output_path: web/src/wire/verdict.ts
+    enum_style: union
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as insight from "./insight";
+      import type * as memory from "./memory";
+      import type * as store from "./store";
+      import type * as git from "./git";
+      import type * as agentlog from "./agentlog";
+      import type * as verdict from "./verdict";
+      import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/plan/option
+    output_path: web/src/wire/option.ts
+    exclude_files: [option.go]
+    frontmatter: |
+      export type Option<T> = T | null;

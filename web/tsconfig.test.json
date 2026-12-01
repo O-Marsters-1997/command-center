@@ -1,1 +1,10 @@
-{ "extends": "./tsconfig.json", "include": ["src"], "exclude": [] }
+{
+  "extends": "./tsconfig.json",
+  "include": ["src", "tests"],
+  "exclude": [
+    "src/graph.tsx",
+    "src/launch-modal.tsx",
+    "src/graph-state.ts",
+    "src/graph-state.test.ts"
+  ]
+}

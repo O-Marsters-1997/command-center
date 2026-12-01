@@ -1,0 +1,48 @@
+import { createEffect, onCleanup } from "solid-js";
+import type { ChartHostCommonOptions, ChartRendererHostOptions } from "@tanstack/charts";
+import { createChartRendererAdapter } from "@tanstack/charts/adapter/renderer";
+import { createSvgChartRenderer } from "@tanstack/charts/svg/renderer";
+
+type Options = ChartRendererHostOptions<any>;
+
+export type ChartProps = {
+  definition: object;
+  label: string;
+  aspectRatio?: number;
+  onSelect?: ChartHostCommonOptions<any>["onSelect"];
+};
+
+const renderer = createSvgChartRenderer();
+
+export function Chart(props: ChartProps) {
+  let host!: HTMLDivElement;
+  const options = (): Options => ({
+    definition: props.definition as Options["definition"],
+    ariaLabel: props.label,
+    renderer,
+    ...(props.aspectRatio === undefined ? {} : { aspectRatio: props.aspectRatio }),
+    ...(props.onSelect === undefined ? {} : { onSelect: props.onSelect }),
+  });
+  let adapter: ReturnType<typeof createChartRendererAdapter<any>> | undefined;
+
+  createEffect(options, (next) => {
+    const frame = requestAnimationFrame(() => {
+      if (adapter) {
+        adapter.update(next);
+        return;
+      }
+      adapter = createChartRendererAdapter(next);
+      adapter.mount(host);
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+  onCleanup(() => adapter?.destroy());
+
+  return (
+    <div
+      ref={host}
+      class="ts-chart-host"
+      style={{ width: "100%", "aspect-ratio": String(props.aspectRatio ?? 3) }}
+    />
+  );
+}

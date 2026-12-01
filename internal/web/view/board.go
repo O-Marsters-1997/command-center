@@ -20,62 +20,67 @@ import (
 type Row struct {
 	URL            string                           `json:"url"`
 	Ref            string                           `json:"ref"`
-	Repo           string                           `json:"-"`
-	Feature        string                           `json:"-"`
-	Project        string                           `json:"-"`
-	ProjectHue     int                              `json:"-"`
+	Repo           string                           `json:"repo"`
+	Feature        string                           `json:"feature"`
+	Project        string                           `json:"project"`
+	ProjectHue     int                              `json:"project_hue"`
+	ProjectInitial string                           `json:"project_initial"`
 	Title          string                           `json:"title"`
 	State          plan.State                       `json:"state"`
-	Stage          plan.Stage                       `json:"-"`
-	Step           plan.StepName                    `json:"-"`
+	Stage          plan.Stage                       `json:"stage"`
+	Step           plan.StepName                    `json:"step"`
 	Reason         string                           `json:"reason"`
 	Label          string                           `json:"label"`
 	Detail         string                           `json:"detail"`
-	Updated        Age                              `json:"-"`
-	InStage        option.Option[Age]               `json:"-"`
-	Last           string                           `json:"-"`
-	Question       string                           `json:"-"`
+	Updated        Age                              `json:"updated"`
+	InStage        option.Option[Age]               `json:"in_stage"`
+	Last           string                           `json:"last"`
+	Question       string                           `json:"question"`
 	Glyph          plan.GlyphWord                   `json:"glyph"`
 	Alive          bool                             `json:"alive"`
-	Verbs          []plan.Verb                      `json:"-"`
-	Branch         string                           `json:"-"`
-	BlockedBy      []string                         `json:"-"`
-	PendingVerbs   []plan.Verb                      `json:"-"`
-	Intent         option.Option[plan.IntentStatus] `json:"-"`
-	Queued         bool                             `json:"-"`
-	Base           string                           `json:"-"`
-	StackDepth     int                              `json:"-"`
-	MergeOrder     int                              `json:"-"`
-	Refusal        string                           `json:"-"`
+	Verbs          []plan.Verb                      `json:"verbs"`
+	Branch         string                           `json:"branch"`
+	BlockedBy      []string                         `json:"blocked_by"`
+	PendingVerbs   []plan.Verb                      `json:"pending_verbs"`
+	Intent         option.Option[plan.IntentStatus] `json:"intent"`
+	Queued         bool                             `json:"queued"`
+	Base           string                           `json:"base"`
+	StackDepth     int                              `json:"stack_depth"`
+	MergeOrder     int                              `json:"merge_order"`
+	Refusal        string                           `json:"refusal"`
 	Blocking       []string                         `json:"blocking"`
-	LockedBehind   int                              `json:"-"`
+	LockedBehind   int                              `json:"locked_behind"`
 	After          []string                         `json:"after"`
-	Unlocks        []string                         `json:"-"`
-	Worktree       string                           `json:"-"`
+	Unlocks        []string                         `json:"unlocks"`
+	Worktree       string                           `json:"worktree"`
 	PRNumber       int                              `json:"pr_number"`
-	PRURL          string                           `json:"-"`
-	Pgid           string                           `json:"-"`
+	PRURL          string                           `json:"pr_url"`
+	Pgid           string                           `json:"pgid"`
 	Elapsed        string                           `json:"elapsed"`
 	ElapsedSeconds int                              `json:"-"`
+	Started        string                           `json:"started"`
 	LogPath        string                           `json:"-"`
-	SpendTokens    int                              `json:"-"`
+	SpendTokens    int                              `json:"spend_tokens"`
 	ChecksPassed   int                              `json:"checks_passed"`
 	ChecksTotal    int                              `json:"checks_total"`
-	Checks         []Check                          `json:"-"`
-	RedChecks      []plan.RedCheck                  `json:"-"`
-	SpendPctWeek   float64                          `json:"-"`
+	Checks         []Check                          `json:"checks"`
+	RedChecks      []plan.RedCheck                  `json:"red_checks"`
+	SpendPctWeek   float64                          `json:"spend_pct_week"`
 	Protected      []plan.PathMatch                 `json:"protected"`
 
-	Launchable  bool         `json:"-"`
-	Buttons     []VerbButton `json:"-"`
-	SessionPath string       `json:"session_path"`
-	VerbPath    string       `json:"-"`
-	Log         LogDetail    `json:"-"`
+	Launchable   bool         `json:"launchable"`
+	Pickable     bool         `json:"selectable"`
+	Armed        bool         `json:"armed"`
+	FeatureTitle string       `json:"feature_title"`
+	Buttons      []VerbButton `json:"buttons"`
+	SessionPath  string       `json:"session_path"`
+	VerbPath     string       `json:"-"`
+	Log          LogDetail    `json:"-"`
 }
 
 type Check struct {
-	plan.CheckState
-	Elapsed string
+	plan.CheckState `tstype:",extends"`
+	Elapsed         string `json:"elapsed"`
 }
 
 func (r Row) Ticket() string { return ticketRef(r.URL) }
@@ -99,8 +104,8 @@ func detailOf(reason string) string {
 }
 
 type ProtectedLink struct {
-	plan.PathMatch
-	Href string
+	plan.PathMatch `tstype:",extends"`
+	Href           string `json:"href"`
 }
 
 func (r Row) ProtectedLinks() []ProtectedLink {
@@ -125,15 +130,14 @@ func (r Row) FixCIPrompt() string { return plan.ComposeFixCI(r.RedChecks) }
 
 func (r Row) AwaitingInput() bool { return r.State == plan.AwaitingInput }
 
-// DetailID supplies the selector and id required by htmx's hx-target and hx-preserve.
 func (r Row) DetailID() string {
 	sum := sha256.Sum256([]byte(r.URL))
 	return "detail-" + hex.EncodeToString(sum[:6])
 }
 
 type Group struct {
-	Root     option.Option[Row]
-	Children []Row
+	Root     option.Option[Row] `json:"root"`
+	Children []Row              `json:"children"`
 }
 
 func applyViewState(rows []Row, params Params) {
@@ -142,7 +146,11 @@ func applyViewState(rows []Row, params Params) {
 		r.SessionPath = params.withScope(cmp.Or(SessionPath(r.URL), ticketsPath))
 		r.VerbPath = params.verbPath()
 		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
+		r.Pickable = r.Selectable()
+		r.Armed = r.WillArm()
+		r.FeatureTitle = featureTitle(*r)
 		r.Buttons = r.VerbButtons()
+		r.Ref = r.Ticket()
 	}
 }
 
@@ -167,7 +175,9 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 		if latestRun.Pgid.IsSome() {
 			pgid = strconv.Itoa(latestRun.Pgid.Unwrap())
 		}
+		var started string
 		if e.Elapsed.IsSome() {
+			started = in.Now.Add(-e.Elapsed.Unwrap()).UTC().Format(time.RFC3339)
 			elapsed = e.Elapsed.Unwrap().String()
 			elapsedSeconds = int(e.Elapsed.Unwrap().Seconds())
 		}
@@ -178,10 +188,12 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 		refusal := removalWarning(e.State, in.Removals[url].Detail)
 		rows = append(rows, Row{
 			URL:            t.URL,
+			Ref:            ticketRef(t.URL),
 			Repo:           t.Repo,
 			Feature:        t.Feature,
 			Project:        projects[t.Repo].Name,
 			ProjectHue:     projects[t.Repo].Hue,
+			ProjectInitial: initial(projects[t.Repo].Name),
 			Title:          cmp.Or(in.Obs.Titles[url], pr.Title),
 			State:          e.State,
 			Stage:          e.State.Stage(),
@@ -204,6 +216,7 @@ func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, proje
 			PRURL:          pr.URL,
 			Pgid:           pgid,
 			Elapsed:        elapsed,
+			Started:        started,
 			ElapsedSeconds: elapsedSeconds,
 			LogPath:        e.LogPath,
 			Refusal:        refusal,

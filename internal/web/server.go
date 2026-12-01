@@ -1,19 +1,15 @@
 package web
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"crypto/rand"
 	"embed"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -28,25 +24,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/hx"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 //go:embed assets all:assets/dist
 var assetsDir embed.FS
-
-//go:embed *.tmpl
-var templateFiles embed.FS
-
-var templates = template.Must(template.New("").
-	Funcs(template.FuncMap{
-		"pathEscape":        url.PathEscape,
-		"queryEscape":       url.QueryEscape,
-		"featurePath":       view.FeaturePath,
-		"featureGraphPath":  view.FeatureGraphPath,
-		"featureLaunchPath": view.FeatureLaunchPath,
-	}).
-	ParseFS(templateFiles, "*.tmpl"))
 
 type Server struct {
 	logger     *slog.Logger
@@ -59,6 +42,8 @@ type Server struct {
 	pushable   pushableCache
 	agentCmd   []string
 	build      buildSource
+	hub        *stream.Hub
+	heartbeat  time.Duration
 }
 
 const pushableTTL = time.Minute
@@ -92,6 +77,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 		logger: d.Logger, store: d.Store, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		trackerFor: tracker.Resolve(gh.CLI{}),
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
+		hub:        cmp.Or(d.Hub, stream.NewHub()),
+		heartbeat:  streamHeartbeat,
 	}
 	s.build.rev, s.build.repo = readBuild()
 	s.build.aheadOf = gh.CLI{}.MainAheadOf
@@ -102,54 +89,57 @@ func NewServer(d Deps, opts ...Option) *Server {
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	mux := http.NewServeMux()
-	mux.Handle("GET /{$}", s.handle(s.handleIndex))
-	mux.Handle("GET /tickets", s.handle(s.handleTickets))
-	mux.Handle("GET /factory", s.handle(s.handleFactory))
-	mux.Handle("GET /f/{feature}", s.handle(s.handleFeature))
-	mux.Handle("GET /f/{feature}/graph", s.handle(s.handleFeatureGraph))
-	mux.Handle("GET /f/{feature}/launch", s.handle(s.handleFeatureLaunch))
-	mux.Handle("GET /launch", s.handle(s.handleLaunchPicker))
-	mux.Handle("GET /board", s.handle(s.renderBoard))
-	mux.Handle("GET /rail", s.handle(s.handleRail))
-	mux.Handle("GET /build", s.handle(s.handleBuild))
-	mux.Handle("GET /activity/tray", s.handle(s.handleActivityTray))
-	mux.Handle("GET /graph.json", s.handle(s.handleGraph))
-	mux.Handle("GET /s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	for _, pattern := range shellOnlyPages {
+		mux.HandleFunc("GET "+pattern, serveShell)
+	}
+	mux.HandleFunc("GET /activity", serveShell)
+	mux.HandleFunc("GET /{$}", serveShell)
+	mux.HandleFunc("GET /tickets", serveShell)
+	mux.HandleFunc("GET /launch", serveShell)
+	mux.HandleFunc("GET /insights", serveShell)
+	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
+	mux.HandleFunc("GET /repos", serveShell)
+	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes", s.handle(s.handleChanges))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/expand", s.handle(s.handleExpand))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/comment", s.handle(s.handleCommentForm))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments", s.handle(s.handleAddComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments/restore", s.handle(s.handleRestoreComment))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/comments/{id}", s.handle(s.handleComment))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/comments/{id}/edit", s.handle(s.handleEditCommentForm))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments/{id}", s.handle(s.handleEditComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/comments/{id}/delete", s.handle(s.handleDeleteComment))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestDialog))
-	mux.Handle("GET /s/{owner}/{name}/{n}/changes/request/preview", s.handle(s.handleRequestPreview))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestChanges))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request/comments/restore", s.handle(s.handleRestoreRequestComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/request/comments/{id}/remove", s.handle(s.handleRemoveRequestComment))
-	mux.Handle("POST /s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
-	mux.Handle("GET /s/{owner}/{name}/{n}/actions", s.handle(s.handleSessionActions))
-	mux.Handle("GET /activity", s.handle(s.handleActivity))
-	mux.Handle("GET /insights", s.handle(s.handleInsightsPage))
+	mux.HandleFunc("GET /s/{owner}/{name}/{n}/changes", serveShell)
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", s.handle(s.handleExpand))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments", s.handle(s.handleAddComment))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/restore", s.handle(s.handleRestoreComment))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/{id}", s.handle(s.handleEditComment))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/{id}/delete", s.handle(s.handleDeleteComment))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequest))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestChanges))
+	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
+	mux.HandleFunc("GET /s/{owner}/{name}/{n}", serveShell)
+	mux.HandleFunc("GET /ticket/{ticket}/log", s.logOrShell)
 	mux.Handle("GET /insights/chart", s.handle(s.handleInsightsChart))
 	mux.Handle("GET /insights/rework", s.handle(s.handleInsightsRework))
+	mux.Handle("GET /api/home", s.handle(s.handleIndex))
+	mux.Handle("GET /api/tickets", s.handle(s.handleTickets))
+	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
+	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))
+	mux.Handle("GET /api/launch", s.handle(s.handleLaunchPicker))
+	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
+	mux.Handle("GET /api/rail", s.handle(s.handleRail))
+	mux.Handle("GET /api/build", s.handle(s.handleBuild))
+	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
+	mux.Handle("GET /api/activity", s.handle(s.handleActivity))
+	mux.Handle("GET /api/activity/tray", s.handle(s.handleActivityTray))
+	mux.Handle("GET /api/memory", s.handle(s.handleMemory))
+	mux.Handle("GET /api/insights", s.handle(s.handleInsightsPage))
+	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
+	mux.Handle("GET /api/repos/{owner}/{name}", s.handle(s.handleRepo))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", s.handle(s.handleChanges))
 	mux.Handle("GET /assets/", http.FileServerFS(assetsDir))
 	mux.HandleFunc("GET /assets/app.css", s.handleStylesheet)
-	mux.Handle("GET /ticket/{ticket}/log", s.handle(s.handleLog))
-	mux.Handle("GET /repos", s.handle(s.handleRepos))
-	mux.Handle("GET /repos/{owner}/{name}", s.handle(s.handleRepo))
-	mux.Handle("GET /repos/search", s.handle(s.handleRepoSearch))
-	mux.Handle("GET /repos/banner", s.handle(s.handleBanner))
+	mux.Handle("GET /api/repos/search", s.handle(s.handleRepoSearch))
 	mux.Handle("POST /repos/track", s.handle(s.handleTrack))
 	mux.Handle("POST /projects", s.handle(s.handleCreateProject))
 	mux.Handle("POST /projects/{name}", s.handle(s.handleEditProject))
 	mux.Handle("POST /projects/{name}/delete", s.handle(s.handleDeleteProject))
 	mux.Handle("POST /repos/{owner}/{name}/project", s.handle(s.handleSetRepoProject))
 	mux.Handle("POST /features/{feature}/import", s.handle(s.handleImportFeature))
-	mux.Handle("GET /launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /launch/candidates.json", s.handle(s.handleCandidatesJSON))
 	mux.Handle("GET /events", s.handle(s.handleEvents))
 	mux.Handle("POST /launch/open", s.handle(s.handleLaunchOpen))
@@ -191,20 +181,16 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status, message := classify(err)
 	if status >= http.StatusInternalServerError {
 		s.logger.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+		if isAPI(r) && status == http.StatusServiceUnavailable {
+			if err := writeUnreachable(w); err != nil {
+				s.logger.ErrorContext(r.Context(), "write unreachable banner", "err", err)
+			}
+			return
+		}
 		http.Error(w, message, status)
 		return
 	}
-	if !hx.IsRequest(r) {
-		http.Error(w, message, status)
-		return
-	}
-	w.Header().Set(hx.HeaderRetarget, "#flash")
-	w.Header().Set(hx.HeaderReswap, "innerHTML")
-	w.Header().Set(hx.HeaderReselect, "p.banner")
-	if renderErr := renderHTMLStatus(w, http.StatusUnprocessableEntity, "flash", message); renderErr != nil {
-		s.logger.ErrorContext(r.Context(), "render flash", "err", renderErr)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-	}
+	http.Error(w, message, status)
 }
 
 type statusError struct {
@@ -276,8 +262,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load home: %w", err)
 	}
-	home.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "home.tmpl", home)
+	return writeView(w, r, home)
 }
 
 func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
@@ -287,24 +272,15 @@ func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load board: %w", err)
 	}
-	board.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "tickets.tmpl", board)
+	return writeView(w, r, board)
 }
 
 func (s *Server) handleFeature(w http.ResponseWriter, r *http.Request) error {
-	return s.renderFeature(w, r, "feature.tmpl")
-}
-
-func (s *Server) handleFeatureGraph(w http.ResponseWriter, r *http.Request) error {
-	return s.renderFeature(w, r, "feature_graph.tmpl")
-}
-
-func (s *Server) renderFeature(w http.ResponseWriter, r *http.Request, tmpl string) error {
 	board, err := s.featureBoard(r)
 	if err != nil {
 		return fmt.Errorf("load feature board: %w", err)
 	}
-	return renderHTML(w, tmpl, board)
+	return writeView(w, r, board)
 }
 
 func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
@@ -318,21 +294,7 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 	if board.FeatureScope != feature {
 		return view.Board{}, errorf(http.StatusNotFound, "no feature %q", feature)
 	}
-	board.Sidebar = sidebarFrom(r)
 	return board, nil
-}
-
-func (s *Server) handleFeatureLaunch(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.featureBoard(r)
-	if err != nil {
-		return fmt.Errorf("load feature board: %w", err)
-	}
-	modal, err := s.view.FeatureModal(r.Context(), s.clock.Now(), board.FeatureScope)
-	if err != nil {
-		return fmt.Errorf("load feature modal: %w", err)
-	}
-	board.Launch = option.Some(modal)
-	return renderHTML(w, "feature.tmpl", board)
 }
 
 func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) error {
@@ -340,52 +302,23 @@ func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load launch picker: %w", err)
 	}
-	if requested := r.URL.Query()["ticket"]; len(requested) > 0 {
-		modal, err := s.launchModal(r.Context(), s.clock.Now(), "", requested)
-		if err != nil {
-			return err
-		}
-		page.Launch = option.Some(modal)
-	}
-	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "launch_picker.tmpl", page)
-}
-
-const (
-	railClosedCookie    = "rail-closed"
-	railWidthCookie     = "rail-width"
-	railCollapsedCookie = "rail-collapsed"
-)
-
-func sidebarFrom(r *http.Request) view.Sidebar {
-	return view.ParseSidebar(cookieValue(r, railWidthCookie), cookieValue(r, railCollapsedCookie))
-}
-
-func cookieValue(r *http.Request, name string) string {
-	c, err := r.Cookie(name)
-	if err != nil {
-		return ""
-	}
-	return c.Value
+	return writeView(w, r, page)
 }
 
 func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
-	currentURL := r.Header.Get(hx.HeaderCurrentURL)
+	q := r.URL.Query()
+	current := q.Get("current")
 	params := view.RailParams{
-		Sel:   view.RailSelection(currentURL),
-		Query: strings.TrimSpace(r.FormValue("q")),
+		Sel:    view.RailSelection(current),
+		Query:  strings.TrimSpace(q.Get("q")),
+		Closed: q["closed"],
 	}
-	params.Project, params.Repo = view.RailScope(currentURL)
-	if c, err := r.Cookie(railClosedCookie); err == nil {
-		if value, err := url.QueryUnescape(c.Value); err == nil && value != "" {
-			params.Closed = strings.Split(value, view.RailClosedSeparator)
-		}
-	}
+	params.Project, params.Repo = view.RailScope(current)
 	rail, err := s.view.Rail(r.Context(), s.clock.Now(), params)
 	if err != nil {
 		return fmt.Errorf("load rail: %w", err)
 	}
-	return renderFragment(w, r, "/", "rail", rail)
+	return writeView(w, r, rail)
 }
 
 func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) error {
@@ -393,15 +326,7 @@ func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load tray: %w", err)
 	}
-	return renderFragment(w, r, "/", "trayFragment", tray)
-}
-
-func (s *Server) handleGraph(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.view.Board(r.Context(), s.clock.Now(), view.ParseParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load board: %w", err)
-	}
-	return writeJSON(w, view.Graph(board.Groups))
+	return writeView(w, r, tray)
 }
 
 func (s *Server) handleInsightsChart(w http.ResponseWriter, r *http.Request) error {
@@ -429,40 +354,15 @@ func (s *Server) handleTicketChart(w http.ResponseWriter, r *http.Request) error
 }
 
 func writeJSON(w http.ResponseWriter, v any) error {
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(v); err != nil {
-		return fmt.Errorf("encode json: %w", err)
+	body, err := encodeJSON(v)
+	if err != nil {
+		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
-	if _, err := buf.WriteTo(w); err != nil {
+	if _, err := w.Write(body); err != nil {
 		return fmt.Errorf("write json: %w", err)
 	}
 	return nil
-}
-
-func renderHTML(w http.ResponseWriter, name string, data any) error {
-	return renderHTMLStatus(w, http.StatusOK, name, data)
-}
-
-func renderHTMLStatus(w http.ResponseWriter, status int, name string, data any) error {
-	var buf bytes.Buffer
-	if err := templates.ExecuteTemplate(&buf, name, data); err != nil {
-		return fmt.Errorf("execute template: %w", err)
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(status)
-	if _, err := buf.WriteTo(w); err != nil {
-		return fmt.Errorf("write response: %w", err)
-	}
-	return nil
-}
-
-func (s *Server) renderBoard(w http.ResponseWriter, r *http.Request) error {
-	board, err := s.view.Board(r.Context(), s.clock.Now(), view.ParseParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load board: %w", err)
-	}
-	return renderFragment(w, r, view.TicketsPath(r.URL.RawQuery), "board", board)
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {
@@ -487,7 +387,8 @@ func (s *Server) handleLaunchOpen(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	return renderFragment(w, r, modal.Path(), "launchDialog", modal)
+	http.Redirect(w, r, modal.Path(), http.StatusSeeOther)
+	return nil
 }
 
 func (s *Server) handleCandidates(w http.ResponseWriter, r *http.Request) error {
@@ -496,7 +397,7 @@ func (s *Server) handleCandidates(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	return renderFragment(w, r, modal.Path(), "launchDialog", modal)
+	return writeView(w, r, modal)
 }
 
 func (s *Server) launchModal(
@@ -667,17 +568,15 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("queue verb intent: %w", err)
 	}
 	s.nudge()
-	if r.FormValue("from") == "rail" && hx.IsRequest(r) {
-		return s.handleRail(w, r)
-	}
 	var undoID int64
 	if undoable {
 		undoID = id
 	}
 	if fromSession {
-		return s.afterSessionVerb(w, r, ticketURL, verb, "Queued "+string(verb), undoID)
+		return writeVerbResult(w, undoID)
 	}
-	return s.redirectOrSwap(w, r)
+	seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
+	return nil
 }
 
 func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
@@ -687,28 +586,16 @@ func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || idErr != nil || ticketURL == "" {
 		return errorf(http.StatusBadRequest, "ticket, verb and intent are required")
 	}
-	toast := "Undid " + string(verb)
+	fromTray := r.FormValue("from") == "tray"
 	switch err := s.store.WithdrawHeldIntent(r.Context(), id, s.clock.Now()); {
 	case errors.Is(err, store.ErrIntentTooLate):
-		if !hx.IsRequest(r) {
+		if !fromTray {
 			return errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
 		}
-		toast = "Too late to undo " + string(verb)
 	case err != nil:
 		return fmt.Errorf("withdraw verb intent: %w", err)
 	}
-	if r.FormValue("from") == "tray" && hx.IsRequest(r) {
-		return s.handleActivityTray(w, r)
-	}
-	return s.afterSessionVerb(w, r, ticketURL, verb, toast, 0)
-}
-
-func (s *Server) redirectOrSwap(w http.ResponseWriter, r *http.Request) error {
-	if !hx.IsRequest(r) {
-		seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
-		return nil
-	}
-	return s.renderBoard(w, r)
+	return writeVerbResult(w, 0)
 }
 
 func nonBlank(values []string) []string {
@@ -764,16 +651,7 @@ func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load repos: %w", err)
 	}
-	page.Query = r.URL.Query().Get("q")
-	if strings.TrimSpace(page.Query) != "" {
-		search, err := s.searchRepos(r.Context(), page.Query)
-		if err != nil {
-			return err
-		}
-		page.Search = option.Some(search)
-	}
-	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "repos.tmpl", page)
+	return writeView(w, r, page)
 }
 
 func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
@@ -786,33 +664,7 @@ func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load repo page: %w", err)
 	}
-	page.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "repo.tmpl", page)
-}
-
-func (s *Server) handleBanner(w http.ResponseWriter, r *http.Request) error {
-	banner, err := s.view.Banner(r.Context(), r.URL.Query().Get("repo"))
-	if err != nil {
-		return fmt.Errorf("load banner: %w", err)
-	}
-	repo := r.URL.Query().Get("repo")
-	host := "/repos"
-	if validRepo(repo) {
-		host = view.RepoPath(repo)
-	}
-	if hx.IsRequest(r) {
-		rawSeen := r.URL.Query().Get("seen")
-		if rawSeen != "" {
-			if seen, ok := view.ParseBannerState(rawSeen); !ok || seen != banner.State {
-				w.Header().Set(hx.HeaderRefresh, "true")
-			}
-		}
-		if rawSeen != "" && !banner.Polling() {
-			w.Header().Add("Vary", hx.HeaderRequest)
-			return renderHTMLStatus(w, hx.StatusStopPolling, "repoBanner", banner)
-		}
-	}
-	return renderFragment(w, r, host, "repoBanner", banner)
+	return writeView(w, r, page)
 }
 
 var repoName = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
@@ -839,35 +691,20 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 	if queued {
 		s.nudge()
 	}
-	if !hx.IsRequest(r) {
-		seeOther(w, r, view.RepoPath(repo))
-		return nil
-	}
-	if r.FormValue("hit") != "" {
-		hit, err := s.view.SearchHit(r.Context(), repo)
-		if err != nil {
-			return fmt.Errorf("load search hit: %w", err)
-		}
-		return renderHTML(w, "repoHit", hit)
-	}
-	banner, err := s.view.Banner(r.Context(), repo)
-	if err != nil {
-		return fmt.Errorf("load banner: %w", err)
-	}
-	return renderHTML(w, "repoBanner", banner)
+	seeOther(w, r, view.RepoPath(repo))
+	return nil
 }
 
 func (s *Server) handleRepoSearch(w http.ResponseWriter, r *http.Request) error {
 	query := r.URL.Query().Get("q")
-	host := "/repos?q=" + url.QueryEscape(query)
 	if strings.TrimSpace(query) == "" {
-		return renderFragment(w, r, host, "repoResults", view.RepoSearch{})
+		return writeView(w, r, view.RepoSearch{})
 	}
 	search, err := s.searchRepos(r.Context(), query)
 	if err != nil {
 		return fmt.Errorf("search repos: %w", err)
 	}
-	return renderFragment(w, r, host, "repoResults", search)
+	return writeView(w, r, search)
 }
 
 func (s *Server) searchRepos(ctx context.Context, query string) (view.RepoSearch, error) {
@@ -910,7 +747,8 @@ func (s *Server) handleImportFeature(w http.ResponseWriter, r *http.Request) err
 		seeOther(w, r, returnPath(r.PostForm.Get("return"), "/repos", "/repos"))
 		return nil
 	}
-	return s.redirectOrSwap(w, r)
+	seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
+	return nil
 }
 
 func (s *Server) importOffers(ctx context.Context) map[string][]view.ImportOffer {
@@ -951,6 +789,5 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return fmt.Errorf("load insights page: %w", err)
 	}
-	data.Sidebar = sidebarFrom(r)
-	return renderHTML(w, "insights.tmpl", data)
+	return writeView(w, r, data)
 }

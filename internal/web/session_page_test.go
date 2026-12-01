@@ -2,11 +2,13 @@ package web_test
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -17,13 +19,16 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
-const sessionTicket = "https://github.com/acme/web/issues/1"
+const (
+	sessionTicket = "https://github.com/acme/web/issues/1"
+	failingRunURL = "https://github.com/acme/web/actions/runs/9/job/1"
+)
 
 type sessionRunOpts struct {
 	Feature    string
@@ -152,8 +157,6 @@ func writeLog(t *testing.T, n int) string {
 	return writeRunLog(t, b.String())
 }
 
-func sessionPagePath(ticketURL string) string { return view.SessionPath(ticketURL) }
-
 func protectedPushStore(t *testing.T, matches []plan.PathMatch) *storepkg.Store {
 	t.Helper()
 	st, _ := sessionStoreEnding(t, sessionRunOpts{Kind: "agent", Prompt: "p", Outcome: plan.OutcomeFailed})
@@ -175,6 +178,160 @@ func protectedPushStore(t *testing.T, matches []plan.PathMatch) *storepkg.Store 
 	return st
 }
 
+func ciFailedStore(t *testing.T) *storepkg.Store {
+	t.Helper()
+	st, _ := sessionStoreEnding(t, sessionRunOpts{Kind: "agent", Prompt: "p", Outcome: plan.OutcomePush})
+	if err := st.RecordPush(t.Context(), storepkg.Push{
+		Ticket: sessionTicket, Tip: "tip", BaseSHA: "base", BaseBranch: "main", At: testNow,
+	}); err != nil {
+		t.Fatalf("RecordPush(%q): %v", sessionTicket, err)
+	}
+	obs := plan.Observation{
+		ObservedAt: testNow,
+		Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {}},
+		PRs: map[plan.BranchRef]plan.PR{branchRef("acme/web", "cc-1"): {
+			Number: 7, State: plan.Open, HeadOid: "tip", HeadRef: "cc-1",
+			Checks: map[string]plan.CheckState{
+				"unit": {Status: "COMPLETED", Conclusion: "SUCCESS"},
+				"lint": {Status: "COMPLETED", Conclusion: "FAILURE", DetailsURL: failingRunURL},
+			},
+		}},
+		BranchTips: map[plan.BranchRef]plan.SHA{branchRef("acme/web", plan.DefaultBaseBranch): "base"},
+		Settings: map[string]config.RepoSettings{"acme/web": {Checks: verdict.Predicate{AllOf: []verdict.Predicate{
+			{Success: "unit"}, {Success: "lint"},
+		}}}},
+	}
+	if err := st.SaveObservation(t.Context(), obs); err != nil {
+		t.Fatalf("SaveObservation: %v", err)
+	}
+	return st
+}
+
+func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Store {
+	t.Helper()
+	const url = "https://github.com/acme/alpha/issues/7"
+	st := openStore(t)
+	storetest.FeatureTicket(t, st, url, "alpha", "feat-a")
+	id := storetest.Run(t, st, storetest.RunOpts{
+		TicketURL: url, Kind: "agent", BaselineSHA: "deadbeef", PromptHash: "h", StartedAt: now.Add(-3 * time.Hour),
+	})
+	err := st.RecordDisposition(t.Context(), storepkg.Disposition{
+		RunID: plan.RunID(id), Outcome: plan.OutcomePush, Cost: option.Some(4.20),
+		Metrics: option.Some(agentlog.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
+		EndedAt: now.Add(-2 * time.Hour),
+	})
+	if err != nil {
+		t.Fatalf("RecordDisposition: %v", err)
+	}
+	if merged {
+		storetest.Merged(t, st, url, now.Add(-time.Hour))
+	}
+	return st
+}
+
+func transcriptStore(t *testing.T, messages ...string) *storepkg.Store {
+	t.Helper()
+	ctx := t.Context()
+	st := openStore(t)
+	ticket := storepkg.Ticket{URL: sessionTicket, Repo: "acme/web", Branch: "cc-1", Feature: "checkout"}
+	storetest.Tickets(t, st, ticket)
+	dir := t.TempDir()
+	session := storepkg.RunSession{StartNew: true}
+	for i, message := range messages {
+		kind := plan.RunKindFollowUp
+		if i == 0 {
+			kind = plan.RunKindAgent
+		}
+		session.Message = message
+		logPath := filepath.Join(dir, fmt.Sprintf("%d.jsonl", i+1))
+		line := fmt.Sprintf(`{"type":"assistant","timestamp":"2026-08-20T12:00:0%dZ",`+
+			`"message":{"content":[{"type":"text","text":"turn %d answer"}]}}`+"\n", i+1, i+1)
+		if err := os.WriteFile(logPath, []byte(line), 0o600); err != nil {
+			t.Fatalf("WriteFile(%q): %v", logPath, err)
+		}
+		if i == 0 {
+			if err := os.WriteFile(filepath.Join(dir, "1.prompt"), []byte("opening prompt"), 0o600); err != nil {
+				t.Fatalf("WriteFile(1.prompt): %v", err)
+			}
+		}
+		runID := storetest.Run(t, st, storetest.RunOpts{
+			TicketURL: sessionTicket, Kind: kind, PromptHash: "hash", Session: session,
+			Pgid: 99, StartedAt: testNow, LogPath: logPath,
+			Outcome: option.Some(plan.OutcomePush), ExitCode: option.Some(0), EndedAt: testNow,
+		})
+		details, err := st.RunDetails(ctx, plan.RunID(runID))
+		if err != nil {
+			t.Fatalf("RunDetails(%d): %v", runID, err)
+		}
+		session = storepkg.RunSession{JoinID: details.SessionID}
+	}
+	obs := plan.Observation{ObservedAt: testNow, Runs: map[plan.TicketURL]plan.RunObservation{sessionTicket: {}}}
+	if err := st.SaveObservation(ctx, obs); err != nil {
+		t.Fatalf("SaveObservation: %v", err)
+	}
+	return st
+}
+
+func stackStore(t *testing.T) *storepkg.Store {
+	t.Helper()
+	ctx := t.Context()
+	st := openStore(t)
+	base := "https://github.com/acme/web/issues/"
+	tickets := []storepkg.Ticket{
+		{URL: base + "1", Repo: "acme/web", Branch: "cc-1", Feature: "checkout"},
+		{URL: base + "2", Repo: "acme/web", Branch: "cc-2", Feature: "checkout", BlockedBy: []string{base + "1"}},
+		{URL: base + "3", Repo: "acme/web", Branch: "cc-3", Feature: "checkout", BlockedBy: []string{base + "2"}},
+		{URL: base + "4", Repo: "acme/web", Branch: "cc-4", Feature: "checkout", BlockedBy: []string{base + "2"}},
+	}
+	storetest.Tickets(t, st, tickets...)
+	if err := st.SaveObservation(ctx, plan.Observation{ObservedAt: testNow}); err != nil {
+		t.Fatalf("SaveObservation: %v", err)
+	}
+	return st
+}
+
+type sessionDoc struct {
+	view.SessionPage
+	Row struct {
+		URL       string          `json:"url"`
+		Repo      string          `json:"repo"`
+		Feature   string          `json:"feature"`
+		Branch    string          `json:"branch"`
+		Detail    string          `json:"detail"`
+		Worktree  string          `json:"worktree"`
+		Glyph     plan.GlyphWord  `json:"glyph"`
+		PRNumber  int             `json:"pr_number"`
+		BlockedBy []string        `json:"blocked_by"`
+		RedChecks []plan.RedCheck `json:"red_checks"`
+	} `json:"row"`
+}
+
+func getSession(t *testing.T, st *storepkg.Store, path string) (sessionDoc, string) {
+	t.Helper()
+	return getSessionAt(t, st, testNow, path)
+}
+
+func getSessionAt(t *testing.T, st *storepkg.Store, now time.Time, path string) (sessionDoc, string) {
+	t.Helper()
+	rec := do(t, newServer(st, now), http.MethodGet, "/api"+path, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api%s status = %d, want 200: %s", path, rec.Code, rec.Body)
+	}
+	var page sessionDoc
+	if err := json.Unmarshal([]byte(rec.Body), &page); err != nil {
+		t.Fatalf("GET /api%s: decode: %v", path, err)
+	}
+	return page, rec.Body
+}
+
+func verbOf(page sessionDoc, verb plan.Verb) (view.VerbButton, bool) {
+	i := slices.IndexFunc(page.Actions, func(b view.VerbButton) bool { return b.Verb == verb })
+	if i < 0 {
+		return view.VerbButton{}, false
+	}
+	return page.Actions[i], true
+}
+
 func TestProtectedChanges(t *testing.T) {
 	t.Parallel()
 
@@ -182,159 +339,129 @@ func TestProtectedChanges(t *testing.T) {
 		Path: ".github/ci.yml", Rule: ".github/**", Tier: plan.TierProtected, Added: 3, Deleted: 1,
 	}}
 
-	t.Run("flags the board and rail and lists paths on the session page", func(t *testing.T) {
+	t.Run("flags the board and rail and links the paths on the session page", func(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, matches)
 		server := newServer(st, testNow)
 
-		board := htmltest.Parse(t, renderPath(t, server, "/tickets"))
-		if got := board.One(t, "a[data-ref] .flag-warning").Text(); got != "protected" {
-			t.Errorf("GET /tickets flag = %q, want %q", got, "protected")
-		}
-		rail := htmltest.Parse(t, renderPath(t, server, "/rail"))
-		if got := rail.One(t, ".rail-link .flag-warning").Text(); got != "protected" {
-			t.Errorf("GET /rail flag = %q, want %q", got, "protected")
+		if got := protectedRailItems(railJSON(t, server, "/api/rail")); got == 0 {
+			t.Error("GET /api/rail flags no item protected, want one")
 		}
 
-		item := sessionMain(t, st, "/s/acme/web/1").One(t, ".session-protected li")
+		page, _ := getSession(t, st, "/s/acme/web/1")
 		sum := sha256.Sum256([]byte(".github/ci.yml"))
-		wantHref := fmt.Sprintf("https://github.com/acme/web/pull/7/files#diff-%x", sum)
-		if got, _ := item.One(t, "a").Attr("href"); got != wantHref {
-			t.Errorf("GET /s/acme/web/1 protected link = %q, want %q", got, wantHref)
-		}
-		for _, want := range []string{".github/ci.yml", ".github/**", "+3", "−1"} {
-			if !strings.Contains(item.Text(), want) {
-				t.Errorf("GET /s/acme/web/1 protected item = %q, want it to contain %q", item.Text(), want)
-			}
+		want := []view.ProtectedLink{{
+			PathMatch: matches[0],
+			Href:      fmt.Sprintf("https://github.com/acme/web/pull/7/files#diff-%x", sum),
+		}}
+		if diff := cmp.Diff(want, page.ProtectedLinks); diff != "" {
+			t.Errorf("GET /api/s/acme/web/1 protected links mismatch (-want +got):\n%s", diff)
 		}
 	})
 
-	t.Run("shows nothing when the push touched no protected path", func(t *testing.T) {
+	t.Run("lists nothing when the push touched no protected path", func(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, nil)
-		server := newServer(st, testNow)
 
-		if got := htmltest.Parse(t, renderPath(t, server, "/tickets")).Find(".flag-warning"); len(got) != 0 {
-			t.Errorf("GET /tickets shows %d flags, want none", len(got))
+		if got := protectedRailItems(railJSON(t, newServer(st, testNow), "/api/rail")); got != 0 {
+			t.Errorf("GET /api/rail flags %d items protected, want none", got)
 		}
-		if got := htmltest.Parse(t, renderPath(t, server, "/rail")).Find(".flag-warning"); len(got) != 0 {
-			t.Errorf("GET /rail shows %d flags, want none", len(got))
-		}
-		if got := sessionMain(t, st, "/s/acme/web/1").Find(".session-protected"); len(got) != 0 {
-			t.Errorf("GET /s/acme/web/1 lists protected changes, want none")
+		if page, _ := getSession(t, st, "/s/acme/web/1"); len(page.ProtectedLinks) != 0 {
+			t.Errorf("GET /api/s/acme/web/1 protected links = %v, want none", page.ProtectedLinks)
 		}
 	})
-}
-
-func sessionMain(t *testing.T, st *storepkg.Store, path string) htmltest.Node {
-	t.Helper()
-	return htmltest.Parse(t, renderPath(t, newServer(st, testNow), path)).One(t, "main#main")
 }
 
 func TestSessionPage(t *testing.T) {
 	t.Parallel()
 
-	t.Run("transcript", testSessionTranscript)
-	t.Run("stack panel", testSessionStackPanel)
-
-	t.Run("a live v0 ticket shows one polling implement cell that swaps main", func(t *testing.T) {
+	t.Run("a live ticket has one live implement step and a prompt kept as given", func(t *testing.T) {
 		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: plan.RunKindAgent, Alive: true})
-		main := sessionMain(t, st, "/s/acme/web/1")
+		prompt := "Implement <b>#1</b>\n  & keep   spacing\n"
+		st, _ := sessionStore(t, sessionRunOpts{Kind: plan.RunKindAgent, Prompt: prompt, KeepPrompt: true, Alive: true})
+		page, _ := getSession(t, st, "/s/acme/web/1")
 
-		strip := main.One(t, "#step-strip")
-		if _, ok := strip.Attr("hx-trigger"); !ok {
-			t.Error("GET /s/acme/web/1 step strip has no hx-trigger, want it to poll while a step is live")
+		if page.Row.Glyph != plan.GlyphRunning || !page.AgentRunning || !page.FollowUp {
+			t.Errorf("row glyph = %q running = %t follow-up = %t, want a running ticket that takes a message",
+				page.Row.Glyph, page.AgentRunning, page.FollowUp)
 		}
-		cells := strip.Find("a.step-cell")
-		if len(cells) != 1 {
-			t.Fatalf("GET /s/acme/web/1 step cells = %d, want 1", len(cells))
+		if len(page.Steps) != 1 || !page.Steps[0].Live || page.Steps[0].Step != "implement" ||
+			page.Steps[0].Glyph != plan.GlyphRunning {
+			t.Errorf("steps = %+v, want one live implement step", page.Steps)
 		}
-		cells[0].One(t, `[data-glyph="running"]`)
-		if got := cells[0].Text(); !strings.Contains(got, "implement") {
-			t.Errorf("GET /s/acme/web/1 step cell = %q, want it to name implement", got)
+		if !page.Selected.IsSome() || page.Selected.Unwrap().RunID != page.Steps[0].RunID {
+			t.Errorf("selected = %v, want the only step", page.Selected)
 		}
-		if got, _ := cells[0].Attr("hx-select"); got != "#main" {
-			t.Errorf("GET /s/acme/web/1 step cell hx-select = %q, want #main", got)
+		if !page.Prompt.Kept || page.Prompt.Text != prompt || !strings.HasPrefix(page.Prompt.Lead, "Implement <b>#1</b>") {
+			t.Errorf("prompt = %+v, want the literal text and its lead", page.Prompt)
 		}
-		if got, _ := cells[0].Attr("href"); !strings.HasPrefix(got, "/s/acme/web/1?run=") {
-			t.Errorf("GET /s/acme/web/1 step cell href = %q, want the session route with ?run=", got)
+		if page.Row.Repo != "acme/web" || page.Ref != "#1" || page.Row.Feature != "checkout" {
+			t.Errorf("head = %q %q %q, want acme/web #1 checkout", page.Row.Repo, page.Ref, page.Row.Feature)
+		}
+		if page.TranscriptPath != "/s/acme/web/1" || page.RawPath != "/s/acme/web/1?log=raw" ||
+			page.ChangesPath != "/s/acme/web/1/changes" || page.InsightsPath != "/s/acme/web/1?log=insights" {
+			t.Errorf("tab paths = %q %q %q %q", page.TranscriptPath, page.RawPath, page.ChangesPath, page.InsightsPath)
+		}
+		if got := page.Turns[len(page.Turns)-1].Log.StreamPath; !strings.HasPrefix(got, "/ticket/") ||
+			!strings.Contains(got, "/log?from=") {
+			t.Errorf("stream path = %q, want the ticket's log stream", got)
+		}
+		if page.Model != config.AgentModel || !slices.Contains(page.Models, config.AgentModel) {
+			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
+		}
+		kill, ok := verbOf(page, plan.VerbKill)
+		if !ok || kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+			t.Errorf("kill = %+v, want an unqueued verb that asks to confirm", kill)
+		}
+		if _, ok := verbOf(page, plan.VerbReRun); ok {
+			t.Error("a running session offers re-run")
 		}
 	})
 
-	for _, kind := range []plan.RunKind{plan.RunKindAgent, plan.RunKindFollowUp} {
-		t.Run(string(kind)+" shows the header and the prompt as given", func(t *testing.T) {
-			t.Parallel()
-			prompt := "Implement <b>#1</b>\n  & keep   spacing\n"
-			st, _ := sessionStore(t, sessionRunOpts{Kind: kind, Prompt: prompt, KeepPrompt: true, Alive: true})
-			main := sessionMain(t, st, "/s/acme/web/1")
-
-			main.One(t, `header.session-head [data-glyph="running"]`)
-			main.One(t, "a.back")
-			main.One(t, "#session-actions")
-			for _, want := range []string{"#1", "acme/web", "checkout"} {
-				if !strings.Contains(main.Text(), want) {
-					t.Errorf("GET /s/acme/web/1 heading lacks %q", want)
-				}
-			}
-			if got := main.One(t, "details.prompt summary").Text(); !strings.Contains(got, "Implement <b>#1</b>") {
-				t.Errorf("GET /s/acme/web/1 closed prompt bar = %q, want the prompt's lead", got)
-			}
-			if got := main.One(t, "p.session-meta").Text(); !strings.Contains(got, "acme/web #1") {
-				t.Errorf("GET /s/acme/web/1 head meta = %q, want repo and ref", got)
-			}
-			if got := main.One(t, "pre.prompt-text").Text(); !strings.Contains(got, "Implement <b>#1</b>") {
-				t.Errorf("GET /s/acme/web/1 prompt = %q, want the literal text %q", got, "Implement <b>#1</b>")
-			}
-			if scripts := main.Find("pre.prompt-text script"); len(scripts) != 0 {
-				t.Errorf("GET /s/acme/web/1 prompt carries a live script element")
-			}
-		})
-	}
-
-	t.Run("a failed session shows its reason and a running one does not", func(t *testing.T) {
+	t.Run("a failed session carries its reason and offers re-run", func(t *testing.T) {
 		t.Parallel()
 		failed, _ := sessionStoreEnding(t, sessionRunOpts{
 			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
 		})
-		if got := sessionMain(t, failed, "/s/acme/web/1").One(t, ".session-reason").Text(); strings.TrimSpace(got) == "" {
-			t.Errorf("failed GET /s/acme/web/1 reason is empty, want the row's reason")
+		page, _ := getSession(t, failed, "/s/acme/web/1")
+		if !page.Callout || strings.TrimSpace(page.Row.Detail) == "" || page.AgentRunning {
+			t.Errorf("failed callout = %t detail = %q running = %t, want a reason and no run",
+				page.Callout, page.Row.Detail, page.AgentRunning)
+		}
+		if rerun, ok := verbOf(page, plan.VerbReRun); !ok || rerun.Key != "r" {
+			t.Errorf("re-run = %+v, want it keyed r", rerun)
 		}
 
 		running, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		if reason := sessionMain(t, running, "/s/acme/web/1").Find(".session-reason"); len(reason) != 0 {
-			t.Errorf("running GET /s/acme/web/1 shows a reason: %s", reason[0].HTML())
+		if page, _ := getSession(t, running, "/s/acme/web/1"); page.Callout {
+			t.Errorf("running session is a callout: %q", page.Row.Detail)
 		}
 	})
 
 	t.Run("says when the prompt was not kept", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent"})
-		main := sessionMain(t, st, "/s/acme/web/1")
+		page, _ := getSession(t, st, "/s/acme/web/1")
 
-		if got := main.Text(); !strings.Contains(got, "not kept") {
-			t.Errorf("GET /s/acme/web/1 text = %q, want it to say the prompt was not kept", got)
-		}
-		if pre := main.Find("pre.prompt-text"); len(pre) != 0 {
-			t.Errorf("GET /s/acme/web/1 still shows a pruned prompt: %s", pre[0].HTML())
+		if page.Prompt.Kept || !page.HasLog {
+			t.Errorf("prompt kept = %t log = %t, want a log but no kept prompt", page.Prompt.Kept, page.HasLog)
 		}
 	})
 
 	t.Run("keeps the prompt and worked-for line after the log is pruned", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "Implement the thing", Pruned: true})
-		main := sessionMain(t, st, "/s/acme/web/1")
+		page, _ := getSession(t, st, "/s/acme/web/1")
 
-		if got := main.One(t, "pre.prompt-text").Text(); !strings.Contains(got, "Implement the thing") {
-			t.Errorf("GET /s/acme/web/1 prompt = %q, want the stored prompt", got)
+		if !strings.Contains(page.Prompt.Text, "Implement the thing") {
+			t.Errorf("prompt = %q, want the stored prompt", page.Prompt.Text)
 		}
-		got := main.One(t, ".session-meta .session-worked").Text()
-		if !strings.Contains(got, "Worked for 1m 30s") || !strings.Contains(got, "3 turns") {
-			t.Errorf("GET /s/acme/web/1 worked line = %q, want stored wall time and turns", got)
+		if page.Worked.Label != "Worked for 1m 30s" || !strings.Contains(page.Worked.Stats, "3 turns") {
+			t.Errorf("worked = %+v, want stored wall time and turns", page.Worked)
 		}
 	})
 
-	t.Run("the raw tab tables the log and filters it by kind and text", func(t *testing.T) {
+	t.Run("the raw tab filters the log by kind and text", func(t *testing.T) {
 		t.Parallel()
 		logPath := writeRunLog(t, `{"type":"system","subtype":"init"}`+"\n"+
 			`{"type":"assistant","timestamp":"2026-08-20T12:00:01Z","message":{"content":[`+
@@ -356,72 +483,65 @@ func TestSessionPage(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				main := sessionMain(t, st, tt.path)
+				page, _ := getSession(t, st, tt.path)
 				var got []string
-				for _, summary := range main.Find("table.raw-table summary") {
-					got = append(got, summary.Text())
+				for _, line := range page.RawLog.Lines {
+					got = append(got, line.Summary)
 				}
 				if diff := cmp.Diff(tt.summaries, got); diff != "" {
 					t.Errorf("GET %s summaries mismatch (-want +got):\n%s", tt.path, diff)
 				}
+				if !page.Raw || page.RawLog.Total != 3 {
+					t.Errorf("GET %s raw = %t total = %d, want the raw tab over 3 lines", tt.path, page.Raw, page.RawLog.Total)
+				}
 			})
 		}
 
-		main := sessionMain(t, st, "/s/o/r/76?log=raw")
-		if got := len(main.Find(`tr#raw-3 [data-glyph="failed"]`)); got != 1 {
-			t.Errorf("GET /s/o/r/76?log=raw failed glyphs on the error row = %d, want 1", got)
+		page, _ := getSession(t, st, "/s/o/r/76?log=raw")
+		if last := page.RawLog.Lines[2]; !last.Failed || last.N != 3 {
+			t.Errorf("raw line 3 = %+v, want the failed row", last)
 		}
-		if got := main.One(t, "tr#raw-1 pre").Text(); !strings.Contains(got, `"subtype": "init"`) {
-			t.Errorf("GET /s/o/r/76?log=raw row 1 JSON = %q, want the line's JSON", got)
+		if !strings.Contains(page.RawLog.Lines[0].JSON, `"subtype": "init"`) {
+			t.Errorf("raw line 1 JSON = %q, want the line's JSON", page.RawLog.Lines[0].JSON)
 		}
-		form := main.One(t, `form[role="search"]`)
-		if got, _ := form.Attr("hx-get"); got != "/s/o/r/76" {
-			t.Errorf("GET /s/o/r/76?log=raw filter hx-get = %q, want /s/o/r/76", got)
-		}
-		if got, _ := form.Attr("hx-select"); got != "#main" {
-			t.Errorf("GET /s/o/r/76?log=raw filter hx-select = %q, want #main", got)
-		}
-		form.One(t, `input[type="hidden"][name="log"][value="raw"]`)
 	})
 
 	t.Run("shows the worktree to shell into on the branch", func(t *testing.T) {
 		t.Parallel()
-		main := sessionMain(t, detailStore(t, writeLog(t, 1), testNow, testNow), "/s/o/r/76")
-		if got, _ := main.One(t, ".session-meta [title]").Attr("title"); !strings.Contains(got, "/repos/repo-cc-76") {
-			t.Errorf("GET /s/o/r/76 branch title = %q, want the worktree path", got)
+		page, _ := getSession(t, detailStore(t, writeLog(t, 1), testNow, testNow), "/s/o/r/76")
+		if !strings.Contains(page.Row.Worktree, "/repos/repo-cc-76") || page.Row.Branch != "cc-76" {
+			t.Errorf("worktree = %q branch = %q, want the worktree path", page.Row.Worktree, page.Row.Branch)
 		}
 	})
 
-	t.Run("sets a finished run's answer under a Result head carrying the state glyph", func(t *testing.T) {
+	t.Run("sets a finished run's answer as the final line", func(t *testing.T) {
 		t.Parallel()
 		logPath := writeRunLog(t, `{"type":"assistant","timestamp":"2026-08-20T12:00:00Z",`+
 			`"message":{"content":[{"type":"text","text":"Shipped the rail."}]}}`+"\n"+
 			`{"type":"result","subtype":"success","duration_ms":500,"num_turns":1}`+"\n")
-		main := sessionMain(t, detailStore(t, logPath, testNow, testNow), "/s/o/r/76")
+		page, body := getSession(t, detailStore(t, logPath, testNow, testNow), "/s/o/r/76")
 
-		result := main.One(t, `section[aria-label="Result"]`)
-		if got := result.Text(); !strings.Contains(got, "Result") || !strings.Contains(got, "Shipped the rail.") {
-			t.Errorf("GET /s/o/r/76 result = %q, want the Result head over the final answer", got)
+		if final := page.Turns[0].Log.Final; !final.IsSome() || !strings.Contains(body, "Shipped the rail.") {
+			t.Errorf("final = %v, want the answer under the result head", final)
 		}
-		result.One(t, "[data-glyph]")
 	})
 
-	t.Run("dropped log kinds never reach the render", func(t *testing.T) {
+	t.Run("dropped log kinds never reach the page", func(t *testing.T) {
 		t.Parallel()
 		logPath := writeRunLog(t, mustReadTestdata(t, "dropped_kinds.jsonl"))
-		main := sessionMain(t, detailStore(t, logPath, testNow, testNow), sessionPagePath("https://github.com/o/r/issues/76"))
+		_, body := getSession(t, detailStore(t, logPath, testNow, testNow), "/s/o/r/76")
 
 		for _, dropped := range []string{"deadbeef-session", "pondering-deeply"} {
-			if strings.Contains(main.Text(), dropped) {
-				t.Errorf("GET /s/o/r/76 text contains dropped kind %q", dropped)
+			if strings.Contains(body, dropped) {
+				t.Errorf("GET /api/s/o/r/76 carries dropped kind %q", dropped)
 			}
 		}
-		if !strings.Contains(main.Text(), "echo hi") {
-			t.Errorf("GET /s/o/r/76 text lacks %q", "echo hi")
+		if !strings.Contains(body, "echo hi") {
+			t.Errorf("GET /api/s/o/r/76 lacks %q", "echo hi")
 		}
 	})
 
-	t.Run("a tool group holding a failure renders closed with its counts", func(t *testing.T) {
+	t.Run("a tool group holding a failure carries its counts", func(t *testing.T) {
 		t.Parallel()
 		const log = `{"type":"assistant","timestamp":"2026-01-01T00:00:00Z","message":{"content":[` +
 			`{"type":"tool_use","id":"a","name":"Read","input":{"file_path":"a.go"}},` +
@@ -429,21 +549,22 @@ func TestSessionPage(t *testing.T) {
 			`{"type":"user","timestamp":"2026-01-01T00:00:01Z","message":{"content":[` +
 			`{"type":"tool_result","tool_use_id":"a","content":"ok"},` +
 			`{"type":"tool_result","tool_use_id":"b","is_error":true,"content":"no such file"}]}}` + "\n"
-		path := sessionPagePath("https://github.com/o/r/issues/76")
-		main := sessionMain(t, detailStore(t, writeRunLog(t, log), testNow, testNow), path)
+		page, _ := getSession(t, detailStore(t, writeRunLog(t, log), testNow, testNow), "/s/o/r/76")
 
-		if open := main.Find("details[open]"); len(open) != 0 {
-			t.Errorf("GET %s open details = %d, want every fold closed despite the failure", path, len(open))
+		var folded []view.CallGroup
+		for _, phase := range page.Turns[0].Log.Phases {
+			for _, item := range phase.Items {
+				if item.Folded {
+					folded = append(folded, item.Group)
+				}
+			}
 		}
-		if text := strings.Join(strings.Fields(main.Text()), " "); !strings.Contains(text, "2 tool calls · 1 failed") {
-			t.Errorf("GET %s text = %q, want the group to read 2 tool calls · 1 failed", path, text)
-		}
-		if got := len(main.Find("details details[data-glyph=failed]")); got != 1 {
-			t.Errorf("GET %s failed calls inside the group = %d, want 1", path, got)
+		if len(folded) != 1 || folded[0].Calls != 2 || folded[0].Failed != 1 {
+			t.Fatalf("folded groups = %+v, want one of 2 calls with 1 failed", folded)
 		}
 	})
 
-	t.Run("connects the transcript to the log stream", func(t *testing.T) {
+	t.Run("connects the transcript to the log stream at the end of the log", func(t *testing.T) {
 		t.Parallel()
 		logPath := writeLog(t, 3)
 		info, err := os.Stat(logPath)
@@ -451,22 +572,18 @@ func TestSessionPage(t *testing.T) {
 			t.Fatalf("Stat(%s): %v", logPath, err)
 		}
 		ticket := "https://github.com/o/r/issues/76"
-		main := sessionMain(t, detailStore(t, logPath, testNow, testNow), sessionPagePath(ticket))
+		page, body := getSession(t, detailStore(t, logPath, testNow, testNow), "/s/o/r/76")
 
-		stream := fmt.Sprintf("/ticket/%s/log?from=%d&records=0", url.PathEscape(ticket), info.Size())
-		main.One(t, `[hx-ext="sse"][sse-connect="`+stream+`"][sse-swap="message"][sse-close="end"][hx-swap="beforeend"]`)
-		var verbs []string
-		for _, call := range main.Find(".call-head") {
-			if call.One(t, ".call-arg").Text() == "step 3" {
-				verbs = append(verbs, call.One(t, ".call-verb").Text())
-			}
+		want := fmt.Sprintf("/ticket/%s/log?from=%d&records=0", url.PathEscape(ticket), info.Size())
+		if got := page.Turns[0].Log.StreamPath; got != want {
+			t.Errorf("stream path = %q, want %q", got, want)
 		}
-		if len(verbs) != 1 || verbs[0] != "Ran" {
-			t.Errorf("GET %s step 3 call verbs = %q, want [Ran]", sessionPagePath(ticket), verbs)
+		if !strings.Contains(body, `"arg":"step 3"`) {
+			t.Errorf("GET /api/s/o/r/76 lacks the step 3 call")
 		}
 	})
 
-	t.Run("renders the edit form prefilled", func(t *testing.T) {
+	t.Run("an edit form has the blockers to prefill", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
 		storetest.Tickets(t, st,
@@ -477,22 +594,28 @@ func TestSessionPage(t *testing.T) {
 			},
 		)
 
-		form := htmltest.Parse(t, renderPath(t, newServer(st, testNow), "/s/o/r/2")).One(t, `form[action="/ticket"]`)
-		for name, value := range map[string]string{
-			"ticket": "https://github.com/o/r/issues/2", "branch": "cc-2-second",
-			"blocked_by": "https://github.com/o/r/issues/1",
-		} {
-			form.One(t, `input[name="`+name+`"][value="`+value+`"]`)
+		page, _ := getSession(t, st, "/s/o/r/2")
+		if page.Row.URL != "https://github.com/o/r/issues/2" || page.Row.Branch != "cc-2-second" ||
+			!slices.Equal(page.Row.BlockedBy, []string{"https://github.com/o/r/issues/1"}) {
+			t.Errorf("row = %q %q %v, want the ticket, branch and blockers", page.Row.URL, page.Row.Branch, page.Row.BlockedBy)
 		}
 	})
 
 	t.Run("an unknown or non-numeric ticket is 404", func(t *testing.T) {
 		t.Parallel()
 		server := newServer(openStore(t), testNow)
-		for _, path := range []string{"/s/acme/web/9", "/s/acme/web/nine"} {
+		for _, path := range []string{"/api/s/acme/web/9", "/api/s/acme/web/nine"} {
 			if rec := do(t, server, http.MethodGet, path, req{}); rec.Code != http.StatusNotFound {
 				t.Errorf("GET %s status = %d, want 404", path, rec.Code)
 			}
+		}
+	})
+
+	t.Run("the page path serves the app shell", func(t *testing.T) {
+		t.Parallel()
+		rec := do(t, newServer(openStore(t), testNow), http.MethodGet, "/s/acme/web/1", req{})
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body, `id="app"`) {
+			t.Errorf("GET /s/acme/web/1 = %d %q, want the shell", rec.Code, rec.Body)
 		}
 	})
 
@@ -531,15 +654,23 @@ func TestSessionPage(t *testing.T) {
 			}
 		}
 
-		got := sessionMain(t, st, "/s/acme/web/1").Text()
+		page, body := getSession(t, st, "/s/acme/web/1")
 
-		for _, want := range []string{"abc123 to origin/main", "1m 12s", "48s", "output", "Worked"} {
-			if !strings.Contains(got, want) {
-				t.Errorf("GET /s/acme/web/1 text = %q, want it to contain %q", got, want)
+		for _, want := range []string{"abc123 to origin/main", "1m 12s", "48s", "Worked"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("GET /api/s/acme/web/1 lacks %q", want)
 			}
 		}
-		if strings.Contains(got, "passed unit") {
-			t.Errorf("GET /s/acme/web/1 text = %q, want the per-check records folded into the grid", got)
+		grids := 0
+		for _, phase := range page.Turns[0].Log.Phases {
+			for _, item := range phase.Items {
+				if len(item.Line.Checks) > 0 {
+					grids++
+				}
+			}
+		}
+		if grids != 1 {
+			t.Errorf("checks grids = %d, want per-check records folded into one grid", grids)
 		}
 	})
 
@@ -559,37 +690,9 @@ func TestSessionPage(t *testing.T) {
 			t.Fatalf("AppendEvent(pr_merged): %v", err)
 		}
 
-		main := sessionMain(t, st, "/s/acme/web/1")
-		if got := main.Text(); !strings.Contains(got, "PR #1 merged") || strings.Contains(got, "Nothing to show yet") {
-			t.Errorf("GET /s/acme/web/1 text = %q, want the merge line and no empty-log claim", got)
-		}
-	})
-
-	t.Run("the composer follows the state", func(t *testing.T) {
-		t.Parallel()
-		running, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		main := sessionMain(t, running, "/s/acme/web/1")
-		if got := main.One(t, ".composer-running").Text(); !strings.Contains(got, "running") {
-			t.Errorf("running GET /s/acme/web/1 status = %q, want it to say running", got)
-		}
-		main.One(t, `button[value="kill"]`)
-		main.One(t, `nav[aria-label="log view"] a[href="/s/acme/web/1?log=raw"]`)
-		composer := main.One(t, ".composer")
-		composer.One(t, `input[name="verb"][value="follow-up"]`)
-		composer.One(t, `textarea[aria-label="follow-up prompt"]`)
-		composer.One(t, `select[name="effort"]`)
-		if got := composer.One(t, `select[name="model"] option[selected]`).Text(); got != config.AgentModel {
-			t.Errorf("running GET /s/acme/web/1 selected model = %q, want %q", got, config.AgentModel)
-		}
-
-		idle, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
-		})
-		main = sessionMain(t, idle, "/s/acme/web/1")
-		main.One(t, ".composer").One(t, `input[name="verb"][value="follow-up"]`)
-		main.One(t, `button[value="re-run"]`)
-		if status := main.Find(".composer-running"); len(status) != 0 {
-			t.Errorf("failed GET /s/acme/web/1 claims to be running: %s", status[0].HTML())
+		page, body := getSession(t, st, "/s/acme/web/1")
+		if !strings.Contains(body, "PR #1 merged") || page.Empty {
+			t.Errorf("GET /api/s/acme/web/1 empty = %t, want the merge line and no empty-log claim", page.Empty)
 		}
 	})
 
@@ -602,51 +705,28 @@ func TestSessionPage(t *testing.T) {
 			t.Fatalf("QueueVerbIntent(follow-up): %v", err)
 		}
 
-		main := sessionMain(t, running, "/s/acme/web/1")
-		if got := main.One(t, ".pending-message").Text(); !strings.Contains(got, "use sqlite instead") {
-			t.Errorf("GET /s/acme/web/1 queued message = %q, want use sqlite instead", got)
+		page, _ := getSession(t, running, "/s/acme/web/1")
+		if !slices.Equal(page.PendingMessages, []string{"use sqlite instead"}) {
+			t.Errorf("pending messages = %v, want the queued one", page.PendingMessages)
 		}
-		main.One(t, ".composer")
 	})
 
-	t.Run("verb keys anchor only where the state offers them", func(t *testing.T) {
+	t.Run("a pending kill is disabled and keeps its confirmation", func(t *testing.T) {
 		t.Parallel()
-		running, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		failed, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
-		})
-		for _, tt := range []struct {
-			name            string
-			store           *storepkg.Store
-			present, absent []string
-		}{
-			{
-				name: "failed", store: failed,
-				present: []string{`button[value="re-run"][data-key="r"]`, `textarea[name="prompt"][rows="2"][data-key="enter"]`},
-				absent:  []string{`[data-key="o"]`, `[data-key="e"]`},
-			},
-			{
-				name: "running", store: running,
-				present: []string{`textarea[name="prompt"][rows="2"][data-key="enter"]`},
-				absent:  []string{`[data-key="r"]`, `[data-key="o"]`, `[data-key="e"]`},
-			},
-		} {
-			t.Run(tt.name, func(t *testing.T) {
-				t.Parallel()
-				main := sessionMain(t, tt.store, "/s/acme/web/1")
-				for _, selector := range tt.present {
-					main.One(t, selector)
-				}
-				for _, selector := range tt.absent {
-					if unwanted := main.Find(selector); len(unwanted) != 0 {
-						t.Errorf("%s GET /s/acme/web/1 carries %s", tt.name, selector)
-					}
-				}
-			})
+		st, _ := sessionStore(t, sessionRunOpts{Kind: plan.RunKindAgent, Prompt: "p", KeepPrompt: true, Alive: true})
+		if _, err := st.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+			Ticket: sessionTicket, Verb: plan.VerbKill, At: testNow,
+		}); err != nil {
+			t.Fatalf("QueueVerbIntent(kill): %v", err)
+		}
+		page, _ := getSession(t, st, "/s/acme/web/1")
+		kill, ok := verbOf(page, plan.VerbKill)
+		if !ok || !kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+			t.Errorf("kill = %+v, want a pending verb that names its target", kill)
 		}
 	})
 
-	t.Run("a merged session anchors remove-worktree and open PR", func(t *testing.T) {
+	t.Run("a merged session offers remove-worktree keyed e and its PR", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStoreEnding(t, sessionRunOpts{
 			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomePush,
@@ -664,75 +744,174 @@ func TestSessionPage(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		root := htmltest.Parse(t, renderPath(t, newServer(st, testNow), "/s/acme/web/1/actions"))
-		root.One(t, `button[value="remove-worktree"][data-key="e"]`)
-		root.One(t, `a[data-key="o"][target="_blank"]`)
+		page, _ := getSession(t, st, "/s/acme/web/1")
+		if remove, ok := verbOf(page, plan.VerbRemoveWorktree); !ok || remove.Key != "e" {
+			t.Errorf("remove-worktree = %+v, want it keyed e", remove)
+		}
+		if page.PRURL != "https://github.com/acme/web/pull/7" || page.Row.PRNumber != 7 {
+			t.Errorf("PR = %q #%d, want the merged PR", page.PRURL, page.Row.PRNumber)
+		}
 	})
 
-	t.Run("a session asks before kill, on both of its pages", func(t *testing.T) {
+	t.Run("a ci_failed session carries a prompt of its failing checks only", func(t *testing.T) {
 		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: plan.RunKindAgent, Prompt: "p", KeepPrompt: true, Alive: true})
-		if _, err := st.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
-			Ticket: sessionTicket, Verb: plan.VerbKill, At: testNow,
-		}); err != nil {
-			t.Fatalf("QueueVerbIntent(kill): %v", err)
+		page, _ := getSession(t, ciFailedStore(t), "/s/acme/web/1")
+
+		if !page.FixCI || !page.FollowUp {
+			t.Fatalf("fix CI = %t follow-up = %t, want both", page.FixCI, page.FollowUp)
 		}
-		srv := newServer(st, testNow)
-		for _, path := range []string{"/s/acme/web/1", "/s/acme/web/1/actions"} {
-			actions := htmltest.Parse(t, renderPath(t, srv, path)).One(t, "#session-actions")
-			form := actions.One(t, `form[hx-post="/verb"]`)
-			button := form.One(t, `button[name="verb"][value="kill"][disabled]`)
-			actions.One(t, `.pending-mark[data-glyph="pending"]`)
-			if _, ok := form.Attr("hx-confirm"); ok {
-				t.Errorf("GET %s kill form carries hx-confirm, want the in-app dialog", path)
-			}
-			if confirm, _ := button.Attr("data-confirm"); !strings.Contains(confirm, "kill on "+sessionTicket) {
-				t.Errorf("GET %s kill confirmation = %q, want it to name kill on %s", path, confirm, sessionTicket)
+		for _, want := range []string{"lint", failingRunURL} {
+			if !strings.Contains(page.FixCIPrompt, want) {
+				t.Errorf("fix CI prompt = %q, want it to contain %q", page.FixCIPrompt, want)
 			}
 		}
-		page := htmltest.Parse(t, renderPath(t, srv, "/s/acme/web/1"))
-		page.One(t, `dialog#confirm-dialog form[hx-post="/verb"] [data-confirm-text]`)
-
-		board := htmltest.Parse(t, renderPath(t, srv, "/factory"))
-		card := board.One(t, `.factory-card-verbs form[hx-post="/verb"]`)
-		if _, ok := card.Attr("hx-confirm"); ok {
-			t.Error("GET /factory kill form carries hx-confirm, want the in-app dialog")
+		if strings.Contains(page.FixCIPrompt, "unit") {
+			t.Errorf("fix CI prompt = %q, want only the failing checks", page.FixCIPrompt)
 		}
-		killButton := card.One(t, `button[value="kill"]`)
-		if confirm, _ := killButton.Attr("data-confirm"); !strings.Contains(confirm, "kill on "+sessionTicket) {
-			t.Errorf("GET /factory kill confirmation = %q, want it to name kill on %s", confirm, sessionTicket)
+		if len(page.Row.RedChecks) != 1 || page.Row.RedChecks[0].DetailsURL != failingRunURL {
+			t.Errorf("red checks = %+v, want the lint run", page.Row.RedChecks)
 		}
-		board.One(t, "dialog#confirm-dialog")
-	})
 
-	t.Run("the feature link carries the feature key", func(t *testing.T) {
-		t.Parallel()
-		withFeature, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		noFeature, _ := sessionStoreInFeature(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true, Outcome: plan.OutcomePush,
-		})
-
-		sessionMain(t, withFeature, "/s/acme/web/1").One(t, `a[href="/f/checkout/graph"][data-key="f"]`)
-		if keys := sessionMain(t, noFeature, "/s/acme/web/1").Find(`[data-key="f"]`); len(keys) != 0 {
-			t.Errorf("GET /s/acme/web/1 with no feature carries the feature key: %s", keys[0].HTML())
+		idle, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true})
+		if page, _ := getSession(t, idle, "/s/acme/web/1"); page.FixCI {
+			t.Error("a ticket outside ci_failed offers Fix CI")
 		}
 	})
 
-	t.Run("the breadcrumb links to the feature with the nav attributes", func(t *testing.T) {
+	t.Run("reads as one conversation across runs", func(t *testing.T) {
 		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
+		for _, tt := range []struct {
+			name     string
+			messages []string
+		}{
+			{name: "follow-ups", messages: []string{"", "also add <b>tests</b>", "ship it"}},
+			{name: "one run has no you line", messages: []string{""}},
+		} {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				page, _ := getSession(t, transcriptStore(t, tt.messages...), "/s/acme/web/1")
 
-		sessionMain(t, st, "/s/acme/web/1").One(t, `ol.crumbs a[href="/f/checkout"][hx-select="#main"][hx-push-url="true"]`)
+				if page.Prompt.Text != "opening prompt" {
+					t.Errorf("prompt = %q, want the opening prompt", page.Prompt.Text)
+				}
+				var you []string
+				for _, turn := range page.Turns {
+					you = append(you, turn.You)
+				}
+				if diff := cmp.Diff(tt.messages, you); diff != "" {
+					t.Errorf("turn messages mismatch (-want +got):\n%s", diff)
+				}
+				if len(page.Steps) != len(tt.messages) {
+					t.Errorf("steps = %d, want %d", len(page.Steps), len(tt.messages))
+				}
+			})
+		}
 	})
 
-	t.Run("the composer is outside every polled element", func(t *testing.T) {
+	t.Run("the stack folds the feature's idle tickets behind counts", func(t *testing.T) {
 		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		main := sessionMain(t, st, "/s/acme/web/1")
+		page, _ := getSession(t, stackStore(t), "/s/acme/web/2")
+		stack := page.Stack
 
-		main.One(t, `textarea[name="prompt"]`)
-		if composer := main.One(t, "#session-actions").Find(`textarea[name="prompt"]`); len(composer) != 0 {
-			t.Errorf("GET /s/acme/web/1 polls the composer inside #session-actions")
+		if stack.Feature != "checkout" || stack.Merged != 0 || stack.Total != 4 ||
+			stack.GraphPath != "/f/checkout/graph" || stack.BoardPath != "/f/checkout" {
+			t.Errorf("stack = %+v, want checkout 0 of 4 with its graph and board", stack)
+		}
+		if len(stack.InFlight) != 0 {
+			t.Errorf("in flight = %+v, want nothing running", stack.InFlight)
+		}
+		var folds []string
+		paths := map[string][]string{}
+		for _, fold := range stack.Folds {
+			folds = append(folds, fmt.Sprintf("%s %d", fold.Label, len(fold.Links)))
+			for _, link := range fold.Links {
+				paths[fold.Label] = append(paths[fold.Label], link.Path)
+			}
+		}
+		if diff := cmp.Diff([]string{"Ready to launch 1", "Blocked 3", "Merged 0"}, folds); diff != "" {
+			t.Errorf("folds mismatch (-want +got):\n%s", diff)
+		}
+		if diff := cmp.Diff([]string{"/s/acme/web/2", "/s/acme/web/3", "/s/acme/web/4"}, paths["Blocked"]); diff != "" {
+			t.Errorf("blocked paths mismatch (-want +got):\n%s", diff)
+		}
+		if len(stack.Blockers) != 1 || stack.Blockers[0].Path != "/s/acme/web/1" || len(stack.Unlocks) != 2 {
+			t.Errorf("blockers = %+v unlocks = %+v, want #1 blocking and #3 and #4 unlocked", stack.Blockers, stack.Unlocks)
+		}
+	})
+}
+
+func TestSessionInsightsTab(t *testing.T) {
+	t.Parallel()
+	now := testNow.Add(31*24*time.Hour + 3*time.Hour)
+
+	figures := func(page sessionDoc) map[string]string {
+		got := map[string]string{}
+		for _, f := range page.Insights.Figures {
+			got[f.Label] = f.Value
+		}
+		return got
+	}
+
+	t.Run("a calibrating merged ticket shows its figures without so-far labels", func(t *testing.T) {
+		t.Parallel()
+		page, _ := getSessionAt(t, insightsTicketStore(t, now, true), now, "/s/acme/alpha/7?log=insights")
+		want := map[string]string{
+			"Launch to merge": "2h 00m", "Agents working": "1h 00m", "Tokens": "1.5k",
+			"% of week": "Calibrating", "Tool calls": "7", "Pushes to green": "—",
+		}
+		if diff := cmp.Diff(want, figures(page)); diff != "" {
+			t.Errorf("figures mismatch (-want +got):\n%s", diff)
+		}
+		if !page.InsightsOn || !page.Insights.Spent || len(page.Insights.Runs) != 1 || len(page.Insights.Stages) != 0 {
+			t.Errorf("insights = %+v, want one run, spend and no stage share", page.Insights)
+		}
+		if page.Insights.ChartSrc != "/s/acme/alpha/7/insights/chart" {
+			t.Errorf("chart src = %q, want the ticket chart route", page.Insights.ChartSrc)
+		}
+	})
+
+	t.Run("a withdrawn merged ticket still opens its insights", func(t *testing.T) {
+		t.Parallel()
+		st := insightsTicketStore(t, now, true)
+		if _, err := st.WithdrawTicket(t.Context(), "https://github.com/acme/alpha/issues/7", now, true); err != nil {
+			t.Fatalf("WithdrawTicket: %v", err)
+		}
+		page, _ := getSessionAt(t, st, now, "/s/acme/alpha/7?log=insights")
+		if got := figures(page); got["Tokens"] != "1.5k" || got["Tool calls"] != "7" {
+			t.Errorf("figures = %v, want the merged ticket's tokens and tool calls", got)
+		}
+	})
+
+	t.Run("a withdrawn ticket that never merged stays not found", func(t *testing.T) {
+		t.Parallel()
+		st := insightsTicketStore(t, now, false)
+		if _, err := st.WithdrawTicket(t.Context(), "https://github.com/acme/alpha/issues/7", now, false); err != nil {
+			t.Fatalf("WithdrawTicket: %v", err)
+		}
+		rec := do(t, newServer(st, now), http.MethodGet, "/api/s/acme/alpha/7?log=insights", req{})
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET withdrawn unmerged session = %d, want 404", rec.Code)
+		}
+	})
+
+	t.Run("an unmerged ticket labels its figures so far", func(t *testing.T) {
+		t.Parallel()
+		page, _ := getSessionAt(t, insightsTicketStore(t, now, false), now, "/s/acme/alpha/7?log=insights")
+		got := figures(page)
+		if got["Launch to merge"] != "—" || got["Tokens so far"] != "1.5k" || got["Tool calls so far"] != "7" {
+			t.Errorf("figures = %v, want a dash for launch to merge and so-far labels", got)
+		}
+	})
+
+	t.Run("the chart route serves the cumulative spend as JSON", func(t *testing.T) {
+		t.Parallel()
+		body := renderPath(t, newServer(insightsTicketStore(t, now, true), now), "/s/acme/alpha/7/insights/chart")
+		var got view.TicketChartWire
+		if err := json.Unmarshal([]byte(body), &got); err != nil {
+			t.Fatalf("GET ticket chart: decode: %v", err)
+		}
+		if len(got.Steps) != 1 || got.Steps[0].Tokens != 1500 || !strings.HasPrefix(got.Steps[0].At, "2026-") {
+			t.Errorf("GET ticket chart steps = %+v, want one step of 1500 tokens", got.Steps)
 		}
 	})
 }
@@ -740,63 +919,52 @@ func TestSessionPage(t *testing.T) {
 func testVerbFromSession(t *testing.T) {
 	t.Parallel()
 
-	t.Run("an htmx verb toasts and shows pending", func(t *testing.T) {
+	undoID := func(t *testing.T, rec resp) int64 {
+		t.Helper()
+		var got struct {
+			UndoID int64 `json:"undo_id"`
+		}
+		if err := json.Unmarshal([]byte(rec.Body), &got); err != nil {
+			t.Fatalf("POST /verb: decode %q: %v", rec.Body, err)
+		}
+		return got.UndoID
+	}
+
+	t.Run("a verb queues, answers its undo id and shows pending on the next read", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
 		srv := newServer(st, testNow)
 
 		rec := do(t, srv, http.MethodPost, "/verb", req{
-			Form:   url.Values{"verb": {"kill"}, "ticket": {sessionTicket}, "from": {"session"}},
-			Header: http.Header{"Hx-Request": {"true"}},
+			Form: url.Values{"verb": {"kill"}, "ticket": {sessionTicket}, "from": {"session"}},
 		})
-		if rec.Code != http.StatusOK {
-			t.Fatalf("htmx POST /verb from session status = %d, want 200", rec.Code)
+		if rec.Code != http.StatusOK || undoID(t, rec) == 0 {
+			t.Fatalf("POST /verb from session = %d %q, want 200 with an undo id", rec.Code, rec.Body)
 		}
-		root := htmltest.Parse(t, rec.Body)
-		if got := root.One(t, `[role="status"]`).Text(); !strings.Contains(got, "kill") {
-			t.Errorf("htmx POST /verb from session toast = %q, want it to name kill", got)
-		}
-		root.One(t, `[data-glyph="pending"]`)
-		root.One(t, `button[value="kill"][disabled]`)
-
-		poll := htmltest.Parse(t, renderPath(t, srv, "/s/acme/web/1/actions"))
-		poll.One(t, `[data-glyph="pending"]`)
-		if toasts := poll.Find(".toast"); len(toasts) != 0 {
-			t.Errorf("GET /s/acme/web/1/actions repeats the toast: %s", toasts[0].HTML())
+		page, _ := getSession(t, st, "/s/acme/web/1")
+		if kill, ok := verbOf(page, plan.VerbKill); !ok || !kill.Pending {
+			t.Errorf("kill after POST = %+v, want pending", kill)
 		}
 	})
 
-	t.Run("undo on the toast withdraws the queued verb", func(t *testing.T) {
+	t.Run("undo withdraws the queued verb once and then answers 409", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
 		srv := newServer(st, testNow)
-		hxHeader := http.Header{"Hx-Request": {"true"}}
 
-		queued := htmltest.Parse(t, do(t, srv, http.MethodPost, "/verb", req{
-			Form:   url.Values{"verb": {"kill"}, "ticket": {sessionTicket}, "from": {"session"}},
-			Header: hxHeader,
-		}).Body)
-		undo := queued.One(t, `.toast form[hx-post="/verb/undo"]`)
-		form := url.Values{}
-		for _, name := range []string{"ticket", "intent", "verb"} {
-			value, _ := undo.One(t, `input[name="`+name+`"]`).Attr("value")
-			form.Set(name, value)
-		}
+		queued := do(t, srv, http.MethodPost, "/verb", req{
+			Form: url.Values{"verb": {"kill"}, "ticket": {sessionTicket}, "from": {"session"}},
+		})
+		form := url.Values{"ticket": {sessionTicket}, "verb": {"kill"}, "intent": {fmt.Sprint(undoID(t, queued))}}
 
-		rec := do(t, srv, http.MethodPost, "/verb/undo", req{Form: form, Header: hxHeader})
-		if got := htmltest.Parse(t, rec.Body).One(t, `[role="status"]`).Text(); !strings.Contains(got, "Undid kill") {
-			t.Errorf("POST /verb/undo toast = %q, want it to say Undid kill", got)
+		if rec := do(t, srv, http.MethodPost, "/verb/undo", req{Form: form}); rec.Code != http.StatusOK {
+			t.Fatalf("POST /verb/undo = %d %q, want 200", rec.Code, rec.Body)
 		}
 		if got := pendingVerbs(t, st, "kill"); len(got) != 0 {
 			t.Errorf("pending kill intents after undo = %v, want none", got)
 		}
-
-		again := do(t, srv, http.MethodPost, "/verb/undo", req{Form: form, Header: hxHeader})
-		if got := htmltest.Parse(t, again.Body).One(t, `[role="status"]`).Text(); !strings.Contains(got, "Too late") {
-			t.Errorf("second POST /verb/undo toast = %q, want Too late", got)
-		}
-		if plain := do(t, srv, http.MethodPost, "/verb/undo", req{Form: form}); plain.Code != http.StatusConflict {
-			t.Errorf("plain POST /verb/undo of a withdrawn intent = %d, want 409", plain.Code)
+		if again := do(t, srv, http.MethodPost, "/verb/undo", req{Form: form}); again.Code != http.StatusConflict {
+			t.Errorf("second POST /verb/undo = %d, want 409", again.Code)
 		}
 	})
 
@@ -818,12 +986,11 @@ func testVerbFromSession(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		queued := htmltest.Parse(t, do(t, newServer(st, testNow), http.MethodPost, "/verb", req{
-			Form:   url.Values{"verb": {"remove-worktree"}, "ticket": {sessionTicket}, "from": {"session"}},
-			Header: http.Header{"Hx-Request": {"true"}},
-		}).Body)
-		if undo := queued.Find(`.toast form[hx-post="/verb/undo"]`); len(undo) != 0 {
-			t.Errorf("htmx POST /verb remove-worktree on a merged session offers undo: %s", undo[0].HTML())
+		rec := do(t, newServer(st, testNow), http.MethodPost, "/verb", req{
+			Form: url.Values{"verb": {"remove-worktree"}, "ticket": {sessionTicket}, "from": {"session"}},
+		})
+		if got := undoID(t, rec); got != 0 {
+			t.Errorf("POST /verb remove-worktree undo id = %d, want none", got)
 		}
 		pending, err := st.PendingVerbIntents(t.Context(), plan.VerbRemoveWorktree)
 		if err != nil {
@@ -831,17 +998,6 @@ func testVerbFromSession(t *testing.T) {
 		}
 		if len(pending) != 1 || !pending[0].HoldUntil.IsZero() {
 			t.Errorf("pending remove-worktree intents = %+v, want one with no hold", pending)
-		}
-	})
-
-	t.Run("a plain verb redirects back to the session", func(t *testing.T) {
-		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		form := url.Values{"verb": {"kill"}, "ticket": {sessionTicket}, "from": {"session"}}
-
-		rec := do(t, newServer(st, testNow), http.MethodPost, "/verb", req{Form: form})
-		if rec.Code != http.StatusSeeOther || rec.Location != "/s/acme/web/1" {
-			t.Errorf("POST /verb from session = %d %q, want 303 /s/acme/web/1", rec.Code, rec.Location)
 		}
 	})
 
@@ -857,20 +1013,62 @@ func testVerbFromSession(t *testing.T) {
 				"verb": {"follow-up"}, "ticket": {sessionTicket}, "from": {"session"}, "prompt": {"try again"},
 				"model": {"opus"}, "effort": {"high"},
 			},
-			Header: http.Header{"Hx-Request": {"true"}},
 		})
 		if rec.Code != http.StatusOK {
-			t.Fatalf("htmx POST /verb follow-up status = %d, want 200", rec.Code)
-		}
-		if got := htmltest.Parse(t, rec.Body).One(t, `[role="status"]`).Text(); !strings.Contains(got, "follow-up") {
-			t.Errorf("htmx POST /verb follow-up toast = %q, want it to name follow-up", got)
+			t.Fatalf("POST /verb follow-up status = %d, want 200: %s", rec.Code, rec.Body)
 		}
 		rec = do(t, srv, http.MethodPost, "/verb", req{
-			Form:   url.Values{"verb": {"follow-up"}, "ticket": {sessionTicket}, "from": {"session"}},
-			Header: http.Header{"Hx-Request": {"true"}},
+			Form: url.Values{"verb": {"follow-up"}, "ticket": {sessionTicket}, "from": {"session"}},
 		})
-		if rec.Code != http.StatusUnprocessableEntity {
-			t.Errorf("htmx POST /verb blank follow-up status = %d, want 422", rec.Code)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("POST /verb blank follow-up status = %d, want 400", rec.Code)
+		}
+	})
+}
+
+func testPostTicketFromSession(t *testing.T) {
+	t.Parallel()
+
+	t.Run("the stack form returns to the session, which reads the applied edit", func(t *testing.T) {
+		t.Parallel()
+		st := stackStore(t)
+		server := newServer(st, testNow)
+		form := url.Values{
+			"ticket":     {"https://github.com/acme/web/issues/3"},
+			"branch":     {"cc-3"},
+			"return":     {"/s/acme/web/3"},
+			"blocked_by": {"https://github.com/acme/web/issues/1", ""},
+		}
+
+		rec := do(t, server, http.MethodPost, "/ticket", req{Form: form})
+		if rec.Code != http.StatusSeeOther || rec.Location != "/s/acme/web/3" {
+			t.Fatalf("POST /ticket = %d %q, want 303 /s/acme/web/3", rec.Code, rec.Location)
+		}
+		if err := st.EditTicket(t.Context(), "https://github.com/acme/web/issues/3", "cc-3",
+			[]string{"https://github.com/acme/web/issues/1"}); err != nil {
+			t.Fatalf("EditTicket(#3): %v", err)
+		}
+		page, _ := getSession(t, st, "/s/acme/web/3")
+		var own view.StackLink
+		for _, fold := range page.Stack.Folds {
+			for _, link := range fold.Links {
+				if link.Path == "/s/acme/web/3" {
+					own = link
+				}
+			}
+		}
+		if own.Wave != 2 {
+			t.Errorf("own row = %+v, want it in wave 2 after its blocker changed", own)
+		}
+	})
+
+	t.Run("an off-site return goes home", func(t *testing.T) {
+		t.Parallel()
+		form := url.Values{
+			"ticket": {"https://github.com/acme/web/issues/3"}, "branch": {"cc-3"}, "return": {"//evil.example"},
+		}
+		if rec := do(t, newServer(stackStore(t), testNow), http.MethodPost, "/ticket", req{Form: form}); rec.Location != "/" {
+			t.Errorf("POST /ticket return=//evil.example Location = %q, want /", rec.Location)
 		}
 	})
 }

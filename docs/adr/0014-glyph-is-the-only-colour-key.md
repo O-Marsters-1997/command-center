@@ -18,8 +18,9 @@ attention, not by dependency.
   table keyed by `plan.Verb` holds each verb's label, key binding and confirm text; the row's
   buttons and the help sheet's session-verb keys both read it, so a binding is written once. `plan`
   has no verb table.
-- The template composes `glyph glyph-{word}` and `[data-glyph]`. Go returns a word, never a utility
-  string. Segbars and meters colour by glyph too.
+- The client maps the word the view model supplies to the named classes in `web/src/ui`:
+  `glyph glyph-{word}`, `data-glyph` and `data-hue`. It never chooses the word and never writes a
+  colour. Segbars, meters, ribbons and banners colour by glyph too.
 - The rail groups by glyph: `failed` and `attention` are Needs you, `done` is Settled, everything else
   is In flight.
 - The board renders sections in a fixed order, Needs you, In progress, Ready, Blocked, Done, keyed by

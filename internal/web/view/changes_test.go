@@ -65,7 +65,7 @@ func TestChangedFile_Bar(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			f := view.ChangedFile{FileDiff: git.FileDiff{Added: tt.added, Deleted: tt.deleted}}
-			if diff := cmp.Diff(tt.want, f.Bar()); diff != "" {
+			if diff := cmp.Diff(tt.want, view.BarOf(f)); diff != "" {
 				t.Errorf("Bar() mismatch (-want +got):\n%s", diff)
 			}
 		})
@@ -79,10 +79,10 @@ func TestChangedFile_DiffHash(t *testing.T) {
 			{Header: "@@ -1 +1 @@", Lines: []git.DiffLine{{Kind: git.LineAdded, NewLine: 1, Text: text}}},
 		}}}
 	}
-	if a, b := file("x").DiffHash(), file("x").DiffHash(); a != b {
+	if a, b := view.DiffHashOf(file("x")), view.DiffHashOf(file("x")); a != b {
 		t.Errorf("DiffHash() of the same diff = %q then %q, want equal", a, b)
 	}
-	if a, b := file("x").DiffHash(), file("y").DiffHash(); a == b {
+	if a, b := view.DiffHashOf(file("x")), view.DiffHashOf(file("y")); a == b {
 		t.Errorf("DiffHash() = %q for different hunks, want them to differ", a)
 	}
 }

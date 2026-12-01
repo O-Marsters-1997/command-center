@@ -1,52 +1,29 @@
 package view
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 type CheckStep struct {
-	Label string
-	Glyph plan.GlyphWord
-	Meta  string
+	Label string         `json:"label"`
+	Glyph plan.GlyphWord `json:"glyph"`
+	Meta  string         `json:"meta"`
 }
 
 type Banner struct {
-	Repo  string
-	State BannerState
-	Glyph plan.GlyphWord
-	Text  string
-	Steps []CheckStep
+	Repo  string         `json:"repo"`
+	State BannerState    `json:"state"`
+	Glyph plan.GlyphWord `json:"glyph"`
+	Text  string         `json:"text"`
+	Steps []CheckStep    `json:"steps"`
 
-	Defaults bool
+	Defaults bool `json:"defaults"`
 }
 
-func (b Banner) Polling() bool { return b.State == BannerCloning }
-
-func (b Banner) CanTrack() bool { return b.State == BannerUntracked || b.State == BannerRefused }
-
-func (b Banner) TrackLabel() string {
-	if b.State == BannerRefused {
-		return "Track again"
-	}
-	return "Track"
-}
-
-func (r *Reader) Banner(ctx context.Context, scope string) (Banner, error) {
-	pending, err := r.store.TrackPending(ctx, scope)
-	if err != nil {
-		return Banner{}, fmt.Errorf("track pending: %w", err)
-	}
-	repos, err := r.store.Repos(ctx)
-	if err != nil {
-		return Banner{}, fmt.Errorf("load repos: %w", err)
-	}
-	repo, known := knownRepo(repos, scope)
-	return bannerOf(scope, pending, repo, known), nil
+func UnreachableBanner() Banner {
+	return Banner{Glyph: plan.GlyphFailed, Text: "Database unreachable.", Steps: []CheckStep{}}
 }
 
 func bannerOf(scope string, pending bool, repo store.Repo, known bool) Banner {

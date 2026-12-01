@@ -34,13 +34,13 @@ var reworkMetrics = []insight.ReworkMetric{insight.ReworkGreen, insight.ReworkCo
 var insightMetrics = []insight.Metric{insight.MetricTokens, insight.MetricPct, insight.MetricWall, insight.MetricTools}
 
 type InsightsParams struct {
-	Params
-	Range   insight.Range
-	Metric  insight.Metric
-	Rework  insight.ReworkMetric
-	View    insight.View
-	Repo    string
-	Feature string
+	Params  `tstype:",extends"`
+	Range   insight.Range        `json:"range"`
+	Metric  insight.Metric       `json:"metric"`
+	Rework  insight.ReworkMetric `json:"rework"`
+	View    insight.View         `json:"view"`
+	Repo    string               `json:"repo"`
+	Feature string               `json:"feature"`
 }
 
 func ParseInsightsParams(q url.Values) InsightsParams {
@@ -99,43 +99,87 @@ func (p InsightsParams) path(base string, edit func(*InsightsParams)) string {
 }
 
 type InsightsPage struct {
-	Chrome
-	Params   InsightsParams
-	Scope    string
-	Repos    []ScopeTab
-	Features []ScopeTab
-	Ranges   []ScopeTab
-	Tiles    []TileView
-	Cost     insight.Cost
-	Limits   []Gauge
-	ChartSrc string
-	Hotspots []insight.HotspotRow
-	Pairs    []insight.StackPair
+	Chrome   `tstype:",extends"`
+	Params   InsightsParams `json:"params"`
+	Scope    string         `json:"scope"`
+	Repos    []ScopeTab     `json:"repos"`
+	Features []ScopeTab     `json:"features"`
+	Ranges   []ScopeTab     `json:"ranges"`
+	Tiles    []TileView     `json:"tiles"`
+	Cost     insight.Cost   `json:"cost"`
+	Limits   []Gauge        `json:"limits"`
+	ChartSrc string         `json:"chart_src"`
+	Hotspots []HotspotView  `json:"hotspots"`
+	Pairs    []PairView     `json:"pairs"`
 
-	Rework     insight.Rework
-	ReworkSrc  string
-	ReworkView []TileView
-	Parks      []insight.ParkRow
-	Jobs       []insight.JobRow
-	Stages     insight.Stages
+	Rework     insight.Rework `json:"rework"`
+	ReworkSrc  string         `json:"rework_src"`
+	ReworkView []TileView     `json:"rework_view"`
+	Parks      []ParkView     `json:"parks"`
+	Jobs       []JobView      `json:"jobs"`
+	Stages     insight.Stages `json:"stages"`
+
+	StageFlow   []StageRow     `json:"stage_flow"`
+	StageRanked []StageRow     `json:"stage_ranked"`
+	StageBars   []StageBarView `json:"stage_bars"`
+	StageSource string         `json:"stage_source"`
+	Skills      []SkillView    `json:"skills"`
+	Bands       []BandView     `json:"bands"`
+}
+
+type ParkView struct {
+	Reason  string `json:"reason"`
+	Example string `json:"example"`
+	Times   int    `json:"times"`
+	Tokens  string `json:"tokens"`
+	Share   int    `json:"share"`
+}
+
+type JobView struct {
+	Name      string `json:"name"`
+	Repo      string `json:"repo"`
+	Failures  int    `json:"failures"`
+	FixTokens string `json:"fix_tokens"`
+	Share     int    `json:"share"`
+}
+
+type HotspotView struct {
+	Path      string `json:"path"`
+	Generated bool   `json:"generated"`
+	Tickets   int    `json:"tickets"`
+	Repeats   int    `json:"repeats"`
+	Share     int    `json:"share"`
+}
+
+type PairView struct {
+	A     string `json:"a"`
+	B     string `json:"b"`
+	AName string `json:"a_name"`
+	BName string `json:"b_name"`
+	Path  string `json:"path"`
 }
 
 type StageRow struct {
-	Label, Hue, Tokens string
-	Pct, Width         string
-	Top                bool
-	share              float64
+	Label  string `json:"label"`
+	Hue    string `json:"hue"`
+	Tokens string `json:"tokens"`
+	Pct    string `json:"pct"`
+	Width  string `json:"width"`
+	Top    bool   `json:"top"`
+	share  float64
 }
 
 type StageBarView struct {
-	Label string
-	Rows  []StageRow
+	Label string     `json:"label"`
+	Rows  []StageRow `json:"rows"`
 }
 
 type SkillView struct {
-	Skill, Tokens, Pct string
-	Tickets            int
-	Width              int
+	Skill   string `json:"skill"`
+	Tokens  string `json:"tokens"`
+	Pct     string `json:"pct"`
+	Tickets int    `json:"tickets"`
+	Width   int    `json:"width"`
 }
 
 const stageRampSteps = 6
@@ -175,32 +219,30 @@ func stageRows(shares []insight.StageShare) []StageRow {
 	return rows
 }
 
-func (p InsightsPage) StageFlow() []StageRow { return stageRows(p.Stages.Share) }
-
-func (p InsightsPage) StageRanked() []StageRow {
-	rows := p.StageFlow()
+func stageRanked(flow []StageRow) []StageRow {
+	rows := slices.Clone(flow)
 	slices.SortStableFunc(rows, func(a, b StageRow) int { return cmp.Compare(b.share, a.share) })
 	return rows
 }
 
-func (p InsightsPage) StageBars() []StageBarView {
-	bars := make([]StageBarView, len(p.Stages.Bars))
-	for i, b := range p.Stages.Bars {
-		bars[i] = StageBarView{Label: b.Label, Rows: stageRows(b.Shares)}
+func stageBars(bars []insight.StageBar) []StageBarView {
+	views := make([]StageBarView, len(bars))
+	for i, b := range bars {
+		views[i] = StageBarView{Label: b.Label, Rows: stageRows(b.Shares)}
 	}
-	return bars
+	return views
 }
 
-func (p InsightsPage) StageSource() string {
-	if p.Stages.Source == insight.StagesFromConfig {
+func stageSource(src insight.StageSource) string {
+	if src == insight.StagesFromConfig {
 		return "Stages: insights.stages"
 	}
 	return "Stages: skills these tickets loaded"
 }
 
-func (p InsightsPage) SkillRows() []SkillView {
-	rows := make([]SkillView, len(p.Stages.Skills))
-	for i, s := range p.Stages.Skills {
+func skillViews(skills []insight.SkillRow) []SkillView {
+	rows := make([]SkillView, len(skills))
+	for i, s := range skills {
 		rows[i] = SkillView{
 			Skill: s.Skill, Tickets: s.Tickets, Pct: fmt.Sprintf("%.0f%%", s.Share*100),
 			Width:  int(s.Share * 100),
@@ -210,31 +252,58 @@ func (p InsightsPage) SkillRows() []SkillView {
 	return rows
 }
 
-func (p InsightsPage) HotspotShare(tickets int) int {
+func hotspotViews(hotspots []insight.HotspotRow) []HotspotView {
 	top := 0
-	for _, h := range p.Hotspots {
+	for _, h := range hotspots {
 		top = max(top, h.Tickets)
 	}
-	return share(tickets, top)
+	rows := make([]HotspotView, len(hotspots))
+	for i, h := range hotspots {
+		rows[i] = HotspotView{
+			Path: h.Path, Generated: h.Generated, Tickets: h.Tickets, Repeats: h.Repeats,
+			Share: share(h.Tickets, top),
+		}
+	}
+	return rows
 }
 
-func (p InsightsPage) ParkShare(times int) int {
+func parkViews(parks []insight.ParkRow) []ParkView {
 	top := 0
-	for _, r := range p.Parks {
+	for _, r := range parks {
 		top = max(top, r.Times)
 	}
-	return share(times, top)
+	rows := make([]ParkView, len(parks))
+	for i, r := range parks {
+		rows[i] = ParkView{
+			Reason: r.Reason, Example: r.Example, Times: r.Times, Share: share(r.Times, top),
+			Tokens: formatMetric(insight.MetricTokens, float64(r.Tokens)),
+		}
+	}
+	return rows
 }
 
-func (p InsightsPage) JobShare(failures int) int {
+func jobViews(jobs []insight.JobRow) []JobView {
 	top := 0
-	for _, r := range p.Jobs {
+	for _, r := range jobs {
 		top = max(top, r.Failures)
 	}
-	return share(failures, top)
+	rows := make([]JobView, len(jobs))
+	for i, r := range jobs {
+		rows[i] = JobView{
+			Name: r.Name, Repo: r.Repo, Failures: r.Failures, Share: share(r.Failures, top),
+			FixTokens: formatMetric(insight.MetricTokens, float64(r.FixTokens)),
+		}
+	}
+	return rows
 }
 
-func (InsightsPage) Tokens(n int64) string { return formatMetric(insight.MetricTokens, float64(n)) }
+func pairViews(pairs []insight.StackPair) []PairView {
+	rows := make([]PairView, len(pairs))
+	for i, p := range pairs {
+		rows[i] = PairView{A: p.A, B: p.B, AName: ticketName(p.A), BName: ticketName(p.B), Path: p.Path}
+	}
+	return rows
+}
 
 func share(n, top int) int {
 	if top == 0 {
@@ -244,8 +313,12 @@ func share(n, top int) int {
 }
 
 type BandView struct {
-	Label, Glyph, Share, Tokens, Wall string
-	Count                             int
+	Label  string `json:"label"`
+	Glyph  string `json:"glyph"`
+	Share  string `json:"share"`
+	Tokens string `json:"tokens"`
+	Wall   string `json:"wall"`
+	Count  int    `json:"count"`
 }
 
 var bandLooks = map[insight.PushBand]struct{ label, glyph string }{
@@ -254,9 +327,9 @@ var bandLooks = map[insight.PushBand]struct{ label, glyph string }{
 	insight.BandThreePlus: {"Three or more", "failed"},
 }
 
-func (p InsightsPage) Bands() []BandView {
-	bands := make([]BandView, len(p.Rework.Columns))
-	for i, c := range p.Rework.Columns {
+func bandViews(columns []insight.BandColumn) []BandView {
+	bands := make([]BandView, len(columns))
+	for i, c := range columns {
 		look := bandLooks[c.Band]
 		bands[i] = BandView{
 			Label: look.label, Glyph: look.glyph, Count: c.Count,
@@ -268,8 +341,6 @@ func (p InsightsPage) Bands() []BandView {
 	return bands
 }
 
-func (InsightsPage) TicketName(ticket string) string { return ticketName(ticket) }
-
 func ticketName(ticket string) string {
 	name := ticket[strings.LastIndexByte(ticket, '/')+1:]
 	if _, err := strconv.Atoi(name); err == nil {
@@ -279,10 +350,12 @@ func ticketName(ticket string) string {
 }
 
 type TileView struct {
-	insight.Tile
-	Label, Figure, Chip string
-	Path                string
-	Spark               string
+	insight.Tile `tstype:",extends"`
+	Label        string `json:"label"`
+	Figure       string `json:"figure"`
+	Chip         string `json:"chip"`
+	Path         string `json:"path"`
+	Spark        string `json:"spark"`
 }
 
 var tileLabels = map[insight.Metric]string{
@@ -327,17 +400,25 @@ func (r *Reader) InsightsPage(ctx context.Context, now time.Time, p InsightsPara
 			Path: p.path(insightsPath, func(n *InsightsParams) { n.Range = rng }),
 		}
 	}
+	stages := insight.DeriveStages(c.facts, f.in.Obs.Settings[p.Repo].Insights.Stages, p.Repo != "")
+	flow := stageRows(stages.Share)
 	return InsightsPage{
 		Chrome: chrome, Params: p, Scope: scopeLine(p, cost, len(repos)),
 		Repos: repos, Features: features, Ranges: ranges,
 		Tiles: buildTiles(p, cost, fit), Cost: cost, Limits: limitsWithReset(chrome.Gauges, now),
 		ChartSrc: p.path(insightsChart, func(*InsightsParams) {}),
-		Hotspots: insight.Hotspots(conflicts.Conflicts), Pairs: insight.StackPairs(conflicts),
+		Hotspots: hotspotViews(insight.Hotspots(conflicts.Conflicts)), Pairs: pairViews(insight.StackPairs(conflicts)),
 		Rework: c.rework, ReworkSrc: p.path(insightsRework, func(*InsightsParams) {}),
-		ReworkView: buildReworkTiles(p, c.rework),
-		Parks:      insight.ParkLedger(reworkFacts.Parks),
-		Jobs:       insight.JobLedger(reworkFacts, rollupChecks(f.repos, f.in.Obs.Settings)),
-		Stages:     insight.DeriveStages(c.facts, f.in.Obs.Settings[p.Repo].Insights.Stages, p.Repo != ""),
+		ReworkView:  buildReworkTiles(p, c.rework),
+		Parks:       parkViews(insight.ParkLedger(reworkFacts.Parks)),
+		Jobs:        jobViews(insight.JobLedger(reworkFacts, rollupChecks(f.repos, f.in.Obs.Settings))),
+		Stages:      stages,
+		StageFlow:   flow,
+		StageRanked: stageRanked(flow),
+		StageBars:   stageBars(stages.Bars),
+		StageSource: stageSource(stages.Source),
+		Skills:      skillViews(stages.Skills),
+		Bands:       bandViews(c.rework.Columns),
 	}, nil
 }
 

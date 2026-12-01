@@ -9,7 +9,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 )
 
 func TestFeatures(t *testing.T) {
@@ -31,16 +30,14 @@ func TestFeatures(t *testing.T) {
 			t.Fatalf("RecordImportRefusal(project:y): %v", err)
 		}
 
-		result := do(t, newServer(store, testNow), http.MethodGet, "/repos", req{})
-		if result.Code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", result.Code)
+		page := apiRepos(t, newServer(store, testNow))
+		refusal, ok := page.LastImportError.Get()
+		if !ok {
+			t.Fatal("GET /api/repos has no last import error")
 		}
-		body := result.Body
-		root := htmltest.Parse(t, body).One(t, "main#main")
-		text := root.Text()
-		if !strings.Contains(text, "project:y") || !strings.Contains(text, ticketURL) ||
-			!strings.Contains(text, "already belongs to feature") {
-			t.Error("refusal text missing feature, ticket URL, or already belongs to feature")
+		if refusal.Feature != "project:y" || !strings.Contains(refusal.Message, ticketURL) ||
+			!strings.Contains(refusal.Message, "already belongs to feature") {
+			t.Errorf("import refusal = %+v, want feature project:y naming %s and the owning feature", refusal, ticketURL)
 		}
 	})
 
@@ -51,11 +48,9 @@ func TestFeatures(t *testing.T) {
 		store := openStore(t)
 		var nudged atomic.Bool
 		server := openNudgingServer(store, func() { nudged.Store(true) })
-		result := do(t, server, http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import", req{
-			Header: http.Header{"Hx-Request": {"true"}},
-		})
-		if result.Code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", result.Code)
+		result := do(t, server, http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import", req{})
+		if result.Code != http.StatusSeeOther {
+			t.Fatalf("status = %d, want 303", result.Code)
 		}
 		if !nudged.Load() {
 			t.Error("handleImportFeature did not nudge the loop")
@@ -94,7 +89,7 @@ func TestFeatures(t *testing.T) {
 		}
 	})
 
-	t.Run("handle import feature redirects without htmx", func(t *testing.T) {
+	t.Run("handle import feature redirects home", func(t *testing.T) {
 		t.Parallel()
 
 		result := do(t, newServer(openStore(t), testNow), http.MethodPost,

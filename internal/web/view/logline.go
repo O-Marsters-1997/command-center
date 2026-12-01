@@ -19,37 +19,39 @@ const (
 )
 
 type LogLine struct {
-	Kind    string
-	Shape   LineShape
-	Blocks  []ProseBlock
-	Verb    string
-	Arg     string
-	Href    string
-	Result  string
-	Failed  bool
-	Output  string
-	Diff    []DiffRow
-	Added   int
-	Removed int
-	Anchor  bool
-	CallID  string
-	Replace bool
-	Record  store.EventKind
-	Checks  []Check
+	Kind    string          `json:"kind"`
+	Shape   LineShape       `json:"shape"`
+	Blocks  []ProseBlock    `json:"blocks"`
+	Verb    string          `json:"verb"`
+	Arg     string          `json:"arg"`
+	Href    string          `json:"href"`
+	Result  string          `json:"result"`
+	Failed  bool            `json:"failed"`
+	Output  string          `json:"output"`
+	Diff    []DiffRow       `json:"diff"`
+	Added   int             `json:"added"`
+	Removed int             `json:"removed"`
+	Anchor  bool            `json:"anchor"`
+	CallID  string          `json:"call_id"`
+	Replace bool            `json:"replace"`
+	Record  store.EventKind `json:"record"`
+	Checks  []Check         `json:"checks"`
 }
 
 type ProseBlock struct {
-	List  bool
-	Items [][]ProseSpan
+	List  bool          `json:"list"`
+	Items [][]ProseSpan `json:"items"`
 }
 
 type ProseSpan struct {
-	Text         string
-	Code, Strong bool
+	Text   string `json:"text"`
+	Code   bool   `json:"code"`
+	Strong bool   `json:"strong"`
 }
 
 type DiffRow struct {
-	Op, Text string
+	Op   string `json:"op"`
+	Text string `json:"text"`
 }
 
 func LineOf(e agentlog.Event) LogLine {
@@ -323,7 +325,10 @@ func times(n int) string {
 }
 
 func sayLine(text string) LogLine {
-	return LogLine{Kind: agentlog.Say.String(), Shape: LineSay, Blocks: proseBlocks(text)}
+	return LogLine{
+		Kind: agentlog.Say.String(), Shape: LineSay, Blocks: proseBlocks(text),
+		Diff: []DiffRow{}, Checks: []Check{},
+	}
 }
 
 func proseBlocks(text string) []ProseBlock {

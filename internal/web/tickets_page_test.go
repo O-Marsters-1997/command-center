@@ -1,36 +1,78 @@
 package web_test
 
 import (
+	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
-	"github.com/O-Marsters-1997/command-center/internal/web/webtest"
+	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
-func sectionKeys(t *testing.T, page string) string {
+type ticketsBoard struct {
+	Sections []struct {
+		Key  string `json:"key"`
+		Rows []struct {
+			URL          string `json:"url"`
+			Label        string `json:"label"`
+			FeatureTitle string `json:"feature_title"`
+			Selectable   bool   `json:"selectable"`
+			WillArm      bool   `json:"armed"`
+		} `json:"rows"`
+	} `json:"sections"`
+	Tabs []struct {
+		Key     string `json:"key"`
+		Current bool   `json:"current"`
+	} `json:"tabs"`
+	OpenCount    int `json:"open_count"`
+	FeatureCount int `json:"feature_count"`
+	ProjectCount int `json:"project_count"`
+}
+
+func getTickets(t *testing.T, server *web.Server, query string) ticketsBoard {
 	t.Helper()
-	var got []string
-	for _, section := range htmltest.Parse(t, page).One(t, "div#board").Find("section[data-section]") {
-		key, _ := section.Attr("data-section")
-		got = append(got, key)
+	rec := do(t, server, http.MethodGet, "/api/tickets"+query, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/tickets%s: status = %d, want 200: %s", query, rec.Code, rec.Body)
 	}
-	return strings.Join(got, ",")
+	var board ticketsBoard
+	if err := json.NewDecoder(strings.NewReader(rec.Body)).Decode(&board); err != nil {
+		t.Fatalf("GET /api/tickets%s: decode: %v", query, err)
+	}
+	return board
+}
+
+func sectionKeys(board ticketsBoard) []string {
+	var keys []string
+	for _, s := range board.Sections {
+		keys = append(keys, s.Key)
+	}
+	return keys
 }
 
 func TestTicketsPage(t *testing.T) {
 	t.Parallel()
 
+	t.Run("serves the app shell at the page path", func(t *testing.T) {
+		t.Parallel()
+		rec := do(t, threeFeatureServer(t), http.MethodGet, "/tickets", req{})
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body, `<div id="app">`) {
+			t.Errorf("GET /tickets = %d %q, want the app shell", rec.Code, rec.Body)
+		}
+	})
+
 	t.Run("shows every feature's tickets in sections with their derived states", func(t *testing.T) {
 		t.Parallel()
-		page := renderPath(t, threeFeatureServer(t), "/tickets")
+		board := getTickets(t, threeFeatureServer(t), "")
 
 		got := map[string]string{}
-		for _, ticketURL := range []string{"sandbox://ROOT", "sandbox://CHILD", "sandbox://LONE"} {
-			got[ticketURL] = webtest.RowFor(t, page, ticketURL).State
+		for _, s := range board.Sections {
+			for _, row := range s.Rows {
+				got[row.URL] = row.Label
+			}
 		}
 		want := map[string]string{
 			"sandbox://ROOT":  "Ready to launch",
@@ -38,76 +80,63 @@ func TestTicketsPage(t *testing.T) {
 			"sandbox://LONE":  "Ready to launch",
 		}
 		if diff := cmp.Diff(want, got); diff != "" {
-			t.Errorf("GET /tickets row states mismatch (-want +got):\n%s", diff)
+			t.Errorf("GET /api/tickets row labels mismatch (-want +got):\n%s", diff)
 		}
-		if got := sectionKeys(t, page); got != "ready,blocked" {
-			t.Errorf("GET /tickets sections = %q, want ready,blocked", got)
+		if diff := cmp.Diff([]string{"ready", "blocked"}, sectionKeys(board)); diff != "" {
+			t.Errorf("GET /api/tickets sections mismatch (-want +got):\n%s", diff)
 		}
 	})
 
-	t.Run("heads the page with its open count and names the feature on each row", func(t *testing.T) {
+	t.Run("counts what the purpose line reports", func(t *testing.T) {
 		t.Parallel()
-		root := htmltest.Parse(t, renderPath(t, threeFeatureServer(t), "/tickets"))
+		board := getTickets(t, threeFeatureServer(t), "")
 
-		if got := root.One(t, "h1").Text(); got != "All tickets" {
-			t.Errorf("GET /tickets heading = %q, want All tickets", got)
-		}
-		if got := root.One(t, ".page-purpose").Text(); !strings.Contains(got, "3 open across 2 features in 0 projects.") {
-			t.Errorf("GET /tickets purpose = %q, want 3 open across 2 features in 0 projects.", got)
-		}
-		for _, row := range root.One(t, "div#board").Find("a[data-ref]") {
-			if len(row.Find(".chip")) != 1 {
-				t.Errorf("GET /tickets row has no feature chip: %s", row.HTML())
-			}
-			if strings.Contains(row.Text(), "—") {
-				t.Errorf("GET /tickets row shows a placeholder dash: %s", row.HTML())
-			}
+		got := [3]int{board.OpenCount, board.FeatureCount, board.ProjectCount}
+		if want := [3]int{3, 2, 0}; got != want {
+			t.Errorf("GET /api/tickets open, feature, project counts = %v, want %v", got, want)
 		}
 	})
 
-	t.Run("titles a labelled feature without its tracker prefix", func(t *testing.T) {
+	t.Run("titles a labelled feature without its tracker prefix and marks what can be selected", func(t *testing.T) {
 		t.Parallel()
 		server := newServer(observedTickets(t,
 			storepkg.Ticket{URL: "sandbox://ONE", Feature: "project:go-backend", Branch: "one"},
 		), testNow)
-		root := htmltest.Parse(t, renderPath(t, server, "/tickets"))
+		board := getTickets(t, server, "")
 
-		if got := root.One(t, "div#board .chip").Text(); got != "go-backend" {
-			t.Errorf("GET /tickets feature chip = %q, want go-backend", got)
+		row := board.Sections[0].Rows[0]
+		if row.FeatureTitle != "go-backend" {
+			t.Errorf("GET /api/tickets feature_title = %q, want go-backend", row.FeatureTitle)
+		}
+		if !row.Selectable || row.WillArm {
+			t.Errorf("GET /api/tickets row selectable = %v, will_arm = %v, want true, false", row.Selectable, row.WillArm)
 		}
 	})
 
 	tabs := []struct {
-		name, path, tab, boardGet, sections string
+		name, query, current string
+		sections             []string
 	}{
-		{name: "all", path: "/tickets", tab: "/tickets", boardGet: "/board?all=1", sections: "ready,blocked"},
-		{
-			name: "a filter keeps one section", path: "/tickets?filter=blocked", tab: "/tickets?filter=blocked",
-			boardGet: "/board?all=1&filter=blocked", sections: "blocked",
-		},
-		{name: "an unknown filter shows all", path: "/tickets?filter=bogus", tab: "/tickets", sections: "ready,blocked"},
+		{name: "all", query: "", current: "", sections: []string{"ready", "blocked"}},
+		{name: "a filter keeps one section", query: "?filter=blocked", current: "blocked", sections: []string{"blocked"}},
+		{name: "an unknown filter shows all", query: "?filter=bogus", current: "", sections: []string{"ready", "blocked"}},
 	}
 	for _, tt := range tabs {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			page := renderPath(t, threeFeatureServer(t), tt.path)
-			root := htmltest.Parse(t, page)
+			board := getTickets(t, threeFeatureServer(t), tt.query)
 
-			if got := sectionKeys(t, page); got != tt.sections {
-				t.Errorf("GET %s sections = %q, want %q", tt.path, got, tt.sections)
+			if diff := cmp.Diff(tt.sections, sectionKeys(board)); diff != "" {
+				t.Errorf("GET /api/tickets%s sections mismatch (-want +got):\n%s", tt.query, diff)
 			}
-			tab := root.One(t, `nav[aria-label="ticket filters"] a[href="`+tt.tab+`"]`)
-			if diff := cmp.Diff(navAttrs(tt.tab), attrs(tab, navAttrNames...)); diff != "" {
-				t.Errorf("GET %s tab %s mismatch (-want +got):\n%s", tt.path, tt.tab, diff)
+			var current string
+			for _, tab := range board.Tabs {
+				if tab.Current {
+					current = tab.Key
+				}
 			}
-			if tt.boardGet == "" {
-				return
-			}
-			if current, _ := tab.Attr("aria-current"); current != "page" {
-				t.Errorf("GET %s tab %s aria-current = %q, want page", tt.path, tt.tab, current)
-			}
-			if get, _ := root.One(t, "div#board").Attr("hx-get"); get != tt.boardGet {
-				t.Errorf("GET %s board hx-get = %q, want %q", tt.path, get, tt.boardGet)
+			if current != tt.current {
+				t.Errorf("GET /api/tickets%s current tab = %q, want %q", tt.query, current, tt.current)
 			}
 		})
 	}

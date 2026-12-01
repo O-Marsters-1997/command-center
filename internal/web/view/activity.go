@@ -59,13 +59,13 @@ func (r ActivityRange) phrase() string {
 }
 
 type ActivityParams struct {
-	Query   string
-	Outcome plan.IntentOutcome
-	Verb    plan.Verb
-	Project string
-	Feature string
-	Range   ActivityRange
-	Page    int
+	Query   string             `json:"query"`
+	Outcome plan.IntentOutcome `json:"outcome"`
+	Verb    plan.Verb          `json:"verb"`
+	Project string             `json:"project"`
+	Feature string             `json:"feature"`
+	Range   ActivityRange      `json:"range"`
+	Page    int                `json:"page"`
 }
 
 func ParseActivityParams(q url.Values, rail Params) ActivityParams {
@@ -124,55 +124,50 @@ func (p ActivityParams) pagePath(page int) string {
 }
 
 type ActivityPage struct {
-	Chrome
-	Params   ActivityParams
-	Counts   map[plan.IntentOutcome]int
-	Days     []ActivityDay
-	Total    int
-	Page     int
-	Pages    int
-	Verbs    []plan.Verb
-	Empty    string
-	Memory   MemoryChart
-	features []string
-	readErr  string
+	Chrome    `tstype:",extends"`
+	Params    ActivityParams             `json:"params"`
+	Counts    map[plan.IntentOutcome]int `json:"counts"`
+	Days      []ActivityDay              `json:"days"`
+	Total     int                        `json:"total"`
+	Page      int                        `json:"page"`
+	Pages     int                        `json:"pages"`
+	Verbs     []plan.Verb                `json:"verbs"`
+	Empty     string                     `json:"empty"`
+	Tabs      []ActivityTab              `json:"tabs"`
+	Features  []string                   `json:"features"`
+	ReadError string                     `json:"read_error"`
+	First     int                        `json:"first"`
+	Last      int                        `json:"last"`
+	NewerPath string                     `json:"newer_path"`
+	OlderPath string                     `json:"older_path"`
+	ClearPath string                     `json:"clear_path"`
+	Filtered  bool                       `json:"filtered"`
 }
 
-func (p ActivityPage) ReadError() string { return p.readErr }
-
-func (p ActivityPage) All() int {
+func (p ActivityPage) all() int {
 	return p.Counts[plan.IntentDone] + p.Counts[plan.IntentFailed] + p.Counts[plan.IntentWithdrawn]
 }
 
-func (p ActivityPage) Features() []string { return p.features }
-
-func (p ActivityPage) First() int { return min((p.Page-1)*activityPageSize+1, p.Total) }
-func (p ActivityPage) Last() int  { return min(p.Page*activityPageSize, p.Total) }
-
-func (p ActivityPage) NewerPath() string {
+func (p ActivityPage) newerPath() string {
 	if p.Page <= 1 {
 		return ""
 	}
 	return p.Params.pagePath(p.Page - 1)
 }
 
-func (p ActivityPage) OlderPath() string {
+func (p ActivityPage) olderPath() string {
 	if p.Page >= p.Pages {
 		return ""
 	}
 	return p.Params.pagePath(p.Page + 1)
 }
 
-func (p ActivityPage) ClearPath() string {
-	return withQuery("/activity", Params{Project: p.ProjectScope}.Query())
-}
-
 type ActivityTab struct {
-	Label   string
-	Value   plan.IntentOutcome
-	Glyph   plan.GlyphWord
-	Count   int
-	Current bool
+	Label   string             `json:"label"`
+	Value   plan.IntentOutcome `json:"value"`
+	Glyph   plan.GlyphWord     `json:"glyph"`
+	Count   int                `json:"count"`
+	Current bool               `json:"current"`
 }
 
 var activityOutcomes = []ActivityTab{
@@ -189,8 +184,8 @@ func tallies(counts map[plan.IntentOutcome]int) []ActivityTab {
 	return tabs
 }
 
-func (p ActivityPage) Tabs() []ActivityTab {
-	all := ActivityTab{Label: "All", Count: p.All(), Glyph: plan.GlyphPending}
+func (p ActivityPage) tabs() []ActivityTab {
+	all := ActivityTab{Label: "All", Count: p.all(), Glyph: plan.GlyphPending}
 	tabs := append([]ActivityTab{all}, tallies(p.Counts)...)
 	for i := range tabs {
 		tabs[i].Current = tabs[i].Value == p.Params.Outcome
@@ -199,49 +194,56 @@ func (p ActivityPage) Tabs() []ActivityTab {
 }
 
 type ActivityDay struct {
-	Key    string
-	Label  string
-	Counts map[plan.IntentOutcome]int
-	Rows   []ActivityRow
+	Key     string                     `json:"key"`
+	Label   string                     `json:"label"`
+	Counts  map[plan.IntentOutcome]int `json:"counts"`
+	Tallies []ActivityTab              `json:"tallies"`
+	Rows    []ActivityRow              `json:"rows"`
 }
-
-func (d ActivityDay) Tallies() []ActivityTab { return tallies(d.Counts) }
 
 type ActivityRow struct {
-	ID      int64
-	Queued  time.Time
-	Glyph   plan.GlyphWord
-	Action  string
-	Auto    bool
-	Ref     string
-	Title   string
-	Feature string
-	Outcome plan.IntentOutcome
-	Detail  string
-	Took    time.Duration
-	Trail   []plan.IntentStep
-	Session string
-	Peak    option.Option[memory.RunPeak]
+	ID        int64              `json:"id"`
+	Queued    time.Time          `json:"queued"`
+	Glyph     plan.GlyphWord     `json:"glyph"`
+	Action    string             `json:"action"`
+	Auto      bool               `json:"auto"`
+	Ref       string             `json:"ref"`
+	Title     string             `json:"title"`
+	Feature   string             `json:"feature"`
+	Outcome   plan.IntentOutcome `json:"outcome"`
+	Detail    string             `json:"detail"`
+	Duration  string             `json:"duration"`
+	Trail     []ActivityStep     `json:"trail"`
+	Session   string             `json:"session"`
+	PeakNote  string             `json:"peak_note"`
+	PeakHeavy bool               `json:"peak_heavy"`
 }
 
-func (r ActivityRow) PeakText() string {
-	p, ok := r.Peak.Get()
+type ActivityStep struct {
+	Phase   plan.IntentPhase   `json:"phase"`
+	Outcome plan.IntentOutcome `json:"outcome"`
+	Offset  string             `json:"offset"`
+}
+
+func (r ActivityRow) WithPeak(peak option.Option[memory.RunPeak]) ActivityRow {
+	p, ok := peak.Get()
 	if !ok {
-		return ""
+		return r
 	}
-	return fmt.Sprintf("Peak memory %.1f GB", float64(p.RSS)/1e9)
+	r.PeakNote = fmt.Sprintf("Peak memory %.1f GB", float64(p.RSS)/1e9)
+	r.PeakHeavy = p.Heavy()
+	return r
 }
 
-func (r ActivityRow) PeakHeavy() bool {
-	p, ok := r.Peak.Get()
-	return ok && p.Heavy()
+func trailOf(queued time.Time, steps []plan.IntentStep) []ActivityStep {
+	trail := make([]ActivityStep, len(steps))
+	for i, s := range steps {
+		trail[i] = ActivityStep{
+			Phase: s.Phase, Outcome: s.Outcome, Offset: "+" + s.At.Sub(queued).Round(time.Second).String(),
+		}
+	}
+	return trail
 }
-
-func (r ActivityRow) Offset(s plan.IntentStep) string {
-	return "+" + s.At.Sub(r.Queued).Round(time.Second).String()
-}
-
-func (r ActivityRow) Duration() string { return r.Took.Round(time.Second).String() }
 
 func (r ActivityRow) matches(p ActivityParams, now time.Time) bool {
 	if r.Queued.Before(p.Range.since(now)) || (p.Verb != plan.VerbUnknown && r.Action != string(p.Verb)) {
@@ -262,7 +264,8 @@ func (r ActivityRow) matches(p ActivityParams, now time.Time) bool {
 func NewActivityPage(
 	chrome Chrome, p ActivityParams, rows []ActivityRow, features []string, now time.Time,
 ) ActivityPage {
-	page := ActivityPage{Chrome: chrome, Params: p, Counts: map[plan.IntentOutcome]int{}, features: features}
+	page := ActivityPage{Chrome: chrome, Params: p, Counts: map[plan.IntentOutcome]int{},
+		Features: slices.Concat([]string{}, features), Verbs: []plan.Verb{}}
 	var matched []ActivityRow
 	for _, r := range rows {
 		if !slices.Contains(page.Verbs, plan.Verb(r.Action)) {
@@ -284,11 +287,17 @@ func NewActivityPage(
 	lo := (page.Page - 1) * activityPageSize
 	page.Days = groupDays(matched[lo:min(lo+activityPageSize, len(matched))], now)
 	page.Empty = emptyActivity(p, len(rows))
+	page.Tabs = page.tabs()
+	page.First = min((page.Page-1)*activityPageSize+1, page.Total)
+	page.Last = min(page.Page*activityPageSize, page.Total)
+	page.NewerPath, page.OlderPath = page.newerPath(), page.olderPath()
+	page.Filtered = p.Filtered()
+	page.ClearPath = withQuery("/activity", Params{Project: chrome.ProjectScope}.Query())
 	return page
 }
 
 func groupDays(rows []ActivityRow, now time.Time) []ActivityDay {
-	var days []ActivityDay
+	days := []ActivityDay{}
 	for _, r := range rows {
 		local := r.Queued.In(now.Location())
 		key := local.Format(time.DateOnly)
@@ -298,6 +307,9 @@ func groupDays(rows []ActivityRow, now time.Time) []ActivityDay {
 		day := &days[len(days)-1]
 		day.Rows = append(day.Rows, r)
 		day.Counts[r.Outcome]++
+	}
+	for i := range days {
+		days[i].Tallies = tallies(days[i].Counts)
 	}
 	return days
 }
@@ -349,18 +361,10 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 	chrome.setCurrent("")
 	chrome.titled("Activity")
 	chrome.Crumbs = []Crumb{{Label: "Activity"}}
-	rowByRun := map[int64]Row{}
-	for _, row := range f.rows {
-		if run, ok := f.in.Runs[plan.TicketURL(row.URL)]; ok {
-			rowByRun[int64(run.ID)] = row
-		}
-	}
-	mem := r.memoryChart(ctx, params, q, now, rowByRun)
 	records, err := r.store.IntentHistory(ctx, now.Add(-activityRetention))
 	if err != nil {
 		page := NewActivityPage(chrome, params, nil, nil, now)
-		page.Memory = mem
-		page.readErr = fmt.Sprintf("Could not load activity: %v", err)
+		page.ReadError = fmt.Sprintf("Could not load activity: %v", err)
 		return page, nil
 	}
 	tickets := make(map[plan.TicketURL]Row, len(f.rows))
@@ -387,14 +391,15 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		}
 		row := ActivityRow{
 			ID: rec.ID, Queued: rec.At, Glyph: st.Glyph, Action: string(rec.Verb), Auto: rec.QueuedBy == plan.QueuedByLoop,
-			Ref: ticketRef(string(rec.Ticket)), Outcome: st.Outcome, Detail: st.Detail, Trail: plan.Trail(st),
+			Ref: ticketRef(string(rec.Ticket)), Outcome: st.Outcome, Detail: st.Detail, Trail: trailOf(rec.At, plan.Trail(st)),
+			Duration: "0s",
 		}
 		if known {
 			row.Ref, row.Title, row.Feature = ticket.Repo+ticket.Ticket(), ticket.Title, ticket.Feature
 			row.Session = SessionPath(ticket.URL)
 		}
 		if st.Ended.IsSome() {
-			row.Took = st.Ended.Unwrap().Sub(rec.ConsumedAt.UnwrapOr(rec.At))
+			row.Duration = st.Ended.Unwrap().Sub(rec.ConsumedAt.UnwrapOr(rec.At)).Round(time.Second).String()
 		}
 		if id, ok := rec.Run.Get(); ok {
 			runOf[rec.ID] = int64(id)
@@ -402,20 +407,19 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		}
 		rows = append(rows, row)
 	}
-	peaks, err := r.store.MemoryRunPeaks(ctx, runIDs)
-	if err != nil && mem.readErr == "" {
-		mem.readErr = fmt.Sprintf("Could not load memory: %v", err)
-	}
+	peaks, peaksErr := r.store.MemoryRunPeaks(ctx, runIDs)
 	for i := range rows {
 		if p, ok := peaks[runOf[rows[i].ID]]; ok {
-			rows[i].Peak = option.Some(p)
+			rows[i] = rows[i].WithPeak(option.Some(p))
 		}
 	}
 	slices.SortFunc(rows, func(a, b ActivityRow) int {
 		return cmp.Or(b.Queued.Compare(a.Queued), cmp.Compare(b.ID, a.ID))
 	})
 	page := NewActivityPage(chrome, params, rows, distinctFeatures(f.tickets), now)
-	page.Memory = mem
+	if peaksErr != nil {
+		page.ReadError = fmt.Sprintf("Could not load memory: %v", peaksErr)
+	}
 	return page, nil
 }
 
@@ -442,35 +446,35 @@ const (
 )
 
 type Tray struct {
-	Glyph      plan.GlyphWord
-	InProgress []TrayItem
-	Recent     []TrayLine
+	Glyph      plan.GlyphWord `json:"glyph"`
+	InProgress []TrayItem     `json:"in_progress"`
+	Recent     []TrayLine     `json:"recent"`
 }
 
 type TrayItem struct {
-	ID        int64
-	Ticket    string
-	Verb      plan.Verb
-	Action    string
-	Ref       string
-	Phase     string
-	Glyph     plan.GlyphWord
-	Since     Age
-	UndoUntil option.Option[time.Time]
-	Auto      bool
-	Path      string
+	ID        int64                    `json:"id"`
+	Ticket    string                   `json:"ticket"`
+	Verb      plan.Verb                `json:"verb"`
+	Action    string                   `json:"action"`
+	Ref       string                   `json:"ref"`
+	Phase     string                   `json:"phase"`
+	Glyph     plan.GlyphWord           `json:"glyph"`
+	Since     Age                      `json:"since"`
+	UndoUntil option.Option[time.Time] `json:"undo_until"`
+	Auto      bool                     `json:"auto"`
+	Path      string                   `json:"path"`
 }
 
 type TrayLine struct {
-	At     time.Time
-	Action string
-	Ref    string
-	Phase  string
+	At     time.Time `json:"at"`
+	Action string    `json:"action"`
+	Ref    string    `json:"ref"`
+	Phase  string    `json:"phase"`
 }
 
 func buildTray(records []plan.IntentRecord, runs map[plan.TicketURL]plan.RunSummary, now time.Time) Tray {
-	var tray Tray
-	var lines []TrayLine
+	tray := Tray{InProgress: []TrayItem{}}
+	lines := []TrayLine{}
 	for _, rec := range records {
 		run := option.None[plan.RunSummary]()
 		if s, ok := runs[rec.Ticket]; ok && rec.Run.IsSome() && s.ID == rec.Run.Unwrap() {

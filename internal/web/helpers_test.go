@@ -100,14 +100,23 @@ func do(t *testing.T, h http.Handler, method, target string, r req) resp {
 	}
 }
 
-func isFragmentRoute(path string) bool {
-	if strings.HasPrefix(path, "/s/") {
-		return strings.Contains(path, "/actions")
+func renderPath(t *testing.T, server *web.Server, path string) string {
+	t.Helper()
+	rec := do(t, server, http.MethodGet, path, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s: status = %d, want 200", path, rec.Code)
 	}
-	return slices.ContainsFunc(
-		[]string{"/rail", "/board", "/repos/search", "/repos/banner", "/launch/candidates?"},
-		func(route string) bool { return strings.HasPrefix(path, route) },
-	)
+	return rec.Body
+}
+
+func observedTickets(t *testing.T, tickets ...store.Ticket) *store.Store {
+	t.Helper()
+	st := openStore(t)
+	storetest.Tickets(t, st, tickets...)
+	if err := st.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow}); err != nil {
+		t.Fatalf("SaveObservation: %v", err)
+	}
+	return st
 }
 
 func track(t *testing.T, st *store.Store, repos ...store.Repo) *store.Store {

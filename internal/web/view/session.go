@@ -27,71 +27,53 @@ import (
 var ErrSessionNotFound = errors.New("view: no such session")
 
 type SessionPage struct {
-	Chrome
-	Row            Row
-	Stack          Stack
-	Ref            string
-	Prompt         Prompt
-	Turns          []Turn
-	Raw            bool
-	RawLog         RawLog
-	TranscriptPath string
-	RawPath        string
-	ChangesPath    string
-	ActionsPath    string
-	InsightsPath   string
-	InsightsOn     bool
-	Insights       SessionInsights
-	Actions        []VerbButton
-	Callout        bool
-	PRURL          string
-	Toast          string
-	UndoID         int64
-	UndoVerb       plan.Verb
-	ResetComposer  bool
-	Fragment       bool
+	Chrome         `tstype:",extends"`
+	Row            Row             `json:"row"`
+	Stack          Stack           `json:"stack"`
+	Ref            string          `json:"ref"`
+	Prompt         Prompt          `json:"prompt"`
+	Turns          []Turn          `json:"turns"`
+	Raw            bool            `json:"raw"`
+	RawLog         RawLog          `json:"raw_log"`
+	TranscriptPath string          `json:"transcript_path"`
+	RawPath        string          `json:"raw_path"`
+	ChangesPath    string          `json:"changes_path"`
+	InsightsPath   string          `json:"insights_path"`
+	InsightsOn     bool            `json:"insights_on"`
+	Insights       SessionInsights `json:"insights"`
+	Actions        []VerbButton    `json:"actions"`
+	Callout        bool            `json:"callout"`
+	PRURL          string          `json:"prurl"`
 
-	PendingMessages []string
-	Model           string
-	Models          []string
-	Efforts         []plan.Effort
-	Launched        option.Option[Age]
-	Steps           []StepCell
-	Selected        option.Option[StepCell]
-	stepsPath       string
+	PendingMessages []string                `json:"pending_messages"`
+	Model           string                  `json:"model"`
+	Models          []string                `json:"models"`
+	Efforts         []plan.Effort           `json:"efforts"`
+	Launched        option.Option[Age]      `json:"launched"`
+	Steps           []StepCell              `json:"steps"`
+	Selected        option.Option[StepCell] `json:"selected"`
+
+	Empty          bool            `json:"empty"`
+	AgentRunning   bool            `json:"agent_running"`
+	AwaitingInput  bool            `json:"awaiting_input"`
+	FollowUp       bool            `json:"follow_up"`
+	FixCI          bool            `json:"fix_ci"`
+	FixCIPrompt    string          `json:"fix_ci_prompt"`
+	HasLog         bool            `json:"has_log"`
+	Worked         WorkedLine      `json:"worked"`
+	ProtectedLinks []ProtectedLink `json:"protected_links"`
 }
-
-func (s SessionPage) StepsPath() string { return s.stepsPath }
 
 type StepCell struct {
-	Step    string
-	Round   int
-	Glyph   plan.GlyphWord
-	Model   string
-	Wall    string
-	PctWeek float64
-	Turns   int
-	Live    bool
-	RunID   plan.RunID
-}
-
-func (c StepCell) Label() string {
-	if c.Round > 0 {
-		return c.Step + " " + strconv.Itoa(c.Round)
-	}
-	return c.Step
-}
-
-func (s SessionPage) StepPath(c StepCell) string {
-	return s.TranscriptPath + "?run=" + strconv.FormatInt(int64(c.RunID), 10)
-}
-
-func (s SessionPage) StepLive() bool {
-	return slices.ContainsFunc(s.Steps, func(c StepCell) bool { return c.Live })
-}
-
-func (s SessionPage) IsSelected(c StepCell) bool {
-	return s.Selected.IsSome() && s.Selected.Unwrap().RunID == c.RunID
+	Step    string         `json:"step"`
+	Round   int            `json:"round"`
+	Glyph   plan.GlyphWord `json:"glyph"`
+	Model   string         `json:"model"`
+	Wall    string         `json:"wall"`
+	PctWeek float64        `json:"pct_week"`
+	Turns   int            `json:"turns"`
+	Live    bool           `json:"live"`
+	RunID   plan.RunID     `json:"run_id"`
 }
 
 const fixStep plan.StepName = "fix"
@@ -143,31 +125,23 @@ func buildSteps(runs []store.SessionRun, in stepInputs) ([]StepCell, option.Opti
 	return cells, option.Some(selected)
 }
 
-func (s SessionPage) Empty() bool {
-	return !slices.ContainsFunc(s.Turns, func(t Turn) bool { return len(t.Log.Phases) > 0 })
-}
-
-func (s SessionPage) Running() bool { return s.Row.State == plan.Running }
-
-func (s SessionPage) AwaitingInput() bool { return s.Row.State == plan.AwaitingInput }
-
 type Turn struct {
-	You string
-	Log LogDetail
-	Ask string
+	You string    `json:"you"`
+	Log LogDetail `json:"log"`
+	Ask string    `json:"ask"`
 }
 
 type Prompt struct {
-	Text string
-	Lead string
-	Kept bool
+	Text string `json:"text"`
+	Lead string `json:"lead"`
+	Kept bool   `json:"kept"`
 }
 
 type SessionRef struct {
-	Owner string
-	Name  string
-	N     string
-	Run   plan.RunID
+	Owner string     `json:"owner"`
+	Name  string     `json:"name"`
+	N     string     `json:"n"`
+	Run   plan.RunID `json:"run"`
 }
 
 func ParseSessionRef(ticketURL plan.TicketURL) (SessionRef, error) {
@@ -176,13 +150,6 @@ func ParseSessionRef(ticketURL plan.TicketURL) (SessionRef, error) {
 		return SessionRef{}, fmt.Errorf("parse session ref %q: not an owner/name/issues/n URL", ticketURL)
 	}
 	return SessionRef{Owner: parts[len(parts)-4], Name: parts[len(parts)-3], N: parts[len(parts)-1]}, nil
-}
-
-func (r SessionRef) pathWithRun() string {
-	if r.Run == 0 {
-		return r.Path()
-	}
-	return r.Path() + "?run=" + strconv.FormatInt(int64(r.Run), 10)
 }
 
 func (r SessionRef) Path() string {
@@ -211,15 +178,15 @@ func sessionCrumbs(row Row) []Crumb {
 }
 
 type RawFilter struct {
-	Type  string
-	Query string
+	Type  string `json:"type"`
+	Query string `json:"query"`
 }
 
 type RawLog struct {
-	Filter RawFilter
-	Types  []string
-	Lines  []agentlog.RawLine
-	Total  int
+	Filter RawFilter          `json:"filter"`
+	Types  []string           `json:"types"`
+	Lines  []agentlog.RawLine `json:"lines"`
+	Total  int                `json:"total"`
 }
 
 func (r *Reader) Session(
@@ -323,10 +290,17 @@ func (r *Reader) Session(
 		Launched:       launched,
 		Steps:          steps,
 		Selected:       selected,
-		stepsPath:      ref.pathWithRun(),
 		Turns:          turns,
-		ActionsPath:    self + "/actions",
 		Actions:        actions,
+		Empty:          !slices.ContainsFunc(turns, func(t Turn) bool { return len(t.Log.Phases) > 0 }),
+		AgentRunning:   row.State == plan.Running,
+		AwaitingInput:  row.AwaitingInput(),
+		FollowUp:       row.FollowUpAvailable(),
+		FixCI:          row.FixCI(),
+		FixCIPrompt:    row.FixCIPrompt(),
+		HasLog:         row.LogPath != "",
+		Worked:         row.Log.Worked,
+		ProtectedLinks: row.ProtectedLinks(),
 		Callout:        row.Glyph == plan.GlyphFailed || row.Glyph == plan.GlyphAttention,
 		PRURL:          row.PRURL,
 		Chrome:         chrome,
@@ -349,12 +323,19 @@ func (r *Reader) Session(
 }
 
 type SessionInsights struct {
-	Report   insight.TicketReport
-	Figures  []Figure
-	ChartSrc string
+	Report   insight.TicketReport `json:"-"`
+	Figures  []Figure             `json:"figures"`
+	ChartSrc string               `json:"chart_src"`
+	Spent    bool                 `json:"spent"`
+	Tools    []ToolBar            `json:"tools"`
+	Stages   []StageRow           `json:"stages"`
+	Runs     []RunRow             `json:"runs"`
 }
 
-type Figure struct{ Label, Value string }
+type Figure struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
 
 type TicketChartWire struct {
 	Steps []struct {
@@ -364,16 +345,20 @@ type TicketChartWire struct {
 }
 
 type RunRow struct {
-	ID                                     int64
-	Step, Start, Duration, Tokens, Outcome string
-	ToolCalls                              int
-	Mix                                    string
+	ID        int64  `json:"id"`
+	Step      string `json:"step"`
+	Start     string `json:"start"`
+	Duration  string `json:"duration"`
+	Tokens    string `json:"tokens"`
+	Outcome   string `json:"outcome"`
+	ToolCalls int    `json:"tool_calls"`
+	Mix       string `json:"mix"`
 }
 
 type ToolBar struct {
-	Name  string
-	Calls int
-	Pct   int
+	Name  string `json:"name"`
+	Calls int    `json:"calls"`
+	Pct   int    `json:"pct"`
 }
 
 func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref SessionRef) (SessionInsights, error) {
@@ -386,7 +371,12 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 		return SessionInsights{}, fmt.Errorf("load ticket insight facts: %w", err)
 	}
 	report := insight.DeriveTicket(facts, board.split[agentlog.SevenDay].Fit)
-	return SessionInsights{Report: report, Figures: ticketFigures(report), ChartSrc: ref.Path() + "/insights/chart"}, nil
+	insights := SessionInsights{
+		Report: report, Figures: ticketFigures(report), ChartSrc: ref.Path() + "/insights/chart",
+		Spent: len(report.Cumulative) > 0,
+	}
+	insights.Tools, insights.Stages, insights.Runs = insights.ToolBars(), insights.StageRows(), insights.RunRows()
+	return insights, nil
 }
 
 func (r *Reader) TicketChart(ctx context.Context, ref SessionRef) (TicketChartWire, error) {

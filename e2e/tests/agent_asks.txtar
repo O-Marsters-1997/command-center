@@ -10,20 +10,20 @@ exec cc tick --count 1
 cc-wait agent-done.log 'asks.sh session-id'
 exec cc tick --count 1
 
-exec cc request GET /tickets
-stdout -count=1 'title="Asked you a question"'
+exec cc request GET /api/tickets
+stdout -count=2 '"label":"Asked you a question"'
 stdout 'Which database\?'
 ! exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-1-x
 
-exec cc request -hx GET /rail
-stdout 'class="rail-reason rail-question"><b>Asked you a question\.</b> Which database\?'
-stdout '>Reply</a>'
-! stdout 'value="re-run"'
+exec cc request GET /api/rail
+stdout '"label":"Asked you a question"'
+stdout '"detail":"Which database\?"'
+stdout '"reply":true'
+! stdout '"verb":"re-run"'
 
-exec cc request GET /s/sandbox-org/single-task/CC-1
-stdout 'class="line line-ask"'
-stdout 'Postgres or SQLite\.'
-stdout 'aria-label="Reply"'
+exec cc request GET /api/s/sandbox-org/single-task/CC-1
+stdout '"ask":"Which database\?\\nPostgres or SQLite\."'
+stdout '"follow_up":true'
 
 exec cc request -form 'verb=follow-up&ticket=https://github.com/sandbox-org/single-task/issues/CC-1&prompt=Postgres' POST /verb
 exec cc tick --count 1

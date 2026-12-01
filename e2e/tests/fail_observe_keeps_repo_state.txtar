@@ -11,26 +11,26 @@ cc-fake-gh no-prs
 
 exec cc import project:two-tasks
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout 'title="Ready to launch"'
-stdout 'title="Blocked"'
+exec cc request GET /api/tickets
+stdout '"label":"Ready to launch"'
+stdout '"label":"Blocked"'
 ! stdout 'the last tick failed'
 
 cc-fake-gh fail
 exec cc tick --count 1
 
-exec cc request GET /tickets
-stdout 'title="Ready to launch"'
-stdout 'title="Blocked"'
-exec cc request -hx GET /rail
-stdout 'tick failed'
+exec cc request GET /api/tickets
+stdout '"label":"Ready to launch"'
+stdout '"label":"Blocked"'
+exec cc request GET /api/rail
+stdout '"error":\{'
 stdout 'gh is unavailable'
 
 # A tick recovers: the error is still recorded, but the rows below it have been re-derived, so the
 # banner closes rather than keep claiming they have not.
 cc-fake-gh no-prs
 exec cc tick --count 1
-exec cc request -hx GET /rail
-! stdout 'tick failed'
-exec cc request GET /tickets
-stdout 'title="Ready to launch"'
+exec cc request GET /api/rail
+stdout '"error":null'
+exec cc request GET /api/tickets
+stdout '"label":"Ready to launch"'

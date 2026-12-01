@@ -1,10 +1,13 @@
 /bin/
+web/.web-dev-url
 .vscode
 .claude/*
 !.claude/fleet.toml
+!.claude/settings.json
+!.claude/hooks/
 !.claude/skills/
 .claude/skills/*
-!.claude/skills/solid-islands/
+!.claude/skills/solid-app/
 !.claude/skills/testing-policy/
 .agents/
 .treepad.toml
@@ -24,4 +27,5 @@ docs/prds/
 !.codegraph/.gitignore
 
 /design
-.od-skills
+.od-skillsweb/.cc-demo
+web/test-results/
