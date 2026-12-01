@@ -23,8 +23,8 @@ exists $WORK/repo-cc-1-x/ready
 
 # A fresh instance, with nothing in memory from the one that spawned it, finds the run alive.
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout -count=1 'title="Agent running"'
+exec cc request GET /api/tickets
+stdout -count=2 '"label":"Agent running"'
 stdout 'agent running'
 
 # And it is the same process: the pgid the kill button's confirmation carries is the one sleeps.sh
@@ -43,7 +43,7 @@ stdout -count=1 'run_launched'
 # is not this instance's child to reap.
 exec cc request POST '/verb?verb=kill&ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
 exec cc tick --count 1
-exec cc request GET /tickets
-! stdout 'title="Agent running"'
-stdout -count=1 'title="Failed"'
+exec cc request GET /api/tickets
+! stdout '"label":"Agent running"'
+stdout -count=2 '"label":"Failed"'
 grep -count=1 'sleeps.sh' $WORK/agent.log

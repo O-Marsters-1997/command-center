@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
@@ -88,17 +87,16 @@ func request(
 	flags := flag.NewFlagSet("request", flag.ContinueOnError)
 	origin := flags.String("origin", "", "Origin header to send (default: the server's own URL)")
 	form := flags.String("form", "", "url-encoded body to post as application/x-www-form-urlencoded")
-	htmx := flags.Bool("hx", false, "send HX-Request: true, as htmx does for a fragment")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("parse request flags: %w", err)
 	}
 	rest := flags.Args()
 	if len(rest) != 2 {
-		return errors.New("usage: cc request [-origin url] [-hx] [-form body] <method> <path>")
+		return errors.New("usage: cc request [-origin url] [-form body] <method> <path>")
 	}
 	method, path := rest[0], rest[1]
 
-	spec := requestSpec{method: method, path: path, form: *form, htmx: *htmx, origin: *origin}
+	spec := requestSpec{method: method, path: path, form: *form, origin: *origin}
 	err := app.WithStore(configPath, env, func(cfg config.Config, st *store.Store) error {
 		return send(ctx, logger, cfg, st, spec)
 	})
@@ -108,19 +106,14 @@ func request(
 	return nil
 }
 
-var legacyPage = regexp.MustCompile(
-	`^/(launch|build|activity|f/[^/?]+(/graph|/launch)?|` +
-		`s/[^/?]+/[^/?]+/[^/?]+(/changes)?|ticket/[^/?]+/log|repos/[^/?]+/[^/?]+)?(\?.*)?$`)
-
 type requestSpec struct {
 	method, path, form, origin string
-	htmx                       bool
 }
 
 func send(
 	ctx context.Context, logger *slog.Logger, cfg config.Config, st *store.Store, spec requestSpec,
 ) (err error) {
-	method, path, form, htmx, origin := spec.method, spec.path, spec.form, spec.htmx, spec.origin
+	method, path, form, origin := spec.method, spec.path, spec.form, spec.origin
 	ws, err := config.ResolveWorkspace(cfg.DataDir)
 	if err != nil {
 		return fmt.Errorf("resolve workspace: %w", err)
@@ -135,21 +128,12 @@ func send(
 	if form != "" {
 		body = strings.NewReader(form)
 	}
-	if method == http.MethodGet && path == "/tickets" {
-		path, htmx = "/board?all=1", true
-	}
-	if method == http.MethodGet && legacyPage.MatchString(path) {
-		path = "/legacy" + path
-	}
 	req, err := http.NewRequestWithContext(ctx, method, server.URL+path, body)
 	if err != nil {
 		return fmt.Errorf("build %s %s request: %w", method, path, err)
 	}
 	if form != "" {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	}
-	if htmx {
-		req.Header.Set("HX-Request", "true")
 	}
 	// No default: http.CrossOriginProtection allows a request carrying neither Origin nor
 	// Sec-Fetch-Site, which is what a real non-browser client sends.

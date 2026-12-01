@@ -21,7 +21,7 @@ grep 'pr create --base main --fill --label keep-open --draft' $WORK/gh.log
 # The gating blocker's own PR is still open, and the consumer's own CI is red: stays drafted.
 cc-fake-gh-head draft-gate-open cc-1-x
 exec cc tick --count 1
-exec cc request GET /tickets
+exec cc request GET /api/tickets
 ! stdout 'pr ready'
 
 # The blocker merges and the consumer's own CI goes green: this is the tick that un-drafts it.

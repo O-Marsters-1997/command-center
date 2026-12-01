@@ -18,8 +18,8 @@ exec cc request POST '/launch?ticket=https://github.com/sandbox-org/single-task/
 exec cc tick --count 1
 exec cc tick --count 1
 
-exec cc request GET /tickets
-stdout -count=1 'title="Failed"'
+exec cc request GET /api/tickets
+stdout -count=2 '"label":"Failed"'
 stdout 'cutting the worktree failed'
 grep -count=1 'cut cc-1-x' $WORK/cut.log
 
@@ -27,8 +27,8 @@ grep -count=1 'cut cc-1-x' $WORK/cut.log
 # more ticks, still one attempt.
 exec cc tick --count 3
 grep -count=1 'cut cc-1-x' $WORK/cut.log
-exec cc request GET /tickets
-stdout -count=1 'title="Failed"'
+exec cc request GET /api/tickets
+stdout -count=2 '"label":"Failed"'
 
 # No worktree was left behind, and no run ever claimed a pgid: the agent was never spawned, so
 # there was never a process to reap.

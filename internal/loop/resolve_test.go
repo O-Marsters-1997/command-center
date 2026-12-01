@@ -14,7 +14,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/webtest"
 )
 
 func (c conflictFixture) queueResolve(t *testing.T) {
@@ -119,7 +118,7 @@ func TestResolve(t *testing.T) {
 		if len(spawns) != 2 || !slices.Equal(spawns[1].AgentCommand, []string{"false"}) {
 			t.Fatalf("spawns = %+v, want the resolve then the verify command", spawns)
 		}
-		if row := webtest.RowFor(t, renderPage(t, c.server), c.f.child.URL); row.State != "Verifying" {
+		if row := rowFor(t, c.server, c.f.child.URL); row.State != "Verifying" {
 			t.Errorf("child state while verifying = %q, want Verifying", row.State)
 		}
 		fake.Exit(2, 1)

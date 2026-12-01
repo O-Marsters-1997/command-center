@@ -16,7 +16,6 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
-	"github.com/O-Marsters-1997/command-center/internal/web/webtest"
 )
 
 func conflictingAdvance(t *testing.T, repoPath string, store *storepkg.Store, f stackedFixture, at time.Time) string {
@@ -135,7 +134,7 @@ func TestAbort(t *testing.T) {
 			if got := c.midMerge(t); got != tt.wantMidMerge {
 				t.Errorf("mid-merge = %v, want %v", got, tt.wantMidMerge)
 			}
-			if row := webtest.RowFor(t, renderPage(t, c.server), c.f.child.URL); row.State != tt.wantState {
+			if row := rowFor(t, c.server, c.f.child.URL); row.State != tt.wantState {
 				t.Errorf("child state = %q, want %q", row.State, tt.wantState)
 			}
 			pending, err := c.store.PendingVerbIntents(t.Context(), plan.VerbAbort)

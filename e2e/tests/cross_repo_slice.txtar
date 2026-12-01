@@ -21,8 +21,8 @@ exec cc request POST '/launch?ticket=https://github.com/sandbox-org/repo/issues/
 exec cc tick --count 1
 
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout -count=2 'title="Agent running"'
+exec cc request GET /api/tickets
+stdout -count=4 '"label":"Agent running"'
 exec cc request GET /events
 stdout -count=2 'run_launched'
 grep -count=1 'commits_slow.sh .*services-cc-40-x' $WORK/agent.log
@@ -44,8 +44,8 @@ grep -count=1 'pr create --base main --fill --label keep-open --draft' $WORK/gh.
 cc-fake-gh-head cross-repo-blocker-open-checks-green cc-1-x
 exec cc tick --count 1
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout 'title="Ready for review"'
+exec cc request GET /api/tickets
+stdout '"label":"Ready for review"'
 ! grep 'pr ready cc-1-x' $WORK/gh.log
 
 # The consumer's compat check goes red while its gating blocker (the producer) is still open:
@@ -53,10 +53,10 @@ stdout 'title="Ready for review"'
 # same as any row with no configured compat check.
 cc-fake-gh-head cross-repo-open cc-1-x
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout 'title="Waiting on deploy"'
-stdout 'title="Waiting on checks"'
-! stdout 'title="Merged"'
+exec cc request GET /api/tickets
+stdout '"label":"Waiting on deploy"'
+stdout '"label":"Waiting on checks"'
+! stdout '"label":"Merged"'
 ! grep 'pr ready cc-1-x' $WORK/gh.log
 
 # The producer merges. The consumer's own compat check is still red, so it stays a draft even
@@ -64,9 +64,9 @@ stdout 'title="Waiting on checks"'
 # exists to prove.
 cc-fake-gh-head cross-repo-merged cc-1-x
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout 'title="Merged"'
-stdout 'title="Waiting on deploy"'
+exec cc request GET /api/tickets
+stdout '"label":"Merged"'
+stdout '"label":"Waiting on deploy"'
 ! grep 'pr ready cc-1-x' $WORK/gh.log
 
 # The rerun comes back green: every required check has passed and the gating blocker is merged.
@@ -74,8 +74,8 @@ stdout 'title="Waiting on deploy"'
 cc-fake-gh-head cross-repo-compat-green cc-1-x
 exec cc tick --count 1
 grep -count=1 'pr ready cc-1-x' $WORK/gh.log
-exec cc request GET /tickets
-stdout 'title="Ready for review"'
+exec cc request GET /api/tickets
+stdout '"label":"Ready for review"'
 
 # GitHub now reports the pull request as ready, as a real observe would from here on. Further
 # ticks must not call `gh pr ready` again, and the producer's own row is never drafted or

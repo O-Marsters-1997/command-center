@@ -55,7 +55,6 @@ func TestProjectsPage(t *testing.T) {
 
 	for name, run := range map[string]func(*testing.T){
 		"create groups its repos under a square":   testCreateProjectGroups,
-		"create answers htmx with the fragment":    testCreateProjectHTMX,
 		"create refuses bad input":                 testCreateProjectRefusesBadInput,
 		"a loose repo has no square":               testLooseRepo,
 		"new project form preselects the free hue": testNewProjectFormHue,
@@ -93,21 +92,6 @@ func testCreateProjectGroups(t *testing.T) {
 	}
 	if _, ok := groupNamed(t, page, view.ScopeRepo, ""); !ok {
 		t.Errorf("no loose group in %+v", page.Groups)
-	}
-}
-
-func testCreateProjectHTMX(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-	server := projectsServer(t)
-	form := url.Values{"name": {"acme"}, "hue": {"2"}, "repo": {"acme/alpha"}, "return": {"/repos/acme/alpha"}}
-	rec := do(t, server, http.MethodPost, "/projects", req{Form: form, Header: http.Header{"Hx-Request": {"true"}}})
-
-	if rec.Code != http.StatusNoContent {
-		t.Fatalf("htmx POST /projects = %d, want 204", rec.Code)
-	}
-	if got := rec.Header.Get("HX-Location"); got != "/repos/acme/alpha" {
-		t.Errorf("HX-Location = %q, want /repos/acme/alpha", got)
 	}
 }
 

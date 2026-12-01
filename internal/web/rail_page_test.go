@@ -10,13 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/go-cmp/cmp"
-
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -258,45 +255,6 @@ func TestRail(t *testing.T) {
 		}
 	})
 
-	t.Run("the scope menu counts running tickets and omits zero", func(t *testing.T) {
-		t.Parallel()
-		now := testNow
-		for _, tt := range []struct {
-			name  string
-			store func(*testing.T) *storepkg.Store
-			want  []string
-		}{
-			{
-				name: "one running",
-				store: func(t *testing.T) *storepkg.Store {
-					t.Helper()
-					return detailStore(t, writeLog(t, 1), now, now)
-				},
-				want: []string{"1 running"},
-			},
-			{
-				name: "idle",
-				store: func(t *testing.T) *storepkg.Store {
-					t.Helper()
-					return shellStore(t, &now, "")
-				},
-			},
-			{name: "a run whose row reads base gone", store: baseGoneLiveStore, want: []string{"1 running"}},
-		} {
-			t.Run(tt.name, func(t *testing.T) {
-				t.Parallel()
-				page := htmltest.Parse(t, renderPath(t, newServer(tt.store(t), now), "/repos/acme/alpha"))
-				var got []string
-				for _, n := range page.Find("[data-scope-menu] summary .rail-count") {
-					got = append(got, n.Text())
-				}
-				if diff := cmp.Diff(tt.want, got); diff != "" {
-					t.Errorf("GET /insights scope counts mismatch (-want +got):\n%s", diff)
-				}
-			})
-		}
-	})
-
 	t.Run("a queued verb keeps its refusal and drops the settled row", func(t *testing.T) {
 		t.Parallel()
 		st := railStore(t, true)
@@ -329,26 +287,4 @@ func TestRail(t *testing.T) {
 			t.Error("POST /verb did not nudge the loop")
 		}
 	})
-}
-
-func baseGoneLiveStore(t *testing.T) *storepkg.Store {
-	t.Helper()
-	ctx := t.Context()
-	store := openStore(t)
-	blocker := storepkg.Ticket{URL: "sandbox://CC-1", Repo: "repo", Branch: "cc-1"}
-	dependent := storepkg.Ticket{URL: "sandbox://CC-2", Repo: "repo", Branch: "cc-2", BlockedBy: []string{blocker.URL}}
-	storetest.Tickets(t, store, blocker, dependent)
-	storetest.Run(t, store, storetest.RunOpts{
-		TicketURL: dependent.URL, Kind: "agent", BaselineSHA: "basesha1234", PromptHash: "hash-1",
-		Pgid: 4242, StartedAt: testNow, LogPath: "/logs/run.jsonl",
-	})
-	obs := plan.Observation{
-		ObservedAt: testNow,
-		Runs:       map[plan.TicketURL]plan.RunObservation{plan.TicketURL(dependent.URL): {Alive: true}},
-		PRs:        map[plan.BranchRef]plan.PR{{Branch: "cc-1"}: {State: plan.Closed}},
-	}
-	if err := store.SaveObservation(ctx, obs); err != nil {
-		t.Fatalf("SaveObservation: %v", err)
-	}
-	return store
 }

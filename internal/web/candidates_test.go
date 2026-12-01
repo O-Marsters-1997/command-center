@@ -68,26 +68,15 @@ func candidateStore(t *testing.T, tickets ...storepkg.Ticket) *storepkg.Store {
 func TestCandidatesJSON(t *testing.T) {
 	t.Parallel()
 
-	t.Run("answers JSON with or without HX-Request", func(t *testing.T) {
+	t.Run("answers JSON", func(t *testing.T) {
 		t.Parallel()
 		srv := newServer(candidateStore(t, storepkg.Ticket{
 			URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 		}), testNow)
 
-		for _, tt := range []struct {
-			name   string
-			header http.Header
-		}{
-			{name: "without HX-Request"},
-			{name: "with HX-Request", header: http.Header{"Hx-Request": {"true"}}},
-		} {
-			t.Run(tt.name, func(t *testing.T) {
-				t.Parallel()
-				response := do(t, srv, http.MethodGet, "/launch/candidates.json?feature=project%3Ax", req{Header: tt.header})
-				if ct := response.Header.Get("Content-Type"); ct != "application/json" {
-					t.Errorf("GET /launch/candidates.json Content-Type = %q, want application/json", ct)
-				}
-			})
+		response := do(t, srv, http.MethodGet, "/launch/candidates.json?feature=project%3Ax", req{})
+		if ct := response.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("GET /launch/candidates.json Content-Type = %q, want application/json", ct)
 		}
 	})
 

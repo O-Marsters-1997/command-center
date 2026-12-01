@@ -2,16 +2,12 @@ package web_test
 
 import (
 	"encoding/json"
-	"log/slog"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/web"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -113,40 +109,5 @@ func testRailGaugesStable(t *testing.T) {
 	}
 	if diff := cmp.Diff(first, second); diff != "" {
 		t.Errorf("GET /rail gauges changed between polls (-first +second):\n%s", diff)
-	}
-}
-
-func testLayoutSpendLimitNotice(t *testing.T) {
-	t.Parallel()
-
-	for _, tt := range []struct {
-		name        string
-		utilization float64
-		wantPaused  bool
-	}{
-		{name: "above limit", utilization: 0.82, wantPaused: true},
-		{name: "below limit", utilization: 0.50},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			observedAt := testNow
-			store := seededStore(t, observedAt)
-			reading := agentlog.Reading{
-				Window: agentlog.FiveHour, Utilization: tt.utilization,
-				ResetsAt: observedAt.Add(time.Hour), At: observedAt,
-			}
-			if err := store.RecordReadings(t.Context(), []agentlog.Reading{reading}); err != nil {
-				t.Fatalf("RecordReadings: %v", err)
-			}
-
-			server := web.NewServer(web.Deps{
-				Logger: slog.New(slog.DiscardHandler), Store: store,
-				Clock: fixedClock(observedAt.Add(45 * time.Second)), SpendLimit5h: 80,
-			})
-			notices := htmltest.Parse(t, renderPath(t, server, "/repos/acme/alpha")).One(t, "#notices")
-			if paused := strings.Contains(notices.Text(), "spawning paused"); paused != tt.wantPaused {
-				t.Errorf("GET /tickets notices = %q, paused %v, want %v", notices.Text(), paused, tt.wantPaused)
-			}
-		})
 	}
 }

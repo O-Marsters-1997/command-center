@@ -30,7 +30,8 @@ func TestEncodeJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encodeJSON() error = %v", err)
 	}
-	want := `{"rows":[{"tags":[]}],"by_name":{"a":{"tags":[]}},"ptr":{"tags":[]},"raw":null,"maybe":null,"kept":["x"]}` + "\n"
+	want := `{"rows":[{"tags":[]}],"by_name":{"a":{"tags":[]}},"ptr":{"tags":[]},` +
+		`"raw":null,"maybe":null,"kept":["x"]}` + "\n"
 	if string(got) != want {
 		t.Errorf("encodeJSON() = %s, want %s", got, want)
 	}

@@ -79,45 +79,6 @@ func TestVerb(t *testing.T) {
 		}
 	})
 
-	t.Run("a refusal over htmx is a flash fragment", func(t *testing.T) {
-		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-
-		rec := do(t, newServer(st, testNow), http.MethodPost, "/verb", req{
-			Form:   url.Values{"verb": {"bogus-verb"}, "ticket": {sessionTicket}},
-			Header: http.Header{"Hx-Request": {"true"}},
-		})
-		if rec.Code != http.StatusUnprocessableEntity {
-			t.Fatalf("htmx POST /verb bogus-verb status = %d, want 422", rec.Code)
-		}
-		want := map[string]string{"HX-Retarget": "#flash", "HX-Reselect": "p.banner", "HX-Reswap": "innerHTML"}
-		got := map[string]string{}
-		for name := range want {
-			got[name] = rec.Header.Get(name)
-		}
-		if diff := cmp.Diff(want, got); diff != "" {
-			t.Errorf("htmx POST /verb bogus-verb headers mismatch (-want +got):\n%s", diff)
-		}
-		if text := htmltest.Parse(t, rec.Body).One(t, "p.banner").Text(); !strings.Contains(text, "bogus-verb") {
-			t.Errorf("htmx POST /verb bogus-verb flash = %q, want it to name bogus-verb", text)
-		}
-	})
-
-	t.Run("answers htmx with the board", func(t *testing.T) {
-		t.Parallel()
-		resp := do(t, newServer(seededRunning(t), testNow), http.MethodPost, "/verb?verb=kill&ticket=sandbox://CC-1", req{
-			Header: http.Header{"Hx-Request": {"true"}},
-		})
-		if resp.Code != http.StatusOK {
-			t.Fatalf("htmx POST /verb status = %d, want 200", resp.Code)
-		}
-		root := htmltest.Parse(t, resp.Body)
-		if got := root.Find("main#main"); len(got) != 0 {
-			t.Errorf("htmx POST /verb answered a full page, want the board alone")
-		}
-		root.One(t, "div#board")
-	})
-
 	t.Run("a plain post lands the browser back on home", func(t *testing.T) {
 		t.Parallel()
 		srv := httptest.NewServer(openServer(seededRunning(t), fixedClock(testNow), ""))

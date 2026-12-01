@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -73,17 +72,11 @@ type resp struct {
 	Location string
 }
 
-var legacyPage = regexp.MustCompile(
-	`^/(build|activity|repos/[^/?]+/[^/?]+)?(\?.*)?$`)
-
 func do(t *testing.T, h http.Handler, method, target string, r req) resp {
 	t.Helper()
 	body := ""
 	if r.Form != nil {
 		body = r.Form.Encode()
-	}
-	if method == http.MethodGet && legacyPage.MatchString(target) {
-		target = "/legacy" + target
 	}
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	if r.Form != nil {
@@ -107,14 +100,23 @@ func do(t *testing.T, h http.Handler, method, target string, r req) resp {
 	}
 }
 
-func isFragmentRoute(path string) bool {
-	if strings.HasPrefix(path, "/s/") {
-		return strings.Contains(path, "/actions")
+func renderPath(t *testing.T, server *web.Server, path string) string {
+	t.Helper()
+	rec := do(t, server, http.MethodGet, path, req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s: status = %d, want 200", path, rec.Code)
 	}
-	return slices.ContainsFunc(
-		[]string{"/board", "/repos/banner"},
-		func(route string) bool { return strings.HasPrefix(path, route) },
-	)
+	return rec.Body
+}
+
+func observedTickets(t *testing.T, tickets ...store.Ticket) *store.Store {
+	t.Helper()
+	st := openStore(t)
+	storetest.Tickets(t, st, tickets...)
+	if err := st.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow}); err != nil {
+		t.Fatalf("SaveObservation: %v", err)
+	}
+	return st
 }
 
 func track(t *testing.T, st *store.Store, repos ...store.Repo) *store.Store {
