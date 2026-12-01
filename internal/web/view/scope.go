@@ -91,7 +91,10 @@ func compareMarks(a, b ProjectMark) int {
 func compareFold(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) }
 
 func initial(name string) string {
-	r, _ := utf8.DecodeRuneInString(name)
+	r, size := utf8.DecodeRuneInString(name)
+	if size == 0 {
+		return ""
+	}
 	return strings.ToUpper(string(r))
 }
 

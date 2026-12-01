@@ -3,6 +3,7 @@ import { useLocation, useParams } from "@solidjs/router";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Button } from "./ui/button.tsx";
+import { Rightbar } from "./ui/rightbar.tsx";
 import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
@@ -531,10 +532,10 @@ function StackRow(props: { link: StackLink }) {
   );
 }
 
-function StackPanel(props: { page: SessionPage }) {
+function StackDetails(props: { page: SessionPage }) {
   const stack = () => props.page.stack;
   return (
-    <aside class="session-stack">
+    <>
       <Show when={stack().feature}>
         <header class="flex flex-col gap-2">
           <h2 class="stack-title">
@@ -578,32 +579,6 @@ function StackPanel(props: { page: SessionPage }) {
           <p class="stack-none">Nothing blocks it and nothing waits on it.</p>
         </Show>
       </section>
-      <Show when={stack().feature}>
-        <section class="stack-section" aria-labelledby="stack-live">
-          <h3 id="stack-live" class="stack-heading">
-            In flight <span class="stack-count">{stack().in_flight.length}</span>
-          </h3>
-          <Show
-            when={stack().in_flight.length}
-            fallback={<p class="stack-none">Nothing is running in this feature.</p>}
-          >
-            <StackList links={stack().in_flight} />
-          </Show>
-          <For each={stack().folds}>
-            {(f) => (
-              <Show when={f.links.length}>
-                <details class="stack-fold">
-                  <summary>
-                    {f.label}
-                    <span class="stack-count">{f.links.length}</span>
-                  </summary>
-                  <StackList links={f.links} />
-                </details>
-              </Show>
-            )}
-          </For>
-        </section>
-      </Show>
       <dl class="stack-props">
         <dt>PR</dt>
         <dd>
@@ -644,7 +619,46 @@ function StackPanel(props: { page: SessionPage }) {
           </button>
         </form>
       </details>
-    </aside>
+    </>
+  );
+}
+
+function StackActivity(props: { page: SessionPage }) {
+  const stack = () => props.page.stack;
+  return (
+    <Show when={stack().feature} fallback={<p class="stack-none">Not part of a feature.</p>}>
+      <section class="stack-section" aria-labelledby="stack-live">
+        <h3 id="stack-live" class="stack-heading">
+          In flight <span class="stack-count">{stack().in_flight.length}</span>
+        </h3>
+        <Show when={stack().in_flight.length} fallback={<p class="stack-none">Nothing is running in this feature.</p>}>
+          <StackList links={stack().in_flight} />
+        </Show>
+        <For each={stack().folds}>
+          {(f) => (
+            <Show when={f.links.length}>
+              <details class="stack-fold">
+                <summary>
+                  {f.label}
+                  <span class="stack-count">{f.links.length}</span>
+                </summary>
+                <StackList links={f.links} />
+              </details>
+            </Show>
+          )}
+        </For>
+      </section>
+    </Show>
+  );
+}
+
+function StackPanel(props: { page: SessionPage }) {
+  return (
+    <Rightbar
+      inProgress={props.page.stack.in_flight.length}
+      details={<StackDetails page={props.page} />}
+      activity={<StackActivity page={props.page} />}
+    />
   );
 }
 

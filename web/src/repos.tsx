@@ -363,7 +363,7 @@ export default function ReposPage() {
     }
   };
   return (
-    <section data-route="repos" class="mx-auto max-w-5xl">
+    <section data-route="repos">
       <h1>Projects</h1>
       <p class="page-purpose">
         Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch

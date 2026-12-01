@@ -26,6 +26,7 @@ docs/prds/
 .codegraph/*
 !.codegraph/.gitignore
 
-/design
+/design/*
+!/design/manifest
 .od-skillsweb/.cc-demo
 web/test-results/
