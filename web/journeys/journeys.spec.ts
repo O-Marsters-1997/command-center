@@ -9,7 +9,17 @@ test("board to session", async ({ page }) => {
   await expect(page.locator(".session-ref")).toBeVisible();
 });
 
-test.fixme("a follow-up streams a reply into the conversation", async ({ page }) => {
+test("two tabs share one stream", async ({ context }) => {
+  const [first, second] = [await context.newPage(), await context.newPage()];
+  for (const tab of [first, second]) await tab.goto(session);
+  const count = (tab: typeof first) => tab.locator(".line-say").count();
+  await expect.poll(() => count(first)).toBeGreaterThan(0);
+  const seen = await count(first);
+  await expect.poll(() => count(first)).toBeGreaterThan(seen);
+  await expect.poll(async () => (await count(second)) === (await count(first))).toBe(true);
+});
+
+test("a follow-up streams a reply into the conversation", async ({ page }) => {
   await page.goto(session);
   const said = page.locator(".line-say");
   await expect(said.first()).toBeVisible();
@@ -19,16 +29,6 @@ test.fixme("a follow-up streams a reply into the conversation", async ({ page })
   await page.getByRole("button", { name: "Send" }).click();
   await expect(prompt).toHaveValue("");
   await expect.poll(() => said.count()).toBeGreaterThan(before);
-});
-
-test("two tabs share one stream", async ({ context }) => {
-  const [first, second] = [await context.newPage(), await context.newPage()];
-  for (const tab of [first, second]) await tab.goto(session);
-  const count = (tab: typeof first) => tab.locator(".line-say").count();
-  await expect.poll(() => count(first)).toBeGreaterThan(0);
-  const seen = await count(first);
-  await expect.poll(() => count(first)).toBeGreaterThan(seen);
-  await expect.poll(async () => (await count(second)) === (await count(first))).toBe(true);
 });
 
 test("the rail survives navigation", async ({ page }) => {
@@ -41,7 +41,7 @@ test("the rail survives navigation", async ({ page }) => {
   expect(await rail.evaluate((el) => "sameNode" in el)).toBe(true);
 });
 
-test.fixme("a verb shows pending, then its outcome after the tick", async ({ page }) => {
+test("a verb shows pending, then its outcome after the tick", async ({ page }) => {
   await page.goto(session);
   await page.getByRole("button", { name: "kill" }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
