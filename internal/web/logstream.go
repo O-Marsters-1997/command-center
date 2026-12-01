@@ -215,7 +215,7 @@ func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (err error) 
 }
 
 func writeLine(w io.Writer, id int64, line view.LogLine) error {
-	data, err := json.Marshal(line)
+	data, err := json.Marshal(emptySlices(line))
 	if err != nil {
 		return fmt.Errorf("encode log line: %w", err)
 	}

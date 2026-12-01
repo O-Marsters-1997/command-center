@@ -91,6 +91,10 @@ func (a *Agent) Step(ctx context.Context) error {
 		if run.finished {
 			continue
 		}
+		if _, err := os.Stat(run.worktree); errors.Is(err, os.ErrNotExist) {
+			run.finished = true
+			continue
+		}
 		if err := a.turn(run); err != nil {
 			return fmt.Errorf("play turn for %s: %w", run.issue.branch, err)
 		}

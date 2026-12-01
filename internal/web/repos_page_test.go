@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
@@ -337,7 +338,7 @@ func TestProjectsPageImports(t *testing.T) {
 	for name, offers := range want {
 		got := repoRow(t, page, name).Offers
 		slices.SortFunc(got, func(a, b view.FeatureOffer) int { return strings.Compare(a.Feature, b.Feature) })
-		if diff := cmp.Diff(offers, got); diff != "" {
+		if diff := cmp.Diff(offers, got, cmpopts.EquateEmpty()); diff != "" {
 			t.Errorf("%s offers mismatch (-want +got):\n%s", name, diff)
 		}
 	}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -39,10 +40,81 @@ func writeView(w http.ResponseWriter, r *http.Request, vm any) error {
 
 func encodeJSON(v any) ([]byte, error) {
 	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(v); err != nil {
+	if err := json.NewEncoder(&buf).Encode(emptySlices(v)); err != nil {
 		return nil, fmt.Errorf("encode json: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+func emptySlices(v any) any {
+	if v == nil {
+		return nil
+	}
+	copied := reflect.New(reflect.TypeOf(v)).Elem()
+	copied.Set(reflect.ValueOf(v))
+	fillSlices(copied)
+	return copied.Interface()
+}
+
+func fillSlices(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Pointer:
+		if v.IsNil() {
+			return
+		}
+		elem := reflect.New(v.Type().Elem()).Elem()
+		elem.Set(v.Elem())
+		fillSlices(elem)
+		v.Set(elem.Addr())
+	case reflect.Interface:
+		if v.IsNil() {
+			return
+		}
+		elem := reflect.New(v.Elem().Type()).Elem()
+		elem.Set(v.Elem())
+		fillSlices(elem)
+		v.Set(elem)
+	case reflect.Struct:
+		for i := range v.NumField() {
+			if v.Field(i).CanSet() {
+				fillSlices(v.Field(i))
+			}
+		}
+	case reflect.Slice:
+		if v.Type().Elem().Kind() == reflect.Uint8 {
+			return
+		}
+		if v.IsNil() {
+			v.Set(reflect.MakeSlice(v.Type(), 0, 0))
+			return
+		}
+		fresh := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
+		reflect.Copy(fresh, v)
+		for i := range fresh.Len() {
+			fillSlices(fresh.Index(i))
+		}
+		v.Set(fresh)
+	case reflect.Array:
+		for i := range v.Len() {
+			fillSlices(v.Index(i))
+		}
+	case reflect.Map:
+		if v.IsNil() {
+			return
+		}
+		fresh := reflect.MakeMapWithSize(v.Type(), v.Len())
+		for iter := v.MapRange(); iter.Next(); {
+			val := reflect.New(v.Type().Elem()).Elem()
+			val.Set(iter.Value())
+			fillSlices(val)
+			fresh.SetMapIndex(iter.Key(), val)
+		}
+		v.Set(fresh)
+	case reflect.Invalid, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64, reflect.Complex64, reflect.Complex128,
+		reflect.Chan, reflect.Func, reflect.String, reflect.UnsafePointer:
+	}
 }
 
 func matchesETag(header, etag string) bool {

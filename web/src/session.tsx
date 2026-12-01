@@ -650,7 +650,7 @@ function StackPanel(props: { page: SessionPage }) {
 
 function Composer(props: { page: SessionPage }) {
   const ticket = () => props.page.row.url;
-  const [text, setText] = createSignal(draftFor(ticket()));
+  const [text, setText] = createSignal(() => draftFor(ticket()));
   const [model, setModel] = createSignal(() => props.page.model);
   const [effort, setEffort] = createSignal("");
   const [error, setError] = createSignal("");
