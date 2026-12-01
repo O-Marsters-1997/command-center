@@ -80,7 +80,7 @@ export function FeatureGraph(props: { groups: Group[] }) {
         data-node
         data-url={node.url}
         class={[
-          "grid cursor-pointer content-start gap-1 rounded-lg border px-[10px] py-[9px] text-left no-underline [font:inherit] text-inherit",
+          "grid cursor-pointer content-start gap-1 rounded-lg border px-3 py-2 text-left no-underline [font:inherit] text-inherit",
           stacked ? "w-full" : "absolute",
           node.glyph === "blocked" ? "bg-canvas border-dashed" : "bg-surface",
           lit() ? "border-s-attention" : node.glyph === "done" ? "border-border-soft" : "border-border",
@@ -101,7 +101,7 @@ export function FeatureGraph(props: { groups: Group[] }) {
         onBlur={() => setFocused(null)}
         onKeyDown={(e) => onNodeKeyDown(e, node)}
       >
-        <span class="flex items-center gap-[7px]">
+        <span class="flex items-center gap-2">
           <Glyph word={node.glyph} pulse={node.alive} title={node.label} />
           <span class="font-mono text-xs text-meta">{node.ref}</span>
           <span class="ml-auto truncate text-2xs text-muted">{cardTag(node)}</span>
