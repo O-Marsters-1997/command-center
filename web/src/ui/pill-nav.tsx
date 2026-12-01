@@ -13,6 +13,7 @@ export const { tabs: pillTabs, tab: pillTab } = pill();
 
 export type PillLink = { href: string; label: string; count?: number; current?: boolean };
 
+/** A row of pill links for switching between sibling pages, marking the current one. */
 export function PillNav(props: { label: string; links: PillLink[] }) {
   return (
     <nav class={pillTabs()} aria-label={props.label}>

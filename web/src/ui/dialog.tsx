@@ -13,6 +13,10 @@ export const dialog = tv({
   },
 });
 
+/**
+ * A modal with a title and scrolling body; a bottom sheet on narrow screens.
+ * @primitive Dialog
+ */
 export function Dialog(props: { open: boolean; title: string; onClose: () => void; children?: JSX.Element }) {
   const slots = dialog();
   return (

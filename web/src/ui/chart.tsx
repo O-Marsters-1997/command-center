@@ -14,6 +14,7 @@ export type ChartProps = {
 
 const renderer = createSvgChartRenderer();
 
+/** Renders a TanStack chart definition as SVG, redrawn when the definition changes. */
 export function Chart(props: ChartProps) {
   let host!: HTMLDivElement;
   const options = (): Options => ({

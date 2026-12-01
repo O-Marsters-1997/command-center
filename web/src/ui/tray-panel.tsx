@@ -22,6 +22,7 @@ function clock(at: string): string {
   return new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
+/** Lists in-progress and recent verbs; in-progress ones can be undone, and an undo failure shows as an alert. */
 export function TrayPanel(props: { tray: Tray }) {
   const [failure, setFailure] = createSignal("");
 

@@ -1,6 +1,7 @@
 import { For } from "solid-js";
 import { Avatar } from "./avatar.tsx";
 
+/** A radio group of hue avatars for choosing a hue slot. */
 export function Swatches(props: { hues: number[]; checked: number }) {
   return (
     <fieldset class="flex flex-wrap items-center gap-2">

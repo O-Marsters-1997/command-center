@@ -9,7 +9,14 @@ export const banner = tv({
   },
 });
 
-export function Banner(props: { word: GlyphWord; note?: boolean; class?: string; children?: JSX.Element }) {
+/** A full-width message strip coloured by its glyph word; a failed word announces as an alert. */
+export function Banner(props: {
+  word: GlyphWord;
+  /** Renders a quiet, uncoloured note instead of the tinted strip. */
+  note?: boolean;
+  class?: string;
+  children?: JSX.Element;
+}) {
   return (
     <p
       class={banner({ note: props.note, class: props.class })}
