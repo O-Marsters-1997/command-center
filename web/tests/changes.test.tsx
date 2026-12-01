@@ -150,3 +150,12 @@ test("a refetch with one comment changed re-renders only that thread", async () 
   expect(unchanged.artifact).toStayWithinRerunBudget(0, { scope: /diff-line/ });
   expect(container.querySelectorAll("tr.diff-line")).toHaveLength(6);
 });
+
+test("a ticket with no local tip shows an empty state, not an error", async () => {
+  vi.stubGlobal("fetch", async (url: string) =>
+    url === "/api/keymap" ? Response.json([]) : new Response("not found", { status: 404 }),
+  );
+  const { container } = await mount();
+  expect(container.textContent).toContain("no diff to review");
+  expect(container.querySelector("[data-route=changes] [role=alert]")).toBeNull();
+});
