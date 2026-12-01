@@ -18,9 +18,9 @@ function ago(stamp: string): string {
 
 function FeatureHead(props: { board: Board }) {
   return (
-    <header class="feature-head">
-      <h1>{props.board.feature_scope}</h1>
-      <p>
+    <header class="mb-[22px] max-w-[1100px]">
+      <h1 class="mb-1 text-xl font-semibold tracking-display">{props.board.feature_scope}</h1>
+      <p class="mb-3.5 text-sm text-muted">
         <Show when={props.board.project_scope}>{props.board.project_scope} · </Show>
         <Show when={props.board.launched}>
           {(launched) => (
@@ -32,7 +32,7 @@ function FeatureHead(props: { board: Board }) {
         {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} ·{" "}
         <kbd>V</kbd> switches view
       </p>
-      <div class="feature-stats">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-2">
         <Segbar segments={props.board.sections.map((s) => ({ word: s.glyph, count: s.rows.length }))} />
         <For each={props.board.sections} keyed={(section) => section.key}>
           {(section) => (
