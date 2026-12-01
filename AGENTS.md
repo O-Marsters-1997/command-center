@@ -76,11 +76,13 @@ The stack is unusual and the wrong assumption is expensive.
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md)).
 - **Dev loop:** `just web-dev` starts `cc demo` and Vite behind a proxy and prints the Vite URL.
 
-**Package allowlist for `web/`:** Solid and its tooling, `@tanstack/charts` (the only chart
-package), `@playwright/test`, `@tailwindcss/vite` and Storybook 10 (`storybook`,
-`storybook-solidjs-vite`, `@storybook/addon-vitest`, `@storybook/addon-a11y`,
-`@storybook/addon-docs` and `@vitest/browser-playwright`). Add no component library, CLI
-scaffolding or other package. Dialogs use `<dialog>` and menus use the `popover` attribute. Do not load
+**Package allowlist for `web/`:** Solid and its tooling, `@kobalte/core` (the only headless
+primitive library), `tailwind-variants`, Storybook 10 (`storybook`, `storybook-solidjs-vite`,
+`@storybook/addon-vitest`, `@storybook/addon-a11y`, `@storybook/addon-docs` and
+`@vitest/browser-playwright`), `@tanstack/charts` (the only chart package), `@playwright/test` and
+`@tailwindcss/vite`. Add no other component library, CLI scaffolding or package. Dialogs, popovers
+and menus use Kobalte
+([ADR 31](docs/adr/0031-kobalte-is-the-only-headless-primitive-library.md)). Do not load
 `tailwind-shadcn`: it mistakes `solid-js` for a shadcn-solid project.
 
 - Utilities go in the component, for layout and spacing.

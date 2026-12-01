@@ -40,7 +40,7 @@ import {
 } from "./changes-logic.ts";
 import { RaiseDialog, RequestDialog } from "./changes-request.tsx";
 import { persisted } from "./persisted.ts";
-import { Button } from "./ui/button.tsx";
+import { Button, button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Meter } from "./ui/meter.tsx";
 import { useView } from "./view.ts";
@@ -81,7 +81,7 @@ const chipOnPrimary =
 const btnLg = "min-h-9 px-4 py-0 max-[760px]:min-h-10";
 const threadCell = "h-auto px-3 pt-2 pb-3 border-y border-border-soft bg-canvas align-top whitespace-normal";
 const reviewBox =
-  "grid gap-2 max-w-184 ml-17 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_.btn]:min-h-7 max-[759px]:[&_.btn]:min-h-(--hit-min)";
+  "grid gap-2 max-w-184 ml-17 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-[759px]:[&_:is(button,a)]:min-h-(--hit-min)";
 const gapBtn =
   "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:text-fg";
 const chevron = "size-4 flex-none text-muted [transition:rotate_var(--motion-fast)] motion-reduce:transition-none";
@@ -441,7 +441,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             <span class="flex-1" />
             <button
               type="button"
-              class="btn btn-ghost btn-sm"
+              class={button({ variant: "ghost", small: true })}
               aria-label={`Edit comment on line ${t.comment.line}`}
               onClick={() => setEditing(t.comment.id)}
             >
@@ -449,7 +449,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </button>
             <button
               type="button"
-              class="btn btn-ghost btn-sm"
+              class={button({ variant: "ghost", small: true })}
               aria-label={`Delete comment on line ${t.comment.line}`}
               onClick={() => void removeComment(t.comment)}
             >
@@ -528,7 +528,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           tabindex="-1"
         >
           <button
-            class="btn btn-ghost btn-sm btn-icon"
+            class={button({ variant: "ghost", small: true, class: "w-6 px-0" })}
             type="button"
             aria-expanded={isOpen(file()) ? "true" : "false"}
             aria-label="Collapse file"
@@ -547,7 +547,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             <b class="font-semibold">{base()}</b>
           </span>
           <button
-            class="btn btn-ghost btn-sm btn-icon"
+            class={button({ variant: "ghost", small: true, class: "w-6 px-0" })}
             type="button"
             aria-label="Copy file path"
             title="Copy path"
@@ -718,7 +718,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       <header class="sticky top-0 z-20 flex items-center gap-3 min-h-(--changes-bar) px-4 py-2 border-b border-border bg-canvas max-[760px]:gap-2 max-[760px]:px-3">
         <Show when={total() > 0}>
           <button
-            class="btn btn-ghost btn-sm btn-icon hidden max-[960px]:inline-flex"
+            class={button({ variant: "ghost", small: true, class: "w-6 px-0 hidden max-[960px]:inline-flex" })}
             type="button"
             aria-controls="changes-tree"
             aria-expanded={treeOpen() ? "true" : "false"}
@@ -761,7 +761,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
         </span>
         <button
           id="comments-btn"
-          class="btn btn-ghost btn-sm"
+          class={button({ variant: "ghost", small: true })}
           type="button"
           title="Pending comments (Shift L)"
           aria-label="Pending comments"
@@ -771,7 +771,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           <span class={chip}>{pending()}</span>
         </button>
         <Show when={props.view.can_raise}>
-          <button id="raise-pr" class={`btn ${btnLg}`} type="button" onClick={() => setRaiseOpen(true)}>
+          <button id="raise-pr" class={button({ class: btnLg })} type="button" onClick={() => setRaiseOpen(true)}>
             Raise PR
           </button>
         </Show>
@@ -781,7 +781,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             <>
               <button
                 id="request-changes"
-                class={`btn btn-primary ${btnLg}`}
+                class={button({ variant: "primary", class: btnLg })}
                 type="button"
                 aria-disabled="true"
                 aria-describedby="request-why"
@@ -796,7 +796,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </>
           }
         >
-          <button id="request-changes" class={`btn btn-primary ${btnLg}`} type="button" onClick={() => setRequestOpen(true)}>
+          <button id="request-changes" class={button({ variant: "primary", class: btnLg })} type="button" onClick={() => setRequestOpen(true)}>
             Request changes
             <Show when={pending() > 0}>
               <span class={chipOnPrimary} aria-hidden="true">
@@ -868,7 +868,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                 <span class="text-s-done">+{props.view.added}</span> <span class="text-s-failed">−{props.view.deleted}</span>
               </span>
               <button
-                class="btn btn-ghost btn-sm btn-icon"
+                class={button({ variant: "ghost", small: true, class: "w-6 px-0" })}
                 type="button"
                 title="Collapse all folders"
                 aria-label="Collapse all folders"
@@ -902,7 +902,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </nav>
             <div class="px-3 py-2 border-t border-border">
               <button
-                class="btn btn-ghost btn-sm"
+                class={button({ variant: "ghost", small: true })}
                 type="button"
                 onClick={() => document.querySelector<HTMLElement>("[data-key='?']")?.click()}
               >
@@ -1009,7 +1009,7 @@ function CommentsDrawer(props: {
     >
       <form method="dialog" class="key-sheet-head">
         <h2 id="comments-drawer-title">Pending comments</h2>
-        <button type="submit" class="btn btn-ghost btn-sm">
+        <button type="submit" class={button({ variant: "ghost", small: true })}>
           Close
         </button>
       </form>

@@ -2359,86 +2359,8 @@ summary.prompt-bar:focus-visible {
     color: var(--color-fg);
   }
 
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    color: var(--color-fg);
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-    text-decoration: none;
-    white-space: nowrap;
-    box-shadow: 0 1px 0 var(--color-shadow-hairline);
-    transition:
-      background var(--motion-fast) var(--ease-out),
-      border-color var(--motion-fast) var(--ease-out),
-      color var(--motion-fast);
-  }
-
-  .btn:hover {
-    background: var(--color-surface-2);
-    text-decoration: none;
-  }
-
-  .btn:focus-visible,
   .pill-tab:focus-visible {
     box-shadow: var(--shadow-focus);
-  }
-
-  .btn:active {
-    background: var(--color-surface-3);
-  }
-
-  .btn[disabled] {
-    opacity: 0.45;
-    pointer-events: none;
-  }
-
-  .btn-primary {
-    border-color: transparent;
-    background: var(--color-accent);
-    color: var(--color-accent-on);
-    box-shadow: inset 0 1px 0 var(--color-sheen);
-  }
-
-  .btn-primary:hover,
-  .btn-primary:active {
-    background: var(--color-accent-hover);
-  }
-
-  .btn-ghost {
-    border-color: transparent;
-    background: transparent;
-    color: var(--color-muted);
-    box-shadow: none;
-  }
-
-  .btn-ghost:hover {
-    background: var(--color-surface-2);
-    color: var(--color-fg);
-  }
-
-  .btn-danger:hover {
-    border-color: color-mix(in oklab, var(--color-s-failed), var(--color-surface) 60%);
-    background: color-mix(in oklab, var(--color-s-failed), var(--color-surface) 90%);
-    color: color-mix(in oklab, var(--color-s-failed), var(--color-ink) 22%);
-  }
-
-  .btn-sm {
-    height: 24px;
-    padding: 0 8px;
-    font-size: var(--text-xs);
-  }
-
-  .btn-icon {
-    width: 28px;
-    padding: 0;
   }
 
   .menu:popover-open {
@@ -2458,18 +2380,8 @@ summary.prompt-bar:focus-visible {
     box-shadow: var(--shadow-overlay);
   }
 
-  .step-cell[aria-current="page"] {
-    border-color: var(--color-accent-line);
-    background: var(--color-accent-soft);
-  }
-
-  .btn-sm.btn-icon {
-    width: 24px;
-  }
-
   @media (max-width: 759px) {
-    .pill-tab,
-    .btn {
+    .pill-tab {
       height: auto;
       min-height: var(--hit-min);
     }
@@ -2496,12 +2408,6 @@ summary.prompt-bar:focus-visible {
     color: var(--color-muted);
     font: 500 10.5px / 1 var(--font-sans);
     letter-spacing: 0;
-  }
-
-  .btn-primary kbd {
-    border-color: transparent;
-    background: var(--color-sheen-strong);
-    color: inherit;
   }
 
   .chip {
@@ -2745,7 +2651,7 @@ summary.prompt-bar:focus-visible {
       display: none;
     }
 
-    .launch-actions .btn {
+    .launch-actions :is(a, button) {
       flex: 1;
       min-height: 40px;
     }
@@ -2932,11 +2838,6 @@ summary.prompt-bar:focus-visible {
   .content:has(> .changes) {
     padding: 0;
     overflow: visible;
-  }
-
-  .btn[aria-disabled="true"] {
-    opacity: 0.55;
-    cursor: not-allowed;
   }
 
   @keyframes request-rise {

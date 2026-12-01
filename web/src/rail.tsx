@@ -20,7 +20,7 @@ import {
 } from "./rail-state.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
-import { Button } from "./ui/button.tsx";
+import { Button, button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Icon } from "./ui/icon.tsx";
@@ -386,7 +386,12 @@ function SidebarHead(props: { state: SidebarState }) {
       </a>
       <button
         type="button"
-        class="btn btn-ghost btn-sm btn-icon ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_.icon]:-scale-x-100"
+        class={button({
+          variant: "ghost",
+          small: true,
+          class:
+            "w-6 px-0 ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_.icon]:-scale-x-100",
+        })}
         data-key="["
         aria-controls="sidebar"
         aria-expanded={props.state.collapsed() ? "false" : "true"}

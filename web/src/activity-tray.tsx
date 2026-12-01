@@ -1,7 +1,7 @@
 import { Errored, For, Loading, Show } from "solid-js";
 import { clockTime } from "./activity-query.ts";
 import { shortAge } from "./clock.ts";
-import { Button } from "./ui/button.tsx";
+import { Button, button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { postUndo } from "./verbs.ts";
@@ -94,7 +94,7 @@ function Trigger(props: { tray?: Tray }) {
     <button
       type="button"
       id="activity-button"
-      class="btn btn-ghost btn-sm"
+      class={button({ variant: "ghost", small: true })}
       popovertarget="activity-tray"
       aria-label={count() > 0 ? `Activity, ${count()} in progress` : "Activity"}
     >
