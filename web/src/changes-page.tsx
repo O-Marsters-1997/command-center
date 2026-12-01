@@ -1008,8 +1008,11 @@ function CommentsDrawer(props: {
       aria-labelledby="comments-drawer-title"
       onClose={() => props.onClose()}
     >
-      <form method="dialog" class="key-sheet-head">
-        <h2 id="comments-drawer-title">Pending comments</h2>
+      <form
+        method="dialog"
+        class="flex items-center gap-2 pt-3.5 pr-3 pb-3 pl-[18px] border-b border-border-soft"
+      >
+        <h2 id="comments-drawer-title" class="m-0 mr-auto text-md font-semibold tracking-display">Pending comments</h2>
         <button type="submit" class={button({ variant: "ghost", small: true })}>
           Close
         </button>
