@@ -1,4 +1,14 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
+import {
+  composerBar,
+  launchActions,
+  launchFoot,
+  launchForm,
+  launchSection,
+  launchSectionTitle,
+  picker,
+  sep,
+} from "./launch-styles.ts";
 import { Button, button } from "./ui/button.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Flag } from "./ui/flag.tsx";
@@ -74,7 +84,7 @@ export function RequestDialog(props: {
         when={sent()}
         fallback={
           <form
-            class="launch-form"
+            class={launchForm}
             onSubmit={(e) => {
               e.preventDefault();
               void send(e.currentTarget);
@@ -97,8 +107,8 @@ export function RequestDialog(props: {
                   label: "Prompt",
                   panel: (
                     <>
-                      <section class="launch-section">
-                        <h3 class="launch-section-title">
+                      <section class={launchSection}>
+                        <h3 class={launchSectionTitle}>
                           <label for="request-note">Request changes text</label>
                           <span class="text-muted">
                             {props.request.comments.length > 0 ? "optional when there are comments" : "required with no comments"}
@@ -115,8 +125,8 @@ export function RequestDialog(props: {
                           onInput={(e) => setNote(e.currentTarget.value)}
                         />
                       </section>
-                      <section class="launch-section">
-                        <h3 class="launch-section-title" id="request-pre-h">
+                      <section class={launchSection}>
+                        <h3 class={launchSectionTitle} id="request-pre-h">
                           Prompt sent to the agent<span class="text-muted">your text is highlighted</span>
                         </h3>
                         <pre
@@ -132,8 +142,8 @@ export function RequestDialog(props: {
                         </pre>
                       </section>
                       <Show when={props.request.comments.length > 0}>
-                        <section class="launch-section">
-                          <h3 class="launch-section-title">
+                        <section class={launchSection}>
+                          <h3 class={launchSectionTitle}>
                             Attached<span class="text-muted">stored beside the run, not pasted into the prompt</span>
                           </h3>
                           <div class="flex items-center gap-2 px-3 py-2 border border-border rounded-sm">
@@ -205,17 +215,17 @@ export function RequestDialog(props: {
                 },
               ]}
             />
-            <div class="launch-foot">
-              <div class="composer">
-                <div class="composer-bar">
-                  <label class="picker">
+            <div class={launchFoot}>
+              <div class="composer mb-3">
+                <div class={composerBar}>
+                  <label class={picker}>
                     <span class="sr-only">Model</span>
                     <select name="model">
                       <For each={props.request.models}>{(m) => <option value={m} selected={m === props.request.model}>{m}</option>}</For>
                     </select>
                   </label>
-                  <span class="sep" />
-                  <label class="picker">
+                  <span class={sep} />
+                  <label class={picker}>
                     <span class="sr-only">Effort</span>
                     <select name="effort">
                       <option value="">Default effort</option>
@@ -224,7 +234,7 @@ export function RequestDialog(props: {
                   </label>
                 </div>
               </div>
-              <div class="launch-actions">
+              <div class={launchActions}>
                 <Button onClick={close}>Cancel</Button>
                 <div class="flex flex-1 items-center justify-end gap-2 max-[760px]:flex-wrap">
                   <p class="m-0 mr-auto text-fg-2 text-xs max-[760px]:mr-0 max-[760px]:mb-1 max-[760px]:basis-full" id="req-why" role="status">
@@ -259,7 +269,7 @@ export function RequestDialog(props: {
                 <li class={sentItem}>and {done().comments.length - 8} more</li>
               </Show>
             </ol>
-            <div class="launch-actions">
+            <div class={launchActions}>
               <Button onClick={close}>Close</Button>
               <a class={button({ variant: "primary" })} href={done().session_path}>
                 Watch the agent

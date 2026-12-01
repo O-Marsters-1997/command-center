@@ -72,8 +72,8 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   const container = await mount("/f/x/launch");
   const boxes = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
   expect(boxes.map((b) => b.checked)).toEqual([true, true]);
-  expect(container.querySelector(".launch-actions button")?.textContent).toContain("Launch 1 now · arm 1");
-  expect(container.querySelector(".launch-flight summary")?.textContent).toBe("1 already in flight or refused");
+  expect(container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.textContent).toContain("Launch 1 now · arm 1");
+  expect(container.querySelector("details summary")?.textContent).toBe("1 already in flight or refused");
 
   await interact("clear the blocker while its dependant is ticked", async () => {
     boxes[0]?.click();
@@ -88,14 +88,14 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
     boxes[0]?.click();
     flush();
   });
-  expect(container.querySelector<HTMLButtonElement>(".launch-actions button")?.disabled).toBe(true);
+  expect(container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.disabled).toBe(true);
 
   await interact("tick both again", async () => {
     boxes[0]?.click();
     flush();
   });
   fetchMock.mockClear();
-  container.querySelector<HTMLButtonElement>(".launch-actions button")?.click();
+  container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.click();
   await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
   const [url, init] = fetchMock.mock.calls[0] ?? [];
   expect(url).toBe("/launch");
