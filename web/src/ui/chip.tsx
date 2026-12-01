@@ -17,6 +17,7 @@ type ChipProps = {
   children?: JSX.Element;
 };
 
+/** A rounded outline label for short metadata such as a branch or count. */
 export function Chip(props: ChipProps) {
   return <span class={chip({ tone: props.tone, size: props.size, class: props.class })}>{props.children}</span>;
 }

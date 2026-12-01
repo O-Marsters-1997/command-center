@@ -5,14 +5,14 @@ The house components in `web/src/ui`. Regenerate with `just components`.
 
 ## Avatar
 
-_No summary._
+A small square showing one initial, tinted by a hue slot.
 
 Source: `web/src/ui/avatar.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `initial` | `string` | yes |  |
-| `hue` | `number \| undefined` | no |  |
+| `hue` | `number \| undefined` | no | Hue slot 1 to 3; omitted renders the neutral surface. |
 | `title` | `string` | no |  |
 
 Stories:
@@ -23,7 +23,7 @@ Stories:
 
 ## Badge
 
-_No summary._
+A compact status pill whose tint follows the glyph word.
 
 Source: `web/src/ui/badge.tsx`
 
@@ -42,14 +42,14 @@ Stories:
 
 ## Banner
 
-_No summary._
+A full-width message strip coloured by its glyph word; a failed word announces as an alert.
 
 Source: `web/src/ui/banner.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `word` | `GlyphWord` | yes |  |
-| `note` | `boolean` | no |  |
+| `note` | `boolean` | no | Renders a quiet, uncoloured note instead of the tinted strip. |
 | `class` | `string` | no |  |
 | `children` | `JSX.Element` | no |  |
 
@@ -60,9 +60,10 @@ Stories:
 
 ## Button
 
-_No summary._
+The house button, with an inline error message slot.
 
 Source: `web/src/ui/button.tsx`
+Primitive: `Button`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -71,7 +72,7 @@ Source: `web/src/ui/button.tsx`
 | `class` | `string` | no |  |
 | `type` | `"button" \| "submit"` | no |  |
 | `disabled` | `boolean` | no |  |
-| `error` | `string` | no |  |
+| `error` | `string` | no | Marks the button invalid and shows this text beside it as an alert. |
 | `onClick` | `() => void` | no |  |
 | `children` | `JSX.Element` | no |  |
 
@@ -92,7 +93,7 @@ Stories:
 
 ## Chart
 
-_No summary._
+Renders a TanStack chart definition as SVG, redrawn when the definition changes.
 
 Source: `web/src/ui/chart.tsx`
 
@@ -109,7 +110,7 @@ Stories:
 
 ## Chip
 
-_No summary._
+A rounded outline label for short metadata such as a branch or count.
 
 Source: `web/src/ui/chip.tsx`
 
@@ -133,7 +134,7 @@ Stories:
 
 ## ConnectionBanner
 
-_No summary._
+A Banner for the connection notice; renders nothing when there is no notice.
 
 Source: `web/src/ui/connection-banner.tsx`
 
@@ -149,9 +150,10 @@ Stories:
 
 ## Dialog
 
-_No summary._
+A modal with a title and scrolling body; a bottom sheet on narrow screens.
 
 Source: `web/src/ui/dialog.tsx`
+Primitive: `Dialog`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -166,7 +168,7 @@ Stories:
 
 ## Flag
 
-_No summary._
+A small inline label for a ticket condition, amber when `warning`.
 
 Source: `web/src/ui/flag.tsx`
 
@@ -183,7 +185,7 @@ Stories:
 
 ## Glyph
 
-_No summary._
+The state mark for a glyph word, coloured through the glyph class family.
 
 Source: `web/src/ui/glyph.tsx`
 
@@ -202,7 +204,7 @@ Stories:
 
 ## Icon
 
-_No summary._
+A decorative 24px line icon, hidden from assistive technology.
 
 Source: `web/src/ui/icon.tsx`
 
@@ -237,15 +239,15 @@ Stories:
 
 ## Meter
 
-_No summary._
+A horizontal gauge filled to a percentage, exposed as `role="meter"`.
 
 Source: `web/src/ui/meter.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `word` | `GlyphWord` | no |  |
-| `percent` | `number` | yes |  |
-| `stale` | `boolean` | no |  |
+| `percent` | `number` | yes | Fill from 0 to 100. |
+| `stale` | `boolean` | no | Marks the reading as out of date. |
 | `label` | `string` | yes |  |
 
 Stories:
@@ -255,7 +257,7 @@ Stories:
 
 ## PillNav
 
-_No summary._
+A row of pill links for switching between sibling pages, marking the current one.
 
 Source: `web/src/ui/pill-nav.tsx`
 
@@ -270,7 +272,7 @@ Stories:
 
 ## Ribbon
 
-_No summary._
+A block with a left edge bar in its glyph word's colour.
 
 Source: `web/src/ui/ribbon.tsx`
 
@@ -286,7 +288,7 @@ Stories:
 
 ## Rightbar
 
-_No summary._
+The right sidebar with Details and Activity tabs; a popover panel below 1180px.
 
 Source: `web/src/ui/rightbar.tsx`
 
@@ -294,7 +296,7 @@ Source: `web/src/ui/rightbar.tsx`
 | --- | --- | --- | --- |
 | `details` | `JSX.Element` | yes |  |
 | `activity` | `JSX.Element` | yes |  |
-| `inProgress` | `number` | yes |  |
+| `inProgress` | `number` | yes | Count of tickets in progress, shown on the Activity tab. |
 
 Stories:
 
@@ -302,7 +304,7 @@ Stories:
 
 ## Segbar
 
-_No summary._
+A segmented bar, each segment sized by its count and coloured by its glyph word.
 
 Source: `web/src/ui/segbar.tsx`
 
@@ -316,7 +318,7 @@ Stories:
 
 ## Swatches
 
-_No summary._
+A radio group of hue avatars for choosing a hue slot.
 
 Source: `web/src/ui/swatches.tsx`
 
@@ -331,9 +333,10 @@ Stories:
 
 ## Tabs
 
-_No summary._
+Pill-styled tabs that keep every panel mounted and hide the unselected.
 
 Source: `web/src/ui/tabs.tsx`
+Primitive: `Tabs`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -346,7 +349,7 @@ Stories:
 
 ## TrayPanel
 
-_No summary._
+Lists recent queued verbs with an undo action, and shows the undo failure if one occurs.
 
 Source: `web/src/ui/tray-panel.tsx`
 

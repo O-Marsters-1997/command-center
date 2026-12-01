@@ -24,11 +24,16 @@ export type ButtonProps = VariantProps<typeof button> & {
   class?: string;
   type?: "button" | "submit";
   disabled?: boolean;
+  /** Marks the button invalid and shows this text beside it as an alert. */
   error?: string;
   onClick?: () => void;
   children?: JSX.Element;
 };
 
+/**
+ * The house button, with an inline error message slot.
+ * @primitive Button
+ */
 export function Button(props: ButtonProps) {
   return (
     <>

@@ -22,6 +22,7 @@ function clock(at: string): string {
   return new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
+/** Lists recent queued verbs with an undo action, and shows the undo failure if one occurs. */
 export function TrayPanel(props: { tray: Tray }) {
   const [failure, setFailure] = createSignal("");
 

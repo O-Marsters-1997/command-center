@@ -5,6 +5,10 @@ import { pillTab, pillTabs } from "./pill-nav.tsx";
 
 export type Tab = { id: string; label: string; panel: JSX.Element };
 
+/**
+ * Pill-styled tabs that keep every panel mounted and hide the unselected.
+ * @primitive Tabs
+ */
 export function Tabs(props: { label: string; tabs: Tab[] }) {
   return (
     <KTabs>

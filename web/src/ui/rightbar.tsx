@@ -3,9 +3,11 @@ import { button } from "./button.tsx";
 import { Icon } from "./icon.tsx";
 import { Tabs } from "./tabs.tsx";
 
+/** The right sidebar with Details and Activity tabs; a popover panel below 1180px. */
 export function Rightbar(props: {
   details: JSX.Element;
   activity: JSX.Element;
+  /** Count of tickets in progress, shown on the Activity tab. */
   inProgress: number;
 }) {
   return (

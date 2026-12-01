@@ -17,6 +17,7 @@ export const badge = tv({
   ],
 });
 
+/** A compact status pill whose tint follows the glyph word. */
 export function Badge(props: { glyph: GlyphWord; title?: string; children?: JSX.Element }) {
   return (
     <span class={badge()} data-glyph={props.glyph} title={props.title}>
