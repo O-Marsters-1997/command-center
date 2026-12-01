@@ -367,16 +367,26 @@ function RailFooter(props: { view: Rail; at: number }) {
 
 function SidebarHead(props: { state: SidebarState }) {
   return (
-    <div class="sidebar-head" id="sidebar-head">
-      <a class="sidebar-brand" href="/" data-key="g h">
-        <span class="sidebar-mark" aria-hidden="true">
+    <div
+      class="flex h-[var(--topbar-h)] flex-none items-center gap-2 pr-1 pl-2 min-[760px]:group-data-[collapsed]/app:h-auto min-[760px]:group-data-[collapsed]/app:flex-col min-[760px]:group-data-[collapsed]/app:justify-center min-[760px]:group-data-[collapsed]/app:gap-[6px] min-[760px]:group-data-[collapsed]/app:px-0 min-[760px]:group-data-[collapsed]/app:pt-[10px] min-[760px]:group-data-[collapsed]/app:pb-2"
+      id="sidebar-head"
+    >
+      <a
+        class="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg no-underline"
+        href="/"
+        data-key="g h"
+      >
+        <span
+          class="grid size-5 flex-none place-items-center rounded-[5px] bg-fg text-surface [&_.icon]:size-[13px] [&_.icon]:stroke-2"
+          aria-hidden="true"
+        >
           <Icon name="term" />
         </span>
-        <b>Command Centre</b>
+        <b class="truncate [font-weight:inherit] min-[760px]:group-data-[collapsed]/app:sr-only">Command Centre</b>
       </a>
       <button
         type="button"
-        class="btn btn-ghost btn-sm btn-icon sidebar-toggle"
+        class="btn btn-ghost btn-sm btn-icon ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_.icon]:-scale-x-100"
         data-key="["
         aria-controls="sidebar"
         aria-expanded={props.state.collapsed() ? "false" : "true"}
@@ -427,10 +437,17 @@ function Sidebar(props: { state: SidebarState }) {
   });
   const view = useView<Rail>(() => railPath(`${location.pathname}${location.search}`, query()), railKey);
   return (
-    <aside class="sidebar" id="sidebar" aria-label="sections">
+    <aside
+      class="sticky top-0 flex h-screen w-[var(--sidebar-w)] flex-none flex-col gap-1 overflow-y-auto bg-canvas px-2 max-[759px]:hidden max-[759px]:group-has-[#main[data-home]]/app:flex max-[759px]:group-has-[#main[data-home]]/app:h-auto max-[759px]:group-has-[#main[data-home]]/app:min-h-screen max-[759px]:group-has-[#main[data-home]]/app:w-full min-[760px]:group-data-[collapsed]/app:w-[var(--sidebar-strip)] min-[760px]:group-data-[collapsed]/app:overflow-x-hidden min-[760px]:group-data-[collapsed]/app:px-[6px]"
+      id="sidebar"
+      aria-label="sections"
+    >
       <SidebarHead state={props.state} />
       <RailSearch state={props.state} onQuery={setQuery} />
-      <div class="rail-slot" id="rail">
+      <div
+        class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto min-[760px]:group-data-[collapsed]/app:hidden"
+        id="rail"
+      >
         <Errored
           fallback={
             <p class="rail-empty" role="alert">
@@ -443,7 +460,7 @@ function Sidebar(props: { state: SidebarState }) {
           </Loading>
         </Errored>
       </div>
-      <div class="sidebar-foot">
+      <div class="flex flex-none flex-col gap-[2px] border-t border-border-soft pt-1 pb-2 min-[760px]:group-data-[collapsed]/app:mt-auto">
         <Errored fallback={null}>
           <Loading>
             <RailFooter view={view} at={tick()} />
@@ -467,7 +484,7 @@ function Resizer(props: { state: SidebarState; width: number }) {
   };
   return (
     <div
-      class="sidebar-resizer"
+      class="sticky top-0 z-5 h-screen w-0 flex-none outline-none before:absolute before:inset-y-0 before:-inset-x-[5px] before:cursor-col-resize before:content-[''] after:absolute after:inset-y-0 after:-left-px after:w-0.5 after:transition-[background] after:duration-[var(--motion-fast)] after:ease-out after:content-[''] hover:after:bg-border-strong focus-visible:shadow-none focus-visible:after:bg-accent-line [[data-sidebar-resizing]_&]:after:bg-border-strong max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:hidden"
       role="separator"
       tabindex="0"
       aria-orientation="vertical"
@@ -506,7 +523,7 @@ export function Shell(props: { children?: JSX.Element }) {
   const shown = () => state.drag() ?? clampWidth(state.width());
   return (
     <div
-      class="app"
+      class="app group/app flex min-h-screen"
       style={{ "--sidebar-w": `${shown()}px` }}
       data-collapsed={state.collapsed() ? "" : undefined}
     >
