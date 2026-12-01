@@ -7,6 +7,19 @@ import { Banner } from "./ui/banner.tsx";
 import { Button, button } from "./ui/button.tsx";
 import { dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
+import {
+  composerBar,
+  composerChip,
+  launchActions,
+  launchFlight,
+  launchFoot,
+  launchForm,
+  launchHead,
+  launchSection,
+  launchSectionTitle,
+  picker,
+  sep,
+} from "./launch-styles.ts";
 import { postLaunch } from "./verbs.ts";
 import type { GlyphWord } from "./wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "./wire/view.ts";
@@ -40,8 +53,8 @@ function Section(props: {
 }) {
   return (
     <Show when={props.rows.length > 0}>
-      <section class="launch-section">
-        <h3 class="launch-section-title">
+      <section class={launchSection}>
+        <h3 class={launchSectionTitle}>
           {props.title} <span class="text-muted">{props.rows.length}</span>{" "}
           <span class="text-muted">{props.hint}</span>
         </h3>
@@ -113,7 +126,7 @@ function Picker() {
       open
       class={slots.panel({ class: `${nativePanel} shadow-[var(--shadow-overlay),0_0_0_100vmax_var(--color-scrim)]` })}
       aria-labelledby="launch-dialog-title">
-      <header class="launch-head">
+      <header class={launchHead}>
         <h2 id="launch-dialog-title" class={slots.title()}>
           Launch a feature
         </h2>
@@ -134,7 +147,7 @@ function Picker() {
 
 function Composer(props: { modal: LaunchModal }) {
   return (
-    <div class="composer">
+    <div class="composer mb-3">
       <label class="sr-only" for="launch-context">
         Extra context for every agent
       </label>
@@ -144,8 +157,8 @@ function Composer(props: { modal: LaunchModal }) {
         rows="2"
         placeholder="Extra context for every agent in this launch (optional)"
       />
-      <div class="composer-bar">
-        <span class="picker">
+      <div class={composerBar}>
+        <span class={picker}>
           <select name="model" aria-label="Model">
             <For each={props.modal.models}>
               {(m) => (
@@ -156,8 +169,8 @@ function Composer(props: { modal: LaunchModal }) {
             </For>
           </select>
         </span>
-        <span class="sep" />
-        <span class="picker">
+        <span class={sep} />
+        <span class={picker}>
           <select name="effort" aria-label="Effort">
             <option value="">Default</option>
             <For each={props.modal.efforts}>
@@ -165,12 +178,12 @@ function Composer(props: { modal: LaunchModal }) {
             </For>
           </select>
         </span>
-        <span class="sep" />
+        <span class={sep} />
         <Show
           when={props.modal.workflows.length > 1}
           fallback={<input type="hidden" name="workflow" value={props.modal.workflow} />}
         >
-          <span class="picker">
+          <span class={picker}>
             <select name="workflow" aria-label="Workflow">
               <For each={props.modal.workflows}>
                 {(w) => (
@@ -181,9 +194,9 @@ function Composer(props: { modal: LaunchModal }) {
               </For>
             </select>
           </span>
-          <span class="sep" />
+          <span class={sep} />
         </Show>
-        <span class="composer-chip">base origin/main</span>
+        <span class={composerChip}>base origin/main</span>
       </div>
     </div>
   );
@@ -244,7 +257,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   }
 
   return (
-    <form class="launch-form" onSubmit={submit} onKeyDown={submitOnChord}>
+    <form class={launchForm} onSubmit={submit} onKeyDown={submitOnChord}>
       <div class={slots.body()}>
         <Show when={refusal()}>{(message) => <Banner word="failed">{message()}</Banner>}</Show>
         <Show when={failure()}>{(message) => <Banner word="failed">{message()}</Banner>}</Show>
@@ -267,7 +280,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
           toggle={toggle}
         />
         <Show when={sections().refused.length > 0}>
-          <details class="launch-flight">
+          <details class={launchFlight}>
             <summary>{sections().refused.length} already in flight or refused</summary>
             <ul>
               <For each={sections().refused}>
@@ -284,9 +297,9 @@ function Form(props: { modal: LaunchModal; feature: string }) {
           </details>
         </Show>
       </div>
-      <div class="launch-foot">
+      <div class={launchFoot}>
         <Composer modal={props.modal} />
-        <div class="launch-actions">
+        <div class={launchActions}>
           <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
             Cancel
           </a>
@@ -301,7 +314,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 
 function Foot(props: { feature: string }) {
   return (
-    <div class="launch-foot">
+    <div class={launchFoot}>
       <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
         Cancel
       </a>
@@ -312,7 +325,7 @@ function Foot(props: { feature: string }) {
 function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
   return (
     <>
-      <header class="launch-head">
+      <header class={launchHead}>
         <Show when={props.modal.project.name}>
           <span class="inline-flex flex-none items-center gap-1.5 border-r border-border-soft pr-2.5 text-sm text-fg-2">
             <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} hue={props.modal.project.hue as 1 | 2 | 3} />

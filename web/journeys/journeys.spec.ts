@@ -45,7 +45,7 @@ test("a verb shows pending, then its outcome after the tick", async ({ page }) =
   await page.goto(session);
   await page.getByRole("button", { name: "kill" }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page.locator(".pending-mark")).toHaveText("queued");
-  await expect(page.locator(".pending-mark")).toHaveCount(0);
+  await expect(page.getByText("queued", { exact: true })).toBeVisible();
+  await expect(page.getByText("queued", { exact: true })).toHaveCount(0);
   await expect(page.locator(".session-meta .badge")).not.toContainText("Agent running");
 });

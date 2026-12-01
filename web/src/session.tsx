@@ -1,5 +1,6 @@
 import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
+import { composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "./launch-styles.ts";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Button, button } from "./ui/button.tsx";
@@ -770,23 +771,23 @@ function Composer(props: { page: SessionPage }) {
             saveDraft(ticket(), e.currentTarget.value);
           }}
         />
-        <div class="composer-bar">
-          <label class="picker">
+        <div class={composerBar}>
+          <label class={picker}>
             <span class="sr-only">Model</span>
             <select value={model()} onChange={(e) => setModel(e.currentTarget.value)}>
               <For each={props.page.models}>{(m) => <option value={m}>{m}</option>}</For>
             </select>
           </label>
-          <span class="sep" />
-          <label class="picker">
+          <span class={sep} />
+          <label class={picker}>
             <span class="sr-only">Effort</span>
             <select value={effort()} onChange={(e) => setEffort(e.currentTarget.value)}>
               <option value="">Default effort</option>
               <For each={props.page.efforts}>{(f) => <option value={f}>{f}</option>}</For>
             </select>
           </label>
-          <span class="sep" />
-          <span class="picker" title={props.page.row.worktree}>
+          <span class={sep} />
+          <span class={picker} title={props.page.row.worktree}>
             Worktree
           </span>
           <button
@@ -848,7 +849,7 @@ function Actions(props: { page: SessionPage }) {
                 {a.label}
               </button>
               <Show when={a.pending}>
-                <span class="pending-mark" data-glyph="pending">
+                <span class={pendingMark} data-glyph="pending">
                   queued
                 </span>
               </Show>
@@ -891,7 +892,7 @@ function Actions(props: { page: SessionPage }) {
       </For>
       <Dialog open={confirming() !== null} title="Confirm" onClose={() => setConfirming(null)}>
         <p>{confirming()?.text}</p>
-        <div class="launch-actions">
+        <div class={launchActions}>
           <Button variant="ghost" onClick={() => setConfirming(null)}>
             Cancel
           </Button>
@@ -909,7 +910,7 @@ function Actions(props: { page: SessionPage }) {
       </Dialog>
       <Dialog open={fixing()} title="Fix CI" onClose={() => setFixing(false)}>
         <p class="text-muted text-sm">The failed log of each red Actions check is attached when you send.</p>
-        <ul class="launch-flight">
+        <ul class={launchFlight}>
           <For each={props.page.row.red_checks}>
             {(c) => (
               <li>
@@ -929,7 +930,7 @@ function Actions(props: { page: SessionPage }) {
           value={fixPrompt()}
           onInput={(e) => setFixPrompt(e.currentTarget.value)}
         />
-        <div class="launch-actions">
+        <div class={launchActions}>
           <Button variant="ghost" onClick={() => setFixing(false)}>
             Cancel
           </Button>

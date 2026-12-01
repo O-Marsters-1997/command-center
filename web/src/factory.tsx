@@ -1,6 +1,7 @@
 import { createSignal, Errored, For, Loading, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { shortAge } from "./clock.ts";
+import { pendingMark } from "./launch-styles.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Button, button as buttonClass } from "./ui/button.tsx";
@@ -173,7 +174,7 @@ function Card(props: {
                   {button.label}
                 </Button>
                 <Show when={button.pending}>
-                  <span class="pending-mark" data-glyph="pending">
+                  <span class={pendingMark} data-glyph="pending">
                     queued
                   </span>
                 </Show>
@@ -184,7 +185,7 @@ function Card(props: {
             when={props.card.selectable}
             fallback={
               <Show when={props.card.launchable}>
-                <span class="pending-mark" data-glyph="pending">
+                <span class={pendingMark} data-glyph="pending">
                   queued
                 </span>
               </Show>
