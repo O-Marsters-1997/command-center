@@ -27,7 +27,7 @@ const build = Bun.spawnSync(["go", "build", "-tags=demo", "-o", bin, "./cmd/cc"]
 });
 if (!build.success) process.exit(1);
 
-const demo = Bun.spawn([bin, "demo", "--port", String(api)], {
+const demo = Bun.spawn([bin, "demo", "--seed", "1", "--port", String(api)], {
   cwd: root,
   stdout: "inherit",
   stderr: "inherit",

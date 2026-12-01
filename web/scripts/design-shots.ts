@@ -38,10 +38,12 @@ for (const { route, file } of pairs) {
   for (const width of widths) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const name = `${slug(route)}-${width}`;
-    await page.goto(new URL(route, base).href, { waitUntil: "networkidle" });
+    await page.goto(new URL(route, base).href, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
     await page.screenshot({ path: join(baselines, `${name}.png`), fullPage: true });
     let proto = "";
-    if (prototypeDir) {
+    if (prototypeDir && file) {
       await page.goto(`file://${join(prototypeDir, file)}`, { waitUntil: "load" });
       proto = `${name}-prototype.png`;
       await page.screenshot({ path: join(shots, proto), fullPage: true });
