@@ -1,4 +1,5 @@
 import { createMemo, Errored, For, Loading } from "solid-js";
+import { sidebarItem } from "./rail-styles.ts";
 import { button } from "./ui/button.tsx";
 import type { KeyGroup } from "./wire/view.ts";
 
@@ -16,12 +17,12 @@ export function KeySheet() {
     <>
       <button
         type="button"
-        class="sidebar-item shortcuts-button"
+        class={sidebarItem}
         data-key="?"
         onClick={() => dialog?.showModal()}
       >
-        <span>Shortcuts</span>
-        <kbd>?</kbd>
+        <span class="min-[760px]:group-data-[collapsed]/app:sr-only">Shortcuts</span>
+        <kbd class="ml-auto text-meta min-[760px]:group-data-[collapsed]/app:hidden">?</kbd>
       </button>
       <dialog ref={dialog} id="key-sheet" class="key-sheet" aria-labelledby="key-sheet-title">
         <form method="dialog" class="key-sheet-head">

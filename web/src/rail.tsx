@@ -18,6 +18,7 @@ import {
   waitingLine,
   withOpen,
 } from "./rail-state.ts";
+import { failedInk, railHeading, railLink, railMeta, railNote, railTitle } from "./rail-styles.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Button, button } from "./ui/button.tsx";
@@ -70,9 +71,17 @@ function Mark(props: { mark: ProjectMark }) {
   );
 }
 
-function ItemLink(props: { item: RailItem; children: JSX.Element }) {
+const railGroup = "[&+&]:mt-[14px]";
+const itemRef ="min-w-[3ch] flex-none font-mono text-2xs tabular-nums text-meta";
+
+function ItemLink(props: { item: RailItem; kind?: "working" | "waiting" | "card"; children: JSX.Element }) {
   return (
-    <a class="rail-link" href={props.item.path} aria-current={props.item.selected ? "page" : undefined}>
+    <a
+      class={railLink({ kind: props.kind })}
+      data-rail-link
+      href={props.item.path}
+      aria-current={props.item.selected ? "page" : undefined}
+    >
       <Glyph word={props.item.glyph} />
       {props.children}
     </a>
@@ -81,15 +90,19 @@ function ItemLink(props: { item: RailItem; children: JSX.Element }) {
 
 function WorkingItem(props: { item: RailItem; tick: number }) {
   return (
-    <ItemLink item={props.item}>
-      <span class="rail-ref">{props.item.ref}</span>
-      <span class="rail-title">{props.item.title}</span>
+    <ItemLink item={props.item} kind="working">
+      <span class={itemRef}>{props.item.ref}</span>
+      <span class={railTitle} data-rail="title">
+        {props.item.title}
+      </span>
       <Show when={props.item.protected}>
         <Flag warning>protected</Flag>
       </Show>
-      <span class="rail-state sr-only">{props.item.label}</span>
+      <span class="sr-only">{props.item.label}</span>
       <Show when={props.item.started !== ""}>
-        <span class="rail-timer">{elapsed(props.tick - Date.parse(props.item.started))}</span>
+        <span class={railMeta} data-rail="timer">
+          {elapsed(props.tick - Date.parse(props.item.started))}
+        </span>
       </Show>
     </ItemLink>
   );
@@ -97,16 +110,21 @@ function WorkingItem(props: { item: RailItem; tick: number }) {
 
 function WaitingItem(props: { item: RailItem }) {
   return (
-    <ItemLink item={props.item}>
-      <span class="rail-ref">{props.item.ref}</span>
-      <span class="rail-title">{props.item.title}</span>
+    <ItemLink item={props.item} kind="waiting">
+      <span class={itemRef}>{props.item.ref}</span>
+      <span class={`${railTitle} text-muted`} data-rail="title">
+        {props.item.title}
+      </span>
       <Show when={props.item.protected}>
         <Flag warning>protected</Flag>
       </Show>
-      <span class="rail-state">{props.item.label}</span>
+      <span class="order-3 flex-none text-2xs whitespace-nowrap text-meta">{props.item.label}</span>
     </ItemLink>
   );
 }
+
+const cardAct = "relative z-1 pt-[6px] pl-[22px]";
+const refusal = `flex items-center gap-[6px] pt-[6px] pl-[22px] text-xs [overflow-wrap:anywhere] ${failedInk}`;
 
 function ItemVerb(props: { item: RailItem }) {
   const verb = useVerb(() => props.item);
@@ -114,21 +132,24 @@ function ItemVerb(props: { item: RailItem }) {
     <>
       <Show when={!props.item.pending}>
         <form
+          class={cardAct}
           onSubmit={(e) => {
             e.preventDefault();
             void verb.run(props.item.verb);
           }}
         >
-          <Button small class="rail-verb" type="submit" disabled={verb.busy()}>
+          <Button small type="submit" disabled={verb.busy()}>
             {props.item.verb}
           </Button>
         </form>
       </Show>
       <Show when={props.item.refusal !== ""}>
-        <p class="rail-refusal">{props.item.refusal}</p>
+        <p class={refusal} data-rail="refusal">
+          {props.item.refusal}
+        </p>
       </Show>
       <Show when={verb.error() !== ""}>
-        <p class="rail-refusal" role="alert">
+        <p class={refusal} data-rail="refusal" role="alert">
           {verb.error()}
         </p>
       </Show>
@@ -138,26 +159,35 @@ function ItemVerb(props: { item: RailItem }) {
 
 function NeedsYouCard(props: { item: RailItem; at: number }) {
   return (
-    <div class="rail-card" data-glyph={props.item.glyph}>
-      <ItemLink item={props.item}>
-        <span class="rail-title">{props.item.title}</span>
+    <div
+      class="group/card relative mb-1 grid gap-[3px] rounded-lg border border-border bg-surface px-[10px] pt-[9px] pb-[10px] hover:border-border-strong has-[a[aria-current=page]]:border-accent-line has-[a[aria-current=page]]:shadow-[0_0_0_3px_var(--color-accent-soft)] has-[[data-rail-link]:focus-visible]:shadow-focus"
+      data-rail="card"
+      data-glyph={props.item.glyph}
+    >
+      <ItemLink item={props.item} kind="card">
+        <span class={railTitle}>{props.item.title}</span>
         <Show when={props.item.protected}>
           <Flag warning>protected</Flag>
         </Show>
         <Show when={props.item.updated.stamp !== ""}>
-          <time class="rail-age" datetime={props.item.updated.stamp}>
+          <time class={railMeta} datetime={props.item.updated.stamp}>
             {shortAge(props.item.updated.stamp, props.at)}
           </time>
         </Show>
       </ItemLink>
-      <p class="rail-context">
+      <p class="flex min-w-0 items-center gap-[6px] truncate pl-[22px] text-xs text-muted">
         <Mark mark={props.item.project} />
         <span>{props.item.feature}</span>
         <span aria-hidden="true">·</span>
-        <span class="rail-ref">{props.item.ref}</span>
+        <span class="flex-none font-mono text-xs text-meta">{props.item.ref}</span>
       </p>
-      <p class={["rail-reason", { "rail-question": props.item.reply }]}>
-        <b>{props.item.label}.</b>
+      <p
+        class="mt-0.5 line-clamp-2 pl-[22px] text-xs whitespace-normal text-fg-2 [overflow-wrap:anywhere]"
+        data-rail="reason"
+      >
+        <b class="font-medium group-data-[glyph=attention]/card:text-accent group-data-[glyph=failed]/card:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_12%)]">
+          {props.item.label}.
+        </b>
         <Show when={props.item.detail !== ""}> {props.item.detail}</Show>
         <Show when={props.item.last !== ""}> {props.item.last}</Show>
       </p>
@@ -169,7 +199,7 @@ function NeedsYouCard(props: { item: RailItem; at: number }) {
           </Show>
         }
       >
-        <a class="rail-verb" href={props.item.path}>
+        <a class={`${cardAct} max-[759px]:min-h-(--hit-min)`} href={props.item.path}>
           Reply
         </a>
       </Show>
@@ -177,11 +207,19 @@ function NeedsYouCard(props: { item: RailItem; at: number }) {
   );
 }
 
+const featureSummary =
+  "flex min-h-[28px] cursor-pointer list-none items-center gap-[7px] rounded-sm pr-2 text-sm font-medium text-fg-2 hover:bg-surface-3 max-[759px]:min-h-(--hit-min) [&::-webkit-details-marker]:hidden";
+const chevron =
+  "ml-[5px] size-3 flex-none text-meta transition-[rotate] duration-(--motion-fast) group-open/feature:rotate-90";
+const featureCount =
+  "ml-auto inline-flex items-center gap-2 text-xs font-normal whitespace-nowrap text-meta";
+const tally = "inline-flex items-center gap-1 before:size-1.5 before:rounded-full before:content-['']";
+
 function FeatureGroup(props: { feature: RailFeature; state: SidebarState; forced: boolean; tick: number }) {
   const key = () => props.feature.key;
   return (
     <details
-      class="rail-feature"
+      class="group/feature"
       data-rail-key={key()}
       data-rail-forced={props.forced ? "" : undefined}
       open={props.forced || !props.state.closed().includes(key())}
@@ -189,33 +227,40 @@ function FeatureGroup(props: { feature: RailFeature; state: SidebarState; forced
         if (!props.forced) props.state.setClosed(withOpen(props.state.closed(), key(), e.currentTarget.open));
       }}
     >
-      <summary>
-        <Icon name="chev" />
+      <summary class={featureSummary}>
+        <Icon name="chev" class={chevron} />
         <For each={props.feature.marks}>{(mark) => <Mark mark={mark} />}</For>
-        <span class="rail-name">{props.feature.name}</span>{" "}
-        <span class="rail-count">
-          <span class="rail-tally" data-glyph="running">
+        <span class="min-w-0 truncate">{props.feature.name}</span>{" "}
+        <span class={featureCount}>
+          <span class={`${tally} before:bg-(--glyph)`} data-glyph="running">
             {props.feature.working.length} working
           </span>
-          <span class="rail-tally rail-tally-waiting">{waitingCount(props.feature)} waiting</span>
+          <span
+            class={`${tally} before:bg-transparent before:shadow-[inset_0_0_0_1.5px_var(--color-meta)]`}
+            data-rail="waiting"
+          >
+            {waitingCount(props.feature)} waiting
+          </span>
           <span title="merged">
             {props.feature.merged}/{props.feature.total}
           </span>
         </span>
       </summary>
       <Show when={props.feature.working.length > 0}>
-        <div class="rail-sub" role="group" aria-label="Working">
+        <div class="flex flex-col" role="group" aria-label="Working">
           <For each={props.feature.working}>{(item) => <WorkingItem item={item} tick={props.tick} />}</For>
         </div>
       </Show>
       <Show when={waitingCount(props.feature) > 0}>
-        <div class="rail-sub rail-sub-waiting" role="group" aria-labelledby={`waiting-${key()}`}>
-          <p class="rail-sub-label" id={`waiting-${key()}`}>
+        <div class="flex flex-col" role="group" aria-labelledby={`waiting-${key()}`}>
+          <p class="mt-[6px] mb-0.5 pl-[31px] text-2xs font-medium text-meta" id={`waiting-${key()}`}>
             Waiting
           </p>
           <For each={props.feature.waiting}>{(item) => <WaitingItem item={item} />}</For>
           <Show when={waitingLine(props.feature) !== ""}>
-            <p class="rail-waiting">{waitingLine(props.feature)}</p>
+            <p class="mt-0.5 mb-1 pr-2 pl-[31px] text-xs text-meta" data-rail="waiting-line">
+              {waitingLine(props.feature)}
+            </p>
           </Show>
         </div>
       </Show>
@@ -223,23 +268,28 @@ function FeatureGroup(props: { feature: RailFeature; state: SidebarState; forced
   );
 }
 
+const settledTitle = `${railTitle} text-muted no-underline hover:text-fg-2 hover:underline`;
+
 function SettledRow(props: { item: RailItem }) {
   const verb = useVerb(() => props.item);
   const label = () => (props.item.title !== "" ? props.item.title : props.item.ref);
   const refused = () => props.item.refusal !== "";
   return (
-    <div class="rail-settled" data-glyph={props.item.glyph}>
+    <div
+      class="flex min-h-[30px] items-center gap-2 pr-1 pl-2 text-sm [&_.glyph]:flex-none"
+      data-glyph={props.item.glyph}
+    >
       <Glyph word={props.item.glyph} />
       <Show
         when={props.item.prurl !== ""}
         fallback={
-          <a class="rail-title" href={props.item.path}>
+          <a class={settledTitle} href={props.item.path}>
             {label()}
           </a>
         }
       >
         <a
-          class="rail-title"
+          class={settledTitle}
           href={props.item.prurl}
           target="_blank"
           rel="noopener"
@@ -251,21 +301,21 @@ function SettledRow(props: { item: RailItem }) {
       <span class="sr-only">{props.item.label}</span>
       <Show when={props.item.verb !== ""}>
         <form
-          class="rail-settled-act"
+          class="flex-none"
           onSubmit={(e) => {
             e.preventDefault();
             void verb.run(props.item.verb);
           }}
         >
           <button
-            class="rail-broom"
+            class="inline-flex size-6 flex-none cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-meta hover:bg-surface-3 hover:text-fg-2 data-[refused]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_12%)]"
             type="submit"
             disabled={verb.busy()}
             data-refused={refused() ? "" : undefined}
             aria-label={`Remove the worktree for ${props.item.ref}${refused() ? `. Refused: ${props.item.refusal}` : ""}`}
             title={refused() ? `Refused: ${props.item.refusal}` : "Remove the worktree"}
           >
-            <Icon name="broom" />
+            <Icon name="broom" class="size-[14px]" />
           </button>
         </form>
       </Show>
@@ -279,19 +329,19 @@ function RailBody(props: { view: Rail; state: SidebarState; tick: number }) {
     <div id="rail-body">
       <Show
         when={!noMatch(props.view)}
-        fallback={<p class="rail-empty">Nothing matches “{props.view.query}”.</p>}
+        fallback={<p class={railNote}>Nothing matches “{props.view.query}”.</p>}
       >
         <Show when={props.view.needs_you.length > 0}>
-          <section class="rail-group" data-group="needs-you" aria-label="Needs you">
-            <h2 class="rail-heading">Needs you</h2>
+          <section class={railGroup} data-group="needs-you" aria-label="Needs you">
+            <h2 class={railHeading}>Needs you</h2>
             <For each={props.view.needs_you}>{(item) => <NeedsYouCard item={item} at={props.tick} />}</For>
           </section>
         </Show>
-        <section class="rail-group" data-group="in-flight" aria-label="In flight">
-          <h2 class="rail-heading">In flight</h2>
+        <section class={railGroup} data-group="in-flight" aria-label="In flight">
+          <h2 class={railHeading}>In flight</h2>
           <For
             each={props.view.features}
-            fallback={<p class="rail-empty">{forced() ? "No match." : "Nothing in flight."}</p>}
+            fallback={<p class={railNote}>{forced() ? "No match." : "Nothing in flight."}</p>}
           >
             {(feature) => (
               <FeatureGroup feature={feature} state={props.state} forced={forced()} tick={props.tick} />
@@ -299,9 +349,9 @@ function RailBody(props: { view: Rail; state: SidebarState; tick: number }) {
           </For>
         </section>
         <Show when={props.view.settled.items.length > 0 || forced()}>
-          <section class="rail-group" data-group="settled" aria-label="Settled">
+          <section class={railGroup} data-group="settled" aria-label="Settled">
             <details
-              class="rail-feature"
+              class="group/feature"
               data-rail-key={props.view.settled.key}
               data-rail-forced={forced() ? "" : undefined}
               open={forced() || !props.state.closed().includes(props.view.settled.key)}
@@ -313,12 +363,12 @@ function RailBody(props: { view: Rail; state: SidebarState; tick: number }) {
                 }
               }}
             >
-              <summary>
-                <Icon name="chev" />
-                <span class="rail-name">Settled</span>{" "}
-                <span class="rail-count">{props.view.settled.items.length}</span>
+              <summary class={featureSummary}>
+                <Icon name="chev" class={chevron} />
+                <span class="min-w-0 truncate">Settled</span>{" "}
+                <span class={featureCount}>{props.view.settled.items.length}</span>
               </summary>
-              <For each={props.view.settled.items} fallback={<p class="rail-empty">No match.</p>}>
+              <For each={props.view.settled.items} fallback={<p class={railNote}>No match.</p>}>
                 {(item) => <SettledRow item={item} />}
               </For>
             </details>
@@ -331,13 +381,16 @@ function RailBody(props: { view: Rail; state: SidebarState; tick: number }) {
 
 function RailFooter(props: { view: Rail; at: number }) {
   return (
-    <footer class="rail-footer" id="rail-footer">
+    <footer
+      class="flex flex-col gap-2 px-2 pt-2 pb-1 empty:hidden min-[760px]:group-data-[collapsed]/app:hidden"
+      id="rail-footer"
+    >
       <For each={props.view.gauges}>
         {(gauge) => (
-          <span class="rail-gauge">
+          <span class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-xs text-muted [&_.meter]:w-auto">
             <span>{gauge.label}</span>
             <Meter percent={gauge.pct} stale={gauge.stale} label={gauge.label} />
-            <span class="rail-pct">
+            <span class="tabular-nums text-meta" data-rail="pct">
               <Show when={!gauge.no_reading} fallback="no reading">
                 {gauge.pct}%<Show when={gauge.stale}> · read {stampAgo(gauge.read_at, props.at)}</Show>
               </Show>
@@ -409,10 +462,14 @@ function RailSearch(props: { state: SidebarState; onQuery: (query: string) => vo
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
   return (
-    <form class="rail-search-wrap" role="search" onSubmit={(e) => e.preventDefault()}>
+    <form
+      class="relative mx-2 mb-1 flex-none min-[760px]:group-data-[collapsed]/app:sr-only"
+      role="search"
+      onSubmit={(e) => e.preventDefault()}
+    >
       <input
         id="rail-search"
-        class="rail-search"
+        class="box-border h-[30px] w-full rounded-sm border border-border bg-surface pr-10 pl-[30px] text-sm text-fg placeholder:text-muted"
         data-key="mod+k"
         type="search"
         name="q"
@@ -426,8 +483,10 @@ function RailSearch(props: { state: SidebarState; onQuery: (query: string) => vo
           timer = setTimeout(() => props.onQuery(value), 150);
         }}
       />
-      <Icon name="search" />
-      <kbd aria-hidden="true">⌘K</kbd>
+      <Icon name="search" class="pointer-events-none absolute top-2 left-[9px] text-meta" />
+      <kbd class="absolute top-[6px] right-[7px]" aria-hidden="true">
+        ⌘K
+      </kbd>
     </form>
   );
 }
@@ -455,12 +514,12 @@ function Sidebar(props: { state: SidebarState }) {
       >
         <Errored
           fallback={
-            <p class="rail-empty" role="alert">
+            <p class={railNote} role="alert">
               The rail failed to load.
             </p>
           }
         >
-          <Loading fallback={<p class="rail-empty">Loading…</p>}>
+          <Loading fallback={<p class={railNote}>Loading…</p>}>
             <RailBody view={view} state={props.state} tick={tick()} />
           </Loading>
         </Errored>
@@ -528,7 +587,7 @@ export function Shell(props: { children?: JSX.Element }) {
   const shown = () => state.drag() ?? clampWidth(state.width());
   return (
     <div
-      class="app group/app flex min-h-screen"
+      class="group/app flex min-h-screen"
       style={{ "--sidebar-w": `${shown()}px` }}
       data-collapsed={state.collapsed() ? "" : undefined}
     >

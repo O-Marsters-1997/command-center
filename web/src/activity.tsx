@@ -8,6 +8,7 @@ import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Segbar } from "./ui/segbar.tsx";
+import { pagePurpose, sectionCount } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "./wire/view.ts";
 
@@ -126,7 +127,7 @@ function Results(props: { page: ActivityView }) {
           {(tab) => (
             <label class={pillTab()} aria-current={tab.current ? "page" : undefined}>
               <input class="sr-only" type="radio" name="outcome" value={tab.value} checked={tab.current} />
-              {tab.label} <span class="section-count">{tab.count}</span>
+              {tab.label} <span class={sectionCount}>{tab.count}</span>
             </label>
           )}
         </For>
@@ -259,7 +260,7 @@ export default function Activity() {
   return (
     <>
       <h1>Activity</h1>
-      <p class="page-purpose">What was asked of command centre and how it ended, over the last 30 days.</p>
+      <p class={pagePurpose}>What was asked of command centre and how it ended, over the last 30 days.</p>
       <Errored fallback={<Banner word="failed">Activity failed to load.</Banner>}>
         <Loading fallback={<p class="text-muted">Loading activity…</p>}>
           <Show when={view.read_error}>

@@ -10,6 +10,7 @@ import { Glyph } from "./ui/glyph.tsx";
 import { Icon } from "./ui/icon.tsx";
 import { Segbar } from "./ui/segbar.tsx";
 import { useView } from "./view.ts";
+import { pagePurpose, sectionCount } from "./page-styles.ts";
 import { postLaunch, postVerb } from "./verbs.ts";
 import type { Age as AgeValue, Card as CardValue, Factory, ProjectMark, ScopeTab } from "./wire/view.ts";
 
@@ -46,7 +47,7 @@ function Tab(props: { tab: ScopeTab }) {
       {props.tab.label}
       <Show when={props.tab.count}>
         {" "}
-        <span class="section-count">{props.tab.count}</span>
+        <span class={sectionCount}>{props.tab.count}</span>
       </Show>
     </a>
   );
@@ -226,7 +227,7 @@ export function FactoryPage() {
         <Loading fallback={<p>Loading the factory…</p>}>
           <header class="mb-5">
             <h1>Factory</h1>
-            <p class="page-purpose flex flex-wrap gap-x-4 gap-y-1">
+            <p class={`${pagePurpose} flex flex-wrap gap-x-4 gap-y-1`}>
               <Glyph word="running" pulse={view.counts.working > 0}>
                 {view.counts.working} {plural(view.counts.working, "agent", "agents")} working
               </Glyph>
@@ -296,7 +297,7 @@ export function FactoryPage() {
                     <Icon name="chev" />
                     <Mark mark={lane.mark} />
                     <b class="truncate font-medium text-fg">{lane.name}</b>
-                    <span class="section-count">{lane.count}</span>
+                    <span class={sectionCount}>{lane.count}</span>
                     <Show when={lane.working}>
                       <Glyph word="running" pulse>
                         {lane.working} working
@@ -324,7 +325,7 @@ export function FactoryPage() {
                         >
                           <h3 class="flex h-[30px] items-center gap-2 px-1 text-sm font-medium text-fg-2 group-data-pressure/col:rounded-sm group-data-pressure/col:bg-accent-soft group-data-pressure/col:text-accent">
                             <Glyph word={col.glyph} />
-                            {col.title} <span class="section-count">{col.total}</span>
+                            {col.title} <span class={sectionCount}>{col.total}</span>
                             <Show when={col.oldest}>
                               {(age) => (
                                 <span

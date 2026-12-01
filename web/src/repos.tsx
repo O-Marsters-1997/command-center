@@ -6,6 +6,7 @@ import { Banner } from "./ui/banner.tsx";
 import { Button, button } from "./ui/button.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Swatches } from "./ui/swatches.tsx";
+import { pagePurpose } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { FeatureOffer, ReposPage as ReposView, RepoGroup, RepoRow, RepoSearch } from "./wire/view.ts";
 
@@ -375,7 +376,7 @@ export default function ReposPage() {
   return (
     <section data-route="repos" class="mx-auto max-w-5xl">
       <h1>Projects</h1>
-      <p class="page-purpose">
+      <p class={pagePurpose}>
         Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch
         and a valid settings file. Import a feature from the repo that carries its label, then launch it.
       </p>

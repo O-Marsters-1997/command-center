@@ -4,6 +4,7 @@ import { Banner } from "../ui/banner.tsx";
 import { Chart } from "../ui/chart.tsx";
 import { parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../insights-chart.ts";
 import { streamSeq } from "../stream.ts";
+import { pagePurpose } from "../page-styles.ts";
 import { useView } from "../view.ts";
 import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
 import type {
@@ -563,7 +564,7 @@ export function Insights() {
           <header class="mb-5 flex flex-wrap items-end gap-4">
             <div>
               <h1>Insights</h1>
-              <p class="page-purpose mb-0">{page.scope}</p>
+              <p class={`${pagePurpose} mb-0`}>{page.scope}</p>
             </div>
             <div class="ml-auto flex flex-wrap items-center gap-2">
               <ScopeSelect

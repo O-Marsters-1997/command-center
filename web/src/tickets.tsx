@@ -6,6 +6,7 @@ import { button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { PillNav } from "./ui/pill-nav.tsx";
+import { pagePurpose, sectionCount } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { Board, FilterTab, Row, Section } from "./wire/view.ts";
 
@@ -101,7 +102,7 @@ function BoardSection(props: { section: Section; context: Board["context"] }) {
         id={id()}
         class="flex h-[34px] items-center gap-2 border-b border-border-soft px-2 text-sm font-medium text-fg-2"
       >
-        {props.section.title} <span class="section-count">{props.section.rows.length}</span>
+        {props.section.title} <span class={sectionCount}>{props.section.rows.length}</span>
         <Show when={props.section.key === "ready" || props.section.key === "blocked"}>
           <span class="ml-auto flex gap-2 text-xs font-normal">
             <button type="button" class={button({ small: true })} data-select-all="">
@@ -127,7 +128,7 @@ export default function Tickets() {
       <Errored fallback={<Banner word="failed">Tickets failed to load.</Banner>}>
         <Loading fallback={<p class="px-2 py-3 text-sm text-muted">Loading tickets…</p>}>
           <h1>All tickets</h1>
-          <p class="page-purpose">
+          <p class={pagePurpose}>
             {board.open_count} open across {board.feature_count} {plural(board.feature_count, "feature", "features")} in{" "}
             {board.project_count} {plural(board.project_count, "project", "projects")}.
           </p>

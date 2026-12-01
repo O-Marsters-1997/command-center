@@ -98,7 +98,7 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
 
   expect(container.querySelector("[data-stage=ready] > p")?.textContent).toBe("No ready");
   expect(container.querySelector("h1")?.textContent).toBe("Factory");
-  expect(container.querySelector(".page-purpose")?.textContent).toContain("1 agent working");
+  expect(container.querySelector("h1 + p")?.textContent).toContain("1 agent working");
 
   const kill = [...container.querySelectorAll<HTMLButtonElement>("article form button")].find(
     (b) => b.textContent === "kill",

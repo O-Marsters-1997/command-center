@@ -7,6 +7,7 @@ import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
+import { hasRightbar, stackProps } from "./page-styles.ts";
 import type { LogLine, SessionPage, StackLink } from "./wire/view.ts";
 
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
@@ -668,7 +669,7 @@ function StackPanel(props: { page: SessionPage }) {
           </For>
         </section>
       </Show>
-      <dl class="stack-props">
+      <dl class={stackProps}>
         <dt>PR</dt>
         <dd>
           <Show when={props.page.prurl} fallback="—">
@@ -951,7 +952,7 @@ function Actions(props: { page: SessionPage }) {
 function SessionBody(props: { page: SessionPage }) {
   const row = () => props.page.row;
   return (
-    <article class="has-rightbar" data-session={row().url}>
+    <article class={hasRightbar} data-session={row().url}>
       <div class="mx-auto flex w-full max-w-[720px] min-w-0 flex-col gap-4 max-[1179px]:[grid-row:2]">
         <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 class="m-0 min-w-0 text-xl leading-[1.25] font-semibold tracking-display text-balance">
