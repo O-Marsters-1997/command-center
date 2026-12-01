@@ -5,7 +5,7 @@ import type { Home as HomeView } from "./wire/view.ts";
 export function HomePage() {
   const home = useView<HomeView>(() => "/home", "target");
   return (
-    <section data-route="home" data-home>
+    <section data-route="home">
       <Errored fallback={<p role="alert">Home failed to load.</p>}>
         <Loading fallback={<p class="text-muted">Loading…</p>}>
           <p class="text-muted">
