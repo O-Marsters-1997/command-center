@@ -46,16 +46,31 @@ const nameOf = (t: Target) => (t.kind === "route" ? slug(t.route) : `story-${slu
 const urlOf = (t: Target) =>
   t.kind === "route"
     ? new URL(t.route, urlFrom("CC_WEB_URL", "web/.web-dev-url", "run just web-dev")).href
-    : `${urlFrom("CC_STORYBOOK_URL", "web/.storybook-url", "run just storybook")}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story`;
+    : new URL(
+        `iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story`,
+        urlFrom("CC_STORYBOOK_URL", "web/.storybook-url", "run just storybook"),
+      ).href;
 
+const urls = pairs.map(({ target }) => urlOf(target));
 const browser = await chromium.launch();
 const rows: string[] = [];
-for (const { target, file } of pairs) {
-  const url = urlOf(target);
+for (const [i, { target, file }] of pairs.entries()) {
+  const url = urls[i] ?? "";
   for (const width of widths) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const name = `${nameOf(target)}-${width}`;
-    await page.goto(url, { waitUntil: "networkidle" });
+    try {
+      await page.goto(url, { waitUntil: "networkidle" });
+    } catch (err) {
+      await browser.close();
+      throw new Error(
+        `design-shots: cannot reach ${url} (CC_STORYBOOK_URL or CC_WEB_URL may be stale); run just storybook or just web-dev: ${err instanceof Error ? err.message : err}`,
+      );
+    }
+    if (target.kind === "story" && (await page.evaluate(() => document.body.classList.contains("sb-show-errordisplay")))) {
+      await browser.close();
+      throw new Error(`design-shots: Storybook has no story "${target.id}" (${url})`);
+    }
     await page.screenshot({ path: join(baselines, `${name}.png`), fullPage: true });
     let proto = "";
     if (prototypeDir) {
