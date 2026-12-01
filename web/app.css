@@ -2602,48 +2602,6 @@ summary.prompt-bar:focus-visible {
 }
 
 @layer components {
-  .section-head th {
-    height: 34px;
-    padding: 0 var(--space-2);
-    border-bottom: 1px solid var(--color-border-soft);
-    background: transparent;
-    color: var(--color-fg-2);
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
-  #board td {
-    height: 46px;
-    padding-block: 4px;
-  }
-
-  .feature-head {
-    max-width: 1100px;
-    margin-bottom: 22px;
-  }
-
-  .feature-head h1 {
-    margin: 0 0 4px;
-    font-size: var(--text-xl);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: var(--tracking-display);
-  }
-
-  .feature-head p {
-    margin: 0 0 14px;
-    color: var(--color-muted);
-    font-size: var(--text-sm);
-  }
-
-  .feature-stats {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-    color: var(--color-fg-2);
-    font-size: var(--text-xs);
-  }
-
   .segbar {
     display: flex;
     gap: 2px;
