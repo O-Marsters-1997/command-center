@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { activitySearch, clockTime } from "./activity-query.ts";
 import { Memory } from "./memory.tsx";
 import { Banner } from "./ui/banner.tsx";
+import { button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Segbar } from "./ui/segbar.tsx";
@@ -83,13 +84,13 @@ function Pager(props: { page: ActivityView }) {
       <Show
         when={props.page.newer_path}
         fallback={
-          <span class="btn btn-sm opacity-50" aria-disabled="true">
+          <span class={button({ small: true, class: "cursor-not-allowed opacity-50" })} aria-disabled="true">
             ‹ Newer
           </span>
         }
       >
         {(path) => (
-          <a class="btn btn-sm" href={path()}>
+          <a class={button({ small: true })} href={path()}>
             ‹ Newer
           </a>
         )}
@@ -101,13 +102,13 @@ function Pager(props: { page: ActivityView }) {
       <Show
         when={props.page.older_path}
         fallback={
-          <span class="btn btn-sm opacity-50" aria-disabled="true">
+          <span class={button({ small: true, class: "cursor-not-allowed opacity-50" })} aria-disabled="true">
             Older ›
           </span>
         }
       >
         {(path) => (
-          <a class="btn btn-sm" href={path()}>
+          <a class={button({ small: true })} href={path()}>
             Older ›
           </a>
         )}

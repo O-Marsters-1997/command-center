@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { Button } from "./ui/button.tsx";
+import { Button, button } from "./ui/button.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Tabs } from "./ui/tabs.tsx";
@@ -230,7 +230,7 @@ export function RequestDialog(props: {
                   <p class="m-0 mr-auto text-fg-2 text-xs max-[760px]:mr-0 max-[760px]:mb-1 max-[760px]:basis-full" id="req-why" role="status">
                     {current().why}
                   </p>
-                  <button type="submit" class="btn btn-primary" aria-disabled={current().can_send ? "false" : "true"} aria-describedby="req-why">
+                  <button type="submit" class={button({ variant: "primary" })} aria-disabled={current().can_send ? "false" : "true"} aria-describedby="req-why">
                     Send to agent <kbd>⌘↵</kbd>
                   </button>
                 </div>
@@ -261,7 +261,7 @@ export function RequestDialog(props: {
             </ol>
             <div class="launch-actions">
               <Button onClick={close}>Close</Button>
-              <a class="btn btn-primary" href={done().session_path}>
+              <a class={button({ variant: "primary" })} href={done().session_path}>
                 Watch the agent
               </a>
             </div>

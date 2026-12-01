@@ -3,7 +3,7 @@ import { postForm } from "./forms.ts";
 import { shortAge } from "./clock.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
-import { Button } from "./ui/button.tsx";
+import { Button, button } from "./ui/button.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Swatches } from "./ui/swatches.tsx";
 import { useView } from "./view.ts";
@@ -38,7 +38,7 @@ function OfferRow(props: { offer: FeatureOffer; submit: Submit; busy: boolean })
           <Match when={props.offer.state === "done"}>
             <span class="text-xs text-muted">Imported</span>
             <Show when={props.offer.ready}>
-              <a class="btn btn-sm btn-primary" href={props.offer.path}>
+              <a class={button({ variant: "primary", small: true })} href={props.offer.path}>
                 Launch {props.offer.ready} ready
               </a>
             </Show>

@@ -136,5 +136,8 @@ design-shots:
 tokens:
     cd web && bun scripts/tokens.ts
 
+components:
+    cd web && bun scripts/components.ts
+
 demo *args: assets
     set -o pipefail; go run -tags=demo ./cmd/cc demo {{args}} 2>&1 | {{log_view}}

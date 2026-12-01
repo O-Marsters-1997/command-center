@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { button } from "./button.tsx";
 import { Tabs } from "./tabs.tsx";
 
 export function Rightbar(props: {
@@ -8,7 +9,7 @@ export function Rightbar(props: {
 }) {
   return (
     <>
-      <button type="button" class="btn stack-toggle" popovertarget="rightbar">
+      <button type="button" class={button({ class: "stack-toggle" })} popovertarget="rightbar">
         Panel
       </button>
       <aside id="rightbar" class="rightbar stack-panel" popover aria-label="Details and activity">

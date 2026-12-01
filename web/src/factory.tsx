@@ -3,7 +3,7 @@ import { useLocation } from "@solidjs/router";
 import { shortAge } from "./clock.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
-import { Button } from "./ui/button.tsx";
+import { Button, button as buttonClass } from "./ui/button.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Icon } from "./ui/icon.tsx";
@@ -19,7 +19,7 @@ const items = <T,>(list: T[] | null): T[] => list ?? [];
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 const cardLine = "m-0 line-clamp-2 text-xs leading-[1.45] text-muted";
-const ghostLink = "btn btn-sm btn-ghost w-full";
+const ghostLink = buttonClass({ variant: "ghost", small: true, class: "w-full" });
 const scopeTabs = "pill-tabs max-w-full overflow-x-auto [scrollbar-width:none]";
 
 function Mark(props: { mark: ProjectMark }) {
@@ -155,7 +155,7 @@ function Card(props: {
         </span>
       </Show>
       <Show when={items(props.card.buttons).length > 0 || props.card.launchable}>
-        <div class="flex flex-wrap items-center gap-1.5 fine-desktop:[&_.btn]:min-h-0 fine-desktop:group-data-calm/card:[&_.btn]:opacity-0 fine-desktop:group-data-calm/card:[&_.btn]:transition-opacity fine-desktop:group-data-calm/card:group-hover/card:[&_.btn]:opacity-100 fine-desktop:group-data-calm/card:group-focus-within/card:[&_.btn]:opacity-100 [&_.btn]:min-h-9 [&_form]:contents">
+        <div class="flex flex-wrap items-center gap-1.5 fine-desktop:[&_:is(button,a)]:min-h-0 fine-desktop:group-data-calm/card:[&_:is(button,a)]:opacity-0 fine-desktop:group-data-calm/card:[&_:is(button,a)]:transition-opacity fine-desktop:group-data-calm/card:group-hover/card:[&_:is(button,a)]:opacity-100 fine-desktop:group-data-calm/card:group-focus-within/card:[&_:is(button,a)]:opacity-100 [&_:is(button,a)]:min-h-9 [&_form]:contents">
           <For each={props.card.buttons}>
             {(button) => (
               <form onSubmit={(e) => e.preventDefault()}>
@@ -263,7 +263,7 @@ export function FactoryPage() {
                   <For each={view.scope.repos}>{(tab) => <Chip tab={tab} />}</For>
                 </Show>
                 <Show when={view.scope.clear}>
-                  <a class="btn btn-sm btn-ghost ml-1" href={view.scope.clear}>
+                  <a class={buttonClass({ variant: "ghost", small: true, class: "ml-1" })} href={view.scope.clear}>
                     Clear
                   </a>
                 </Show>
@@ -277,10 +277,10 @@ export function FactoryPage() {
 
           <Show when={view.expand_all}>
             <p class="mb-2 flex items-center justify-end gap-1">
-              <a class="btn btn-sm btn-ghost" href={view.expand_all}>
+              <a class={buttonClass({ variant: "ghost", small: true })} href={view.expand_all}>
                 Expand all
               </a>
-              <a class="btn btn-sm btn-ghost" href={view.collapse_all}>
+              <a class={buttonClass({ variant: "ghost", small: true })} href={view.collapse_all}>
                 Collapse all
               </a>
             </p>
