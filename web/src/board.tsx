@@ -1,5 +1,6 @@
 import { Errored, For, Loading, Show } from "solid-js";
 import { now, shortAge } from "./clock.ts";
+import { button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { useView } from "./view.ts";
@@ -84,10 +85,10 @@ function BoardSection(props: { section: Section; context: string }) {
         {props.section.title} <span class="section-count">{props.section.rows.length}</span>
         <Show when={selectable.has(props.section.key)}>
           <span class="ml-auto flex gap-2 text-xs font-normal">
-            <button type="button" class="btn btn-sm" data-select-all>
+            <button type="button" class={button({ small: true })} data-select-all>
               Select all
             </button>
-            <button type="button" class="btn btn-sm" data-select-clear>
+            <button type="button" class={button({ small: true })} data-select-clear>
               Clear
             </button>
           </span>
@@ -112,7 +113,7 @@ export function BoardSections(props: { board: BoardView }) {
         class="fixed inset-x-0 bottom-4 z-20 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-lg border border-accent-line bg-surface px-4 py-2 shadow-lg"
       >
         <span class="text-sm" data-select-summary aria-live="polite" />
-        <button type="button" class="btn btn-sm" data-select-reset>
+        <button type="button" class={button({ small: true })} data-select-reset>
           Clear
         </button>
         <a class="btn btn-sm btn-primary" href="/launch" data-select-launch />

@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { type Candidate, cancelHref, initialTicked, launchLabel, REFUSED, sectionsFor, toggleResult, whenLabel } from "./launch.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
-import { Button } from "./ui/button.tsx";
+import { Button, button } from "./ui/button.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { postLaunch } from "./verbs.ts";
 import type { GlyphWord } from "./wire/plan.ts";
@@ -113,7 +113,7 @@ function Picker() {
         <h2 id="launch-dialog-title" class="launch-dialog-title">
           Launch a feature
         </h2>
-        <a class="btn btn-ghost btn-sm btn-icon" href="/" aria-label="Close">
+        <a class={button({ variant: "ghost", small: true, class: "w-6 px-0" })} href="/" aria-label="Close">
           {closeIcon}
         </a>
       </header>
@@ -283,7 +283,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
       <div class="launch-foot">
         <Composer modal={props.modal} />
         <div class="launch-actions">
-          <a class="btn btn-ghost" href={cancelHref(props.feature)}>
+          <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
             Cancel
           </a>
           <Button type="submit" variant="primary" disabled={ticked().size === 0 || sending()}>
@@ -298,7 +298,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 function Foot(props: { feature: string }) {
   return (
     <div class="launch-foot">
-      <a class="btn btn-ghost" href={cancelHref(props.feature)}>
+      <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
         Cancel
       </a>
     </div>
@@ -319,11 +319,11 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
           Launch {props.feature || "tickets"}
         </h2>
         <Show when={props.feature}>
-          <a class="btn btn-ghost btn-sm" href="/launch">
+          <a class={button({ variant: "ghost", small: true })} href="/launch">
             Change feature
           </a>
         </Show>
-        <a class="btn btn-ghost btn-sm btn-icon" href={cancelHref(props.feature)} aria-label="Close">
+        <a class={button({ variant: "ghost", small: true, class: "w-6 px-0" })} href={cancelHref(props.feature)} aria-label="Close">
           {closeIcon}
         </a>
       </header>

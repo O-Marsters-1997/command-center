@@ -2,7 +2,7 @@ import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } fr
 import { useLocation, useParams } from "@solidjs/router";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
-import { Button } from "./ui/button.tsx";
+import { Button, button } from "./ui/button.tsx";
 import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
@@ -313,7 +313,7 @@ function RawLogTable(props: { page: SessionPage }) {
           aria-label="search the log"
           autocomplete="off"
         />
-        <button class="btn" type="submit">
+        <button class={button()} type="submit">
           Filter
         </button>
         <span class="text-muted text-xs">
@@ -639,7 +639,7 @@ function StackPanel(props: { page: SessionPage }) {
             </For>
             <input type="text" name="blocked_by" placeholder="add a blocker URL" aria-label="add a blocker" />
           </fieldset>
-          <button type="submit" class="btn">
+          <button type="submit" class={button()}>
             save
           </button>
         </form>
@@ -757,7 +757,7 @@ function Actions(props: { page: SessionPage }) {
           {(a) => (
             <span>
               <button
-                class="btn"
+                class={button()}
                 type="button"
                 data-key={a.key || undefined}
                 disabled={a.pending}
@@ -776,17 +776,17 @@ function Actions(props: { page: SessionPage }) {
           )}
         </For>
         <Show when={props.page.fix_ci}>
-          <button type="button" class="btn" data-key="i" onClick={() => setFixing(true)}>
+          <button type="button" class={button()} data-key="i" onClick={() => setFixing(true)}>
             Fix CI
           </button>
         </Show>
         <Show when={props.page.prurl}>
-          <a class="btn" href={props.page.prurl} data-key="o" target="_blank" rel="noopener">
+          <a class={button()} href={props.page.prurl} data-key="o" target="_blank" rel="noopener">
             Open PR
           </a>
         </Show>
         <Show when={props.page.has_log}>
-          <a class="btn" href={props.page.raw_path}>
+          <a class={button()} href={props.page.raw_path}>
             Open log
           </a>
         </Show>
@@ -950,7 +950,7 @@ function SessionBody(props: { page: SessionPage }) {
             <For each={props.page.steps}>
               {(s) => (
                 <a
-                  class="btn step-cell shrink-0 h-auto min-h-7 py-1 px-3 font-mono"
+                  class={button({ class: "step-cell shrink-0 h-auto min-h-7 py-1 px-3 font-mono aria-[current=page]:border-accent-line aria-[current=page]:bg-accent-soft" })}
                   href={`${props.page.transcript_path}?run=${s.run_id}`}
                   title={s.model}
                   aria-current={props.page.selected?.run_id === s.run_id ? "page" : undefined}
