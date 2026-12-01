@@ -61,9 +61,10 @@ The stack is unusual and the wrong assumption is expensive.
 - **No derivation in TS** ([ADR 13](docs/adr/0013-only-plan-derives.md)). The client maps a glyph
   word to `glyph glyph-{word}` and renders the labels and keys `view` supplies. TS code that
   recomputes a `plan` value is a bug.
-- **Shared components live in `web/src/ui`**, each with a `*.stories.tsx` file rendered at
-  `/dev/catalogue`. `design/manifest` maps each design prototype screen or component to a story or
-  route.
+- **Shared components live in `web/src/ui`**, each with a CSF 3 `*.stories.tsx` file shown in
+  Storybook (`just storybook`, which writes `web/.storybook-url`) and tested by
+  `just storybook-test` in Chromium with axe. `design/manifest` maps each design prototype screen
+  or component to a story or route.
 - **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.
   `just route-check /route` and `just design-shots` drive it with `@playwright/test`, a second approved
   `web/` package; run `bunx playwright install chromium` once.
@@ -76,8 +77,10 @@ The stack is unusual and the wrong assumption is expensive.
 - **Dev loop:** `just web-dev` starts `cc demo` and Vite behind a proxy and prints the Vite URL.
 
 **Package allowlist for `web/`:** Solid and its tooling, `@tanstack/charts` (the only chart
-package), `@playwright/test` and `@tailwindcss/vite`. Add no component library, CLI scaffolding or
-other package. Dialogs use `<dialog>` and menus use the `popover` attribute. Do not load
+package), `@playwright/test`, `@tailwindcss/vite` and Storybook 10 (`storybook`,
+`storybook-solidjs-vite`, `@storybook/addon-vitest`, `@storybook/addon-a11y`,
+`@storybook/addon-docs` and `@vitest/browser-playwright`). Add no component library, CLI
+scaffolding or other package. Dialogs use `<dialog>` and menus use the `popover` attribute. Do not load
 `tailwind-shadcn`: it mistakes `solid-js` for a shadcn-solid project.
 
 - Utilities go in the component, for layout and spacing.
@@ -108,7 +111,7 @@ Definition of done for a frontend change:
 - The changed route loads through Playwright on `just web-dev` with no bracketed diagnostic code in
   the console, and the `/__solid/diagnostics` costs for the touched component have been read.
 - The route is checked against `DESIGN.md` at 1440px and 390px with `just design-shots`.
-- Every shared component it touches has a catalogue story.
+- Every shared component it touches has a story, and `just storybook-test` passes.
 
 Solid's official rules block, from https://docs.solidjs.com/guides/ai-tools.md:
 

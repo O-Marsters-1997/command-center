@@ -27,5 +27,9 @@ docs/prds/
 !.codegraph/.gitignore
 
 /design
-.od-skillsweb/.cc-demo
+.od-skills/
+skills-lock.json
+web/.storybook-url
+web/storybook-static/
+web/.cc-demo
 web/test-results/

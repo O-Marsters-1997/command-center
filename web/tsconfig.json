@@ -15,7 +15,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "vite.config.ts"],
+  "include": ["src", ".storybook", "vite.config.ts"],
   "exclude": [
     "src/graph.tsx",
     "src/graph-state.ts",

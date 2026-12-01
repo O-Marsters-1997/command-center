@@ -1,3 +1,5 @@
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import solid from "@solidjs/vite-plugin";
@@ -30,9 +32,24 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     test: {
-      environment: "jsdom",
-      include: ["tests/**/*.test.tsx"],
-      setupFiles: ["tests/setup.ts"],
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: "unit",
+            environment: "jsdom",
+            include: ["tests/**/*.test.tsx"],
+            setupFiles: ["tests/setup.ts"],
+          },
+        },
+        {
+          extends: true,
+          plugins: [storybookTest({ configDir: ".storybook" })],
+          test: {
+            name: "storybook",
+            browser: { enabled: true, provider: playwright(), instances: [{ browser: "chromium" }] },          },
+        },
+      ],
     },
   };
 });

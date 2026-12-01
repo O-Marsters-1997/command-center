@@ -1,8 +1,17 @@
 import { defineChart, dot, lineY } from "@tanstack/charts";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
+import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { why } from "../../.storybook/why.ts";
 import { Chart } from "./chart.tsx";
 
-export default { title: "Chart", component: Chart };
+const meta = {
+  title: "Chart",
+  component: Chart,
+  tags: ["autodocs"],
+} satisfies Meta<typeof Chart>;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
 
 const rows = [3, 5, 4, 8, 6, 9, 7].map((value, week) => ({ week, value }));
 
@@ -14,4 +23,7 @@ const trend = defineChart({
   scales: { x: { scale: scaleLinear }, y: { scale: scaleLinear, nice: true, grid: true } },
 });
 
-export const Trend = () => <Chart definition={trend} label="Weekly trend" aspectRatio={3} />;
+export const Trend: Story = {
+  args: { definition: trend, label: "Weekly trend", aspectRatio: 3 },
+  parameters: why("a weekly series on the viz token, the shape every insights chart takes."),
+};
