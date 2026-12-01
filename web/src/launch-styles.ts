@@ -20,12 +20,12 @@ export const launchFoot = "flex-none border-t border-border-soft px-[18px] py-3"
 export const launchSection = "mb-4";
 
 export const launchSectionTitle =
-  "mb-1.5 text-sm font-medium [&_.text-muted]:ml-1.5 [&_.text-muted]:text-xs [&_.text-muted]:font-normal max-[759px]:[&_.text-muted]:hidden";
+  "mb-1.5 text-sm font-medium [&_.text-muted]:ml-1.5 [&_.text-muted]:text-xs [&_.text-muted]:font-normal max-[760px]:[&_.text-muted]:hidden";
 
 export const launchFlight =
   "text-sm text-fg-2 [&_summary]:cursor-pointer [&_ul]:mt-1.5 [&_ul]:grid [&_ul]:gap-0.5 [&_ul]:list-none [&_ul]:p-0 [&_li]:flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2.5 [&_li]:px-2";
 
 export const launchActions =
-  "flex justify-end gap-1.5 max-[759px]:[&_:is(a,button)]:min-h-10 max-[759px]:[&_:is(a,button)]:flex-1";
+  "flex justify-end gap-1.5 max-[760px]:[&_:is(a,button)]:min-h-10 max-[760px]:[&_:is(a,button)]:flex-1";
 
 export const pendingMark = "text-muted";
