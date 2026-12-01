@@ -8,7 +8,7 @@ import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Segbar } from "./ui/segbar.tsx";
-import { pagePurpose, sectionCount } from "./page-styles.ts";
+import { pagePurpose, sectionCount, selectField } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "./wire/view.ts";
 
@@ -208,7 +208,7 @@ function Filters(props: { page: ActivityView }) {
             timer = setTimeout(() => form && apply(form), 250);
           }}
         />
-        <select class="select" name="verb" aria-label="Action">
+        <select class={selectField} name="verb" aria-label="Action">
           <option value="">All actions</option>
           <For each={props.page.verbs}>
             {(verb) => (
@@ -218,7 +218,7 @@ function Filters(props: { page: ActivityView }) {
             )}
           </For>
         </select>
-        <select class="select" name="project" aria-label="Project">
+        <select class={selectField} name="project" aria-label="Project">
           <option value="">All projects</option>
           <For each={props.page.scope_menu.filter((s) => s.avatar)}>
             {(scope) => (
@@ -228,7 +228,7 @@ function Filters(props: { page: ActivityView }) {
             )}
           </For>
         </select>
-        <select class="select" name="feature" aria-label="Feature">
+        <select class={selectField} name="feature" aria-label="Feature">
           <option value="">All features</option>
           <For each={props.page.features}>
             {(feature) => (
@@ -238,7 +238,7 @@ function Filters(props: { page: ActivityView }) {
             )}
           </For>
         </select>
-        <select class="select" name="range" aria-label="Time">
+        <select class={selectField} name="range" aria-label="Time">
           <For each={ranges}>
             {([value, label]) => (
               <option value={value} selected={value === props.page.params.range}>

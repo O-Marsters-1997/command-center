@@ -4,6 +4,7 @@ import { Banner } from "../ui/banner.tsx";
 import { Chart } from "../ui/chart.tsx";
 import { Chip as ChipMark } from "../ui/chip.tsx";
 import { parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../insights-chart.ts";
+import { selectField } from "../page-styles.ts";
 import { streamSeq } from "../stream.ts";
 import { useView } from "../view.ts";
 import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
@@ -157,7 +158,7 @@ function ScopeSelect(props: {
   onPick: (value: string) => void;
 }) {
   return (
-    <select class="select" aria-label={props.label} onChange={(e) => props.onPick(e.currentTarget.value)}>
+    <select class={selectField} aria-label={props.label} onChange={(e) => props.onPick(e.currentTarget.value)}>
       <option value="">{props.all}</option>
       <For each={props.options}>
         {(o) => (

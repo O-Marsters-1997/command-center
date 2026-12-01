@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import {
+  composer,
   composerBar,
   launchActions,
   launchFoot,
@@ -216,7 +217,7 @@ export function RequestDialog(props: {
               ]}
             />
             <div class={launchFoot}>
-              <div class="composer mb-3">
+              <div class={`${composer} mb-3`}>
                 <div class={composerBar}>
                   <label class={picker}>
                     <span class="sr-only">Model</span>

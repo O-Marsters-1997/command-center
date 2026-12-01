@@ -1,6 +1,6 @@
 import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
-import { composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "./launch-styles.ts";
+import { composer, composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "./launch-styles.ts";
 import { Badge } from "./ui/badge.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
@@ -749,7 +749,7 @@ function Composer(props: { page: SessionPage }) {
   return (
     <Show when={props.page.follow_up}>
       <form
-        class="composer"
+        class={composer}
         onSubmit={(e) => {
           e.preventDefault();
           void send();
