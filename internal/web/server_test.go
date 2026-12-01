@@ -202,7 +202,7 @@ func TestServer(t *testing.T) {
 			t.Fatalf("Close: %v", err)
 		}
 
-		rec := do(t, server, http.MethodGet, "/repos/acme/alpha", req{})
+		rec := do(t, server, http.MethodGet, "/api/tickets", req{})
 		if rec.Code != http.StatusInternalServerError {
 			t.Fatalf("GET /tickets on a closed store status = %d, want 500", rec.Code)
 		}
@@ -305,13 +305,4 @@ func TestServer(t *testing.T) {
 		}
 	})
 
-	t.Run("serves htmx from the binary", func(t *testing.T) {
-		t.Parallel()
-		server := newServer(seededStore(t, testNow), testNow)
-		for _, asset := range []string{"/assets/htmx.min.js", "/assets/sse.min.js"} {
-			if rec := do(t, server, http.MethodGet, asset, req{}); rec.Code != http.StatusOK {
-				t.Errorf("GET %s status = %d, want 200", asset, rec.Code)
-			}
-		}
-	})
 }

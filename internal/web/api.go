@@ -16,13 +16,6 @@ const apiPrefix = "/api"
 
 func isAPI(r *http.Request) bool { return strings.HasPrefix(r.URL.Path, apiPrefix+"/") }
 
-func respondView(w http.ResponseWriter, r *http.Request, tmpl string, vm any) error {
-	if isAPI(r) {
-		return writeView(w, r, vm)
-	}
-	return renderHTML(w, tmpl, vm)
-}
-
 func writeView(w http.ResponseWriter, r *http.Request, vm any) error {
 	body, err := encodeJSON(vm)
 	if err != nil {

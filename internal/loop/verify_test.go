@@ -13,7 +13,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/webtest"
 )
 
 func TestVerify(t *testing.T) {
@@ -39,8 +38,7 @@ func TestVerify(t *testing.T) {
 	}
 	rowState := func(t *testing.T, p *pushFixture, f stackedFixture) string {
 		t.Helper()
-		page := renderPage(t, openServer(p.Store, fixedClock(testAt.Add(time.Minute)), ""))
-		return webtest.RowFor(t, page, f.child.URL).State
+		return rowFor(t, openServer(p.Store, fixedClock(testAt.Add(time.Minute)), ""), f.child.URL).State
 	}
 
 	t.Run("a refresh spawns the verify and a failure holds the push", func(t *testing.T) {

@@ -130,7 +130,6 @@ func (r Row) FixCIPrompt() string { return plan.ComposeFixCI(r.RedChecks) }
 
 func (r Row) AwaitingInput() bool { return r.State == plan.AwaitingInput }
 
-// DetailID supplies the selector and id required by htmx's hx-target and hx-preserve.
 func (r Row) DetailID() string {
 	sum := sha256.Sum256([]byte(r.URL))
 	return "detail-" + hex.EncodeToString(sum[:6])

@@ -22,7 +22,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -345,10 +344,6 @@ func TestProtectedChanges(t *testing.T) {
 		st := protectedPushStore(t, matches)
 		server := newServer(st, testNow)
 
-		board := htmltest.Parse(t, renderPage(t, server))
-		if got := board.One(t, "a[data-ref] .flag-warning").Text(); got != "protected" {
-			t.Errorf("GET /tickets flag = %q, want %q", got, "protected")
-		}
 		if got := protectedRailItems(railJSON(t, server, "/api/rail")); got == 0 {
 			t.Error("GET /api/rail flags no item protected, want one")
 		}
@@ -368,9 +363,6 @@ func TestProtectedChanges(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, nil)
 
-		if got := htmltest.Parse(t, renderPage(t, newServer(st, testNow))).Find(".flag-warning"); len(got) != 0 {
-			t.Errorf("GET /tickets shows %d flags, want none", len(got))
-		}
 		if got := protectedRailItems(railJSON(t, newServer(st, testNow), "/api/rail")); got != 0 {
 			t.Errorf("GET /api/rail flags %d items protected, want none", got)
 		}

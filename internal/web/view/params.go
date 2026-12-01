@@ -111,8 +111,6 @@ func (v Params) PagePath() string {
 	}
 }
 
-func TicketsPath(rawQuery string) string { return withQuery(ticketsPath, rawQuery) }
-
 func FeaturePath(feature string) string { return "/f/" + url.PathEscape(feature) }
 
 func FeatureGraphPath(feature string) string { return FeaturePath(feature) + "/graph" }

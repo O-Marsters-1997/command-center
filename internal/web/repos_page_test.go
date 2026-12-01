@@ -21,7 +21,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
-	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -101,9 +100,6 @@ func TestReposPage(t *testing.T) {
 		"board renders while the pushable fetch blocks": testBoardRendersWhilePushableBlocked,
 		"search refetches once the cache expires":       testRepoSearchRefetches,
 		"search falls back to known repos":              testRepoSearchFallsBack,
-		"scoped page lists only this repo's features":   testScopedRepoPage,
-		"scoped page for an unknown repo":               testScopedRepoPageUnknown,
-		"notice raises a refused repo on every page":    testNoticeRaisesRefusedRepo,
 		"rows show check glyph, status and open count":  testReposPageRowStates,
 		"rejects a name that is not owner/name":         testRepoPageRejectsBadName,
 	} {
@@ -247,11 +243,11 @@ func testBoardRendersWhilePushableBlocked(t *testing.T) {
 	<-started
 	boardDone := make(chan int, 1)
 	go func() {
-		response := do(t, server, http.MethodGet, "/board", req{Header: http.Header{"Hx-Request": {"true"}}})
+		response := do(t, server, http.MethodGet, "/api/tickets", req{})
 		boardDone <- response.Code
 	}()
 	if status := <-boardDone; status != http.StatusOK {
-		t.Errorf("GET /board during pushable fetch = %d, want 200", status)
+		t.Errorf("GET /api/tickets during pushable fetch = %d, want 200", status)
 	}
 	close(release)
 	if status := <-searchDone; status != http.StatusOK {
@@ -298,64 +294,6 @@ func testRepoSearchFallsBack(t *testing.T) {
 	if !strings.Contains(search.SearchError, "not logged in") {
 		t.Errorf("search error = %q, want it to name the gh failure", search.SearchError)
 	}
-}
-
-func testScopedRepoPage(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	ctx := t.Context()
-	store := openStore(t)
-	seed := []storepkg.ImportedTicket{
-		{Ticket: tracker.Ticket{URL: "https://github.com/acme/alpha/issues/1", Number: 1, Title: "a"}, Repo: "acme/alpha"},
-		{Ticket: tracker.Ticket{URL: "https://github.com/acme/beta/issues/2", Number: 2, Title: "b"}, Repo: "acme/beta"},
-	}
-	if err := store.ImportTickets(ctx, "project:x", seed, testNow); err != nil {
-		t.Fatalf("seed ImportTickets: %v", err)
-	}
-	betaY := []storepkg.ImportedTicket{
-		{Ticket: tracker.Ticket{URL: "https://github.com/acme/beta/issues/3", Number: 3, Title: "c"}, Repo: "acme/beta"},
-	}
-	if err := store.ImportTickets(ctx, "project:y", betaY, testNow); err != nil {
-		t.Fatalf("seed ImportTickets: %v", err)
-	}
-
-	server := openServer(track(t, store, alphaRepo, betaRepo), fixedClock(testNow), "")
-
-	body := renderPath(t, server, "/repos/acme/alpha")
-	main := htmltest.Parse(t, body).One(t, "main#main")
-	if got := main.One(t, "h1").Text(); got != "acme/alpha" {
-		t.Errorf("repo heading = %q", got)
-	}
-	crumbs := main.One(t, "ol.crumbs")
-	crumbs.One(t, `a[href="/repos"][hx-select="#main"]`)
-	if got := crumbs.Text(); !strings.Contains(got, "acme/alpha") {
-		t.Errorf("repo breadcrumb = %q, want it to name acme/alpha", got)
-	}
-	wants := []string{
-		"git@github.com:acme/alpha.git", "1 open ticket", "base origin/main", "Project and imports",
-		"Passed", "Missing, defaults in use", "See the settings reference",
-	}
-	if len(main.Find(`a[href="/launch"]`)) == 0 {
-		t.Error("repo page has no launch link")
-	}
-	for _, want := range wants {
-		if got := main.Text(); !strings.Contains(got, want) {
-			t.Errorf("repo content lacks %q: %q", want, got)
-		}
-	}
-	main.One(t, `#checks-h`)
-	board := main.One(t, "div#board")
-	if got, _ := board.Attr("hx-get"); got != "/board?repo=acme%2Falpha" {
-		t.Errorf("repo board hx-get = %q, want /board?repo=acme%%2Falpha", got)
-	}
-	if beta := board.Find(`a[href="/s/acme/beta/2"]`); len(beta) != 0 {
-		t.Errorf("repo board includes beta ticket: %s", beta[0].HTML())
-	}
-	if forms := main.Find(`form[action$="/import"], form[action$="/project"]`); len(forms) != 0 {
-		t.Errorf("repo page keeps import or project controls: %s", forms[0].HTML())
-	}
-	main.One(t, `p a[href="/repos"]`)
 }
 
 func TestProjectsPageImports(t *testing.T) {
@@ -405,59 +343,6 @@ func TestProjectsPageImports(t *testing.T) {
 	}
 }
 
-func testScopedRepoPageUnknown(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	var calls atomic.Int32
-	server := reposServer(t, &calls)
-
-	body := renderPath(t, server, "/repos/acme/stranger")
-	main := htmltest.Parse(t, body).One(t, "main#main")
-	if got := main.One(t, "h1").Text(); got != "acme/stranger" {
-		t.Errorf("unknown repo heading = %q", got)
-	}
-	main.One(t, `#repo-banner[data-glyph="ready"]`)
-	if got := main.Text(); !strings.Contains(got, "Not tracked.") {
-		t.Errorf("unknown repo status = %q", got)
-	}
-	if board := main.Find("div#board"); len(board) != 0 {
-		t.Errorf("unknown repo offers board: %s", board[0].HTML())
-	}
-}
-
-func testNoticeRaisesRefusedRepo(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	st := track(t, openStore(t), alphaRepo)
-	refused := storepkg.Repo{
-		Name: "acme/beta", Remote: "https://github.com/acme/beta.git", Phase: plan.RepoRefused,
-		RefusalKind: "clone", Refusal: "default branch is master", TrackedAt: testNow,
-	}
-	if err := st.UpsertRepo(t.Context(), refused); err != nil {
-		t.Fatalf("UpsertRepo(%q): %v", refused.Name, err)
-	}
-	server := openServer(st, fixedClock(testNow), "")
-
-	for _, tt := range []struct{ name, path string }{
-		{name: "refused repo", path: "/repos/acme/beta"},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			rec := do(t, server, http.MethodGet, tt.path, req{})
-			if rec.Code != http.StatusOK {
-				t.Fatalf("GET %s: status = %d", tt.path, rec.Code)
-			}
-			notices := htmltest.Parse(t, rec.Body).One(t, "#notices")
-			link := notices.One(t, `a[href="/repos/acme/beta"]`)
-			if got := link.Text(); got != "acme/beta" {
-				t.Errorf("GET %s refusal link = %q: %s", tt.path, got, link.HTML())
-			}
-		})
-	}
-}
-
 func testReposPageRowStates(t *testing.T) {
 	t.Helper()
 	t.Parallel()
@@ -489,7 +374,7 @@ func testRepoPageRejectsBadName(t *testing.T) {
 	var calls atomic.Int32
 	server := reposServer(t, &calls)
 
-	path := "/repos/acme/a%20b"
+	path := "/api/repos/acme/a%20b"
 	if rec := do(t, server, http.MethodGet, path, req{}); rec.Code != http.StatusNotFound {
 		t.Errorf("GET %s = %d, want 404", path, rec.Code)
 	}

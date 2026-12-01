@@ -29,8 +29,6 @@ func UnreachableBanner() Banner {
 	return Banner{Glyph: plan.GlyphFailed, Text: "Database unreachable.", Steps: []CheckStep{}}
 }
 
-func (b Banner) Polling() bool { return b.State == BannerCloning }
-
 func (b Banner) CanTrack() bool { return b.State == BannerUntracked || b.State == BannerRefused }
 
 func (b Banner) TrackLabel() string {

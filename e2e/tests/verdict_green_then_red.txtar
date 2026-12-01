@@ -25,8 +25,8 @@ exec cc tick --count 1
 cc-fake-gh-head verdict-review-me cc-1-x
 exec cc tick --count 1
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout 'title="Ready for review"'
+exec cc request GET /api/tickets
+stdout '"label":"Ready for review"'
 exec cc request GET /events
 stdout '"Kind":"verdict_transition","Detail":"review_me'
 
@@ -37,8 +37,8 @@ stdout -count=1 'verdict_transition'
 
 cc-fake-gh-head verdict-one-red cc-1-x
 exec cc tick --count 1
-exec cc request GET /tickets
-stdout 'title="Checks failing"'
+exec cc request GET /api/tickets
+stdout '"label":"Checks failing"'
 stdout 'required check failed: CI'
 exec cc request GET /events
 stdout -count=2 'verdict_transition'
@@ -46,9 +46,9 @@ stdout '"Kind":"verdict_transition","Detail":"ci_failed'
 
 cc-fake-gh verdict-foreign-head
 exec cc tick --count 1
-exec cc request GET /tickets
-! stdout 'title="Ready for review"'
-stdout 'title="Waiting on checks"'
+exec cc request GET /api/tickets
+! stdout '"label":"Ready for review"'
+stdout '"label":"Waiting on checks"'
 
 -- mergify-v1.yml --
 queue_rules: []

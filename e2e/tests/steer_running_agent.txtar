@@ -10,8 +10,8 @@ exec cc tick --count 1
 cc-wait agent.log 'steers.sh session-id'
 exec cc tick --count 1
 
-exec cc request GET /tickets
-stdout -count=1 'title="Agent running"'
+exec cc request GET /api/tickets
+stdout -count=2 '"label":"Agent running"'
 grep -count=1 '(?m)^steers.sh session-id [0-9a-f-]{36}$' $WORK/agent.log
 ! grep 'resume' $WORK/agent.log
 
