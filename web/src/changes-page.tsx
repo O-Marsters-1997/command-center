@@ -61,6 +61,32 @@ const lineSelector = "details.diff-file[open] tr.diff-line:not([hidden])";
 const kindLabel = (kind: string) => kind.charAt(0).toUpperCase() + kind.slice(1);
 const sideLabel = (side: string, line: number) => (side === "old" ? `Removed line ${line}` : `Line ${line}`);
 
+const lineNoCell =
+  "h-auto relative w-17 min-w-17 py-0 pr-2 pl-7 border-b-0 border-r border-border-soft align-top text-meta text-right select-none";
+const treeRow = "flex items-center gap-1.5 min-h-7 px-2 rounded-xs";
+const treeName = "flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-inherit no-underline";
+const changesStat = "ml-auto text-fg-2 font-mono text-xs whitespace-nowrap";
+const toastBox =
+  "fixed bottom-18 left-1/2 z-60 flex items-center gap-3 min-h-[38px] max-w-[min(36rem,calc(100vw-2rem))] m-0 px-3.5 py-2 -translate-x-1/2 rounded-lg bg-fg text-surface text-sm shadow-overlay animate-[toast-out_4s_forwards] empty:hidden has-[button]:pr-1.5 [&_button]:h-[26px] [&_button]:px-2 [&_button]:border-0 [&_button]:rounded-sm [&_button]:bg-[color-mix(in_oklab,var(--color-surface)_12%,transparent)] [&_button]:text-inherit [&_button]:font-[500]";
+const kindDot: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", renamed: "bg-s-attention" };
+const barCell: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", "": "bg-surface-3" };
+const lineRow: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft" };
+const lineNo: Record<string, string> = { added: "text-s-done", deleted: "text-s-failed" };
+const lineNoFill: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft" };
+const wordFill: Record<string, string> = { added: "bg-s-done/30", deleted: "bg-s-failed/30" };
+const chip =
+  "inline-block min-w-5 px-[5px] rounded-full bg-s-running-soft shadow-[inset_0_0_0_1px_var(--color-s-running)] text-fg text-xs text-center";
+const chipOnPrimary =
+  "inline-block min-w-5 ml-0.5 px-[5px] rounded-full bg-accent-on text-accent text-xs font-semibold text-center";
+const btnLg = "min-h-9 px-4 py-0 max-[760px]:min-h-10";
+const threadCell = "h-auto px-3 pt-2 pb-3 border-y border-border-soft bg-canvas align-top whitespace-normal";
+const reviewBox =
+  "grid gap-2 max-w-184 ml-17 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_.btn]:min-h-7 max-[759px]:[&_.btn]:min-h-(--hit-min)";
+const gapBtn =
+  "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:text-fg";
+const chevron = "size-4 flex-none text-muted [transition:transform_var(--motion-fast)] motion-reduce:transition-none";
+const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
+
 function Icon(props: { d: string; class?: string }) {
   return (
     <svg class={["icon", props.class]} viewBox="0 0 24 24" aria-hidden="true">
@@ -318,7 +344,14 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     return (
       <>
         <tr
-          class={["diff-line", `diff-${row.line.Kind}`, { "has-comment": comments().length > 0, "is-focus": focus() === rid(), "diff-ws": row.ws }]}
+          class={[
+            "diff-line group/line",
+            row.ws ? "bg-transparent" : lineRow[row.line.Kind],
+            {
+              "has-comment": comments().length > 0,
+              "is-focus outline-2 -outline-offset-2 outline-accent-line": focus() === rid(),
+            },
+          ]}
           data-kind={row.line.Kind}
           data-side={at().side}
           data-line={at().line}
@@ -328,29 +361,36 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             if (!(e.target as Element).closest("button")) focusRow(e.currentTarget, false);
           }}
         >
-          <td class="diff-no">
+          <td class={[lineNoCell, !row.ws && lineNoFill[row.line.Kind], lineNo[row.line.Kind]]}>
             <button
               type="button"
-              class="diff-add-comment"
+              class={[
+                "absolute top-px left-1 z-1 place-items-center size-6 p-0 border rounded-xs bg-surface cursor-pointer",
+                "max-[759px]:-top-0.5 max-[759px]:left-0 max-[759px]:size-7",
+                "group-hover/line:grid group-[.is-focus]/line:grid focus-visible:grid",
+                comments().length > 0
+                  ? "grid border-s-running bg-s-running-soft text-s-running"
+                  : "hidden border-border text-accent",
+              ]}
               aria-label={`${comments().length > 0 ? "Add another comment on" : "Comment on"} line ${at().line}`}
               title="Comment  c"
               onClick={() => setForm({ path: row.file.Path, ...at() })}
             >
-              <Icon class="icon-add" d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12ZM12 9v6M9 12h6" />
-              <Icon class="icon-has" d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z" />
+              <Icon class={comments().length > 0 ? "hidden" : "size-3.5"} d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12ZM12 9v6M9 12h6" />
+              <Icon class={comments().length > 0 ? "block size-3.5" : "hidden"} d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z" />
             </button>
             {row.line.OldLine || ""}
           </td>
-          <td class="diff-no">{row.line.NewLine || ""}</td>
-          <td class="diff-text">
-            <pre>
-              <span class="diff-sign" aria-hidden="true">
+          <td class={[lineNoCell, !row.ws && lineNoFill[row.line.Kind], lineNo[row.line.Kind]]}>{row.line.NewLine || ""}</td>
+          <td class="h-auto px-3 py-0 border-b-0 align-top">
+            <pre class="whitespace-pre group-[.is-wrap]/changes:whitespace-pre-wrap group-[.is-wrap]/changes:wrap-anywhere">
+              <span class="inline-block w-[1.25ch] text-meta select-none" aria-hidden="true">
                 {row.line.Kind === "added" ? "+" : row.line.Kind === "deleted" ? "−" : " "}
               </span>
               <For each={row.segs}>
                 {(s) =>
                   s.changed ? (
-                    <mark class={[s.kind !== "text" && `tk-${s.kind}`, "diff-word"]}>{s.text}</mark>
+                    <mark class={[s.kind !== "text" && `tk-${s.kind}`, "rounded-xs text-inherit", wordFill[row.line.Kind]]}>{s.text}</mark>
                   ) : (
                     <span class={s.kind !== "text" ? `tk-${s.kind}` : undefined}>{s.text}</span>
                   )
@@ -392,12 +432,12 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
 
   const Thread = (t: { comment: PendingComment }) => (
     <tr class="review-thread" id={`c-${t.comment.id}`}>
-      <td colspan="3">
-        <div class="review-comment">
-          <div class="review-head">
+      <td colspan="3" class={threadCell}>
+        <div class={`review-comment ${reviewBox} border-l-s-running`}>
+          <div class="flex items-center gap-2 [&_.flag]:ml-0 [&_.flag]:border-s-running [&_.flag]:text-[color-mix(in_oklab,var(--color-s-running),var(--color-ink)_50%)] [&_.flag]:cursor-default">
             <Flag>Pending</Flag>
             <span>{sideLabel(t.comment.side, t.comment.line)}</span>
-            <span class="sp" />
+            <span class="flex-1" />
             <button
               type="button"
               class="btn btn-ghost btn-sm"
@@ -415,7 +455,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               Delete
             </button>
           </div>
-          <p class="review-body">{t.comment.body}</p>
+          <p class="whitespace-pre-wrap wrap-anywhere">{t.comment.body}</p>
         </div>
       </td>
     </tr>
@@ -425,29 +465,29 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     const gap = () => opened[`${g.file.Path}\u0000${g.hunk}`]?.gap ?? g.file.gaps[g.hunk];
     return (
       <Show when={(gap()?.remaining ?? 0) > 0}>
-        <tr class="diff-gap">
-          <td colspan="3">
-            <span class="diff-gap-count">
+        <tr>
+          <td colspan="3" class="h-auto px-3 py-0 border-y border-border-soft bg-surface-2 align-top text-muted font-sans text-xs">
+            <span>
               {plural(gap()?.remaining ?? 0, "hidden line", "hidden lines")}
             </span>
             <Show when={g.file.Hunks[g.hunk]?.Section}>
               {" · "}
-              <span class="diff-gap-section">{g.file.Hunks[g.hunk]?.Section}</span>
+              <span class="text-meta font-mono">{g.file.Hunks[g.hunk]?.Section}</span>
             </Show>{" "}
             <Show
               when={gap()?.can_expand_all}
               fallback={
                 <>
-                  <button type="button" class="diff-gap-btn" onClick={() => void expand(g.file, g.hunk, "above")}>
+                  <button type="button" class={gapBtn} onClick={() => void expand(g.file, g.hunk, "above")}>
                     Expand down
                   </button>{" "}
-                  <button type="button" class="diff-gap-btn" onClick={() => void expand(g.file, g.hunk, "below")}>
+                  <button type="button" class={gapBtn} onClick={() => void expand(g.file, g.hunk, "below")}>
                     Expand up
                   </button>
                 </>
               }
             >
-              <button type="button" class="diff-gap-btn" onClick={() => void expand(g.file, g.hunk, "all")}>
+              <button type="button" class={gapBtn} onClick={() => void expand(g.file, g.hunk, "all")}>
                 Expand all
               </button>
             </Show>
@@ -463,7 +503,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     const base = () => file().Path.slice(file().Path.lastIndexOf("/") + 1);
     return (
       <details
-        class={["diff-file", { "is-viewed": file().Path in viewedFiles() }]}
+        class="diff-file border border-border rounded-lg bg-surface scroll-mt-[calc(var(--changes-bar)+var(--space-3))]"
         id={file().id}
         data-file={file().Path}
         data-kind={file().Kind}
@@ -477,7 +517,15 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           }
         }}
       >
-        <summary class="diff-head" tabindex="-1">
+        <summary
+          class={[
+            "sticky top-(--changes-bar) z-10 flex items-center gap-2 min-h-11 px-3 py-2 rounded-t-lg cursor-pointer",
+            "[details:not([open])>&]:rounded-lg [details[open]>&]:border-b [details[open]>&]:border-border",
+            detailsMarker,
+            file().Path in viewedFiles() ? "bg-surface" : "bg-surface-2",
+          ]}
+          tabindex="-1"
+        >
           <button
             class="btn btn-ghost btn-sm btn-icon"
             type="button"
@@ -490,12 +538,12 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               });
             }}
           >
-            <Icon class="diff-chev" d="m9 6 6 6-6 6" />
+            <Icon class={`${chevron} [details[open]>summary_&]:rotate-90`} d="m9 6 6 6-6 6" />
           </button>
-          <span class="diff-path font-mono text-sm" title={file().Path}>
+          <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-sm" title={file().Path}>
             <Show when={file().OldPath}>{file().OldPath} → </Show>
-            <span class="diff-path-dir">{dir()}</span>
-            <b>{base()}</b>
+            <span class="text-muted">{dir()}</span>
+            <b class="font-semibold">{base()}</b>
           </span>
           <button
             class="btn btn-ghost btn-sm btn-icon"
@@ -516,31 +564,35 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               </Flag>
             )}
           </Show>
-          <span class="diff-head-end">
+          <span class="flex items-center gap-2 ml-auto">
             <span class="font-mono text-xs">
-              <span class="diff-added-count">+{file().Added}</span> <span class="diff-deleted-count">−{file().Deleted}</span>
+              <span class="text-s-done">+{file().Added}</span> <span class="text-s-failed">−{file().Deleted}</span>
             </span>
-            <span class="diff-bars" aria-hidden="true">
-              <For each={file().bar}>{(cell) => <i class={cell ? `diff-bar-${cell}` : undefined} />}</For>
+            <span class="inline-flex gap-px" aria-hidden="true">
+              <For each={file().bar}>{(cell) => <i class={`size-2 ${barCell[cell]}`} />}</For>
             </span>
-            <label class="diff-viewed" onClick={(e) => e.stopPropagation()}>
+            <label
+              class="diff-viewed group/viewed inline-flex items-center gap-1.5 px-2.5 py-1 border border-border-strong rounded-sm bg-surface text-xs font-medium cursor-pointer has-checked:border-s-done has-checked:bg-s-done-soft has-focus-visible:shadow-focus"
+              onClick={(e) => e.stopPropagation()}
+            >
               <input
+                class="absolute opacity-0 pointer-events-none"
                 type="checkbox"
                 checked={file().Path in viewedFiles()}
                 onChange={(e) => setViewed(file().Path, e.currentTarget.checked)}
               />
-              <Icon d="m5 12.5 4.5 4.5L19 7.5" />
+              <Icon class="hidden size-4 group-has-checked/viewed:block" d="m5 12.5 4.5 4.5L19 7.5" />
               Viewed
             </label>
           </span>
         </summary>
         <Show
           when={!file().Binary}
-          fallback={<p class="diff-note">Binary file not shown.</p>}
+          fallback={<p class="p-3 text-muted text-sm">Binary file not shown.</p>}
         >
-          <Show when={file().Hunks.length > 0} fallback={<p class="diff-note">No content changes.</p>}>
-            <div class="diff-scroll">
-              <table class="diff-hunk font-mono">
+          <Show when={file().Hunks.length > 0} fallback={<p class="p-3 text-muted text-sm">No content changes.</p>}>
+            <div class="overflow-x-auto rounded-b-lg">
+              <table class="w-full text-sm leading-[1.55] font-mono">
                 <tbody>
                   <For each={file().Hunks}>
                     {(hunk, hi) => {
@@ -588,11 +640,11 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     <>
       <For each={t.dir.dirs}>
         {(d) => (
-          <details class="tree-dir" data-dir open hidden={!matches().has(d.path)}>
-            <summary class="tree-row">
-              <Icon class="tree-chev" d="m9 6 6 6-6 6" />
-              <span class="tree-name">{d.name}</span>
-              <span class="changes-stat">
+          <details class="[&>:not(summary)]:ml-3" data-dir open hidden={!matches().has(d.path)}>
+            <summary class={`${treeRow} ${detailsMarker} text-fg-2 cursor-pointer hover:bg-surface-2`}>
+              <Icon class={`${chevron} [details[open]>summary_&]:rotate-90`} d="m9 6 6 6-6 6" />
+              <span class={treeName}>{d.name}</span>
+              <span class={changesStat}>
                 {viewedCount(
                   props.view.files.filter((f) => f.Path.startsWith(`${d.path}/`) && f.Path in viewedFiles()).length,
                   dirTotal(d),
@@ -610,19 +662,25 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             <Show when={file()}>
               {(f) => (
                 <div
-                  class={["tree-row", "tree-file", { "is-active": active() === f().Path }]}
+                  class={[treeRow, active() === f().Path ? "bg-accent-soft" : "hover:bg-surface-2"]}
                   data-file={f().Path}
                   hidden={!matches().has(f().Path)}
                 >
                   <input
+                    class="m-0 accent-s-done"
                     type="checkbox"
                     aria-label={`Viewed ${f().Path}`}
                     checked={f().Path in viewedFiles()}
                     onChange={(e) => setViewed(f().Path, e.currentTarget.checked)}
                   />
-                  <span class={`tree-kind tree-kind-${f().Kind}`} title={kindLabel(f().Kind)} role="img" aria-label={kindLabel(f().Kind)} />
+                  <span
+                    class={["size-2 flex-none rounded-full", kindDot[f().Kind] ?? "bg-s-queued"]}
+                    title={kindLabel(f().Kind)}
+                    role="img"
+                    aria-label={kindLabel(f().Kind)}
+                  />
                   <a
-                    class="tree-name"
+                    class={treeName}
                     href={`#${f().id}`}
                     title={f().Path}
                     onClick={() => {
@@ -636,7 +694,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                     <Flag warning>protected</Flag>
                   </Show>
                   <Show when={(props.view.comments[f().Path]?.length ?? 0) > 0}>
-                    <span class="chip-count tree-comments">{props.view.comments[f().Path]?.length}</span>
+                    <span class={`${chip} ml-auto`}>{props.view.comments[f().Path]?.length}</span>
                   </Show>
                 </div>
               )}
@@ -651,11 +709,15 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
   const pending = () => allComments().length;
 
   return (
-    <article class={["changes", { "is-wrap": wrap() === true }]} data-ticket={props.view.ticket} data-tip={props.view.tip}>
-      <header class="changes-toolbar">
+    <article
+      class={["changes group/changes [--changes-bar:3.25rem]", { "is-wrap": wrap() === true }]}
+      data-ticket={props.view.ticket}
+      data-tip={props.view.tip}
+    >
+      <header class="sticky top-0 z-20 flex items-center gap-3 min-h-(--changes-bar) px-4 py-2 border-b border-border bg-canvas max-[760px]:gap-2 max-[760px]:px-3">
         <Show when={total() > 0}>
           <button
-            class="btn btn-ghost btn-sm btn-icon changes-navbtn"
+            class="btn btn-ghost btn-sm btn-icon hidden max-[960px]:inline-flex"
             type="button"
             aria-controls="changes-tree"
             aria-expanded={treeOpen() ? "true" : "false"}
@@ -668,11 +730,11 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
         <a class="pill-tab" href={props.view.session_path}>
           ‹ Session
         </a>
-        <span class="changes-sm-hide font-mono text-sm">
-          {plural(total(), "file", "files")} <span class="diff-added-count">+{props.view.added}</span>{" "}
-          <span class="diff-deleted-count">−{props.view.deleted}</span>
+        <span class="max-[760px]:hidden font-mono text-sm">
+          {plural(total(), "file", "files")} <span class="text-s-done">+{props.view.added}</span>{" "}
+          <span class="text-s-failed">−{props.view.deleted}</span>
         </span>
-        <span class="changes-sm-hide text-muted text-sm">
+        <span class="max-[760px]:hidden text-muted text-sm">
           against <code>origin/{props.view.base}</code>
         </span>
         <Show when={props.view.pr}>
@@ -682,15 +744,15 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </a>
           )}
         </Show>
-        <label class="changes-check changes-sm-hide">
+        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-[760px]:hidden">
           <input id="changes-ws" type="checkbox" checked={ws() === true} onChange={(e) => setWs(e.currentTarget.checked)} /> Ignore
           whitespace
         </label>
-        <label class="changes-check changes-sm-hide">
+        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-[760px]:hidden">
           <input id="changes-wrap" type="checkbox" checked={wrap() === true} onChange={(e) => setWrap(e.currentTarget.checked)} /> Wrap
           lines
         </label>
-        <span class="changes-progress">
+        <span class="changes-progress flex items-center gap-2 ml-auto whitespace-nowrap">
           <span class="text-sm" aria-live="polite">
             {viewedLabel(doneCount(), total())}
           </span>
@@ -705,10 +767,10 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           onClick={() => setDrawer(true)}
         >
           <Icon d="M4 5h16v11H9l-5 4Z" />
-          <span class="chip-count">{pending()}</span>
+          <span class={chip}>{pending()}</span>
         </button>
         <Show when={props.view.can_raise}>
-          <button id="raise-pr" class="btn btn-lg" type="button" onClick={() => setRaiseOpen(true)}>
+          <button id="raise-pr" class={`btn ${btnLg}`} type="button" onClick={() => setRaiseOpen(true)}>
             Raise PR
           </button>
         </Show>
@@ -718,7 +780,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             <>
               <button
                 id="request-changes"
-                class="btn btn-primary btn-lg"
+                class={`btn btn-primary ${btnLg}`}
                 type="button"
                 aria-disabled="true"
                 aria-describedby="request-why"
@@ -733,10 +795,10 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </>
           }
         >
-          <button id="request-changes" class="btn btn-primary btn-lg" type="button" onClick={() => setRequestOpen(true)}>
+          <button id="request-changes" class={`btn btn-primary ${btnLg}`} type="button" onClick={() => setRequestOpen(true)}>
             Request changes
             <Show when={pending() > 0}>
-              <span class="chip-count" aria-hidden="true">
+              <span class={chipOnPrimary} aria-hidden="true">
                 {pending()}
               </span>
               <span class="sr-only">({plural(pending(), "pending comment", "pending comments")})</span>
@@ -752,7 +814,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       </Show>
       <Show when={undo()}>
         {(c) => (
-          <div class="toast" role="status">
+          <div class={toastBox} role="status">
             Comment on{" "}
             <span class="font-mono">
               {c().path}:{c().line}
@@ -792,12 +854,17 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       />
 
       <Show when={total() > 0} fallback={<p class="text-muted">Nothing differs from <code>origin/{props.view.base}</code>.</p>}>
-        <div class="changes-body">
-          <aside class="changes-tree" id="changes-tree" aria-label="Changed files" data-open={treeOpen() ? "" : undefined}>
-            <div class="changes-tree-head">
+        <div class="grid grid-cols-[19rem_minmax(0,1fr)] items-start max-[960px]:grid-cols-[minmax(0,1fr)]">
+          <aside
+            class="peer sticky top-(--changes-bar) flex flex-col h-[calc(100vh-var(--changes-bar))] border-r border-border bg-surface max-[960px]:fixed max-[960px]:inset-y-0 max-[960px]:left-0 max-[960px]:right-auto max-[960px]:z-40 max-[960px]:w-[min(20rem,88vw)] max-[960px]:h-auto max-[960px]:shadow-overlay max-[960px]:not-data-open:hidden"
+            id="changes-tree"
+            aria-label="Changed files"
+            data-open={treeOpen() ? "" : undefined}
+          >
+            <div class="flex items-center gap-2 px-3 pt-3 pb-2 text-sm font-semibold">
               Files changed{" "}
-              <span class="changes-stat">
-                <span class="diff-added-count">+{props.view.added}</span> <span class="diff-deleted-count">−{props.view.deleted}</span>
+              <span class={changesStat}>
+                <span class="text-s-done">+{props.view.added}</span> <span class="text-s-failed">−{props.view.deleted}</span>
               </span>
               <button
                 class="btn btn-ghost btn-sm btn-icon"
@@ -811,8 +878,9 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                 <Icon d="m6 4 6 6 6-6M6 20l6-6 6 6" />
               </button>
             </div>
-            <label class="changes-filter">
+            <label class="flex items-center gap-2 mx-3 mb-2 px-2 border border-border-strong rounded-sm bg-canvas text-muted focus-within:shadow-focus">
               <input
+                class="flex-1 min-w-0 px-0 py-1.5 border-0 bg-transparent text-fg text-sm focus-visible:shadow-none"
                 id="changes-filter"
                 type="search"
                 placeholder="Filter files…"
@@ -826,12 +894,12 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                   e.currentTarget.blur();
                 }}
               />
-              <kbd aria-hidden="true">/</kbd>
+              <kbd class="px-[5px] rounded-xs bg-surface-3 text-fg-2 text-2xs leading-normal" aria-hidden="true">/</kbd>
             </label>
-            <nav class="changes-tree-list" aria-label="Changed files tree">
+            <nav class="flex-1 overflow-auto px-1 pb-3 text-sm" aria-label="Changed files tree">
               <TreeLevel dir={props.view.tree} />
             </nav>
-            <div class="changes-tree-foot">
+            <div class="px-3 py-2 border-t border-border">
               <button
                 class="btn btn-ghost btn-sm"
                 type="button"
@@ -841,8 +909,11 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               </button>
             </div>
           </aside>
-          <div class="changes-scrim" onClick={() => setTreeOpen(false)} />
-          <div class="changes-files">
+          <div
+            class="hidden bg-scrim max-[960px]:peer-data-open:fixed max-[960px]:peer-data-open:inset-0 max-[960px]:peer-data-open:z-35 max-[960px]:peer-data-open:block"
+            onClick={() => setTreeOpen(false)}
+          />
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0 p-4 max-[760px]:p-2">
             <For each={props.view.files}>{(file) => <FileCard file={file} />}</For>
           </div>
         </div>
@@ -870,9 +941,9 @@ function CommentForm(props: {
   };
   return (
     <tr class="review-thread" id={props.id}>
-      <td colspan="3">
+      <td colspan="3" class={threadCell}>
         <form
-          class="review-comment"
+          class={`review-comment ${reviewBox} border-l-accent`}
           onSubmit={(e) => {
             e.preventDefault();
             submit();
@@ -887,8 +958,9 @@ function CommentForm(props: {
             }
           }}
         >
-          <div class="review-meta">{props.meta}</div>
+          <div class="flex items-center gap-2 text-xs text-muted">{props.meta}</div>
           <textarea
+            class="w-full min-h-20 resize-y p-2 border border-border-strong rounded-sm bg-canvas text-fg focus-visible:border-accent"
             required
             autofocus
             aria-label={props.label}
@@ -896,11 +968,11 @@ function CommentForm(props: {
             value={body()}
             onInput={(e) => setBody(e.currentTarget.value)}
           />
-          <div class="review-actions">
-            <span class="review-hint">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-muted">
               <kbd>⌘</kbd> <kbd>Enter</kbd> to {props.hint}, <kbd>Esc</kbd> to cancel
             </span>
-            <span class="sp" />
+            <span class="flex-1" />
             <Button onClick={props.onCancel}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={busy()}>
               {props.submit}
@@ -930,7 +1002,7 @@ function CommentsDrawer(props: {
     <dialog
       ref={dialog}
       id="comments-drawer"
-      class="comments-drawer"
+      class="inset-0 left-auto w-[min(26rem,100vw)] max-w-screen h-dvh max-h-dvh m-0 p-3 border-0 border-l border-border bg-surface"
       aria-labelledby="comments-drawer-title"
       onClose={() => props.onClose()}
     >
@@ -940,15 +1012,19 @@ function CommentsDrawer(props: {
           Close
         </button>
       </form>
-      <ol class="comments-list">
+      <ol class="grid gap-2 mt-3">
         <For each={props.comments}>
           {(c) => (
             <li>
-              <button type="button" onClick={() => props.onPick(c)}>
-                <span class="loc">
+              <button
+                class="grid gap-0.5 w-full min-h-9 p-2 border border-border rounded-sm bg-surface text-fg text-left cursor-pointer"
+                type="button"
+                onClick={() => props.onPick(c)}
+              >
+                <span class="font-mono text-xs text-fg-2">
                   {c.path}:{c.line}
                 </span>
-                <span class="body">{c.body}</span>
+                <span class="whitespace-pre-wrap wrap-anywhere">{c.body}</span>
               </button>
             </li>
           )}

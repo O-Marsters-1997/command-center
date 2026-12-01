@@ -9,6 +9,11 @@ import type { PendingComment, RaiseResult, RequestChanges, SentRequest } from ".
 
 const previewDelayMs = 300;
 
+const hunkTone = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft", "": "" };
+
+const sentItem =
+  "flex items-center gap-2 px-2 py-0.5 text-fg-2 font-mono text-xs motion-safe:animate-[request-rise_260ms_var(--ease-out)_both] [animation-delay:calc(var(--i)*50ms+260ms)]";
+
 export function RequestDialog(props: {
   open: boolean;
   api: string;
@@ -81,7 +86,7 @@ export function RequestDialog(props: {
               }
             }}
           >
-            <p id="req-sub" class="request-sub">
+            <p id="req-sub" class="mt-0.5 text-muted font-mono text-xs">
               Branch tip {props.request.tip.slice(0, 8)} · {plural(props.request.comments.length, "pending comment", "pending comments")}
             </p>
             <Tabs
@@ -102,7 +107,7 @@ export function RequestDialog(props: {
                         <textarea
                           id="request-note"
                           name="note"
-                          class="request-ta"
+                          class="w-full min-h-18 px-3 py-2 border border-border-strong rounded-sm bg-canvas text-fg text-sm resize-y focus-visible:border-accent"
                           rows="3"
                           autofocus
                           placeholder="Anything the comments don't cover?"
@@ -114,10 +119,14 @@ export function RequestDialog(props: {
                         <h3 class="launch-section-title" id="request-pre-h">
                           Prompt sent to the agent<span class="text-muted">your text is highlighted</span>
                         </h3>
-                        <pre class="request-pre" tabindex="0" aria-labelledby="request-pre-h">
+                        <pre
+                          class="max-h-64 p-3 overflow-auto border border-border rounded-sm bg-surface-2 text-fg-2 font-mono text-xs leading-read wrap-anywhere whitespace-pre-wrap"
+                          tabindex="0"
+                          aria-labelledby="request-pre-h"
+                        >
                           <span class="g">{current().preview.before}</span>
                           <Show when={current().preview.note}>
-                            <span class="u">{current().preview.note}</span>
+                            <span class="px-0.5 py-px rounded-xs bg-accent-soft text-fg box-decoration-clone">{current().preview.note}</span>
                             <span class="g">{current().preview.after}</span>
                           </Show>
                         </pre>
@@ -127,7 +136,7 @@ export function RequestDialog(props: {
                           <h3 class="launch-section-title">
                             Attached<span class="text-muted">stored beside the run, not pasted into the prompt</span>
                           </h3>
-                          <div class="request-file">
+                          <div class="flex items-center gap-2 px-3 py-2 border border-border rounded-sm">
                             <span class="font-mono text-xs">review-comments.json</span>
                             <span class="text-muted text-sm">{plural(props.request.comments.length, "comment", "comments")}</span>
                           </div>
@@ -141,18 +150,18 @@ export function RequestDialog(props: {
                   label: `Comments ${props.request.comments.length}`,
                   panel: (
                     <>
-                      <ul class="request-list">
+                      <ul class="grid gap-3">
                         <For
                           each={props.request.comments}
                           fallback={
-                            <li class="request-empty text-muted text-sm">No comments yet. Add one with the + beside a diff line.</li>
+                            <li class="text-muted text-sm">No comments yet. Add one with the + beside a diff line.</li>
                           }
                         >
                           {(c) => (
-                            <li class="request-item">
-                              <div class="request-top">
+                            <li class="grid gap-2 p-3 border border-border border-l-3 border-l-s-running rounded-sm">
+                              <div class="flex items-center gap-2">
                                 <a
-                                  class="request-loc"
+                                  class="min-w-0 overflow-hidden text-accent font-mono text-xs text-ellipsis whitespace-nowrap"
                                   href={`#c-${c.id}`}
                                   onClick={() => {
                                     close();
@@ -162,24 +171,32 @@ export function RequestDialog(props: {
                                   {c.path}:{c.line}
                                 </a>
                                 <Flag warning>{c.side === "old" ? `Removed line ${c.line}` : `Line ${c.line}`}</Flag>
-                                <span class="sp" />
+                                <span class="flex-1" />
                                 <Button small variant="ghost" onClick={() => props.onRemove(c)}>
                                   Remove
                                 </Button>
                               </div>
-                              <pre class="request-hunk" tabindex="0" aria-label="Diff context">
+                              <pre
+                                class="overflow-auto border border-border-soft rounded-xs font-mono text-xs leading-[1.55]"
+                                tabindex="0"
+                                aria-label="Diff context"
+                              >
                                 <For each={hunkTail(c.hunk)}>
-                                  {(l) => <span class={l.kind ? `request-hunk-${l.kind}` : ""}>{l.text}</span>}
+                                  {(l) => <span class={`block px-2 whitespace-pre ${hunkTone[l.kind]}`}>{l.text}</span>}
                                 </For>
                               </pre>
-                              <p>{c.body}</p>
+                              <p class="text-sm whitespace-pre-wrap">{c.body}</p>
                             </li>
                           )}
                         </For>
                       </ul>
-                      <details class="request-json">
-                        <summary>review-comments.json</summary>
-                        <pre tabindex="0" aria-label="review-comments.json contents">
+                      <details class="mt-4 text-xs">
+                        <summary class="text-fg-2 font-mono cursor-pointer">review-comments.json</summary>
+                        <pre
+                          class="max-h-56 mt-2 p-3 overflow-auto rounded-sm bg-surface-2 font-mono wrap-anywhere whitespace-pre-wrap"
+                          tabindex="0"
+                          aria-label="review-comments.json contents"
+                        >
                           {props.request.attachment}
                         </pre>
                       </details>
@@ -209,8 +226,8 @@ export function RequestDialog(props: {
               </div>
               <div class="launch-actions">
                 <Button onClick={close}>Cancel</Button>
-                <div class="request-send">
-                  <p class="request-why" id="req-why" role="status">
+                <div class="flex flex-1 items-center justify-end gap-2 max-[760px]:flex-wrap">
+                  <p class="m-0 mr-auto text-fg-2 text-xs max-[760px]:mr-0 max-[760px]:mb-1 max-[760px]:basis-full" id="req-why" role="status">
                     {current().why}
                   </p>
                   <button type="submit" class="btn btn-primary" aria-disabled={current().can_send ? "false" : "true"} aria-describedby="req-why">
@@ -223,15 +240,15 @@ export function RequestDialog(props: {
         }
       >
         {(done) => (
-          <div class="request-done">
-            <h3 id="request-sent-h" tabindex="-1">
+          <div class="grid justify-items-center gap-2 pt-6 px-6 pb-5 text-center">
+            <h3 id="request-sent-h" class="mt-2 text-lg font-semibold tracking-display focus-visible:shadow-none" tabindex="-1">
               Sent to the agent
             </h3>
             <p class="text-muted text-sm">{done().meta}</p>
-            <ol class="request-sent-list">
+            <ol class="grid gap-0.5 w-[min(28rem,100%)] max-h-44 my-3 overflow-auto text-left">
               <For each={done().comments.slice(0, 8)}>
                 {(c) => (
-                  <li>
+                  <li class={sentItem}>
                     <span>
                       {c.path}:{c.line}
                     </span>
@@ -239,7 +256,7 @@ export function RequestDialog(props: {
                 )}
               </For>
               <Show when={done().comments.length > 8}>
-                <li>and {done().comments.length - 8} more</li>
+                <li class={sentItem}>and {done().comments.length - 8} more</li>
               </Show>
             </ol>
             <div class="launch-actions">
