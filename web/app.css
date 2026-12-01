@@ -490,7 +490,6 @@
   .meter-fill[data-top] {
     background: var(--color-viz);
   }
-
 }
 
 @layer components {

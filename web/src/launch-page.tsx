@@ -141,7 +141,7 @@ function Picker() {
 
 function Composer(props: { modal: LaunchModal }) {
   return (
-    <div class={composer}>
+    <div class={`${composer} mb-3`}>
       <label class="sr-only" for="launch-context">
         Extra context for every agent
       </label>

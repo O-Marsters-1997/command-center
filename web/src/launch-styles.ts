@@ -1,5 +1,5 @@
 export const composer = [
-  "mb-3 flex flex-col gap-2 rounded-xl bg-surface pt-3 pr-3 pb-2 pl-4 shadow-float",
+  "flex flex-col gap-2 rounded-xl bg-surface pt-3 pr-3 pb-2 pl-4 shadow-float",
   "focus-within:shadow-[var(--shadow-float),var(--shadow-focus)]",
   "[&_textarea]:min-h-11 [&_textarea]:w-full [&_textarea]:resize-none [&_textarea]:border-0 [&_textarea]:bg-transparent [&_textarea]:py-0.5 [&_textarea]:text-md [&_textarea]:leading-[1.6]",
   "[&_textarea:focus-visible]:shadow-none",
