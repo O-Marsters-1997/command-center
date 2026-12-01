@@ -4,7 +4,10 @@ import { button } from "./button.tsx";
 
 export type MenuItem = { label: string; onSelect: () => void };
 
-/** A button that opens a list of actions, per https://kobalte.dev/docs/core/components/dropdown-menu @primitive DropdownMenu */
+/**
+ * A button that opens a list of actions.
+ * @primitive DropdownMenu
+ */
 export function Menu(props: { label: string; items: MenuItem[] }) {
   return (
     <DropdownMenu>

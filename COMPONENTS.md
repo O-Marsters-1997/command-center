@@ -204,7 +204,7 @@ Stories:
 
 ## Icon
 
-A decorative 24px line icon, hidden from assistive technology.
+A decorative line icon, hidden from assistive technology.
 
 Source: `web/src/ui/icon.tsx`
 
@@ -223,7 +223,7 @@ Stories:
 
 ## Menu
 
-A button that opens a list of actions, per https://kobalte.dev/docs/core/components/dropdown-menu
+A button that opens a list of actions.
 
 Source: `web/src/ui/menu.tsx`
 Primitive: `DropdownMenu`
@@ -349,7 +349,7 @@ Stories:
 
 ## TrayPanel
 
-Lists recent queued verbs with an undo action, and shows the undo failure if one occurs.
+Lists in-progress and recent verbs; in-progress ones can be undone, and an undo failure shows as an alert.
 
 Source: `web/src/ui/tray-panel.tsx`
 

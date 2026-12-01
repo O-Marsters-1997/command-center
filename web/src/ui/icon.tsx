@@ -7,7 +7,7 @@ export const icon = tv({
 
 export type IconName = "chev" | "x" | "broom" | "search" | "panel" | "term";
 
-/** A decorative 24px line icon, hidden from assistive technology. */
+/** A decorative line icon, hidden from assistive technology. */
 export function Icon(props: { name: IconName; class?: string }) {
   return (
     <svg class={icon({ class: props.class })} viewBox="0 0 24 24" aria-hidden="true">
