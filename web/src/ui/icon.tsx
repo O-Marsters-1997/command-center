@@ -2,9 +2,9 @@ import { Match, Switch } from "solid-js";
 
 export type IconName = "chev" | "x" | "broom" | "search" | "panel" | "term";
 
-export function Icon(props: { name: IconName }) {
+export function Icon(props: { name: IconName; class?: string }) {
   return (
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <svg class={props.class ? `icon ${props.class}` : "icon"} viewBox="0 0 24 24" aria-hidden="true">
       <Switch>
         <Match when={props.name === "chev"}>
           <path d="m9 6 6 6-6 6" />
