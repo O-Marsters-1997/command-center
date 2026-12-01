@@ -228,7 +228,7 @@ function StageList(props: { rows: StageRow[] }) {
 function Unrecorded(props: { count: number }) {
   return (
     <Show when={props.count}>
-      <p class={`mt-3 ${sub}`}>
+      <p class={["mt-3", sub]}>
         {props.count} earlier {props.count === 1 ? "ticket was" : "tickets were"} not recorded with skill
         phases and {props.count === 1 ? "is" : "are"} left out.
       </p>
@@ -435,7 +435,7 @@ function Jobs(props: { rows: JobView[]; days: number }) {
           </table>
         </div>
       </Show>
-      <p class={`mt-3 ${sub}`}>
+      <p class={["mt-3", sub]}>
         Rollup checks, such as the repo's insights.rollup_checks (default *-status-check), are left out: they
         fail whenever any job does.
       </p>
@@ -633,7 +633,7 @@ export function Insights() {
                 <ul class={limitList} aria-label="limits">
                   <For each={page.limits}>{(g) => <Limit gauge={g} />}</For>
                 </ul>
-                <p class={`mt-4 ${sub}`}>
+                <p class={["mt-4", sub]}>
                   Readings come from the usage lines agents write while they run, so a window with no recent
                   run has no reading.
                 </p>
@@ -648,7 +648,7 @@ export function Insights() {
                   <div class="mt-3">
                     <StageList rows={page.stage_ranked} />
                   </div>
-                  <p class={`mt-3 ${sub}`}>{page.stage_source}</p>
+                  <p class={["mt-3", sub]}>{page.stage_source}</p>
                 </Show>
                 <Unrecorded count={page.stages.Unrecorded} />
               </section>
@@ -692,7 +692,7 @@ export function Insights() {
                 </For>
               </ul>
               <StageBars bars={page.stage_bars} />
-              <p class={`mt-3 ${sub}`}>{page.stage_source}</p>
+              <p class={["mt-3", sub]}>{page.stage_source}</p>
             </Show>
             <Unrecorded count={page.stages.Unrecorded} />
           </section>
