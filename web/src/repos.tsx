@@ -2,9 +2,11 @@ import { createSignal, Errored, For, Loading, Match, onCleanup, Show, Switch } f
 import { postForm } from "./forms.ts";
 import { shortAge } from "./clock.ts";
 import { Avatar } from "./ui/avatar.tsx";
+import { Badge } from "./ui/badge.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Button, button } from "./ui/button.tsx";
 import { Glyph } from "./ui/glyph.tsx";
+import { Icon, icon } from "./ui/icon.tsx";
 import { Swatches } from "./ui/swatches.tsx";
 import { pagePurpose } from "./page-styles.ts";
 import { useView } from "./view.ts";
@@ -87,9 +89,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
           </span>
         </span>
         <span class="text-right text-xs text-muted max-[759px]:hidden">{props.row.count}</span>
-        <svg class="icon text-meta" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m9 6 6 6-6 6" />
-        </svg>
+        <Icon name="chev" class="text-meta" />
       </a>
       <form
         method="post"
@@ -224,7 +224,7 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
 function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
   return (
     <div class="flex min-h-9 items-center gap-2.5 rounded-sm py-0 pr-1.5 pl-2.5 text-sm hover:bg-surface-2 [&>:last-child]:ml-auto">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <svg class={icon()} viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z" />
         <path d="M4 19a2 2 0 0 1 2-2h12" />
       </svg>
@@ -232,18 +232,14 @@ function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
         {props.row.full_name}
       </a>
       <Show when={props.row.tracked}>
-        <span class="badge" data-glyph={props.row.glyph}>
+        <Badge glyph={props.row.glyph}>
           <Glyph word={props.row.glyph}>{props.row.badge}</Glyph>
-        </span>
+        </Badge>
       </Show>
       <Show when={!props.row.tracked && props.row.refused_branch}>
-        <span
-          class="badge"
-          data-glyph="failed"
-          title={`Default branch is ${props.row.refused_branch}, not main`}
-        >
+        <Badge glyph="failed" title={`Default branch is ${props.row.refused_branch}, not main`}>
           <Glyph word="failed">Refused: {props.row.refused_branch}</Glyph>
-        </span>
+        </Badge>
       </Show>
       <Show when={!props.row.tracked && !props.row.refused_branch}>
         <form

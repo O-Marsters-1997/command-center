@@ -5,6 +5,7 @@ import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Button, button as buttonClass } from "./ui/button.tsx";
 import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
+import { Chip as ChipMark, chip } from "./ui/chip.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Icon } from "./ui/icon.tsx";
@@ -56,7 +57,10 @@ function Tab(props: { tab: ScopeTab }) {
 function Chip(props: { tab: ScopeTab }) {
   return (
     <a
-      class="chip max-w-64 text-fg-2 no-underline transition-[background,border-color] duration-(--motion-fast) ease-out hover:bg-surface-2 hover:no-underline aria-[current=true]:border-accent-line aria-[current=true]:bg-accent-soft aria-[current=true]:text-fg [&_.icon]:size-3 [&_.icon]:stroke-2"
+      class={chip({
+        class:
+          "max-w-64 no-underline transition-[background,border-color] duration-(--motion-fast) ease-out hover:bg-surface-2 hover:no-underline aria-[current=true]:border-accent-line aria-[current=true]:bg-accent-soft aria-[current=true]:text-fg [&_svg]:size-3 [&_svg]:stroke-2",
+      })}
       href={props.tab.path}
       aria-current={props.tab.current ? "true" : undefined}
       title={props.tab.current ? "Remove this filter" : undefined}
@@ -133,7 +137,7 @@ function Card(props: {
       </span>
       <Show when={props.card.alive && props.card.step}>
         <p class="m-0 flex items-center gap-1.5 overflow-hidden text-xs leading-[1.45] text-muted">
-          <span class="chip h-[18px] shrink-0 px-1.5 font-mono text-[11px]">{props.card.step}</span>
+          <ChipMark size="compact" class="shrink-0">{props.card.step}</ChipMark>
           <Show when={props.card.last}>
             <span class="truncate font-mono text-[11px] text-fg-2" title={props.card.last}>
               {props.card.last}
@@ -292,7 +296,7 @@ export function FactoryPage() {
               <div class="[&+&]:mt-3">
                 <Show when={lane.key}>
                   <a
-                    class="mb-2 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2 py-1 text-sm text-fg-2 no-underline hover:bg-surface-2 hover:no-underline [&_.icon]:size-3.5 [&_.icon]:stroke-2 [&_.icon]:transition-transform [&_.icon]:duration-(--motion-fast) [&_.icon]:ease-out aria-expanded:[&_.icon]:rotate-90"
+                    class="mb-2 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2 py-1 text-sm text-fg-2 no-underline hover:bg-surface-2 hover:no-underline [&_svg]:size-3.5 [&_svg]:stroke-2 [&_svg]:transition-transform [&_svg]:duration-(--motion-fast) [&_svg]:ease-out aria-expanded:[&_svg]:rotate-90"
                     href={lane.toggle} aria-expanded={lane.open ? "true" : "false"}>
                     <Icon name="chev" />
                     <Mark mark={lane.mark} />

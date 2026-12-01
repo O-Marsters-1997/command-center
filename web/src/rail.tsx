@@ -430,7 +430,7 @@ function SidebarHead(props: { state: SidebarState }) {
         data-key="g h"
       >
         <span
-          class="grid size-5 flex-none place-items-center rounded-[5px] bg-fg text-surface [&_.icon]:size-[13px] [&_.icon]:stroke-2"
+          class="grid size-5 flex-none place-items-center rounded-[5px] bg-fg text-surface [&_svg]:size-[13px] [&_svg]:stroke-2"
           aria-hidden="true"
         >
           <Icon name="term" />
@@ -443,7 +443,7 @@ function SidebarHead(props: { state: SidebarState }) {
           variant: "ghost",
           small: true,
           class:
-            "w-6 px-0 ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_.icon]:-scale-x-100",
+            "w-6 px-0 ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
         })}
         data-key="["
         aria-controls="sidebar"

@@ -21,6 +21,25 @@ Stories:
 - `avatar--hued` (Hued): the hue is how an operator tells projects apart at a glance.
 - `avatar--titled` (Titled): the full project name must be reachable when the initial is ambiguous.
 
+## Badge
+
+_No summary._
+
+Source: `web/src/ui/badge.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `glyph` | `GlyphWord` | yes |  |
+| `title` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `badge--running` (Running): a live session must read as in motion without colour alone.
+- `badge--done` (Done): a finished state swaps the ring for a solid mark and a check.
+- `badge--failed` (Failed): a refusal must stand out from the neutral badges beside it.
+- `badge--attention` (Attention): a state that waits on the operator carries the accent tint.
+
 ## Banner
 
 _No summary._
@@ -87,6 +106,30 @@ Source: `web/src/ui/chart.tsx`
 Stories:
 
 - `chart--trend` (Trend): a weekly series on the viz token, the shape every insights chart takes.
+
+## Chip
+
+_No summary._
+
+Source: `web/src/ui/chip.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `tone` | `"default" \| "soft"` | no |  |
+| `size` | `"default" \| "compact"` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Variants:
+
+- `tone`: `default`, `soft`
+- `size`: `compact`, `default`
+
+Stories:
+
+- `chip--default` (Default): a plain label such as a repo name needs a pill that reads as a tag, not a button.
+- `chip--soft` (Soft): an owner chip sits beside denser content and must recede.
+- `chip--compact` (Compact): a card step is monospaced and must not out-weigh the card title.
 
 ## ConnectionBanner
 
