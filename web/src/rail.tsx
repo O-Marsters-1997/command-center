@@ -190,7 +190,7 @@ function FeatureGroup(props: { feature: RailFeature; state: SidebarState; forced
       }}
     >
       <summary>
-        <Icon name="chev" />
+        <Icon name="chev" class="size-3" />
         <For each={props.feature.marks}>{(mark) => <Mark mark={mark} />}</For>
         <span class="rail-name">{props.feature.name}</span>{" "}
         <span class="rail-count">
@@ -265,7 +265,7 @@ function SettledRow(props: { item: RailItem }) {
             aria-label={`Remove the worktree for ${props.item.ref}${refused() ? `. Refused: ${props.item.refusal}` : ""}`}
             title={refused() ? `Refused: ${props.item.refusal}` : "Remove the worktree"}
           >
-            <Icon name="broom" />
+            <Icon name="broom" class="size-3.5" />
           </button>
         </form>
       </Show>
@@ -314,7 +314,7 @@ function RailBody(props: { view: Rail; state: SidebarState; tick: number }) {
               }}
             >
               <summary>
-                <Icon name="chev" />
+                <Icon name="chev" class="size-3" />
                 <span class="rail-name">Settled</span>{" "}
                 <span class="rail-count">{props.view.settled.items.length}</span>
               </summary>
@@ -377,7 +377,7 @@ function SidebarHead(props: { state: SidebarState }) {
         data-key="g h"
       >
         <span
-          class="grid size-5 flex-none place-items-center rounded-[5px] bg-fg text-surface [&_.icon]:size-[13px] [&_.icon]:stroke-2"
+          class="grid size-5 flex-none place-items-center rounded-[5px] bg-fg text-surface [&_svg]:size-[13px] [&_svg]:stroke-2"
           aria-hidden="true"
         >
           <Icon name="term" />
@@ -390,7 +390,7 @@ function SidebarHead(props: { state: SidebarState }) {
           variant: "ghost",
           small: true,
           class:
-            "w-6 px-0 ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_.icon]:-scale-x-100",
+            "w-6 px-0 ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
         })}
         data-key="["
         aria-controls="sidebar"

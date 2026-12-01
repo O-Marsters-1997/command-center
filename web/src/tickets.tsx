@@ -3,6 +3,7 @@ import { useLocation } from "@solidjs/router";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { button } from "./ui/button.tsx";
+import { Chip } from "./ui/chip.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { PillNav } from "./ui/pill-nav.tsx";
@@ -23,12 +24,12 @@ function spend(row: Row) {
 function RowOwner(props: { row: Row; context: Board["context"] }) {
   return (
     <Show when={props.context === "feature"} fallback={props.row.repo}>
-      <span class="chip max-w-full border-border-soft text-muted">
+      <Chip tone="soft" class="max-w-full">
         <Show when={props.row.project}>
           <Avatar initial={props.row.project_initial} hue={props.row.project_hue} title={props.row.project} />
         </Show>
         <span class="truncate">{props.row.feature_title}</span>
-      </span>
+      </Chip>
     </Show>
   );
 }

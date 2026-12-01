@@ -2,6 +2,7 @@ import { createMemo, Errored, For, Loading, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Banner } from "../ui/banner.tsx";
 import { Chart } from "../ui/chart.tsx";
+import { Chip as ChipMark } from "../ui/chip.tsx";
 import { parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../insights-chart.ts";
 import { streamSeq } from "../stream.ts";
 import { useView } from "../view.ts";
@@ -22,6 +23,7 @@ import type {
 } from "../wire/view.ts";
 
 const sub = "text-sm text-muted";
+const tableFrame = "mt-3 overflow-x-auto rounded-lg border border-border-soft";
 const pulseCard =
   "rounded-card border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseChip =
@@ -291,7 +293,7 @@ function Skills(props: { rows: SkillView[]; days: number }) {
       when={props.rows.length > 0}
       fallback={<p class="text-muted mt-3 mb-0">No skills loaded in the last {props.days} days</p>}
     >
-      <div class="table-frame mt-3">
+      <div class={tableFrame}>
         <table class={ledger} aria-label="skills">
           <thead>
             <tr>
@@ -356,7 +358,7 @@ function Parks(props: { rows: ParkView[]; days: number }) {
         when={props.rows.length > 0}
         fallback={<p class="text-muted mt-3 mb-0">No parked runs in the last {props.days} days</p>}
       >
-        <div class="table-frame mt-3">
+        <div class={tableFrame}>
           <table class={ledger} aria-label="why runs parked">
             <thead>
               <tr>
@@ -402,7 +404,7 @@ function Jobs(props: { rows: JobView[]; days: number }) {
         when={props.rows.length > 0}
         fallback={<p class="text-muted mt-3 mb-0">No failing jobs in the last {props.days} days</p>}
       >
-        <div class="table-frame mt-3">
+        <div class={tableFrame}>
           <table class={ledger} aria-label="failing jobs">
             <thead>
               <tr>
@@ -424,7 +426,7 @@ function Jobs(props: { rows: JobView[]; days: number }) {
                         <span class="truncate font-mono" title={r.name}>
                           {r.name}
                         </span>
-                        <span class="chip shrink-0">{r.repo}</span>
+                        <ChipMark class="shrink-0">{r.repo}</ChipMark>
                       </span>
                     </th>
                     <BarCell share={r.share} value={r.failures} />
@@ -456,7 +458,7 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
         when={props.rows.length > 0}
         fallback={<p class="text-muted mt-3 mb-0">No conflicts recorded in the last {props.days} days</p>}
       >
-        <div class="table-frame mt-3">
+        <div class={tableFrame}>
           <table class="w-full" aria-label="conflict hotspots">
             <thead>
               <tr>
@@ -479,7 +481,7 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
                           {r.path}
                         </span>
                         <Show when={r.generated}>
-                          <span class="chip shrink-0">generated</span>
+                          <ChipMark class="shrink-0">generated</ChipMark>
                         </Show>
                       </span>
                     </th>
