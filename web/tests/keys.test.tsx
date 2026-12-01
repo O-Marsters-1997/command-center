@@ -40,7 +40,7 @@ test("the help sheet lists the keymap groups from JSON", async () => {
   const App = createApp(memoryHistory("/tickets"));
   const { container } = render(() => <App />);
 
-  await vi.waitFor(() => expect(container.querySelector(".key-group")?.textContent).toBe("Anywhere"));
-  expect(container.querySelector(".key-row dd")?.textContent).toBe("Launch a feature");
-  expect(container.querySelector(".key-row kbd")?.textContent).toBe("C");
+  await vi.waitFor(() => expect(container.querySelector("#key-sheet h3")?.textContent).toBe("Anywhere"));
+  expect(container.querySelector("#key-sheet dd")?.textContent).toBe("Launch a feature");
+  expect(container.querySelector("#key-sheet dl kbd")?.textContent).toBe("C");
 });

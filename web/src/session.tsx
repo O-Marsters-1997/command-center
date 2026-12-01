@@ -1,6 +1,7 @@
 import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
 import { composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "./launch-styles.ts";
+import { Badge } from "./ui/badge.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Button, button } from "./ui/button.tsx";
@@ -959,11 +960,11 @@ function SessionBody(props: { page: SessionPage }) {
             {row().title || props.page.ref}
           </h1>
           <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted [&_[title]]:cursor-help [&_a]:text-inherit [&_a]:underline-offset-[3px] [&>*+*]:before:mr-2 [&>*+*]:before:inline-block [&>*+*]:before:size-[3px] [&>*+*]:before:rounded-full [&>*+*]:before:bg-border-strong [&>*+*]:before:align-middle [&>*+*]:before:content-['']">
-            <span class="badge" data-glyph={row().glyph}>
+            <Badge glyph={row().glyph}>
               <Glyph word={row().glyph} pulse={row().alive}>
                 {row().label}
               </Glyph>
-            </span>
+            </Badge>
             <span class="font-mono">
               {row().repo} {props.page.ref}
             </span>

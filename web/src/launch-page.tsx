@@ -7,6 +7,7 @@ import { Banner } from "./ui/banner.tsx";
 import { Button, button } from "./ui/button.tsx";
 import { dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
+import { Icon } from "./ui/icon.tsx";
 import {
   composerBar,
   composerChip,
@@ -30,17 +31,9 @@ const rowTitle = "min-w-0 truncate";
 const rowMeta = "ml-auto max-w-[55%] flex-none truncate text-xs text-meta max-[759px]:max-w-1/2";
 const optionList = "m-0 grid list-none gap-0.5 p-0";
 
-const closeIcon = (
-  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
-);
+const closeIcon = <Icon name="x" />;
 
-const chevIcon = (
-  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m9 6 6 6-6 6" />
-  </svg>
-);
+const chevIcon = <Icon name="chev" />;
 
 function Section(props: {
   title: string;

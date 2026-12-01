@@ -36,9 +36,11 @@ import {
   type DiffAction,
   type LineSide,
   type Segment,
+  type TokenKind,
   type ViewedRecord,
 } from "./changes-logic.ts";
 import { RaiseDialog, RequestDialog } from "./changes-request.tsx";
+import { icon } from "./ui/icon.tsx";
 import { persisted } from "./persisted.ts";
 import { Button, button } from "./ui/button.tsx";
 import { pillTab } from "./ui/pill-nav.tsx";
@@ -75,6 +77,14 @@ const lineRow: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-
 const lineNo: Record<string, string> = { added: "text-s-done", deleted: "text-s-failed" };
 const lineNoFill: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft" };
 const wordFill: Record<string, string> = { added: "bg-s-done/30", deleted: "bg-s-failed/30" };
+const tokenWeight: Record<TokenKind, string> = { kw: "font-semibold", com: "italic", str: "", num: "", text: "" };
+const tokenColor: Record<TokenKind, string> = {
+  kw: "text-fg",
+  str: "text-fg-2",
+  num: "text-fg-2",
+  com: "text-muted",
+  text: "",
+};
 const chip =
   "inline-block min-w-5 px-[5px] rounded-full bg-s-running-soft shadow-[inset_0_0_0_1px_var(--color-s-running)] text-fg text-xs text-center";
 const chipOnPrimary =
@@ -90,7 +100,7 @@ const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 
 function Icon(props: { d: string; class?: string }) {
   return (
-    <svg class={["icon", props.class]} viewBox="0 0 24 24" aria-hidden="true">
+    <svg class={icon({ class: props.class })} viewBox="0 0 24 24" aria-hidden="true">
       <path d={props.d} />
     </svg>
   );
@@ -392,9 +402,9 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               <For each={row.segs}>
                 {(s) =>
                   s.changed ? (
-                    <mark class={[s.kind !== "text" && `tk-${s.kind}`, "rounded-xs text-inherit", wordFill[row.line.Kind]]}>{s.text}</mark>
+                    <mark class={[tokenWeight[s.kind], "rounded-xs text-inherit", wordFill[row.line.Kind]]}>{s.text}</mark>
                   ) : (
-                    <span class={s.kind !== "text" ? `tk-${s.kind}` : undefined}>{s.text}</span>
+                    <span class={[tokenWeight[s.kind], tokenColor[s.kind]]}>{s.text}</span>
                   )
                 }
               </For>
@@ -1008,8 +1018,11 @@ function CommentsDrawer(props: {
       aria-labelledby="comments-drawer-title"
       onClose={() => props.onClose()}
     >
-      <form method="dialog" class="key-sheet-head">
-        <h2 id="comments-drawer-title">Pending comments</h2>
+      <form
+        method="dialog"
+        class="flex items-center gap-2 pt-3.5 pr-3 pb-3 pl-[18px] border-b border-border-soft"
+      >
+        <h2 id="comments-drawer-title" class="m-0 mr-auto text-md font-semibold tracking-display">Pending comments</h2>
         <button type="submit" class={button({ variant: "ghost", small: true })}>
           Close
         </button>
