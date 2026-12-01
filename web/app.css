@@ -1103,12 +1103,6 @@
     border-top: 1px solid var(--color-border-soft);
   }
 
-  .sidebar-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
   .sidebar-item {
     display: flex;
     align-items: center;
@@ -1131,10 +1125,6 @@
     font-size: var(--text-xs);
     font-weight: 400;
     white-space: nowrap;
-  }
-
-  .sidebar-count-warn {
-    color: color-mix(in oklab, var(--color-s-failed), var(--color-ink) 15%);
   }
 
   .sidebar-item:hover {
@@ -1664,7 +1654,7 @@
   }
 
   .rail-pct {
-    color: var(--color-meta);
+    color: var(--color-muted);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1768,12 +1758,6 @@
   gap: var(--space-2);
 }
 
-.rb-tabs {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.rb-tabs label,
 .rb-collapse {
   display: inline-flex;
   align-items: center;
@@ -1787,25 +1771,8 @@
   cursor: pointer;
 }
 
-.rb-tabs input:checked + label {
-  background: var(--color-surface-2);
-  color: var(--color-fg);
-}
-
-.rb-tabs input:focus-visible + label,
 .rightbar:has(#rb-collapse:focus-visible) .rb-collapse {
   box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent-line);
-}
-
-.rb-panel {
-  display: none;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.rightbar:has(#rb-details:checked) .rb-details,
-.rightbar:has(#rb-activity:checked) .rb-activity {
-  display: flex;
 }
 
 .rb-collapse svg {
@@ -1815,11 +1782,6 @@
 @media (min-width: 1180px) {
   .has-rightbar:has(#rb-collapse:checked) {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .rightbar:has(#rb-collapse:checked) .rb-tabs,
-  .rightbar:has(#rb-collapse:checked) .rb-panel {
-    display: none;
   }
 
   .rightbar:has(#rb-collapse:checked) .rb-collapse svg {
@@ -2557,16 +2519,6 @@ summary.prompt-bar:focus-visible {
 }
 
 @layer components {
-  .section-head th {
-    height: 34px;
-    padding: 0 var(--space-2);
-    border-bottom: 1px solid var(--color-border-soft);
-    background: transparent;
-    color: var(--color-fg-2);
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
   #board td {
     height: 46px;
     padding-block: var(--space-1);
@@ -3186,7 +3138,6 @@ summary.prompt-bar:focus-visible {
     white-space: nowrap;
   }
 
-  .launch-island,
   .launch-form {
     display: flex;
     flex: 1;
@@ -3834,17 +3785,6 @@ summary.prompt-bar:focus-visible {
     border-top: 1px solid var(--color-border-soft);
   }
 
-  .repo-head h1 {
-    font-family: var(--font-mono);
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0;
-  }
-
-  .repo-head .badge {
-    margin-bottom: var(--space-2);
-  }
-
   .select {
     min-height: 30px;
     padding: 0 var(--space-2);
@@ -3931,22 +3871,6 @@ summary.prompt-bar:focus-visible {
     gap: var(--space-2);
     margin-left: auto;
     white-space: nowrap;
-  }
-
-  .changes-meter {
-    width: 7rem;
-    height: 6px;
-    overflow: hidden;
-    border-radius: 9999px;
-    background: var(--color-surface-3);
-  }
-
-  .changes-meter i {
-    display: block;
-    width: 0;
-    height: 100%;
-    background: var(--color-s-done);
-    transition: width var(--motion-base) var(--ease-out);
   }
 
   .changes-stat {
@@ -4364,13 +4288,12 @@ summary.prompt-bar:focus-visible {
   .review-comment {
     padding: var(--space-3);
     border: 1px solid var(--color-border-strong);
-    border-left: 3px solid var(--color-s-running);
     border-radius: var(--radius-sm);
     background: var(--color-surface);
   }
 
   form.review-comment {
-    border-left-color: var(--color-accent);
+    border-color: var(--color-accent);
   }
 
   .review-head,
@@ -4498,15 +4421,6 @@ summary.prompt-bar:focus-visible {
     display: none;
   }
 
-  .review-popover:not(:popover-open) {
-    display: none;
-  }
-
-  .review-popover:popover-open {
-    min-width: 20rem;
-    padding: var(--space-3);
-  }
-
   .btn-lg {
     min-height: 36px;
     padding: 0 var(--space-4);
@@ -4535,19 +4449,6 @@ summary.prompt-bar:focus-visible {
     box-shadow: none;
     color: var(--color-accent);
     font-weight: var(--font-weight-semibold);
-  }
-
-  .request-dialog {
-    width: min(680px, calc(100vw - 24px));
-  }
-
-  .request-body {
-    display: contents;
-  }
-
-  .request-titles {
-    flex: 1;
-    min-width: 0;
   }
 
   .request-sub {
@@ -4630,7 +4531,6 @@ summary.prompt-bar:focus-visible {
     gap: var(--space-2);
     padding: var(--space-3);
     border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-s-running);
     border-radius: var(--radius-sm);
   }
 
@@ -4682,16 +4582,6 @@ summary.prompt-bar:focus-visible {
 
   .request-hunk-deleted {
     background: var(--color-s-failed-soft);
-  }
-
-  .request-undo {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-2);
-    font-size: var(--text-sm);
   }
 
   .request-json {
@@ -4785,39 +4675,6 @@ summary.prompt-bar:focus-visible {
     color: var(--color-s-done);
   }
 
-  .request-tick {
-    width: 3.25rem;
-    height: 3.25rem;
-  }
-
-  .request-tick circle {
-    fill: var(--color-s-done-soft);
-    stroke: var(--color-s-done);
-    stroke-width: 2;
-  }
-
-  .request-tick path {
-    fill: none;
-    stroke: var(--color-s-done);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 30;
-    stroke-dashoffset: 30;
-    animation: request-draw 380ms var(--ease-out) 120ms forwards;
-  }
-
-  .request-dialog:has(.request-done) .launch-head,
-  .request-dialog:has(.request-done) .launch-foot {
-    display: none;
-  }
-
-  @keyframes request-draw {
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
   @keyframes request-rise {
     from {
       opacity: 0;
@@ -4829,24 +4686,11 @@ summary.prompt-bar:focus-visible {
     .request-sent-list li {
       animation: none;
     }
-
-    .request-tick path {
-      animation: none;
-      stroke-dashoffset: 0;
-    }
   }
 
   @media (max-width: 760px) {
     .btn-lg {
       min-height: 40px;
-    }
-
-    .request-dialog {
-      inset: auto 0 0;
-      width: 100vw;
-      max-height: 90vh;
-      translate: 0;
-      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     }
 
     .request-why {
@@ -5006,10 +4850,6 @@ summary.prompt-bar:focus-visible {
     .changes-navbtn {
       display: inline-flex;
     }
-
-    .changes-meter {
-      display: none;
-    }
   }
 
   @media (max-width: 760px) {
@@ -5028,7 +4868,6 @@ summary.prompt-bar:focus-visible {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .changes-meter i,
     .tree-chev,
     .diff-chev {
       transition: none;
