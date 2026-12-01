@@ -84,7 +84,7 @@ test("the rail renders every section from the view model", async () => {
       open: true,
       items: [item({ url: "sandbox://CC-3", glyph: "done", verb: "remove-worktree", prurl: "https://example.test/pull/3" })],
     },
-    gauges: [{ label: "five-hour", pct: 42, calibrating: false, cc_pct: 0, resets_at: "", no_reading: false, stale: false, read_at: "" }],
+    gauges: [{ label: "five-hour", pct: 42, calibrating: false, cc_pct: 0, resets_at: "", resets_in: "", no_reading: false, stale: false, read_at: "", read_ago: "" }],
     health: { observe: { stamp: "" }, stale: false, error: { age: { stamp: new Date().toISOString() }, message: "gh exploded" } },
   });
 
@@ -171,7 +171,7 @@ test("a tick that changes one ticket re-renders one row, and a search refetches 
   await vi.advanceTimersByTimeAsync(200);
   vi.useRealTimers();
   await settle();
-  expect(requested.at(-1)).toBe("/api/rail?current=%2Ftickets&q=bill");
+  expect(requested[requested.length - 1]).toBe("/api/rail?current=%2Ftickets&q=bill");
 });
 
 test("a verb button posts the ticket with from=rail and a failure shows beside it", async () => {
