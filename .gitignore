@@ -27,4 +27,5 @@ docs/prds/
 !.codegraph/.gitignore
 
 /design
-.od-skills
+.od-skillsweb/.cc-demo
+web/test-results/

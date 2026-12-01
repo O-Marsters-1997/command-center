@@ -325,7 +325,10 @@ func times(n int) string {
 }
 
 func sayLine(text string) LogLine {
-	return LogLine{Kind: agentlog.Say.String(), Shape: LineSay, Blocks: proseBlocks(text)}
+	return LogLine{
+		Kind: agentlog.Say.String(), Shape: LineSay, Blocks: proseBlocks(text),
+		Diff: []DiffRow{}, Checks: []Check{},
+	}
 }
 
 func proseBlocks(text string) []ProseBlock {
