@@ -83,8 +83,7 @@ primitive library), `tailwind-variants`, Storybook 10 (`storybook`, `storybook-s
 `@vitest/browser-playwright`), `@tanstack/charts` (the only chart package), `@playwright/test` and
 `@tailwindcss/vite`. Add no other component library, CLI scaffolding or package. Dialogs, popovers
 and menus use Kobalte
-([ADR 31](docs/adr/0031-kobalte-is-the-only-headless-primitive-library.md)). Do not load
-`tailwind-shadcn`: it mistakes `solid-js` for a shadcn-solid project.
+([ADR 31](docs/adr/0031-kobalte-is-the-only-headless-primitive-library.md)).
 
 - Utilities go in the component, for layout and spacing.
 - The state grammar stays named classes, because `view` supplies the words: the `glyph` family
