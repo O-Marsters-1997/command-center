@@ -75,7 +75,15 @@ export function ChangesPage() {
   const view = useView<ChangesView>(path, "id");
   return (
     <section data-route="changes">
-      <Errored fallback={<p role="alert">The changes failed to load.</p>}>
+      <Errored
+        fallback={(err) =>
+          String(err()).endsWith(": 404") ? (
+            <p class="text-muted">This ticket has no diff to review.</p>
+          ) : (
+            <p role="alert">The changes failed to load.</p>
+          )
+        }
+      >
         <Loading fallback={<p>Loading changes…</p>}>
           <Show when={view.ticket}>
             <ChangesBody view={view} api={path()} />

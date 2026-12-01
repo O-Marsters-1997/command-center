@@ -533,7 +533,7 @@
   .line-label {
     flex: none;
     min-width: 3em;
-    font-size: 0.85em;
+    font-size: inherit;
   }
 
   .line-fail {
@@ -669,7 +669,7 @@
     display: block;
     overflow: hidden;
     color: var(--color-meta);
-    font-size: var(--text-2xs);
+    font-size: var(--text-xs);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -1840,6 +1840,11 @@
   margin: 0 auto;
 }
 
+.session-main > .pill-tabs {
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+
 .session-head {
   display: flex;
   flex-wrap: wrap;
@@ -2120,6 +2125,18 @@
 
 .stack-edit .stack-form {
   margin-top: var(--space-2);
+}
+
+.stack-title,
+.stack-progress,
+.stack-links,
+.stack-heading,
+.stack-sub,
+.stack-none,
+.stack-props,
+.stack-form,
+.stack-fold > summary {
+  padding-inline: var(--space-2);
 }
 
 .prompt {
