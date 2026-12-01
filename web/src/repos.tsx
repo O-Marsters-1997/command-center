@@ -23,7 +23,7 @@ async function sendForm(e: SubmitEvent, submit: Submit, path: string, extra?: Re
 
 function OfferRow(props: { offer: FeatureOffer; submit: Submit; busy: boolean }) {
   return (
-    <li class="flex flex-wrap items-center gap-2">
+    <li class="flex min-h-10 flex-wrap items-center gap-2 px-3.5 text-sm not-first:border-t not-first:border-border-soft">
       <a href={`/f/${encodeURIComponent(props.offer.feature)}`}>{props.offer.feature}</a>
       <Show when={props.offer.other_repos.length}>
         <span class="text-muted text-xs">also labelled in {props.offer.other_repos.join(", ")}</span>
@@ -66,17 +66,27 @@ function OfferRow(props: { offer: FeatureOffer; submit: Submit; busy: boolean })
 
 function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: Submit; busy: boolean }) {
   return (
-    <div class="repo-card mb-2">
-      <a class="repo-row" href={props.row.path}>
+    <div class="mb-2">
+      <a
+        class="grid min-h-[52px] grid-cols-[14px_minmax(0,1fr)_110px_14px] items-center gap-3 border-b border-border-soft px-2 py-1.5 text-sm text-inherit hover:bg-surface-2 max-[759px]:min-h-[60px] max-[759px]:grid-cols-[14px_minmax(0,1fr)_14px]"
+        href={props.row.path}
+      >
         <Glyph word={props.row.glyph}>
           <span class="sr-only">{props.row.status}</span>
         </Glyph>
-        <span class="repo-main">
-          <b class="font-mono">{props.row.full_name}</b>
-          <span class={{ "repo-why": props.row.glyph === "failed" }}>{props.row.status}</span>
+        <span class="grid min-w-0">
+          <b class="font-mono text-[12.5px] font-medium">{props.row.full_name}</b>
+          <span
+            class={[
+              "truncate text-xs",
+              { "text-s-failed": props.row.glyph === "failed", "text-muted": props.row.glyph !== "failed" },
+            ]}
+          >
+            {props.row.status}
+          </span>
         </span>
-        <span class="repo-count">{props.row.count}</span>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <span class="text-right text-xs text-muted max-[759px]:hidden">{props.row.count}</span>
+        <svg class="icon text-meta" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m9 6 6 6-6 6" />
         </svg>
       </a>
@@ -104,7 +114,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
         </Button>
       </form>
       <Show when={props.row.offers.length}>
-        <ul class="checklist" aria-label={`features of ${props.row.full_name}`}>
+        <ul class="m-0 list-none rounded-lg border border-border-soft p-0" aria-label={`features of ${props.row.full_name}`}>
           <For each={props.row.offers}>
             {(offer) => <OfferRow offer={offer} submit={props.submit} busy={props.busy} />}
           </For>
@@ -117,8 +127,8 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
 function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit; busy: boolean }) {
   const isProject = () => props.group.scope.kind === "project";
   return (
-    <section class="repo-group" data-scope={props.group.scope.kind} id={props.group.anchor}>
-      <h2 class="repo-group-head">
+    <section class="mt-[22px]" data-scope={props.group.scope.kind} id={props.group.anchor}>
+      <h2 class="m-0 mb-1 flex items-center gap-2 px-1 text-sm">
         <Avatar
           initial={props.group.scope.initial}
           hue={props.group.scope.initial ? props.group.scope.hue : undefined}
@@ -212,7 +222,7 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
 
 function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
   return (
-    <div class="track-hit">
+    <div class="flex min-h-9 items-center gap-2.5 rounded-sm py-0 pr-1.5 pl-2.5 text-sm hover:bg-surface-2 [&>:last-child]:ml-auto">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z" />
         <path d="M4 19a2 2 0 0 1 2-2h12" />
@@ -256,7 +266,7 @@ function SearchResults(props: { query: string; submit: Submit; busy: boolean }) 
         <Show when={search.search_error}>
           <Banner word="failed">gh search failed: {search.search_error}</Banner>
         </Show>
-        <div class="track-results" aria-label="repos found">
+        <div class="rounded-lg bg-surface p-1 shadow-float" aria-label="repos found">
           <For each={search.rows}>
             {(row) => <SearchHit row={row} submit={props.submit} busy={props.busy} />}
           </For>
@@ -291,7 +301,7 @@ function RepoSearchBox(props: { submit: Submit; busy: boolean }) {
           onInput={onInput}
         />
       </form>
-      <div class="track-menu">
+      <div class="absolute inset-x-0 top-[calc(100%+4px)] z-20">
         <Show when={query()}>
           <SearchResults query={query()} submit={props.submit} busy={props.busy} />
         </Show>

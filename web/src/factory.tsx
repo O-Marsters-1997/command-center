@@ -18,6 +18,10 @@ const items = <T,>(list: T[] | null): T[] => list ?? [];
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+const cardLine = "m-0 line-clamp-2 text-xs leading-[1.45] text-muted";
+const ghostLink = "btn btn-sm btn-ghost w-full";
+const scopeTabs = "pill-tabs max-w-full overflow-x-auto [scrollbar-width:none]";
+
 function Mark(props: { mark: ProjectMark }) {
   return (
     <Show when={props.mark.name}>
@@ -50,7 +54,7 @@ function Tab(props: { tab: ScopeTab }) {
 function Chip(props: { tab: ScopeTab }) {
   return (
     <a
-      class="chip factory-chip"
+      class="chip max-w-64 text-fg-2 no-underline transition-[background,border-color] duration-(--motion-fast) ease-out hover:bg-surface-2 hover:no-underline aria-[current=true]:border-accent-line aria-[current=true]:bg-accent-soft aria-[current=true]:text-fg [&_.icon]:size-3 [&_.icon]:stroke-2"
       href={props.tab.path}
       aria-current={props.tab.current ? "true" : undefined}
       title={props.tab.current ? "Remove this filter" : undefined}
@@ -68,17 +72,17 @@ function Subline(props: { card: CardValue }) {
   return (
     <Show when={!props.card.alive}>
       <Show when={props.card.flagged}>
-        <p class="factory-card-line">
+        <p class={cardLine}>
           <b class="font-medium text-fg">{props.card.label}.</b> {props.card.detail}
         </p>
       </Show>
       <Show when={!props.card.flagged && items(props.card.after).length > 0}>
-        <p class="factory-card-line">
+        <p class={cardLine}>
           After <span class="font-mono">{items(props.card.after).join(", ")}</span>
         </p>
       </Show>
       <Show when={!props.card.flagged && items(props.card.after).length === 0 && props.card.pr_number > 0}>
-        <p class="factory-card-line">
+        <p class={cardLine}>
           <span class="font-mono">PR #{props.card.pr_number}</span>
           <Show when={props.card.checks_total}>
             {" "}
@@ -87,7 +91,7 @@ function Subline(props: { card: CardValue }) {
         </p>
       </Show>
       <Show when={!props.card.flagged && items(props.card.after).length === 0 && !props.card.pr_number && props.card.detail}>
-        <p class="factory-card-line">{props.card.detail}</p>
+        <p class={cardLine}>{props.card.detail}</p>
       </Show>
     </Show>
   );
@@ -100,7 +104,7 @@ function Card(props: {
 }) {
   return (
     <article
-      class="factory-card"
+      class="group/card grid gap-1.5 rounded-lg border border-border-soft bg-surface p-2.5 transition-[border-color] duration-(--motion-fast) ease-out [view-transition-class:factory-card] hover:border-border-strong data-blocked:border-dashed data-blocked:border-border data-blocked:bg-transparent data-[flagged=attention]:border-accent-line data-[flagged=attention]:bg-accent-soft data-[flagged=failed]:border-[color-mix(in_oklab,var(--color-s-failed)_35%,var(--color-surface))] data-[flagged=failed]:bg-s-failed-soft"
       data-flagged={props.card.flagged ? props.card.glyph : undefined}
       data-blocked={props.card.glyph === "blocked" ? "" : undefined}
       data-calm={props.card.flagged || props.card.launchable ? undefined : ""}
@@ -117,7 +121,7 @@ function Card(props: {
             )}
           </Show>
         </span>
-        <b class="factory-card-title">{props.card.title || "Untitled"}</b>
+        <b class="line-clamp-2 text-sm leading-[1.35] font-medium">{props.card.title || "Untitled"}</b>
       </a>
       <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
         <Mark mark={{ name: props.card.project, hue: props.card.project_hue }} />
@@ -126,10 +130,10 @@ function Card(props: {
         </span>
       </span>
       <Show when={props.card.alive && props.card.step}>
-        <p class="factory-card-line flex items-center gap-1.5">
+        <p class="m-0 flex items-center gap-1.5 overflow-hidden text-xs leading-[1.45] text-muted">
           <span class="chip h-[18px] shrink-0 px-1.5 font-mono text-[11px]">{props.card.step}</span>
           <Show when={props.card.last}>
-            <span class="factory-live truncate" title={props.card.last}>
+            <span class="truncate font-mono text-[11px] text-fg-2" title={props.card.last}>
               {props.card.last}
             </span>
           </Show>
@@ -151,7 +155,7 @@ function Card(props: {
         </span>
       </Show>
       <Show when={items(props.card.buttons).length > 0 || props.card.launchable}>
-        <div class="factory-card-verbs">
+        <div class="flex flex-wrap items-center gap-1.5 fine-desktop:[&_.btn]:min-h-0 fine-desktop:group-data-calm/card:[&_.btn]:opacity-0 fine-desktop:group-data-calm/card:[&_.btn]:transition-opacity fine-desktop:group-data-calm/card:group-hover/card:[&_.btn]:opacity-100 fine-desktop:group-data-calm/card:group-focus-within/card:[&_.btn]:opacity-100 [&_.btn]:min-h-9 [&_form]:contents">
           <For each={props.card.buttons}>
             {(button) => (
               <form onSubmit={(e) => e.preventDefault()}>
@@ -237,13 +241,13 @@ export function FactoryPage() {
 
           <nav class="mb-4" aria-label="Factory scope">
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <div class="pill-tabs factory-tabs" aria-label="Project">
+              <div class={scopeTabs} aria-label="Project">
                 <Tab tab={view.scope.all_projects} />
                 <For each={view.scope.projects}>{(tab) => <Tab tab={tab} />}</For>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs font-medium text-muted">Group by</span>
-                <div class="pill-tabs factory-tabs" aria-label="Group by">
+                <div class={scopeTabs} aria-label="Group by">
                   <For each={view.lane_tabs}>{(tab) => <Tab tab={tab} />}</For>
                 </div>
               </div>
@@ -283,9 +287,11 @@ export function FactoryPage() {
           </Show>
           <For each={view.lanes}>
             {(lane) => (
-              <div class="factory-lane">
+              <div class="[&+&]:mt-3">
                 <Show when={lane.key}>
-                  <a class="factory-lane-head" href={lane.toggle} aria-expanded={lane.open ? "true" : "false"}>
+                  <a
+                    class="mb-2 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2 py-1 text-sm text-fg-2 no-underline hover:bg-surface-2 hover:no-underline [&_.icon]:size-3.5 [&_.icon]:stroke-2 [&_.icon]:transition-transform [&_.icon]:duration-(--motion-fast) [&_.icon]:ease-out aria-expanded:[&_.icon]:rotate-90"
+                    href={lane.toggle} aria-expanded={lane.open ? "true" : "false"}>
                     <Icon name="chev" />
                     <Mark mark={lane.mark} />
                     <b class="truncate font-medium text-fg">{lane.name}</b>
@@ -306,16 +312,16 @@ export function FactoryPage() {
                   </a>
                 </Show>
                 <Show when={lane.open}>
-                  <div class="factory-floor">
+                  <div class="grid grid-cols-[minmax(0,1fr)] gap-2 min-[761px]:auto-cols-[minmax(172px,1fr)] min-[761px]:grid-flow-col min-[761px]:grid-cols-none min-[761px]:items-start min-[761px]:overflow-x-auto min-[761px]:pb-2 min-[761px]:[scrollbar-color:var(--color-border-strong)_transparent] min-[761px]:[scrollbar-width:thin]">
                     <For each={lane.columns}>
                       {(col) => (
                         <section
-                          class="factory-col"
+                          class="group/col flex min-w-0 flex-col gap-2 rounded-lg bg-canvas p-1.5"
                           data-stage={col.stage}
                           data-pressure={col.pressure ? "" : undefined}
                           aria-label={`${col.title}, ${col.total}`}
                         >
-                          <h3 class="factory-col-head flex h-[30px] items-center gap-2 px-1 text-sm font-medium text-fg-2">
+                          <h3 class="flex h-[30px] items-center gap-2 px-1 text-sm font-medium text-fg-2 group-data-pressure/col:rounded-sm group-data-pressure/col:bg-accent-soft group-data-pressure/col:text-accent">
                             <Glyph word={col.glyph} />
                             {col.title} <span class="section-count">{col.total}</span>
                             <Show when={col.oldest}>
@@ -329,21 +335,21 @@ export function FactoryPage() {
                               )}
                             </Show>
                           </h3>
-                          <For each={col.cards} fallback={<p class="factory-empty">{col.empty}</p>}>
+                          <For each={col.cards} fallback={<p class="m-0 rounded-lg border border-dashed border-border-soft px-2 py-3 text-center text-xs text-meta">{col.empty}</p>}>
                             {(card) => <Card card={card} onVerb={onVerb} onLaunch={onLaunch} />}
                           </For>
                           <Show when={col.more}>
-                            <a class="btn btn-sm btn-ghost w-full" href={col.more}>
+                            <a class={ghostLink} href={col.more}>
                               Show {col.hidden} more
                             </a>
                           </Show>
                           <Show when={col.fewer}>
-                            <a class="btn btn-sm btn-ghost w-full" href={col.fewer}>
+                            <a class={ghostLink} href={col.fewer}>
                               Show fewer
                             </a>
                           </Show>
                           <Show when={col.see_all}>
-                            <a class="btn btn-sm btn-ghost w-full" href={col.see_all}>
+                            <a class={ghostLink} href={col.see_all}>
                               See all {col.total} merged
                             </a>
                           </Show>
