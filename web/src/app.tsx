@@ -1,4 +1,3 @@
-import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
 import Activity from "./activity.tsx";
@@ -18,22 +17,7 @@ import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
-const devRoutes = () => {
-  const Catalogue = lazy(() => import("./catalogue.tsx"));
-  return [
-    {
-      path: "/dev/catalogue",
-      component: () => (
-        <Loading>
-          <Catalogue />
-        </Loading>
-      ),
-    },
-  ];
-};
-
 const routes = defineRoutes([
-  ...(import.meta.env.DEV ? devRoutes() : []),
   { path: "/", component: HomePage },
   { path: "/tickets", component: Tickets },
   { path: "/factory", component: FactoryPage },

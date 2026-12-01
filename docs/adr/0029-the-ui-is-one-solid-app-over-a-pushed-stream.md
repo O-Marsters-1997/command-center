@@ -12,8 +12,8 @@ Much of the surface is a tool rather than a document: the rail, the diff viewer 
 comments, the keyboard model, launch and the feature graph. These hold client state (scroll,
 expansion, selection, a draft in progress) that has to survive every update.
 
-Components need one source and one catalogue for UI consistency to hold. A component rendered by
-both Go templates and a client framework is written twice and drifts. A catalogue can only show the
+Components need one source and one Storybook for UI consistency to hold. A component rendered by
+both Go templates and a client framework is written twice and drifts. Storybook can only show the
 renderer it runs.
 
 Solid 2.0 reached stable on 2026-11-16
@@ -43,7 +43,7 @@ pending state, and `<Loading>` and `<Errored>` are the boundaries. `createResour
   `/launch`, is a client route. Go answers any page path with the app shell, so every view stays
   linkable and the rail stays mounted across navigation.
 - **One component library.** Every UI element is a Solid component in `web/src`, organised by
-  feature, and every shared component has an entry in a component catalogue. It follows the Solid 2
+  feature, and every shared component has stories in Storybook, each run as a browser test with axe. It follows the Solid 2
   rules in `frontend-best-practices`:
   - Props are read at the point of use, never destructured.
   - Branches and lists use `<Show>`, `<Switch>` and `<For>`.
@@ -61,7 +61,7 @@ pending state, and `<Loading>` and `<Errored>` are the boundaries. `createResour
 
 Ticket state reaches the screen one tick after the loop records it. Client state lives in memory,
 so it needs no cookies and nothing re-applies it after an update. A component exists once and is
-reviewed in the catalogue.
+reviewed in Storybook.
 
 Go's `html/template` pages, htmx, the `hx-*` conventions, `solid-element` and the swap glue go.
 ADRs 1, 14, 15 and 16 are rewritten in place as the migration lands. So are AGENTS.md's frontend
@@ -72,5 +72,5 @@ render without JavaScript.
 ADR 13 now relies on review and lint rather than on the client having nothing to compute with. A
 `plan` value that TypeScript recomputes is a bug.
 
-Solid 2 is weeks old. The router, testing library and catalogue tooling may lag behind it, and
+Solid 2 is weeks old. The router, testing library and Storybook tooling may lag behind it, and
 1.x-trained habits and docs remain the main source of wrong code.

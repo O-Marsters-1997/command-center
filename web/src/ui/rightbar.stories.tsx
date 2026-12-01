@@ -1,16 +1,26 @@
+import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { why } from "../../.storybook/why.ts";
 import { Rightbar } from "./rightbar.tsx";
 
-export default { title: "Rightbar", component: Rightbar };
+const meta = {
+  title: "Rightbar",
+  component: Rightbar,
+  tags: ["autodocs"],
+} satisfies Meta<typeof Rightbar>;
+export default meta;
 
-export const DetailsAndActivity = () => (
-  <Rightbar
-    inProgress={2}
-    details={
+type Story = StoryObj<typeof meta>;
+
+export const DetailsAndActivity: Story = {
+  args: {
+    inProgress: 2,
+    details: (
       <dl class="stack-props">
         <dt>Tickets</dt>
         <dd>4</dd>
       </dl>
-    }
-    activity={<p class="m-0 text-muted">Nothing in progress</p>}
-  />
-);
+    ),
+    activity: <p class="m-0 text-muted">Nothing in progress</p>,
+  },
+  parameters: why("the rail beside a page carries its details and what is in progress."),
+};

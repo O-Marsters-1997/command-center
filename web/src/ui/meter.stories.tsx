@@ -1,7 +1,22 @@
+import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { why } from "../../.storybook/why.ts";
 import { Meter } from "./meter.tsx";
 
-export default { title: "Meter", component: Meter };
+const meta = {
+  title: "Meter",
+  component: Meter,
+  tags: ["autodocs"],
+} satisfies Meta<typeof Meter>;
+export default meta;
 
-export const Running = () => <Meter word="running" percent={60} label="Context used" />;
+type Story = StoryObj<typeof meta>;
 
-export const Stale = () => <Meter word="attention" percent={85} label="Context used" stale />;
+export const Running: Story = {
+  args: { word: "running", percent: 60, label: "Context used" },
+  parameters: why("live usage of a bounded resource, such as context."),
+};
+
+export const Stale: Story = {
+  args: { word: "attention", percent: 85, label: "Context used", stale: true },
+  parameters: why("a reading that has stopped updating must not look current."),
+};

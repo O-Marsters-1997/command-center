@@ -121,6 +121,12 @@ ci:
 web-dev:
     cd web && bun install --frozen-lockfile && bun scripts/web-dev.ts
 
+storybook:
+    cd web && bun install --frozen-lockfile && bun scripts/storybook.ts
+
+storybook-test:
+    cd web && bun install --frozen-lockfile && bunx vitest run --project=storybook
+
 route-check route="/":
     cd web && bun scripts/route-check.ts {{route}}
 

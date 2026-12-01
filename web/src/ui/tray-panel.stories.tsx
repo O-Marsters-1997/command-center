@@ -1,12 +1,21 @@
+import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { why } from "../../.storybook/why.ts";
 import { TrayPanel } from "./tray-panel.tsx";
 
-export default { title: "TrayPanel", component: TrayPanel };
+const meta = {
+  title: "TrayPanel",
+  component: TrayPanel,
+  tags: ["autodocs"],
+} satisfies Meta<typeof TrayPanel>;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
 
 const since = { stamp: new Date(Date.now() - 4 * 60_000).toISOString() };
 
-export const Busy = () => (
-  <TrayPanel
-    tray={{
+export const Busy: Story = {
+  args: {
+    tray: {
       glyph: "running",
       in_progress: [
         {
@@ -24,8 +33,12 @@ export const Busy = () => (
         },
       ],
       recent: [{ at: new Date().toISOString(), action: "merge", ref: "#3", phase: "done" }],
-    }}
-  />
-);
+    },
+  },
+  parameters: why("queued and recent intents show what the loop is about to do or just did."),
+};
 
-export const Idle = () => <TrayPanel tray={{ glyph: "done", in_progress: [], recent: [] }} />;
+export const Idle: Story = {
+  args: { tray: { glyph: "done", in_progress: [], recent: [] } },
+  parameters: why("an empty tray says nothing is pending rather than showing a blank panel."),
+};
