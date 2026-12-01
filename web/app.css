@@ -275,66 +275,6 @@
     }
   }
 
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 22px;
-    padding: 0 8px 0 5px;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-2);
-    color: var(--color-fg-2);
-    font-size: var(--text-xs);
-    font-weight: var(--font-weight-medium);
-    white-space: nowrap;
-  }
-
-  .badge .glyph {
-    color: inherit;
-  }
-
-  .badge .glyph::before {
-    width: 12px;
-    height: 12px;
-    padding: 1.5px;
-  }
-
-  .badge .glyph.glyph-done::before,
-  .badge .glyph.glyph-failed::before {
-    padding: 0;
-  }
-
-  .badge .glyph.glyph-done::after {
-    left: 3.8px;
-  }
-
-  .badge .glyph.glyph-failed::after {
-    left: 6px;
-    width: 5px;
-  }
-
-  .badge[data-glyph="attention"] {
-    background: var(--color-accent-soft);
-    color: color-mix(in oklab, var(--color-accent), var(--color-ink) 10%);
-  }
-
-  .badge[data-glyph="failed"] {
-    background: var(--color-s-failed-soft);
-    color: color-mix(in oklab, var(--color-s-failed), var(--color-ink) 15%);
-  }
-
-  .badge[data-glyph="done"] {
-    background: var(--color-s-done-soft);
-    color: color-mix(in oklab, var(--color-s-done), var(--color-ink) 30%);
-  }
-
-  .badge[data-glyph="running"],
-  .badge[data-glyph="pending"],
-  .badge[data-glyph="checking"] {
-    background: var(--color-s-running-soft);
-    color: color-mix(in oklab, var(--color-s-running), var(--color-ink) 50%);
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .glyph-pulse::before {
       animation: none;
@@ -448,12 +388,6 @@
     text-underline-offset: 2px;
   }
 
-  .table-frame {
-    overflow-x: auto;
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-lg);
-  }
-
   @keyframes result-arrive {
     from {
       opacity: 0;
@@ -542,7 +476,7 @@
     color: var(--color-muted);
   }
 
-  .rail-search-wrap > .icon {
+  .rail-search-wrap > svg {
     position: absolute;
     top: 8px;
     left: 9px;
@@ -608,7 +542,7 @@
     color: color-mix(in oklab, var(--color-s-failed), var(--color-ink) 12%);
   }
 
-  .rail-broom .icon {
+  .rail-broom svg {
     width: 14px;
     height: 14px;
   }
@@ -846,7 +780,7 @@
     background: var(--color-surface-3);
   }
 
-  .rail-feature > summary > .icon:first-child {
+  .rail-feature > summary > svg:first-child {
     flex: none;
     width: 12px;
     height: 12px;
@@ -855,7 +789,7 @@
     transition: rotate var(--motion-fast);
   }
 
-  .rail-feature[open] > summary > .icon:first-child {
+  .rail-feature[open] > summary > svg:first-child {
     rotate: 90deg;
   }
 
@@ -1210,21 +1144,6 @@
     letter-spacing: 0;
   }
 
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 22px;
-    padding: 0 8px;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    background: var(--color-surface);
-    color: var(--color-fg-2);
-    font-size: var(--text-xs);
-    font-weight: var(--font-weight-medium);
-    white-space: nowrap;
-  }
-
   .field {
     display: grid;
     gap: 6px;
@@ -1405,19 +1324,6 @@
 }
 
 @layer components {
-  .icon {
-    width: 16px;
-    height: 16px;
-    flex: none;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-}
-
-@layer components {
   .module {
     margin-top: 28px;
   }
@@ -1491,20 +1397,5 @@
       opacity: 0;
       transform: translateY(4px);
     }
-  }
-
-  .tk-kw {
-    color: var(--color-fg);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .tk-str,
-  .tk-num {
-    color: var(--color-fg-2);
-  }
-
-  .tk-com {
-    color: var(--color-muted);
-    font-style: italic;
   }
 }
