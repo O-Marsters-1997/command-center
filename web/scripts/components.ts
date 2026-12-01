@@ -40,7 +40,7 @@ const startCase = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
 const stringArg = (node: ts.Expression | undefined) =>
   node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : "";
 
-const literalUnion = (checker: ts.TypeChecker, type: ts.Type) => {
+const literalUnion = (type: ts.Type) => {
   const members = type.isUnion() ? type.types : [type];
   const values = members.filter((t) => !(t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Void)));
   if (values.length < 2 || !values.every((t) => t.isStringLiteral())) return undefined;
@@ -120,7 +120,7 @@ export const extractComponents = (dir: string): ComponentEntry[] => {
       const variants: Record<string, string[]> = {};
       for (const prop of propsType?.getProperties() ?? []) {
         const type = checker.getTypeOfSymbolAtLocation(prop, param!);
-        const values = literalUnion(checker, type);
+        const values = literalUnion(type);
         if (values) variants[prop.name] = values;
         props.push({
           name: prop.name,
