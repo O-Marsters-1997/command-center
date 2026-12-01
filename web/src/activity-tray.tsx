@@ -1,6 +1,7 @@
 import { Errored, For, Loading, Show } from "solid-js";
 import { clockTime } from "./activity-query.ts";
 import { shortAge } from "./clock.ts";
+import { railHeading } from "./rail-styles.ts";
 import { Button, button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
@@ -61,14 +62,14 @@ function Body(props: { tray: Tray }) {
         fallback={<p class="text-muted m-0">Nothing in progress</p>}
       >
         <section aria-label="In progress">
-          <h2 class="rail-heading">In progress</h2>
+          <h2 class={railHeading}>In progress</h2>
           <ul class="m-0 flex list-none flex-col gap-1 p-0">
             <For each={props.tray.in_progress}>{(item) => <InProgress item={item} />}</For>
           </ul>
         </section>
       </Show>
       <section aria-label="Recent">
-        <h2 class="rail-heading">Recent</h2>
+        <h2 class={railHeading}>Recent</h2>
         <ul class="m-0 flex list-none flex-col gap-1 p-0">
           <For each={props.tray.recent}>
             {(line) => (

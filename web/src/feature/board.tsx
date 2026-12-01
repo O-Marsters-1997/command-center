@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { shortAge } from "../clock.ts";
 import { button } from "../ui/button.tsx";
 import { Flag } from "../ui/flag.tsx";
+import { sectionCount } from "../page-styles.ts";
 import { Glyph } from "../ui/glyph.tsx";
 import { SectionBlocked, SectionReady, type Row, type Section } from "../wire/view.ts";
 
@@ -84,7 +85,7 @@ export function FeatureBoard(props: { sections: Section[] }) {
               id={`section-${section().key}`}
               class="flex h-[34px] items-center gap-2 border-b border-border-soft px-2 text-sm font-medium text-fg-2"
             >
-              {section().title} <span class="section-count">{section().rows.length}</span>
+              {section().title} <span class={sectionCount}>{section().rows.length}</span>
               <Show when={section().key === SectionReady || section().key === SectionBlocked}>
                 <span class="ml-auto flex gap-2 text-xs font-normal">
                   <button type="button" class={button({ small: true })} data-select-all>

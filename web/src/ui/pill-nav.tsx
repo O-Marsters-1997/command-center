@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { tv } from "tailwind-variants";
+import { sectionCount } from "../page-styles.ts";
 
 const pill = tv({
   slots: {
@@ -21,7 +22,7 @@ export function PillNav(props: { label: string; links: PillLink[] }) {
             {link.label}
             <Show when={link.count !== undefined}>
               {" "}
-              <span class="section-count">{link.count}</span>
+              <span class={sectionCount}>{link.count}</span>
             </Show>
           </a>
         )}

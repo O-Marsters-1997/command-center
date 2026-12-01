@@ -34,9 +34,9 @@ test("a follow-up streams a reply into the conversation", async ({ page }) => {
 test("the rail survives navigation", async ({ page }) => {
   await page.goto("/tickets");
   const rail = page.locator("#rail");
-  await expect(rail.locator("a.rail-link").first()).toBeVisible();
+  await expect(rail.locator("a[data-rail-link]").first()).toBeVisible();
   await rail.evaluate((el) => Object.assign(el, { sameNode: true }));
-  await rail.locator("a.rail-link").first().click();
+  await rail.locator("a[data-rail-link]").first().click();
   await expect(page).toHaveURL(/\/s\//);
   expect(await rail.evaluate((el) => "sameNode" in el)).toBe(true);
 });

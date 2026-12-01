@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../../.storybook/why.ts";
+import { stackProps } from "../page-styles.ts";
 import { Rightbar } from "./rightbar.tsx";
 
 const meta = {
@@ -15,7 +16,7 @@ export const DetailsAndActivity: Story = {
   args: {
     inProgress: 2,
     details: (
-      <dl class="stack-props">
+      <dl class={stackProps}>
         <dt>Tickets</dt>
         <dd>4</dd>
       </dl>

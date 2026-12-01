@@ -70,7 +70,7 @@ async function open(body: object) {
 test("renders the purpose line, filter tabs and a row per ticket", async () => {
   const page = await open(board);
 
-  expect(page.querySelector(".page-purpose")?.textContent).toBe("2 open across 1 feature in 1 project.");
+  expect(page.querySelector("h1 + p")?.textContent).toBe("2 open across 1 feature in 1 project.");
   expect(page.querySelector("nav[aria-label='ticket filters'] a[aria-current=page]")?.getAttribute("href")).toBe("/tickets");
   expect([...page.querySelectorAll("section[data-section]")].map((s) => s.getAttribute("data-section"))).toEqual([
     "ready",

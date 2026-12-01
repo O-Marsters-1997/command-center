@@ -12,6 +12,7 @@ import { useView } from "../view.ts";
 import type { Board } from "../wire/view.ts";
 import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
+import { hasRightbar, rbMain, stackProps, stackTitle } from "../page-styles.ts";
 
 function ago(stamp: string): string {
   const age = shortAge(stamp);
@@ -51,8 +52,8 @@ function FeatureHead(props: { board: Board }) {
 function FeatureDetails(props: { board: Board }) {
   return (
     <>
-      <h2 class="stack-title">{props.board.feature_scope}</h2>
-      <dl class="stack-props">
+      <h2 class={stackTitle}>{props.board.feature_scope}</h2>
+      <dl class={stackProps}>
         <Show when={props.board.project_scope}>
           <dt>Project</dt>
           <dd>{props.board.project_scope}</dd>
@@ -80,22 +81,22 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
   const board = useView<Board>(() => `/f/${feature()}`, "url");
 
   return (
-    <section data-route={props.mode === "graph" ? "feature-graph" : "feature"} class="has-rightbar">
+    <section data-route={props.mode === "graph" ? "feature-graph" : "feature"} class={hasRightbar}>
       <Errored
         fallback={(err) => (
-          <div class="rb-main">
+          <div class={rbMain}>
             <Banner word="failed">Feature failed to load: {String(err())}</Banner>
           </div>
         )}
       >
         <Loading
           fallback={
-            <div class="rb-main">
+            <div class={rbMain}>
               <Banner word="pending">Loading feature</Banner>
             </div>
           }
         >
-          <div class="rb-main">
+          <div class={rbMain}>
             <div class="flex items-center justify-between gap-2">
               <nav class={pillTabs()} aria-label="feature views">
                 <a

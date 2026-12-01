@@ -3,6 +3,7 @@ import { now, shortAge } from "./clock.ts";
 import { button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
+import { sectionCount } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { Board as BoardView, Row, Section } from "./wire/view.ts";
 
@@ -82,7 +83,7 @@ function BoardSection(props: { section: Section; context: string }) {
         id={`section-${props.section.key}`}
         class="flex h-[34px] items-center gap-2 border-b border-border-soft px-2 text-sm font-medium text-fg-2"
       >
-        {props.section.title} <span class="section-count">{props.section.rows.length}</span>
+        {props.section.title} <span class={sectionCount}>{props.section.rows.length}</span>
         <Show when={selectable.has(props.section.key)}>
           <span class="ml-auto flex gap-2 text-xs font-normal">
             <button type="button" class={button({ small: true })} data-select-all>

@@ -565,7 +565,7 @@ export function Insights() {
           <header class="mb-5 flex flex-wrap items-end gap-4">
             <div>
               <h1>Insights</h1>
-              <p class="page-purpose mb-0">{page.scope}</p>
+              <p class="text-sm text-muted">{page.scope}</p>
             </div>
             <div class="ml-auto flex flex-wrap items-center gap-2">
               <ScopeSelect

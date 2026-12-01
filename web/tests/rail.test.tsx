@@ -90,16 +90,16 @@ test("the rail renders every section from the view model", async () => {
 
   const { container } = await mount();
 
-  const card = container.querySelector('[data-group="needs-you"] .rail-card');
-  expect(card?.querySelector(".rail-reason")?.textContent).toBe("Push failed. remote rejected Tests are red.");
+  const card = container.querySelector('[data-group="needs-you"] [data-rail="card"]');
+  expect(card?.querySelector('[data-rail="reason"]')?.textContent).toBe("Push failed. remote rejected Tests are red.");
   expect(card?.querySelector(".flag-warning")?.textContent).toBe("protected");
-  expect(card?.querySelector(".rail-refusal")?.textContent).toBe("worktree is dirty");
+  expect(card?.querySelector('[data-rail="refusal"]')?.textContent).toBe("worktree is dirty");
   expect(card?.querySelector("button")?.textContent).toBe("retry-push");
-  expect(container.querySelector('a[aria-current="page"] .rail-timer')?.textContent).toMatch(/^0m\ds$/);
-  expect(container.querySelector(".rail-tally-waiting")?.textContent).toBe("4 waiting");
-  expect(container.querySelector(".rail-waiting")?.textContent).toBe("1 blocked, 2 ready");
-  expect(container.querySelector('[data-group="settled"] a.rail-title')?.getAttribute("href")).toBe("https://example.test/pull/3");
-  expect(container.querySelector(".rail-gauge .rail-pct")?.textContent).toBe("42%");
+  expect(container.querySelector('a[aria-current="page"] [data-rail="timer"]')?.textContent).toMatch(/^0m\ds$/);
+  expect(container.querySelector('[data-rail="waiting"]')?.textContent).toBe("4 waiting");
+  expect(container.querySelector('[data-rail="waiting-line"]')?.textContent).toBe("1 blocked, 2 ready");
+  expect(container.querySelector('[data-group="settled"] a[target="_blank"]')?.getAttribute("href")).toBe("https://example.test/pull/3");
+  expect(container.querySelector('[data-rail="pct"]')?.textContent).toBe("42%");
   expect(container.querySelector("[role='alert']")?.textContent).toBe("tick failed 0s ago: gh exploded");
   expect(requested[0]).toBe("/api/rail?current=%2Ftickets");
 });
@@ -125,7 +125,7 @@ test("the closed set and sidebar state persist in localStorage and not in cookie
 
   const second = await mount();
   expect(second.container.querySelector<HTMLDetailsElement>('[data-rail-key="feature:billing"]')?.open).toBe(false);
-  expect(second.container.querySelector(".app")?.hasAttribute("data-collapsed")).toBe(true);
+  expect(second.container.firstElementChild?.hasAttribute("data-collapsed")).toBe(true);
 });
 
 test("the width keys step and clamp the sidebar and persist it", async () => {
@@ -138,7 +138,7 @@ test("the width keys step and clamp the sidebar and persist it", async () => {
     await settle();
   });
 
-  expect(container.querySelector<HTMLElement>(".app")?.style.getPropertyValue("--sidebar-w")).toBe("316px");
+  expect((container.firstElementChild as HTMLElement | null)?.style.getPropertyValue("--sidebar-w")).toBe("316px");
   expect(localStorage.getItem("rail-width")).toBe("316");
 });
 
@@ -147,7 +147,7 @@ test("a tick that changes one ticket re-renders one row, and a search refetches 
   const feature = { ...billing, working: rows, waiting: [], blocked: 0, ready: 0, merged: 0, total: 3 };
   body = railWith({ features: [feature] });
   const { container } = await mount();
-  const titles = () => [...container.querySelectorAll(".rail-sub .rail-title")].map((el) => el.textContent);
+  const titles = () => [...container.querySelectorAll('[role="group"] [data-rail="title"]')].map((el) => el.textContent);
   expect(titles()).toEqual(["A", "B", "C"]);
 
   version += 1;
@@ -184,12 +184,12 @@ test("a verb button posts the ticket with from=rail and a failure shows beside i
   });
 
   await interact("press re-run", async () => {
-    container.querySelector<HTMLButtonElement>(".rail-card button")?.click();
+    container.querySelector<HTMLButtonElement>('[data-rail="card"] button')?.click();
     await settle();
   });
 
   expect(Object.fromEntries(posts[0] ?? [])).toEqual({ verb: "re-run", ticket: "sandbox://CC-1", from: "rail" });
-  expect(container.querySelector(".rail-card [role=alert]")?.textContent).toContain("500");
+  expect(container.querySelector('[data-rail="card"] [role=alert]')?.textContent).toContain("500");
 });
 
 test("a query that matches nothing says so", async () => {
@@ -209,5 +209,5 @@ test("the rail recovers on the next stream tick after a failed load", async () =
   await settle();
 
   expect(container.querySelector("#rail [role=alert]")).toBeNull();
-  expect(container.querySelector(".rail-card")).not.toBeNull();
+  expect(container.querySelector('[data-rail="card"]')).not.toBeNull();
 });

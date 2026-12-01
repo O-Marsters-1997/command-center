@@ -186,7 +186,7 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
       const active = doc.activeElement;
       const plain = !(e.isComposing || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey);
       if (active instanceof HTMLInputElement && active.id === "rail-search" && plain) {
-        const matches = [...doc.querySelectorAll("#rail-body .rail-link")].filter(isHTMLElement);
+        const matches = [...doc.querySelectorAll("#rail-body [data-rail-link]")].filter(isHTMLElement);
         if (searchKey(e.key, active, matches)) {
           e.preventDefault();
           return;
@@ -217,7 +217,7 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
         }
       }
       if (binding === "j" || binding === "k") {
-        const links = [...doc.querySelectorAll("#rail-body .rail-link")].filter(isHTMLElement);
+        const links = [...doc.querySelectorAll("#rail-body [data-rail-link]")].filter(isHTMLElement);
         if (links.length > 0) e.preventDefault();
         walkRail(links, binding === "j" ? 1 : -1);
         return;
