@@ -1,6 +1,17 @@
 import { Match, Switch } from "solid-js";
 
-export type IconName = "chev" | "x" | "broom" | "search" | "panel" | "term";
+export type IconName =
+  | "chev"
+  | "x"
+  | "broom"
+  | "search"
+  | "panel"
+  | "term"
+  | "plus"
+  | "zap"
+  | "inbox"
+  | "chart"
+  | "repo";
 
 export function Icon(props: { name: IconName }) {
   return (
@@ -28,6 +39,24 @@ export function Icon(props: { name: IconName }) {
         <Match when={props.name === "term"}>
           <path d="m5 17 5-5-5-5" />
           <path d="M12 19h7" />
+        </Match>
+        <Match when={props.name === "plus"}>
+          <path d="M12 5v14M5 12h14" />
+        </Match>
+        <Match when={props.name === "zap"}>
+          <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+        </Match>
+        <Match when={props.name === "inbox"}>
+          <path d="M3 13h5l1.5 3h5L16 13h5" />
+          <path d="M5 5h14l2 8v6H3v-6l2-8Z" />
+        </Match>
+        <Match when={props.name === "chart"}>
+          <path d="M3 3v18h18" />
+          <path d="M8 16v-4M13 16V8M18 16v-6" />
+        </Match>
+        <Match when={props.name === "repo"}>
+          <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z" />
+          <path d="M4 19a2 2 0 0 1 2-2h12" />
         </Match>
       </Switch>
     </svg>

@@ -10,5 +10,10 @@ export const All = () => (
     <Icon name="search" />
     <Icon name="panel" />
     <Icon name="term" />
+    <Icon name="plus" />
+    <Icon name="zap" />
+    <Icon name="inbox" />
+    <Icon name="chart" />
+    <Icon name="repo" />
   </div>
 );

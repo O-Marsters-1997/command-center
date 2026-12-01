@@ -1,6 +1,15 @@
 import type { Rail, RailItem } from "../src/wire/view.ts";
 
 export const emptyRail: Rail = {
+  nav: {
+    items: [],
+    launch: { label: "", path: "/launch", key: "c", icon: "", badge: "", warn: false, current: false },
+    scope: "All projects",
+    project: null,
+    running: 0,
+    unscoped: true,
+    scopes: [],
+  },
   needs_you: [],
   features: [],
   settled: { key: "settled", open: true, items: [] },

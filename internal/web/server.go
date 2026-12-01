@@ -312,6 +312,7 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 		Sel:    view.RailSelection(current),
 		Query:  strings.TrimSpace(q.Get("q")),
 		Closed: q["closed"],
+		NavKey: view.RailNavKey(current),
 	}
 	params.Project, params.Repo = view.RailScope(current)
 	rail, err := s.view.Rail(r.Context(), s.clock.Now(), params)
