@@ -127,5 +127,8 @@ route-check route="/":
 design-shots:
     cd web && bun scripts/design-shots.ts
 
+tokens:
+    cd web && bun scripts/tokens.ts
+
 demo *args: assets
     set -o pipefail; go run -tags=demo ./cmd/cc demo {{args}} 2>&1 | {{log_view}}
