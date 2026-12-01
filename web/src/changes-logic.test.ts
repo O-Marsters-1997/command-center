@@ -67,14 +67,14 @@ describe("tokenize", () => {
   });
 
   test("sql keywords are case-insensitive, go keywords are not", () => {
-    expect(tokenize("select", "sql")[0].kind).toBe("kw");
-    expect(tokenize("Func", "go")[0].kind).toBe("text");
+    expect(tokenize("select", "sql")[0]?.kind).toBe("kw");
+    expect(tokenize("Func", "go")[0]?.kind).toBe("text");
   });
 
   test("strings, numbers and template actions", () => {
     expect(tokenize(`"a // b"`, "go")).toEqual([{ kind: "str", text: `"a // b"` }]);
     expect(tokenize("42", "ts")).toEqual([{ kind: "num", text: "42" }]);
-    expect(tokenize("{{.X}}", "go")[0].kind).toBe("kw");
+    expect(tokenize("{{.X}}", "go")[0]?.kind).toBe("kw");
     expect(join("{{.X}} y", "go")).toBe("{{.X}} y");
   });
 
