@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { tv, type VariantProps } from "tailwind-variants";
 
 export const button = tv({
-  base: "inline-flex items-center justify-center gap-1.5 h-7 px-2.5 border border-border rounded-sm bg-surface text-fg text-sm font-medium no-underline whitespace-nowrap shadow-[0_1px_0_var(--color-shadow-hairline)] transition-[background,border-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-surface-2 hover:no-underline active:bg-surface-3 focus-visible:shadow-focus data-disabled:opacity-45 data-disabled:pointer-events-none max-[759px]:h-auto max-[759px]:min-h-(--hit-min)",
+  base: "inline-flex items-center justify-center gap-1.5 h-7 px-2.5 border border-border rounded-sm bg-surface text-fg text-sm font-medium no-underline whitespace-nowrap shadow-[0_1px_0_var(--color-shadow-hairline)] transition-[background,border-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-surface-2 hover:no-underline active:bg-surface-3 focus-visible:shadow-focus data-disabled:opacity-45 data-disabled:pointer-events-none aria-disabled:opacity-55 aria-disabled:cursor-not-allowed max-[759px]:h-auto max-[759px]:min-h-(--hit-min)",
   variants: {
     variant: {
       default: "",
