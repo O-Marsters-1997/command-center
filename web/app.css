@@ -471,7 +471,6 @@
   }
 
   @media (min-width: 760px) {
-    .app[data-collapsed] .scope-menu,
     .app[data-collapsed] .rail-footer,
     .app[data-collapsed] .shortcuts-button kbd {
       display: none;
@@ -989,9 +988,7 @@
     .rail-link,
     .rail-verb,
     .rail-feature > summary,
-    .rail-card .rail-link,
-    .topbar-action > *,
-    .topbar-action button {
+    .rail-card .rail-link {
       min-height: var(--hit-min);
     }
 
@@ -1494,5 +1491,20 @@
       opacity: 0;
       transform: translateY(4px);
     }
+  }
+
+  .tk-kw {
+    color: var(--color-fg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .tk-str,
+  .tk-num {
+    color: var(--color-fg-2);
+  }
+
+  .tk-com {
+    color: var(--color-muted);
+    font-style: italic;
   }
 }
