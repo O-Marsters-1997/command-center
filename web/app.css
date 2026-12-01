@@ -141,55 +141,7 @@
 }
 
 @layer components {
-  .avatar {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    width: 16px;
-    height: 16px;
-    border-radius: 3px;
-    background: var(--color-surface-3);
-    color: var(--color-fg-2);
-    font-size: var(--text-2xs);
-    font-weight: var(--font-weight-semibold);
-    line-height: 1;
-  }
-
-  .avatar[data-hue="1"] {
-    background: var(--color-hue-1);
-    color: var(--color-hue-1-ink);
-  }
-
-  .avatar[data-hue="2"] {
-    background: var(--color-hue-2);
-    color: var(--color-hue-2-ink);
-  }
-
-  .avatar[data-hue="3"] {
-    background: var(--color-hue-3);
-    color: var(--color-hue-3-ink);
-  }
-
-  .banner {
-    margin: 0;
-    padding: 0.5rem 1rem;
-    border-bottom: 1px solid var(--color-border);
-    background: color-mix(in oklab, var(--glyph) 12%, transparent);
-    color: var(--glyph);
-  }
-
-  .banner.note {
-    border: 0;
-    box-shadow: none;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-2);
-    color: var(--color-fg-2);
-  }
-
-  .ribbon,
-  .meter,
-  .banner,
-  .segbar-segment {
+  .meter {
     --glyph: var(--color-s-queued);
   }
 
@@ -403,10 +355,6 @@
     color: var(--color-s-failed);
   }
 
-  .ribbon {
-    box-shadow: inset 3px 0 0 var(--glyph);
-  }
-
   .meter {
     display: block;
     overflow: hidden;
@@ -424,13 +372,6 @@
 
   .meter[data-stale] .meter-fill {
     opacity: 0.45;
-  }
-
-  .segbar-segment {
-    display: block;
-    min-width: 2px;
-    border-radius: 2px;
-    background: var(--glyph);
   }
 
   .line {
@@ -1099,15 +1040,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .rail-health {
-    margin: 0;
-    color: var(--color-muted);
-  }
-
-  .rail-health.banner {
-    color: inherit;
-  }
-
   .pane {
     display: flex;
     flex: 1;
@@ -1395,13 +1327,6 @@
 }
 
 @layer components {
-  .segbar {
-    display: flex;
-    gap: 2px;
-    width: 180px;
-    height: 6px;
-  }
-
   .section-count {
     color: var(--color-muted);
     font-weight: var(--font-weight-medium);

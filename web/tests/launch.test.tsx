@@ -79,7 +79,7 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
     boxes[0]?.click();
     flush();
   });
-  expect(container.querySelector(".banner")?.textContent).toContain("depends on a");
+  expect([...container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent).join(" ")).toContain("depends on a");
   expect(boxes[0]?.checked).toBe(true);
 
   await interact("clear the dependant, then the blocker", async () => {
