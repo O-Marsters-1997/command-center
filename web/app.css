@@ -1,5 +1,7 @@
 @import "tailwindcss";
+
 @import "./src/theme.css";
+
 @source "../internal/web";
 
 @custom-variant fine-desktop (@media (hover: hover) and (pointer: fine) and (min-width: 761px));
@@ -459,7 +461,6 @@
     }
   }
 
-
   cc-graph {
     display: block;
   }
@@ -492,12 +493,6 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-  }
-
-  .sidebar-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
   }
 
   .sidebar-item {
@@ -560,72 +555,6 @@
     position: absolute;
     top: 6px;
     right: 7px;
-  }
-
-  .scope-menu {
-    position: relative;
-    flex: none;
-  }
-
-  .scope-menu > summary {
-    list-style: none;
-    border-radius: var(--radius-sm);
-    color: var(--color-fg-2);
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .scope-menu > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .scope-menu > summary::after {
-    content: "";
-    width: 6px;
-    height: 6px;
-    margin: 0 2px 0 auto;
-    border: solid var(--color-meta);
-    border-width: 0 1.5px 1.5px 0;
-    rotate: 45deg;
-  }
-
-  .scope-menu > summary:hover {
-    background: var(--color-surface-3);
-  }
-
-  .scope-menu > nav {
-    position: absolute;
-    top: 32px;
-    right: 0;
-    left: 0;
-    z-index: 20;
-    padding: var(--space-1);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-float);
-  }
-
-  .scope-menu > nav a {
-    color: var(--color-fg);
-  }
-
-  .scope-menu > nav a[aria-current="true"] {
-    background: var(--color-surface-2);
-    box-shadow: none;
-  }
-
-  .scope-menu > nav a[data-hint]::after {
-    content: attr(data-hint);
-    display: inline-grid;
-    place-items: center;
-    min-width: 17px;
-    height: 17px;
-    margin-left: auto;
-    padding: 0 4px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-xs);
-    color: var(--color-muted);
-    font: 500 10.5px / 1 var(--font-sans);
   }
 
   .rail-settled {
@@ -1040,78 +969,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .pane {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-    background: var(--color-surface);
-    border-left: 1px solid var(--color-border);
-  }
-
-  .pane > #main {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .topbar {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-    height: var(--topbar-h);
-    padding: 0 var(--space-3) 0 var(--space-4);
-    border-bottom: 1px solid var(--color-border-soft);
-  }
-
-  .back {
-    display: none;
-    align-items: center;
-    min-width: var(--hit-min);
-    min-height: var(--hit-min);
-    margin-left: calc(var(--space-2) * -1);
-    color: var(--color-fg-2);
-  }
-
-  .crumbs {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    list-style: none;
-    color: var(--color-muted);
-    white-space: nowrap;
-  }
-
-  .crumbs li + li::before {
-    content: "/";
-    margin-right: 7px;
-    color: var(--color-border-strong);
-  }
-
-  .crumbs a {
-    color: var(--color-muted);
-  }
-
-  .crumbs li:last-child {
-    overflow: hidden;
-    color: var(--color-fg);
-    font-weight: var(--font-weight-medium);
-    text-overflow: ellipsis;
-  }
-
-  .topbar-action {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
   .content {
     flex: 1;
     padding: 28px;
@@ -1124,14 +981,6 @@
   }
 
   @media (max-width: 759px) {
-    .app:has(#main[data-home]) .pane {
-      display: none;
-    }
-
-    .back {
-      display: inline-flex;
-    }
-
     .shortcuts-button {
       display: none;
     }
@@ -1569,14 +1418,9 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-
 }
 
 @layer components {
-  .page-narrow {
-    max-width: 880px;
-  }
-
   .module {
     margin-top: 28px;
   }
@@ -1629,17 +1473,6 @@
     background: var(--color-viz);
   }
 
-  .repo-head h1 {
-    font-family: var(--font-mono);
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0;
-  }
-
-  .repo-head .badge {
-    margin-bottom: var(--space-2);
-  }
-
   .select {
     min-height: 30px;
     padding: 0 var(--space-2);
@@ -1648,7 +1481,6 @@
     background: var(--color-surface);
     font-size: var(--text-xs);
   }
-
 }
 
 @layer components {
@@ -1663,20 +1495,4 @@
       transform: translateY(4px);
     }
   }
-
-  .tk-kw {
-    color: var(--color-fg);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .tk-str,
-  .tk-num {
-    color: var(--color-fg-2);
-  }
-
-  .tk-com {
-    color: var(--color-muted);
-    font-style: italic;
-  }
-
 }
