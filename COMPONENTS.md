@@ -47,8 +47,8 @@ Source: `web/src/ui/button.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `variant` | `"primary" \| "ghost" \| "danger"` | no |  |
-| `small` | `boolean` | no |  |
+| `variant` | `"default" \| "primary" \| "ghost" \| "danger" \| undefined` | no |  |
+| `small` | `boolean \| undefined` | no |  |
 | `class` | `string` | no |  |
 | `type` | `"button" \| "submit"` | no |  |
 | `disabled` | `boolean` | no |  |
@@ -58,7 +58,7 @@ Source: `web/src/ui/button.tsx`
 
 Variants:
 
-- `variant`: `danger`, `ghost`, `primary`
+- `variant`: `danger`, `default`, `ghost`, `primary`
 - `type`: `button`, `submit`
 
 Stories:
@@ -177,9 +177,10 @@ Stories:
 
 ## Menu
 
-_No summary._
+A button that opens a list of actions, per https://kobalte.dev/docs/core/components/dropdown-menu
 
 Source: `web/src/ui/menu.tsx`
+Primitive: `DropdownMenu`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |

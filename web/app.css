@@ -1577,23 +1577,6 @@
     box-shadow: var(--shadow-focus);
   }
 
-  .menu:popover-open {
-    position: fixed;
-    inset: auto;
-    position-anchor: var(--anchor);
-    top: anchor(bottom);
-    left: anchor(left);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 4px 0 0;
-    padding: 4px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-overlay);
-  }
-
   @media (max-width: 759px) {
     .pill-tab {
       height: auto;
