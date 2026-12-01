@@ -7,7 +7,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -111,18 +110,5 @@ func testTrackRejectsBadName(t *testing.T) {
 	}
 	if len(intents) != 0 {
 		t.Errorf("pending track intents = %+v, want none", intents)
-	}
-}
-
-func consumeTrack(t *testing.T, st *storepkg.Store) {
-	t.Helper()
-	intents, err := st.PendingVerbIntents(t.Context(), plan.VerbTrack)
-	if err != nil {
-		t.Fatalf("PendingVerbIntents(track): %v", err)
-	}
-	for _, intent := range intents {
-		if err := st.ConsumeVerbIntent(t.Context(), intent.ID, storepkg.Consumption{At: testNow}); err != nil {
-			t.Fatalf("ConsumeVerbIntent(%d): %v", intent.ID, err)
-		}
 	}
 }

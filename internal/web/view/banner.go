@@ -1,9 +1,6 @@
 package view
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -27,28 +24,6 @@ type Banner struct {
 
 func UnreachableBanner() Banner {
 	return Banner{Glyph: plan.GlyphFailed, Text: "Database unreachable.", Steps: []CheckStep{}}
-}
-
-func (b Banner) CanTrack() bool { return b.State == BannerUntracked || b.State == BannerRefused }
-
-func (b Banner) TrackLabel() string {
-	if b.State == BannerRefused {
-		return "Track again"
-	}
-	return "Track"
-}
-
-func (r *Reader) Banner(ctx context.Context, scope string) (Banner, error) {
-	pending, err := r.store.TrackPending(ctx, scope)
-	if err != nil {
-		return Banner{}, fmt.Errorf("track pending: %w", err)
-	}
-	repos, err := r.store.Repos(ctx)
-	if err != nil {
-		return Banner{}, fmt.Errorf("load repos: %w", err)
-	}
-	repo, known := knownRepo(repos, scope)
-	return bannerOf(scope, pending, repo, known), nil
 }
 
 func bannerOf(scope string, pending bool, repo store.Repo, known bool) Banner {
