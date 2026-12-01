@@ -56,6 +56,8 @@ test("rejects two sans families", () => {
   expect(() => themeCss(source)).toThrow("fontFamily differs");
 });
 
-test("is deterministic", () => {
-  expect(themeCss(parseFrontMatter(doc))).toBe(themeCss(parseFrontMatter(doc)));
+test("rejects an unresolved reference", () => {
+  const source = parseFrontMatter(doc);
+  source.shadows.focus = "0 0 0 2px {colors.missing.deep}";
+  expect(() => themeCss(source)).toThrow("unresolved token reference");
 });

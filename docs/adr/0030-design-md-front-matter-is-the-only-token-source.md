@@ -26,5 +26,6 @@ verbatim, which also keeps the existing `--leading-*`, `--tracking-*` and `--fon
 ## Consequences
 
 A token change is a DESIGN.md edit followed by `just tokens`, with `theme.css` committed beside it.
-Editing `theme.css` by hand is overwritten. Adding a new token group means extending
+Editing `theme.css` by hand is overwritten. This moves the tokens that
+[ADR 1](0001-one-global-stylesheet.md) keeps in `app.css`'s `@theme` into the generated file. Adding a new token group means extending
 `tokens.ts` and its test.

@@ -20,7 +20,11 @@ export type TokenSource = {
   layout: Record<string, string>;
 };
 
-const resolveRefs = (value: string) => value.replace(/\{colors\.([\w-]+)\}/g, "var(--color-$1)");
+const resolveRefs = (value: string) => {
+  const resolved = value.replace(/\{colors\.([\w-]+)\}/g, "var(--color-$1)");
+  if (/\{[^}]*\}/.test(resolved)) throw new Error(`unresolved token reference in "${value}"`);
+  return resolved;
+};
 
 const group = (prefix: string, entries: Record<string, string>) =>
   Object.entries(entries).map(([key, value]) => `  --${prefix}-${key}: ${resolveRefs(value)};`);
