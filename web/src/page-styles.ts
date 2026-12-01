@@ -1,5 +1,7 @@
 export const pagePurpose = "mb-5 text-sm text-muted";
 
+export const selectField = "min-h-[30px] rounded-sm border border-border bg-surface px-2 text-xs";
+
 export const sectionCount = "font-medium text-muted";
 
 export const hasRightbar =

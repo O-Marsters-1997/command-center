@@ -8,7 +8,7 @@ import { Button, button } from "./ui/button.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Icon, icon } from "./ui/icon.tsx";
 import { Swatches } from "./ui/swatches.tsx";
-import { pagePurpose } from "./page-styles.ts";
+import { pagePurpose, selectField } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { FeatureOffer, ReposPage as ReposView, RepoGroup, RepoRow, RepoSearch } from "./wire/view.ts";
 
@@ -98,7 +98,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
           sendForm(e, props.submit, `/repos/${props.row.full_name}/project`, { return: "/repos" })
         }
       >
-        <select name="project" aria-label={`project of ${props.row.full_name}`} class="select">
+        <select name="project" aria-label={`project of ${props.row.full_name}`} class={selectField}>
           <option value="" selected={props.row.project === ""}>
             No project
           </option>
@@ -185,7 +185,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
 
 function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
   return (
-    <section class="module mt-6" id="new-project" aria-labelledby="new-project-h">
+    <section class="mt-6 [&>h2]:mb-2.5" id="new-project" aria-labelledby="new-project-h">
       <h2 id="new-project-h">New project</h2>
       <form
         method="post"

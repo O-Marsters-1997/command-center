@@ -9,6 +9,7 @@ import { dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Icon } from "./ui/icon.tsx";
 import {
+  composer,
   composerBar,
   composerChip,
   launchActions,
@@ -140,7 +141,7 @@ function Picker() {
 
 function Composer(props: { modal: LaunchModal }) {
   return (
-    <div class="composer mb-3">
+    <div class={composer}>
       <label class="sr-only" for="launch-context">
         Extra context for every agent
       </label>
