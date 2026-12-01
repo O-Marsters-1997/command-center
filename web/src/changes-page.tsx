@@ -84,7 +84,7 @@ const reviewBox =
   "grid gap-2 max-w-184 ml-17 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_.btn]:min-h-7 max-[759px]:[&_.btn]:min-h-(--hit-min)";
 const gapBtn =
   "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:text-fg";
-const chevron = "size-4 flex-none text-muted [transition:transform_var(--motion-fast)] motion-reduce:transition-none";
+const chevron = "size-4 flex-none text-muted [transition:rotate_var(--motion-fast)] motion-reduce:transition-none";
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 
 function Icon(props: { d: string; class?: string }) {
@@ -349,6 +349,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             row.ws ? "bg-transparent" : lineRow[row.line.Kind],
             {
               "has-comment": comments().length > 0,
+              "diff-ws": row.ws,
               "is-focus outline-2 -outline-offset-2 outline-accent-line": focus() === rid(),
             },
           ]}
