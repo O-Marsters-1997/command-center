@@ -192,6 +192,58 @@ test("a verb button posts the ticket with from=rail and a failure shows beside i
   expect(container.querySelector(".rail-card [role=alert]")?.textContent).toContain("500");
 });
 
+test("the sidebar renders the page nav, its badges and the scope menu from the view model", async () => {
+  const navItem = (label: string, path: string, key: string, icon: string) => ({
+    label,
+    path,
+    key,
+    icon,
+    badge: "",
+    warn: false,
+    current: false,
+  });
+  body = railWith({
+    nav: {
+      ...emptyRail.nav,
+      items: [
+        { ...navItem("All tickets", "/tickets?project=acme", "g t", "inbox"), badge: "3" },
+        { ...navItem("Insights", "/insights?project=acme", "g i", "chart"), current: true },
+        { ...navItem("Projects", "/repos?project=acme", "g r", "repo"), badge: "1 refused", warn: true },
+      ],
+      scope: "acme",
+      project: { name: "acme", hue: 2 },
+      running: 2,
+      unscoped: false,
+      scopes: [
+        {
+          label: "acme",
+          kind: "project",
+          value: "acme",
+          hue: 2,
+          initial: "A",
+          path: "/tickets?project=acme",
+          key: "g 1",
+          current: true,
+          avatar: true,
+        },
+      ],
+    },
+  });
+  const { container } = await mount("/insights?project=acme");
+
+  const links = [...container.querySelectorAll<HTMLAnchorElement>("#sidebar-nav .sidebar-item")];
+  expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.dataset.key])).toEqual([
+    ["All tickets3", "/tickets?project=acme", "g t"],
+    ["Insights", "/insights?project=acme", "g i"],
+    ["Projects1 refused", "/repos?project=acme", "g r"],
+  ]);
+  expect(container.querySelector('#sidebar-nav [aria-current="page"]')?.textContent).toBe("Insights");
+  expect(container.querySelector(".sidebar-count-warn")?.textContent).toBe("1 refused");
+  expect(container.querySelector('#sidebar-head a[data-key="c"]')?.getAttribute("href")).toBe("/launch");
+  expect(container.querySelector(".scope-menu summary")?.textContent).toBe("Aacme2 running");
+  expect(container.querySelector('.scope-menu [aria-current="true"]')?.getAttribute("href")).toBe("/tickets?project=acme");
+});
+
 test("a query that matches nothing says so", async () => {
   body = railWith({ query: "zzzz" });
   const { container } = await mount();

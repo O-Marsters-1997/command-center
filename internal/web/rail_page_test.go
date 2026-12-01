@@ -185,6 +185,21 @@ func TestRail(t *testing.T) {
 		}
 	})
 
+	t.Run("marks the nav item of the current page", func(t *testing.T) {
+		t.Parallel()
+		nav := railJSON(t, newServer(railStore(t, true), testNow), "/api/rail?current=/insights").Nav
+		var current []string
+		for _, item := range nav.Items {
+			if item.Current {
+				current = append(current, item.Label)
+			}
+		}
+		if !slices.Equal(current, []string{"Insights"}) || nav.Launch.Path == "" || !nav.Unscoped {
+			t.Errorf("nav on /insights = current %q launch %q unscoped %t, want Insights alone, a launch path, unscoped",
+				current, nav.Launch.Path, nav.Unscoped)
+		}
+	})
+
 	t.Run("narrows to the project in the current URL", testRailProjectScope)
 	t.Run("renders the latest stored reading", testRailLatestReading)
 	t.Run("gauges survive a repeated poll", testRailGaugesStable)

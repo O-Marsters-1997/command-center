@@ -94,8 +94,8 @@ test("the chart reads the memory view model and models its caption, breakdown an
   expect(bars.map((b) => b.getAttribute("aria-current"))).toEqual([null, null, "true"]);
   expect(container.querySelector("p[aria-live]")?.textContent).toContain("15.0 GB");
   expect(container.querySelector("p[aria-live]")?.textContent).toContain("Mostly gopls across 3 runs.");
-  expect(container.querySelector("details")?.hasAttribute("open")).toBe(false);
-  expect(container.querySelector("details")?.textContent).toContain("Everything else on the machine");
+  expect(container.querySelector("#mem details")?.hasAttribute("open")).toBe(false);
+  expect(container.querySelector("#mem details")?.textContent).toContain("Everything else on the machine");
   expect(container.querySelector('span[aria-disabled="true"][aria-label="Zoom out"]')).not.toBeNull();
   expect(container.querySelector('span[aria-disabled="true"][aria-label="Next bucket"]')).not.toBeNull();
   expect(container.querySelector<HTMLAnchorElement>('a[aria-label="Zoom in"]')?.getAttribute("href")).toBe(
@@ -112,7 +112,7 @@ test("a bucket with no samples says so, and a read error shows an alert", async 
   const { container } = await mount();
 
   expect(container.querySelector("p[aria-live]")?.textContent).toContain("No samples.");
-  expect(container.querySelector("details")).toBeNull();
+  expect(container.querySelector("#mem details")).toBeNull();
   expect(container.querySelector("#mem [role=alert]")?.textContent).toBe("Could not load memory: boom");
 });
 

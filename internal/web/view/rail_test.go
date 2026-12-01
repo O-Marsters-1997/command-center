@@ -439,3 +439,30 @@ func TestRailScope(t *testing.T) {
 		t.Errorf("RailScope(?project=acme&repo=acme/web) = %q, %q, want acme, acme/web", project, repo)
 	}
 }
+
+func TestRailNavKey(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name    string
+		current string
+		want    string
+	}{
+		{name: "no page", current: "", want: "g t"},
+		{name: "home", current: "/", want: "g t"},
+		{name: "scoped tickets", current: "/tickets?project=acme", want: "g t"},
+		{name: "a session's changes", current: "/s/acme/web/1/changes", want: "g t"},
+		{name: "factory", current: "/factory", want: "g f"},
+		{name: "insights with a range", current: "/insights?range=30d", want: "g i"},
+		{name: "one repo", current: "/repos/acme/web", want: "g r"},
+		{name: "launch", current: "/launch", want: "c"},
+		{name: "activity", current: "/activity", want: ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := view.RailNavKey(tt.current); got != tt.want {
+				t.Errorf("RailNavKey(%q) = %q, want %q", tt.current, got, tt.want)
+			}
+		})
+	}
+}
