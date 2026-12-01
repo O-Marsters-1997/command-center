@@ -288,25 +288,3 @@ func TestRail(t *testing.T) {
 		}
 	})
 }
-
-func baseGoneLiveStore(t *testing.T) *storepkg.Store {
-	t.Helper()
-	ctx := t.Context()
-	store := openStore(t)
-	blocker := storepkg.Ticket{URL: "sandbox://CC-1", Repo: "repo", Branch: "cc-1"}
-	dependent := storepkg.Ticket{URL: "sandbox://CC-2", Repo: "repo", Branch: "cc-2", BlockedBy: []string{blocker.URL}}
-	storetest.Tickets(t, store, blocker, dependent)
-	storetest.Run(t, store, storetest.RunOpts{
-		TicketURL: dependent.URL, Kind: "agent", BaselineSHA: "basesha1234", PromptHash: "hash-1",
-		Pgid: 4242, StartedAt: testNow, LogPath: "/logs/run.jsonl",
-	})
-	obs := plan.Observation{
-		ObservedAt: testNow,
-		Runs:       map[plan.TicketURL]plan.RunObservation{plan.TicketURL(dependent.URL): {Alive: true}},
-		PRs:        map[plan.BranchRef]plan.PR{{Branch: "cc-1"}: {State: plan.Closed}},
-	}
-	if err := store.SaveObservation(ctx, obs); err != nil {
-		t.Fatalf("SaveObservation: %v", err)
-	}
-	return store
-}

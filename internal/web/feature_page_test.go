@@ -75,17 +75,6 @@ func threeFeatureStore(t *testing.T) *storepkg.Store {
 	return store
 }
 
-func featureAPIRefs(t *testing.T, server *web.Server, path string) []string {
-	t.Helper()
-	var refs []string
-	for _, section := range getFeature(t, server, path).Sections {
-		for _, row := range section.Rows {
-			refs = append(refs, row.Ref)
-		}
-	}
-	return refs
-}
-
 func TestFeaturePage(t *testing.T) {
 	t.Parallel()
 
