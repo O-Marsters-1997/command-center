@@ -116,7 +116,7 @@ export function BoardSections(props: { board: BoardView }) {
         <button type="button" class={button({ small: true })} data-select-reset>
           Clear
         </button>
-        <a class="btn btn-sm btn-primary" href="/launch" data-select-launch />
+        <a class={button({ variant: "primary", small: true })} href="/launch" data-select-launch />
       </div>
     </div>
   );

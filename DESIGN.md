@@ -241,7 +241,7 @@ Don't:
 - Don't colour `running` indigo or `checking` teal.
 - Don't draw full table grids, tinted table heads or `[bracket]` buttons.
 - Don't use mono as decoration, or a colour that is not a state, a project hue, your move or chart data (`viz`).
-- Don't add a dark theme, a component library, or a third-party font request.
+- Don't add a dark theme, a component library beyond Kobalte's headless primitives, or a third-party font request.
 Do:
 - Do compose state colour through the named classes (`glyph`, `meter`, `meter-fill`,
 - Do keep `viz` to Insights chart marks: one violet hue, gradient area fills, sparklines, green/red

@@ -1,4 +1,5 @@
 import { createMemo, Errored, For, Loading } from "solid-js";
+import { button } from "./ui/button.tsx";
 import type { KeyGroup } from "./wire/view.ts";
 
 async function fetchKeymap(): Promise<KeyGroup[]> {
@@ -25,7 +26,7 @@ export function KeySheet() {
       <dialog ref={dialog} id="key-sheet" class="key-sheet" aria-labelledby="key-sheet-title">
         <form method="dialog" class="key-sheet-head">
           <h2 id="key-sheet-title">Keyboard shortcuts</h2>
-          <button type="submit" class="btn btn-ghost btn-sm">
+          <button type="submit" class={button({ variant: "ghost", small: true })}>
             Close
           </button>
         </form>

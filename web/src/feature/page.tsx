@@ -2,6 +2,7 @@ import { Errored, For, Loading, Match, Show, Switch } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { shortAge } from "../clock.ts";
 import { Banner } from "../ui/banner.tsx";
+import { button } from "../ui/button.tsx";
 import { Glyph } from "../ui/glyph.tsx";
 import { Rightbar } from "../ui/rightbar.tsx";
 import { Segbar } from "../ui/segbar.tsx";
@@ -113,7 +114,7 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
                   Board
                 </a>
               </nav>
-              <a class="btn" href={`/f/${feature()}/launch`} data-key="c">
+              <a class={button()} href={`/f/${feature()}/launch`} data-key="c">
                 Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
               </a>
             </div>
