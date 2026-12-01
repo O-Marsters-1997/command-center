@@ -5,6 +5,7 @@ import { Chart } from "../ui/chart.tsx";
 import { parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../insights-chart.ts";
 import { streamSeq } from "../stream.ts";
 import { useView } from "../view.ts";
+import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
 import type {
   BandView,
   Gauge,
@@ -135,10 +136,10 @@ function Tiles(props: { tiles: TileView[]; label: string; selected: string; cols
 
 function PillTabs(props: { label: string; tabs: ScopeTab[] }) {
   return (
-    <nav class="pill-tabs mb-0 self-auto" aria-label={props.label}>
+    <nav class={pillTabs({ class: "mb-0 self-auto" })} aria-label={props.label}>
       <For each={props.tabs}>
         {(tab) => (
-          <a class="pill-tab" href={tab.path} aria-current={tab.current ? "page" : undefined}>
+          <a class={pillTab()} href={tab.path} aria-current={tab.current ? "page" : undefined}>
             {tab.label}
           </a>
         )}
@@ -601,16 +602,16 @@ export function Insights() {
                   options={page.features}
                   onPick={pick("feature")}
                 />
-                <nav class="pill-tabs" aria-label="Grouping">
+                <nav class={pillTabs()} aria-label="Grouping">
                   <a
-                    class="pill-tab"
+                    class={pillTab()}
                     href={pathWith(location.search, "view", "ticket")}
                     aria-current={page.params.view === "ticket" ? "page" : undefined}
                   >
                     Each ticket
                   </a>
                   <a
-                    class="pill-tab"
+                    class={pillTab()}
                     href={pathWith(location.search, "view", "week")}
                     aria-current={page.params.view === "week" ? "page" : undefined}
                   >

@@ -4,6 +4,7 @@ import { activitySearch, clockTime } from "./activity-query.ts";
 import { Memory } from "./memory.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { button } from "./ui/button.tsx";
+import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Segbar } from "./ui/segbar.tsx";
@@ -120,10 +121,10 @@ function Pager(props: { page: ActivityView }) {
 function Results(props: { page: ActivityView }) {
   return (
     <div id="activity-results">
-      <div class="pill-tabs mt-3 mb-3 self-start" role="radiogroup" aria-label="Outcome">
+      <div class={pillTabs({ class: "mt-3 mb-3 self-start" })} role="radiogroup" aria-label="Outcome">
         <For each={props.page.tabs}>
           {(tab) => (
-            <label class="pill-tab cursor-pointer" aria-current={tab.current ? "page" : undefined}>
+            <label class={pillTab()} aria-current={tab.current ? "page" : undefined}>
               <input class="sr-only" type="radio" name="outcome" value={tab.value} checked={tab.current} />
               {tab.label} <span class="section-count">{tab.count}</span>
             </label>

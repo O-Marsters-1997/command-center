@@ -11,11 +11,15 @@ const tabs = [
 
 test("arrow keys rove selection and focus, wrapping at the ends", async () => {
   const { container } = render(() => <Tabs label="Demo" tabs={tabs} />);
-  const tab = (id: string) => container.querySelector<HTMLElement>(`[data-tab=${id}]`)!;
+  const tab = (id: string) => container.querySelector<HTMLElement>(`[role=tab][data-key=${id}]`)!;
   const press = (key: string) =>
-    interact(`press ${key}`, async () => {
-      (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-    });
+    interact(
+      `press ${key}`,
+      async () => {
+        (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      },
+      { allow: ["HOT_SCOPE_TIME", "EFFECT_RELAY_TEAR"] },
+    );
 
   expect(tab("a").tabIndex).toBe(0);
   expect(tab("b").tabIndex).toBe(-1);
@@ -26,7 +30,7 @@ test("arrow keys rove selection and focus, wrapping at the ends", async () => {
   expect(tab("b").getAttribute("aria-selected")).toBe("true");
   expect(tab("b").tabIndex).toBe(0);
   expect(tab("a").tabIndex).toBe(-1);
-  expect(container.querySelector<HTMLElement>("[role=tabpanel]:not([hidden])")!.textContent).toBe("panel b");
+  expect(container.querySelector<HTMLElement>("[role=tabpanel][data-selected]")!.textContent).toBe("panel b");
 
   await press("End");
   expect(document.activeElement).toBe(tab("c"));
