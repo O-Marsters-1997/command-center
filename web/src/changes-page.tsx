@@ -41,6 +41,7 @@ import {
 import { RaiseDialog, RequestDialog } from "./changes-request.tsx";
 import { persisted } from "./persisted.ts";
 import { Button, button } from "./ui/button.tsx";
+import { pillTab } from "./ui/pill-nav.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Meter } from "./ui/meter.tsx";
 import { useView } from "./view.ts";
@@ -728,7 +729,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             <Icon d="M3 6h18M3 12h18M3 18h12" />
           </button>
         </Show>
-        <a class="pill-tab" href={props.view.session_path}>
+        <a class={pillTab()} href={props.view.session_path}>
           ‹ Session
         </a>
         <span class="max-[760px]:hidden font-mono text-sm">

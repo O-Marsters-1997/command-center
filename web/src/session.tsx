@@ -3,6 +3,7 @@ import { useLocation, useParams } from "@solidjs/router";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Button, button } from "./ui/button.tsx";
+import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
@@ -1054,25 +1055,25 @@ function SessionBody(props: { page: SessionPage }) {
             </For>
           </nav>
         </Show>
-        <nav class="pill-tabs" aria-label="log view">
+        <nav class={pillTabs()} aria-label="log view">
           <a
-            class="pill-tab"
+            class={pillTab()}
             href={props.page.transcript_path}
             aria-current={!props.page.raw && !props.page.insights_on ? "page" : undefined}
           >
             Transcript
           </a>
-          <a class="pill-tab" href={props.page.raw_path} aria-current={props.page.raw ? "page" : undefined}>
+          <a class={pillTab()} href={props.page.raw_path} aria-current={props.page.raw ? "page" : undefined}>
             Raw log
           </a>
           <a
-            class="pill-tab"
+            class={pillTab()}
             href={props.page.insights_path}
             aria-current={props.page.insights_on ? "page" : undefined}
           >
             Insights
           </a>
-          <a class="pill-tab" href={props.page.changes_path}>
+          <a class={pillTab()} href={props.page.changes_path}>
             Changes
           </a>
         </nav>

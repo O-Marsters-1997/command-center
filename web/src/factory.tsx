@@ -4,6 +4,7 @@ import { shortAge } from "./clock.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Button, button as buttonClass } from "./ui/button.tsx";
+import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Icon } from "./ui/icon.tsx";
@@ -20,7 +21,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 const cardLine = "m-0 line-clamp-2 text-xs leading-[1.45] text-muted";
 const ghostLink = buttonClass({ variant: "ghost", small: true, class: "w-full" });
-const scopeTabs = "pill-tabs max-w-full overflow-x-auto [scrollbar-width:none]";
+const scopeTabs = pillTabs({ class: "max-w-full overflow-x-auto [scrollbar-width:none]" });
 
 function Mark(props: { mark: ProjectMark }) {
   return (
@@ -40,7 +41,7 @@ function Age(props: { age: AgeValue }) {
 
 function Tab(props: { tab: ScopeTab }) {
   return (
-    <a class="pill-tab" href={props.tab.path} aria-current={props.tab.current ? "page" : undefined}>
+    <a class={pillTab()} href={props.tab.path} aria-current={props.tab.current ? "page" : undefined}>
       <Mark mark={props.tab.mark} />
       {props.tab.label}
       <Show when={props.tab.count}>

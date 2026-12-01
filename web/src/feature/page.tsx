@@ -3,6 +3,7 @@ import { useParams } from "@solidjs/router";
 import { shortAge } from "../clock.ts";
 import { Banner } from "../ui/banner.tsx";
 import { button } from "../ui/button.tsx";
+import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
 import { Glyph } from "../ui/glyph.tsx";
 import { Rightbar } from "../ui/rightbar.tsx";
 import { Segbar } from "../ui/segbar.tsx";
@@ -96,9 +97,9 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
         >
           <div class="rb-main">
             <div class="flex items-center justify-between gap-2">
-              <nav class="pill-tabs" aria-label="feature views">
+              <nav class={pillTabs()} aria-label="feature views">
                 <a
-                  class="pill-tab"
+                  class={pillTab()}
                   href={`/f/${feature()}/graph`}
                   data-key={props.mode === "board" ? "v" : undefined}
                   aria-current={props.mode === "graph" ? "page" : undefined}
@@ -106,7 +107,7 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
                   Graph
                 </a>
                 <a
-                  class="pill-tab"
+                  class={pillTab()}
                   href={`/f/${feature()}`}
                   data-key={props.mode === "graph" ? "v" : undefined}
                   aria-current={props.mode === "board" ? "page" : undefined}
