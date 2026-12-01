@@ -93,14 +93,14 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
   });
   const { container } = render(() => createApp(memoryHistory("/factory"))());
   await interact("load the factory", async () => {
-    await vi.waitFor(() => expect(container.querySelector("article.factory-card")).not.toBeNull());
+    await vi.waitFor(() => expect(container.querySelector("article")).not.toBeNull());
   });
 
-  expect(container.querySelector("[data-stage=ready] .factory-empty")?.textContent).toBe("No ready");
+  expect(container.querySelector("[data-stage=ready] > p")?.textContent).toBe("No ready");
   expect(container.querySelector("h1")?.textContent).toBe("Factory");
   expect(container.querySelector(".page-purpose")?.textContent).toContain("1 agent working");
 
-  const kill = [...container.querySelectorAll<HTMLButtonElement>(".factory-card-verbs button")].find(
+  const kill = [...container.querySelectorAll<HTMLButtonElement>("article form button")].find(
     (b) => b.textContent === "kill",
   )!;
   await interact("press kill", async () => kill.click());

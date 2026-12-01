@@ -11,6 +11,11 @@ import type { GlyphWord } from "./wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "./wire/view.ts";
 import { useView } from "./view.ts";
 
+const rowRef = "flex-none font-mono text-xs text-meta max-[759px]:hidden";
+const rowTitle = "min-w-0 truncate";
+const rowMeta = "ml-auto max-w-[55%] flex-none truncate text-xs text-meta max-[759px]:max-w-1/2";
+const optionList = "m-0 grid list-none gap-0.5 p-0";
+
 const closeIcon = (
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />
@@ -39,23 +44,23 @@ function Section(props: {
           {props.title} <span class="text-muted">{props.rows.length}</span>{" "}
           <span class="text-muted">{props.hint}</span>
         </h3>
-        <ul class="launch-rows">
+        <ul class={optionList}>
           <For each={props.rows}>
             {(c) => (
-              <li class="launch-row">
-                <label class="launch-row-main">
+              <li class="flex min-h-[38px] items-center gap-2.5 rounded-sm px-2 text-sm hover:bg-surface-2 max-[759px]:min-h-12">
+                <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 [&_input]:m-0 [&_input]:size-[15px] [&_input]:accent-accent">
                   <input
                     type="checkbox"
                     checked={props.ticked.has(c.url)}
                     onChange={(e) => props.toggle(c, e.currentTarget)}
                   />
                   <Glyph word={props.word} />
-                  <span class="launch-row-ref">{c.ref}</span>
-                  <span class="launch-row-title">{c.title}</span>
+                  <span class={rowRef}>{c.ref}</span>
+                  <span class={rowTitle}>{c.title}</span>
                 </label>
                 <Show when={whenLabel(c, props.all)}>
                   {(when) => (
-                    <span class="launch-row-meta" title={when()}>
+                    <span class={rowMeta} title={when()}>
                       {when()}
                     </span>
                   )}
@@ -72,16 +77,19 @@ function Section(props: {
 function Picks(props: { picker: LaunchPicker }) {
   return (
     <Show when={props.picker.features.length > 0} fallback={<p class="text-muted">No feature has work to launch.</p>}>
-      <ul class="launch-picks" aria-label="features with launchable work">
+      <ul class={optionList} aria-label="features with launchable work">
         <For each={props.picker.features}>
           {(f) => (
             <li>
-              <a class="launch-pick" href={f.path}>
+              <a
+                class="flex min-h-12 items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm text-fg hover:bg-surface-2 focus-visible:bg-surface-2"
+                href={f.path}
+              >
                 <Show when={f.project.name}>
                   <Avatar initial={f.project.name.charAt(0).toUpperCase()} hue={f.project.hue as 1 | 2 | 3} />
                 </Show>
-                <span class="launch-pick-name">{f.name}</span>
-                <span class="launch-pick-n">
+                <span class="min-w-0 flex-1 font-medium">{f.name}</span>
+                <span class="text-xs text-fg-2">
                   {f.now} ready{f.on_unlock > 0 && ` · ${f.on_unlock} on unlock`}
                 </span>
                 {chevIcon}
@@ -97,7 +105,10 @@ function Picks(props: { picker: LaunchPicker }) {
 function Picker() {
   const picker = useView<LaunchPicker>(() => "/launch", "name");
   return (
-    <dialog open class="launch-dialog launch-dialog-picker" aria-labelledby="launch-dialog-title">
+    <dialog
+      open
+      class="launch-dialog shadow-[var(--shadow-overlay),0_0_0_100vmax_var(--color-scrim)]"
+      aria-labelledby="launch-dialog-title">
       <header class="launch-head">
         <h2 id="launch-dialog-title" class="launch-dialog-title">
           Launch a feature
@@ -259,9 +270,9 @@ function Form(props: { modal: LaunchModal; feature: string }) {
                 {(c) => (
                   <li>
                     <Glyph word="pending" />
-                    <span class="launch-row-ref">{c.ref}</span>
-                    <span class="launch-row-title">{c.title}</span>
-                    <span class="launch-row-meta">{c.label === REFUSED ? c.reason : c.label}</span>
+                    <span class={rowRef}>{c.ref}</span>
+                    <span class={rowTitle}>{c.title}</span>
+                    <span class={rowMeta}>{c.label === REFUSED ? c.reason : c.label}</span>
                   </li>
                 )}
               </For>
@@ -299,7 +310,7 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
     <>
       <header class="launch-head">
         <Show when={props.modal.project.name}>
-          <span class="launch-proj">
+          <span class="inline-flex flex-none items-center gap-1.5 border-r border-border-soft pr-2.5 text-sm text-fg-2">
             <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} hue={props.modal.project.hue as 1 | 2 | 3} />
             {props.modal.project.name}
           </span>

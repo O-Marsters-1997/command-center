@@ -129,7 +129,8 @@ test("the picker lists features with their counts", async () => {
   } as LaunchPicker;
   serve({ "/api/launch": picker });
   const container = await mount("/launch");
-  await vi.waitFor(() => expect(container.querySelector(".launch-pick")).not.toBeNull());
-  expect(container.querySelector(".launch-pick")?.getAttribute("href")).toBe("/f/x/launch");
-  expect(container.querySelector(".launch-pick-n")?.textContent).toBe("2 ready · 1 on unlock");
+  const pick = () => container.querySelector('[aria-label="features with launchable work"] a');
+  await vi.waitFor(() => expect(pick()).not.toBeNull());
+  expect(pick()?.getAttribute("href")).toBe("/f/x/launch");
+  expect(pick()?.querySelector("span:last-of-type")?.textContent).toBe("2 ready · 1 on unlock");
 });

@@ -135,7 +135,7 @@ test("searching lists hits and Track posts the repo", async () => {
   await new Promise((r) => setTimeout(r, 350));
   await settle();
 
-  const hits = container.querySelectorAll(".track-hit");
+  const hits = container.querySelectorAll('[aria-label="repos found"] > div');
   expect(hits).toHaveLength(2);
   expect(hits[1]?.textContent).toContain("Refused: master");
   expect(hits[1]?.querySelector("button")).toBeNull();
