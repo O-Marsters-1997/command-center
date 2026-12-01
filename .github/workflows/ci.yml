@@ -99,6 +99,9 @@ jobs:
           bun-version: "1.4.0"
       - run: bun install --frozen-lockfile
         working-directory: web
+      - run: bun scripts/tokens.ts && bun scripts/components.ts
+        working-directory: web
+      - run: git diff --exit-code -- web/src/theme.css COMPONENTS.md
       - run: bun run build
         working-directory: web
       - run: bun run test
