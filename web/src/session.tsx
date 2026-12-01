@@ -8,6 +8,28 @@ import { postVerb } from "./verbs.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
 import type { LogLine, SessionPage, StackLink } from "./wire/view.ts";
 
+const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
+const skillPill =
+  "inline-flex items-center gap-[3px] rounded-full border border-border py-0 pr-1.5 pl-1 text-xs leading-5 font-medium text-ink";
+const diffRow: Record<string, string> = {
+  add: "bg-s-done-soft shadow-[inset_2px_0_var(--color-s-done)]",
+  del: "bg-s-failed-soft shadow-[inset_2px_0_var(--color-s-failed)]",
+};
+const pulseCard =
+  "rounded-card border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
+const pulseLimits = "mt-4 grid list-none gap-4 p-0";
+const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
+const stackRowBase =
+  "flex min-h-[30px] items-center gap-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
+const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
+const stackFoldRow = `${stackRowBase} text-muted`;
+const stackLink = "max-[759px]:inline-flex max-[759px]:min-h-(--hit-min)";
+const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
+const stackHeading = "mb-1 flex items-center gap-1.5 text-xs font-medium text-muted";
+const stackCount = "font-normal text-meta tabular-nums";
+const promptBar = "flex min-h-(--hit-min) items-center gap-2 rounded-[inherit] px-3 py-2 text-xs text-meta";
+const promptBox = "m-0 rounded-lg border border-border-soft bg-surface";
+
 function Spans(props: { spans: { text: string; code: boolean; strong?: boolean }[] }) {
   return (
     <For each={props.spans}>
@@ -20,7 +42,9 @@ function Spans(props: { spans: { text: string; code: boolean; strong?: boolean }
             </Show>
           }
         >
-          <code class="code-chip">{s.text}</code>
+          <code class="rounded-[5px] border border-border bg-surface px-[0.4em] py-[0.08em] text-[0.86em]">
+            {s.text}
+          </code>
         </Show>
       )}
     </For>
@@ -39,35 +63,51 @@ export function LogLineView(props: { line: LogLine }) {
               when={props.line.shape === "record"}
               fallback={
                 <details
-                  class={`line line-${props.line.kind} call`}
+                  class="line call group/call"
                   data-glyph={props.line.failed ? "failed" : undefined}
                 >
-                  <summary class="call-head">
-                    <span class="call-verb">{props.line.verb}</span>
+                  <summary
+                    class={`group/head flex min-w-0 cursor-pointer items-baseline gap-2 py-[3px] text-xs max-[640px]:flex-wrap ${detailsMarker}`}
+                  >
+                    <span class="flex-none font-medium text-fg-2 group-data-[glyph=failed]/call:text-s-failed">
+                      {props.line.verb}
+                    </span>
                     <Show when={props.line.arg}>
-                      <code class="call-arg">{props.line.arg}</code>
+                      <code class="min-w-0 flex-1 overflow-hidden text-2xs text-ellipsis whitespace-nowrap text-meta group-hover/head:text-fg-2 group-open/call:text-fg-2">
+                        {props.line.arg}
+                      </code>
                     </Show>
-                    <span class="call-res">
+                    <span class="ml-auto flex-none font-mono text-2xs whitespace-nowrap text-muted group-data-[glyph=failed]/call:text-s-failed max-[640px]:ml-0">
                       <Show
                         when={!props.line.failed && (props.line.added || props.line.removed)}
                         fallback={props.line.result}
                       >
-                        <span class="diff-plus">+{props.line.added}</span>{" "}
-                        <span class="diff-minus">−{props.line.removed}</span>
+                        <span class="text-s-done">+{props.line.added}</span>{" "}
+                        <span class="text-s-failed">−{props.line.removed}</span>
                       </Show>
                     </span>
                   </summary>
-                  <div class="call-body">
+                  <div class="mt-0.5 mb-2">
                     <Show when={props.line.arg}>
-                      <pre class="call-out call-in">{props.line.arg}</pre>
+                      <pre class="my-1 rounded-sm bg-transparent px-3 py-2 text-xs whitespace-pre-wrap text-fg-2 shadow-[inset_0_0_0_1px_var(--color-border-soft)] [overflow-wrap:anywhere]">
+                        {props.line.arg}
+                      </pre>
                     </Show>
                     <Show when={props.line.output}>
-                      <pre class="call-out">{props.line.output}</pre>
+                      <pre class="my-1 rounded-sm bg-surface-2 px-3 py-2 text-xs whitespace-pre-wrap text-fg-2 group-data-[glyph=failed]/call:text-s-failed [overflow-wrap:anywhere]">
+                        {props.line.output}
+                      </pre>
                     </Show>
                     <Show when={props.line.diff.length}>
-                      <div class="call-diff">
+                      <div class="mt-[0.45rem] mb-[0.2rem] overflow-hidden rounded-[9px] border border-border bg-surface font-mono text-[12.5px] leading-[1.7]">
                         <For each={props.line.diff}>
-                          {(d) => <div class={`diff-row diff-${d.op}`}>{d.text}</div>}
+                          {(d) => (
+                            <div
+                              class={["px-3 whitespace-pre-wrap [overflow-wrap:anywhere]", diffRow[d.op]]}
+                            >
+                              {d.text}
+                            </div>
+                          )}
                         </For>
                       </div>
                     </Show>
@@ -77,7 +117,7 @@ export function LogLineView(props: { line: LogLine }) {
             >
               <div class={["line line-record", { "line-checks": props.line.checks.length > 0 }]}>
                 <Show when={props.line.result}>
-                  <span class="line-time font-mono">{props.line.result}</span>{" "}
+                  <span class="font-mono">{props.line.result}</span>{" "}
                 </Show>
                 <span class="line-label">{props.line.verb}</span>
                 <Show when={props.line.arg}>
@@ -89,14 +129,14 @@ export function LogLineView(props: { line: LogLine }) {
                   </Show>
                 </Show>
                 <Show when={props.line.checks.length}>
-                  <ul class="check-grid">
+                  <ul class="mt-2 grid list-none gap-1 p-0 text-sm">
                     <For each={props.line.checks}>
                       {(c) => (
-                        <li data-glyph={c.conclusion}>
-                          <span class="check-name">{c.name}</span>
-                          <span class="check-elapsed font-mono">{c.elapsed}</span>
+                        <li class="flex items-baseline gap-3" data-glyph={c.conclusion}>
+                          <span>{c.name}</span>
+                          <span class="font-mono text-xs text-muted">{c.elapsed}</span>
                           <Show when={c.details_url}>
-                            <a class="check-output" href={c.details_url} target="_blank" rel="noopener">
+                            <a href={c.details_url} target="_blank" rel="noopener">
                               output
                             </a>
                           </Show>
@@ -110,13 +150,13 @@ export function LogLineView(props: { line: LogLine }) {
           }
         >
           <div class="line line-skill">
-            <span class="skill-pill">{props.line.verb}</span>
+            <span class={skillPill}>{props.line.verb}</span>
             <Show when={props.line.arg}> {props.line.arg}</Show>
           </div>
         </Show>
       }
     >
-      <div class="line line-say prose">
+      <div class="line line-say [&_li::marker]:text-muted [&_p]:mb-[0.9rem] [&_ul]:mb-[0.9rem] [&_ul]:list-disc [&_ul]:pl-5">
         <For each={props.line.blocks}>
           {(b) => (
             <Show
@@ -180,10 +220,10 @@ function LiveLog(props: { path: string }) {
   );
 
   return (
-    <div class="run-log-live">
+    <div>
       <For each={items()}>
         {(item) => (
-          <Show when={!item.run} fallback={<hr class="run-boundary" />}>
+          <Show when={!item.run} fallback={<hr />}>
             <LogLineView line={(item as { line: LogLine }).line} />
           </Show>
         )}
@@ -204,7 +244,7 @@ function Transcript(props: { page: SessionPage }) {
       <Show when={props.page.empty}>
         <p class="text-muted">Nothing to show yet: no run has written a log.</p>
       </Show>
-      <div class="run-thread">
+      <div class="mt-3 font-sans text-read leading-read [&_code]:font-mono [&_code]:tabular-nums [&_pre]:font-mono [&_pre]:tabular-nums">
         <For each={props.page.turns}>
           {(turn) => (
             <>
@@ -213,19 +253,22 @@ function Transcript(props: { page: SessionPage }) {
                   <span class="line-label">you</span> {turn.you}
                 </div>
               </Show>
-              <div class="run-work">
+              <div>
                 <For each={turn.log.phases}>
                   {(phase) => (
-                    <section class="phase">
-                      <header class="phase-head flex items-baseline gap-2">
-                        <Show when={phase.skill} fallback={<span class="phase-skill">start</span>}>
-                          <span class="skill-pill">{phase.skill}</span>
+                    <section class="mb-6">
+                      <header class="mb-2 flex items-baseline gap-2 text-xs text-muted">
+                        <Show
+                          when={phase.skill}
+                          fallback={<span class="text-xs font-medium text-fg">start</span>}
+                        >
+                          <span class={skillPill}>{phase.skill}</span>
                         </Show>
                         <Show when={phase.note}>
-                          <span class="phase-note">{phase.note}</span>
+                          <span>{phase.note}</span>
                         </Show>
-                        <span class="phase-rule" />
-                        <span class="phase-at">{phase.at}</span>
+                        <span class="h-px flex-1 self-center bg-border" />
+                        <span class="tabular-nums">{phase.at}</span>
                       </header>
                       <For each={phase.items}>
                         {(item) => (
@@ -237,18 +280,24 @@ function Transcript(props: { page: SessionPage }) {
                               </Show>
                             }
                           >
-                            <details class="fold">
-                              <summary>
-                                <span class="fold-count">
+                            <details class="group/fold mb-2">
+                              <summary
+                                class={`group/fs flex min-w-0 cursor-pointer items-center gap-2 py-1 text-xs text-muted hover:text-fg before:inline-block before:w-[0.75em] before:content-['›'] before:transition-transform before:duration-(--motion-base) before:ease-out group-open/fold:before:rotate-90 motion-reduce:before:transition-none ${detailsMarker}`}
+                              >
+                                <span class="flex-none tabular-nums">
                                   {item.group.calls} tool call{item.group.calls === 1 ? "" : "s"}
                                 </span>
                                 <Show when={item.group.failed}>
                                   {" "}
-                                  <span class="fold-fail">· {item.group.failed} failed</span>
+                                  <span class="flex-none text-s-failed tabular-nums">
+                                    · {item.group.failed} failed
+                                  </span>
                                 </Show>{" "}
-                                <span class="fold-mix">{item.group.mix}</span>
+                                <span class="min-w-0 flex-[1_1_0] overflow-hidden text-ellipsis whitespace-nowrap text-meta opacity-0 transition-opacity duration-(--motion-fast) ease-out group-hover/fs:opacity-100 group-focus-visible/fs:opacity-100 group-open/fold:opacity-100 motion-reduce:transition-none">
+                                  {item.group.mix}
+                                </span>
                               </summary>
-                              <div class="fold-body">
+                              <div class="mb-4 ml-1 border-l border-border pl-4">
                                 <For each={item.group.lines}>{(l) => <LogLineView line={l} />}</For>
                               </div>
                             </details>
@@ -260,8 +309,11 @@ function Transcript(props: { page: SessionPage }) {
                 </For>
               </div>
               <Show when={turn.log.final}>
-                <section class="run-final" aria-label="Result">
-                  <h2 class="run-final-label">
+                <section
+                  class="mt-5 mb-2 animate-[result-arrive_420ms_var(--ease-out)_both] border-t border-border-soft pt-4 motion-reduce:animate-none"
+                  aria-label="Result"
+                >
+                  <h2 class="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
                     <Glyph word={props.page.row.glyph} />
                     Result
                   </h2>
@@ -271,7 +323,7 @@ function Transcript(props: { page: SessionPage }) {
               <Show when={turn.ask}>
                 <div class="line line-ask">
                   <span class="line-label">ask</span>
-                  <span class="ask-text">{turn.ask}</span>
+                  <span>{turn.ask}</span>
                 </div>
               </Show>
             </>
@@ -324,8 +376,11 @@ function RawLogTable(props: { page: SessionPage }) {
         when={props.page.raw_log.lines.length}
         fallback={<p class="text-muted">No lines match this filter.</p>}
       >
-        <div class="table-frame">
-          <table class="raw-table w-full" aria-label="raw log">
+        <div class="overflow-x-auto rounded-lg border border-border-soft">
+          <table
+            class="w-full table-fixed [&_td]:pt-2.5 [&_td]:align-top [&_td]:whitespace-nowrap [&_th:nth-child(-n+3)]:w-28"
+            aria-label="raw log"
+          >
             <thead>
               <tr>
                 <th scope="col">time</th>
@@ -346,10 +401,12 @@ function RawLogTable(props: { page: SessionPage }) {
                     </td>
                     <td>{l.Type}</td>
                     <td class="font-mono">{l.Tool}</td>
-                    <td class="raw-summary">
+                    <td class="[&_summary]:cursor-pointer [&_summary]:overflow-hidden [&_summary]:text-ellipsis">
                       <details>
                         <summary>{l.Summary}</summary>
-                        <pre class="raw-log">{l.JSON}</pre>
+                        <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-2xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                          {l.JSON}
+                        </pre>
                       </details>
                     </td>
                   </tr>
@@ -366,17 +423,19 @@ function RawLogTable(props: { page: SessionPage }) {
 function Insights(props: { page: SessionPage }) {
   return (
     <section aria-label="Ticket insights" class="flex flex-col gap-4">
-      <div class="pulse-tiles mt-0">
+      <div class="grid grid-cols-4 gap-2 max-[560px]:grid-cols-2">
         <For each={props.page.insights.figures}>
           {(f) => (
-            <div class="pulse-tile">
-              <span class="pulse-tile-label">{f.label}</span>
-              <b class="pulse-tile-figure">{f.value}</b>
+            <div class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2">
+              <span class="text-sm text-muted">{f.label}</span>
+              <b class="text-[24px] font-[600] tracking-[-0.02em] tabular-nums max-[560px]:text-[20px]">
+                {f.value}
+              </b>
             </div>
           )}
         </For>
       </div>
-      <div class="pulse-card">
+      <div class={pulseCard}>
         <h2>Spend</h2>
         <Show when={props.page.insights.spent} fallback={<p class="text-muted">No run has finished yet.</p>}>
           <cc-insights-chart mode="ticket" src={props.page.insights.chart_src}>
@@ -384,20 +443,18 @@ function Insights(props: { page: SessionPage }) {
           </cc-insights-chart>
         </Show>
       </div>
-      <div class="pulse-card">
+      <div class={pulseCard}>
         <h2>Stage share</h2>
         <Show
           when={props.page.insights.stages.length}
           fallback={<p class="text-muted">Not recorded: this ticket's runs carry no skill phases.</p>}
         >
-          <ul class="pulse-limits" aria-label="stage share">
+          <ul class={pulseLimits} aria-label="stage share">
             <For each={props.page.insights.stages}>
               {(s) => (
-                <li class="pulse-limit">
+                <li class={pulseLimit}>
                   <span class="flex items-baseline justify-between gap-2">
-                    <span class="stage-key" data-stage={s.hue}>
-                      {s.label}
-                    </span>
+                    <span data-stage={s.hue}>{s.label}</span>
                     <b class="tabular-nums">
                       {s.pct} <span class="text-muted font-normal">{s.tokens}</span>
                     </b>
@@ -415,16 +472,16 @@ function Insights(props: { page: SessionPage }) {
           </ul>
         </Show>
       </div>
-      <div class="pulse-card">
+      <div class={pulseCard}>
         <h2>Tool use</h2>
         <Show
           when={props.page.insights.tools.length}
           fallback={<p class="text-muted">No tool calls recorded.</p>}
         >
-          <ul class="pulse-limits" aria-label="tool use">
+          <ul class={pulseLimits} aria-label="tool use">
             <For each={props.page.insights.tools}>
               {(t) => (
-                <li class="pulse-limit">
+                <li class={pulseLimit}>
                   <span class="flex items-baseline justify-between gap-2">
                     <span class="font-mono">{t.name}</span>
                     <b class="tabular-nums">{t.calls}</b>
@@ -445,10 +502,10 @@ function Insights(props: { page: SessionPage }) {
           </ul>
         </Show>
       </div>
-      <div class="pulse-card">
+      <div class={pulseCard}>
         <h2>Runs</h2>
         <Show when={props.page.insights.runs.length} fallback={<p class="text-muted">No runs yet.</p>}>
-          <div class="table-frame">
+          <div class="overflow-x-auto rounded-lg border border-border-soft">
             <table class="w-full" aria-label="runs">
               <thead>
                 <tr>
@@ -488,21 +545,22 @@ function Insights(props: { page: SessionPage }) {
   );
 }
 
-function StackList(props: { links: StackLink[] }) {
+function StackList(props: { links: StackLink[]; muted?: boolean }) {
+  const row = () => (props.muted ? stackFoldRow : stackRow);
   return (
-    <ul class="stack-list">
+    <ul class="m-0 flex list-none flex-col p-0">
       <For each={props.links}>
         {(l) => (
           <li>
             <Show
               when={l.path}
               fallback={
-                <span class="stack-row">
+                <span class={row()}>
                   <StackRow link={l} />
                 </span>
               }
             >
-              <a class="stack-row" href={l.path} aria-current={l.current ? "page" : undefined}>
+              <a class={[row(), stackLink]} href={l.path} aria-current={l.current ? "page" : undefined}>
                 <StackRow link={l} />
               </a>
             </Show>
@@ -519,9 +577,11 @@ function StackRow(props: { link: StackLink }) {
       <Show when={props.link.glyph}>
         <Glyph word={props.link.glyph} />
       </Show>
-      <span class="stack-row-ref">{props.link.ref}</span>
-      <span class="stack-row-title">{props.link.title || props.link.ref}</span>
-      <span class="stack-row-tail">
+      <span class="flex-none font-mono text-2xs text-meta tabular-nums">{props.link.ref}</span>
+      <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+        {props.link.title || props.link.ref}
+      </span>
+      <span class="flex-none font-mono text-2xs text-meta tabular-nums">
         {props.link.metric || (props.link.wave ? `wave ${props.link.wave}` : "")}
       </span>
       <Show when={props.link.label}>
@@ -534,13 +594,13 @@ function StackRow(props: { link: StackLink }) {
 function StackPanel(props: { page: SessionPage }) {
   const stack = () => props.page.stack;
   return (
-    <aside class="session-stack">
+    <aside>
       <Show when={stack().feature}>
         <header class="flex flex-col gap-2">
-          <h2 class="stack-title">
+          <h2 class="m-0 flex items-center gap-2 text-md font-semibold tracking-tight">
             <span>{stack().feature}</span>
           </h2>
-          <div class="stack-progress">
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs text-muted [&_.meter]:w-auto">
             <span
               class="meter"
               data-glyph="done"
@@ -556,48 +616,51 @@ function StackPanel(props: { page: SessionPage }) {
               {stack().merged}/{stack().total} merged
             </span>
           </div>
-          <nav class="stack-links" aria-label="Feature views">
+          <nav
+            class="flex gap-3 text-xs [&_a]:text-muted [&_a]:underline-offset-[3px] [&_a:hover]:text-fg"
+            aria-label="Feature views"
+          >
             <a href={stack().graph_path}>Graph</a>
             <a href={stack().board_path}>Board</a>
           </nav>
         </header>
       </Show>
-      <section class="stack-section" aria-labelledby="stack-this">
-        <h3 id="stack-this" class="stack-heading">
+      <section class="flex flex-col gap-0.5 border-t border-border-soft pt-3" aria-labelledby="stack-this">
+        <h3 id="stack-this" class={stackHeading}>
           This ticket
         </h3>
         <Show when={stack().blockers.length}>
-          <p class="stack-sub">Blocked by</p>
+          <p class="mt-1.5 text-2xs text-meta">Blocked by</p>
           <StackList links={stack().blockers} />
         </Show>
         <Show when={stack().unlocks.length}>
-          <p class="stack-sub">Merging it unlocks</p>
+          <p class="mt-1.5 text-2xs text-meta">Merging it unlocks</p>
           <StackList links={stack().unlocks} />
         </Show>
         <Show when={!stack().blockers.length && !stack().unlocks.length}>
-          <p class="stack-none">Nothing blocks it and nothing waits on it.</p>
+          <p class="m-0 text-xs text-meta">Nothing blocks it and nothing waits on it.</p>
         </Show>
       </section>
       <Show when={stack().feature}>
-        <section class="stack-section" aria-labelledby="stack-live">
-          <h3 id="stack-live" class="stack-heading">
-            In flight <span class="stack-count">{stack().in_flight.length}</span>
+        <section class="flex flex-col gap-0.5 border-t border-border-soft pt-3" aria-labelledby="stack-live">
+          <h3 id="stack-live" class={stackHeading}>
+            In flight <span class={stackCount}>{stack().in_flight.length}</span>
           </h3>
           <Show
             when={stack().in_flight.length}
-            fallback={<p class="stack-none">Nothing is running in this feature.</p>}
+            fallback={<p class="m-0 text-xs text-meta">Nothing is running in this feature.</p>}
           >
             <StackList links={stack().in_flight} />
           </Show>
           <For each={stack().folds}>
             {(f) => (
               <Show when={f.links.length}>
-                <details class="stack-fold">
-                  <summary>
+                <details>
+                  <summary class={stackFoldSummary}>
                     {f.label}
-                    <span class="stack-count">{f.links.length}</span>
+                    <span class={`${stackCount} ml-auto`}>{f.links.length}</span>
                   </summary>
-                  <StackList links={f.links} />
+                  <StackList links={f.links} muted />
                 </details>
               </Show>
             )}
@@ -626,13 +689,17 @@ function StackPanel(props: { page: SessionPage }) {
           </Show>
         </dd>
       </dl>
-      <details class="stack-fold stack-edit">
-        <summary>Edit blockers</summary>
-        <form method="post" action="/ticket" class="stack-form">
+      <details>
+        <summary class={stackFoldSummary}>Edit blockers</summary>
+        <form
+          method="post"
+          action="/ticket"
+          class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-[759px]:[&_button]:min-h-(--hit-min) max-[759px]:[&_input]:min-h-(--hit-min) max-[759px]:[&_input]:w-full"
+        >
           <input type="hidden" name="ticket" value={props.page.row.url} />
           <input type="hidden" name="branch" value={props.page.row.branch} />
           <input type="hidden" name="return" value={props.page.transcript_path} />
-          <fieldset class="stack-fields">
+          <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
             <legend class="sr-only">Blockers</legend>
             <For each={props.page.row.blocked_by}>
               {(b) => <input type="text" name="blocked_by" value={b} aria-label="blocked by" />}
@@ -721,7 +788,11 @@ function Composer(props: { page: SessionPage }) {
           <span class="picker" title={props.page.row.worktree}>
             Worktree
           </span>
-          <button class="btn-send" type="submit" aria-label={props.page.awaiting_input ? "Reply" : "Send"}>
+          <button
+            class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent text-md text-accent-on hover:bg-accent-hover focus-visible:shadow-focus max-[759px]:size-(--hit-min)"
+            type="submit"
+            aria-label={props.page.awaiting_input ? "Reply" : "Send"}
+          >
             Send
           </button>
         </div>
@@ -751,8 +822,16 @@ function Actions(props: { page: SessionPage }) {
   };
 
   return (
-    <div class="session-actions">
-      <div class={["verbs", { callout: props.page.callout }]} data-glyph={props.page.row.glyph}>
+    <div class="flex flex-col gap-3">
+      <div
+        class={[
+          "flex flex-wrap gap-2",
+          props.page.callout
+            ? "rounded-lg border border-border bg-surface px-4 py-3 data-[glyph=attention]:border-accent-line data-[glyph=attention]:bg-[color-mix(in_oklab,var(--color-accent-soft),var(--color-surface)_40%)] data-[glyph=failed]:border-[color-mix(in_oklab,var(--color-s-failed),var(--color-surface)_70%)] data-[glyph=failed]:bg-[color-mix(in_oklab,var(--color-s-failed-soft),var(--color-surface)_40%)]"
+            : "",
+        ]}
+        data-glyph={props.page.row.glyph}
+      >
         <For each={props.page.actions}>
           {(a) => (
             <span>
@@ -797,14 +876,14 @@ function Actions(props: { page: SessionPage }) {
         </p>
       </Show>
       <Show when={props.page.agent_running}>
-        <p class="composer-running" data-glyph="running">
+        <p class="text-muted" data-glyph="running">
           Agent is running
           <Show when={props.page.worked.stats}> · {props.page.worked.stats}</Show>
         </p>
       </Show>
       <For each={props.page.pending_messages}>
         {(m) => (
-          <p class="pending-message" data-glyph="pending">
+          <p data-glyph="pending">
             <span class="text-muted">you</span> {m}
           </p>
         )}
@@ -871,11 +950,13 @@ function Actions(props: { page: SessionPage }) {
 function SessionBody(props: { page: SessionPage }) {
   const row = () => props.page.row;
   return (
-    <article class="session has-rightbar" data-session={row().url}>
-      <div class="session-main">
-        <header class="session-head">
-          <h1 class="session-ref">{row().title || props.page.ref}</h1>
-          <p class="session-meta text-muted">
+    <article class="has-rightbar" data-session={row().url}>
+      <div class="mx-auto flex w-full max-w-[720px] min-w-0 flex-col gap-4 max-[1179px]:[grid-row:2]">
+        <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 class="m-0 min-w-0 text-xl leading-[1.25] font-semibold tracking-display text-balance">
+            {row().title || props.page.ref}
+          </h1>
+          <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted [&_[title]]:cursor-help [&_a]:text-inherit [&_a]:underline-offset-[3px] [&>*+*]:before:mr-2 [&>*+*]:before:inline-block [&>*+*]:before:size-[3px] [&>*+*]:before:rounded-full [&>*+*]:before:bg-border-strong [&>*+*]:before:align-middle [&>*+*]:before:content-['']">
             <span class="badge" data-glyph={row().glyph}>
               <Glyph word={row().glyph} pulse={row().alive}>
                 {row().label}
@@ -895,16 +976,16 @@ function SessionBody(props: { page: SessionPage }) {
               </a>
             </Show>
             <Show when={props.page.worked.label}>
-              <span class="session-worked font-mono">
+              <span class="font-mono tabular-nums">
                 {props.page.worked.label} {props.page.worked.stats}
               </span>
             </Show>
           </p>
           <Show when={props.page.callout && row().detail}>
-            <p class="session-reason">{row().detail}</p>
+            <p class="m-0 basis-full text-sm text-fg-2">{row().detail}</p>
           </Show>
           <Show when={props.page.protected_links.length}>
-            <section class="session-protected" aria-label="Protected changes">
+            <section aria-label="Protected changes">
               <h2 class="text-sm font-medium">Protected changes</h2>
               <ul class="font-mono text-xs">
                 <For each={props.page.protected_links}>
@@ -926,23 +1007,29 @@ function SessionBody(props: { page: SessionPage }) {
         <Show
           when={props.page.prompt.kept}
           fallback={
-            <p class="prompt prompt-bar">
-              <span class="prompt-label">Prompt</span>
-              <span class="prompt-lead">
+            <p class={`${promptBox} ${promptBar}`}>
+              <span class="flex-none font-medium text-muted">Prompt</span>
+              <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
                 {props.page.has_log ? "The prompt was not kept." : "No run has started yet."}
               </span>
             </p>
           }
         >
-          <details class="prompt">
-            <summary class="prompt-bar">
-              <span class="prompt-label">Prompt</span>
-              <span class="prompt-lead">{props.page.prompt.lead}</span>
+          <details class={`group/prompt ${promptBox}`}>
+            <summary
+              class={`group/bar cursor-pointer hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${promptBar} ${detailsMarker}`}
+            >
+              <span class="flex-none font-medium text-muted group-hover/bar:text-fg-2">Prompt</span>
+              <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap group-open/prompt:invisible">
+                {props.page.prompt.lead}
+              </span>
               <Show when={props.page.launched}>
-                <span class="prompt-age font-mono">{props.page.launched?.stamp}</span>
+                <span class="flex-none font-mono tabular-nums">{props.page.launched?.stamp}</span>
               </Show>
             </summary>
-            <pre class="prompt-text">{props.page.prompt.text}</pre>
+            <pre class="m-0 max-h-[50vh] overflow-auto border-t border-border-soft px-4 pt-3 pb-4 font-sans text-sm leading-read whitespace-pre-wrap text-fg-2 [overflow-wrap:anywhere]">
+              {props.page.prompt.text}
+            </pre>
           </details>
         </Show>
         <Show when={props.page.steps.length}>
@@ -950,7 +1037,7 @@ function SessionBody(props: { page: SessionPage }) {
             <For each={props.page.steps}>
               {(s) => (
                 <a
-                  class="btn step-cell shrink-0 h-auto min-h-7 py-1 px-3 font-mono"
+                  class="btn shrink-0 h-auto min-h-7 py-1 px-3 font-mono aria-[current=page]:border-accent-line aria-[current=page]:bg-accent-soft"
                   href={`${props.page.transcript_path}?run=${s.run_id}`}
                   title={s.model}
                   aria-current={props.page.selected?.run_id === s.run_id ? "page" : undefined}
