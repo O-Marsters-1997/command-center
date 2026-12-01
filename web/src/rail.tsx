@@ -190,7 +190,7 @@ function FeatureGroup(props: { feature: RailFeature; state: SidebarState; forced
       }}
     >
       <summary>
-        <Icon name="chev" />
+        <Icon name="chev" class="size-3" />
         <For each={props.feature.marks}>{(mark) => <Mark mark={mark} />}</For>
         <span class="rail-name">{props.feature.name}</span>{" "}
         <span class="rail-count">
@@ -265,7 +265,7 @@ function SettledRow(props: { item: RailItem }) {
             aria-label={`Remove the worktree for ${props.item.ref}${refused() ? `. Refused: ${props.item.refusal}` : ""}`}
             title={refused() ? `Refused: ${props.item.refusal}` : "Remove the worktree"}
           >
-            <Icon name="broom" />
+            <Icon name="broom" class="size-3.5" />
           </button>
         </form>
       </Show>
@@ -314,7 +314,7 @@ function RailBody(props: { view: Rail; state: SidebarState; tick: number }) {
               }}
             >
               <summary>
-                <Icon name="chev" />
+                <Icon name="chev" class="size-3" />
                 <span class="rail-name">Settled</span>{" "}
                 <span class="rail-count">{props.view.settled.items.length}</span>
               </summary>

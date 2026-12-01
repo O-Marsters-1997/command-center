@@ -542,11 +542,6 @@
     color: color-mix(in oklab, var(--color-s-failed), var(--color-ink) 12%);
   }
 
-  .rail-broom svg {
-    width: 14px;
-    height: 14px;
-  }
-
   .rail-card .rail-reason,
   .rail-card .rail-refusal {
     overflow-wrap: anywhere;
@@ -782,8 +777,6 @@
 
   .rail-feature > summary > svg:first-child {
     flex: none;
-    width: 12px;
-    height: 12px;
     margin-left: 5px;
     color: var(--color-meta);
     transition: rotate var(--motion-fast);
