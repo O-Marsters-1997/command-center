@@ -5,6 +5,7 @@ import { type Candidate, cancelHref, initialTicked, launchLabel, REFUSED, sectio
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Button, button } from "./ui/button.tsx";
+import { dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { postLaunch } from "./verbs.ts";
 import type { GlyphWord } from "./wire/plan.ts";
@@ -102,22 +103,25 @@ function Picks(props: { picker: LaunchPicker }) {
   );
 }
 
+const slots = dialog();
+const nativePanel = "[&:not([open])]:hidden";
+
 function Picker() {
   const picker = useView<LaunchPicker>(() => "/launch", "name");
   return (
     <dialog
       open
-      class="launch-dialog shadow-[var(--shadow-overlay),0_0_0_100vmax_var(--color-scrim)]"
+      class={slots.panel({ class: `${nativePanel} shadow-[var(--shadow-overlay),0_0_0_100vmax_var(--color-scrim)]` })}
       aria-labelledby="launch-dialog-title">
       <header class="launch-head">
-        <h2 id="launch-dialog-title" class="launch-dialog-title">
+        <h2 id="launch-dialog-title" class={slots.title()}>
           Launch a feature
         </h2>
         <a class={button({ variant: "ghost", small: true, class: "w-6 px-0" })} href="/" aria-label="Close">
           {closeIcon}
         </a>
       </header>
-      <div class="launch-body">
+      <div class={slots.body()}>
         <Errored fallback={<Banner word="failed">could not load features.</Banner>}>
           <Loading fallback={<p class="text-muted">loading&hellip;</p>}>
             <Picks picker={picker} />
@@ -241,7 +245,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 
   return (
     <form class="launch-form" onSubmit={submit} onKeyDown={submitOnChord}>
-      <div class="launch-body">
+      <div class={slots.body()}>
         <Show when={refusal()}>{(message) => <Banner word="failed">{message()}</Banner>}</Show>
         <Show when={failure()}>{(message) => <Banner word="failed">{message()}</Banner>}</Show>
         <Section
@@ -315,7 +319,7 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
             {props.modal.project.name}
           </span>
         </Show>
-        <h2 id="launch-dialog-title" class="launch-dialog-title">
+        <h2 id="launch-dialog-title" class={slots.title()}>
           Launch {props.feature || "tickets"}
         </h2>
         <Show when={props.feature}>
@@ -329,13 +333,13 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
       </header>
       <Switch fallback={<Form modal={props.modal} feature={props.feature} />}>
         <Match when={props.modal.pending}>
-          <div class="launch-body">
+          <div class={slots.body()}>
             <p>importing {props.feature}&hellip;</p>
           </div>
           <Foot feature={props.feature} />
         </Match>
         <Match when={props.modal.refused}>
-          <div class="launch-body">
+          <div class={slots.body()}>
             <Banner word="failed">
               import of {props.feature} refused: {props.modal.refused}
             </Banner>
@@ -343,7 +347,7 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
           <Foot feature={props.feature} />
         </Match>
         <Match when={props.modal.empty}>
-          <div class="launch-body">
+          <div class={slots.body()}>
             <p class="text-muted">{props.feature} has no tickets to launch.</p>
           </div>
           <Foot feature={props.feature} />
@@ -364,14 +368,14 @@ function Modal(props: { path: string; feature: string }) {
   return (
     <dialog
       ref={dialog}
-      class="launch-dialog"
+      class={slots.panel({ class: nativePanel })}
       aria-labelledby="launch-dialog-title"
       onClose={() => navigate(cancelHref(props.feature))}
     >
       <Errored
         fallback={
           <>
-            <div class="launch-body">
+            <div class={slots.body()}>
               <Banner word="failed">could not load candidates{props.feature && ` for ${props.feature}`}.</Banner>
             </div>
             <Foot feature={props.feature} />
@@ -380,7 +384,7 @@ function Modal(props: { path: string; feature: string }) {
       >
         <Loading
           fallback={
-            <div class="launch-body">
+            <div class={slots.body()}>
               <p class="text-muted">loading&hellip;</p>
             </div>
           }

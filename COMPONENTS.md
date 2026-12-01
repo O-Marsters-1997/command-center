@@ -166,6 +166,7 @@ Source: `web/src/ui/icon.tsx`
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | `IconName` | yes |  |
+| `class` | `string` | no |  |
 
 Variants:
 
@@ -177,9 +178,10 @@ Stories:
 
 ## Menu
 
-_No summary._
+A button that opens a list of actions, per https://kobalte.dev/docs/core/components/dropdown-menu
 
 Source: `web/src/ui/menu.tsx`
+Primitive: `DropdownMenu`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |

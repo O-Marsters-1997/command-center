@@ -100,7 +100,7 @@ test("the rail renders every section from the view model", async () => {
   expect(container.querySelector(".rail-waiting")?.textContent).toBe("1 blocked, 2 ready");
   expect(container.querySelector('[data-group="settled"] a.rail-title')?.getAttribute("href")).toBe("https://example.test/pull/3");
   expect(container.querySelector(".rail-gauge .rail-pct")?.textContent).toBe("42%");
-  expect(container.querySelector(".rail-health")?.textContent).toBe("tick failed 0s ago: gh exploded");
+  expect(container.querySelector("[role='alert']")?.textContent).toBe("tick failed 0s ago: gh exploded");
   expect(requested[0]).toBe("/api/rail?current=%2Ftickets");
 });
 

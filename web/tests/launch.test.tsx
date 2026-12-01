@@ -63,7 +63,7 @@ async function mount(path: string) {
   const history = memoryHistory(path);
   const App = createApp(history);
   const view = render(() => <App />);
-  await vi.waitFor(() => expect(view.container.querySelector(".launch-dialog-title")).not.toBeNull());
+  await vi.waitFor(() => expect(view.container.querySelector("#launch-dialog-title")).not.toBeNull());
   return view.container;
 }
 
@@ -79,7 +79,7 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
     boxes[0]?.click();
     flush();
   });
-  expect(container.querySelector(".banner")?.textContent).toContain("depends on a");
+  expect([...container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent).join(" ")).toContain("depends on a");
   expect(boxes[0]?.checked).toBe(true);
 
   await interact("clear the dependant, then the blocker", async () => {
@@ -120,7 +120,7 @@ test("a ticket slice loads its candidates by ticket", async () => {
   const fetchMock = serve({ "/api/launch/candidates?ticket=a": modal({ feature: "" }) });
   const container = await mount("/launch?ticket=a");
   expect(fetchMock.mock.calls.map((call) => call[0])).toContain("/api/launch/candidates?ticket=a");
-  expect(container.querySelector(".launch-dialog-title")?.textContent).toBe("Launch tickets");
+  expect(container.querySelector("#launch-dialog-title")?.textContent).toBe("Launch tickets");
 });
 
 test("the picker lists features with their counts", async () => {

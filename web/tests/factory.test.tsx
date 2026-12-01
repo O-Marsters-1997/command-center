@@ -105,8 +105,8 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
   )!;
   await interact("press kill", async () => kill.click());
   expect(posts).toEqual([]);
-  const dialog = container.querySelector("dialog.launch-dialog")!;
-  expect(dialog.hasAttribute("open")).toBe(true);
+  await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).not.toBeNull());
+  const dialog = document.querySelector("[role=dialog]")!;
   expect(dialog.textContent).toContain("kill on sandbox://CC-1");
 
   const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Confirm")!;
