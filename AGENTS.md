@@ -46,9 +46,9 @@ One binary, `cmd/cc`, wired together in `internal/app`.
 
 The stack is unusual and the wrong assumption is expensive.
 
-- **The visual target is `DESIGN.md` (Signal)**, with `PRODUCT.md` as the product record
-  `/impeccable` reads. Check a changed route against `DESIGN.md` at 1440px and 390px with
-  `just design-shots`.
+- **The visual target is `DESIGN.md` (Signal)**, and the component index is `COMPONENTS.md`. Read
+  both before UI work. `PRODUCT.md` is the product record `/impeccable` reads. Check a changed
+  route against `DESIGN.md` at 1440px and 390px with `just design-shots`.
 - **One Solid 2 app** in `web/src` renders every page. Go answers each page path with the shell and
   serves JSON. No React, no app framework.
 - **View models are the wire.** `internal/web/view` structs are the JSON, and `just wire` generates
@@ -65,6 +65,7 @@ The stack is unusual and the wrong assumption is expensive.
   Storybook (`just storybook`, which writes `web/.storybook-url`) and tested by
   `just storybook-test` in Chromium with axe. `design/manifest` maps each design prototype screen
   or component to a story or route.
+- Never hand-edit `web/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
 - **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.
   `just route-check /route` and `just design-shots` drive it with `@playwright/test`, a second approved
   `web/` package; run `bunx playwright install chromium` once.
