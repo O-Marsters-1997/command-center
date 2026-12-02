@@ -1,18 +1,3 @@
--- name: BoardTicketSpend :many
-WITH merges AS (
-    SELECT ticket_id, at AS merged_at FROM events WHERE kind = 'pr_merged'
-)
-SELECT t.url AS ticket_id, (m.merged_at IS NOT NULL)::boolean AS merged,
-       COALESCE(SUM(r.cost_usd) FILTER (WHERE r.kind = 'agent'), 0)::double precision AS agent_usd,
-       COALESCE(SUM(r.cost_usd) FILTER (WHERE r.kind = 'follow_up'), 0)::double precision AS follow_up_usd
-FROM tickets t
-LEFT JOIN merges m ON m.ticket_id = t.url
-LEFT JOIN runs r ON r.ticket_id = t.url AND r.ended_at IS NOT NULL
-    AND (m.merged_at IS NULL OR r.ended_at < m.merged_at)
-WHERE (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
-  AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
-GROUP BY t.url, m.merged_at;
-
 -- name: MergedTicketFacts :many
 WITH merges AS (
     SELECT ticket_id, at AS merged_at FROM events WHERE kind = 'pr_merged'
@@ -109,16 +94,6 @@ WHERE r.cause = 'ci_failed' AND r.proc_started_at IS NOT NULL
   AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
   AND (r.proc_started_at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date
 ORDER BY r.proc_started_at, r.id;
-
--- name: AppendEventReturningID :one
-INSERT INTO events (at, ticket_id, kind, detail)
-VALUES (now(), sqlc.arg(ticket_id), sqlc.arg(kind), sqlc.arg(detail))
-RETURNING id;
-
--- name: InsertConflictPaths :exec
-INSERT INTO conflict_paths (event_id, path, generated)
-SELECT sqlc.arg(event_id), p.path, p.generated
-FROM jsonb_to_recordset(sqlc.arg(paths)::jsonb) AS p(path text, generated boolean);
 
 -- name: TicketInsightRuns :many
 SELECT r.id, r.step, r.kind, r.proc_started_at, r.ended_at,
