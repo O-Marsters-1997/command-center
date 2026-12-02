@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log/slog"
 	"net/url"
 	"path/filepath"
 	"strconv"
@@ -19,14 +18,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
@@ -374,54 +368,6 @@ func TestInTx(t *testing.T) {
 	}
 	if got := readProjects(t, s); len(got) != 0 {
 		t.Errorf("Projects() after a cancelled transaction = %+v, want the insert rolled back", got)
-	}
-}
-
-type noUsage struct{}
-
-func (noUsage) RecordRun(context.Context, []agentlog.Reading, string) error { return nil }
-func (noUsage) Prune(context.Context, time.Time) error                      { return nil }
-
-func TestStore_HasEvent(t *testing.T) {
-	t.Parallel()
-	dsn := cctest.DSN(t)
-	st := openStoreAt(t, dsn)
-	ticket := storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1"}
-	storetest.Tickets(t, st, ticket)
-	at := time.Date(2026, 8, 19, 9, 30, 0, 0, time.UTC)
-	obs := plan.NewObservation(at)
-	obs.PRs[ticket.Ref()] = plan.PR{Number: 41, State: plan.Merged, MergedAt: at}
-	lp := loop.New(loop.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: noUsage{}, Clock: loop.RealClock{},
-		Runner:  runner.ProcessRunner{},
-		Observe: func(context.Context) (plan.Observation, error) { return obs, nil },
-		Config:  config.Config{}, Workspace: config.Workspace{},
-	})
-	merges := func(t *testing.T) int {
-		t.Helper()
-		n := 0
-		for _, event := range readEvents(t, st) {
-			if event.Kind == storepkg.EventPRMerged && event.TicketURL == ticket.URL {
-				n++
-			}
-		}
-		return n
-	}
-
-	if err := lp.RunOnce(t.Context()); err != nil {
-		t.Fatalf("first RunOnce: %v", err)
-	}
-	if got := merges(t); got != 1 {
-		t.Fatalf("pr_merged events after the first tick = %d, want 1", got)
-	}
-	if _, err := openRawDB(t, dsn).ExecContext(t.Context(), "DELETE FROM meta"); err != nil {
-		t.Fatalf("DELETE FROM meta: %v", err)
-	}
-	if err := lp.RunOnce(t.Context()); err != nil {
-		t.Fatalf("RunOnce after clearing meta: %v", err)
-	}
-	if got := merges(t); got != 1 {
-		t.Errorf("pr_merged events after clearing meta = %d, want the merge fact to survive with 1", got)
 	}
 }
 

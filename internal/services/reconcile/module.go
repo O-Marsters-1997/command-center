@@ -25,7 +25,7 @@ type (
 )
 
 type Absorption struct {
-	Observation   derive.Observation
+	Observation   option.Option[derive.Observation]
 	Verdicts      map[string]string
 	Checking      []derive.TicketURL
 	ResetChecking []derive.TicketURL
@@ -242,7 +242,35 @@ func (m *Module) Consume(ctx context.Context, id int64, c Consumption) error {
 	return nil
 }
 
-func (m *Module) Absorb(ctx context.Context, a Absorption) error { return ErrNotImplemented }
+func (m *Module) Absorb(ctx context.Context, a Absorption) error {
+	st := m.deps.Store
+	if len(a.Checking) > 0 {
+		if err := st.IncrementCheckingTicks(ctx, a.Checking); err != nil {
+			return fmt.Errorf("increment checking ticks: %w", err)
+		}
+	}
+	for _, url := range a.ResetChecking {
+		if err := st.ResetCheckingTicks(ctx, url); err != nil {
+			return fmt.Errorf("reset checking ticks for %s: %w", url, err)
+		}
+	}
+	for _, url := range a.Disarm {
+		if err := st.DisarmTicket(ctx, string(url)); err != nil {
+			return fmt.Errorf("%w", err)
+		}
+	}
+	if a.Verdicts != nil {
+		if err := st.SaveLastVerdicts(ctx, a.Verdicts); err != nil {
+			return fmt.Errorf("save last verdicts: %w", err)
+		}
+	}
+	if a.Observation.IsSome() {
+		if err := st.SaveObservation(ctx, a.Observation.Unwrap()); err != nil {
+			return fmt.Errorf("save observation: %w", err)
+		}
+	}
+	return nil
+}
 
 func (m *Module) RecordSpawn(ctx context.Context, s Spawn) error {
 	if err := m.deps.Store.RecordSpawn(ctx, s); err != nil {
@@ -289,13 +317,26 @@ func (m *Module) Withdraw(
 	return runs, nil
 }
 
-func (m *Module) AppendEvent(ctx context.Context, e Event) error { return ErrNotImplemented }
-
-func (m *Module) RecordTickError(ctx context.Context, at time.Time, msg string) error {
-	return ErrNotImplemented
+func (m *Module) AppendEvent(ctx context.Context, e Event) error {
+	if err := m.deps.Store.AppendEvent(ctx, e); err != nil {
+		return fmt.Errorf("append event: %w", err)
+	}
+	return nil
 }
 
-func (m *Module) PruneHistory(ctx context.Context, now time.Time) error { return ErrNotImplemented }
+func (m *Module) RecordTickError(ctx context.Context, at time.Time, msg string) error {
+	if err := m.deps.Store.RecordTickError(ctx, TickError{At: at, Message: msg}); err != nil {
+		return fmt.Errorf("record tick error: %w", err)
+	}
+	return nil
+}
+
+func (m *Module) PruneHistory(ctx context.Context, now time.Time) error {
+	if err := m.deps.Store.PruneHistory(ctx, now); err != nil {
+		return fmt.Errorf("prune history: %w", err)
+	}
+	return nil
+}
 
 func (m *Module) RunBaseline(ctx context.Context, id derive.RunID) (string, error) {
 	sha, err := m.deps.Store.RunBaseline(ctx, id)

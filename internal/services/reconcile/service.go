@@ -35,6 +35,14 @@ type Store interface {
 	PendingRunsAwaitingDisposition(ctx context.Context) ([]store.PendingRun, error)
 	RunBaseline(ctx context.Context, id plan.RunID) (string, error)
 	PassRuns(ctx context.Context) (map[plan.TicketURL][]plan.StepRun, error)
+	SaveObservation(ctx context.Context, obs plan.Observation) error
+	SaveLastVerdicts(ctx context.Context, verdicts map[string]string) error
+	IncrementCheckingTicks(ctx context.Context, urls []plan.TicketURL) error
+	ResetCheckingTicks(ctx context.Context, url plan.TicketURL) error
+	DisarmTicket(ctx context.Context, ticketID string) error
+	AppendEvent(ctx context.Context, e store.Event) error
+	RecordTickError(ctx context.Context, e store.TickError) error
+	PruneHistory(ctx context.Context, now time.Time) error
 	RunDetails(ctx context.Context, id plan.RunID) (store.RunDetails, error)
 	SessionRunsForTicket(ctx context.Context, ticketID string) ([]store.SessionRun, error)
 	IntentHistory(ctx context.Context, since time.Time) ([]plan.IntentRecord, error)

@@ -39,7 +39,7 @@ func (l *Loop) importFeature(ctx context.Context, feature, onlyRepo string) erro
 }
 
 func (l *Loop) featureTickets(ctx context.Context, feature, onlyRepo string) ([]store.ImportedTicket, error) {
-	lastObs, _, err := l.store.LastObservation(ctx)
+	lastObs, _, err := l.reconcile.LastObservation(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("last observation: %w", err)
 	}

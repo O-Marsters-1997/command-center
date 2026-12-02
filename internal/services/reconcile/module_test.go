@@ -263,3 +263,71 @@ func TestModule_LastObservation(t *testing.T) {
 		t.Errorf("LastObservation mismatch (-want +got):\n%s", diff)
 	}
 }
+
+func TestModule_Absorb(t *testing.T) {
+	t.Parallel()
+	t.Run("saves the observation", func(t *testing.T) {
+		t.Parallel()
+		m, _ := open(t)
+		obs := plan.Observation{RepoErrors: map[string]string{"repo": "boom"}}
+		if err := m.Absorb(t.Context(), reconcile.Absorption{Observation: option.Some(obs)}); err != nil {
+			t.Fatalf("Absorb: %v", err)
+		}
+		got, found, err := m.LastObservation(t.Context())
+		if err != nil || !found {
+			t.Fatalf("LastObservation = %v, %v, want found", found, err)
+		}
+		if diff := cmp.Diff(obs.RepoErrors, got.RepoErrors); diff != "" {
+			t.Errorf("RepoErrors mismatch (-want +got):\n%s", diff)
+		}
+	})
+	t.Run("writes nothing when empty", func(t *testing.T) {
+		t.Parallel()
+		m, _ := open(t)
+		if err := m.Absorb(t.Context(), reconcile.Absorption{}); err != nil {
+			t.Fatalf("Absorb: %v", err)
+		}
+		if _, found, _ := m.LastObservation(t.Context()); found {
+			t.Errorf("LastObservation found = true after an empty Absorb, want false")
+		}
+	})
+}
+
+func TestModule_RecordTickError(t *testing.T) {
+	t.Parallel()
+	m, st := open(t)
+	if err := m.RecordTickError(t.Context(), at, "boom"); err != nil {
+		t.Fatalf("RecordTickError: %v", err)
+	}
+	last, err := m.LastError(t.Context())
+	if err != nil {
+		t.Fatalf("LastError: %v", err)
+	}
+	if !last.IsSome() || last.Unwrap().Message != "boom" || !last.Unwrap().At.Equal(at) {
+		t.Errorf("LastError() = %v, want boom at %v", last, at)
+	}
+	if got := len(storetest.Events(t, st, store.EventTickError)); got != 1 {
+		t.Errorf("tick error events = %d, want 1", got)
+	}
+}
+
+func TestModule_AppendEvent(t *testing.T) {
+	t.Parallel()
+	m, st := open(t)
+	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	ev := store.Event{At: at, TicketURL: "sandbox://CC-1", Kind: store.EventParked, Detail: "stuck"}
+	if err := m.AppendEvent(t.Context(), ev); err != nil {
+		t.Fatalf("AppendEvent: %v", err)
+	}
+	if got := len(storetest.Events(t, st, store.EventParked)); got != 1 {
+		t.Errorf("parked events = %d, want 1", got)
+	}
+}
+
+func TestModule_PruneHistory(t *testing.T) {
+	t.Parallel()
+	m, _ := open(t)
+	if err := m.PruneHistory(t.Context(), at); err != nil {
+		t.Fatalf("PruneHistory: %v", err)
+	}
+}
