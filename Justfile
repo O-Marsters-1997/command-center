@@ -2,10 +2,10 @@ default:
     @just --list
 
 build: assets
-    go build -o bin/cc ./cmd/cc
+    moon run cc:build
 
 wire:
-    go tool tygo generate
+    moon run cc:wire
 
 log_view := "{ command -v hl >/dev/null && hl -P || cat; }"
 
@@ -41,23 +41,15 @@ migrate-reset:
     just migrate-up
 
 test:
-    go test -shuffle=on ./...
-    cd web && bun install --frozen-lockfile && bun run test
+    moon run cc:test web:test
 
 test-e2e:
-    go test -tags=e2e ./e2e/...
+    moon run e2e:test
 
 golangci_version := trim(read(".golangci-version"))
 
 lint:
-    ! grep -nE '^[[:space:]]*exec[[:space:]]+sleep([[:space:]]|$)' e2e/tests/*.txtar
-    docker run --rm \
-        -v "$(pwd):/app" \
-        -v command-center-golangci-lint-cache:/root/.cache \
-        -v command-center-go-mod-cache:/root/go/pkg/mod \
-        -w /app \
-        golangci/golangci-lint:{{golangci_version}} \
-        golangci-lint run ./...
+    moon run cc:lint
 
 lint-changed base="":
     #!/usr/bin/env bash
@@ -86,11 +78,11 @@ tidy:
     go mod tidy
 
 assets:
-    cd web && bun install --frozen-lockfile && bun run build
+    moon run web:build
 
 # Regenerate the committed internal/store/ccdb from internal/store/queries and the schema.
 sqlc:
-    go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate
+    moon run cc:sqlc
 
 clean:
     rm -rf bin
@@ -114,9 +106,7 @@ check-conflicts:
 ci:
     just check-conflicts
     just build
-    golangci-lint run ./...
-    just test
-    just test-e2e
+    moon run cc:lint cc:test web:test e2e:test
 
 web-dev:
     cd web && bun install --frozen-lockfile && bun scripts/web-dev.ts
@@ -125,7 +115,7 @@ storybook:
     cd web && bun install --frozen-lockfile && bun scripts/storybook.ts
 
 storybook-test:
-    cd web && bun install --frozen-lockfile && bunx vitest run --project=storybook
+    moon run web:storybook-test
 
 route-check route="/":
     cd web && bun scripts/route-check.ts {{route}}
