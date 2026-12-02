@@ -48,3 +48,14 @@ sql:
         overrides:
           - db_type: "jsonb"
             go_type: "encoding/json.RawMessage"
+  - engine: "postgresql"
+    schema: "internal/store/migrations"
+    queries: "internal/services/memory/store/queries"
+    gen:
+      go:
+        package: "sqlc"
+        out: "internal/services/memory/store/sqlc"
+        sql_package: "pgx/v5"
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
