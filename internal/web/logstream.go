@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -130,7 +131,7 @@ func queryOffset(r *http.Request, key string) (int64, error) {
 	}
 	n, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || n < 0 {
-		return 0, errorf(http.StatusBadRequest, "%s %q is not a non-negative integer", key, raw)
+		return 0, handlers.Errorf(http.StatusBadRequest, "%s %q is not a non-negative integer", key, raw)
 	}
 	return n, nil
 }
