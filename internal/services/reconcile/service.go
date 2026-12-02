@@ -22,6 +22,15 @@ type Store interface {
 	LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan.RunSummary, error)
 	LastError(ctx context.Context) (option.Option[store.TickError], error)
 	LastObservation(ctx context.Context) (plan.Observation, bool, error)
+	QueueLaunchIntent(ctx context.Context, l store.LaunchRequest) error
+	QueueEditTicketIntent(ctx context.Context, e store.EditRequest) error
+	QueueTrackIntent(ctx context.Context, repo, seedPath string, at time.Time) (bool, error)
+	Events(ctx context.Context) ([]store.Event, error)
+	WithdrawHeldIntent(ctx context.Context, id int64, now time.Time) error
+	IntentConsumed(ctx context.Context, id int64) (bool, error)
+	LatestRunLog(ctx context.Context, ticketURL string) (path string, ended bool, err error)
+	Raise(ctx context.Context, ticket plan.TicketURL, tip plan.SHA, at time.Time) (int64, error)
+	RequestChanges(ctx context.Context, ticket plan.TicketURL, payload store.FollowUpPayload, at time.Time) error
 }
 
 var _ Store = (*store.Store)(nil)

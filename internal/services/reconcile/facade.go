@@ -22,14 +22,6 @@ type (
 	FollowUpPayload  = store.FollowUpPayload
 )
 
-func (m *Module) QueueLaunch(ctx context.Context, l LaunchRequest) error { return ErrNotImplemented }
-
-func (m *Module) QueueEditTicket(ctx context.Context, e EditRequest) error { return ErrNotImplemented }
-
-func (m *Module) QueueTrack(ctx context.Context, repo, seedPath string, at time.Time) (bool, error) {
-	return false, ErrNotImplemented
-}
-
 func (m *Module) PendingEditTicketIntents(ctx context.Context) ([]EditTicketIntent, error) {
 	intents, err := m.deps.Store.PendingEditTicketIntents(ctx)
 	if err != nil {
@@ -67,30 +59,12 @@ func (m *Module) IntentHistory(ctx context.Context, since time.Time) ([]derive.I
 
 func (m *Module) Activities(ctx context.Context) ([]Activity, error) { return nil, ErrNotImplemented }
 
-func (m *Module) Events(ctx context.Context) ([]Event, error) { return nil, ErrNotImplemented }
-
 func (m *Module) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, error) {
 	return Ticket{}, ErrNotImplemented
 }
 
 func (m *Module) BoardTicketSpend(ctx context.Context, repo, feature string) (map[string]BoardTicketSpend, error) {
 	return nil, ErrNotImplemented
-}
-
-func (m *Module) WithdrawHeld(ctx context.Context, id int64, now time.Time) error {
-	return ErrNotImplemented
-}
-
-func (m *Module) IntentConsumed(ctx context.Context, id int64) (bool, error) {
-	return false, ErrNotImplemented
-}
-
-func (m *Module) LatestRunLog(ctx context.Context, ticket string) (path string, ended bool, err error) {
-	return "", false, ErrNotImplemented
-}
-
-func (m *Module) Raise(ctx context.Context, ticket derive.TicketURL, tip derive.SHA, at time.Time) (int64, error) {
-	return 0, ErrNotImplemented
 }
 
 func (m *Module) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRun, error) {
@@ -107,12 +81,6 @@ func (m *Module) RecordQuestion(ctx context.Context, run derive.RunID, question 
 
 func (m *Module) InsertSessionRunSkeleton(ctx context.Context, r RunSkeleton) (derive.RunID, string, error) {
 	return 0, "", ErrNotImplemented
-}
-
-func (m *Module) RequestChanges(
-	ctx context.Context, ticket derive.TicketURL, payload FollowUpPayload, at time.Time,
-) error {
-	return ErrNotImplemented
 }
 
 func (m *Module) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.Time) (derive.RunID, error) {
