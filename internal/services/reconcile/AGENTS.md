@@ -21,22 +21,22 @@ state; `Load` replaces `store.PlanInput`.
 | `LatestRunsByTicket(ctx)` | anyone | #1441 |
 | `LastError(ctx)` | anyone | #1441 |
 | `LastObservation(ctx)` | anyone | #1441 |
-| `Consume(ctx, id, Consumption) error` | loop | #1443 |
-| `Absorb(ctx, Absorption) error` | loop | #1444 |
-| `RecordSpawn(ctx, Spawn) error` | loop | #1445 |
-| `RecordDisposition(ctx, Disposition) error` | loop | #1445 |
-| `RecordPush(ctx, Push) error` | loop | #1446 |
-| `RecordRefreshConflict(ctx, RefreshConflict) error` | loop | #1446 |
-| `ApplyLaunches(ctx, now) error` | loop | #1447 |
-| `Withdraw(ctx, ticket, now, merged) ([]derive.RunID, error)` | loop | #1447 |
-| `AppendEvent(ctx, Event) error` | loop | #1448 |
-| `RecordTickError(ctx, at, msg) error` | loop | #1448 |
-| `PruneHistory(ctx, now) error` | loop | #1448 |
-| `RunBaseline(ctx, derive.RunID) (string, error)` | anyone | #1445 |
-| `PassRuns(ctx)` | anyone | #1445 |
-| `QueueLaunch(ctx, LaunchRequest) error` | anyone | #1447 |
-| `QueueEditTicket(ctx, EditRequest) error` | anyone | #1446 |
-| `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone | #1443 |
+| `Consume(ctx, id, Consumption) error` | loop | #1446 |
+| `Absorb(ctx, Absorption) error` | loop | #1447 |
+| `RecordSpawn(ctx, Spawn) error` | loop | #1448 |
+| `RecordDisposition(ctx, Disposition) error` | loop | #1448 |
+| `RecordPush(ctx, Push) error` | loop | #1448 |
+| `RecordRefreshConflict(ctx, RefreshConflict) error` | loop | #1448 |
+| `ApplyLaunches(ctx, now) error` | loop | #1446 |
+| `Withdraw(ctx, ticket, now, merged) ([]derive.RunID, error)` | loop | #1446 |
+| `AppendEvent(ctx, Event) error` | loop | #1447 |
+| `RecordTickError(ctx, at, msg) error` | loop | #1447 |
+| `PruneHistory(ctx, now) error` | loop | #1447 |
+| `RunBaseline(ctx, derive.RunID) (string, error)` | anyone | #1448 |
+| `PassRuns(ctx)` | anyone | #1448 |
+| `QueueLaunch(ctx, LaunchRequest) error` | anyone | #1445 |
+| `QueueEditTicket(ctx, EditRequest) error` | anyone | #1445 |
+| `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone | #1445 |
 | `PendingEditTicketIntents(ctx)`, `EditTicket(ctx, ticket, branch, blockedBy)` | loop | #1446 |
 | `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone | #1443 |
 | `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `MergedWithdrawnTicket`, `BoardTicketSpend` | anyone | #1444 |
