@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
@@ -37,6 +38,7 @@ type App struct {
 	loop    *loop.Loop
 	sampler *loop.Sampler
 	server  *web.Server
+	usage   *usage.Module
 }
 
 type Seams struct {
@@ -111,10 +113,6 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	}
 	hub := stream.NewHub()
 	loopOpts = append(loopOpts, loop.WithPublisher(hub))
-	lp := loop.New(loop.Deps{
-		Logger: logger, Store: st, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
-		Config: cfg, Workspace: ws,
-	}, loopOpts...)
 	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("open insights pool: %w", err)
@@ -124,14 +122,19 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 			pool.Close()
 		}
 	}()
-	reader := view.NewReader(st, ws.DataDir, view.ReaderSettings{
+	usageModule := usage.New(pool, logger)
+	lp := loop.New(loop.Deps{
+		Logger: logger, Store: st, Usage: usageModule, Clock: seams.Clock, Runner: seams.Runner,
+		Observe: seams.Observe, Config: cfg, Workspace: ws,
+	}, loopOpts...)
+	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
 	server := web.NewServer(web.Deps{
 		Logger: logger, Store: st, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
-		Insights: insights.New(pool, reader, seams.Clock, logger),
+		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule,
 	})
 
 	return &App{
@@ -143,6 +146,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		loop:    lp,
 		sampler: &loop.Sampler{Logger: logger, Store: st, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub},
 		server:  server,
+		usage:   usageModule,
 	}, nil
 }
 

@@ -1,4 +1,4 @@
-package spend_test
+package derive_test
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/derive"
 )
 
 func TestSumWeight(t *testing.T) {
@@ -29,7 +29,7 @@ func TestSumWeight(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if got := spend.SumWeight(tt.requests, at, at.Add(time.Minute)); got != tt.want {
+			if got := derive.SumWeight(tt.requests, at, at.Add(time.Minute)); got != tt.want {
 				t.Errorf("SumWeight(%s) = %v, want %v", tt.name, got, tt.want)
 			}
 		})

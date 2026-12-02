@@ -4,15 +4,20 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
 const activityTicket = "https://github.com/acme/cc-sandbox/issues/1"
@@ -191,7 +196,16 @@ func TestAPIMemory(t *testing.T) {
 			t.Fatalf("drop memory tables: %v", err)
 		}
 
-		rec := do(t, newServer(st, testNow), http.MethodGet, "/api/memory", req{})
+		pool, err := pgxpool.New(t.Context(), dsn)
+		if err != nil {
+			t.Fatalf("pgxpool.New: %v", err)
+		}
+		t.Cleanup(pool.Close)
+		server := web.NewServer(web.Deps{
+			Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow), Usage: usage.New(pool, nil),
+		})
+
+		rec := do(t, server, http.MethodGet, "/api/memory", req{})
 		if !strings.Contains(rec.Body, `"bars":[]`) || !strings.Contains(rec.Body, "Could not load memory") {
 			t.Errorf("GET /api/memory = %s, want empty bars and the memory error", rec.Body)
 		}

@@ -7,8 +7,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -23,12 +23,11 @@ type frame struct {
 	projects map[string]viewkit.ProjectMark
 	rows     []Row
 	lastErr  option.Option[store.TickError]
-	gauges   map[agentlog.Window]store.Gauge
+	spent    usage.Spend
 	chrome   Chrome
 
 	project     store.Project
 	projectList []store.Project
-	split       map[agentlog.Window]windowSplit
 }
 
 func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame, error) {
@@ -51,11 +50,8 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	if f.lastErr, err = r.store.LastError(ctx); err != nil {
 		return frame{}, fmt.Errorf("load last error: %w", err)
 	}
-	if f.gauges, err = r.store.LatestReadings(ctx); err != nil {
-		return frame{}, fmt.Errorf("load latest readings: %w", err)
-	}
-	if f.split, err = r.gaugeSplit(ctx, now); err != nil {
-		return frame{}, fmt.Errorf("gauge split: %w", err)
+	if f.spent, err = r.usage.Spend(ctx, now); err != nil {
+		return frame{}, fmt.Errorf("load usage spend: %w", err)
 	}
 	p, f.project = p.Scoped(f.repos, projects, f.tickets)
 	f.params = p

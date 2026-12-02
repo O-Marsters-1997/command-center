@@ -20,7 +20,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
@@ -37,6 +39,7 @@ func authoriseTicket(t *testing.T, store *storepkg.Store, ticketURL, hash string
 type runFixture struct {
 	root, repoPath, worktreePath, baseline string
 	store                                  *storepkg.Store
+	usage                                  *usagetest.Recorder
 	ticket                                 storepkg.Ticket
 	cfg                                    config.Config
 	ws                                     config.Workspace
@@ -56,7 +59,7 @@ func newRunFixture(t *testing.T) *runFixture {
 	return &runFixture{
 		root: root, repoPath: repoPath, worktreePath: worktreePath,
 		baseline: gittest.Run(t, repoPath, "rev-parse", "refs/heads/cc-1"),
-		store:    store, ticket: ticket, cfg: cfg, ws: ws,
+		store:    store, usage: &usagetest.Recorder{}, ticket: ticket, cfg: cfg, ws: ws,
 	}
 }
 
@@ -81,7 +84,10 @@ func (f *runFixture) worktreeObs() plan.Observation {
 
 func (f *runFixture) tick(t *testing.T, obs plan.Observation, rn runner.Runner, opts ...loop.Option) {
 	t.Helper()
-	lp := newLoop(f.store, observing(obs), fixedClock(testAt.Add(30*time.Second)), f.cfg, f.ws, rn, opts...)
+	lp := newLoopWithDeps(loop.Deps{
+		Store: f.store, Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
+		Config: f.cfg, Workspace: f.ws, Runner: rn,
+	}, opts...)
 	runOnce(t, lp)
 }
 
@@ -309,9 +315,7 @@ func TestLaunch(t *testing.T) {
 				Window: agentlog.FiveHour, Utilization: utilization,
 				ResetsAt: testAt.Add(time.Duration(i+1) * time.Hour), At: testAt.Add(time.Duration(i) * time.Second),
 			}
-			if err := f.Store.RecordReadings(t.Context(), []agentlog.Reading{reading}); err != nil {
-				t.Fatalf("RecordReadings: %v", err)
-			}
+			cctest.Readings(f.Store, reading)
 			f.Tick(t)
 			got = append(got, len(f.Fake.Spawns()))
 		}
@@ -325,9 +329,7 @@ func TestLaunch(t *testing.T) {
 		f := newRunFixture(t)
 		f.spawn(t, 4242, f.baseline, "/state/runs/1.jsonl")
 		reading := agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.95, ResetsAt: testAt.Add(time.Hour), At: testAt}
-		if err := f.store.RecordReadings(t.Context(), []agentlog.Reading{reading}); err != nil {
-			t.Fatalf("RecordReadings: %v", err)
-		}
+		cctest.Readings(f.store, reading)
 		f.cfg.SpendLimit5h = 80
 		fake := &runnertest.Runner{}
 		fake.Run(4242)

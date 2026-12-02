@@ -3,13 +3,13 @@
 //   sqlc v1.31.1
 // source: utilization_intervals.sql
 
-package ccdb
+package sqlc
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const cCCostSince = `-- name: CCCostSince :one
@@ -21,8 +21,8 @@ WHERE cost_usd IS NOT NULL
 `
 
 type CCCostSinceParams struct {
-	FiveHourSince sql.NullTime
-	SevenDaySince sql.NullTime
+	FiveHourSince pgtype.Timestamptz
+	SevenDaySince pgtype.Timestamptz
 }
 
 type CCCostSinceRow struct {
@@ -31,7 +31,7 @@ type CCCostSinceRow struct {
 }
 
 func (q *Queries) CCCostSince(ctx context.Context, arg CCCostSinceParams) (CCCostSinceRow, error) {
-	row := q.db.QueryRowContext(ctx, cCCostSince, arg.FiveHourSince, arg.SevenDaySince)
+	row := q.db.QueryRow(ctx, cCCostSince, arg.FiveHourSince, arg.SevenDaySince)
 	var i CCCostSinceRow
 	err := row.Scan(&i.FiveHourUsd, &i.SevenDayUsd)
 	return i, err
@@ -46,15 +46,15 @@ ORDER BY "window", start_at
 
 type ListIntervalsSinceRow struct {
 	Window           string
-	StartAt          time.Time
-	EndAt            time.Time
+	StartAt          pgtype.Timestamptz
+	EndAt            pgtype.Timestamptz
 	UtilizationStart float64
 	UtilizationEnd   float64
 	WeightUsd        float64
 }
 
-func (q *Queries) ListIntervalsSince(ctx context.Context, since time.Time) ([]ListIntervalsSinceRow, error) {
-	rows, err := q.db.QueryContext(ctx, listIntervalsSince, since)
+func (q *Queries) ListIntervalsSince(ctx context.Context, since pgtype.Timestamptz) ([]ListIntervalsSinceRow, error) {
+	rows, err := q.db.Query(ctx, listIntervalsSince, since)
 	if err != nil {
 		return nil, err
 	}
@@ -74,9 +74,6 @@ func (q *Queries) ListIntervalsSince(ctx context.Context, since time.Time) ([]Li
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -90,16 +87,16 @@ DELETE FROM utilization_intervals WHERE id IN (
 `
 
 type PruneIntervalsParams struct {
-	Before time.Time
+	Before pgtype.Timestamptz
 	Batch  int32
 }
 
 func (q *Queries) PruneIntervals(ctx context.Context, arg PruneIntervalsParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, pruneIntervals, arg.Before, arg.Batch)
+	result, err := q.db.Exec(ctx, pruneIntervals, arg.Before, arg.Batch)
 	if err != nil {
 		return 0, err
 	}
-	return result.RowsAffected()
+	return result.RowsAffected(), nil
 }
 
 const recordIntervals = `-- name: RecordIntervals :exec
@@ -115,6 +112,6 @@ ON CONFLICT ("window", start_at) DO NOTHING
 `
 
 func (q *Queries) RecordIntervals(ctx context.Context, intervals json.RawMessage) error {
-	_, err := q.db.ExecContext(ctx, recordIntervals, intervals)
+	_, err := q.db.Exec(ctx, recordIntervals, intervals)
 	return err
 }

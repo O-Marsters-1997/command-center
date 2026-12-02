@@ -14,7 +14,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -291,8 +293,9 @@ func testProjectWritePublishes(t *testing.T) {
 	t.Parallel()
 
 	hub := stream.NewHub()
+	st := track(t, openStore(t), alphaRepo)
 	server := web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: track(t, openStore(t), alphaRepo),
+		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
 		Clock: fixedClock(testNow), Hub: hub,
 	}, web.WithStreamHeartbeat(10*time.Millisecond))
 	ts := httptest.NewServer(server)

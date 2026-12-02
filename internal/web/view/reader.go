@@ -15,6 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -66,7 +67,7 @@ type Board struct {
 	in    plan.Input
 	snap  plan.Snapshot
 	repos []store.Repo
-	split map[agentlog.Window]windowSplit
+	spent usage.Spend
 }
 
 func (r *Reader) sessionRow(ctx context.Context, now time.Time, ref SessionRef) (Board, Row, error) {
@@ -140,6 +141,11 @@ type Reader struct {
 	boardPollSeconds int
 	spend            *SpendCache
 	insights         *insights.Module
+	usage            Spender
+}
+
+type Spender interface {
+	Spend(ctx context.Context, now time.Time) (usage.Spend, error)
 }
 
 func (r *Reader) UseInsights(m *insights.Module) { r.insights = m }
@@ -159,7 +165,7 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 		Features: distinctFeatures(f.tickets),
 		Stages:   settings[f.params.Repo].Insights.Stages,
 		Rollups:  rollupChecks(f.repos, settings),
-		Fit:      f.split[agentlog.SevenDay].Fit,
+		Fit:      f.spent.Fits[agentlog.SevenDay],
 		Limits:   f.chrome.Gauges,
 	}, nil
 }
@@ -180,9 +186,10 @@ type ReaderSettings struct {
 	SpendLimit5h     int `json:"spend_limit5h"`
 }
 
-func NewReader(st *store.Store, dataDir string, settings ReaderSettings) *Reader {
+func NewReader(st *store.Store, spender Spender, dataDir string, settings ReaderSettings) *Reader {
 	return &Reader{
 		store:            st,
+		usage:            spender,
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,
 		spendLimit5h:     settings.SpendLimit5h,
@@ -254,7 +261,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		in:               f.in,
 		snap:             f.snap,
 		repos:            f.repos,
-		split:            f.split,
+		spent:            f.spent,
 	}, nil
 }
 
@@ -267,7 +274,7 @@ func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
 	if err := applySpend(rows, r.spend); err != nil {
 		return nil, fmt.Errorf("apply spend: %w", err)
 	}
-	ApplyTicketSpend(rows, ticketSpend, f.split[agentlog.SevenDay].Fit.Factor)
+	ApplyTicketSpend(rows, ticketSpend, f.spent.Fits[agentlog.SevenDay].Factor)
 	applyViewState(rows, f.params)
 	return rows, nil
 }
@@ -309,11 +316,11 @@ func refusedRepos(repos []store.Repo) []RefusedRepo {
 
 func (r *Reader) buildChrome(f frame) Chrome {
 	params, now := f.params, f.now
-	obs, observed, lastErr, gauges, split := f.in.Obs, f.in.Observed, f.lastErr, f.gauges, f.split
+	obs, observed, lastErr := f.in.Obs, f.in.Observed, f.lastErr
 	c := Chrome{
 		Observe:      Age{Age: "never"},
 		ObserveStale: true,
-		Gauges:       deriveGauges(gauges, split, now),
+		Gauges:       deriveGauges(f.spent, now),
 		PageTitle:    appTitle,
 		Keymap:       Keymap,
 		Sidebar:      Sidebar{Width: sidebarInitial},
@@ -331,7 +338,7 @@ func (r *Reader) buildChrome(f frame) Chrome {
 		},
 	}
 	c.setCurrent(keyTickets)
-	if fiveHour := gauges[agentlog.FiveHour].Utilization; spend.Paused(fiveHour, r.spendLimit5h) {
+	if fiveHour := f.spent.Readings[agentlog.FiveHour].Utilization; spend.Paused(fiveHour, r.spendLimit5h) {
 		c.SpendPaused = option.Some(SpendPaused{Pct: spend.Pct(fiveHour), Limit: r.spendLimit5h})
 	}
 	if observed {
@@ -342,22 +349,6 @@ func (r *Reader) buildChrome(f frame) Chrome {
 		c.LastError = option.Some(TickError{Age: relative(now, lastErr.Unwrap().At), Message: lastErr.Unwrap().Message})
 	}
 	return c
-}
-
-func (r *Reader) gaugeSplit(ctx context.Context, now time.Time) (map[agentlog.Window]windowSplit, error) {
-	fits, err := r.store.FitFactors(ctx, now)
-	if err != nil {
-		return nil, fmt.Errorf("load fit factors: %w", err)
-	}
-	ccCost, err := r.store.CCCostUSD(ctx, now)
-	if err != nil {
-		return nil, fmt.Errorf("load cc cost usd: %w", err)
-	}
-	split := make(map[agentlog.Window]windowSplit, len(fits))
-	for window, fit := range fits {
-		split[window] = windowSplit{Fit: fit, CCUSD: ccCost[window]}
-	}
-	return split, nil
 }
 
 func relative(now, then time.Time) Age {

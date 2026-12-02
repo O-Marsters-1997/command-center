@@ -11,6 +11,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 const (
@@ -109,23 +111,26 @@ func TestDispose(t *testing.T) {
 		fake.Exit(999, 0)
 		f.tick(t, f.worktreeObs(), fake)
 
-		gauges, err := f.store.LatestReadings(t.Context())
-		if err != nil {
-			t.Fatalf("LatestReadings(): %v", err)
+		runs := f.usage.Runs()
+		if len(runs) != 1 {
+			t.Fatalf("usage.RecordRun calls = %d, want 1", len(runs))
 		}
-		got := map[agentlog.Window]float64{
-			agentlog.FiveHour: gauges[agentlog.FiveHour].Utilization,
-			agentlog.SevenDay: gauges[agentlog.SevenDay].Utilization,
+		got := map[agentlog.Window]float64{}
+		for _, reading := range runs[0].Readings {
+			got[reading.Window] = reading.Utilization
 		}
 		want := map[agentlog.Window]float64{agentlog.FiveHour: 0.05, agentlog.SevenDay: 0.19}
 		if diff := cmp.Diff(want, got); diff != "" {
-			t.Errorf("LatestReadings() utilization mismatch (-want +got):\n%s", diff)
+			t.Errorf("usage.RecordRun readings utilization mismatch (-want +got):\n%s", diff)
+		}
+		if runs[0].ProjectsDir != f.cfg.ClaudeProjectsDir {
+			t.Errorf("usage.RecordRun projectsDir = %q, want %q", runs[0].ProjectsDir, f.cfg.ClaudeProjectsDir)
 		}
 	})
 
 	disposeKilledRun := func(
 		t *testing.T, log string,
-	) (cost map[agentlog.Window]float64, readings map[agentlog.Window]agentlog.Reading) {
+	) (cost map[agentlog.Window]float64, readings []agentlog.Reading) {
 		t.Helper()
 		f := newRunFixture(t)
 		f.spawn(t, 999, f.baseline, writeLog(t, log))
@@ -136,15 +141,15 @@ func TestDispose(t *testing.T) {
 		if got := f.latest(t).Outcome; got != option.Some(plan.OutcomeFailed) {
 			t.Errorf("outcome = %v, want failed", got)
 		}
-		cost, err := f.store.CCCostUSD(t.Context(), testAt.Add(time.Hour))
+		spent, err := usage.New(cctest.Pool(f.store), nil).Spend(t.Context(), testAt.Add(time.Hour))
 		if err != nil {
-			t.Fatalf("CCCostUSD: %v", err)
+			t.Fatalf("Spend: %v", err)
 		}
-		readings, err = f.store.LatestReadingsFull(t.Context())
-		if err != nil {
-			t.Fatalf("LatestReadingsFull: %v", err)
+		runs := f.usage.Runs()
+		if len(runs) != 1 {
+			t.Fatalf("usage.RecordRun calls = %d, want 1", len(runs))
 		}
-		return cost, readings
+		return spent.CCUSD, runs[0].Readings
 	}
 
 	t.Run("a killed run with an unsettled log records no cost", func(t *testing.T) {
@@ -156,8 +161,8 @@ func TestDispose(t *testing.T) {
 		if cost[agentlog.FiveHour] != 0 {
 			t.Errorf("CCCostUSD()[five_hour] = %v, want 0", cost[agentlog.FiveHour])
 		}
-		if got := readings[agentlog.FiveHour].Utilization; got != 0.05 {
-			t.Errorf("LatestReadingsFull()[five_hour].Utilization = %v, want 0.05", got)
+		if len(readings) != 1 || readings[0].Window != agentlog.FiveHour || readings[0].Utilization != 0.05 {
+			t.Errorf("usage.RecordRun readings = %+v, want one five_hour reading at 0.05", readings)
 		}
 	})
 

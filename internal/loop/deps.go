@@ -3,6 +3,7 @@ package loop
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
@@ -10,6 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
@@ -36,9 +38,15 @@ type notifier interface {
 	Notify(ctx context.Context, title, body string) error
 }
 
+type Usage interface {
+	RecordRun(ctx context.Context, readings []agentlog.Reading, projectsDir string) error
+	Prune(ctx context.Context, now time.Time) error
+}
+
 type Deps struct {
 	Logger    *slog.Logger
 	Store     *store.Store
+	Usage     Usage
 	Clock     Clock
 	Runner    runner.Runner
 	Observe   ObserveFunc
@@ -64,7 +72,7 @@ func WithTracker(t tracker.Resolver) Option { return func(l *Loop) { l.trackerFo
 
 func New(d Deps, opts ...Option) *Loop {
 	l := &Loop{
-		logger: d.Logger, store: d.Store, observe: d.Observe, clock: d.Clock, runner: d.Runner,
+		logger: d.Logger, store: d.Store, usage: d.Usage, observe: d.Observe, clock: d.Clock, runner: d.Runner,
 		cfg: d.Config, ws: d.Workspace,
 		worktrees: git.Library{},
 		validate:  ValidateRepo,
