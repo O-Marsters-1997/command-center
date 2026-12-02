@@ -37,14 +37,17 @@ const ledgerBar = "h-1.5 w-16 overflow-hidden rounded-sm bg-surface-2";
 const ledgerFill = "block h-full bg-viz";
 
 function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href: string) => void }) {
-  const definition = createMemo(async () => {
-    streamSeq();
-    const mode = props.mode;
-    const body = await getJson(props.src);
-    if (mode === "rework") return reworkChart(parseReworkWire(body));
-    const wire = parseWire(body);
-    return wire.view === "week" ? weekChart(wire, accent()) : ticketChart(wire);
-  });
+  const definition = createMemo(
+    async () => {
+      streamSeq();
+      const mode = props.mode;
+      const body = await getJson(props.src);
+      if (mode === "rework") return reworkChart(parseReworkWire(body));
+      const wire = parseWire(body);
+      return wire.view === "week" ? weekChart(wire, accent()) : ticketChart(wire);
+    },
+    { name: "insights-chart" },
+  );
   const open = (point: { datum: unknown } | null) => {
     const href = (point?.datum as { href?: string } | undefined)?.href;
     if (href) props.onOpen(href);
