@@ -69,7 +69,7 @@ func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap plan.Snapshot, ob
 		if e.LastPush.IsSome() {
 			push.Protected = e.LastPush.Unwrap().Protected
 		}
-		if err := l.store.RecordPush(ctx, push); err != nil {
+		if err := l.reconcile.RecordPush(ctx, push); err != nil {
 			return handled{}, fmt.Errorf("record adopted head of %s: %w", e.Ticket.Branch, err)
 		}
 		adopted := fmt.Sprintf("adopted remote head %s", pr.HeadOid)
@@ -182,7 +182,7 @@ func (l *Loop) pushOne(ctx context.Context, e plan.Entry, p plan.Push, obs plan.
 		Ticket: plan.TicketURL(url), Tip: p.LocalTip, BaseSHA: plan.SHA(baseSHA), BaseBranch: base, At: l.clock.Now(),
 		Protected: protected,
 	}
-	if err := l.store.RecordPush(ctx, push); err != nil {
+	if err := l.reconcile.RecordPush(ctx, push); err != nil {
 		return handled{}, fmt.Errorf("record push of %s: %w", t.Branch, err)
 	}
 	detail := fmt.Sprintf("pushed %s to %s (base %s)", p.LocalTip, t.Branch, base)

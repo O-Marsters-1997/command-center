@@ -217,7 +217,7 @@ func (r *Reader) Session(
 	for i := range actions {
 		actions[i].Label = string(actions[i].Verb)
 	}
-	runs, err := r.store.SessionRunsForTicket(ctx, ticketURL)
+	runs, err := r.reconcile.SessionRunsForTicket(ctx, ticketURL)
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load session runs for ticket: %w", err)
 	}
@@ -271,7 +271,7 @@ func (r *Reader) Session(
 	}
 	launched := option.None[Age]()
 	if row.Feature != "" {
-		at, err := r.store.FeatureFirstLaunch(ctx, row.Feature)
+		at, err := r.reconcile.FeatureFirstLaunch(ctx, row.Feature)
 		switch {
 		case err == nil:
 			launched = option.Some(relative(now, at))

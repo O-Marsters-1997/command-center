@@ -15,6 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -176,7 +177,7 @@ func (l *Loop) resumableSession(sessionID string) (string, error) {
 func (l *Loop) applyCancelIntents(ctx context.Context) error {
 	return l.eachPendingIntent(ctx, plan.VerbCancel, func(intent plan.Intent) (handled, error) {
 		ticketID := string(intent.Ticket)
-		switch err := l.store.DisarmTicket(ctx, ticketID); {
+		switch err := l.reconcile.Absorb(ctx, reconcile.Absorption{Disarm: []plan.TicketURL{intent.Ticket}}); {
 		case errors.Is(err, store.ErrArmedDependent):
 			return l.refuse(ctx, ticketID, store.EventLaunchCancelled, "disarm refused: "+err.Error())
 		case err != nil:
@@ -262,7 +263,7 @@ func (l *Loop) queueAutoRemovals(ctx context.Context, snap plan.Snapshot) error 
 		request := store.VerbRequest{
 			Ticket: string(url), Verb: plan.VerbRemoveWorktree, At: l.clock.Now(), QueuedBy: plan.QueuedByLoop,
 		}
-		if _, err := l.store.QueueVerbIntent(ctx, request); err != nil {
+		if _, err := l.reconcile.Queue(ctx, request); err != nil {
 			return fmt.Errorf("queue removal of %s: %w", url, err)
 		}
 	}
@@ -310,7 +311,7 @@ func (l *Loop) removeWorktreeOne(
 	if err := l.event(ctx, url, store.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
 	}
-	runs, err := l.store.WithdrawTicket(ctx, url, l.clock.Now(), merged)
+	runs, err := l.reconcile.Withdraw(ctx, plan.TicketURL(url), l.clock.Now(), merged)
 	if err != nil {
 		return handled{}, fmt.Errorf("withdraw %s: %w", url, err)
 	}

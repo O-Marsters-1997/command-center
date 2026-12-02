@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -123,17 +124,18 @@ func (c *SimClock) Advance(d time.Duration) {
 
 // Sim plays a scenario through the real loop and board against fake external services.
 type Sim struct {
-	scenario Scenario
-	clock    *SimClock
-	sandbox  *Sandbox
-	forge    *Forge
-	agent    *Agent
-	store    *store.Store
-	pool     *pgxpool.Pool
-	loop     *loop.Loop
-	sampler  *loop.Sampler
-	server   *web.Server
-	issues   []issue
+	scenario  Scenario
+	clock     *SimClock
+	sandbox   *Sandbox
+	forge     *Forge
+	agent     *Agent
+	store     *store.Store
+	reconcile *reconcile.Module
+	pool      *pgxpool.Pool
+	loop      *loop.Loop
+	sampler   *loop.Sampler
+	server    *web.Server
+	issues    []issue
 
 	authorised map[string]bool
 	landed     int
@@ -200,27 +202,31 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(
 		loop.Deps{
-			Logger: logger, Store: st, Usage: usageModule, Clock: clock, Runner: agent,
+			Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: clock, Runner: agent,
 			Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
 		},
 		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
-	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
+	reader := view.NewReader(st, reconcileModule, usageModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
 	server := web.NewServer(
 		web.Deps{
 			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
 			Insights: insights.New(pool, reader, clock, logger), Usage: usageModule,
+			Reconcile: reconcileModule,
 		},
 		web.WithTrackerSource(resolve),
 	)
 
 	s := &Sim{
 		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, store: st, pool: pool,
-		loop: lp, server: server,
-		issues:     issues,
-		sampler:    &loop.Sampler{Logger: logger, Store: st, Meter: NewMeter(agent), Clock: clock, Publisher: hub},
+		reconcile: reconcileModule, loop: lp, server: server,
+		issues: issues,
+		sampler: &loop.Sampler{
+			Logger: logger, Store: st, Reconcile: reconcileModule, Meter: NewMeter(agent), Clock: clock, Publisher: hub,
+		},
 		authorised: map[string]bool{},
 	}
 	for _, feature := range features(issues) {
@@ -350,7 +356,7 @@ func (s *Sim) Close() error {
 }
 
 func (s *Sim) states(ctx context.Context) (map[plan.TicketURL]plan.State, error) {
-	in, err := s.store.PlanInput(ctx)
+	in, err := s.reconcile.Load(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load plan input: %w", err)
 	}

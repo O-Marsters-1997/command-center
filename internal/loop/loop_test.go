@@ -31,6 +31,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
@@ -475,6 +476,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("ticks on the injected clock without sleeping", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
+		rec := reconcile.New(store, noSpend{}, nil)
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
 			observe := func(context.Context) (plan.Observation, error) {
@@ -482,7 +484,9 @@ func TestLoop_Run(t *testing.T) {
 				return plan.Observation{}, nil
 			}
 			clock := newManualClock(testAt)
-			lp := newLoop(store, observe, clock, config.Config{}, config.Workspace{}, runner.ProcessRunner{})
+			lp := newLoopWithDeps(loop.Deps{
+				Store: store, Reconcile: rec, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+			})
 			stop := runLoop(t.Context(), t, lp)
 
 			synctest.Wait()
@@ -503,6 +507,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("a nudge ticks at once and mid-tick nudges coalesce", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
+		rec := reconcile.New(store, noSpend{}, nil)
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
 			proceed := make(chan struct{})
@@ -514,8 +519,9 @@ func TestLoop_Run(t *testing.T) {
 				}
 				return plan.Observation{}, nil
 			}
-			lp := newLoop(store, observe, newManualClock(testAt), config.Config{}, config.Workspace{},
-				runner.ProcessRunner{})
+			lp := newLoopWithDeps(loop.Deps{
+				Store: store, Reconcile: rec, Observe: observe, Clock: newManualClock(testAt), Runner: runner.ProcessRunner{},
+			})
 			nudger := lp.Nudger()
 			stop := runLoop(t.Context(), t, lp)
 

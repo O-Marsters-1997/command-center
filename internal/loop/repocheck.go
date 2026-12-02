@@ -94,14 +94,14 @@ func (l *Loop) validateCloningRepos(ctx context.Context) error {
 }
 
 func (l *Loop) recordTickError(ctx context.Context, message string) error {
-	last, err := l.store.LastError(ctx)
+	last, err := l.reconcile.LastError(ctx)
 	if err != nil {
 		return fmt.Errorf("last tick error: %w", err)
 	}
 	if last.IsSome() && last.Unwrap().Message == message {
 		return nil
 	}
-	if err := l.store.RecordTickError(ctx, store.TickError{At: l.clock.Now(), Message: message}); err != nil {
+	if err := l.reconcile.RecordTickError(ctx, l.clock.Now(), message); err != nil {
 		return fmt.Errorf("record tick error: %w", err)
 	}
 	return nil

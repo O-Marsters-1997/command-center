@@ -15,6 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
@@ -91,7 +92,7 @@ func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionR
 		return board, row, nil
 	}
 	url := "https://github.com/" + ref.Owner + "/" + ref.Name + "/issues/" + ref.N
-	ticket, err := r.store.MergedWithdrawnTicket(ctx, url)
+	ticket, err := r.reconcile.MergedWithdrawnTicket(ctx, url)
 	if errors.Is(err, store.ErrNotFound) {
 		return Board{}, Row{}, ErrSessionNotFound
 	}
@@ -136,6 +137,7 @@ var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
 	store            *store.Store
+	reconcile        *reconcile.Module
 	dataDir          string
 	spendLimit5h     int
 	boardPollSeconds int
@@ -186,9 +188,12 @@ type ReaderSettings struct {
 	SpendLimit5h     int `json:"spend_limit5h"`
 }
 
-func NewReader(st *store.Store, spender Spender, dataDir string, settings ReaderSettings) *Reader {
+func NewReader(
+	st *store.Store, rec *reconcile.Module, spender Spender, dataDir string, settings ReaderSettings,
+) *Reader {
 	return &Reader{
 		store:            st,
+		reconcile:        rec,
 		usage:            spender,
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,
@@ -198,7 +203,7 @@ func NewReader(st *store.Store, spender Spender, dataDir string, settings Reader
 }
 
 func (r *Reader) Snapshot(ctx context.Context, now time.Time) (plan.Snapshot, error) {
-	in, err := r.store.PlanInput(ctx)
+	in, err := r.reconcile.Load(ctx)
 	if err != nil {
 		return plan.Snapshot{}, fmt.Errorf("load plan input: %w", err)
 	}
@@ -231,7 +236,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	}
 	launched := option.None[Age]()
 	if params.Feature != "" {
-		at, err := r.store.FeatureFirstLaunch(ctx, params.Feature)
+		at, err := r.reconcile.FeatureFirstLaunch(ctx, params.Feature)
 		switch {
 		case err == nil:
 			launched = option.Some(relative(now, at))
@@ -266,7 +271,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 }
 
 func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
-	ticketSpend, err := r.store.BoardTicketSpend(ctx, f.params.Repo, f.params.Feature)
+	ticketSpend, err := r.reconcile.BoardTicketSpend(ctx, f.params.Repo, f.params.Feature)
 	if err != nil {
 		return nil, fmt.Errorf("load board ticket spend: %w", err)
 	}

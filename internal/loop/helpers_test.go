@@ -207,7 +207,10 @@ func canonicalJSON(t *testing.T, raw []byte) []byte {
 }
 
 func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...web.Option) *web.Server {
-	deps := web.Deps{Logger: discardLog, Store: st, Usage: usage.New(cctest.Pool(st), nil), Clock: clock, DataDir: dataDir}
+	deps := web.Deps{
+		Logger: discardLog, Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Clock: clock, DataDir: dataDir,
+	}
 	return web.NewServer(deps, opts...)
 }
 

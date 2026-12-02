@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -47,8 +48,10 @@ func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Op
 	logger := slog.New(slog.DiscardHandler)
 	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir}
 	if pool := cctest.Pool(st); pool != nil {
-		deps.Usage = usage.New(pool, logger)
-		reader := view.NewReader(st, deps.Usage, dataDir, view.ReaderSettings{})
+		module := usage.New(pool, logger)
+		deps.Usage = module
+		deps.Reconcile = reconcile.New(st, module, nil)
+		reader := view.NewReader(st, deps.Reconcile, deps.Usage, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)

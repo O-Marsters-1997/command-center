@@ -23,7 +23,6 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -126,24 +125,6 @@ func Pool(st *store.Store) *pgxpool.Pool {
 	}
 	from.tb.Cleanup(pool.Close)
 	return pool
-}
-
-func Readings(st *store.Store, readings ...agentlog.Reading) {
-	o, ok := origins.Load(st)
-	if !ok {
-		panic("cctest.Readings: store was not opened by cctest")
-	}
-	from := o.(origin)
-	pool := Pool(st)
-	for _, r := range readings {
-		_, err := pool.Exec(from.tb.Context(),
-			`INSERT INTO utilization_readings (at, "window", utilization, resets_at) VALUES ($1, $2, $3, $4)
-			 ON CONFLICT (at, "window") DO NOTHING`,
-			r.At.UTC(), string(r.Window), r.Utilization, r.ResetsAt.UTC())
-		if err != nil {
-			from.tb.Fatalf("seed reading: %v", err)
-		}
-	}
 }
 
 // Create returns a cloned database and a drop function for callers without a testing.TB.

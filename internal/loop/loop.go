@@ -13,6 +13,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
@@ -21,6 +23,7 @@ type Loop struct {
 	logger     *slog.Logger
 	store      *store.Store
 	usage      Usage
+	reconcile  *reconcile.Module
 	observe    ObserveFunc
 	clock      Clock
 	forge      forge
@@ -51,7 +54,7 @@ func (l *Loop) baseline(ctx context.Context, ticket store.Ticket) (string, error
 
 func (l *Loop) event(ctx context.Context, ticketURL string, kind store.EventKind, detail string) error {
 	ev := store.Event{At: l.clock.Now(), TicketURL: ticketURL, Kind: kind, Detail: detail}
-	if err := l.store.AppendEvent(ctx, ev); err != nil {
+	if err := l.reconcile.AppendEvent(ctx, ev); err != nil {
 		return fmt.Errorf("append %s event for %s: %w", kind, ticketURL, err)
 	}
 	return nil
@@ -82,15 +85,9 @@ func (l *Loop) eachIntentEntry(
 }
 
 func (l *Loop) eachPendingIntent(ctx context.Context, verb plan.Verb, fn func(plan.Intent) (handled, error)) error {
-	pending, err := l.store.PendingVerbIntents(ctx, verb)
+	intents, err := l.reconcile.PendingIntents(ctx, verb)
 	if err != nil {
 		return fmt.Errorf("list pending %s intents: %w", verb, err)
-	}
-	intents := make([]plan.Intent, len(pending))
-	for i, p := range pending {
-		intents[i] = plan.Intent{
-			ID: p.ID, Ticket: plan.TicketURL(p.TicketID), Verb: verb, Payload: p.Payload, HoldUntil: p.HoldUntil,
-		}
 	}
 	return l.consumeEach(ctx, intents, fn)
 }
@@ -114,7 +111,7 @@ func (l *Loop) consumeEach(
 		consumption := store.Consumption{
 			At: l.clock.Now(), Outcome: result.outcome, Detail: result.detail, Run: result.run, TicketState: state,
 		}
-		if err := l.store.ConsumeVerbIntent(ctx, intent.ID, consumption); err != nil {
+		if err := l.reconcile.Consume(ctx, intent.ID, consumption); err != nil {
 			return fmt.Errorf("consume intent %d for %s: %w", intent.ID, intent.Ticket, err)
 		}
 	}
@@ -124,7 +121,7 @@ func (l *Loop) consumeEach(
 func (l *Loop) RunOnce(ctx context.Context) error {
 	var timing tickTiming
 	defer func() { timing.log(ctx, l.logger) }()
-	if err := l.store.PruneHistory(ctx, l.clock.Now()); err != nil {
+	if err := l.reconcile.PruneHistory(ctx, l.clock.Now()); err != nil {
 		l.logger.Warn("prune history", "err", err)
 	}
 	if err := l.usage.Prune(ctx, l.clock.Now()); err != nil {
@@ -201,12 +198,12 @@ func (l *Loop) failTick(ctx context.Context, err error) error {
 }
 
 func (l *Loop) absorb(ctx context.Context, t *tick) (map[plan.TicketURL]store.Ticket, error) {
-	tickets, err := l.store.Tickets(ctx)
+	tickets, err := l.reconcile.Tickets(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list tickets: %w", err)
 	}
 	byURL := ticketsByURL(tickets)
-	prev, _, err := l.store.LastObservation(ctx)
+	prev, _, err := l.reconcile.LastObservation(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("last observation: %w", err)
 	}
@@ -220,7 +217,7 @@ func (l *Loop) absorb(ctx context.Context, t *tick) (map[plan.TicketURL]store.Ti
 	if err := l.restartWaitsOnNewHeads(ctx, tickets, t); err != nil {
 		return nil, fmt.Errorf("restart checking waits: %w", err)
 	}
-	if err := l.store.ApplyLaunchIntents(ctx, l.clock.Now()); err != nil {
+	if err := l.reconcile.ApplyLaunches(ctx, l.clock.Now()); err != nil {
 		return nil, fmt.Errorf("apply launch intents: %w", err)
 	}
 	if err := l.applyCancelIntents(ctx); err != nil {
@@ -238,8 +235,8 @@ func (l *Loop) absorb(ctx context.Context, t *tick) (map[plan.TicketURL]store.Ti
 	if err := l.reconcileRuns(ctx, t, byURL); err != nil {
 		return nil, fmt.Errorf("reconcile runs: %w", err)
 	}
-	if err := l.store.SaveObservation(ctx, t.obs); err != nil {
-		return nil, fmt.Errorf("save observation: %w", err)
+	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Observation: option.Some(t.obs)}); err != nil {
+		return nil, fmt.Errorf("absorb observation: %w", err)
 	}
 	return byURL, nil
 }
@@ -316,7 +313,7 @@ func (t *tick) markSpawnedAlive() {
 }
 
 func (l *Loop) derive(ctx context.Context, t *tick) (plan.Snapshot, error) {
-	in, err := l.store.PlanInput(ctx)
+	in, err := l.reconcile.Load(ctx)
 	if err != nil {
 		return plan.Snapshot{}, fmt.Errorf("load plan input: %w", err)
 	}
@@ -406,8 +403,9 @@ func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []store.Ticke
 		if !t.obs.HeadDescends[ref] || t.obs.PRs[ref].HeadOid == t.prev.PRs[ref].HeadOid {
 			continue
 		}
-		if err := l.store.ResetCheckingTicks(ctx, plan.TicketURL(tk.URL)); err != nil {
-			return fmt.Errorf("reset checking ticks for %s: %w", tk.URL, err)
+		reset := reconcile.Absorption{ResetChecking: []plan.TicketURL{plan.TicketURL(tk.URL)}}
+		if err := l.reconcile.Absorb(ctx, reset); err != nil {
+			return fmt.Errorf("absorb checking reset: %w", err)
 		}
 	}
 	return nil
@@ -418,8 +416,8 @@ func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []store.Ticket) er
 	for i, t := range tickets {
 		urls[i] = plan.TicketURL(t.URL)
 	}
-	if err := l.store.IncrementCheckingTicks(ctx, urls); err != nil {
-		return fmt.Errorf("increment checking ticks: %w", err)
+	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Checking: urls}); err != nil {
+		return fmt.Errorf("absorb checking ticks: %w", err)
 	}
 	return nil
 }

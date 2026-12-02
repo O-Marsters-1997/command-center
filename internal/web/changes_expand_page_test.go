@@ -12,6 +12,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -56,7 +57,8 @@ func contextRows(oldFrom, newFrom, n int) []git.DiffLine {
 func TestReader_Expanded(t *testing.T) {
 	t.Parallel()
 	st, dataDir := threeGapsFixture(t)
-	reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), dataDir, view.ReaderSettings{})
+	spender := usage.New(cctest.Pool(st), nil)
+	reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, dataDir, view.ReaderSettings{})
 	ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 
 	tests := []struct {

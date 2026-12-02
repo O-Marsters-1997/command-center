@@ -8,6 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -29,6 +30,7 @@ type Deps struct {
 	Hub              *stream.Hub
 	Insights         *insights.Module
 	Usage            view.Spender
+	Reconcile        *reconcile.Module
 }
 
 type Option func(*Server)

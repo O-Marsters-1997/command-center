@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -35,6 +36,7 @@ var assetsDir embed.FS
 type Server struct {
 	logger     *slog.Logger
 	store      *store.Store
+	reconcile  *reconcile.Module
 	clock      Clock
 	view       *view.Reader
 	trackerFor tracker.Resolver
@@ -74,8 +76,10 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.BoardPollSeconds == 0 {
 		d.BoardPollSeconds = config.DefaultBoardPollSeconds
 	}
+	d.Reconcile = cmp.Or(d.Reconcile, reconcile.New(d.Store, d.Usage, nil))
 	s := &Server{
 		logger: d.Logger, store: d.Store, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
+		reconcile:  d.Reconcile,
 		trackerFor: tracker.Resolve(gh.CLI{}),
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
 		hub:        cmp.Or(d.Hub, stream.NewHub()),
@@ -86,7 +90,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	s.view = view.NewReader(d.Store, d.Usage, d.DataDir, view.ReaderSettings{
+	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	mux := http.NewServeMux()
@@ -244,7 +248,7 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {
-	events, err := s.store.Events(r.Context())
+	events, err := s.reconcile.Events(r.Context())
 	if err != nil {
 		return fmt.Errorf("load events: %w", err)
 	}
@@ -254,7 +258,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {
 func (s *Server) handleLaunchOpen(w http.ResponseWriter, r *http.Request) error {
 	feature := r.FormValue("feature")
 	if feature != "" {
-		if _, err := s.store.QueueVerbIntent(r.Context(), store.VerbRequest{
+		if _, err := s.reconcile.Queue(r.Context(), reconcile.VerbRequest{
 			Ticket: feature, Verb: plan.VerbImport, At: s.clock.Now(),
 		}); err != nil {
 			return fmt.Errorf("queue verb intent: %w", err)
@@ -368,7 +372,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 			Ticket: ticketURL, PromptHash: hashes[ticketURL], Group: group,
 			Context: launchContext, Choice: choice, Workflow: workflow, At: now,
 		}
-		if err := s.store.QueueLaunchIntent(ctx, launch); err != nil {
+		if err := s.reconcile.QueueLaunch(ctx, launch); err != nil {
 			return fmt.Errorf("queue launch intent: %w", err)
 		}
 	}
@@ -454,7 +458,7 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 	if undoable {
 		request.HoldUntil = now.Add(undoHold)
 	}
-	id, err := s.store.QueueVerbIntent(ctx, request)
+	id, err := s.reconcile.Queue(ctx, request)
 	if err != nil {
 		return verbDone{}, fmt.Errorf("queue verb intent: %w", err)
 	}
@@ -487,7 +491,7 @@ func (s *Server) verbUndo(ctx context.Context, in verbUndoForm) (verbResult, err
 	if err != nil || idErr != nil || in.Ticket == "" {
 		return verbResult{}, handlers.Errorf(http.StatusBadRequest, "ticket, verb and intent are required")
 	}
-	switch err := s.store.WithdrawHeldIntent(ctx, id, s.clock.Now()); {
+	switch err := s.reconcile.WithdrawHeld(ctx, id, s.clock.Now()); {
 	case errors.Is(err, store.ErrIntentTooLate):
 		if in.From != "tray" {
 			return verbResult{}, handlers.Errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
@@ -517,7 +521,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 	}
 	blockedBy := nonBlank(r.Form["blocked_by"])
 
-	tickets, err := s.store.Tickets(ctx)
+	tickets, err := s.reconcile.Tickets(ctx)
 	if err != nil {
 		return fmt.Errorf("load tickets: %w", err)
 	}
@@ -527,7 +531,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	if branch != ticket.Branch {
-		obs, _, err := s.store.LastObservation(ctx)
+		obs, _, err := s.reconcile.LastObservation(ctx)
 		if err != nil {
 			return fmt.Errorf("load last observation: %w", err)
 		}
@@ -538,7 +542,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	edit := store.EditRequest{Ticket: ticketURL, Branch: branch, BlockedBy: blockedBy, At: s.clock.Now()}
-	if err := s.store.QueueEditTicketIntent(ctx, edit); err != nil {
+	if err := s.reconcile.QueueEditTicket(ctx, edit); err != nil {
 		return fmt.Errorf("queue edit ticket intent: %w", err)
 	}
 	http.Redirect(w, r, returnPath(r.FormValue("return"), "/s/", "/"), http.StatusSeeOther)
@@ -571,7 +575,7 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 	if seedPath != "" && !filepath.IsAbs(seedPath) {
 		return handlers.Errorf(http.StatusBadRequest, "seed path %q is not an absolute path", seedPath)
 	}
-	queued, err := s.store.QueueTrackIntent(r.Context(), repo, seedPath, s.clock.Now())
+	queued, err := s.reconcile.QueueTrack(r.Context(), repo, seedPath, s.clock.Now())
 	if err != nil {
 		return fmt.Errorf("queue track intent: %w", err)
 	}
@@ -624,7 +628,7 @@ func (s *Server) handleImportFeature(w http.ResponseWriter, r *http.Request) err
 			return err
 		}
 	}
-	if _, err := s.store.QueueVerbIntent(r.Context(), store.VerbRequest{
+	if _, err := s.reconcile.Queue(r.Context(), reconcile.VerbRequest{
 		Ticket: feature, Verb: plan.VerbImport, Payload: repo, At: s.clock.Now(),
 	}); err != nil {
 		return fmt.Errorf("queue verb intent: %w", err)
@@ -652,11 +656,11 @@ func (s *Server) loadImportOffers(ctx context.Context) (map[string][]view.Import
 		return nil, fmt.Errorf("load repos: %w", err)
 	}
 	repos = slices.DeleteFunc(repos, func(r store.Repo) bool { return r.Phase != plan.RepoReady })
-	obs, _, err := s.store.LastObservation(ctx)
+	obs, _, err := s.reconcile.LastObservation(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load last observation: %w", err)
 	}
-	tickets, err := s.store.Tickets(ctx)
+	tickets, err := s.reconcile.Tickets(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load tickets: %w", err)
 	}

@@ -16,22 +16,24 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 type ObserveFunc func(ctx context.Context) (plan.Observation, error)
 
 func NewObserver(st *store.Store, forge gh.Forge, cfg config.Config) ObserveFunc {
+	rec := reconcile.New(st, nil, nil)
 	return func(ctx context.Context) (plan.Observation, error) {
 		repos, err := observableRepos(ctx, st, cfg.DataDir)
 		if err != nil {
 			return plan.Observation{}, fmt.Errorf("list observable repos: %w", err)
 		}
-		tickets, err := st.Tickets(ctx)
+		tickets, err := rec.Tickets(ctx)
 		if err != nil {
 			return plan.Observation{}, fmt.Errorf("list tickets: %w", err)
 		}
-		prevObs, _, err := st.LastObservation(ctx)
+		prevObs, _, err := rec.LastObservation(ctx)
 		if err != nil {
 			return plan.Observation{}, fmt.Errorf("last observation: %w", err)
 		}
