@@ -76,9 +76,10 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.BoardPollSeconds == 0 {
 		d.BoardPollSeconds = config.DefaultBoardPollSeconds
 	}
+	d.Reconcile = cmp.Or(d.Reconcile, reconcile.New(d.Store, nil))
 	s := &Server{
 		logger: d.Logger, store: d.Store, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
-		reconcile:  cmp.Or(d.Reconcile, reconcile.New(d.Store, nil)),
+		reconcile:  d.Reconcile,
 		trackerFor: tracker.Resolve(gh.CLI{}),
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
 		hub:        cmp.Or(d.Hub, stream.NewHub()),
