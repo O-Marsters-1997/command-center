@@ -3,6 +3,7 @@ import { render } from "@solidjs/testing-library";
 import { afterEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/app.tsx";
 import { interact } from "./diagnostics.ts";
+import { emptyRail, stubApi } from "./rail-fixture.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -56,7 +57,15 @@ const board = {
 };
 
 async function open(body: object) {
-  vi.stubGlobal("fetch", async () => Response.json(body));
+  vi.stubGlobal(
+    "fetch",
+    stubApi({
+      "/api/keymap": [],
+      "/api/rail": emptyRail,
+      "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
+      "/api/tickets": body,
+    }),
+  );
   const { container } = render(() => {
     const App = createApp(memoryHistory("/tickets"));
     return <App />;
