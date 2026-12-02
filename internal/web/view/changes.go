@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"net/url"
 	"path"
@@ -15,12 +14,13 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 )
 
-var ErrNoLocalTip = errors.New("view: ticket has no local tip")
+var ErrNoLocalTip = apperr.NotFound("ticket has no local tip")
 
 type ChangedFile struct {
 	git.FileDiff `tstype:",extends"`
@@ -161,7 +161,7 @@ func lineSide(l git.DiffLine) (plan.Side, int) {
 	return plan.SideNew, l.NewLine
 }
 
-var ErrNoSuchLine = errors.New("view: no such diff line")
+var ErrNoSuchLine = apperr.Invalid("no such diff line")
 
 type CommentAnchor struct {
 	Ticket plan.TicketURL `json:"ticket"`

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
@@ -129,7 +130,7 @@ func (b Board) rowFor(ref SessionRef) (Row, bool) {
 	return rows[i], true
 }
 
-var ErrInvalidInput = errors.New("view: invalid input")
+var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
 	store            *store.Store
