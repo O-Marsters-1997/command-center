@@ -13,7 +13,7 @@ for gauges, the pause check and the weekly fit.
   intervals 14d) and keeps each window's newest reading.
 - `Spend(ctx, now)` returns the latest reading per window, the seven-day fit (windows below
   `spend.MinSamples` omitted) and cc's own runs' cost per window span.
-- No caller outside `app` uses it yet. The loop is the only writer of reconciled state
+- `web/view` reads `Spend` for the gauges and the insights scope; no writer is wired yet. The loop is the only writer of reconciled state
   ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)), so later tickets wire the
   writers through it.
 
@@ -22,8 +22,8 @@ for gauges, the pause check and the weekly fit.
 `utilization_readings` and `utilization_intervals`. The service also read-joins `runs`
 (`CCCostSince`); the writer of `runs` stays in `internal/store`.
 
-Core `PlanInput` still reads `utilization_readings` until phase 4, and the core copies of these
-queries stay until the tickets that move their callers delete them.
+Core `PlanInput` still reads `utilization_readings` until phase 4, and the core copies of the
+remaining queries stay until the tickets that move their callers delete them.
 
 ## Invariants
 
