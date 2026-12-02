@@ -6,10 +6,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -42,9 +46,16 @@ func TestLoop_MergeFactSurvivesClearedMeta(t *testing.T) {
 	at := time.Date(2026, 8, 19, 9, 30, 0, 0, time.UTC)
 	obs := plan.NewObservation(at)
 	obs.PRs[ticket.Ref()] = plan.PR{Number: 41, State: plan.Merged, MergedAt: at}
-	lp := newLoop(st,
-		func(context.Context) (plan.Observation, error) { return obs, nil },
-		loop.RealClock{}, config.Config{}, config.Workspace{}, runner.ProcessRunner{})
+	pool, err := pgxpool.New(t.Context(), dsn)
+	if err != nil {
+		t.Fatalf("pgxpool.New: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	lp := newLoopWithDeps(loop.Deps{
+		Store: st, Reconcile: reconcile.New(st, usage.New(pool, nil), nil),
+		Observe: func(context.Context) (plan.Observation, error) { return obs, nil },
+		Clock:   loop.RealClock{}, Config: config.Config{}, Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
+	})
 	merges := func(t *testing.T) int {
 		t.Helper()
 		events, err := st.Events(t.Context())

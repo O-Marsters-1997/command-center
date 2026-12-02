@@ -76,7 +76,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.BoardPollSeconds == 0 {
 		d.BoardPollSeconds = config.DefaultBoardPollSeconds
 	}
-	d.Reconcile = cmp.Or(d.Reconcile, reconcile.New(d.Store, nil))
+	d.Reconcile = cmp.Or(d.Reconcile, reconcile.New(d.Store, d.Usage, nil))
 	s := &Server{
 		logger: d.Logger, store: d.Store, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
@@ -90,8 +90,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	rec := cmp.Or(d.Reconcile, reconcile.New(d.Store, nil))
-	s.view = view.NewReader(d.Store, rec, d.Usage, d.DataDir, view.ReaderSettings{
+	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	mux := http.NewServeMux()

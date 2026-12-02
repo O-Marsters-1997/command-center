@@ -315,7 +315,7 @@ func TestLaunch(t *testing.T) {
 				Window: agentlog.FiveHour, Utilization: utilization,
 				ResetsAt: testAt.Add(time.Duration(i+1) * time.Hour), At: testAt.Add(time.Duration(i) * time.Second),
 			}
-			cctest.Readings(f.Store, reading)
+			usagetest.Readings(t, cctest.Pool(f.Store), reading)
 			f.Tick(t)
 			got = append(got, len(f.Fake.Spawns()))
 		}
@@ -329,7 +329,7 @@ func TestLaunch(t *testing.T) {
 		f := newRunFixture(t)
 		f.spawn(t, 4242, f.baseline, "/state/runs/1.jsonl")
 		reading := agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.95, ResetsAt: testAt.Add(time.Hour), At: testAt}
-		cctest.Readings(f.store, reading)
+		usagetest.Readings(t, cctest.Pool(f.store), reading)
 		f.cfg.SpendLimit5h = 80
 		fake := &runnertest.Runner{}
 		fake.Run(4242)

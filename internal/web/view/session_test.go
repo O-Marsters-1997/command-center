@@ -80,7 +80,8 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		reader := view.NewReader(st, reconcile.New(st, nil), usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
+		spender := usage.New(cctest.Pool(st), nil)
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
 		if err != nil {
@@ -155,7 +156,8 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		reader := view.NewReader(st, reconcile.New(st, nil), usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
+		spender := usage.New(cctest.Pool(st), nil)
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
 		if err != nil {
@@ -201,7 +203,8 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		reader := view.NewReader(st, reconcile.New(st, nil), usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
+		spender := usage.New(cctest.Pool(st), nil)
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
 		if err != nil {

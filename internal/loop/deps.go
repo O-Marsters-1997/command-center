@@ -73,9 +73,6 @@ func WithPublisher(p stream.Publisher) Option { return func(l *Loop) { l.publish
 func WithTracker(t tracker.Resolver) Option { return func(l *Loop) { l.trackerFor = t } }
 
 func New(d Deps, opts ...Option) *Loop {
-	if d.Reconcile == nil {
-		d.Reconcile = reconcile.New(d.Store, nil)
-	}
 	l := &Loop{
 		logger: d.Logger, store: d.Store, usage: d.Usage, reconcile: d.Reconcile, observe: d.Observe,
 		clock: d.Clock, runner: d.Runner,

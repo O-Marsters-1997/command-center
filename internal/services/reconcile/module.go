@@ -7,8 +7,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -40,8 +42,13 @@ type RefreshConflict struct {
 
 var ErrNotImplemented = errors.New("reconcile: not implemented")
 
+type Spender interface {
+	Spend(ctx context.Context, now time.Time) (usage.Spend, error)
+}
+
 type Deps struct {
 	Store     Store
+	Usage     Spender
 	Workflows map[string]derive.Workflow
 }
 
@@ -49,8 +56,8 @@ type Module struct{ deps Deps }
 
 func Build(deps Deps) *Module { return &Module{deps: deps} }
 
-func New(st *store.Store, workflows map[string]derive.Workflow) *Module {
-	return Build(Deps{Store: st, Workflows: workflows})
+func New(st *store.Store, spender Spender, workflows map[string]derive.Workflow) *Module {
+	return Build(Deps{Store: st, Usage: spender, Workflows: workflows})
 }
 
 func (m *Module) Routes(mux *http.ServeMux) {}
@@ -60,6 +67,11 @@ func (m *Module) Load(ctx context.Context) (derive.Input, error) {
 	if err != nil {
 		return derive.Input{}, fmt.Errorf("load plan input: %w", err)
 	}
+	spent, err := m.deps.Usage.Spend(ctx, in.Obs.ObservedAt)
+	if err != nil {
+		return derive.Input{}, fmt.Errorf("load five-hour spend: %w", err)
+	}
+	in.FiveHour = spent.Readings[agentlog.FiveHour].Utilization
 	return in, nil
 }
 
