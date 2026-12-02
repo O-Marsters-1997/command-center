@@ -32,6 +32,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -106,6 +107,20 @@ func observing(obs plan.Observation) loop.ObserveFunc {
 
 func TestLoop_RunOnce(t *testing.T) {
 	t.Parallel()
+
+	t.Run("prunes usage history once per tick at the injected clock", func(t *testing.T) {
+		t.Parallel()
+		recorder := &usagetest.Recorder{}
+		lp := newLoopWithDeps(loop.Deps{
+			Store: openStore(t), Usage: recorder, Observe: observing(plan.Observation{}), Clock: fixedClock(testAt),
+			Runner: runner.ProcessRunner{},
+		})
+		runOnce(t, lp)
+
+		if diff := cmp.Diff([]time.Time{testAt}, recorder.Prunes()); diff != "" {
+			t.Errorf("usage.Prune calls mismatch (-want +got):\n%s", diff)
+		}
+	})
 
 	t.Run("records the observation at the injected clock", func(t *testing.T) {
 		t.Parallel()
