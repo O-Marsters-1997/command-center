@@ -22,6 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
@@ -314,9 +315,7 @@ func TestLaunch(t *testing.T) {
 				Window: agentlog.FiveHour, Utilization: utilization,
 				ResetsAt: testAt.Add(time.Duration(i+1) * time.Hour), At: testAt.Add(time.Duration(i) * time.Second),
 			}
-			if err := f.Store.RecordReadings(t.Context(), []agentlog.Reading{reading}); err != nil {
-				t.Fatalf("RecordReadings: %v", err)
-			}
+			cctest.Readings(f.Store, reading)
 			f.Tick(t)
 			got = append(got, len(f.Fake.Spawns()))
 		}
@@ -330,9 +329,7 @@ func TestLaunch(t *testing.T) {
 		f := newRunFixture(t)
 		f.spawn(t, 4242, f.baseline, "/state/runs/1.jsonl")
 		reading := agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.95, ResetsAt: testAt.Add(time.Hour), At: testAt}
-		if err := f.store.RecordReadings(t.Context(), []agentlog.Reading{reading}); err != nil {
-			t.Fatalf("RecordReadings: %v", err)
-		}
+		cctest.Readings(f.store, reading)
 		f.cfg.SpendLimit5h = 80
 		fake := &runnertest.Runner{}
 		fake.Run(4242)

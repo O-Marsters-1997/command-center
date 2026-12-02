@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/store"
 )
 
@@ -41,7 +42,7 @@ func (m *Module) RecordRun(ctx context.Context, readings []agentlog.Reading, pro
 	if err != nil {
 		return fmt.Errorf("read previous readings: %w", err)
 	}
-	intervals := spend.Intervals(readings, previous, requests)
+	intervals := derive.Intervals(readings, previous, requests)
 	if err := m.deps.Store.RecordReadings(ctx, readings); err != nil {
 		return fmt.Errorf("record readings: %w", err)
 	}
@@ -98,5 +99,5 @@ func (m *Module) Spend(ctx context.Context, now time.Time) (Spend, error) {
 	if err != nil {
 		return Spend{}, fmt.Errorf("read cc cost: %w", err)
 	}
-	return Spend{Readings: readings, Fits: spend.Fit(intervals, now), CCUSD: cost}, nil
+	return Spend{Readings: readings, Fits: derive.Fit(intervals, now), CCUSD: cost}, nil
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/store/sqlc"
 )
 
@@ -80,7 +80,7 @@ type intervalRow struct {
 	WeightUSD        float64   `json:"weight_usd"`
 }
 
-func (s *Store) RecordIntervals(ctx context.Context, intervals []spend.Interval) error {
+func (s *Store) RecordIntervals(ctx context.Context, intervals []derive.Interval) error {
 	rows := make([]intervalRow, len(intervals))
 	for i, iv := range intervals {
 		rows[i] = intervalRow{
@@ -98,14 +98,14 @@ func (s *Store) RecordIntervals(ctx context.Context, intervals []spend.Interval)
 	return nil
 }
 
-func (s *Store) IntervalsSince(ctx context.Context, since time.Time) ([]spend.Interval, error) {
+func (s *Store) IntervalsSince(ctx context.Context, since time.Time) ([]derive.Interval, error) {
 	rows, err := s.q.ListIntervalsSince(ctx, stamp(since))
 	if err != nil {
 		return nil, fmt.Errorf("select intervals: %w", err)
 	}
-	intervals := make([]spend.Interval, len(rows))
+	intervals := make([]derive.Interval, len(rows))
 	for i, row := range rows {
-		intervals[i] = spend.Interval{
+		intervals[i] = derive.Interval{
 			Window: agentlog.Window(row.Window), Start: row.StartAt.Time, End: row.EndAt.Time,
 			UtilizationStart: row.UtilizationStart, UtilizationEnd: row.UtilizationEnd, WeightUSD: row.WeightUsd,
 		}
