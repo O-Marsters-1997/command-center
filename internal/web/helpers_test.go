@@ -12,10 +12,12 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func openStore(t *testing.T) *store.Store {
@@ -41,7 +43,12 @@ func dispositionAsPushed(t *testing.T, st *store.Store, ticketURL string, at tim
 var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 
 func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Option) *web.Server {
-	deps := web.Deps{Logger: slog.New(slog.DiscardHandler), Store: st, Clock: clock, DataDir: dataDir}
+	logger := slog.New(slog.DiscardHandler)
+	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir}
+	if pool := cctest.Pool(st); pool != nil {
+		reader := view.NewReader(st, dataDir, view.ReaderSettings{})
+		deps.Insights = insights.New(pool, reader, clock, logger)
+	}
 	return web.NewServer(deps, opts...)
 }
 

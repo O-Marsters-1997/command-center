@@ -16,14 +16,18 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	ccgit "github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 const maxAgents = 4
@@ -124,6 +128,7 @@ type Sim struct {
 	forge    *Forge
 	agent    *Agent
 	store    *store.Store
+	pool     *pgxpool.Pool
 	loop     *loop.Loop
 	sampler  *loop.Sampler
 	server   *web.Server
@@ -191,13 +196,26 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		},
 		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
+	pool, err := pgxpool.New(ctx, sb.DSN)
+	if err != nil {
+		return nil, fmt.Errorf("open insights pool: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			pool.Close()
+		}
+	}()
+	reader := view.NewReader(st, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
 	server := web.NewServer(
-		web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub},
+		web.Deps{
+			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
+			Insights: insights.New(pool, reader, clock, logger),
+		},
 		web.WithTrackerSource(resolve),
 	)
 
 	s := &Sim{
-		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, store: st,
+		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, store: st, pool: pool,
 		loop: lp, server: server,
 		issues:     issues,
 		sampler:    &loop.Sampler{Logger: logger, Store: st, Meter: NewMeter(agent), Clock: clock, Publisher: hub},
@@ -324,7 +342,10 @@ func (s *Sim) run(ctx context.Context, speed float64) error {
 	return nil
 }
 
-func (s *Sim) Close() error { return errors.Join(s.store.Close(), s.sandbox.Close()) }
+func (s *Sim) Close() error {
+	s.pool.Close()
+	return errors.Join(s.store.Close(), s.sandbox.Close())
+}
 
 func (s *Sim) states(ctx context.Context) (map[plan.TicketURL]plan.State, error) {
 	in, err := s.store.PlanInput(ctx)

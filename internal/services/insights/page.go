@@ -1,0 +1,443 @@
+package insights
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
+)
+
+const (
+	sparkWidth     = 72.0
+	sparkHeight    = 28.0
+	sparkMinPoints = 2
+	stageRampSteps = 6
+)
+
+type Page struct {
+	Params   Params             `json:"params"`
+	Scope    string             `json:"scope"`
+	Repos    []viewkit.ScopeTab `json:"repos"`
+	Features []viewkit.ScopeTab `json:"features"`
+	Ranges   []viewkit.ScopeTab `json:"ranges"`
+	Tiles    []TileView         `json:"tiles"`
+	Cost     derive.Cost        `json:"cost"`
+	Limits   []viewkit.Gauge    `json:"limits"`
+	ChartSrc string             `json:"chart_src"`
+	Hotspots []HotspotView      `json:"hotspots"`
+	Pairs    []PairView         `json:"pairs"`
+
+	Rework     derive.Rework `json:"rework"`
+	ReworkSrc  string        `json:"rework_src"`
+	ReworkView []TileView    `json:"rework_view"`
+	Parks      []ParkView    `json:"parks"`
+	Jobs       []JobView     `json:"jobs"`
+	Stages     derive.Stages `json:"stages"`
+
+	StageFlow   []StageRow     `json:"stage_flow"`
+	StageRanked []StageRow     `json:"stage_ranked"`
+	StageBars   []StageBarView `json:"stage_bars"`
+	StageSource string         `json:"stage_source"`
+	Skills      []SkillView    `json:"skills"`
+	Bands       []BandView     `json:"bands"`
+}
+
+type ParkView struct {
+	Reason  string `json:"reason"`
+	Example string `json:"example"`
+	Times   int    `json:"times"`
+	Tokens  string `json:"tokens"`
+	Share   int    `json:"share"`
+}
+
+type JobView struct {
+	Name      string `json:"name"`
+	Repo      string `json:"repo"`
+	Failures  int    `json:"failures"`
+	FixTokens string `json:"fix_tokens"`
+	Share     int    `json:"share"`
+}
+
+type HotspotView struct {
+	Path      string `json:"path"`
+	Generated bool   `json:"generated"`
+	Tickets   int    `json:"tickets"`
+	Repeats   int    `json:"repeats"`
+	Share     int    `json:"share"`
+}
+
+type PairView struct {
+	A     string `json:"a"`
+	B     string `json:"b"`
+	AName string `json:"a_name"`
+	BName string `json:"b_name"`
+	Path  string `json:"path"`
+}
+
+type StageRow struct {
+	Label  string `json:"label"`
+	Hue    string `json:"hue"`
+	Tokens string `json:"tokens"`
+	Pct    string `json:"pct"`
+	Width  string `json:"width"`
+	Top    bool   `json:"top"`
+	share  float64
+}
+
+type StageBarView struct {
+	Label string     `json:"label"`
+	Rows  []StageRow `json:"rows"`
+}
+
+type SkillView struct {
+	Skill   string `json:"skill"`
+	Tokens  string `json:"tokens"`
+	Pct     string `json:"pct"`
+	Tickets int    `json:"tickets"`
+	Width   int    `json:"width"`
+}
+
+type BandView struct {
+	Label  string `json:"label"`
+	Glyph  string `json:"glyph"`
+	Share  string `json:"share"`
+	Tokens string `json:"tokens"`
+	Wall   string `json:"wall"`
+	Count  int    `json:"count"`
+}
+
+type TileView struct {
+	derive.Tile `tstype:",extends"`
+	Label       string `json:"label"`
+	Figure      string `json:"figure"`
+	Chip        string `json:"chip"`
+	Path        string `json:"path"`
+	Spark       string `json:"spark"`
+}
+
+func StageRows(shares []derive.StageShare) []StageRow {
+	rows := make([]StageRow, len(shares))
+	var topShare float64
+	skills := 0
+	for i, s := range shares {
+		row := StageRow{
+			Tokens: FormatMetric(derive.MetricTokens, float64(s.Tokens)),
+			Pct:    fmt.Sprintf("%.0f%%", s.Share*100),
+			Width:  fmt.Sprintf("%.2f", s.Share*100),
+			share:  s.Share,
+		}
+		switch s.Stage.Kind {
+		case derive.StageSetup:
+			row.Label, row.Hue = "Setup", "setup"
+		case derive.StageSkill:
+			skills++
+			row.Label, row.Hue = s.Stage.Skill, strconv.Itoa(min(skills, stageRampSteps))
+		case derive.StageOtherSkills:
+			row.Label, row.Hue = "Other skills", "other"
+		case derive.StageFollowUps:
+			row.Label, row.Hue = "Follow-ups", "follow-ups"
+		case derive.StageResolve:
+			row.Label, row.Hue = "Resolve", "resolve"
+		}
+		rows[i] = row
+		topShare = max(topShare, s.Share)
+	}
+	if topShare > 0 {
+		if i := slices.IndexFunc(rows, func(r StageRow) bool { return r.share == topShare }); i >= 0 {
+			rows[i].Top = true
+		}
+	}
+	return rows
+}
+
+func stageRanked(flow []StageRow) []StageRow {
+	rows := slices.Clone(flow)
+	slices.SortStableFunc(rows, func(a, b StageRow) int { return cmp.Compare(b.share, a.share) })
+	return rows
+}
+
+func stageBars(bars []derive.StageBar) []StageBarView {
+	views := make([]StageBarView, len(bars))
+	for i, b := range bars {
+		views[i] = StageBarView{Label: b.Label, Rows: StageRows(b.Shares)}
+	}
+	return views
+}
+
+func stageSource(src derive.StageSource) string {
+	if src == derive.StagesFromConfig {
+		return "Stages: insights.stages"
+	}
+	return "Stages: skills these tickets loaded"
+}
+
+func skillViews(skills []derive.SkillRow) []SkillView {
+	rows := make([]SkillView, len(skills))
+	for i, s := range skills {
+		rows[i] = SkillView{
+			Skill: s.Skill, Tickets: s.Tickets, Pct: fmt.Sprintf("%.0f%%", s.Share*100),
+			Width:  int(s.Share * 100),
+			Tokens: FormatMetric(derive.MetricTokens, float64(s.Tokens)),
+		}
+	}
+	return rows
+}
+
+func hotspotViews(hotspots []derive.HotspotRow) []HotspotView {
+	top := 0
+	for _, h := range hotspots {
+		top = max(top, h.Tickets)
+	}
+	rows := make([]HotspotView, len(hotspots))
+	for i, h := range hotspots {
+		rows[i] = HotspotView{
+			Path: h.Path, Generated: h.Generated, Tickets: h.Tickets, Repeats: h.Repeats,
+			Share: share(h.Tickets, top),
+		}
+	}
+	return rows
+}
+
+func parkViews(parks []derive.ParkRow) []ParkView {
+	top := 0
+	for _, r := range parks {
+		top = max(top, r.Times)
+	}
+	rows := make([]ParkView, len(parks))
+	for i, r := range parks {
+		rows[i] = ParkView{
+			Reason: r.Reason, Example: r.Example, Times: r.Times, Share: share(r.Times, top),
+			Tokens: FormatMetric(derive.MetricTokens, float64(r.Tokens)),
+		}
+	}
+	return rows
+}
+
+func jobViews(jobs []derive.JobRow) []JobView {
+	top := 0
+	for _, r := range jobs {
+		top = max(top, r.Failures)
+	}
+	rows := make([]JobView, len(jobs))
+	for i, r := range jobs {
+		rows[i] = JobView{
+			Name: r.Name, Repo: r.Repo, Failures: r.Failures, Share: share(r.Failures, top),
+			FixTokens: FormatMetric(derive.MetricTokens, float64(r.FixTokens)),
+		}
+	}
+	return rows
+}
+
+func pairViews(pairs []derive.StackPair) []PairView {
+	rows := make([]PairView, len(pairs))
+	for i, p := range pairs {
+		rows[i] = PairView{A: p.A, B: p.B, AName: ticketName(p.A), BName: ticketName(p.B), Path: p.Path}
+	}
+	return rows
+}
+
+func share(n, top int) int {
+	if top == 0 {
+		return 0
+	}
+	return n * 100 / top
+}
+
+var bandLooks = map[derive.PushBand]struct{ label, glyph string }{
+	derive.BandFirst:     {"First push", "done"},
+	derive.BandTwo:       {"Two pushes", "running"},
+	derive.BandThreePlus: {"Three or more", "failed"},
+}
+
+func bandViews(columns []derive.BandColumn) []BandView {
+	bands := make([]BandView, len(columns))
+	for i, c := range columns {
+		look := bandLooks[c.Band]
+		bands[i] = BandView{
+			Label: look.label, Glyph: look.glyph, Count: c.Count,
+			Share:  fmt.Sprintf("%.0f%%", c.Share*100),
+			Tokens: FormatMetric(derive.MetricTokens, float64(c.MedianTokens)),
+			Wall:   FormatMetric(derive.MetricWall, c.MedianWall.Seconds()),
+		}
+	}
+	return bands
+}
+
+func ticketName(ticket string) string {
+	name := ticket[strings.LastIndexByte(ticket, '/')+1:]
+	if _, err := strconv.Atoi(name); err == nil {
+		return "#" + name
+	}
+	return name
+}
+
+var tileLabels = map[derive.Metric]string{
+	derive.MetricTokens: "Tokens",
+	derive.MetricPct:    "% of week",
+	derive.MetricWall:   "Wall clock",
+	derive.MetricTools:  "Tool calls",
+}
+
+var reworkLabels = map[derive.ReworkMetric]string{
+	derive.ReworkGreen:      "First push green",
+	derive.ReworkConflicted: "Refreshes conflicted",
+	derive.ReworkPushes:     "Three or more pushes",
+}
+
+func buildReworkTiles(p Params, rework derive.Rework) []TileView {
+	tiles := make([]TileView, len(rework.Tiles))
+	for i, t := range rework.Tiles {
+		m := derive.ReworkMetric(t.Metric)
+		tv := TileView{
+			Tile: t, Label: reworkLabels[m], Figure: "—", Chip: chipText(t),
+			Path: p.path(pagePath, func(n *Params) { n.Rework = m }),
+		}
+		if t.N > 0 {
+			tv.Figure = fmt.Sprintf("%.0f%%", t.Median*100)
+			tv.Spark = sparkPath(t.Spark)
+		}
+		tiles[i] = tv
+	}
+	return tiles
+}
+
+func scopeLine(p Params, cost derive.Cost, repos int) string {
+	n := 0
+	if len(cost.Tiles) > 0 {
+		n = cost.Tiles[0].N
+	}
+	noun := "merged tickets"
+	if n == 1 {
+		noun = "merged ticket"
+	}
+	line := fmt.Sprintf("%d %s in the last %d days", n, noun, p.days())
+	switch {
+	case p.Repo != "":
+		return line + " in " + p.Repo
+	case repos > 1:
+		return fmt.Sprintf("%s across %d repos", line, repos)
+	}
+	return line
+}
+
+func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
+	populated := 0
+	for _, b := range cost.Buckets {
+		if b.N > 0 {
+			populated++
+		}
+	}
+	tiles := make([]TileView, len(cost.Tiles))
+	for i, t := range cost.Tiles {
+		tv := TileView{
+			Tile: t, Label: tileLabels[t.Metric], Figure: "—", Chip: chipText(t),
+			Path: p.path(pagePath, func(n *Params) { n.Metric = t.Metric }),
+		}
+		switch {
+		case t.N == 0:
+		case t.Metric == derive.MetricPct && cost.Calibrating:
+			tv.Figure = fmt.Sprintf("Calibrating (%d intervals)", fit.Samples)
+		default:
+			tv.Figure = FormatMetric(t.Metric, t.Median)
+			if populated >= sparkMinPoints {
+				tv.Spark = sparkPath(t.Spark)
+			}
+		}
+		tiles[i] = tv
+	}
+	return tiles
+}
+
+func chipText(t derive.Tile) string {
+	if t.N == 0 {
+		return ""
+	}
+	change, ok := t.Change.Get()
+	if !ok {
+		return "n too small"
+	}
+	arrow := "↗"
+	if change.Fraction < 0 {
+		arrow = "↘"
+	}
+	return fmt.Sprintf("%s %+.1f%%", arrow, change.Fraction*100)
+}
+
+func FormatMetric(m derive.Metric, v float64) string {
+	switch m {
+	case derive.MetricTokens:
+		switch {
+		case v >= 1e6:
+			return fmt.Sprintf("%.1fM", v/1e6)
+		case v >= 1e3:
+			return fmt.Sprintf("%.1fk", v/1e3)
+		}
+		return fmt.Sprintf("%.0f", v)
+	case derive.MetricPct:
+		return fmt.Sprintf("%.1f%%", v)
+	case derive.MetricWall:
+		d := time.Duration(v * float64(time.Second)).Round(time.Second)
+		switch {
+		case d >= time.Hour:
+			return fmt.Sprintf("%dh %02dm", int(d.Hours()), int(d.Minutes())%60)
+		case d >= time.Minute:
+			return fmt.Sprintf("%dm", int(d.Minutes()))
+		}
+		return fmt.Sprintf("%ds", int(d.Seconds()))
+	case derive.MetricTools:
+	}
+	return fmt.Sprintf("%.0f", v)
+}
+
+func sparkPath(xs []float64) string {
+	if len(xs) < sparkMinPoints {
+		return ""
+	}
+	const pad = 2.0
+	lo, hi := slices.Min(xs), slices.Max(xs)
+	span := max(hi-lo, 1e-9)
+	return polyline(len(xs),
+		func(i int) float64 { return float64(i) * sparkWidth / float64(len(xs)-1) },
+		func(i int) float64 { return sparkHeight - pad - (xs[i]-lo)/span*(sparkHeight-2*pad) },
+	)
+}
+
+func polyline(count int, x, y func(i int) float64) string {
+	var b strings.Builder
+	for i := range count {
+		cmd := "L"
+		if i == 0 {
+			cmd = "M"
+		}
+		fmt.Fprintf(&b, "%s %.2f %.2f ", cmd, x(i), y(i))
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func limitsWithReset(gauges []viewkit.Gauge, now time.Time) []viewkit.Gauge {
+	limits := slices.Clone(gauges)
+	for i := range limits {
+		if !limits[i].ResetsAt.IsZero() {
+			limits[i].ResetsIn = untilReset(now, limits[i].ResetsAt)
+		}
+	}
+	return limits
+}
+
+func untilReset(now, at time.Time) string {
+	d := at.Sub(now)
+	if d <= 0 {
+		return "resetting now"
+	}
+	d = d.Round(time.Minute)
+	if d >= 24*time.Hour {
+		return fmt.Sprintf("in %dd %dh", int(d.Hours())/24, int(d.Hours())%24)
+	}
+	return fmt.Sprintf("in %dh %02dm", int(d.Hours()), int(d.Minutes())%60)
+}

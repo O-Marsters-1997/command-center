@@ -7,6 +7,7 @@ import type * as git from "./git";
 import type * as agentlog from "./agentlog";
 import type * as verdict from "./verdict";
 import type * as viewkit from "./viewkit";
+import type * as insights from "./insights";
 import type { Option } from "./option";
 
 //////////
@@ -446,135 +447,6 @@ export interface ScopeBar {
 //////////
 // source: frame.go
 
-
-//////////
-// source: insights.go
-
-export interface InsightsParams extends Params {
-  range: insight.Range;
-  metric: insight.Metric;
-  rework: insight.ReworkMetric;
-  view: insight.View;
-  repo: string;
-  feature: string;
-}
-export interface InsightsPage extends Chrome {
-  params: InsightsParams;
-  scope: string;
-  repos: viewkit.ScopeTab[];
-  features: viewkit.ScopeTab[];
-  ranges: viewkit.ScopeTab[];
-  tiles: TileView[];
-  cost: insight.Cost;
-  limits: viewkit.Gauge[];
-  chart_src: string;
-  hotspots: HotspotView[];
-  pairs: PairView[];
-  rework: insight.Rework;
-  rework_src: string;
-  rework_view: TileView[];
-  parks: ParkView[];
-  jobs: JobView[];
-  stages: insight.Stages;
-  stage_flow: StageRow[];
-  stage_ranked: StageRow[];
-  stage_bars: StageBarView[];
-  stage_source: string;
-  skills: SkillView[];
-  bands: BandView[];
-}
-export interface ParkView {
-  reason: string;
-  example: string;
-  times: number /* int */;
-  tokens: string;
-  share: number /* int */;
-}
-export interface JobView {
-  name: string;
-  repo: string;
-  failures: number /* int */;
-  fix_tokens: string;
-  share: number /* int */;
-}
-export interface HotspotView {
-  path: string;
-  generated: boolean;
-  tickets: number /* int */;
-  repeats: number /* int */;
-  share: number /* int */;
-}
-export interface PairView {
-  a: string;
-  b: string;
-  a_name: string;
-  b_name: string;
-  path: string;
-}
-export interface StageRow {
-  label: string;
-  hue: string;
-  tokens: string;
-  pct: string;
-  width: string;
-  top: boolean;
-}
-export interface StageBarView {
-  label: string;
-  rows: StageRow[];
-}
-export interface SkillView {
-  skill: string;
-  tokens: string;
-  pct: string;
-  tickets: number /* int */;
-  width: number /* int */;
-}
-export interface BandView {
-  label: string;
-  glyph: string;
-  share: string;
-  tokens: string;
-  wall: string;
-  count: number /* int */;
-}
-export interface TileView extends insight.Tile {
-  label: string;
-  figure: string;
-  chip: string;
-  path: string;
-  spark: string;
-}
-export interface ChartWire {
-  unit: string;
-  view: insight.View;
-  dots: DotWire[];
-  buckets: BucketWire[];
-  range_median: number /* float64 */;
-}
-export interface DotWire {
-  ticket: string;
-  title: string;
-  href: string;
-  merged_at: string;
-  value: number /* float64 */;
-  rolling: number /* float64 */;
-}
-export interface BucketWire {
-  start: string;
-  median: number /* float64 */;
-  n: number /* int */;
-}
-export interface ReworkWire {
-  metric: insight.ReworkMetric;
-  weeks: ReworkWeekWire[];
-  histogram: BucketWire[];
-}
-export interface ReworkWeekWire {
-  start: string;
-  hit: number /* int */;
-  miss: number /* int */;
-}
 
 //////////
 // source: keymap.go
@@ -1084,14 +956,8 @@ export interface SessionInsights {
   chart_src: string;
   spent: boolean;
   tools: ToolBar[];
-  stages: StageRow[];
+  stages: insights.StageRow[];
   runs: RunRow[];
-}
-export interface TicketChartWire {
-  steps: {
-    at: string;
-    tokens: number /* int64 */;
-  }[];
 }
 export interface RunRow {
   id: number /* int64 */;

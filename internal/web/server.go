@@ -101,7 +101,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
 	mux.HandleFunc("GET /repos", serveShell)
 	mux.Handle("GET /stream", s.handle(s.handleStream))
-	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
 	mux.HandleFunc("GET /s/{owner}/{name}/{n}/changes", serveShell)
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", viewRoute(s, s.expand))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments", s.handle(s.handleAddComment))
@@ -113,8 +112,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
 	mux.HandleFunc("GET /s/{owner}/{name}/{n}", serveShell)
 	mux.HandleFunc("GET /ticket/{ticket}/log", s.logOrShell)
-	mux.Handle("GET /insights/chart", s.handle(s.handleInsightsChart))
-	mux.Handle("GET /insights/rework", s.handle(s.handleInsightsRework))
 	mux.Handle("GET /api/home", viewRoute(s, s.home))
 	mux.Handle("GET /api/tickets", viewRoute(s, s.tickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
@@ -127,7 +124,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
 	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
-	mux.Handle("GET /api/insights", s.handle(s.handleInsightsPage))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
@@ -148,6 +144,10 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /verb", s.handle(handlers.ServeFunc(handlers.DecodeForm[verbForm], s.verb, respondVerb)))
 	mux.Handle("POST /verb/undo", formRoute(s, s.verbUndo))
 	mux.Handle("POST /ticket", s.handle(s.handleTicket))
+	if d.Insights != nil {
+		s.view.UseInsights(d.Insights)
+		d.Insights.Routes(mux)
+	}
 	s.mux = http.NewCrossOriginProtection().Handler(mux)
 	return s
 }
@@ -241,30 +241,6 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load rail: %w", err)
 	}
 	return writeView(w, r, rail)
-}
-
-func (s *Server) handleInsightsChart(w http.ResponseWriter, r *http.Request) error {
-	wire, err := s.view.InsightsChart(r.Context(), s.now(), view.ParseInsightsParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load insights chart: %w", err)
-	}
-	return writeJSON(w, wire)
-}
-
-func (s *Server) handleInsightsRework(w http.ResponseWriter, r *http.Request) error {
-	wire, err := s.view.InsightsRework(r.Context(), s.now(), view.ParseInsightsParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load insights rework: %w", err)
-	}
-	return writeJSON(w, wire)
-}
-
-func (s *Server) handleTicketChart(w http.ResponseWriter, r *http.Request) error {
-	wire, err := s.view.TicketChart(r.Context(), sessionRef(r))
-	if err != nil {
-		return fmt.Errorf("load ticket chart: %w", err)
-	}
-	return writeJSON(w, wire)
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {
@@ -693,12 +669,4 @@ func randomGroup() (string, error) {
 		return "", fmt.Errorf("generate launch group: %w", err)
 	}
 	return hex.EncodeToString(buf), nil
-}
-
-func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) error {
-	data, err := s.view.InsightsPage(r.Context(), s.now(), view.ParseInsightsParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load insights page: %w", err)
-	}
-	return writeView(w, r, data)
 }

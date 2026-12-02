@@ -11,15 +11,15 @@ import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
 import type {
   BandView,
   HotspotView,
-  InsightsPage,
   JobView,
+  Page as InsightsPage,
   PairView,
   ParkView,
   SkillView,
   StageBarView,
   StageRow,
   TileView,
-} from "../wire/view.ts";
+} from "../wire/insights.ts";
 import type { Gauge, ScopeTab } from "../wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
