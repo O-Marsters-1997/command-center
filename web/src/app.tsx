@@ -10,6 +10,7 @@ import { initKeys } from "./keys.ts";
 import { FeaturePage } from "./feature/page.tsx";
 import LaunchPage from "./launch-page.tsx";
 import { Insights } from "./pages/insights.tsx";
+import { backLink, pageContent } from "./page-styles.ts";
 import { Shell } from "./rail.tsx";
 import Tickets from "./tickets.tsx";
 import ReposPage from "./repos.tsx";
@@ -46,7 +47,10 @@ export function createApp(history?: RouterHistory) {
       <Router>
         {(props) => (
           <Shell>
-            <main id="main">
+            <main id="main" class={pageContent}>
+              <a class={backLink} href="/">
+                ‹ Sections
+              </a>
               <ConnectionBanner notice={notice()} />
               {props.children}
             </main>

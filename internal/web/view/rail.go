@@ -41,6 +41,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 const railSettledKey = "settled"
 
 type Rail struct {
+	Nav      RailNav       `json:"nav"`
 	NeedsYou []RailItem    `json:"needs_you"`
 	Features []RailFeature `json:"features"`
 	Settled  RailSettled   `json:"settled"`
@@ -91,6 +92,16 @@ type RailSettled struct {
 	Items []RailItem `json:"items"`
 }
 
+type RailNav struct {
+	Items    []NavItem                  `json:"items"`
+	Launch   NavItem                    `json:"launch"`
+	Scope    string                     `json:"scope"`
+	Project  option.Option[ProjectMark] `json:"project"`
+	Running  int                        `json:"running"`
+	Unscoped bool                       `json:"unscoped"`
+	Scopes   []ScopeChoice              `json:"scopes"`
+}
+
 type RailHealth struct {
 	Observe Age                      `json:"observe"`
 	Stale   bool                     `json:"stale"`
@@ -103,8 +114,31 @@ type RailParams struct {
 	Query   string   `json:"query"`
 	Project string   `json:"project"`
 	Repo    string   `json:"repo"`
+	NavKey  string   `json:"nav_key"`
 
 	ProjectRepos []string `json:"project_repos"`
+}
+
+func RailNavKey(currentURL string) string {
+	u, err := url.Parse(currentURL)
+	if err != nil {
+		return ""
+	}
+	section, _, _ := strings.Cut(strings.TrimPrefix(u.Path, "/"), "/")
+	switch section {
+	case "factory":
+		return keyFactory
+	case "insights":
+		return keyInsights
+	case "repos":
+		return keyRepos
+	case "launch":
+		return keyLaunch
+	case "activity", "build", "dev":
+		return ""
+	default:
+		return keyTickets
+	}
 }
 
 func RailScope(currentURL string) (project, repo string) {
@@ -139,11 +173,26 @@ func railFromFrame(f frame, params RailParams) Rail {
 	params.Repo = f.params.Repo
 	params.Project, params.ProjectRepos = f.project.Name, f.project.Repos
 	rail := BuildRail(f.rows, f.now, params)
+	rail.Nav = railNav(f.chrome, params.NavKey)
 	rail.Gauges = nonNil(f.chrome.Gauges)
 	rail.Health = RailHealth{
 		Observe: f.chrome.Observe, Stale: f.chrome.ObserveStale, Error: f.chrome.LastError,
 	}
 	return rail
+}
+
+func railNav(c Chrome, key string) RailNav {
+	c.Nav = slices.Clone(c.Nav)
+	c.setCurrent(key)
+	nav := RailNav{
+		Items: c.Nav, Launch: c.Launch, Running: c.Running, Scopes: nonNil(c.ScopeMenu),
+		Scope:    cmp.Or(c.ProjectScope, c.RepoScope, "All projects"),
+		Unscoped: c.ProjectScope == "" && c.RepoScope == "",
+	}
+	if c.ProjectScope != "" {
+		nav.Project = option.Some(ProjectMark{Name: c.ProjectScope, Hue: c.ProjectHue})
+	}
+	return nav
 }
 
 func scopeRailRows(rows []Row, params RailParams) []Row {

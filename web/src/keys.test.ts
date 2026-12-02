@@ -72,7 +72,7 @@ function fake(
   return {
     calls,
     dataset: { key },
-    disabled: opts.disabled,
+    disabled: opts.disabled ?? false,
     isContentEditable: false,
     matches: (sel) => opts.field === true && sel.includes("input"),
     getClientRects: () => (opts.hidden ? [] : [{}]),

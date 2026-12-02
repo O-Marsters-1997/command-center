@@ -15,15 +15,21 @@ page.on("pageerror", (e) => seen.push(String(e)));
 const endpoint = new URL("/__solid/diagnostics", base).href;
 const call = async (method: string) => (await page.request.post(endpoint, { data: { method } })).text();
 
+const settle = async () => {
+  await page.waitForSelector("#rail-body", { state: "attached" });
+  await page.waitForTimeout(500);
+};
+
 const navigate = async (to: string) => {
   await page.evaluate((path) => {
     history.pushState({}, "", path);
     dispatchEvent(new PopStateEvent("popstate"));
   }, to);
-  await page.waitForLoadState("networkidle");
+  await settle();
 };
 
-await page.goto(new URL(route, base).href, { waitUntil: "networkidle" });
+await page.goto(new URL(route, base).href, { waitUntil: "load" });
+await settle();
 await call("begin");
 await navigate("/");
 await navigate(route);

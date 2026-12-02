@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "storybook": "bun scripts/storybook.ts",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && find ../internal/web/assets/dist -type f ! -name .gitkeep -delete && vite build",
     "test": "bun test --conditions browser ./src ./scripts && vitest run --project=unit",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "lint": "oxlint .",

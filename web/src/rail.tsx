@@ -18,17 +18,33 @@ import {
   waitingLine,
   withOpen,
 } from "./rail-state.ts";
-import { failedInk, railHeading, railLink, railMeta, railNote, railTitle } from "./rail-styles.ts";
+import {
+  failedInk,
+  navCount,
+  navLabel,
+  navLink,
+  navList,
+  railHeading,
+  railLink,
+  railMeta,
+  railNote,
+  railTitle,
+  scopeCount,
+  scopeLink,
+  scopeList,
+  scopeMenu,
+  scopeSummary,
+} from "./rail-styles.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Button, button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
-import { Icon } from "./ui/icon.tsx";
+import { Icon, type IconName } from "./ui/icon.tsx";
 import { Meter } from "./ui/meter.tsx";
 import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
-import type { ProjectMark, Rail, RailFeature, RailItem } from "./wire/view.ts";
+import type { NavItem, ProjectMark, Rail, RailFeature, RailItem, RailNav } from "./wire/view.ts";
 
 function createSidebarState() {
   const [width, setWidth] = persisted<number>("rail-width", sidebar.initial);
@@ -40,7 +56,7 @@ function createSidebarState() {
 
 type SidebarState = ReturnType<typeof createSidebarState>;
 
-const railKey = (row: { url?: string; key?: string }) => row.url ?? row.key;
+const railKey = (row: { url?: string; path?: string; key?: string }) => row.url ?? row.path ?? row.key;
 
 function useVerb(item: () => RailItem) {
   const [busy, setBusy] = createSignal(false);
@@ -418,7 +434,7 @@ function RailFooter(props: { view: Rail; at: number }) {
   );
 }
 
-function SidebarHead(props: { state: SidebarState }) {
+function SidebarHead(props: { state: SidebarState; view: Rail }) {
   return (
     <div
       class="flex h-[var(--topbar-h)] flex-none items-center gap-2 pr-1 pl-2 min-[760px]:group-data-[collapsed]/app:h-auto min-[760px]:group-data-[collapsed]/app:flex-col min-[760px]:group-data-[collapsed]/app:justify-center min-[760px]:group-data-[collapsed]/app:gap-[6px] min-[760px]:group-data-[collapsed]/app:px-0 min-[760px]:group-data-[collapsed]/app:pt-[10px] min-[760px]:group-data-[collapsed]/app:pb-2"
@@ -437,13 +453,32 @@ function SidebarHead(props: { state: SidebarState }) {
         </span>
         <b class="truncate [font-weight:inherit] min-[760px]:group-data-[collapsed]/app:sr-only">Command Centre</b>
       </a>
+      <Errored fallback={null}>
+        <Loading>
+          <a
+            class={button({
+              variant: "ghost",
+              small: true,
+              class:
+                "ml-auto w-6 px-0 text-meta hover:text-fg min-[760px]:group-data-[collapsed]/app:ml-0",
+            })}
+            href={props.view.nav.launch.path}
+            data-key={props.view.nav.launch.key}
+            aria-label="Launch a feature"
+            title="Launch a feature  C"
+            aria-current={props.view.nav.launch.current ? "page" : undefined}
+          >
+            <Icon name="plus" />
+          </a>
+        </Loading>
+      </Errored>
       <button
         type="button"
         class={button({
           variant: "ghost",
           small: true,
           class:
-            "w-6 px-0 ml-auto text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
+            "w-6 px-0 text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
         })}
         data-key="["
         aria-controls="sidebar"
@@ -455,6 +490,77 @@ function SidebarHead(props: { state: SidebarState }) {
         <Icon name="panel" />
       </button>
     </div>
+  );
+}
+
+function ScopeMenu(props: { nav: RailNav }) {
+  return (
+    <details class={scopeMenu}>
+      <summary class={scopeSummary}>
+        <Show when={props.nav.project}>{(project) => <Mark mark={project()} />}</Show>
+        {props.nav.scope}
+        <Show when={props.nav.running > 0}>
+          <span class={scopeCount}>{props.nav.running} running</span>
+        </Show>
+      </summary>
+      <nav
+        class={scopeList}
+        aria-label="scope"
+        onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
+      >
+        <a
+          class={scopeLink}
+          href="/tickets"
+          data-key="g 0"
+          aria-current={props.nav.unscoped ? "true" : undefined}
+        >
+          All projects
+        </a>
+        <For each={props.nav.scopes}>
+          {(scope) => (
+            <a
+              class={scopeLink}
+              href={scope.path}
+              data-key={scope.key || undefined}
+              aria-current={scope.current ? "true" : undefined}
+            >
+              <Show when={scope.avatar}>
+                <Avatar initial={scope.initial} hue={scope.hue} />
+              </Show>
+              {scope.label}
+            </a>
+          )}
+        </For>
+      </nav>
+    </details>
+  );
+}
+
+function NavLink(props: { item: NavItem }) {
+  return (
+    <a
+      class={navLink}
+      href={props.item.path}
+      data-key={props.item.key}
+      aria-current={props.item.current ? "page" : undefined}
+    >
+      <Icon name={props.item.icon as IconName} />
+      <span class={navLabel}>{props.item.label}</span>
+      <Show when={props.item.badge}>
+        <span class={navCount({ warn: props.item.warn })}>{props.item.badge}</span>
+      </Show>
+    </a>
+  );
+}
+
+function SidebarNav(props: { view: Rail }) {
+  return (
+    <>
+      <ScopeMenu nav={props.view.nav} />
+      <nav class={navList} id="sidebar-nav" aria-label="pages">
+        <For each={props.view.nav.items}>{(item) => <NavLink item={item} />}</For>
+      </nav>
+    </>
   );
 }
 
@@ -502,12 +608,17 @@ function Sidebar(props: { state: SidebarState }) {
   const view = useView<Rail>(() => railPath(`${location.pathname}${location.search}`, query()), railKey);
   return (
     <aside
-      class="sticky top-0 flex h-screen w-[var(--sidebar-w)] flex-none flex-col gap-1 overflow-y-auto bg-canvas px-2 max-[759px]:hidden max-[759px]:group-has-[#main[data-home]]/app:flex max-[759px]:group-has-[#main[data-home]]/app:h-auto max-[759px]:group-has-[#main[data-home]]/app:min-h-screen max-[759px]:group-has-[#main[data-home]]/app:w-full min-[760px]:group-data-[collapsed]/app:w-[var(--sidebar-strip)] min-[760px]:group-data-[collapsed]/app:overflow-x-hidden min-[760px]:group-data-[collapsed]/app:px-[6px]"
+      class="sticky top-0 flex h-screen w-[var(--sidebar-w)] flex-none flex-col gap-1 overflow-y-auto bg-canvas px-2 max-[759px]:hidden max-[759px]:group-has-[[data-route=home]]/app:flex max-[759px]:group-has-[[data-route=home]]/app:h-auto max-[759px]:group-has-[[data-route=home]]/app:min-h-screen max-[759px]:group-has-[[data-route=home]]/app:w-full min-[760px]:group-data-[collapsed]/app:w-[var(--sidebar-strip)] min-[760px]:group-data-[collapsed]/app:overflow-x-hidden min-[760px]:group-data-[collapsed]/app:px-[6px]"
       id="sidebar"
       aria-label="sections"
     >
-      <SidebarHead state={props.state} />
+      <SidebarHead state={props.state} view={view} />
       <RailSearch state={props.state} onQuery={setQuery} />
+      <Errored fallback={null}>
+        <Loading>
+          <SidebarNav view={view} />
+        </Loading>
+      </Errored>
       <div
         class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto min-[760px]:group-data-[collapsed]/app:hidden"
         id="rail"

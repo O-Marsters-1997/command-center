@@ -777,6 +777,7 @@ export interface Home extends Chrome {
   target: string;
 }
 export interface Rail {
+  nav: RailNav;
   needs_you: RailItem[];
   features: RailFeature[];
   settled: RailSettled;
@@ -823,6 +824,15 @@ export interface RailSettled {
   open: boolean;
   items: RailItem[];
 }
+export interface RailNav {
+  items: NavItem[];
+  launch: NavItem;
+  scope: string;
+  project: Option<ProjectMark>;
+  running: number /* int */;
+  unscoped: boolean;
+  scopes: ScopeChoice[];
+}
 export interface RailHealth {
   observe: Age;
   stale: boolean;
@@ -834,6 +844,7 @@ export interface RailParams {
   query: string;
   project: string;
   repo: string;
+  nav_key: string;
   project_repos: string[];
 }
 

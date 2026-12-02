@@ -27,7 +27,8 @@ docs/prds/
 .codegraph/*
 !.codegraph/.gitignore
 
-/design
+/design/*
+!/design/manifest
 .od-skills/
 skills-lock.json
 web/.storybook-url

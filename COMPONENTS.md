@@ -215,7 +215,7 @@ Source: `web/src/ui/icon.tsx`
 
 Variants:
 
-- `name`: `broom`, `chev`, `panel`, `search`, `term`, `x`
+- `name`: `broom`, `chart`, `chev`, `inbox`, `panel`, `plus`, `repo`, `search`, `term`, `x`, `zap`
 
 Stories:
 
