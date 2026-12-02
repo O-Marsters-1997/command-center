@@ -1,0 +1,15 @@
+package derive
+
+import "github.com/O-Marsters-1997/command-center/internal/plan"
+
+type (
+	Input       = plan.Input
+	Intent      = plan.Intent
+	Verb        = plan.Verb
+	TicketURL   = plan.TicketURL
+	Observation = plan.Observation
+	RunSummary  = plan.RunSummary
+	RunID       = plan.RunID
+	StepRun     = plan.StepRun
+	Workflow    = plan.Workflow
+)

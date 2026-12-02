@@ -1,0 +1,158 @@
+package reconcile
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/store"
+)
+
+type (
+	Ticket       = store.Ticket
+	TickError    = store.TickError
+	VerbRequest  = store.VerbRequest
+	Consumption  = store.Consumption
+	Spawn        = store.Spawn
+	Disposition  = store.Disposition
+	Push         = store.Push
+	Event        = store.Event
+	ConflictPath = store.ConflictPath
+)
+
+type Absorption struct {
+	Observation derive.Observation
+}
+
+type RefreshConflict struct {
+	Ticket derive.TicketURL
+	Detail string
+	Paths  []ConflictPath
+}
+
+var ErrNotImplemented = errors.New("reconcile: not implemented")
+
+type Deps struct {
+	Store     Store
+	Workflows map[string]derive.Workflow
+}
+
+type Module struct{ deps Deps }
+
+func Build(deps Deps) *Module { return &Module{deps: deps} }
+
+func New(pool *pgxpool.Pool, workflows map[string]derive.Workflow) *Module {
+	return Build(Deps{Store: store.FromPool(pool), Workflows: workflows})
+}
+
+func (m *Module) Routes(mux *http.ServeMux) {}
+
+func (m *Module) Load(ctx context.Context) (derive.Input, error) {
+	in, err := m.deps.Store.PlanInput(ctx)
+	if err != nil {
+		return derive.Input{}, fmt.Errorf("load plan input: %w", err)
+	}
+	return in, nil
+}
+
+func (m *Module) Queue(ctx context.Context, r VerbRequest) (int64, error) {
+	id, err := m.deps.Store.QueueVerbIntent(ctx, r)
+	if err != nil {
+		return 0, fmt.Errorf("queue intent: %w", err)
+	}
+	return id, nil
+}
+
+func (m *Module) PendingIntents(ctx context.Context, verb derive.Verb) ([]derive.Intent, error) {
+	rows, err := m.deps.Store.PendingVerbIntents(ctx, verb)
+	if err != nil {
+		return nil, fmt.Errorf("read pending intents: %w", err)
+	}
+	intents := make([]derive.Intent, len(rows))
+	for i, row := range rows {
+		intents[i] = derive.Intent{
+			ID: row.ID, Ticket: derive.TicketURL(row.TicketID), Verb: verb, Payload: row.Payload, HoldUntil: row.HoldUntil,
+		}
+	}
+	return intents, nil
+}
+
+func (m *Module) Tickets(ctx context.Context) ([]Ticket, error) {
+	tickets, err := m.deps.Store.Tickets(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read tickets: %w", err)
+	}
+	return tickets, nil
+}
+
+func (m *Module) LatestRunsByTicket(ctx context.Context) (map[derive.TicketURL]derive.RunSummary, error) {
+	runs, err := m.deps.Store.LatestRunsByTicket(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read latest runs: %w", err)
+	}
+	return runs, nil
+}
+
+func (m *Module) LastError(ctx context.Context) (option.Option[TickError], error) {
+	last, err := m.deps.Store.LastError(ctx)
+	if err != nil {
+		return option.None[TickError](), fmt.Errorf("read last error: %w", err)
+	}
+	return last, nil
+}
+
+func (m *Module) LastObservation(ctx context.Context) (derive.Observation, bool, error) {
+	obs, found, err := m.deps.Store.LastObservation(ctx)
+	if err != nil {
+		return derive.Observation{}, false, fmt.Errorf("read last observation: %w", err)
+	}
+	return obs, found, nil
+}
+
+func (m *Module) Consume(ctx context.Context, id int64, c Consumption) error {
+	return ErrNotImplemented
+}
+
+func (m *Module) Absorb(ctx context.Context, a Absorption) error { return ErrNotImplemented }
+
+func (m *Module) RecordSpawn(ctx context.Context, s Spawn) error { return ErrNotImplemented }
+
+func (m *Module) RecordDisposition(ctx context.Context, d Disposition) error {
+	return ErrNotImplemented
+}
+
+func (m *Module) RecordPush(ctx context.Context, p Push) error { return ErrNotImplemented }
+
+func (m *Module) RecordRefreshConflict(ctx context.Context, c RefreshConflict) error {
+	return ErrNotImplemented
+}
+
+func (m *Module) ApplyLaunches(ctx context.Context, now time.Time) error { return ErrNotImplemented }
+
+func (m *Module) Withdraw(
+	ctx context.Context, ticket derive.TicketURL, now time.Time, merged bool,
+) ([]derive.RunID, error) {
+	return nil, ErrNotImplemented
+}
+
+func (m *Module) AppendEvent(ctx context.Context, e Event) error { return ErrNotImplemented }
+
+func (m *Module) RecordTickError(ctx context.Context, at time.Time, msg string) error {
+	return ErrNotImplemented
+}
+
+func (m *Module) PruneHistory(ctx context.Context, now time.Time) error { return ErrNotImplemented }
+
+func (m *Module) RunBaseline(ctx context.Context, id derive.RunID) (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (m *Module) PassRuns(ctx context.Context) (map[derive.TicketURL][]derive.StepRun, error) {
+	return nil, ErrNotImplemented
+}

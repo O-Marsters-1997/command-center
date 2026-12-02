@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -123,18 +124,19 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	reconcileModule := reconcile.New(pool, config.Workflows())
 	lp := loop.New(loop.Deps{
-		Logger: logger, Store: st, Usage: usageModule, Clock: seams.Clock, Runner: seams.Runner,
+		Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: seams.Clock, Runner: seams.Runner,
 		Observe: seams.Observe, Config: cfg, Workspace: ws,
 	}, loopOpts...)
-	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{
+	reader := view.NewReader(st, reconcileModule, usageModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
 	server := web.NewServer(web.Deps{
 		Logger: logger, Store: st, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
-		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule,
+		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
 	})
 
 	return &App{
