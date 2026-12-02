@@ -1,0 +1,10 @@
+language: 'go'
+layer: 'automation'
+
+tasks:
+  test:
+    command: 'go test -tags=e2e ./e2e/...'
+    deps: ['cc:build']
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
