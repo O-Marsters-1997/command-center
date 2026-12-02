@@ -18,7 +18,7 @@ and two shells: `internal/loop` runs the tick and `internal/web` serves the app 
 - **A service owns its tables.** It holds its queries, its pure rules in `derive/`, its routes and
   its page builders. Its interface is its root package.
 - **Reconcile is one service.** It holds the ticket state machine and everything that writes
-  reconciled state. Other services read its tables with joins and never write them.
+  ticket state. Other services read its tables with joins and never write them.
 - **The kernel never imports a service.** Kernel packages are importable from every layer.
 - **Store privacy is enforced by depguard.** Only a service's own `store` imports its generated
   sqlc package ([ADR 4](0004-sql-is-generated-from-the-schema.md)), and no service imports another's
@@ -37,5 +37,5 @@ Rejected:
 ## Consequences
 
 Store privacy fails in `just lint`, not `go build`, so an agent learns of a cross-service import
-after the compile rather than during it. The depguard file is the boundary map and must stay readable
-as services are added. A feature's change stays inside its service.
+after the compile rather than during it. The depguard file is the boundary map and must stay
+readable as services are added.
