@@ -78,11 +78,11 @@ linters:
             - pkg: net/http
               desc: verdict derives from facts without HTTP
         insight-pure:
-          files: ["**/internal/plan/insight/**", "!$test"]
+          files: ["**/internal/services/insights/derive/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/plan/insight
+            - github.com/O-Marsters-1997/command-center/internal/services/insights/derive
             - github.com/O-Marsters-1997/command-center/internal/plan/spend
             - github.com/O-Marsters-1997/command-center/internal/plan/option
           deny:
@@ -135,6 +135,11 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/store/ccdb
               desc: only internal/store uses the generated queries; call a Store method (ADR 0004)
+        insights-sqlc-in-store:
+          files: ["$all", "!**/internal/services/insights/store/*.go"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/store/sqlc
+              desc: only the insights store uses its generated queries (ADR 0004)
         cctest-only:
           files: ["$all", "!**/internal/store/cctest/**"]
           deny:
@@ -159,7 +164,6 @@ linters:
             - "!**/internal/web/**"
             - "!**/internal/loop/**"
             - "!**/internal/demo/**"
-            - "!**/internal/store/*.go"
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services
               desc: only the shells import services; the kernel stays context-free
