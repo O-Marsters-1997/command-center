@@ -1,3 +1,6 @@
+vcs:
+  defaultBranch: 'main'
+
 projects:
   cc: '.'
   web: 'web'
