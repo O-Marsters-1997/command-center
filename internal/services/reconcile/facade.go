@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
@@ -30,11 +31,18 @@ func (m *Module) QueueTrack(ctx context.Context, repo, seedPath string, at time.
 }
 
 func (m *Module) PendingEditTicketIntents(ctx context.Context) ([]EditTicketIntent, error) {
-	return nil, ErrNotImplemented
+	intents, err := m.deps.Store.PendingEditTicketIntents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read edit-ticket intents: %w", err)
+	}
+	return intents, nil
 }
 
 func (m *Module) EditTicket(ctx context.Context, ticket, branch string, blockedBy []string) error {
-	return ErrNotImplemented
+	if err := m.deps.Store.EditTicket(ctx, ticket, branch, blockedBy); err != nil {
+		return fmt.Errorf("edit ticket: %w", err)
+	}
+	return nil
 }
 
 func (m *Module) TrackPending(ctx context.Context, repo string) (bool, error) {

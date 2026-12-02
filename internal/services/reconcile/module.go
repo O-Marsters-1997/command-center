@@ -118,7 +118,10 @@ func (m *Module) LastObservation(ctx context.Context) (derive.Observation, bool,
 }
 
 func (m *Module) Consume(ctx context.Context, id int64, c Consumption) error {
-	return ErrNotImplemented
+	if err := m.deps.Store.ConsumeVerbIntent(ctx, id, c); err != nil {
+		return fmt.Errorf("consume intent %d: %w", id, err)
+	}
+	return nil
 }
 
 func (m *Module) Absorb(ctx context.Context, a Absorption) error { return ErrNotImplemented }
@@ -135,12 +138,21 @@ func (m *Module) RecordRefreshConflict(ctx context.Context, c RefreshConflict) e
 	return ErrNotImplemented
 }
 
-func (m *Module) ApplyLaunches(ctx context.Context, now time.Time) error { return ErrNotImplemented }
+func (m *Module) ApplyLaunches(ctx context.Context, now time.Time) error {
+	if err := m.deps.Store.ApplyLaunchIntents(ctx, now); err != nil {
+		return fmt.Errorf("apply launch intents: %w", err)
+	}
+	return nil
+}
 
 func (m *Module) Withdraw(
 	ctx context.Context, ticket derive.TicketURL, now time.Time, merged bool,
 ) ([]derive.RunID, error) {
-	return nil, ErrNotImplemented
+	runs, err := m.deps.Store.WithdrawTicket(ctx, string(ticket), now, merged)
+	if err != nil {
+		return nil, fmt.Errorf("withdraw %s: %w", ticket, err)
+	}
+	return runs, nil
 }
 
 func (m *Module) AppendEvent(ctx context.Context, e Event) error { return ErrNotImplemented }
