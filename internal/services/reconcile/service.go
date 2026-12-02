@@ -21,6 +21,8 @@ type Store interface {
 	Tickets(ctx context.Context) ([]store.Ticket, error)
 	LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan.RunSummary, error)
 	LastError(ctx context.Context) (option.Option[store.TickError], error)
+	TrackPending(ctx context.Context, repo string) (bool, error)
+	FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error)
 	LastObservation(ctx context.Context) (plan.Observation, bool, error)
 	QueueLaunchIntent(ctx context.Context, l store.LaunchRequest) error
 	QueueEditTicketIntent(ctx context.Context, e store.EditRequest) error

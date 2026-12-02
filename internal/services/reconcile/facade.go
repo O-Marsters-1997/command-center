@@ -38,11 +38,19 @@ func (m *Module) EditTicket(ctx context.Context, ticket, branch string, blockedB
 }
 
 func (m *Module) TrackPending(ctx context.Context, repo string) (bool, error) {
-	return false, ErrNotImplemented
+	pending, err := m.deps.Store.TrackPending(ctx, repo)
+	if err != nil {
+		return false, fmt.Errorf("read track pending: %w", err)
+	}
+	return pending, nil
 }
 
 func (m *Module) FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error) {
-	return time.Time{}, ErrNotImplemented
+	at, err := m.deps.Store.FeatureFirstLaunch(ctx, feature)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read feature first launch: %w", err)
+	}
+	return at, nil
 }
 
 func (m *Module) RunDetails(ctx context.Context, id derive.RunID) (RunDetails, error) {

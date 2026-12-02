@@ -90,7 +90,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.DataDir, view.ReaderSettings{
+	rec := cmp.Or(d.Reconcile, reconcile.New(d.Store, nil))
+	s.view = view.NewReader(d.Store, rec, d.Usage, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	mux := http.NewServeMux()
