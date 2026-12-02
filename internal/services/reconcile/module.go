@@ -117,6 +117,54 @@ func (m *Module) LastObservation(ctx context.Context) (derive.Observation, bool,
 	return obs, found, nil
 }
 
+func (m *Module) RunDetails(ctx context.Context, id derive.RunID) (RunDetails, error) {
+	d, err := m.deps.Store.RunDetails(ctx, id)
+	if err != nil {
+		return RunDetails{}, fmt.Errorf("read run details: %w", err)
+	}
+	return d, nil
+}
+
+func (m *Module) SessionRunsForTicket(ctx context.Context, ticketID string) ([]SessionRun, error) {
+	runs, err := m.deps.Store.SessionRunsForTicket(ctx, ticketID)
+	if err != nil {
+		return nil, fmt.Errorf("read session runs: %w", err)
+	}
+	return runs, nil
+}
+
+func (m *Module) IntentHistory(ctx context.Context, since time.Time) ([]derive.IntentRecord, error) {
+	records, err := m.deps.Store.IntentHistory(ctx, since)
+	if err != nil {
+		return nil, fmt.Errorf("read intent history: %w", err)
+	}
+	return records, nil
+}
+
+func (m *Module) Activities(ctx context.Context) ([]Activity, error) {
+	activities, err := m.deps.Store.Activities(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read activities: %w", err)
+	}
+	return activities, nil
+}
+
+func (m *Module) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, error) {
+	t, err := m.deps.Store.MergedWithdrawnTicket(ctx, url)
+	if err != nil {
+		return Ticket{}, fmt.Errorf("read merged withdrawn ticket: %w", err)
+	}
+	return t, nil
+}
+
+func (m *Module) BoardTicketSpend(ctx context.Context, repo, feature string) (map[string]BoardTicketSpend, error) {
+	spend, err := m.deps.Store.BoardTicketSpend(ctx, repo, feature)
+	if err != nil {
+		return nil, fmt.Errorf("read board ticket spend: %w", err)
+	}
+	return spend, nil
+}
+
 func (m *Module) Consume(ctx context.Context, id int64, c Consumption) error {
 	return ErrNotImplemented
 }

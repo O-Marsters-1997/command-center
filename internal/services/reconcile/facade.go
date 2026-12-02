@@ -45,29 +45,7 @@ func (m *Module) FeatureFirstLaunch(ctx context.Context, feature string) (time.T
 	return time.Time{}, ErrNotImplemented
 }
 
-func (m *Module) RunDetails(ctx context.Context, id derive.RunID) (RunDetails, error) {
-	return RunDetails{}, ErrNotImplemented
-}
-
-func (m *Module) SessionRunsForTicket(ctx context.Context, ticket string) ([]SessionRun, error) {
-	return nil, ErrNotImplemented
-}
-
-func (m *Module) IntentHistory(ctx context.Context, since time.Time) ([]derive.IntentRecord, error) {
-	return nil, ErrNotImplemented
-}
-
-func (m *Module) Activities(ctx context.Context) ([]Activity, error) { return nil, ErrNotImplemented }
-
 func (m *Module) Events(ctx context.Context) ([]Event, error) { return nil, ErrNotImplemented }
-
-func (m *Module) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, error) {
-	return Ticket{}, ErrNotImplemented
-}
-
-func (m *Module) BoardTicketSpend(ctx context.Context, repo, feature string) (map[string]BoardTicketSpend, error) {
-	return nil, ErrNotImplemented
-}
 
 func (m *Module) WithdrawHeld(ctx context.Context, id int64, now time.Time) error {
 	return ErrNotImplemented

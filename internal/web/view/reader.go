@@ -92,7 +92,7 @@ func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionR
 		return board, row, nil
 	}
 	url := "https://github.com/" + ref.Owner + "/" + ref.Name + "/issues/" + ref.N
-	ticket, err := r.store.MergedWithdrawnTicket(ctx, url)
+	ticket, err := r.reconcile.MergedWithdrawnTicket(ctx, url)
 	if errors.Is(err, store.ErrNotFound) {
 		return Board{}, Row{}, ErrSessionNotFound
 	}
@@ -271,7 +271,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 }
 
 func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
-	ticketSpend, err := r.store.BoardTicketSpend(ctx, f.params.Repo, f.params.Feature)
+	ticketSpend, err := r.reconcile.BoardTicketSpend(ctx, f.params.Repo, f.params.Feature)
 	if err != nil {
 		return nil, fmt.Errorf("load board ticket spend: %w", err)
 	}
