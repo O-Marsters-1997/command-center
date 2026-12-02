@@ -114,7 +114,7 @@ func (s *Server) followLog(ctx context.Context, w io.Writer, flusher *http.Respo
 }
 
 func (s *Server) latestRunLog(ctx context.Context, ticketURL string) (string, error) {
-	path, _, err := s.store.LatestRunLog(ctx, ticketURL)
+	path, _, err := s.reconcile.LatestRunLog(ctx, ticketURL)
 	if errors.Is(err, store.ErrNotFound) {
 		return "", nil
 	}
