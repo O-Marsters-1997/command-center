@@ -12,35 +12,48 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 type stillClock struct{ at time.Time }
 
 func (c stillClock) Now() time.Time { return c.at }
 
-func TestWriteError_unreachableDatabase(t *testing.T) {
+func TestServer_handle_unreachableDatabase(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name       string
+		path       string
 		err        error
 		wantStatus int
 		wantBody   string
 	}{
 		{
 			name:       "refused connection",
+			path:       "/",
 			err:        fmt.Errorf("load home: %w", &net.OpError{Op: "dial", Err: errors.New("connection refused")}),
 			wantStatus: http.StatusServiceUnavailable,
 			wantBody:   "database unreachable",
 		},
 		{
 			name:       "dropped connection",
+			path:       "/",
 			err:        fmt.Errorf("load home: %w", driver.ErrBadConn),
 			wantStatus: http.StatusServiceUnavailable,
 			wantBody:   "database unreachable",
 		},
 		{
+			name:       "API path answers the banner",
+			path:       apiPrefix + "/home",
+			err:        driver.ErrBadConn,
+			wantStatus: http.StatusServiceUnavailable,
+			wantBody:   view.UnreachableBanner().Text,
+		},
+		{
 			name:       "other failure",
+			path:       "/",
 			err:        errors.New("boom"),
 			wantStatus: http.StatusInternalServerError,
 			wantBody:   "internal error",
@@ -51,12 +64,13 @@ func TestWriteError_unreachableDatabase(t *testing.T) {
 			t.Parallel()
 			s := &Server{logger: slog.New(slog.DiscardHandler)}
 			w := httptest.NewRecorder()
-			s.writeError(w, httptest.NewRequest(http.MethodGet, "/", nil), tt.err)
+			s.handle(func(http.ResponseWriter, *http.Request) error { return tt.err }).
+				ServeHTTP(w, httptest.NewRequest(http.MethodGet, tt.path, nil))
 			if w.Code != tt.wantStatus {
-				t.Errorf("writeError(%v) status = %d, want %d", tt.err, w.Code, tt.wantStatus)
+				t.Errorf("handle(%v) status = %d, want %d", tt.err, w.Code, tt.wantStatus)
 			}
 			if got := w.Body.String(); !strings.Contains(got, tt.wantBody) {
-				t.Errorf("writeError(%v) body = %q, want it to contain %q", tt.err, got, tt.wantBody)
+				t.Errorf("handle(%v) body = %q, want it to contain %q", tt.err, got, tt.wantBody)
 			}
 		})
 	}

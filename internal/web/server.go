@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -164,75 +165,20 @@ func (s *Server) now() time.Time {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
 
 func (s *Server) handle(h func(http.ResponseWriter, *http.Request) error) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			if err := r.ParseForm(); err != nil {
-				s.writeError(w, r, errorf(http.StatusBadRequest, "malformed form: %w", err))
-				return
-			}
+	return handlers.Handle(s.logger, func(w http.ResponseWriter, r *http.Request) error {
+		err := h(w, r)
+		if err == nil || !isAPI(r) {
+			return err
 		}
-		if err := h(w, r); err != nil {
-			s.writeError(w, r, err)
+		if status, _ := handlers.Classify(err); status != http.StatusServiceUnavailable {
+			return err
 		}
-	})
-}
-
-func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
-	status, message := classify(err)
-	if status >= http.StatusInternalServerError {
 		s.logger.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
-		if isAPI(r) && status == http.StatusServiceUnavailable {
-			if err := writeUnreachable(w); err != nil {
-				s.logger.ErrorContext(r.Context(), "write unreachable banner", "err", err)
-			}
-			return
+		if err := writeUnreachable(w); err != nil {
+			s.logger.ErrorContext(r.Context(), "write unreachable banner", "err", err)
 		}
-		http.Error(w, message, status)
-		return
-	}
-	http.Error(w, message, status)
-}
-
-type statusError struct {
-	status int
-	err    error
-}
-
-func (e statusError) Error() string { return e.err.Error() }
-func (e statusError) Unwrap() error { return e.err }
-
-func errorf(status int, format string, args ...any) error {
-	return statusError{status: status, err: fmt.Errorf(format, args...)}
-}
-
-var statusMap = []struct {
-	target  error
-	status  int
-	message string
-}{
-	{store.ErrProjectExists, http.StatusConflict, "a project with that name already exists"},
-	{store.ErrNotFound, http.StatusNotFound, "not found"},
-	{store.ErrInvalidProject, http.StatusBadRequest, "invalid project"},
-	{view.ErrSessionNotFound, http.StatusNotFound, "no such session"},
-	{view.ErrNoLocalTip, http.StatusNotFound, "ticket has no local tip"},
-	{view.ErrNoSuchLine, http.StatusBadRequest, "no such diff line"},
-	{plan.ErrUnknownTicket, http.StatusBadRequest, "unknown ticket"},
-	{view.ErrInvalidInput, http.StatusBadRequest, "invalid request"},
-}
-
-func classify(err error) (int, string) {
-	if se, ok := errors.AsType[statusError](err); ok {
-		return se.status, se.Error()
-	}
-	for _, m := range statusMap {
-		if errors.Is(err, m.target) {
-			return m.status, m.message
-		}
-	}
-	if store.Unreachable(err) {
-		return http.StatusServiceUnavailable, "database unreachable"
-	}
-	return http.StatusInternalServerError, "internal error"
+		return nil
+	})
 }
 
 func requireOffer(snap plan.Snapshot, ticket plan.TicketURL, verb plan.Verb) error {
@@ -241,14 +187,15 @@ func requireOffer(snap plan.Snapshot, ticket plan.TicketURL, verb plan.Verb) err
 		return fmt.Errorf("%w %q", plan.ErrUnknownTicket, ticket)
 	}
 	if !snap.Offers(ticket, verb) {
-		return errorf(http.StatusConflict, "%s is %s and does not offer %s: %s", ticket, entry.State, verb, entry.Reason)
+		return handlers.Errorf(http.StatusConflict, "%s is %s and does not offer %s: %s",
+			ticket, entry.State, verb, entry.Reason)
 	}
 	return nil
 }
 
 func repoParam(repo string) error {
 	if !validRepo(repo) {
-		return errorf(http.StatusBadRequest, "repo %q is not owner/name", repo)
+		return handlers.Errorf(http.StatusBadRequest, "repo %q is not owner/name", repo)
 	}
 	return nil
 }
@@ -292,7 +239,7 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 		return view.Board{}, fmt.Errorf("load board: %w", err)
 	}
 	if board.FeatureScope != feature {
-		return view.Board{}, errorf(http.StatusNotFound, "no feature %q", feature)
+		return view.Board{}, handlers.Errorf(http.StatusNotFound, "no feature %q", feature)
 	}
 	return board, nil
 }
@@ -412,7 +359,7 @@ func (s *Server) launchModal(
 		return modal, nil
 	}
 	if len(tickets) == 0 {
-		return view.LaunchModal{}, errorf(http.StatusBadRequest, "either feature or at least one ticket is required")
+		return view.LaunchModal{}, handlers.Errorf(http.StatusBadRequest, "either feature or at least one ticket is required")
 	}
 	modal, err := s.view.TicketModal(ctx, now, tickets)
 	if err != nil {
@@ -433,13 +380,13 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	requested := r.Form["ticket"]
 	if len(requested) == 0 {
-		return errorf(http.StatusBadRequest, "at least one ticket is required")
+		return handlers.Errorf(http.StatusBadRequest, "at least one ticket is required")
 	}
 	previewed := make(map[string]string, len(r.Form["hash"]))
 	for _, field := range r.Form["hash"] {
 		ticketURL, hash, ok := strings.Cut(field, " ")
 		if !ok {
-			return errorf(http.StatusBadRequest, "malformed hash field %q, want \"<ticket> <hash>\"", field)
+			return handlers.Errorf(http.StatusBadRequest, "malformed hash field %q, want \"<ticket> <hash>\"", field)
 		}
 		previewed[ticketURL] = hash
 	}
@@ -450,14 +397,14 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	}
 	choice, err := parseAgentChoice(r.FormValue("model"), r.FormValue("effort"))
 	if err != nil {
-		return errorf(http.StatusBadRequest, "%w", err)
+		return handlers.Errorf(http.StatusBadRequest, "%w", err)
 	}
 	workflow := cmp.Or(r.FormValue("workflow"), config.DefaultWorkflow)
 	if _, ok := config.Workflows()[workflow]; !ok {
-		return errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
+		return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
 	}
 	if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {
-		return errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
+		return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
 	base, err := snap.Preview(plan.TicketURLs(requested), "")
@@ -467,7 +414,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	for _, row := range base {
 		ticketURL := string(row.Ticket.URL)
 		if want, ok := previewed[ticketURL]; ok && want != row.PromptHash {
-			return errorf(http.StatusConflict, "ticket %s was previewed at hash %s and now composes to %s",
+			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at hash %s and now composes to %s",
 				ticketURL, want, row.PromptHash)
 		}
 	}
@@ -524,22 +471,22 @@ func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
 	rawVerb := r.FormValue("verb")
 	ticketURL := r.FormValue("ticket")
 	if rawVerb == "" || ticketURL == "" {
-		return errorf(http.StatusBadRequest, "verb and ticket are both required")
+		return handlers.Errorf(http.StatusBadRequest, "verb and ticket are both required")
 	}
 	verb, err := plan.ParseVerb(rawVerb)
 	if err != nil || !verb.IsRowVerb() {
-		return errorf(http.StatusBadRequest, "unsupported verb %q", rawVerb)
+		return handlers.Errorf(http.StatusBadRequest, "unsupported verb %q", rawVerb)
 	}
 
 	var payload string
 	if verb == plan.VerbFollowUp {
 		message := strings.TrimSpace(r.FormValue("prompt"))
 		if message == "" {
-			return errorf(http.StatusBadRequest, "prompt is required for follow-up")
+			return handlers.Errorf(http.StatusBadRequest, "prompt is required for follow-up")
 		}
 		choice, err := parseAgentChoice(r.FormValue("model"), r.FormValue("effort"))
 		if err != nil {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return handlers.Errorf(http.StatusBadRequest, "%v", err)
 		}
 		payload, err = store.FollowUpPayload{
 			Message: message, Model: choice.Model, Effort: choice.Effort.UnwrapOr(""),
@@ -585,13 +532,13 @@ func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
 	verb, err := plan.ParseVerb(r.FormValue("verb"))
 	id, idErr := strconv.ParseInt(r.FormValue("intent"), 10, 64)
 	if err != nil || idErr != nil || ticketURL == "" {
-		return errorf(http.StatusBadRequest, "ticket, verb and intent are required")
+		return handlers.Errorf(http.StatusBadRequest, "ticket, verb and intent are required")
 	}
 	fromTray := r.FormValue("from") == "tray"
 	switch err := s.store.WithdrawHeldIntent(r.Context(), id, s.clock.Now()); {
 	case errors.Is(err, store.ErrIntentTooLate):
 		if !fromTray {
-			return errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
+			return handlers.Errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
 		}
 	case err != nil:
 		return fmt.Errorf("withdraw verb intent: %w", err)
@@ -614,7 +561,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 	ticketURL := r.FormValue("ticket")
 	branch := r.FormValue("branch")
 	if ticketURL == "" || branch == "" {
-		return errorf(http.StatusBadRequest, "ticket and branch are both required")
+		return handlers.Errorf(http.StatusBadRequest, "ticket and branch are both required")
 	}
 	blockedBy := nonBlank(r.Form["blocked_by"])
 
@@ -624,7 +571,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 	}
 	ticket, ok := ticketByURL(tickets, ticketURL)
 	if !ok {
-		return errorf(http.StatusBadRequest, "unknown ticket %q", ticketURL)
+		return handlers.Errorf(http.StatusBadRequest, "unknown ticket %q", ticketURL)
 	}
 
 	if branch != ticket.Branch {
@@ -633,8 +580,8 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("load last observation: %w", err)
 		}
 		if worktreePath, ok := obs.Worktrees[ticket.Ref()]; ok {
-			return errorf(http.StatusConflict, "branch %s already has a worktree at %s, remove it before changing branch",
-				ticket.Branch, worktreePath)
+			return handlers.Errorf(http.StatusConflict,
+				"branch %s already has a worktree at %s, remove it before changing branch", ticket.Branch, worktreePath)
 		}
 	}
 
@@ -659,7 +606,7 @@ func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	scope := r.PathValue("owner") + "/" + r.PathValue("name")
 	if !validRepo(scope) {
-		return errorf(http.StatusNotFound, "repo %q is not owner/name", scope)
+		return handlers.Errorf(http.StatusNotFound, "repo %q is not owner/name", scope)
 	}
 	page, err := s.view.RepoPage(ctx, s.clock.Now(), scope)
 	if err != nil {
@@ -683,7 +630,7 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 	}
 	seedPath := strings.TrimSpace(r.FormValue("seed_path"))
 	if seedPath != "" && !filepath.IsAbs(seedPath) {
-		return errorf(http.StatusBadRequest, "seed path %q is not an absolute path", seedPath)
+		return handlers.Errorf(http.StatusBadRequest, "seed path %q is not an absolute path", seedPath)
 	}
 	queued, err := s.store.QueueTrackIntent(r.Context(), repo, seedPath, s.clock.Now())
 	if err != nil {

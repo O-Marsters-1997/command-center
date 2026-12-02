@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -20,7 +21,7 @@ func commentTarget(r *http.Request) (view.DiffLine, error) {
 	target := view.DiffLine{Path: r.FormValue("path"), Side: plan.Side(r.FormValue("side"))}
 	target.Line, _ = strconv.Atoi(r.FormValue("line"))
 	if target.Path == "" || target.Line < 1 || (target.Side != plan.SideOld && target.Side != plan.SideNew) {
-		return view.DiffLine{}, errorf(http.StatusBadRequest,
+		return view.DiffLine{}, handlers.Errorf(http.StatusBadRequest,
 			"comment target %q %q %q is not a diff line", target.Path, target.Side, r.FormValue("line"))
 	}
 	return target, nil
@@ -33,7 +34,7 @@ func (s *Server) handleAddComment(w http.ResponseWriter, r *http.Request) error 
 	}
 	body := strings.TrimSpace(r.FormValue("body"))
 	if body == "" {
-		return errorf(http.StatusBadRequest, "comment body is empty")
+		return handlers.Errorf(http.StatusBadRequest, "comment body is empty")
 	}
 	now := s.clock.Now()
 	anchor, err := s.view.CommentAnchor(r.Context(), now, sessionRef(r), target)
@@ -55,7 +56,8 @@ func (s *Server) handleAddComment(w http.ResponseWriter, r *http.Request) error 
 func (s *Server) pendingComment(r *http.Request) (plan.TicketURL, plan.ReviewComment, error) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return "", plan.ReviewComment{}, errorf(http.StatusBadRequest, "comment id %q is not a number", r.PathValue("id"))
+		return "", plan.ReviewComment{}, handlers.Errorf(http.StatusBadRequest,
+			"comment id %q is not a number", r.PathValue("id"))
 	}
 	ticket, err := s.view.SessionTicket(r.Context(), s.clock.Now(), sessionRef(r))
 	if err != nil {
@@ -67,7 +69,7 @@ func (s *Server) pendingComment(r *http.Request) (plan.TicketURL, plan.ReviewCom
 	}
 	i := slices.IndexFunc(comments, func(c plan.ReviewComment) bool { return c.ID == id })
 	if i < 0 {
-		return "", plan.ReviewComment{}, errorf(http.StatusNotFound, "no pending comment %d", id)
+		return "", plan.ReviewComment{}, handlers.Errorf(http.StatusNotFound, "no pending comment %d", id)
 	}
 	return ticket, comments[i], nil
 }
@@ -91,7 +93,7 @@ func (s *Server) handleEditComment(w http.ResponseWriter, r *http.Request) error
 	}
 	body := strings.TrimSpace(r.FormValue("body"))
 	if body == "" {
-		return errorf(http.StatusBadRequest, "comment body is empty")
+		return handlers.Errorf(http.StatusBadRequest, "comment body is empty")
 	}
 	if err := s.store.EditReviewComment(r.Context(), ticket, c.ID, body); err != nil {
 		return fmt.Errorf("edit comment: %w", err)
@@ -108,7 +110,7 @@ func (s *Server) handleRestoreComment(w http.ResponseWriter, r *http.Request) er
 	body := strings.TrimSpace(r.FormValue("body"))
 	tip := plan.SHA(r.FormValue("tip"))
 	if body == "" || tip == "" {
-		return errorf(http.StatusBadRequest, "a restored comment needs its tip and body")
+		return handlers.Errorf(http.StatusBadRequest, "a restored comment needs its tip and body")
 	}
 	now := s.clock.Now()
 	ticket, err := s.view.SessionTicket(r.Context(), now, sessionRef(r))
@@ -142,11 +144,11 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 	}
 	note := strings.TrimSpace(r.FormValue("note"))
 	if note == "" && len(comments) == 0 {
-		return errorf(http.StatusBadRequest, "add a comment or a note before requesting changes")
+		return handlers.Errorf(http.StatusBadRequest, "add a comment or a note before requesting changes")
 	}
 	choice, err := parseAgentChoice(r.FormValue("model"), r.FormValue("effort"))
 	if err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return handlers.Errorf(http.StatusBadRequest, "%v", err)
 	}
 	payload := store.FollowUpPayload{
 		Message: note, Model: choice.Model, Effort: choice.Effort.UnwrapOr(""), Comments: comments,
@@ -176,7 +178,7 @@ func (s *Server) handleRaise(w http.ResponseWriter, r *http.Request) error {
 	now := s.clock.Now()
 	tip := plan.SHA(strings.TrimSpace(r.FormValue("sha")))
 	if tip == "" {
-		return errorf(http.StatusBadRequest, "sha is required to raise")
+		return handlers.Errorf(http.StatusBadRequest, "sha is required to raise")
 	}
 	ticket, snap, err := s.view.SessionSnapshot(ctx, now, ref)
 	if err != nil {
@@ -223,4 +225,4 @@ func (s *Server) awaitConsumed(ctx context.Context, id int64) error {
 	}
 }
 
-var errRaiseTimeout = errorf(http.StatusGatewayTimeout, "the loop has not run the raise yet; reload to check")
+var errRaiseTimeout = handlers.Errorf(http.StatusGatewayTimeout, "the loop has not run the raise yet; reload to check")

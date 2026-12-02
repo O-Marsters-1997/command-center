@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -15,7 +16,7 @@ func (s *Server) handleExpand(w http.ResponseWriter, r *http.Request) error {
 	for i, key := range []string{"hunk", "above", "below"} {
 		n, err := strconv.Atoi(q.Get(key))
 		if err != nil {
-			return errorf(http.StatusBadRequest, "%s %q is not a number", key, q.Get(key))
+			return handlers.Errorf(http.StatusBadRequest, "%s %q is not a number", key, q.Get(key))
 		}
 		nums[i] = n
 	}

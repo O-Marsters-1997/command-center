@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
@@ -13,11 +14,12 @@ import (
 func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) error {
 	name := strings.TrimSpace(r.PostForm.Get("name"))
 	if !store.ProjectNamePattern.MatchString(name) {
-		return errorf(http.StatusBadRequest, "project name %q is malformed", name)
+		return handlers.Errorf(http.StatusBadRequest, "project name %q is malformed", name)
 	}
 	hue, err := strconv.Atoi(r.PostForm.Get("hue"))
 	if err != nil || hue < store.MinHue || hue > store.MaxHue {
-		return errorf(http.StatusBadRequest, "hue %q is not %d to %d", r.PostForm.Get("hue"), store.MinHue, store.MaxHue)
+		return handlers.Errorf(http.StatusBadRequest, "hue %q is not %d to %d",
+			r.PostForm.Get("hue"), store.MinHue, store.MaxHue)
 	}
 	repos := r.PostForm["repo"]
 	for _, repo := range repos {
@@ -36,11 +38,12 @@ func (s *Server) handleEditProject(w http.ResponseWriter, r *http.Request) error
 	name := r.PathValue("name")
 	newName := strings.TrimSpace(r.PostForm.Get("name"))
 	if !store.ProjectNamePattern.MatchString(newName) {
-		return errorf(http.StatusBadRequest, "project name %q is malformed", newName)
+		return handlers.Errorf(http.StatusBadRequest, "project name %q is malformed", newName)
 	}
 	hue, err := strconv.Atoi(r.PostForm.Get("hue"))
 	if err != nil {
-		return errorf(http.StatusBadRequest, "hue %q is not %d to %d", r.PostForm.Get("hue"), store.MinHue, store.MaxHue)
+		return handlers.Errorf(http.StatusBadRequest, "hue %q is not %d to %d",
+			r.PostForm.Get("hue"), store.MinHue, store.MaxHue)
 	}
 	if err := s.store.EditProject(r.Context(), name, newName, hue); err != nil {
 		return fmt.Errorf("edit project: %w", err)
