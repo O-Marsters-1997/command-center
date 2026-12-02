@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
@@ -21,46 +22,35 @@ type (
 	FollowUpPayload  = store.FollowUpPayload
 )
 
-func (m *Module) QueueLaunch(ctx context.Context, l LaunchRequest) error { return ErrNotImplemented }
-
-func (m *Module) QueueEditTicket(ctx context.Context, e EditRequest) error { return ErrNotImplemented }
-
-func (m *Module) QueueTrack(ctx context.Context, repo, seedPath string, at time.Time) (bool, error) {
-	return false, ErrNotImplemented
-}
-
 func (m *Module) PendingEditTicketIntents(ctx context.Context) ([]EditTicketIntent, error) {
-	return nil, ErrNotImplemented
+	intents, err := m.deps.Store.PendingEditTicketIntents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read edit-ticket intents: %w", err)
+	}
+	return intents, nil
 }
 
 func (m *Module) EditTicket(ctx context.Context, ticket, branch string, blockedBy []string) error {
-	return ErrNotImplemented
+	if err := m.deps.Store.EditTicket(ctx, ticket, branch, blockedBy); err != nil {
+		return fmt.Errorf("edit ticket: %w", err)
+	}
+	return nil
 }
 
 func (m *Module) TrackPending(ctx context.Context, repo string) (bool, error) {
-	return false, ErrNotImplemented
+	pending, err := m.deps.Store.TrackPending(ctx, repo)
+	if err != nil {
+		return false, fmt.Errorf("read track pending: %w", err)
+	}
+	return pending, nil
 }
 
 func (m *Module) FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error) {
-	return time.Time{}, ErrNotImplemented
-}
-
-func (m *Module) Events(ctx context.Context) ([]Event, error) { return nil, ErrNotImplemented }
-
-func (m *Module) WithdrawHeld(ctx context.Context, id int64, now time.Time) error {
-	return ErrNotImplemented
-}
-
-func (m *Module) IntentConsumed(ctx context.Context, id int64) (bool, error) {
-	return false, ErrNotImplemented
-}
-
-func (m *Module) LatestRunLog(ctx context.Context, ticket string) (path string, ended bool, err error) {
-	return "", false, ErrNotImplemented
-}
-
-func (m *Module) Raise(ctx context.Context, ticket derive.TicketURL, tip derive.SHA, at time.Time) (int64, error) {
-	return 0, ErrNotImplemented
+	at, err := m.deps.Store.FeatureFirstLaunch(ctx, feature)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read feature first launch: %w", err)
+	}
+	return at, nil
 }
 
 func (m *Module) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRun, error) {
@@ -77,12 +67,6 @@ func (m *Module) RecordQuestion(ctx context.Context, run derive.RunID, question 
 
 func (m *Module) InsertSessionRunSkeleton(ctx context.Context, r RunSkeleton) (derive.RunID, string, error) {
 	return 0, "", ErrNotImplemented
-}
-
-func (m *Module) RequestChanges(
-	ctx context.Context, ticket derive.TicketURL, payload FollowUpPayload, at time.Time,
-) error {
-	return ErrNotImplemented
 }
 
 func (m *Module) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.Time) (derive.RunID, error) {

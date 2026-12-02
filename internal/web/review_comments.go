@@ -153,7 +153,7 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 	payload := store.FollowUpPayload{
 		Message: note, Model: choice.Model, Effort: choice.Effort.UnwrapOr(""), Comments: comments,
 	}
-	if err := s.store.RequestChanges(ctx, ticket, payload, now); err != nil {
+	if err := s.reconcile.RequestChanges(ctx, ticket, payload, now); err != nil {
 		return fmt.Errorf("request changes: %w", err)
 	}
 	s.nudge()
@@ -187,7 +187,7 @@ func (s *Server) handleRaise(w http.ResponseWriter, r *http.Request) error {
 	if err := requireOffer(snap, ticket, plan.VerbRaise); err != nil {
 		return err
 	}
-	id, err := s.store.Raise(ctx, ticket, tip, now)
+	id, err := s.reconcile.Raise(ctx, ticket, tip, now)
 	if err != nil {
 		return fmt.Errorf("raise: %w", err)
 	}
@@ -208,7 +208,7 @@ func (s *Server) awaitConsumed(ctx context.Context, id int64) error {
 	tick := time.NewTicker(raisePollEvery)
 	defer tick.Stop()
 	for {
-		consumed, err := s.store.IntentConsumed(ctx, id)
+		consumed, err := s.reconcile.IntentConsumed(ctx, id)
 		switch {
 		case err != nil && ctx.Err() != nil:
 			return errRaiseTimeout

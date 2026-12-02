@@ -13,9 +13,16 @@ type Store interface {
 	PlanInput(ctx context.Context) (plan.Input, error)
 	QueueVerbIntent(ctx context.Context, v store.VerbRequest) (int64, error)
 	PendingVerbIntents(ctx context.Context, verb plan.Verb) ([]store.VerbIntent, error)
+	ConsumeVerbIntent(ctx context.Context, id int64, c store.Consumption) error
+	ApplyLaunchIntents(ctx context.Context, now time.Time) error
+	WithdrawTicket(ctx context.Context, url string, now time.Time, merged bool) ([]plan.RunID, error)
+	PendingEditTicketIntents(ctx context.Context) ([]store.EditTicketIntent, error)
+	EditTicket(ctx context.Context, ticketURL, branch string, blockedBy []string) error
 	Tickets(ctx context.Context) ([]store.Ticket, error)
 	LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan.RunSummary, error)
 	LastError(ctx context.Context) (option.Option[store.TickError], error)
+	TrackPending(ctx context.Context, repo string) (bool, error)
+	FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error)
 	LastObservation(ctx context.Context) (plan.Observation, bool, error)
 	RunDetails(ctx context.Context, id plan.RunID) (store.RunDetails, error)
 	SessionRunsForTicket(ctx context.Context, ticketID string) ([]store.SessionRun, error)
@@ -23,6 +30,15 @@ type Store interface {
 	Activities(ctx context.Context) ([]store.Activity, error)
 	MergedWithdrawnTicket(ctx context.Context, url string) (store.Ticket, error)
 	BoardTicketSpend(ctx context.Context, repo, feature string) (map[string]store.BoardTicketSpend, error)
+	QueueLaunchIntent(ctx context.Context, l store.LaunchRequest) error
+	QueueEditTicketIntent(ctx context.Context, e store.EditRequest) error
+	QueueTrackIntent(ctx context.Context, repo, seedPath string, at time.Time) (bool, error)
+	Events(ctx context.Context) ([]store.Event, error)
+	WithdrawHeldIntent(ctx context.Context, id int64, now time.Time) error
+	IntentConsumed(ctx context.Context, id int64) (bool, error)
+	LatestRunLog(ctx context.Context, ticketURL string) (path string, ended bool, err error)
+	Raise(ctx context.Context, ticket plan.TicketURL, tip plan.SHA, at time.Time) (int64, error)
+	RequestChanges(ctx context.Context, ticket plan.TicketURL, payload store.FollowUpPayload, at time.Time) error
 }
 
 var _ Store = (*store.Store)(nil)

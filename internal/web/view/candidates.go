@@ -126,7 +126,7 @@ func (in candidateInputs) featureMark(feature string) viewkit.ProjectMark {
 }
 
 func (r *Reader) loadCandidateInputs(ctx context.Context, now time.Time) (candidateInputs, error) {
-	tickets, err := r.store.Tickets(ctx)
+	tickets, err := r.reconcile.Tickets(ctx)
 	if err != nil {
 		return candidateInputs{}, fmt.Errorf("load tickets: %w", err)
 	}

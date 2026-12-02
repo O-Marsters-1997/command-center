@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -392,7 +393,8 @@ func TestStore_HasEvent(t *testing.T) {
 	obs := plan.NewObservation(at)
 	obs.PRs[ticket.Ref()] = plan.PR{Number: 41, State: plan.Merged, MergedAt: at}
 	lp := loop.New(loop.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: noUsage{}, Clock: loop.RealClock{},
+		Logger: slog.New(slog.DiscardHandler), Store: st, Reconcile: reconcile.New(st, nil), Usage: noUsage{},
+		Clock:   loop.RealClock{},
 		Runner:  runner.ProcessRunner{},
 		Observe: func(context.Context) (plan.Observation, error) { return obs, nil },
 		Config:  config.Config{}, Workspace: config.Workspace{},

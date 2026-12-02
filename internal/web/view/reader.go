@@ -203,7 +203,7 @@ func NewReader(
 }
 
 func (r *Reader) Snapshot(ctx context.Context, now time.Time) (plan.Snapshot, error) {
-	in, err := r.store.PlanInput(ctx)
+	in, err := r.reconcile.Load(ctx)
 	if err != nil {
 		return plan.Snapshot{}, fmt.Errorf("load plan input: %w", err)
 	}
@@ -236,7 +236,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	}
 	launched := option.None[Age]()
 	if params.Feature != "" {
-		at, err := r.store.FeatureFirstLaunch(ctx, params.Feature)
+		at, err := r.reconcile.FeatureFirstLaunch(ctx, params.Feature)
 		switch {
 		case err == nil:
 			launched = option.Some(relative(now, at))

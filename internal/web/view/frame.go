@@ -33,10 +33,10 @@ type frame struct {
 func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame, error) {
 	f := frame{now: now}
 	var err error
-	if f.tickets, err = r.store.Tickets(ctx); err != nil {
+	if f.tickets, err = r.reconcile.Tickets(ctx); err != nil {
 		return frame{}, fmt.Errorf("load tickets: %w", err)
 	}
-	if f.in, err = r.store.PlanInput(ctx); err != nil {
+	if f.in, err = r.reconcile.Load(ctx); err != nil {
 		return frame{}, fmt.Errorf("load plan input: %w", err)
 	}
 	if f.repos, err = r.store.Repos(ctx); err != nil {
@@ -47,7 +47,7 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 		return frame{}, fmt.Errorf("load projects: %w", err)
 	}
 	f.projectList = projects
-	if f.lastErr, err = r.store.LastError(ctx); err != nil {
+	if f.lastErr, err = r.reconcile.LastError(ctx); err != nil {
 		return frame{}, fmt.Errorf("load last error: %w", err)
 	}
 	if f.spent, err = r.usage.Spend(ctx, now); err != nil {
