@@ -9,6 +9,24 @@
     "src/graph-state.test.ts",
     "src/launch-modal.tsx"
   ],
+  "overrides": [
+    {
+      "files": ["src/insights/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../feature/**", "../../feature/**"],
+                "message": "A feature folder imports no other feature folder."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "rules": {
     "solid/jsx-no-duplicate-props": "error",
     "solid/jsx-no-undef": "error",
