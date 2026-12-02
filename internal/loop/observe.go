@@ -23,7 +23,7 @@ import (
 type ObserveFunc func(ctx context.Context) (plan.Observation, error)
 
 func NewObserver(st *store.Store, forge gh.Forge, cfg config.Config) ObserveFunc {
-	rec := reconcile.New(st, nil)
+	rec := reconcile.New(st, nil, nil)
 	return func(ctx context.Context) (plan.Observation, error) {
 		repos, err := observableRepos(ctx, st, cfg.DataDir)
 		if err != nil {

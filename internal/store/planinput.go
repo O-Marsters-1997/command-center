@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 )
 
@@ -108,11 +107,6 @@ func (s *Store) PlanInput(ctx context.Context) (plan.Input, error) {
 		return plan.Input{}, fmt.Errorf("read verify runs: %w", err)
 	}
 
-	gauges, err := s.LatestReadings(ctx)
-	if err != nil {
-		return plan.Input{}, fmt.Errorf("read latest readings: %w", err)
-	}
-
 	planTickets := make([]plan.Ticket, len(tickets))
 	recorded, err := s.recordedEvents(ctx, tickets)
 	if err != nil {
@@ -130,7 +124,6 @@ func (s *Store) PlanInput(ctx context.Context) (plan.Input, error) {
 		Memberships: memberships, Runs: runs, Pushes: pushes, Refreshes: refreshes,
 		Restacked: restacked, Recorded: recorded, LastVerdicts: verdicts,
 		Verdict: verdictFacts, Intents: intents, Latest: latest, Removals: removals,
-		FiveHour: gauges[agentlog.FiveHour].Utilization,
 		Passes:   passes,
 		Auto:     auto,
 		Verifies: verifies,

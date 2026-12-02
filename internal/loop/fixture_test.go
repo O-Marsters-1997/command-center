@@ -17,11 +17,17 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
+
+type noSpend struct{}
+
+func (noSpend) Spend(context.Context, time.Time) (usage.Spend, error) { return usage.Spend{}, nil }
 
 var testAt = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 
@@ -65,7 +71,7 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 		deps.Usage = &usagetest.Recorder{}
 	}
 	if deps.Reconcile == nil {
-		deps.Reconcile = reconcile.New(deps.Store, nil)
+		deps.Reconcile = reconcile.New(deps.Store, usage.New(cctest.Pool(deps.Store), nil), nil)
 	}
 	deps.Observe = completeObserve
 	return loop.New(deps, append([]loop.Option{loop.WithForge(&ghtest.Forge{})}, opts...)...)

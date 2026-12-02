@@ -124,7 +124,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		}
 	}()
 	usageModule := usage.New(pool, logger)
-	reconcileModule := reconcile.New(st, config.Workflows())
+	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(loop.Deps{
 		Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: seams.Clock, Runner: seams.Runner,
 		Observe: seams.Observe, Config: cfg, Workspace: ws,

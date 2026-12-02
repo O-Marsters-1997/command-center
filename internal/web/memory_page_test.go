@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -203,7 +202,7 @@ func TestAPIMemory(t *testing.T) {
 		}
 		t.Cleanup(pool.Close)
 		server := web.NewServer(web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Store: st, Reconcile: reconcile.New(st, nil), Clock: fixedClock(testNow),
+			Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow),
 			Usage: usage.New(pool, nil),
 		})
 

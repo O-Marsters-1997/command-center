@@ -8,8 +8,11 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -22,7 +25,7 @@ var at = time.Date(2026, 9, 28, 12, 0, 0, 0, time.UTC)
 func open(t *testing.T) (*reconcile.Module, *store.Store) {
 	t.Helper()
 	st := cctest.Store(t)
-	return reconcile.New(st, nil), st
+	return reconcile.New(st, usage.New(cctest.Pool(st), nil), nil), st
 }
 
 func TestModule_Load(t *testing.T) {
@@ -31,10 +34,17 @@ func TestModule_Load(t *testing.T) {
 	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	storetest.Disposed(t, st, "sandbox://CC-1", plan.RunKind("agent"), at, 2)
 
+	usagetest.Readings(t, cctest.Pool(st),
+		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.10, ResetsAt: at.Add(time.Hour), At: at.Add(-time.Hour)},
+		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.42, ResetsAt: at.Add(2 * time.Hour), At: at},
+		agentlog.Reading{Window: agentlog.SevenDay, Utilization: 0.19, ResetsAt: at.Add(24 * time.Hour), At: at},
+	)
+
 	want, err := st.PlanInput(t.Context())
 	if err != nil {
 		t.Fatalf("PlanInput: %v", err)
 	}
+	want.FiveHour = 0.42
 	got, err := m.Load(t.Context())
 	if err != nil {
 		t.Fatalf("Load: %v", err)

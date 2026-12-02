@@ -3,10 +3,21 @@ package usagetest
 import (
 	"context"
 	"sync"
+	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
+	usagestore "github.com/O-Marsters-1997/command-center/internal/services/usage/store"
 )
+
+func Readings(tb testing.TB, pool *pgxpool.Pool, readings ...agentlog.Reading) {
+	tb.Helper()
+	if err := usagestore.New(pool).RecordReadings(tb.Context(), readings); err != nil {
+		tb.Fatalf("seed readings: %v", err)
+	}
+}
 
 type RunCall struct {
 	Readings    []agentlog.Reading

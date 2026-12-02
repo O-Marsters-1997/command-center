@@ -10,15 +10,19 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -436,7 +440,15 @@ func TestRefresh(t *testing.T) {
 		}
 
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
-		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
+		pool, err := pgxpool.New(t.Context(), dsn)
+		if err != nil {
+			t.Fatalf("pgxpool.New: %v", err)
+		}
+		t.Cleanup(pool.Close)
+		lp := newLoopWithDeps(loop.Deps{
+			Store: store, Reconcile: reconcile.New(store, usage.New(pool, nil), nil), Observe: observe,
+			Clock: fixedClock(at.Add(time.Minute)), Config: cfg, Workspace: ws, Runner: runner.ProcessRunner{},
+		})
 		runOnce(t, lp)
 
 		if got := len(storetest.Events(t, store, storepkg.EventRefreshConflicted)); got != 1 {
