@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { Banner } from "../ui/banner.tsx";
 import { Chart } from "../ui/chart.tsx";
 import { Chip as ChipMark } from "../ui/chip.tsx";
-import { parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "./chart.ts";
+import { accent, getJson, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "./chart.ts";
 import { selectField } from "../page-styles.ts";
 import { streamSeq } from "../stream.ts";
 import { useView } from "../view.ts";
@@ -36,24 +36,18 @@ const ledger =
 const ledgerBar = "h-1.5 w-16 overflow-hidden rounded-sm bg-surface-2";
 const ledgerFill = "block h-full bg-viz";
 
-const accent = () =>
-  getComputedStyle(document.documentElement).getPropertyValue("--color-viz").trim() || "gray";
-
-async function getJson(src: string): Promise<unknown> {
-  const res = await fetch(src);
-  if (!res.ok) throw new Error(`chart request failed: ${res.status}`);
-  return res.json();
-}
-
 function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href: string) => void }) {
-  const definition = createMemo(async () => {
-    streamSeq();
-    const mode = props.mode;
-    const body = await getJson(props.src);
-    if (mode === "rework") return reworkChart(parseReworkWire(body));
-    const wire = parseWire(body);
-    return wire.view === "week" ? weekChart(wire, accent()) : ticketChart(wire);
-  });
+  const definition = createMemo(
+    async () => {
+      streamSeq();
+      const mode = props.mode;
+      const body = await getJson(props.src);
+      if (mode === "rework") return reworkChart(parseReworkWire(body));
+      const wire = parseWire(body);
+      return wire.view === "week" ? weekChart(wire, accent()) : ticketChart(wire);
+    },
+    { name: "insights-chart" },
+  );
   const open = (point: { datum: unknown } | null) => {
     const href = (point?.datum as { href?: string } | undefined)?.href;
     if (href) props.onOpen(href);

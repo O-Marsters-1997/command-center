@@ -31,6 +31,15 @@ export type Bucket = { week: Date; value: number; n: number };
 
 export const AREA_ID = "insights-area";
 
+export const accent = (): string =>
+  getComputedStyle(document.documentElement).getPropertyValue("--color-viz").trim() || "gray";
+
+export async function getJson(src: string): Promise<unknown> {
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(`chart request failed: ${res.status}`);
+  return res.json();
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
 }
