@@ -126,14 +126,15 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 			pool.Close()
 		}
 	}()
-	reader := view.NewReader(st, ws.DataDir, view.ReaderSettings{
+	usageModule := usage.New(pool, logger)
+	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
 	server := web.NewServer(web.Deps{
 		Logger: logger, Store: st, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
-		Insights: insights.New(pool, reader, seams.Clock, logger),
+		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule,
 	})
 
 	return &App{
@@ -145,7 +146,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		loop:    lp,
 		sampler: &loop.Sampler{Logger: logger, Store: st, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub},
 		server:  server,
-		usage:   usage.New(pool, logger),
+		usage:   usageModule,
 	}, nil
 }
 

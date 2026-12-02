@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -46,7 +47,8 @@ func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Op
 	logger := slog.New(slog.DiscardHandler)
 	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir}
 	if pool := cctest.Pool(st); pool != nil {
-		reader := view.NewReader(st, dataDir, view.ReaderSettings{})
+		deps.Usage = usage.New(pool, logger)
+		reader := view.NewReader(st, deps.Usage, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)
@@ -58,7 +60,8 @@ func (f nudgeFunc) Nudge() { f() }
 
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
 	return web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
+		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }
 

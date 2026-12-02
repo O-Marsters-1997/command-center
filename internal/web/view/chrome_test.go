@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -31,7 +32,8 @@ func TestReader_ObserveStale(t *testing.T) {
 			if err := st.SaveObservation(t.Context(), obs); err != nil {
 				t.Fatalf("SaveObservation: %v", err)
 			}
-			chrome, err := view.NewReader(st, "", view.ReaderSettings{}).Chrome(t.Context(), testNow, view.Params{})
+			reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
+			chrome, err := reader.Chrome(t.Context(), testNow, view.Params{})
 			if err != nil {
 				t.Fatalf("Chrome: %v", err)
 			}

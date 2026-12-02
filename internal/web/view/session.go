@@ -248,7 +248,7 @@ func (r *Reader) Session(
 		turns = buildTurns(row, runs)
 	}
 	steps, selected := buildSteps(runs, stepInputs{
-		live: worked, alive: row.Alive, factor: board.split[agentlog.SevenDay].Fit.Factor, pick: ref.Run,
+		live: worked, alive: row.Alive, factor: board.spent.Fits[agentlog.SevenDay].Factor, pick: ref.Run,
 	})
 	picked := slices.IndexFunc(runs, func(run store.SessionRun) bool { return plan.RunID(run.ID) == ref.Run })
 	if picked >= 0 && raw.IsNone() {
@@ -347,7 +347,7 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	if err != nil {
 		return SessionInsights{}, err
 	}
-	report, err := r.insights.Ticket(ctx, row.URL, board.split[agentlog.SevenDay].Fit)
+	report, err := r.insights.Ticket(ctx, row.URL, board.spent.Fits[agentlog.SevenDay])
 	if err != nil {
 		return SessionInsights{}, fmt.Errorf("load ticket insights: %w", err)
 	}

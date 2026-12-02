@@ -7,81 +7,9 @@ package ccdb
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"time"
 )
-
-const cCCostSince = `-- name: CCCostSince :one
-SELECT
-    COALESCE(SUM(cost_usd) FILTER (WHERE ended_at >= $1), 0)::double precision AS five_hour_usd,
-    COALESCE(SUM(cost_usd) FILTER (WHERE ended_at >= $2), 0)::double precision AS seven_day_usd
-FROM runs
-WHERE cost_usd IS NOT NULL
-`
-
-type CCCostSinceParams struct {
-	FiveHourSince sql.NullTime
-	SevenDaySince sql.NullTime
-}
-
-type CCCostSinceRow struct {
-	FiveHourUsd float64
-	SevenDayUsd float64
-}
-
-func (q *Queries) CCCostSince(ctx context.Context, arg CCCostSinceParams) (CCCostSinceRow, error) {
-	row := q.db.QueryRowContext(ctx, cCCostSince, arg.FiveHourSince, arg.SevenDaySince)
-	var i CCCostSinceRow
-	err := row.Scan(&i.FiveHourUsd, &i.SevenDayUsd)
-	return i, err
-}
-
-const listIntervalsSince = `-- name: ListIntervalsSince :many
-SELECT "window", start_at, end_at, utilization_start, utilization_end, weight_usd
-FROM utilization_intervals
-WHERE end_at >= $1
-ORDER BY "window", start_at
-`
-
-type ListIntervalsSinceRow struct {
-	Window           string
-	StartAt          time.Time
-	EndAt            time.Time
-	UtilizationStart float64
-	UtilizationEnd   float64
-	WeightUsd        float64
-}
-
-func (q *Queries) ListIntervalsSince(ctx context.Context, since time.Time) ([]ListIntervalsSinceRow, error) {
-	rows, err := q.db.QueryContext(ctx, listIntervalsSince, since)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListIntervalsSinceRow
-	for rows.Next() {
-		var i ListIntervalsSinceRow
-		if err := rows.Scan(
-			&i.Window,
-			&i.StartAt,
-			&i.EndAt,
-			&i.UtilizationStart,
-			&i.UtilizationEnd,
-			&i.WeightUsd,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
 
 const pruneIntervals = `-- name: PruneIntervals :execrows
 DELETE FROM utilization_intervals WHERE id IN (

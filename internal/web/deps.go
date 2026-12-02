@@ -10,6 +10,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 type Nudger interface{ Nudge() }
@@ -27,6 +28,7 @@ type Deps struct {
 	AgentCommand     []string
 	Hub              *stream.Hub
 	Insights         *insights.Module
+	Usage            view.Spender
 }
 
 type Option func(*Server)

@@ -11,6 +11,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 const (
@@ -136,15 +138,11 @@ func TestDispose(t *testing.T) {
 		if got := f.latest(t).Outcome; got != option.Some(plan.OutcomeFailed) {
 			t.Errorf("outcome = %v, want failed", got)
 		}
-		cost, err := f.store.CCCostUSD(t.Context(), testAt.Add(time.Hour))
+		spent, err := usage.New(cctest.Pool(f.store), nil).Spend(t.Context(), testAt.Add(time.Hour))
 		if err != nil {
-			t.Fatalf("CCCostUSD: %v", err)
+			t.Fatalf("Spend: %v", err)
 		}
-		readings, err = f.store.LatestReadingsFull(t.Context())
-		if err != nil {
-			t.Fatalf("LatestReadingsFull: %v", err)
-		}
-		return cost, readings
+		return spent.CCUSD, spent.Readings
 	}
 
 	t.Run("a killed run with an unsettled log records no cost", func(t *testing.T) {
