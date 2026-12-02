@@ -165,6 +165,11 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/store/sqlc
               desc: only the usage store uses its generated queries (ADR 0004)
+        review-sqlc-in-store:
+          files: ["$all", "!**/internal/services/review/store/*.go"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store/sqlc
+              desc: only the review store uses its generated queries (ADR 0004)
         cctest-only:
           files: ["$all", "!**/internal/store/cctest/**"]
           deny:
@@ -207,6 +212,11 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/store
               desc: a service's store is private to that service
+        review-store-private:
+          files: ["$all", "!**/internal/services/review/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store
+              desc: a service's store is private to that service
         insights-via-root:
           files:
             - "$all"
@@ -231,6 +241,11 @@ linters:
           files: ["$all", "!$test", "!**/internal/services/memory/**"]
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/store
+              desc: callers import the service root, never a subpackage (ADR 0030)
+        review-via-root:
+          files: ["$all", "!$test", "!**/internal/services/review/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store
               desc: callers import the service root, never a subpackage (ADR 0030)
         core-via-facade:
           files:

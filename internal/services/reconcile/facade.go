@@ -20,6 +20,7 @@ type (
 	EditRequest      = store.EditRequest
 	EditTicketIntent = store.EditTicketIntent
 	FollowUpPayload  = store.FollowUpPayload
+	ReviewComment    = derive.ReviewComment
 )
 
 func (m *Module) PendingEditTicketIntents(ctx context.Context) ([]EditTicketIntent, error) {
