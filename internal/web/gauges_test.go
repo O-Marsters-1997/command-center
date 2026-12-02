@@ -8,7 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/web/view"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 func testRailLatestReading(t *testing.T) {
@@ -74,7 +74,7 @@ func testInsightsNoReading(t *testing.T) {
 
 	server := newServer(seededStore(t, testNow), testNow)
 	var page struct {
-		Limits []view.Gauge `json:"limits"`
+		Limits []viewkit.Gauge `json:"limits"`
 	}
 	if err := json.Unmarshal([]byte(renderPath(t, server, "/api/insights")), &page); err != nil {
 		t.Fatalf("GET /api/insights: decode: %v", err)

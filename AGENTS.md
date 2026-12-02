@@ -24,6 +24,9 @@ Glossary: `CONTEXT.md`. Mechanism: `docs/designs/command-centre-design.md`. Deci
 
 One binary, `cmd/cc`, wired together in `internal/app`.
 
+- `internal/services/<ctx>`: a service owns its tables, queries, pure `derive/`, routes and page
+  builders; its interface is its root package. Flat `internal/` is the kernel, the adapters and the
+  `loop` and `web` shells ([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)).
 - `internal/plan`: pure decisions. **Only `plan` derives**
   ([ADR 13](docs/adr/0013-only-plan-derives.md)) and it imports only `plan/spend`, `plan/verdict`
   and `plan/option`. `plan/agentlog` parses agent transcripts. `services/insights/derive` is a leaf deriving the

@@ -15,6 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type Row struct {
@@ -143,7 +144,7 @@ type Group struct {
 func applyViewState(rows []Row, params Params) {
 	for i := range rows {
 		r := &rows[i]
-		r.SessionPath = params.withScope(cmp.Or(SessionPath(r.URL), ticketsPath))
+		r.SessionPath = params.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath))
 		r.VerbPath = params.verbPath()
 		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
 		r.Pickable = r.Selectable()
@@ -154,7 +155,9 @@ func applyViewState(rows []Row, params Params) {
 	}
 }
 
-func deriveRows(tickets []store.Ticket, in plan.Input, snap plan.Snapshot, projects map[string]ProjectMark) []Row {
+func deriveRows(
+	tickets []store.Ticket, in plan.Input, snap plan.Snapshot, projects map[string]viewkit.ProjectMark,
+) []Row {
 	rows := make([]Row, 0, len(tickets))
 	baseByBranch := make(map[string]string, len(tickets))
 	for _, t := range tickets {

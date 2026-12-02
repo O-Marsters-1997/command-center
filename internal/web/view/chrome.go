@@ -8,6 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type Chrome struct {
@@ -15,7 +16,7 @@ type Chrome struct {
 	Observe        Age                        `json:"observe"`
 	ObserveStale   bool                       `json:"observe_stale"`
 	LastError      option.Option[TickError]   `json:"last_error"`
-	Gauges         []Gauge                    `json:"gauges"`
+	Gauges         []viewkit.Gauge            `json:"gauges"`
 	SpendPaused    option.Option[SpendPaused] `json:"spend_paused"`
 	RefusedRepos   []RefusedRepo              `json:"refused_repos"`
 	OpenTickets    int                        `json:"open_tickets"`
@@ -60,13 +61,13 @@ const (
 )
 
 type Crumb struct {
-	Label   string                     `json:"label"`
-	Path    string                     `json:"path"`
-	Project option.Option[ProjectMark] `json:"project"`
-	Mono    bool                       `json:"mono"`
+	Label   string                             `json:"label"`
+	Path    string                             `json:"path"`
+	Project option.Option[viewkit.ProjectMark] `json:"project"`
+	Mono    bool                               `json:"mono"`
 }
 
-func projectCrumb(m ProjectMark) Crumb {
+func projectCrumb(m viewkit.ProjectMark) Crumb {
 	return Crumb{Label: m.Name, Path: withQuery(ticketsPath, Params{Project: m.Name}.Query()), Project: option.Some(m)}
 }
 
@@ -126,19 +127,6 @@ type TickError struct {
 	Message string `json:"message"`
 }
 
-type Gauge struct {
-	Label       string    `json:"label"`
-	Pct         int       `json:"pct"`
-	Calibrating bool      `json:"calibrating"`
-	CCPct       int       `json:"cc_pct"`
-	ResetsAt    time.Time `json:"resets_at"`
-	ResetsIn    string    `json:"resets_in"`
-	NoReading   bool      `json:"no_reading"`
-	Stale       bool      `json:"stale"`
-	ReadAt      time.Time `json:"read_at"`
-	ReadAgo     string    `json:"read_ago"`
-}
-
 const staleReadingAge = time.Hour
 
 type windowSplit struct {
@@ -148,8 +136,8 @@ type windowSplit struct {
 
 func deriveGauges(
 	gauges map[agentlog.Window]store.Gauge, split map[agentlog.Window]windowSplit, now time.Time,
-) []Gauge {
-	return []Gauge{
+) []viewkit.Gauge {
+	return []viewkit.Gauge{
 		deriveGauge("five-hour", agentlog.FiveHour, gauges, split, now),
 		deriveGauge("weekly", agentlog.SevenDay, gauges, split, now),
 	}
@@ -158,9 +146,9 @@ func deriveGauges(
 func deriveGauge(
 	label string, window agentlog.Window, gauges map[agentlog.Window]store.Gauge, split map[agentlog.Window]windowSplit,
 	now time.Time,
-) Gauge {
+) viewkit.Gauge {
 	reading, ok := gauges[window]
-	gauge := Gauge{Label: label, Pct: spend.Pct(reading.Utilization), ResetsAt: reading.ResetsAt, NoReading: !ok}
+	gauge := viewkit.Gauge{Label: label, Pct: spend.Pct(reading.Utilization), ResetsAt: reading.ResetsAt, NoReading: !ok}
 	if age := now.Sub(reading.At); ok && age > staleReadingAge {
 		gauge.Stale, gauge.ReadAgo, gauge.ReadAt = true, "read "+shortAge(age)+" ago", reading.At
 	}

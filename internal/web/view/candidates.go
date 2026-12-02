@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type Candidate struct {
@@ -31,19 +32,19 @@ type Candidate struct {
 }
 
 type LaunchModal struct {
-	Feature      string        `json:"feature"`
-	Project      ProjectMark   `json:"project"`
-	FeatureQuery string        `json:"feature_query"`
-	TicketQuery  string        `json:"ticket_query"`
-	Pending      bool          `json:"pending"`
-	Refused      string        `json:"refused"`
-	Empty        bool          `json:"empty"`
-	Models       []string      `json:"models"`
-	DefaultModel string        `json:"default_model"`
-	Efforts      []plan.Effort `json:"efforts"`
-	Workflows    []string      `json:"workflows"`
-	Workflow     string        `json:"workflow"`
-	Candidates   []Candidate   `json:"candidates"`
+	Feature      string              `json:"feature"`
+	Project      viewkit.ProjectMark `json:"project"`
+	FeatureQuery string              `json:"feature_query"`
+	TicketQuery  string              `json:"ticket_query"`
+	Pending      bool                `json:"pending"`
+	Refused      string              `json:"refused"`
+	Empty        bool                `json:"empty"`
+	Models       []string            `json:"models"`
+	DefaultModel string              `json:"default_model"`
+	Efforts      []plan.Effort       `json:"efforts"`
+	Workflows    []string            `json:"workflows"`
+	Workflow     string              `json:"workflow"`
+	Candidates   []Candidate         `json:"candidates"`
 }
 
 func newLaunchModal() LaunchModal {
@@ -57,11 +58,11 @@ type LaunchPicker struct {
 }
 
 type LaunchFeature struct {
-	Name     string      `json:"name"`
-	Project  ProjectMark `json:"project"`
-	Path     string      `json:"path"`
-	Now      int         `json:"now"`
-	OnUnlock int         `json:"on_unlock"`
+	Name     string              `json:"name"`
+	Project  viewkit.ProjectMark `json:"project"`
+	Path     string              `json:"path"`
+	Now      int                 `json:"now"`
+	OnUnlock int                 `json:"on_unlock"`
 }
 
 func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker, error) {
@@ -112,16 +113,16 @@ func (m LaunchModal) Path() string {
 type candidateInputs struct {
 	tickets []store.Ticket
 	snap    plan.Snapshot
-	marks   map[string]ProjectMark
+	marks   map[string]viewkit.ProjectMark
 }
 
-func (in candidateInputs) featureMark(feature string) ProjectMark {
+func (in candidateInputs) featureMark(feature string) viewkit.ProjectMark {
 	for _, t := range in.tickets {
 		if mark, ok := in.marks[t.Repo]; ok && t.Feature == feature {
 			return mark
 		}
 	}
-	return ProjectMark{}
+	return viewkit.ProjectMark{}
 }
 
 func (r *Reader) loadCandidateInputs(ctx context.Context, now time.Time) (candidateInputs, error) {

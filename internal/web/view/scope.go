@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 const (
@@ -71,32 +71,21 @@ func scopeChoices(entries []ScopeEntry, project, repo string) []ScopeChoice {
 	return choices
 }
 
-type ProjectMark struct {
-	Name string `json:"name"`
-	Hue  int    `json:"hue"`
+func (r Row) Mark() viewkit.ProjectMark {
+	return viewkit.ProjectMark{Name: r.Project, Hue: r.ProjectHue}
 }
-
-func (r Row) Mark() ProjectMark { return ProjectMark{Name: r.Project, Hue: r.ProjectHue} }
 
 func featureTitle(r Row) string {
 	return strings.TrimPrefix(cmp.Or(r.Feature, r.Repo), "project:")
 }
 
-func (m ProjectMark) Initial() string { return initial(m.Name) }
-
-func compareMarks(a, b ProjectMark) int {
+func compareMarks(a, b viewkit.ProjectMark) int {
 	return cmp.Or(compareFold(a.Name, b.Name), cmp.Compare(a.Name, b.Name))
 }
 
 func compareFold(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) }
 
-func initial(name string) string {
-	r, size := utf8.DecodeRuneInString(name)
-	if size == 0 {
-		return ""
-	}
-	return strings.ToUpper(string(r))
-}
+func initial(name string) string { return viewkit.ProjectMark{Name: name}.Initial() }
 
 func hues() []int {
 	var all []int

@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 // ErrSessionNotFound is returned when no tracked ticket matches the session route.
@@ -154,16 +155,6 @@ func ParseSessionRef(ticketURL plan.TicketURL) (SessionRef, error) {
 
 func (r SessionRef) Path() string {
 	return "/s/" + r.Owner + "/" + r.Name + "/" + r.N
-}
-
-// SessionPath is the route for a ticket URL's session page, or "" when the URL is not a
-// {owner}/{name}/issues/{n} GitHub URL.
-func SessionPath(ticketURL string) string {
-	ref, err := ParseSessionRef(plan.TicketURL(ticketURL))
-	if err != nil {
-		return ""
-	}
-	return ref.Path()
 }
 
 func sessionCrumbs(row Row) []Crumb {
@@ -324,17 +315,12 @@ func (r *Reader) Session(
 
 type SessionInsights struct {
 	Report   derive.TicketReport `json:"-"`
-	Figures  []Figure            `json:"figures"`
+	Figures  []viewkit.Figure    `json:"figures"`
 	ChartSrc string              `json:"chart_src"`
 	Spent    bool                `json:"spent"`
 	Tools    []ToolBar           `json:"tools"`
 	Stages   []StageRow          `json:"stages"`
 	Runs     []RunRow            `json:"runs"`
-}
-
-type Figure struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
 }
 
 type TicketChartWire struct {
@@ -400,7 +386,7 @@ func (r *Reader) TicketChart(ctx context.Context, ref SessionRef) (TicketChartWi
 	return wire, nil
 }
 
-func ticketFigures(r derive.TicketReport) []Figure {
+func ticketFigures(r derive.TicketReport) []viewkit.Figure {
 	suffix := ""
 	if !r.Merged {
 		suffix = " so far"
@@ -416,13 +402,13 @@ func ticketFigures(r derive.TicketReport) []Figure {
 	if n, ok := r.PushesToGreen.Get(); ok {
 		pushes = strconv.Itoa(n)
 	}
-	return []Figure{
-		{"Launch to merge", launch},
-		{"Agents working" + suffix, formatMetric(derive.MetricWall, r.AgentsWorking.Seconds())},
-		{"Tokens" + suffix, formatMetric(derive.MetricTokens, float64(r.Tokens))},
-		{"% of week" + suffix, pct},
-		{"Tool calls" + suffix, strconv.Itoa(r.ToolCalls)},
-		{"Pushes to green" + suffix, pushes},
+	return []viewkit.Figure{
+		{Label: "Launch to merge", Value: launch},
+		{Label: "Agents working" + suffix, Value: formatMetric(derive.MetricWall, r.AgentsWorking.Seconds())},
+		{Label: "Tokens" + suffix, Value: formatMetric(derive.MetricTokens, float64(r.Tokens))},
+		{Label: "% of week" + suffix, Value: pct},
+		{Label: "Tool calls" + suffix, Value: strconv.Itoa(r.ToolCalls)},
+		{Label: "Pushes to green" + suffix, Value: pushes},
 	}
 }
 

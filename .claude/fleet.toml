@@ -7,3 +7,5 @@ ci = "async"
 [regen]
   "internal/loop/testdata/**" = "go test ./internal/loop -update"
   "internal/store/ccdb/**" = "sqlc generate"
+  "internal/services/*/store/sqlc/**" = "sqlc generate"
+  "web/src/wire/**" = "just wire"

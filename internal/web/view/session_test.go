@@ -15,8 +15,28 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
+
+func TestParseSessionRef_AgreesWithSessionPath(t *testing.T) {
+	t.Parallel()
+	for _, url := range []string{
+		"https://github.com/acme/app/issues/7",
+		"https://github.com/acme/app/issues/7/",
+		"https://github.com/acme/app/pull/7",
+		"app/issues/7",
+		"",
+	} {
+		want := ""
+		if ref, err := view.ParseSessionRef(plan.TicketURL(url)); err == nil {
+			want = ref.Path()
+		}
+		if got := viewkit.SessionPath(url); got != want {
+			t.Errorf("SessionPath(%q) = %q, want %q", url, got, want)
+		}
+	}
+}
 
 func TestReader_Session(t *testing.T) {
 	t.Parallel()
