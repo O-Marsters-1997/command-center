@@ -56,7 +56,7 @@ func contextRows(oldFrom, newFrom, n int) []git.DiffLine {
 func TestReader_Expanded(t *testing.T) {
 	t.Parallel()
 	st, dataDir := threeGapsFixture(t)
-	reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), dataDir, view.ReaderSettings{})
+	reader := view.NewReader(st, nil, usage.New(cctest.Pool(st), nil), dataDir, view.ReaderSettings{})
 	ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 
 	tests := []struct {

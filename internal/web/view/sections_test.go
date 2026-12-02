@@ -21,7 +21,7 @@ func TestReader_RailCountAgreesWithAllTab(t *testing.T) {
 		store.Ticket{URL: "https://github.com/acme/web/issues/1", Repo: "acme/web", Branch: "cc-1", Feature: "alpha"},
 		store.Ticket{URL: "https://github.com/acme/web/issues/2", Repo: "acme/web", Branch: "cc-2", Feature: "beta"},
 	)
-	reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
+	reader := view.NewReader(st, nil, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
 	params := view.Params{Feature: "alpha"}
 
 	board, err := reader.Board(ctx, testNow, params)

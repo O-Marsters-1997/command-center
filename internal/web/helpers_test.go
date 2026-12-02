@@ -48,7 +48,7 @@ func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Op
 	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir}
 	if pool := cctest.Pool(st); pool != nil {
 		deps.Usage = usage.New(pool, logger)
-		reader := view.NewReader(st, deps.Usage, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(st, nil, deps.Usage, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)

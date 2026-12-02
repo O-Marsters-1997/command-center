@@ -32,7 +32,7 @@ func TestReader_ObserveStale(t *testing.T) {
 			if err := st.SaveObservation(t.Context(), obs); err != nil {
 				t.Fatalf("SaveObservation: %v", err)
 			}
-			reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
+			reader := view.NewReader(st, nil, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
 			chrome, err := reader.Chrome(t.Context(), testNow, view.Params{})
 			if err != nil {
 				t.Fatalf("Chrome: %v", err)

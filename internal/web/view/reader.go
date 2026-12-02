@@ -15,6 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
@@ -136,6 +137,7 @@ var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
 	store            *store.Store
+	reconcile        *reconcile.Module
 	dataDir          string
 	spendLimit5h     int
 	boardPollSeconds int
@@ -186,9 +188,12 @@ type ReaderSettings struct {
 	SpendLimit5h     int `json:"spend_limit5h"`
 }
 
-func NewReader(st *store.Store, spender Spender, dataDir string, settings ReaderSettings) *Reader {
+func NewReader(
+	st *store.Store, rec *reconcile.Module, spender Spender, dataDir string, settings ReaderSettings,
+) *Reader {
 	return &Reader{
 		store:            st,
+		reconcile:        rec,
 		usage:            spender,
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,

@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -200,18 +201,20 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	reconcileModule := reconcile.New(st, config.Workflows())
 	lp := loop.New(
 		loop.Deps{
-			Logger: logger, Store: st, Usage: usageModule, Clock: clock, Runner: agent,
+			Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: clock, Runner: agent,
 			Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
 		},
 		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
-	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
+	reader := view.NewReader(st, reconcileModule, usageModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
 	server := web.NewServer(
 		web.Deps{
 			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
 			Insights: insights.New(pool, reader, clock, logger), Usage: usageModule,
+			Reconcile: reconcileModule,
 		},
 		web.WithTrackerSource(resolve),
 	)
