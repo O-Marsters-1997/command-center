@@ -191,7 +191,7 @@ func (l *Loop) disposeRun(
 		return fmt.Errorf("record disposition for run %d: %w", run.ID, err)
 	}
 	readings, _ := parseLog(l.logger, run.LogPath, "run readings", agentlog.ParseReadings)
-	if err := l.store.RecordReadingsAndIntervals(ctx, readings, l.cfg.ClaudeProjectsDir); err != nil {
+	if err := l.usage.RecordRun(ctx, readings, l.cfg.ClaudeProjectsDir); err != nil {
 		return fmt.Errorf("record readings for run %d: %w", run.ID, err)
 	}
 	if err := l.event(ctx, ticket.URL, store.EventRunDisposed, outcome.String()); err != nil {

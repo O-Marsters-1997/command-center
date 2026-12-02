@@ -23,6 +23,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -376,6 +377,11 @@ func TestInTx(t *testing.T) {
 	}
 }
 
+type noUsage struct{}
+
+func (noUsage) RecordRun(context.Context, []agentlog.Reading, string) error { return nil }
+func (noUsage) Prune(context.Context, time.Time) error                      { return nil }
+
 func TestStore_HasEvent(t *testing.T) {
 	t.Parallel()
 	dsn := cctest.DSN(t)
@@ -386,7 +392,8 @@ func TestStore_HasEvent(t *testing.T) {
 	obs := plan.NewObservation(at)
 	obs.PRs[ticket.Ref()] = plan.PR{Number: 41, State: plan.Merged, MergedAt: at}
 	lp := loop.New(loop.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Clock: loop.RealClock{}, Runner: runner.ProcessRunner{},
+		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: noUsage{}, Clock: loop.RealClock{},
+		Runner:  runner.ProcessRunner{},
 		Observe: func(context.Context) (plan.Observation, error) { return obs, nil },
 		Config:  config.Config{}, Workspace: config.Workspace{},
 	})

@@ -25,9 +25,8 @@ func TestStore_PruneHistory(t *testing.T) {
 	const (
 		consumedIntent = "INSERT INTO intents (at, ticket_id, verb, consumed_at) VALUES "
 		openIntent     = "INSERT INTO intents (at, ticket_id, verb) VALUES "
-		reading        = `INSERT INTO utilization_readings (at, "window", utilization, resets_at) VALUES `
-		interval       = `INSERT INTO utilization_intervals ("window", start_at, end_at, ` +
-			`utilization_start, utilization_end, weight_usd) VALUES `
+	)
+	const (
 		memorySample = "INSERT INTO memory_samples (id, sampled_at, total_bytes, used_bytes) OVERRIDING SYSTEM VALUE VALUES "
 		run          = "INSERT INTO runs (ticket_id, kind, step, workflow, workflow_hash, ended_at) VALUES "
 		push         = "INSERT INTO pushes (ticket_id, pushed_tip, base_branch, base_sha_at_push, pushed_at) VALUES "
@@ -40,15 +39,6 @@ func TestStore_PruneHistory(t *testing.T) {
 		"INSERT INTO events (at, kind) VALUES (" + ago(31*day) + ", 'tick_error')",
 		"INSERT INTO events (at, kind) VALUES (" + ago(29*day) + ", 'tick_error')",
 		"INSERT INTO events (at, kind) VALUES (" + ago(400*day) + ", 'pr_merged')",
-
-		reading + "(" + ago(200*day) + ", 'five_hour', 0.1, " + ago(199*day) + ")",
-		reading + "(" + ago(91*day) + ", 'five_hour', 0.2, " + ago(90*day) + ")",
-		reading + "(" + ago(89*day) + ", 'five_hour', 0.3, " + ago(88*day) + ")",
-		reading + "(" + ago(100*day) + ", 'seven_day', 0.4, " + ago(99*day) + ")",
-		reading + "(" + ago(150*day) + ", 'seven_day', 0.5, " + ago(149*day) + ")",
-
-		interval + "('five_hour', " + ago(16*day) + ", " + ago(15*day) + ", 0, 0.1, 1)",
-		interval + "('five_hour', " + ago(14*day-time.Hour) + ", " + ago(13*day) + ", 0, 0.1, 1)",
 
 		memorySample + "(1, " + ago(8*day) + ", 10, 5)",
 		memorySample + "(2, " + ago(6*day) + ", 10, 5)",
@@ -75,15 +65,6 @@ func TestStore_PruneHistory(t *testing.T) {
 		{"consumed intents keep the recent and the unconsumed", "SELECT count(*) FROM intents", 2},
 		{"tick errors keep the recent", "SELECT count(*) FROM events WHERE kind = 'tick_error'", 1},
 		{"other event kinds survive", "SELECT count(*) FROM events WHERE kind = 'pr_merged'", 1},
-		{
-			"five_hour readings keep the recent and drop the old",
-			`SELECT count(*) FROM utilization_readings WHERE "window" = 'five_hour'`, 1,
-		},
-		{
-			"a window's only reading survives past the limit",
-			`SELECT count(*) FROM utilization_readings WHERE "window" = 'seven_day'`, 1,
-		},
-		{"intervals keep those ending within 14 days", "SELECT count(*) FROM utilization_intervals", 1},
 		{"memory samples keep the last 7 days", "SELECT count(*) FROM memory_samples", 1},
 		{"memory processes follow their sample", "SELECT count(*) FROM memory_processes", 1},
 		{"runs survive", "SELECT count(*) FROM runs", 1},

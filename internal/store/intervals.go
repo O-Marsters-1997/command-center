@@ -3,10 +3,8 @@ package store
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 )
 
 // LatestReadingsFull omits windows with no reading and retains each reading's timestamp.
@@ -23,48 +21,4 @@ func (s *Store) LatestReadingsFull(ctx context.Context) (map[agentlog.Window]age
 		}
 	}
 	return readings, nil
-}
-
-// RecordReadingsAndIntervals weighs transcripts at reading time because the claude CLI prunes them later.
-func (s *Store) RecordReadingsAndIntervals(ctx context.Context, readings []agentlog.Reading, projectsDir string) error {
-	if len(readings) == 0 {
-		return nil
-	}
-	requests, err := agentlog.LoadRequests(projectsDir)
-	if err != nil {
-		return fmt.Errorf("load transcripts under %s: %w", projectsDir, err)
-	}
-	previous, err := s.LatestReadingsFull(ctx)
-	if err != nil {
-		return fmt.Errorf("read previous readings: %w", err)
-	}
-	intervals := spend.Intervals(readings, previous, requests)
-	if err := s.RecordReadings(ctx, readings); err != nil {
-		return fmt.Errorf("record readings: %w", err)
-	}
-	rows := make([]intervalRow, len(intervals))
-	for i, interval := range intervals {
-		rows[i] = intervalRow{
-			Window: string(interval.Window), StartAt: interval.Start.UTC(), EndAt: interval.End.UTC(),
-			UtilizationStart: interval.UtilizationStart, UtilizationEnd: interval.UtilizationEnd,
-			WeightUSD: interval.WeightUSD,
-		}
-	}
-	encoded, err := encodeJSON("intervals", rows)
-	if err != nil {
-		return err
-	}
-	if err := s.q.RecordIntervals(ctx, encoded); err != nil {
-		return fmt.Errorf("record %d intervals: %w", len(intervals), err)
-	}
-	return nil
-}
-
-type intervalRow struct {
-	Window           string    `json:"window"`
-	StartAt          time.Time `json:"start_at"`
-	EndAt            time.Time `json:"end_at"`
-	UtilizationStart float64   `json:"utilization_start"`
-	UtilizationEnd   float64   `json:"utilization_end"`
-	WeightUSD        float64   `json:"weight_usd"`
 }

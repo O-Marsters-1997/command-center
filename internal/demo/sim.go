@@ -190,13 +190,6 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	}
 
 	hub := stream.NewHub()
-	lp := loop.New(
-		loop.Deps{
-			Logger: logger, Store: st, Clock: clock, Runner: agent, Observe: loop.NewObserver(st, forge, cfg),
-			Config: cfg, Workspace: ws,
-		},
-		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
-	)
 	pool, err := pgxpool.New(ctx, sb.DSN)
 	if err != nil {
 		return nil, fmt.Errorf("open insights pool: %w", err)
@@ -207,6 +200,13 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	lp := loop.New(
+		loop.Deps{
+			Logger: logger, Store: st, Usage: usageModule, Clock: clock, Runner: agent,
+			Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
+		},
+		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
+	)
 	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
 	server := web.NewServer(
 		web.Deps{

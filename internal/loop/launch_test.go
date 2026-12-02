@@ -20,6 +20,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -37,6 +38,7 @@ func authoriseTicket(t *testing.T, store *storepkg.Store, ticketURL, hash string
 type runFixture struct {
 	root, repoPath, worktreePath, baseline string
 	store                                  *storepkg.Store
+	usage                                  *usagetest.Recorder
 	ticket                                 storepkg.Ticket
 	cfg                                    config.Config
 	ws                                     config.Workspace
@@ -56,7 +58,7 @@ func newRunFixture(t *testing.T) *runFixture {
 	return &runFixture{
 		root: root, repoPath: repoPath, worktreePath: worktreePath,
 		baseline: gittest.Run(t, repoPath, "rev-parse", "refs/heads/cc-1"),
-		store:    store, ticket: ticket, cfg: cfg, ws: ws,
+		store:    store, usage: &usagetest.Recorder{}, ticket: ticket, cfg: cfg, ws: ws,
 	}
 }
 
@@ -81,7 +83,10 @@ func (f *runFixture) worktreeObs() plan.Observation {
 
 func (f *runFixture) tick(t *testing.T, obs plan.Observation, rn runner.Runner, opts ...loop.Option) {
 	t.Helper()
-	lp := newLoop(f.store, observing(obs), fixedClock(testAt.Add(30*time.Second)), f.cfg, f.ws, rn, opts...)
+	lp := newLoopWithDeps(loop.Deps{
+		Store: f.store, Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
+		Config: f.cfg, Workspace: f.ws, Runner: rn,
+	}, opts...)
 	runOnce(t, lp)
 }
 

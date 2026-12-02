@@ -113,10 +113,6 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	}
 	hub := stream.NewHub()
 	loopOpts = append(loopOpts, loop.WithPublisher(hub))
-	lp := loop.New(loop.Deps{
-		Logger: logger, Store: st, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
-		Config: cfg, Workspace: ws,
-	}, loopOpts...)
 	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("open insights pool: %w", err)
@@ -127,6 +123,10 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	lp := loop.New(loop.Deps{
+		Logger: logger, Store: st, Usage: usageModule, Clock: seams.Clock, Runner: seams.Runner,
+		Observe: seams.Observe, Config: cfg, Workspace: ws,
+	}, loopOpts...)
 	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})

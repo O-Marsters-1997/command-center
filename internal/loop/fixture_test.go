@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -58,6 +59,9 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 	}
 	if deps.Logger == nil {
 		deps.Logger = discardLog
+	}
+	if deps.Usage == nil {
+		deps.Usage = &usagetest.Recorder{}
 	}
 	deps.Observe = completeObserve
 	return loop.New(deps, append([]loop.Option{loop.WithForge(&ghtest.Forge{})}, opts...)...)

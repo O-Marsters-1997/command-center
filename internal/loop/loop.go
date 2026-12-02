@@ -20,6 +20,7 @@ import (
 type Loop struct {
 	logger     *slog.Logger
 	store      *store.Store
+	usage      Usage
 	observe    ObserveFunc
 	clock      Clock
 	forge      forge
@@ -125,6 +126,9 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	defer func() { timing.log(ctx, l.logger) }()
 	if err := l.store.PruneHistory(ctx, l.clock.Now()); err != nil {
 		l.logger.Warn("prune history", "err", err)
+	}
+	if err := l.usage.Prune(ctx, l.clock.Now()); err != nil {
+		l.logger.Warn("prune usage", "err", err)
 	}
 	if err := l.applyTrackIntents(ctx); err != nil {
 		return l.failTick(ctx, fmt.Errorf("track: %w", err))
