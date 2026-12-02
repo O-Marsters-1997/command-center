@@ -30,6 +30,7 @@ linters:
       ignore-package-globs:
         - github.com/O-Marsters-1997/command-center/internal/adapter/command
         - github.com/O-Marsters-1997/command-center/internal/adapter/gh
+        - github.com/O-Marsters-1997/command-center/internal/apperr
     usetesting:
       context-background: true
       context-todo: true

@@ -45,7 +45,7 @@ type verbResult struct {
 func writeVerbResult(w http.ResponseWriter, undoID int64) error {
 	body, err := handlers.EncodeJSON(verbResult{UndoID: undoID})
 	if err != nil {
-		return err
+		return fmt.Errorf("encode verb result: %w", err)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	if _, err := w.Write(body); err != nil {

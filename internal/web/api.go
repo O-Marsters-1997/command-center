@@ -21,7 +21,7 @@ var (
 func writeUnreachable(w http.ResponseWriter) error {
 	body, err := handlers.EncodeJSON(view.UnreachableBanner())
 	if err != nil {
-		return err
+		return fmt.Errorf("encode unreachable banner: %w", err)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusServiceUnavailable)
