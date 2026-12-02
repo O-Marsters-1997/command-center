@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -36,7 +37,7 @@ func (l *Loop) recordTransitions(ctx context.Context, snap plan.Snapshot) error 
 			return fmt.Errorf("transition kind %q has no event", tr.Kind)
 		}
 		ev := store.Event{At: tr.At, TicketURL: string(tr.Ticket), Kind: kind, Detail: tr.Detail}
-		if err := l.store.AppendEvent(ctx, ev); err != nil {
+		if err := l.reconcile.AppendEvent(ctx, ev); err != nil {
 			return fmt.Errorf("record %s for %s: %w", kind, tr.Ticket, err)
 		}
 		verdictChanged = verdictChanged || tr.Kind == plan.TransitionVerdict
@@ -53,7 +54,7 @@ func (l *Loop) recordTransitions(ctx context.Context, snap plan.Snapshot) error 
 	for url, v := range snap.Verdicts() {
 		saved[string(url)] = v
 	}
-	if err := l.store.SaveLastVerdicts(ctx, saved); err != nil {
+	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Verdicts: saved}); err != nil {
 		return fmt.Errorf("save last verdicts: %w", err)
 	}
 	return nil

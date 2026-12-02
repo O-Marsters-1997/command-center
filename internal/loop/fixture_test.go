@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -62,6 +63,9 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 	}
 	if deps.Usage == nil {
 		deps.Usage = &usagetest.Recorder{}
+	}
+	if deps.Reconcile == nil {
+		deps.Reconcile = reconcile.New(deps.Store, nil)
 	}
 	deps.Observe = completeObserve
 	return loop.New(deps, append([]loop.Option{loop.WithForge(&ghtest.Forge{})}, opts...)...)

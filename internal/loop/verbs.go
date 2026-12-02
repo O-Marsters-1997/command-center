@@ -15,6 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -176,7 +177,7 @@ func (l *Loop) resumableSession(sessionID string) (string, error) {
 func (l *Loop) applyCancelIntents(ctx context.Context) error {
 	return l.eachPendingIntent(ctx, plan.VerbCancel, func(intent plan.Intent) (handled, error) {
 		ticketID := string(intent.Ticket)
-		switch err := l.store.DisarmTicket(ctx, ticketID); {
+		switch err := l.reconcile.Absorb(ctx, reconcile.Absorption{Disarm: []plan.TicketURL{intent.Ticket}}); {
 		case errors.Is(err, store.ErrArmedDependent):
 			return l.refuse(ctx, ticketID, store.EventLaunchCancelled, "disarm refused: "+err.Error())
 		case err != nil:
