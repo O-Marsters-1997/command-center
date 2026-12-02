@@ -10,6 +10,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type frame struct {
@@ -19,7 +20,7 @@ type frame struct {
 	in       plan.Input
 	snap     plan.Snapshot
 	repos    []store.Repo
-	projects map[string]ProjectMark
+	projects map[string]viewkit.ProjectMark
 	rows     []Row
 	lastErr  option.Option[store.TickError]
 	gauges   map[agentlog.Window]store.Gauge

@@ -14,7 +14,8 @@ import { Segbar } from "./ui/segbar.tsx";
 import { useView } from "./view.ts";
 import { pagePurpose, sectionCount } from "./page-styles.ts";
 import { postLaunch, postVerb } from "./verbs.ts";
-import type { Age as AgeValue, Card as CardValue, Factory, ProjectMark, ScopeTab } from "./wire/view.ts";
+import type { Age as AgeValue, Card as CardValue, Factory } from "./wire/view.ts";
+import type { ProjectMark, ScopeTab } from "./wire/viewkit.ts";
 
 type Ask = { ticket: string; verb: string; text: string };
 

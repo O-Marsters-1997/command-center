@@ -15,6 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 const (
@@ -396,7 +397,7 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		}
 		if known {
 			row.Ref, row.Title, row.Feature = ticket.Repo+ticket.Ticket(), ticket.Title, ticket.Feature
-			row.Session = SessionPath(ticket.URL)
+			row.Session = viewkit.SessionPath(ticket.URL)
 		}
 		if st.Ended.IsSome() {
 			row.Duration = st.Ended.Unwrap().Sub(rec.ConsumedAt.UnwrapOr(rec.At)).Round(time.Second).String()
@@ -493,7 +494,7 @@ func buildTray(records []plan.IntentRecord, runs map[plan.TicketURL]plan.RunSumm
 			ID: rec.ID, Ticket: ticket, Verb: rec.Verb, Action: string(rec.Verb), Ref: ref,
 			Phase: phaseLabel(st.Phase), Glyph: st.Glyph, Auto: rec.QueuedBy == plan.QueuedByLoop,
 			Since: Age{Age: shortAge(now.Sub(rec.At)), Stamp: rec.At.UTC().Format(time.RFC3339)},
-			Path:  SessionPath(ticket),
+			Path:  viewkit.SessionPath(ticket),
 		}
 		if st.Phase == plan.PhaseHeld {
 			item.UndoUntil = option.Some(rec.HoldUntil)

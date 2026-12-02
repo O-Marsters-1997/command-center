@@ -9,6 +9,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -26,8 +27,8 @@ func scopeRows() []view.Row {
 func TestBuildScopeBar(t *testing.T) {
 	t.Parallel()
 
-	acme := view.ProjectMark{Name: "Acme", Hue: 1}
-	beta := view.ProjectMark{Name: "beta", Hue: 2}
+	acme := viewkit.ProjectMark{Name: "Acme", Hue: 1}
+	beta := viewkit.ProjectMark{Name: "beta", Hue: 2}
 	tests := []struct {
 		name  string
 		query string
@@ -36,17 +37,17 @@ func TestBuildScopeBar(t *testing.T) {
 		{
 			name: "unscoped",
 			want: view.ScopeBar{
-				AllProjects: view.ScopeTab{Label: "All projects", Path: "/factory", Count: 4, Current: true},
-				Projects: []view.ScopeTab{
+				AllProjects: viewkit.ScopeTab{Label: "All projects", Path: "/factory", Count: 4, Current: true},
+				Projects: []viewkit.ScopeTab{
 					{Label: "Acme", Path: "/factory?project=Acme", Count: 3, Mark: acme},
 					{Label: "beta", Path: "/factory?project=beta", Mark: beta},
 				},
-				Features: []view.ScopeTab{
+				Features: []viewkit.ScopeTab{
 					{Label: "alpha", Path: "/factory?feature=project%3Aalpha", Count: 1, Mark: acme},
 					{Label: "Beta", Path: "/factory?feature=project%3ABeta", Count: 1, Mark: acme},
 					{Label: "zeta", Path: "/factory?feature=project%3Azeta", Mark: beta},
 				},
-				Repos: []view.ScopeTab{
+				Repos: []viewkit.ScopeTab{
 					{Label: "api", Path: "/factory?repo=api", Count: 2, Mark: beta},
 					{Label: "loose", Path: "/factory?repo=loose", Count: 1},
 					{Label: "web", Path: "/factory?repo=web", Count: 1, Mark: acme},
@@ -57,15 +58,15 @@ func TestBuildScopeBar(t *testing.T) {
 			name:  "project narrows features and repos, empty params dropped",
 			query: "project=beta&feature=&closed=x",
 			want: view.ScopeBar{
-				AllProjects: view.ScopeTab{Label: "All projects", Path: "/factory", Count: 4},
-				Projects: []view.ScopeTab{
+				AllProjects: viewkit.ScopeTab{Label: "All projects", Path: "/factory", Count: 4},
+				Projects: []viewkit.ScopeTab{
 					{Label: "Acme", Path: "/factory?project=Acme", Count: 3, Mark: acme},
 					{Label: "beta", Path: "/factory", Current: true, Mark: beta},
 				},
-				Features: []view.ScopeTab{
+				Features: []viewkit.ScopeTab{
 					{Label: "zeta", Path: "/factory?closed=x&feature=project%3Azeta&project=beta", Mark: beta},
 				},
-				Repos: []view.ScopeTab{
+				Repos: []viewkit.ScopeTab{
 					{Label: "api", Path: "/factory?closed=x&project=beta&repo=api", Mark: beta},
 				},
 			},
@@ -74,16 +75,16 @@ func TestBuildScopeBar(t *testing.T) {
 			name:  "current feature and repo each remove only their own param",
 			query: "project=Acme&feature=project:alpha&repo=web",
 			want: view.ScopeBar{
-				AllProjects: view.ScopeTab{Label: "All projects", Path: "/factory", Count: 4},
-				Projects: []view.ScopeTab{
+				AllProjects: viewkit.ScopeTab{Label: "All projects", Path: "/factory", Count: 4},
+				Projects: []viewkit.ScopeTab{
 					{Label: "Acme", Path: "/factory", Count: 3, Current: true, Mark: acme},
 					{Label: "beta", Path: "/factory?project=beta", Mark: beta},
 				},
-				Features: []view.ScopeTab{
+				Features: []viewkit.ScopeTab{
 					{Label: "alpha", Path: "/factory?project=Acme&repo=web", Count: 1, Current: true, Mark: acme},
 					{Label: "Beta", Path: "/factory?feature=project%3ABeta&project=Acme&repo=web", Count: 1, Mark: acme},
 				},
-				Repos: []view.ScopeTab{
+				Repos: []viewkit.ScopeTab{
 					{Label: "api", Path: "/factory?feature=project%3Aalpha&project=Acme&repo=api", Count: 2, Mark: acme},
 					{Label: "web", Path: "/factory?feature=project%3Aalpha&project=Acme", Count: 1, Current: true, Mark: acme},
 				},

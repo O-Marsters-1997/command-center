@@ -10,18 +10,17 @@ import { useView } from "../view.ts";
 import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
 import type {
   BandView,
-  Gauge,
   HotspotView,
   InsightsPage,
   JobView,
   PairView,
   ParkView,
-  ScopeTab,
   SkillView,
   StageBarView,
   StageRow,
   TileView,
 } from "../wire/view.ts";
+import type { Gauge, ScopeTab } from "../wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
 const tableFrame = "mt-3 overflow-x-auto rounded-lg border border-border-soft";
