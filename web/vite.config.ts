@@ -10,6 +10,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     base: command === "build" ? "/assets/dist/" : "/",
     plugins: [tailwindcss(), solid()],
+    define: command === "build" ? { "process.env.NODE_ENV": JSON.stringify(mode) } : {},
     server: {
       proxy: {
         "/api": api,
