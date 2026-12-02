@@ -99,6 +99,9 @@ just lint       # golangci-lint in Docker
 just ci         # everything CI runs
 ```
 
+The Go tasks also run through [moon](https://moonrepo.dev) (`brew install moon` or
+`proto install moon`): `moon run cc:build cc:test cc:lint cc:arch`.
+
 [AGENTS.md](AGENTS.md) holds the conventions, layout and boundaries for contributors and agents.
 
 ## Docs
