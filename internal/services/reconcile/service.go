@@ -32,6 +32,12 @@ type Store interface {
 	AppendEvent(ctx context.Context, e store.Event) error
 	RecordTickError(ctx context.Context, e store.TickError) error
 	PruneHistory(ctx context.Context, now time.Time) error
+	RunDetails(ctx context.Context, id plan.RunID) (store.RunDetails, error)
+	SessionRunsForTicket(ctx context.Context, ticketID string) ([]store.SessionRun, error)
+	IntentHistory(ctx context.Context, since time.Time) ([]plan.IntentRecord, error)
+	Activities(ctx context.Context) ([]store.Activity, error)
+	MergedWithdrawnTicket(ctx context.Context, url string) (store.Ticket, error)
+	BoardTicketSpend(ctx context.Context, repo, feature string) (map[string]store.BoardTicketSpend, error)
 	QueueLaunchIntent(ctx context.Context, l store.LaunchRequest) error
 	QueueEditTicketIntent(ctx context.Context, e store.EditRequest) error
 	QueueTrackIntent(ctx context.Context, repo, seedPath string, at time.Time) (bool, error)
