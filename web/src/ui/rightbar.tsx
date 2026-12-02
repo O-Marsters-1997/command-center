@@ -47,7 +47,9 @@ export function Rightbar(props: {
               { id: "details", label: "Details", panel: <div class="flex flex-col gap-4 pt-3">{props.details}</div> },
               {
                 id: "activity",
-                label: props.inProgress > 0 ? `Activity · ${props.inProgress}` : "Activity",
+                get label() {
+                  return props.inProgress > 0 ? `Activity · ${props.inProgress}` : "Activity";
+                },
                 panel: <div class="flex flex-col gap-4 pt-3">{props.activity}</div>,
               },
             ]}
