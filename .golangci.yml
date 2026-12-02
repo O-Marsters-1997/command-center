@@ -139,6 +139,34 @@ linters:
           deny:
             - pkg: github.com/testcontainers/testcontainers-go
               desc: only internal/store/cctest starts Postgres for tests
+        services-no-shells:
+          files: ["**/internal/services/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/loop
+              desc: a service never imports a shell; shells import services
+            - pkg: github.com/O-Marsters-1997/command-center/internal/web
+              desc: a service never imports a shell; shells import services
+            - pkg: github.com/O-Marsters-1997/command-center/internal/app
+              desc: a service never imports a shell; shells import services
+            - pkg: github.com/O-Marsters-1997/command-center/internal/demo
+              desc: a service never imports a shell; shells import services
+        kernel-no-services:
+          files:
+            - "**/internal/**"
+            - "!**/internal/services/**"
+            - "!**/internal/app/**"
+            - "!**/internal/web/**"
+            - "!**/internal/loop/**"
+            - "!**/internal/demo/**"
+            - "!**/internal/store/*.go"
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services
+              desc: only the shells import services; the kernel stays context-free
+        services-store-private:
+          files: ["$all", "!**/internal/services/insights/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/store
+              desc: a service's store is private to that service
         no-testify:
           files: ["**/*_test.go"]
           deny:
