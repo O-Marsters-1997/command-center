@@ -90,7 +90,7 @@ func (l *Loop) retargetOne(
 		return l.event(ctx, url, store.EventRetargetFailed, err.Error())
 	}
 
-	err := l.store.RecordPush(ctx, store.Push{
+	err := l.reconcile.RecordPush(ctx, store.Push{
 		Ticket: t.URL, Tip: row.PushedTip, BaseSHA: row.BaseSHAAtPush, BaseBranch: plan.DefaultBaseBranch,
 		At: l.clock.Now(),
 	})

@@ -137,6 +137,71 @@ func TestModule_LatestRunsByTicket(t *testing.T) {
 	}
 }
 
+func TestModule_RunLifecycle(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	m, st := open(t)
+	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+
+	id, session, err := m.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+		Ticket: "sandbox://CC-1", Kind: plan.RunKind("agent"), BaselineSHA: "base-sha", PromptHash: "h",
+		Session: store.RunSession{StartNew: true},
+	})
+	if err != nil {
+		t.Fatalf("InsertSessionRunSkeleton: %v", err)
+	}
+	if session == "" {
+		t.Errorf("InsertSessionRunSkeleton() session = %q, want a session id", session)
+	}
+	if err := m.RecordPrompt(ctx, id, "do it"); err != nil {
+		t.Fatalf("RecordPrompt: %v", err)
+	}
+	if err := m.RecordSpawn(ctx, store.Spawn{RunID: id, Pgid: 4242, StartedAt: at}); err != nil {
+		t.Fatalf("RecordSpawn: %v", err)
+	}
+
+	pending, err := m.PendingRunsAwaitingDisposition(ctx)
+	if err != nil {
+		t.Fatalf("PendingRunsAwaitingDisposition: %v", err)
+	}
+	if len(pending) != 1 || pending[0].ID != int64(id) {
+		t.Fatalf("PendingRunsAwaitingDisposition() = %v, want run %d", pending, id)
+	}
+
+	err = m.RecordDisposition(ctx, store.Disposition{
+		RunID: id, Outcome: plan.OutcomePush, ExitCode: option.Some(0), Cost: option.None[float64](),
+		EndedAt: at.Add(time.Minute),
+	})
+	if err != nil {
+		t.Fatalf("RecordDisposition: %v", err)
+	}
+	pending, err = m.PendingRunsAwaitingDisposition(ctx)
+	if err != nil {
+		t.Fatalf("PendingRunsAwaitingDisposition after disposition: %v", err)
+	}
+	if len(pending) != 0 {
+		t.Errorf("PendingRunsAwaitingDisposition() = %v after disposition, want none", pending)
+	}
+
+	if got, err := m.RunBaseline(ctx, id); err != nil || got != "base-sha" {
+		t.Errorf("RunBaseline() = %q, %v, want base-sha", got, err)
+	}
+	if _, err := m.PassRuns(ctx); err != nil {
+		t.Errorf("PassRuns: %v", err)
+	}
+
+	push := store.Push{Ticket: "sandbox://CC-1", Tip: "tip", BaseSHA: "base", BaseBranch: "main", At: at}
+	if err := m.RecordPush(ctx, push); err != nil {
+		t.Errorf("RecordPush: %v", err)
+	}
+	conflict := reconcile.RefreshConflict{
+		Ticket: "sandbox://CC-1", Detail: "conflicted", Paths: []store.ConflictPath{{Path: "a.go"}},
+	}
+	if err := m.RecordRefreshConflict(ctx, conflict); err != nil {
+		t.Errorf("RecordRefreshConflict: %v", err)
+	}
+}
+
 func TestModule_LastError(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)

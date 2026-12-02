@@ -140,15 +140,17 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	})
 
 	return &App{
-		cfg:     cfg,
-		logger:  logger,
-		lock:    lock,
-		store:   st,
-		pool:    pool,
-		loop:    lp,
-		sampler: &loop.Sampler{Logger: logger, Store: st, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub},
-		server:  server,
-		usage:   usageModule,
+		cfg:    cfg,
+		logger: logger,
+		lock:   lock,
+		store:  st,
+		pool:   pool,
+		loop:   lp,
+		sampler: &loop.Sampler{
+			Logger: logger, Store: st, Reconcile: reconcileModule, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub,
+		},
+		server: server,
+		usage:  usageModule,
 	}, nil
 }
 

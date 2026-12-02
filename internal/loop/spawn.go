@@ -131,20 +131,20 @@ func (l *Loop) recordCutFailure(
 		Ticket: ticket.URL, PromptHash: promptHash,
 		Step: begin.step.Name, Workflow: begin.workflow.Name, WorkflowHash: begin.workflow.Hash,
 	}
-	failedID, insertErr := l.store.InsertCutFailedRun(ctx, failed, l.clock.Now())
+	failedID, insertErr := l.reconcile.InsertCutFailedRun(ctx, failed, l.clock.Now())
 	if insertErr != nil {
 		return 0, errors.Join(
 			fmt.Errorf("cut %s: %w", ticket.Branch, cutErr),
 			fmt.Errorf("record failed cut of %s: %w", ticket.Branch, insertErr),
 		)
 	}
-	return plan.RunID(failedID), l.event(ctx, ticket.URL, store.EventCutFailed, cutErr.Error())
+	return failedID, l.event(ctx, ticket.URL, store.EventCutFailed, cutErr.Error())
 }
 
 func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id plan.RunID, err error) {
 	spec = l.withDefaults(spec)
 	ticket := spec.ticket
-	runID, sessionID, err := l.store.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
 		Choice: spec.choice, Session: spec.session(), Cause: spec.cause,
 		Step: spec.step.Name, Workflow: spec.workflow.Name, WorkflowHash: spec.workflow.Hash,
@@ -152,7 +152,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id plan.R
 	if err != nil {
 		return 0, fmt.Errorf("insert run skeleton for %s: %w", ticket.URL, err)
 	}
-	id = plan.RunID(runID)
+	runID := int64(id)
 
 	spawnCfg, err := l.spawnConfig(ctx, spec, runID, sessionID)
 	if err != nil {
@@ -176,7 +176,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id plan.R
 	}
 
 	spawned := store.Spawn{RunID: id, Pgid: result.Pid, StartedAt: l.clock.Now(), LogPath: logPath}
-	if err := l.store.RecordSpawn(ctx, spawned); err != nil {
+	if err := l.reconcile.RecordSpawn(ctx, spawned); err != nil {
 		return id, fmt.Errorf("record spawn of run %d: %w", runID, err)
 	}
 	t.spawned = append(t.spawned, plan.TicketURL(ticket.URL))
@@ -235,7 +235,7 @@ func (l *Loop) spawnConfig(
 	if err := os.WriteFile(promptPath, []byte(prompt), 0o600); err != nil {
 		return runner.SpawnConfig{}, fmt.Errorf("write prompt for run %d: %w", runID, err)
 	}
-	if err := l.store.RecordPrompt(ctx, runID, prompt); err != nil {
+	if err := l.reconcile.RecordPrompt(ctx, plan.RunID(runID), prompt); err != nil {
 		return runner.SpawnConfig{}, fmt.Errorf("store prompt for run %d: %w", runID, err)
 	}
 	systemPromptPath, err := l.systemPromptFor(runID, spec)
@@ -288,7 +288,7 @@ func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID i
 		RunID: plan.RunID(runID), Outcome: plan.Disposition(0),
 		ExitCode: option.None[int](), Cost: option.None[float64](), EndedAt: l.clock.Now(),
 	}
-	if err := l.store.RecordDisposition(ctx, failed); err != nil {
+	if err := l.reconcile.RecordDisposition(ctx, failed); err != nil {
 		return errors.Join(
 			fmt.Errorf("spawn run %d: %w", runID, spawnErr),
 			fmt.Errorf("record disposition for failed spawn of run %d: %w", runID, err),

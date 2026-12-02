@@ -272,16 +272,32 @@ func (m *Module) Absorb(ctx context.Context, a Absorption) error {
 	return nil
 }
 
-func (m *Module) RecordSpawn(ctx context.Context, s Spawn) error { return ErrNotImplemented }
-
-func (m *Module) RecordDisposition(ctx context.Context, d Disposition) error {
-	return ErrNotImplemented
+func (m *Module) RecordSpawn(ctx context.Context, s Spawn) error {
+	if err := m.deps.Store.RecordSpawn(ctx, s); err != nil {
+		return fmt.Errorf("record spawn: %w", err)
+	}
+	return nil
 }
 
-func (m *Module) RecordPush(ctx context.Context, p Push) error { return ErrNotImplemented }
+func (m *Module) RecordDisposition(ctx context.Context, d Disposition) error {
+	if err := m.deps.Store.RecordDisposition(ctx, d); err != nil {
+		return fmt.Errorf("record disposition: %w", err)
+	}
+	return nil
+}
+
+func (m *Module) RecordPush(ctx context.Context, p Push) error {
+	if err := m.deps.Store.RecordPush(ctx, p); err != nil {
+		return fmt.Errorf("record push: %w", err)
+	}
+	return nil
+}
 
 func (m *Module) RecordRefreshConflict(ctx context.Context, c RefreshConflict) error {
-	return ErrNotImplemented
+	if err := m.deps.Store.RecordRefreshConflict(ctx, string(c.Ticket), c.Detail, c.Paths); err != nil {
+		return fmt.Errorf("record refresh conflict: %w", err)
+	}
+	return nil
 }
 
 func (m *Module) ApplyLaunches(ctx context.Context, now time.Time) error {
@@ -323,9 +339,17 @@ func (m *Module) PruneHistory(ctx context.Context, now time.Time) error {
 }
 
 func (m *Module) RunBaseline(ctx context.Context, id derive.RunID) (string, error) {
-	return "", ErrNotImplemented
+	sha, err := m.deps.Store.RunBaseline(ctx, id)
+	if err != nil {
+		return "", fmt.Errorf("read run baseline: %w", err)
+	}
+	return sha, nil
 }
 
 func (m *Module) PassRuns(ctx context.Context) (map[derive.TicketURL][]derive.StepRun, error) {
-	return nil, ErrNotImplemented
+	passes, err := m.deps.Store.PassRuns(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read pass runs: %w", err)
+	}
+	return passes, nil
 }
