@@ -1,4 +1,4 @@
-package insight
+package derive
 
 import (
 	"cmp"

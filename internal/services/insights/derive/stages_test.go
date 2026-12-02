@@ -1,4 +1,4 @@
-package insight_test
+package derive_test
 
 import (
 	"fmt"
@@ -8,19 +8,19 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 )
 
-func skill(name string) insight.Stage { return insight.Stage{Kind: insight.StageSkill, Skill: name} }
+func skill(name string) derive.Stage { return derive.Stage{Kind: derive.StageSkill, Skill: name} }
 
-func kind(k insight.StageKind) insight.Stage { return insight.Stage{Kind: k} }
+func kind(k derive.StageKind) derive.Stage { return derive.Stage{Kind: k} }
 
-func recorded(repo string, tokens int64, loads ...insight.SkillLoad) insight.TicketFact {
-	return insight.TicketFact{Ticket: repo, Repo: repo, Feature: "f-" + repo, Recorded: true, Tokens: tokens, Loads: loads}
+func recorded(repo string, tokens int64, loads ...derive.SkillLoad) derive.TicketFact {
+	return derive.TicketFact{Ticket: repo, Repo: repo, Feature: "f-" + repo, Recorded: true, Tokens: tokens, Loads: loads}
 }
 
-func load(name string, order int, tokens int64) insight.SkillLoad {
-	return insight.SkillLoad{Skill: name, Order: order, Tokens: tokens}
+func load(name string, order int, tokens int64) derive.SkillLoad {
+	return derive.SkillLoad{Skill: name, Order: order, Tokens: tokens}
 }
 
 func TestDeriveStages(t *testing.T) {
@@ -30,16 +30,16 @@ func TestDeriveStages(t *testing.T) {
 		t.Parallel()
 		f := recorded("a", 250, load("tdd", 0, 100), load("zzz", 1, 50))
 		f.FollowUpTokens, f.ResolveTokens = 30, 20
-		got := insight.DeriveStages([]insight.TicketFact{f}, []string{"grill", "tdd"}, false)
+		got := derive.DeriveStages([]derive.TicketFact{f}, []string{"grill", "tdd"}, false)
 
-		wantOrder := []insight.Stage{
-			kind(insight.StageSetup), skill("grill"), skill("tdd"),
-			kind(insight.StageOtherSkills), kind(insight.StageFollowUps), kind(insight.StageResolve),
+		wantOrder := []derive.Stage{
+			kind(derive.StageSetup), skill("grill"), skill("tdd"),
+			kind(derive.StageOtherSkills), kind(derive.StageFollowUps), kind(derive.StageResolve),
 		}
 		if diff := cmp.Diff(wantOrder, got.Order); diff != "" {
 			t.Errorf("DeriveStages().Order mismatch (-want +got):\n%s", diff)
 		}
-		wantShare := []insight.StageShare{
+		wantShare := []derive.StageShare{
 			{Stage: wantOrder[0], Tokens: 50, Share: 0.2},
 			{Stage: wantOrder[1]},
 			{Stage: wantOrder[2], Tokens: 100, Share: 0.4},
@@ -50,55 +50,55 @@ func TestDeriveStages(t *testing.T) {
 		if diff := cmp.Diff(wantShare, got.Share); diff != "" {
 			t.Errorf("DeriveStages().Share mismatch (-want +got):\n%s", diff)
 		}
-		if got.Source != insight.StagesFromConfig {
-			t.Errorf("DeriveStages().Source = %q, want %q", got.Source, insight.StagesFromConfig)
+		if got.Source != derive.StagesFromConfig {
+			t.Errorf("DeriveStages().Source = %q, want %q", got.Source, derive.StagesFromConfig)
 		}
 	})
 
 	t.Run("observed stages order by median load position", func(t *testing.T) {
 		t.Parallel()
-		tickets := []insight.TicketFact{
+		tickets := []derive.TicketFact{
 			recorded("a", 30, load("late", 1, 10), load("early", 0, 10)),
 			recorded("b", 30, load("early", 0, 10), load("late", 1, 10)),
 			recorded("c", 30, load("late", 1, 10), load("early", 0, 10)),
 		}
-		got := insight.DeriveStages(tickets, nil, false)
-		want := []insight.Stage{kind(insight.StageSetup), skill("early"), skill("late")}
+		got := derive.DeriveStages(tickets, nil, false)
+		want := []derive.Stage{kind(derive.StageSetup), skill("early"), skill("late")}
 		if diff := cmp.Diff(want, got.Order); diff != "" {
 			t.Errorf("DeriveStages().Order mismatch (-want +got):\n%s", diff)
 		}
-		if got.Source != insight.StagesFromObserved {
-			t.Errorf("DeriveStages().Source = %q, want %q", got.Source, insight.StagesFromObserved)
+		if got.Source != derive.StagesFromObserved {
+			t.Errorf("DeriveStages().Source = %q, want %q", got.Source, derive.StagesFromObserved)
 		}
 	})
 
 	t.Run("observed stages stop at the cap", func(t *testing.T) {
 		t.Parallel()
-		var loads []insight.SkillLoad
-		for i := range insight.MaxObservedStages + 2 {
+		var loads []derive.SkillLoad
+		for i := range derive.MaxObservedStages + 2 {
 			loads = append(loads, load(fmt.Sprintf("s%d", i), i, 10))
 		}
-		got := insight.DeriveStages([]insight.TicketFact{recorded("a", 80, loads...)}, nil, false)
+		got := derive.DeriveStages([]derive.TicketFact{recorded("a", 80, loads...)}, nil, false)
 
 		skills := 0
 		for _, s := range got.Order {
-			if s.Kind == insight.StageSkill {
+			if s.Kind == derive.StageSkill {
 				skills++
 			}
 		}
-		if skills != insight.MaxObservedStages {
-			t.Errorf("DeriveStages() skill stages = %d, want %d", skills, insight.MaxObservedStages)
+		if skills != derive.MaxObservedStages {
+			t.Errorf("DeriveStages() skill stages = %d, want %d", skills, derive.MaxObservedStages)
 		}
 		var other int64
 		for _, s := range got.Share {
-			if s.Stage.Kind == insight.StageOtherSkills {
+			if s.Stage.Kind == derive.StageOtherSkills {
 				other = s.Tokens
 			}
 		}
 		if other != 20 {
 			t.Errorf("DeriveStages() other skills tokens = %d, want 20", other)
 		}
-		if len(got.Skills) != insight.MaxObservedStages+2 {
+		if len(got.Skills) != derive.MaxObservedStages+2 {
 			t.Errorf("DeriveStages().Skills = %d rows, want every loaded skill", len(got.Skills))
 		}
 	})
@@ -107,12 +107,12 @@ func TestDeriveStages(t *testing.T) {
 		t.Parallel()
 		missing := recorded("b", 999, load("tdd", 0, 999))
 		missing.Recorded = false
-		got := insight.DeriveStages([]insight.TicketFact{recorded("a", 100, load("tdd", 0, 60)), missing}, nil, false)
+		got := derive.DeriveStages([]derive.TicketFact{recorded("a", 100, load("tdd", 0, 60)), missing}, nil, false)
 
 		if got.Unrecorded != 1 {
 			t.Errorf("DeriveStages().Unrecorded = %d, want 1", got.Unrecorded)
 		}
-		wantSkills := []insight.SkillRow{{Skill: "tdd", Tickets: 1, Share: 1, Tokens: 60}}
+		wantSkills := []derive.SkillRow{{Skill: "tdd", Tickets: 1, Share: 1, Tokens: 60}}
 		if diff := cmp.Diff(wantSkills, got.Skills); diff != "" {
 			t.Errorf("DeriveStages().Skills mismatch (-want +got):\n%s", diff)
 		}
@@ -120,14 +120,14 @@ func TestDeriveStages(t *testing.T) {
 
 	t.Run("skills share is tickets that loaded it over recorded tickets", func(t *testing.T) {
 		t.Parallel()
-		tickets := []insight.TicketFact{
+		tickets := []derive.TicketFact{
 			recorded("a", 10, load("tdd", 0, 5), load("review", 1, 5)),
 			recorded("b", 10, load("tdd", 0, 10)),
 			recorded("c", 10),
 			recorded("d", 10),
 		}
-		got := insight.DeriveStages(tickets, nil, false)
-		want := []insight.SkillRow{
+		got := derive.DeriveStages(tickets, nil, false)
+		want := []derive.SkillRow{
 			{Skill: "tdd", Tickets: 2, Share: 0.5, Tokens: 15},
 			{Skill: "review", Tickets: 1, Share: 0.25, Tokens: 5},
 		}
@@ -138,14 +138,14 @@ func TestDeriveStages(t *testing.T) {
 
 	t.Run("bars sum to one per repo or per feature", func(t *testing.T) {
 		t.Parallel()
-		tickets := []insight.TicketFact{
+		tickets := []derive.TicketFact{
 			recorded("x", 100, load("tdd", 0, 40)),
 			recorded("x", 100, load("tdd", 0, 70)),
 			recorded("y", 90, load("tdd", 0, 10)),
 		}
 		tickets[1].Feature = "f-y"
 		for _, byFeature := range []bool{false, true} {
-			got := insight.DeriveStages(tickets, nil, byFeature)
+			got := derive.DeriveStages(tickets, nil, byFeature)
 			if len(got.Bars) != 2 {
 				t.Fatalf("DeriveStages(byFeature=%v).Bars = %d, want 2", byFeature, len(got.Bars))
 			}
@@ -159,7 +159,7 @@ func TestDeriveStages(t *testing.T) {
 				}
 			}
 		}
-		byRepo := insight.DeriveStages(tickets, nil, false)
+		byRepo := derive.DeriveStages(tickets, nil, false)
 		if labels := []string{byRepo.Bars[0].Label, byRepo.Bars[1].Label}; !slices.Equal(labels, []string{"x", "y"}) {
 			t.Errorf("DeriveStages(byFeature=false) labels = %q, want repos x, y", labels)
 		}
@@ -167,7 +167,7 @@ func TestDeriveStages(t *testing.T) {
 
 	t.Run("no tickets gives no stages", func(t *testing.T) {
 		t.Parallel()
-		got := insight.DeriveStages(nil, nil, false)
+		got := derive.DeriveStages(nil, nil, false)
 		if len(got.Bars) != 0 || len(got.Skills) != 0 || got.Unrecorded != 0 {
 			t.Errorf("DeriveStages(nil) = %+v, want empty", got)
 		}
@@ -176,20 +176,20 @@ func TestDeriveStages(t *testing.T) {
 
 func TestStageFacts(t *testing.T) {
 	t.Parallel()
-	phased := func(runKind string, tokens int64, phases ...insight.SkillLoad) insight.RunFact {
-		return insight.RunFact{Kind: runKind, Tokens: tokens, Phases: phases}
+	phased := func(runKind string, tokens int64, phases ...derive.SkillLoad) derive.RunFact {
+		return derive.RunFact{Kind: runKind, Tokens: tokens, Phases: phases}
 	}
 
 	t.Run("splits agent loads from follow-up and resolve runs", func(t *testing.T) {
 		t.Parallel()
-		runs := []insight.RunFact{
+		runs := []derive.RunFact{
 			phased("agent", 100, load("", 0, 10), load("tdd", 1, 90)),
 			phased("agent", 50, load("tdd", 0, 20), load("review", 1, 30)),
 			phased("follow_up", 7, load("", 0, 7)),
 			phased("resolve", 3, load("", 0, 3)),
 		}
-		loads, followUp, resolve, ok := insight.StageFacts(runs)
-		want := []insight.SkillLoad{load("tdd", 0, 110), load("review", 1, 30)}
+		loads, followUp, resolve, ok := derive.StageFacts(runs)
+		want := []derive.SkillLoad{load("tdd", 0, 110), load("review", 1, 30)}
 		if diff := cmp.Diff(want, loads); diff != "" {
 			t.Errorf("StageFacts() loads mismatch (-want +got):\n%s", diff)
 		}
@@ -200,15 +200,15 @@ func TestStageFacts(t *testing.T) {
 
 	t.Run("a run without phases leaves the ticket unrecorded", func(t *testing.T) {
 		t.Parallel()
-		runs := []insight.RunFact{phased("agent", 100, load("tdd", 0, 100)), phased("follow_up", 5)}
-		if _, _, _, ok := insight.StageFacts(runs); ok {
+		runs := []derive.RunFact{phased("agent", 100, load("tdd", 0, 100)), phased("follow_up", 5)}
+		if _, _, _, ok := derive.StageFacts(runs); ok {
 			t.Error("StageFacts() recorded = true, want false")
 		}
 	})
 
 	t.Run("no counted runs is unrecorded", func(t *testing.T) {
 		t.Parallel()
-		if _, _, _, ok := insight.StageFacts([]insight.RunFact{phased("command", 0)}); ok {
+		if _, _, _, ok := derive.StageFacts([]derive.RunFact{phased("command", 0)}); ok {
 			t.Error("StageFacts() recorded = true, want false")
 		}
 	})

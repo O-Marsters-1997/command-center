@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
@@ -61,7 +61,7 @@ var allEventKinds = []EventKind{
 	EventParked, EventStageEntered,
 }
 
-func (s *Store) RecordRefreshConflict(ctx context.Context, ticket, detail string, paths []insight.ConflictPath) error {
+func (s *Store) RecordRefreshConflict(ctx context.Context, ticket, detail string, paths []derive.ConflictPath) error {
 	type row struct {
 		Path      string `json:"path"`
 		Generated bool   `json:"generated"`
