@@ -5,7 +5,7 @@ import { Chart } from "../ui/chart.tsx";
 import { Chip as ChipMark } from "../ui/chip.tsx";
 import { accent, getJson, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "./chart.ts";
 import { selectField } from "../page-styles.ts";
-import { streamSeq } from "../stream.ts";
+import { settledStreamSeq } from "../stream.ts";
 import { useView } from "../view.ts";
 import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
 import type {
@@ -39,7 +39,7 @@ const ledgerFill = "block h-full bg-viz";
 function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href: string) => void }) {
   const definition = createMemo(
     async () => {
-      streamSeq();
+      settledStreamSeq();
       const mode = props.mode;
       const body = await getJson(props.src);
       if (mode === "rework") return reworkChart(parseReworkWire(body));

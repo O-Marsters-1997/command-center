@@ -11,14 +11,14 @@ const tabs = [
 
 test("arrow keys rove selection and focus, wrapping at the ends", async () => {
   const { container } = render(() => <Tabs label="Demo" tabs={tabs} />);
-  const tab = (id: string) => container.querySelector<HTMLElement>(`[role=tab][data-key=${id}]`)!;
+  const tab = (id: string) => container.querySelector<HTMLElement>(`[role=tab][data-tab=${id}]`)!;
   const press = (key: string) =>
     interact(
       `press ${key}`,
       async () => {
         (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
       },
-      { allow: ["HOT_SCOPE_TIME", "EFFECT_RELAY_TEAR"] },
+      { allow: ["HOT_SCOPE_TIME"] },
     );
 
   expect(tab("a").tabIndex).toBe(0);
@@ -30,7 +30,7 @@ test("arrow keys rove selection and focus, wrapping at the ends", async () => {
   expect(tab("b").getAttribute("aria-selected")).toBe("true");
   expect(tab("b").tabIndex).toBe(0);
   expect(tab("a").tabIndex).toBe(-1);
-  expect(container.querySelector<HTMLElement>("[role=tabpanel][data-selected]")!.textContent).toBe("panel b");
+  expect(container.querySelector<HTMLElement>("[role=tabpanel]:not([hidden])")!.textContent).toBe("panel b");
 
   await press("End");
   expect(document.activeElement).toBe(tab("c"));
@@ -43,11 +43,7 @@ test("arrow keys rove selection and focus, wrapping at the ends", async () => {
 });
 
 test("mounting selects the first tab without diagnostics", async () => {
-  await interact(
-    "mount",
-    async () => {
-      render(() => <Tabs label="Demo" tabs={tabs} />);
-    },
-    { allow: ["EFFECT_RELAY_TEAR"] },
-  );
+  await interact("mount", async () => {
+    render(() => <Tabs label="Demo" tabs={tabs} />);
+  });
 });

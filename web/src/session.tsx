@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettle
 import { useLocation, useParams } from "@solidjs/router";
 import { composer, composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "./launch-styles.ts";
 import { accent, getJson, parseTicketWire, spendChart } from "./insights/chart.ts";
-import { streamSeq } from "./stream.ts";
+import { settledStreamSeq } from "./stream.ts";
 import { Badge } from "./ui/badge.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { Chart } from "./ui/chart.tsx";
@@ -214,7 +214,6 @@ function LiveLog(props: { path: string }) {
   createEffect(
     () => props.path,
     (path) => {
-      setItems([]);
       const source = new EventSource(path);
       source.onmessage = (e) => setItems((prev) => appendLive(prev, JSON.parse(e.data) as LogLine));
       source.addEventListener("run", () => setItems((prev) => appendBoundary(prev)));
@@ -338,8 +337,8 @@ function Transcript(props: { page: SessionPage }) {
             </>
           )}
         </For>
-        <Show when={live()}>
-          <LiveLog path={live()} />
+        <Show when={live()} keyed>
+          {(path) => <LiveLog path={path} />}
         </Show>
       </div>
     </>
@@ -432,7 +431,7 @@ function RawLogTable(props: { page: SessionPage }) {
 function SpendChart(props: { src: string }) {
   const definition = createMemo(
     async () => {
-      streamSeq();
+      settledStreamSeq();
       return spendChart(parseTicketWire(await getJson(props.src)), accent());
     },
     { name: "spend-chart" },

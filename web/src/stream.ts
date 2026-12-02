@@ -7,7 +7,17 @@ export type StreamSource = (onEvent: (event: StreamEvent) => void) => () => void
 const [streamSeq, setStreamSeq] = createRoot(() => createSignal(0));
 export { streamSeq };
 
-export const invalidate = () => setStreamSeq((n) => n + 1);
+const [settledStreamSeq, setSettledStreamSeq] = createRoot(() => createSignal(0));
+export { settledStreamSeq };
+
+const SETTLE_MS = 400;
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+export const invalidate = () => {
+  setStreamSeq((n) => n + 1);
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => setSettledStreamSeq((n) => n + 1), SETTLE_MS);
+};
 
 export function handleStreamEvent(event: StreamEvent) {
   if (event === "down") return streamLost();
