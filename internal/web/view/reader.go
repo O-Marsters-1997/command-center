@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -138,6 +139,40 @@ type Reader struct {
 	spendLimit5h     int
 	boardPollSeconds int
 	spend            *SpendCache
+	insights         *insights.Module
+}
+
+func (r *Reader) UseInsights(m *insights.Module) { r.insights = m }
+
+func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string) (insights.Scope, error) {
+	f, err := r.loadFrame(ctx, now, Params{Repo: repo, Feature: feature})
+	if err != nil {
+		return insights.Scope{}, fmt.Errorf("load frame: %w", err)
+	}
+	repos := make([]viewkit.ScopeTab, len(f.repos))
+	for i, repo := range f.repos {
+		repos[i] = viewkit.ScopeTab{Label: repo.Name}
+	}
+	settings := f.in.Obs.Settings
+	return insights.Scope{
+		Repo: f.params.Repo, Feature: f.params.Feature, Repos: repos,
+		Features: distinctFeatures(f.tickets),
+		Stages:   settings[f.params.Repo].Insights.Stages,
+		Rollups:  rollupChecks(f.repos, settings),
+		Fit:      f.split[agentlog.SevenDay].Fit,
+		Limits:   f.chrome.Gauges,
+	}, nil
+}
+
+func rollupChecks(repos []store.Repo, settings map[string]plan.RepoSettings) map[string][]string {
+	rollups := make(map[string][]string, len(repos))
+	for _, repo := range repos {
+		rollups[repo.Name] = plan.DefaultRollupChecks
+		if checks := settings[repo.Name].Insights.RollupChecks; len(checks) > 0 {
+			rollups[repo.Name] = checks
+		}
+	}
+	return rollups
 }
 
 type ReaderSettings struct {

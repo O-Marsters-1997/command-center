@@ -8,9 +8,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func TestInsightsChart(t *testing.T) {
@@ -40,7 +40,7 @@ func TestInsightsChart(t *testing.T) {
 	} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
-			var got view.ChartWire
+			var got insights.ChartWire
 			if err := json.Unmarshal([]byte(renderPath(t, server, path)), &got); err != nil {
 				t.Fatalf("GET %s: decode: %v", path, err)
 			}
@@ -55,7 +55,7 @@ func TestInsightsChart(t *testing.T) {
 
 	t.Run("rework mode answers weeks and a histogram for the chosen metric", func(t *testing.T) {
 		t.Parallel()
-		var got view.ReworkWire
+		var got insights.ReworkWire
 		if err := json.Unmarshal([]byte(renderPath(t, server, "/insights/rework?rework=pushes")), &got); err != nil {
 			t.Fatalf("GET /insights/rework: decode: %v", err)
 		}

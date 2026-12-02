@@ -1,0 +1,16 @@
+package insights
+
+import "github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+
+var (
+	BuildTiles   = buildTiles
+	StageRanked  = stageRanked
+	ParkViews    = parkViews
+	HotspotViews = hotspotViews
+)
+
+func (p Params) ViewPath(v derive.View) string {
+	return p.path(pagePath, func(n *Params) { n.View = v })
+}
+
+func (p Params) Days() int { return p.days() }

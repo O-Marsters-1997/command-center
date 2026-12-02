@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
@@ -19,9 +20,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 // App is one Command Centre instance: the flock, the store, the loop and the page.
@@ -30,6 +33,7 @@ type App struct {
 	logger  *slog.Logger
 	lock    *Flock
 	store   *store.Store
+	pool    *pgxpool.Pool
 	loop    *loop.Loop
 	sampler *loop.Sampler
 	server  *web.Server
@@ -111,10 +115,23 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		Logger: logger, Store: st, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
 		Config: cfg, Workspace: ws,
 	}, loopOpts...)
+	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("open insights pool: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			pool.Close()
+		}
+	}()
+	reader := view.NewReader(st, ws.DataDir, view.ReaderSettings{
+		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
+	})
 	server := web.NewServer(web.Deps{
 		Logger: logger, Store: st, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
+		Insights: insights.New(pool, reader, seams.Clock, logger),
 	})
 
 	return &App{
@@ -122,6 +139,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		logger:  logger,
 		lock:    lock,
 		store:   st,
+		pool:    pool,
 		loop:    lp,
 		sampler: &loop.Sampler{Logger: logger, Store: st, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub},
 		server:  server,
@@ -190,4 +208,7 @@ func (a *App) Run(ctx context.Context) error {
 	return nil
 }
 
-func (a *App) Close() error { return errors.Join(a.store.Close(), a.lock.Close()) }
+func (a *App) Close() error {
+	a.pool.Close()
+	return errors.Join(a.store.Close(), a.lock.Close())
+}
