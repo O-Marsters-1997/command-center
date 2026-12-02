@@ -27,10 +27,12 @@ jobs:
       CC_TEST_DATABASE_URL: postgres://cc:cc@localhost:5432/cc?sslmode=disable
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - run: go test -race ./...
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: moon ci cc:test-race
 
   e2e:
     runs-on: ubuntu-latest
@@ -51,22 +53,27 @@ jobs:
       CC_TEST_DATABASE_URL: postgres://cc:cc@localhost:5432/cc?sslmode=disable
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - run: go test -tags=e2e ./e2e/...
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: moon ci e2e:test
 
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
-          cache: true
-      - uses: golangci/golangci-lint-action@v7
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@v0
         with:
-          version: v2.11.3
+          auto-install: true
+      - run: |
+          want=$(cat .golangci-version)
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b "$HOME/.local/bin" "$want"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: moon ci cc:lint cc:arch cc:codegen-check
 
   build:
     strategy:
@@ -75,18 +82,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - run: go build -o bin/cc ./cmd/cc
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: moon ci cc:build
 
   tidy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: moonrepo/setup-toolchain@v0
         with:
-          go-version-file: go.mod
+          auto-install: true
       - run: go mod tidy
       - run: git diff --exit-code go.mod go.sum
 
@@ -94,17 +103,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.0"
-      - run: bun install --frozen-lockfile
-        working-directory: web
-      - run: bun scripts/tokens.ts && bun scripts/components.ts
-        working-directory: web
-      - run: git diff --exit-code -- web/src/theme.css COMPONENTS.md
-      - run: bun run build
-        working-directory: web
-      - run: bun run test
-        working-directory: web
-      - run: bun run lint
-        working-directory: web
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: moon ci web:generated-check web:build web:test web:lint

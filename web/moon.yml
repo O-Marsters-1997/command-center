@@ -25,6 +25,12 @@ tasks:
     options:
       cache: false
 
+  generated-check:
+    script: 'bun scripts/tokens.ts && bun scripts/components.ts && git diff --exit-code -- src/theme.css ../COMPONENTS.md'
+    deps: ['~:install']
+    options:
+      cache: false
+
   typecheck:
     command: 'bun run typecheck'
     deps: ['~:install']
