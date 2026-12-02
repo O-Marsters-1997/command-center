@@ -9,7 +9,7 @@ import {
   parseWire,
   reworkBars,
   stepsOf,
-} from "./insights-chart.ts";
+} from "./chart.ts";
 
 const wire = {
   unit: "tokens",

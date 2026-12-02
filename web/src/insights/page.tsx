@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { Banner } from "../ui/banner.tsx";
 import { Chart } from "../ui/chart.tsx";
 import { Chip as ChipMark } from "../ui/chip.tsx";
-import { parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../insights-chart.ts";
+import { parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "./chart.ts";
 import { selectField } from "../page-styles.ts";
 import { streamSeq } from "../stream.ts";
 import { useView } from "../view.ts";
