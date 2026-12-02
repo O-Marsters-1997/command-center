@@ -8,7 +8,7 @@ state; `Load` replaces `store.PlanInput`.
 
 ## Interface (frozen)
 
-`New(pool, workflows)` or `Build(Deps)`. **Caller** is who may call it: `anyone` or `loop` only
+`New(st, workflows)` or `Build(Deps)`. **Caller** is who may call it: `anyone` or `loop` only
 ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
 
 | Method | Caller | Implemented by |
@@ -34,14 +34,28 @@ state; `Load` replaces `store.PlanInput`.
 | `PruneHistory(ctx, now) error` | loop | #1448 |
 | `RunBaseline(ctx, derive.RunID) (string, error)` | anyone | #1445 |
 | `PassRuns(ctx)` | anyone | #1445 |
+| `QueueLaunch(ctx, LaunchRequest) error` | anyone | #1447 |
+| `QueueEditTicket(ctx, EditRequest) error` | anyone | #1446 |
+| `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone | #1443 |
+| `PendingEditTicketIntents(ctx)`, `EditTicket(ctx, ticket, branch, blockedBy)` | loop | #1446 |
+| `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone | #1443 |
+| `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `MergedWithdrawnTicket`, `BoardTicketSpend` | anyone | #1444 |
+| `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone | #1445 |
+| `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop | #1448 |
 
-Methods whose ticket has not landed return `ErrNotImplemented`.
+Methods whose ticket has not landed return `ErrNotImplemented`. Parameter types that name
+`store` types are aliases (strangler); they become real structs when the SQL moves in, and the
+blocked ticket that moves it updates this list. `Deps.Workflows` is held for the first ticket
+that reads it. Tests pass a nil `*Module` to `view.NewReader` until a ticket calls it.
 
 ## Where the plan's brief changed
 
 - `New` takes `map[string]derive.Workflow`: `config.Workflows` is a function, not a type.
 - `Queue` takes the store's `VerbRequest` and returns the intent id: a `derive.Intent` has no
-  queue time or `QueuedBy`. Launch intents queue through `ApplyLaunches`' own path.
+  queue time or `QueuedBy`. Launch, edit-ticket and track intents have their own `Queue*` methods.
+- `New` takes the existing `*store.Store`, not a pool: it keeps `statement_timeout` and the
+  connection cap, and avoids a second `database/sql` wrapper over the pgx pool.
+- `Absorption` carries the observation, verdicts, checking-tick increments and resets, and disarms.
 - `PendingIntents(verb)` is the per-verb read; the all-verbs map stays inside `Load`.
 - `Withdraw` takes `now` and `merged`, and returns the runs it ended, as `store.WithdrawTicket` does.
 - `PruneHistory` is added. **Decision:** reconcile owns it, and `RecordDisposition`. The first

@@ -12,4 +12,7 @@ type (
 	RunID       = plan.RunID
 	StepRun     = plan.StepRun
 	Workflow    = plan.Workflow
+
+	SHA          = plan.SHA
+	IntentRecord = plan.IntentRecord
 )

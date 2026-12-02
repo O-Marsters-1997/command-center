@@ -21,7 +21,7 @@ var at = time.Date(2026, 9, 28, 12, 0, 0, 0, time.UTC)
 func open(t *testing.T) (*reconcile.Module, *store.Store) {
 	t.Helper()
 	st := cctest.Store(t)
-	return reconcile.New(cctest.Pool(st), nil), st
+	return reconcile.New(st, nil), st
 }
 
 func TestModule_Load(t *testing.T) {

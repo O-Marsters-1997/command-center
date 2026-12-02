@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -27,7 +25,11 @@ type (
 )
 
 type Absorption struct {
-	Observation derive.Observation
+	Observation   derive.Observation
+	Verdicts      map[string]string
+	Checking      []derive.TicketURL
+	ResetChecking []derive.TicketURL
+	Disarm        []derive.TicketURL
 }
 
 type RefreshConflict struct {
@@ -47,8 +49,8 @@ type Module struct{ deps Deps }
 
 func Build(deps Deps) *Module { return &Module{deps: deps} }
 
-func New(pool *pgxpool.Pool, workflows map[string]derive.Workflow) *Module {
-	return Build(Deps{Store: store.FromPool(pool), Workflows: workflows})
+func New(st *store.Store, workflows map[string]derive.Workflow) *Module {
+	return Build(Deps{Store: st, Workflows: workflows})
 }
 
 func (m *Module) Routes(mux *http.ServeMux) {}
