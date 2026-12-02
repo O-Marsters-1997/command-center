@@ -129,7 +129,8 @@ func send(
 	}
 	defer pool.Close()
 	server := httptest.NewServer(web.NewServer(web.Deps{
-		Logger: logger, Store: st, Reconcile: reconcile.New(st, nil), Usage: usage.New(pool, logger), Clock: loop.RealClock{}, DataDir: ws.DataDir,
+		Logger: logger, Store: st, Reconcile: reconcile.New(st, nil), Usage: usage.New(pool, logger),
+		Clock: loop.RealClock{}, DataDir: ws.DataDir,
 	}))
 	defer server.Close()
 
