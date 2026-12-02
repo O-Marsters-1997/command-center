@@ -13,8 +13,8 @@ Serves the insights page, its charts and a ticket's cost chart from facts about 
 
 ## Owned tables
 
-None. The service only SELECT-joins core tables: `runs`, `events`, `pushes`, `conflict_paths` and
-`tickets`. Their writers stay in `internal/store`.
+None. The service only SELECT-joins core tables: `runs`, `events`, `pushes`, `conflict_paths`,
+`tickets`, `spans` and `merges`. Their writers stay in `internal/store`.
 
 ## Invariants
 
