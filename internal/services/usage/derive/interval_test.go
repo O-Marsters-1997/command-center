@@ -1,4 +1,4 @@
-package spend_test
+package derive_test
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage/derive"
 )
 
 func TestIntervals(t *testing.T) {
@@ -25,13 +25,13 @@ func TestIntervals(t *testing.T) {
 		name          string
 		readings      []agentlog.Reading
 		previous      map[agentlog.Window]agentlog.Reading
-		wantIntervals []spend.Interval
+		wantIntervals []derive.Interval
 	}{
 		{
 			name:     "pairs a reading with the previous one for its window",
 			readings: []agentlog.Reading{reading(agentlog.FiveHour, 0.30, at.Add(time.Hour))},
 			previous: map[agentlog.Window]agentlog.Reading{agentlog.FiveHour: reading(agentlog.FiveHour, 0.10, at)},
-			wantIntervals: []spend.Interval{{
+			wantIntervals: []derive.Interval{{
 				Window: agentlog.FiveHour, Start: at, End: at.Add(time.Hour),
 				UtilizationStart: 0.10, UtilizationEnd: 0.30, WeightUSD: 8,
 			}},
@@ -54,7 +54,7 @@ func TestIntervals(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got := spend.Intervals(tt.readings, tt.previous, requests)
+			got := derive.Intervals(tt.readings, tt.previous, requests)
 			if diff := cmp.Diff(tt.wantIntervals, got); diff != "" {
 				t.Errorf("Intervals() mismatch (-want +got):\n%s", diff)
 			}

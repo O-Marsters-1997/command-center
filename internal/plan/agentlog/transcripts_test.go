@@ -5,10 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 )
 
 func oneMillionInputTokensLine(timestamp, requestID string) string {
@@ -68,9 +66,8 @@ func TestLoadRequests(t *testing.T) {
 		if len(requests) != 2 {
 			t.Fatalf("LoadRequests(dir) = %d requests, want 2", len(requests))
 		}
-		start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-		if got := spend.SumWeight(requests, start, start.Add(time.Hour)); got <= 0 {
-			t.Errorf("SumWeight(requests) = %v, want above zero", got)
+		if got := agentlog.Weight(requests[0]); got <= 0 {
+			t.Errorf("Weight(requests[0]) = %v, want above zero", got)
 		}
 	})
 

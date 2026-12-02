@@ -8,6 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
@@ -25,9 +26,7 @@ func testRailLatestReading(t *testing.T) {
 		Window: agentlog.FiveHour, Utilization: 0.42,
 		ResetsAt: observedAt.Add(2 * time.Hour), At: observedAt,
 	}
-	if err := store.RecordReadings(t.Context(), []agentlog.Reading{older, newer}); err != nil {
-		t.Fatalf("RecordReadings: %v", err)
-	}
+	cctest.Readings(store, older, newer)
 
 	server := newServer(store, observedAt.Add(45*time.Second))
 	gauges := railJSON(t, server, "/api/rail").Gauges
@@ -57,9 +56,7 @@ func testRailStaleReading(t *testing.T) {
 		Window: agentlog.FiveHour, Utilization: 0.42,
 		ResetsAt: testNow.Add(time.Hour), At: testNow.Add(-3 * time.Hour),
 	}
-	if err := store.RecordReadings(t.Context(), []agentlog.Reading{reading}); err != nil {
-		t.Fatalf("RecordReadings: %v", err)
-	}
+	cctest.Readings(store, reading)
 
 	server := newServer(store, testNow)
 	gauge := railJSON(t, server, "/api/rail").Gauges[0]
@@ -98,9 +95,7 @@ func testRailGaugesStable(t *testing.T) {
 		Window: agentlog.SevenDay, Utilization: 0.19,
 		ResetsAt: observedAt.Add(24 * time.Hour), At: observedAt,
 	}
-	if err := store.RecordReadings(t.Context(), []agentlog.Reading{reading}); err != nil {
-		t.Fatalf("RecordReadings: %v", err)
-	}
+	cctest.Readings(store, reading)
 
 	server := newServer(store, observedAt.Add(45*time.Second))
 	first, second := railJSON(t, server, "/api/rail").Gauges, railJSON(t, server, "/api/rail").Gauges

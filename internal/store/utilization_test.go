@@ -6,14 +6,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
-
-func recordReadings(t *testing.T, store *storepkg.Store, readings ...agentlog.Reading) {
-	t.Helper()
-	if err := store.RecordReadings(t.Context(), readings); err != nil {
-		t.Fatalf("RecordReadings: %v", err)
-	}
-}
 
 func latestReadings(t *testing.T, store *storepkg.Store) map[agentlog.Window]storepkg.Gauge {
 	t.Helper()
@@ -24,31 +18,13 @@ func latestReadings(t *testing.T, store *storepkg.Store) map[agentlog.Window]sto
 	return gauges
 }
 
-func TestStore_RecordReadings(t *testing.T) {
-	t.Parallel()
-	store := openStore(t)
-	resetsAt := time.Date(2026, 8, 25, 12, 0, 0, 0, time.UTC)
-	reading := agentlog.Reading{
-		Window: agentlog.FiveHour, Utilization: 0.05, ResetsAt: resetsAt, At: time.Date(2026, 8, 25, 10, 56, 6, 0, time.UTC),
-	}
-	recordReadings(t, store, reading)
-	recordReadings(t, store, reading)
-
-	gauges := latestReadings(t, store)
-	got, ok := gauges[agentlog.FiveHour]
-	if len(gauges) != 1 || !ok || got.Utilization != 0.05 || !got.ResetsAt.Equal(resetsAt) {
-		t.Errorf("LatestReadings() after recording one reading twice = %+v, "+
-			"want one five_hour gauge at 0.05 resetting %s", gauges, resetsAt)
-	}
-}
-
 func TestStore_LatestReadings(t *testing.T) {
 	t.Parallel()
 
 	t.Run("the newest per window", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		recordReadings(t, store,
+		cctest.Readings(store,
 			agentlog.Reading{
 				Window: agentlog.FiveHour, Utilization: 0.10,
 				ResetsAt: time.Date(2026, 8, 25, 12, 0, 0, 0, time.UTC), At: time.Date(2026, 8, 25, 9, 0, 0, 0, time.UTC),

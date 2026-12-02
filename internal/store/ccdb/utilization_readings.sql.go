@@ -7,7 +7,6 @@ package ccdb
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 )
 
@@ -50,18 +49,4 @@ func (q *Queries) LatestReadingsFull(ctx context.Context) ([]LatestReadingsFullR
 		return nil, err
 	}
 	return items, nil
-}
-
-const recordReadings = `-- name: RecordReadings :exec
-INSERT INTO utilization_readings (at, "window", utilization, resets_at)
-SELECT r.at, r."window", r.utilization, r.resets_at
-FROM jsonb_to_recordset($1::jsonb) AS r(
-    at timestamptz, "window" text, utilization double precision, resets_at timestamptz
-)
-ON CONFLICT (at, "window") DO NOTHING
-`
-
-func (q *Queries) RecordReadings(ctx context.Context, readings json.RawMessage) error {
-	_, err := q.db.ExecContext(ctx, recordReadings, readings)
-	return err
 }

@@ -31,7 +31,9 @@ remaining queries stay until the tickets that move their callers delete them.
   (`usage-store-private`, `usage-sqlc-in-store`).
 - The service never imports `internal/loop`, `internal/web`, `internal/app` or `internal/demo`
   (`services-no-shells`). Shells import it.
-- Derivation stays in `plan/spend`; this package records, fetches and calls it.
+- `derive/` holds the fit, interval and weight rules and stays pure (`usage-pure`: standard library,
+  `plan/spend` and `plan/agentlog` only, no SQL, exec or HTTP). `spend.Result` and `spend.MinSamples`
+  stay in `plan/spend`; this package records, fetches and calls `derive`.
 
 ## Verify
 
