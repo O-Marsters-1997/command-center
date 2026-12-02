@@ -1,0 +1,4 @@
+projects:
+  cc: '.'
+  web: 'web'
+  e2e: 'e2e'

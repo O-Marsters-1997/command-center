@@ -1,0 +1,53 @@
+language: 'go'
+layer: 'application'
+
+tasks:
+  build:
+    command: 'go build -o bin/cc ./cmd/cc'
+    outputs:
+      - 'bin/cc'
+    options:
+      cache: false
+
+  test:
+    command: 'go test -shuffle on ./...'
+    options:
+      cache: false
+
+  test-race:
+    command: 'go test -race ./...'
+    options:
+      cache: false
+
+  golangci-version:
+    script: 'want=$(cat .golangci-version); have="v$(golangci-lint version --short)"; [ "${have%.*}" = "${want%.*}" ] || { echo "golangci-lint $have does not match .golangci-version $want" >&2; exit 1; }'
+    options:
+      cache: false
+
+  lint:
+    script: "! grep -nE '^[[:space:]]*exec[[:space:]]+sleep([[:space:]]|$)' e2e/tests/*.txtar && golangci-lint run ./..."
+    deps: ['~:golangci-version']
+    options:
+      cache: false
+
+  arch:
+    command: 'golangci-lint run --enable-only depguard ./...'
+    deps: ['~:golangci-version']
+    options:
+      cache: false
+
+  sqlc:
+    command: 'go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate'
+    options:
+      cache: false
+
+  wire:
+    command: 'go tool tygo generate'
+    options:
+      cache: false
+
+  codegen-check:
+    command: 'git diff --exit-code -- internal/store/ccdb internal/services web/src/wire'
+    deps: ['~:sqlc', '~:wire']
+    options:
+      cache: false
