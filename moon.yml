@@ -30,3 +30,19 @@ tasks:
     deps: ['~:golangci-version']
     options:
       cache: false
+
+  sqlc:
+    command: 'go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate'
+    options:
+      cache: false
+
+  wire:
+    command: 'go tool tygo generate'
+    options:
+      cache: false
+
+  codegen-check:
+    command: 'git diff --exit-code -- internal/store/ccdb internal/services web/src/wire'
+    deps: ['~:sqlc', '~:wire']
+    options:
+      cache: false
