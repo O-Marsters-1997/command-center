@@ -7,15 +7,17 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type Sampler struct {
-	Logger *slog.Logger
-	Store  *store.Store
-	Meter  meter.Meter
-	Clock  Clock
+	Logger    *slog.Logger
+	Store     *store.Store
+	Reconcile *reconcile.Module
+	Meter     meter.Meter
+	Clock     Clock
 
 	Publisher stream.Publisher
 }
@@ -34,7 +36,7 @@ func (s *Sampler) Run(ctx context.Context) error {
 }
 
 func (s *Sampler) SampleOnce(ctx context.Context) error {
-	runs, err := s.Store.PendingRunsAwaitingDisposition(ctx)
+	runs, err := s.Reconcile.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return fmt.Errorf("read live runs: %w", err)
 	}

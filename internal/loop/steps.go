@@ -102,7 +102,7 @@ func (l *Loop) advancePass(
 	ctx context.Context, t *tick, ticket store.Ticket, entry plan.Entry,
 ) error {
 	url := plan.TicketURL(ticket.URL)
-	latest, err := l.store.LatestRunsByTicket(ctx)
+	latest, err := l.reconcile.LatestRunsByTicket(ctx)
 	if err != nil {
 		return fmt.Errorf("latest runs: %w", err)
 	}
@@ -116,7 +116,7 @@ func (l *Loop) advancePass(
 		return l.event(ctx, ticket.URL, store.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
 	verify := t.obs.Settings[ticket.Repo].VerifyCommand
-	passes, err := l.store.PassRuns(ctx)
+	passes, err := l.reconcile.PassRuns(ctx)
 	if err != nil {
 		return fmt.Errorf("pass runs: %w", err)
 	}
@@ -136,7 +136,7 @@ func (l *Loop) advancePass(
 func (l *Loop) passBaseline(
 	ctx context.Context, w plan.Workflow, run store.PendingRun, hasVerify bool,
 ) (string, error) {
-	passes, err := l.store.PassRuns(ctx)
+	passes, err := l.reconcile.PassRuns(ctx)
 	if err != nil {
 		return "", fmt.Errorf("pass runs: %w", err)
 	}
@@ -144,7 +144,7 @@ func (l *Loop) passBaseline(
 	if len(pass) == 0 {
 		return run.BaselineSHA, nil
 	}
-	baseline, err := l.store.RunBaseline(ctx, pass[0].ID)
+	baseline, err := l.reconcile.RunBaseline(ctx, pass[0].ID)
 	if err != nil {
 		return "", fmt.Errorf("pass baseline: %w", err)
 	}
@@ -188,7 +188,7 @@ func (l *Loop) tailOf(path string) string {
 }
 
 func (l *Loop) prBody(ctx context.Context, url plan.TicketURL, stacked string) string {
-	latest, err := l.store.LatestRunsByTicket(ctx)
+	latest, err := l.reconcile.LatestRunsByTicket(ctx)
 	if err != nil {
 		l.logger.Warn("read latest run for pr body", "ticket", url, "err", err)
 		return stacked

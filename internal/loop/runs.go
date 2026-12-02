@@ -29,7 +29,7 @@ func (l *Loop) cancelRun(t *tick, ticketURL string, pgid int) error {
 
 func (l *Loop) applyKillIntents(ctx context.Context, t *tick) error {
 	return l.eachPendingIntent(ctx, plan.VerbKill, func(intent plan.Intent) (handled, error) {
-		latest, err := l.store.LatestRunsByTicket(ctx)
+		latest, err := l.reconcile.LatestRunsByTicket(ctx)
 		if err != nil {
 			return handled{}, fmt.Errorf("latest runs: %w", err)
 		}
@@ -49,7 +49,7 @@ func (l *Loop) killOverdue(ctx context.Context, t *tick) error {
 	if len(overdue) == 0 {
 		return nil
 	}
-	pending, err := l.store.PendingRunsAwaitingDisposition(ctx)
+	pending, err := l.reconcile.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return fmt.Errorf("list runs awaiting disposition: %w", err)
 	}
@@ -72,7 +72,7 @@ func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
 	if len(intents) == 0 {
 		return nil
 	}
-	latest, err := l.store.LatestRunsByTicket(ctx)
+	latest, err := l.reconcile.LatestRunsByTicket(ctx)
 	if err != nil {
 		return fmt.Errorf("latest runs: %w", err)
 	}
@@ -96,7 +96,7 @@ func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
 }
 
 func (l *Loop) reconcileRuns(ctx context.Context, t *tick, byTicket map[plan.TicketURL]store.Ticket) error {
-	pending, err := l.store.PendingRunsAwaitingDisposition(ctx)
+	pending, err := l.reconcile.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return fmt.Errorf("list runs awaiting disposition: %w", err)
 	}
@@ -123,7 +123,7 @@ func (l *Loop) reconcileRuns(ctx context.Context, t *tick, byTicket map[plan.Tic
 }
 
 func (l *Loop) observeRuns(ctx context.Context, obs *plan.Observation) error {
-	pending, err := l.store.PendingRunsAwaitingDisposition(ctx)
+	pending, err := l.reconcile.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return fmt.Errorf("list runs awaiting disposition: %w", err)
 	}
@@ -187,7 +187,7 @@ func (l *Loop) disposeRun(
 		RunID: plan.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
 		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(),
 	}
-	if err := l.store.RecordDisposition(ctx, disposition); err != nil {
+	if err := l.reconcile.RecordDisposition(ctx, disposition); err != nil {
 		return fmt.Errorf("record disposition for run %d: %w", run.ID, err)
 	}
 	readings, _ := parseLog(l.logger, run.LogPath, "run readings", agentlog.ParseReadings)
@@ -224,7 +224,7 @@ func (l *Loop) outcomeFor(
 		questionFile = option.Some(raw)
 	}
 	if question := plan.Asked(run.Kind, questionFile); question.IsSome() {
-		if err := l.store.RecordQuestion(ctx, run.ID, question.Unwrap()); err != nil {
+		if err := l.reconcile.RecordQuestion(ctx, plan.RunID(run.ID), question.Unwrap()); err != nil {
 			return 0, fmt.Errorf("record question for run %d: %w", run.ID, err)
 		}
 		return plan.OutcomeAsked, nil

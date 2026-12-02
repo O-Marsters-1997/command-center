@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
@@ -86,19 +87,33 @@ func (m *Module) Raise(ctx context.Context, ticket derive.TicketURL, tip derive.
 }
 
 func (m *Module) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRun, error) {
-	return nil, ErrNotImplemented
+	runs, err := m.deps.Store.PendingRunsAwaitingDisposition(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read pending runs: %w", err)
+	}
+	return runs, nil
 }
 
 func (m *Module) RecordPrompt(ctx context.Context, run derive.RunID, prompt string) error {
-	return ErrNotImplemented
+	if err := m.deps.Store.RecordPrompt(ctx, int64(run), prompt); err != nil {
+		return fmt.Errorf("record prompt: %w", err)
+	}
+	return nil
 }
 
 func (m *Module) RecordQuestion(ctx context.Context, run derive.RunID, question string) error {
-	return ErrNotImplemented
+	if err := m.deps.Store.RecordQuestion(ctx, int64(run), question); err != nil {
+		return fmt.Errorf("record question: %w", err)
+	}
+	return nil
 }
 
 func (m *Module) InsertSessionRunSkeleton(ctx context.Context, r RunSkeleton) (derive.RunID, string, error) {
-	return 0, "", ErrNotImplemented
+	id, session, err := m.deps.Store.InsertSessionRunSkeleton(ctx, r)
+	if err != nil {
+		return 0, "", fmt.Errorf("insert run skeleton: %w", err)
+	}
+	return derive.RunID(id), session, nil
 }
 
 func (m *Module) RequestChanges(
@@ -108,5 +123,9 @@ func (m *Module) RequestChanges(
 }
 
 func (m *Module) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.Time) (derive.RunID, error) {
-	return 0, ErrNotImplemented
+	id, err := m.deps.Store.InsertCutFailedRun(ctx, r, at)
+	if err != nil {
+		return 0, fmt.Errorf("insert cut-failed run: %w", err)
+	}
+	return derive.RunID(id), nil
 }

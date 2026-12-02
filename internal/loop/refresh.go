@@ -7,6 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -102,9 +103,11 @@ func (l *Loop) refreshOne(
 		if pathsErr != nil {
 			l.logger.WarnContext(ctx, "read conflicted paths", "ticket", url, "err", pathsErr)
 		}
-		if err := l.store.RecordRefreshConflict(
-			ctx, url, conflictDetail(obs.BranchTips[ticket.Ref()], baseTip, err), conflicts,
-		); err != nil {
+		conflict := reconcile.RefreshConflict{
+			Ticket: plan.TicketURL(url), Detail: conflictDetail(obs.BranchTips[ticket.Ref()], baseTip, err),
+			Paths: conflicts,
+		}
+		if err := l.reconcile.RecordRefreshConflict(ctx, conflict); err != nil {
 			return handled{}, fmt.Errorf("record conflict of %s: %w", url, err)
 		}
 		return failedWith("merge conflict with origin/" + unlock.BaseBranch), nil
@@ -168,9 +171,11 @@ func (l *Loop) refreshForReRun(
 		l.logger.WarnContext(ctx, "read conflicted paths", "ticket", url, "err", pathsErr)
 	}
 	baseTip := t.obs.BranchTips[plan.BranchRef{Repo: ticket.Repo, Branch: base}]
-	if err := l.store.RecordRefreshConflict(
-		ctx, url, conflictDetail(t.obs.BranchTips[ticket.Ref()], baseTip, advance), conflicts,
-	); err != nil {
+	record := reconcile.RefreshConflict{
+		Ticket: plan.TicketURL(url), Detail: conflictDetail(t.obs.BranchTips[ticket.Ref()], baseTip, advance),
+		Paths: conflicts,
+	}
+	if err := l.reconcile.RecordRefreshConflict(ctx, record); err != nil {
 		return "", fmt.Errorf("record conflict of %s: %w", url, err)
 	}
 	if err := git.MergeAbort(ctx, worktreePath); err != nil {
