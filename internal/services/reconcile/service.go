@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
@@ -12,6 +13,11 @@ type Store interface {
 	PlanInput(ctx context.Context) (plan.Input, error)
 	QueueVerbIntent(ctx context.Context, v store.VerbRequest) (int64, error)
 	PendingVerbIntents(ctx context.Context, verb plan.Verb) ([]store.VerbIntent, error)
+	ConsumeVerbIntent(ctx context.Context, id int64, c store.Consumption) error
+	ApplyLaunchIntents(ctx context.Context, now time.Time) error
+	WithdrawTicket(ctx context.Context, url string, now time.Time, merged bool) ([]plan.RunID, error)
+	PendingEditTicketIntents(ctx context.Context) ([]store.EditTicketIntent, error)
+	EditTicket(ctx context.Context, ticketURL, branch string, blockedBy []string) error
 	Tickets(ctx context.Context) ([]store.Ticket, error)
 	LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan.RunSummary, error)
 	LastError(ctx context.Context) (option.Option[store.TickError], error)
