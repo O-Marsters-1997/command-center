@@ -127,19 +127,21 @@ func TestModule_RecordStatusline(t *testing.T) {
 		{"a repeat is skipped", repeat, 1, first.At},
 		{"a changed utilization is recorded", changed, 2, changed.At},
 	} {
-		if err := m.RecordStatusline(t.Context(), []agentlog.Reading{step.reading}); err != nil {
-			t.Fatalf("RecordStatusline(%s): %v", step.name, err)
-		}
-		if n := countRows(t, pool, "utilization_readings"); n != step.wantRow {
-			t.Errorf("%s: readings = %d, want %d", step.name, n, step.wantRow)
-		}
-		got, err := m.Spend(t.Context(), start)
-		if err != nil {
-			t.Fatalf("Spend: %v", err)
-		}
-		if at := got.Readings[agentlog.FiveHour].At; !at.Equal(step.wantAt) {
-			t.Errorf("%s: latest reading at %s, want %s", step.name, at, step.wantAt)
-		}
+		t.Run(step.name, func(t *testing.T) {
+			if err := m.RecordStatusline(t.Context(), []agentlog.Reading{step.reading}); err != nil {
+				t.Fatalf("RecordStatusline: %v", err)
+			}
+			if n := countRows(t, pool, "utilization_readings"); n != step.wantRow {
+				t.Errorf("readings = %d, want %d", n, step.wantRow)
+			}
+			got, err := m.Spend(t.Context(), start)
+			if err != nil {
+				t.Fatalf("Spend: %v", err)
+			}
+			if at := got.Readings[agentlog.FiveHour].At; !at.Equal(step.wantAt) {
+				t.Errorf("latest reading at %s, want %s", at, step.wantAt)
+			}
+		})
 	}
 }
 
