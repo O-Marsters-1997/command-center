@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -18,11 +19,11 @@ func TestParseParams(t *testing.T) {
 		query string
 		want  view.Params
 	}{
-		{name: "empty", want: view.Params{Log: view.LogAll}},
-		{name: "a named log filter passes through", query: "log=fails", want: view.Params{Log: view.LogFails}},
-		{name: "an unrecognised log filter falls back to all", query: "log=bogus", want: view.Params{Log: view.LogAll}},
-		{name: "repo raw", query: "repo=support-app", want: view.Params{Repo: "support-app", Log: view.LogAll}},
-		{name: "feature raw", query: "feature=cc-220", want: view.Params{Feature: "cc-220", Log: view.LogAll}},
+		{name: "empty", want: view.Params{Log: transcripts.LogAll}},
+		{name: "a named log filter passes through", query: "log=fails", want: view.Params{Log: transcripts.LogFails}},
+		{name: "an unrecognised filter falls back to all", query: "log=bogus", want: view.Params{Log: transcripts.LogAll}},
+		{name: "repo raw", query: "repo=support-app", want: view.Params{Repo: "support-app", Log: transcripts.LogAll}},
+		{name: "feature raw", query: "feature=cc-220", want: view.Params{Feature: "cc-220", Log: transcripts.LogAll}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -47,21 +48,21 @@ func TestParams_Query(t *testing.T) {
 		want string
 	}{
 		{name: "empty"},
-		{name: "a non-default log filter", v: view.Params{Log: view.LogFails}, want: "log=fails"},
-		{name: "the default log filter is never written", v: view.Params{Log: view.LogAll}},
+		{name: "a non-default log filter", v: view.Params{Log: transcripts.LogFails}, want: "log=fails"},
+		{name: "the default log filter is never written", v: view.Params{Log: transcripts.LogAll}},
 		{
 			name: "a repo scope",
-			v:    view.Params{Log: view.LogFails, Repo: "support-app"},
+			v:    view.Params{Log: transcripts.LogFails, Repo: "support-app"},
 			want: "log=fails&repo=support-app",
 		},
 		{
 			name: "a project scope",
-			v:    view.Params{Log: view.LogFails, Project: "acme"},
+			v:    view.Params{Log: transcripts.LogFails, Project: "acme"},
 			want: "log=fails&project=acme",
 		},
 		{
 			name: "a feature scope beside a repo scope",
-			v:    view.Params{Log: view.LogFails, Repo: "support-app", Feature: "board-scope"},
+			v:    view.Params{Log: transcripts.LogFails, Repo: "support-app", Feature: "board-scope"},
 			want: "feature=board-scope&log=fails&repo=support-app",
 		},
 	}

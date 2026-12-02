@@ -22,6 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -222,7 +223,7 @@ func (r *Reader) Session(
 		return SessionPage{}, fmt.Errorf("load session runs for ticket: %w", err)
 	}
 	var records []store.Event
-	err = EachTicketEvent(ctx, r.store, ticketURL, 0, func(e store.Event) error {
+	err = r.reconcile.EachTicketEvent(ctx, ticketURL, 0, func(e store.Event) error {
 		records = append(records, e)
 		return nil
 	})
@@ -232,7 +233,7 @@ func (r *Reader) Session(
 	current := LogSource{
 		Path: row.LogPath, Streaming: row.Alive, TicketURL: ticketURL, Records: records, Checks: row.Checks,
 	}
-	row.Log = BuildLogDetail(current, Params{Log: LogAll})
+	row.Log = BuildLogDetail(current, Params{Log: transcripts.LogAll})
 	if len(runs) > 0 && row.Log.PhaseCount == 0 {
 		if stats, ok := storedStats(runs[len(runs)-1].Metrics); ok {
 			row.Log.Worked = stats.worked()

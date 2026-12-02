@@ -1,4 +1,4 @@
-package view
+package transcripts
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 )
 
 type LineShape string
@@ -19,23 +19,28 @@ const (
 )
 
 type LogLine struct {
-	Kind    string          `json:"kind"`
-	Shape   LineShape       `json:"shape"`
-	Blocks  []ProseBlock    `json:"blocks"`
-	Verb    string          `json:"verb"`
-	Arg     string          `json:"arg"`
-	Href    string          `json:"href"`
-	Result  string          `json:"result"`
-	Failed  bool            `json:"failed"`
-	Output  string          `json:"output"`
-	Diff    []DiffRow       `json:"diff"`
-	Added   int             `json:"added"`
-	Removed int             `json:"removed"`
-	Anchor  bool            `json:"anchor"`
-	CallID  string          `json:"call_id"`
-	Replace bool            `json:"replace"`
-	Record  store.EventKind `json:"record"`
-	Checks  []Check         `json:"checks"`
+	Kind    string              `json:"kind"`
+	Shape   LineShape           `json:"shape"`
+	Blocks  []ProseBlock        `json:"blocks"`
+	Verb    string              `json:"verb"`
+	Arg     string              `json:"arg"`
+	Href    string              `json:"href"`
+	Result  string              `json:"result"`
+	Failed  bool                `json:"failed"`
+	Output  string              `json:"output"`
+	Diff    []DiffRow           `json:"diff"`
+	Added   int                 `json:"added"`
+	Removed int                 `json:"removed"`
+	Anchor  bool                `json:"anchor"`
+	CallID  string              `json:"call_id"`
+	Replace bool                `json:"replace"`
+	Record  reconcile.EventKind `json:"record"`
+	Checks  []Check             `json:"checks"`
+}
+
+type Check struct {
+	reconcile.CheckState `tstype:",extends"`
+	Elapsed              string `json:"elapsed"`
 }
 
 type ProseBlock struct {
@@ -67,13 +72,13 @@ func flattenLine(l LogLine) LogLine {
 func lineOf(e agentlog.Event) LogLine {
 	switch e.Kind {
 	case agentlog.Say:
-		return sayLine(e.Detail)
+		return SayLine(e.Detail)
 	case agentlog.Skill:
 		return LogLine{Kind: e.Kind.String(), Shape: LineSkill, Verb: e.Tool, Arg: e.Detail}
 	case agentlog.Record:
 		line := recordLine(e.Tool, e.Detail)
 		if e.At > 0 {
-			line.Result = formatOffset(e.At)
+			line.Result = FormatOffset(e.At)
 		}
 		return line
 	case agentlog.Commit:
@@ -92,10 +97,10 @@ func lineOf(e agentlog.Event) LogLine {
 
 func recordLine(kind, detail string) LogLine {
 	line := LogLine{
-		Kind: agentlog.Record.String(), Shape: LineRecord, Verb: kind, Arg: detail, Record: store.EventKind(kind),
+		Kind: agentlog.Record.String(), Shape: LineRecord, Verb: kind, Arg: detail, Record: reconcile.EventKind(kind),
 	}
 	switch kind {
-	case string(store.EventRunLaunched):
+	case string(reconcile.EventRunLaunched):
 		line.Verb = "launched"
 		if _, where, ok := strings.Cut(detail, " in "); ok {
 			line.Arg = "in " + where
@@ -103,22 +108,22 @@ func recordLine(kind, detail string) LogLine {
 				line.Arg = "in " + path + " from base @ " + sha[:min(len(sha), 7)]
 			}
 		}
-	case string(store.EventPushed):
+	case string(reconcile.EventPushed):
 		line.Verb = "pushed"
 		line.Arg = strings.TrimPrefix(detail, "pushed ")
-	case string(store.EventRunDisposed):
+	case string(reconcile.EventRunDisposed):
 		line.Verb = "agent run finished"
-	case string(store.EventPROpened):
+	case string(reconcile.EventPROpened):
 		line.Verb = "opened"
 		if number, href, _ := strings.Cut(detail, " https://"); href != "" {
 			line.Arg, line.Href = number, "https://"+href
 		}
-	case string(store.EventChecksLanded):
+	case string(reconcile.EventChecksLanded):
 		line.Verb = "check"
 		if i := strings.LastIndexByte(detail, ' '); i >= 0 {
 			line.Verb, line.Arg = detail[i+1:], detail[:i]
 		}
-	case string(store.EventPRMerged):
+	case string(reconcile.EventPRMerged):
 		line.Verb = "merged"
 	}
 	return line
@@ -138,9 +143,9 @@ func cmdFailed(e agentlog.Event) bool {
 	return e.Kind == agentlog.Cmd && e.Done && (e.ExitCode != 0 || e.Interrupted)
 }
 
-func failedEvent(e agentlog.Event) bool { return e.Kind == agentlog.Fail || cmdFailed(e) }
+func FailedEvent(e agentlog.Event) bool { return e.Kind == agentlog.Fail || cmdFailed(e) }
 
-func (p callPair) failed() bool { return p.answered && failedEvent(p.result) }
+func (p callPair) failed() bool { return p.answered && FailedEvent(p.result) }
 
 func (p callPair) shown(mode LogFilter) bool {
 	return (p.called && EventShown(mode, p.call)) || (p.answered && EventShown(mode, p.result))
@@ -218,9 +223,9 @@ func (p callPair) resultWord() string {
 	}
 	switch categoryOf(p.call.Tool) {
 	case reading:
-		return plural(p.result.OutputLines, "line", "lines")
+		return Plural(p.result.OutputLines, "line", "lines")
 	case searching:
-		return plural(p.result.OutputLines, "match", "matches")
+		return Plural(p.result.OutputLines, "match", "matches")
 	case editing:
 		return ""
 	case running:
@@ -228,6 +233,13 @@ func (p callPair) resultWord() string {
 	case other:
 	}
 	return "done"
+}
+
+func FormatOffset(d time.Duration) string {
+	d = d.Round(time.Second)
+	m := d / time.Minute
+	s := d % time.Minute / time.Second
+	return fmt.Sprintf("+%02d:%02d", m, s)
 }
 
 type toolCategory int
@@ -281,21 +293,21 @@ func mixOf(pairs []callPair) toolMix {
 func (m toolMix) summary() string {
 	var parts []string
 	if n := m[reading]; n > 0 {
-		parts = append(parts, "read "+plural(n, "file", "files"))
+		parts = append(parts, "read "+Plural(n, "file", "files"))
 	}
 	if n := m[searching]; n > 0 {
 		parts = append(parts, "searched "+times(n))
 	}
 	if n := m[editing]; n > 0 {
-		parts = append(parts, "edited "+plural(n, "file", "files"))
+		parts = append(parts, "edited "+Plural(n, "file", "files"))
 	}
 	if n := m[running]; n > 0 {
-		parts = append(parts, "ran "+plural(n, "command", "commands"))
+		parts = append(parts, "ran "+Plural(n, "command", "commands"))
 	}
 	if n := m[other]; n > 0 {
-		noun := plural(n, "tool", "tools")
+		noun := Plural(n, "tool", "tools")
 		if len(parts) > 0 {
-			noun = plural(n, "other tool", "other tools")
+			noun = Plural(n, "other tool", "other tools")
 		}
 		parts = append(parts, "used "+noun)
 	}
@@ -306,7 +318,7 @@ func (m toolMix) summary() string {
 	return strings.ToUpper(summary[:1]) + summary[1:]
 }
 
-func plural(n int, one, many string) string {
+func Plural(n int, one, many string) string {
 	if n == 1 {
 		return "1 " + one
 	}
@@ -324,7 +336,7 @@ func times(n int) string {
 	}
 }
 
-func sayLine(text string) LogLine {
+func SayLine(text string) LogLine {
 	return LogLine{
 		Kind: agentlog.Say.String(), Shape: LineSay, Blocks: proseBlocks(text),
 		Diff: []DiffRow{}, Checks: []Check{},

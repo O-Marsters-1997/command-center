@@ -53,6 +53,19 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) error {
 	}
 }
 
+var errClientGone = errors.New("client went away")
+
+func flushStream(flusher *http.ResponseController) error {
+	err := flusher.Flush()
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, http.ErrNotSupported) {
+		return fmt.Errorf("flush stream: %w", err)
+	}
+	return fmt.Errorf("%w: %w", errClientGone, err)
+}
+
 func streamEnd(err error) error {
 	if errors.Is(err, errClientGone) {
 		return nil

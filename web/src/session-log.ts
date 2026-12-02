@@ -1,4 +1,4 @@
-import type { LogLine } from "./wire/view.ts";
+import type { LogLine } from "./wire/transcripts.ts";
 
 export type LiveItem = { run: false; line: LogLine } | { run: true };
 

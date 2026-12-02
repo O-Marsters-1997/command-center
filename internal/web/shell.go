@@ -29,7 +29,7 @@ var shellOnlyPages = []string{"/factory", "/build", "/repos/{owner}/{name}", "/f
 
 func (s *Server) logOrShell(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
-		s.handle(s.handleLog).ServeHTTP(w, r)
+		s.handle(s.transcript.ServeLog).ServeHTTP(w, r)
 		return
 	}
 	serveShell(w, r)

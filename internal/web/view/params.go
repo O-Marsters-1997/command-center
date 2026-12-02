@@ -5,21 +5,22 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 type Params struct {
-	Log     LogFilter  `json:"log"`
-	Repo    string     `json:"repo"`
-	Project string     `json:"project"`
-	Feature string     `json:"feature"`
-	Filter  SectionKey `json:"filter"`
-	All     bool       `json:"all"`
+	Log     transcripts.LogFilter `json:"log"`
+	Repo    string                `json:"repo"`
+	Project string                `json:"project"`
+	Feature string                `json:"feature"`
+	Filter  SectionKey            `json:"filter"`
+	All     bool                  `json:"all"`
 }
 
 func ParseParams(q url.Values) Params {
 	return Params{
-		Log:  ParseLogFilter(q.Get("log")),
+		Log:  transcripts.ParseLogFilter(q.Get("log")),
 		Repo: q.Get("repo"), Project: q.Get("project"), Feature: q.Get("feature"),
 		Filter: normalizeFilter(q.Get("filter")), All: q.Get("all") == "1",
 	}
@@ -75,7 +76,7 @@ func (v Params) Query() string {
 	if v.Feature != "" {
 		q.Set("feature", v.Feature)
 	}
-	if v.Log != LogFilterUnknown && v.Log != LogAll {
+	if v.Log != transcripts.LogFilterUnknown && v.Log != transcripts.LogAll {
 		q.Set("log", string(v.Log))
 	}
 	if v.Repo != "" {

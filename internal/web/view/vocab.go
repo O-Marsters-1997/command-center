@@ -1,19 +1,5 @@
 package view
 
-import (
-	"slices"
-)
-
-type LogFilter string
-
-const (
-	LogFilterUnknown LogFilter = ""
-	LogAll           LogFilter = "all"
-	LogSkills        LogFilter = "skills"
-	LogTools         LogFilter = "tools"
-	LogFails         LogFilter = "fails"
-)
-
 type SectionKey string
 
 const (
@@ -35,14 +21,4 @@ const (
 	BannerRefused   BannerState = "refused"
 )
 
-var (
-	allLogFilters  = []LogFilter{LogAll, LogSkills, LogTools, LogFails}
-	allSectionKeys = []SectionKey{SectionNeedsYou, SectionInProgress, SectionReady, SectionBlocked, SectionDone}
-)
-
-func ParseLogFilter(s string) LogFilter {
-	if f := LogFilter(s); slices.Contains(allLogFilters, f) {
-		return f
-	}
-	return LogAll
-}
+var allSectionKeys = []SectionKey{SectionNeedsYou, SectionInProgress, SectionReady, SectionBlocked, SectionDone}

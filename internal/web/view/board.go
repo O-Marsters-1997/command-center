@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -64,7 +65,7 @@ type Row struct {
 	SpendTokens    int                              `json:"spend_tokens"`
 	ChecksPassed   int                              `json:"checks_passed"`
 	ChecksTotal    int                              `json:"checks_total"`
-	Checks         []Check                          `json:"checks"`
+	Checks         []transcripts.Check              `json:"checks"`
 	RedChecks      []plan.RedCheck                  `json:"red_checks"`
 	SpendPctWeek   float64                          `json:"spend_pct_week"`
 	Protected      []plan.PathMatch                 `json:"protected"`
@@ -77,11 +78,6 @@ type Row struct {
 	SessionPath  string       `json:"session_path"`
 	VerbPath     string       `json:"-"`
 	Log          LogDetail    `json:"-"`
-}
-
-type Check struct {
-	plan.CheckState `tstype:",extends"`
-	Elapsed         string `json:"elapsed"`
 }
 
 func (r Row) Ticket() string { return ticketRef(r.URL) }
@@ -257,12 +253,12 @@ func (r *Row) showQueuedSpawn() {
 	r.Glyph, r.Label, r.Detail, r.Queued = st.Glyph, intentLabel(st), "", true
 }
 
-func sortedChecks(checks map[string]plan.CheckState) []Check {
-	out := make([]Check, 0, len(checks))
+func sortedChecks(checks map[string]plan.CheckState) []transcripts.Check {
+	out := make([]transcripts.Check, 0, len(checks))
 	for _, name := range slices.Sorted(maps.Keys(checks)) {
 		cs := checks[name]
 		cs.Name = name
-		out = append(out, Check{CheckState: cs, Elapsed: checkElapsed(cs)})
+		out = append(out, transcripts.Check{CheckState: cs, Elapsed: checkElapsed(cs)})
 	}
 	return out
 }
