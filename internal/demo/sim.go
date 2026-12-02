@@ -222,8 +222,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 
 	s := &Sim{
 		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, store: st, pool: pool,
-		reconcile: reconcileModule,
-		loop:      lp, server: server,
+		reconcile: reconcileModule, loop: lp, server: server,
 		issues:     issues,
 		sampler:    &loop.Sampler{Logger: logger, Store: st, Meter: NewMeter(agent), Clock: clock, Publisher: hub},
 		authorised: map[string]bool{},
