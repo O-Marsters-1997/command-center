@@ -117,8 +117,129 @@ func (m *Module) LastObservation(ctx context.Context) (derive.Observation, bool,
 	return obs, found, nil
 }
 
+func (m *Module) RunDetails(ctx context.Context, id derive.RunID) (RunDetails, error) {
+	d, err := m.deps.Store.RunDetails(ctx, id)
+	if err != nil {
+		return RunDetails{}, fmt.Errorf("read run details: %w", err)
+	}
+	return d, nil
+}
+
+func (m *Module) SessionRunsForTicket(ctx context.Context, ticketID string) ([]SessionRun, error) {
+	runs, err := m.deps.Store.SessionRunsForTicket(ctx, ticketID)
+	if err != nil {
+		return nil, fmt.Errorf("read session runs: %w", err)
+	}
+	return runs, nil
+}
+
+func (m *Module) IntentHistory(ctx context.Context, since time.Time) ([]derive.IntentRecord, error) {
+	records, err := m.deps.Store.IntentHistory(ctx, since)
+	if err != nil {
+		return nil, fmt.Errorf("read intent history: %w", err)
+	}
+	return records, nil
+}
+
+func (m *Module) Activities(ctx context.Context) ([]Activity, error) {
+	activities, err := m.deps.Store.Activities(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read activities: %w", err)
+	}
+	return activities, nil
+}
+
+func (m *Module) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, error) {
+	t, err := m.deps.Store.MergedWithdrawnTicket(ctx, url)
+	if err != nil {
+		return Ticket{}, fmt.Errorf("read merged withdrawn ticket: %w", err)
+	}
+	return t, nil
+}
+
+func (m *Module) BoardTicketSpend(ctx context.Context, repo, feature string) (map[string]BoardTicketSpend, error) {
+	spend, err := m.deps.Store.BoardTicketSpend(ctx, repo, feature)
+	if err != nil {
+		return nil, fmt.Errorf("read board ticket spend: %w", err)
+	}
+	return spend, nil
+}
+
+func (m *Module) QueueLaunch(ctx context.Context, l LaunchRequest) error {
+	if err := m.deps.Store.QueueLaunchIntent(ctx, l); err != nil {
+		return fmt.Errorf("queue launch intent: %w", err)
+	}
+	return nil
+}
+
+func (m *Module) QueueEditTicket(ctx context.Context, e EditRequest) error {
+	if err := m.deps.Store.QueueEditTicketIntent(ctx, e); err != nil {
+		return fmt.Errorf("queue edit ticket intent: %w", err)
+	}
+	return nil
+}
+
+func (m *Module) QueueTrack(ctx context.Context, repo, seedPath string, at time.Time) (bool, error) {
+	queued, err := m.deps.Store.QueueTrackIntent(ctx, repo, seedPath, at)
+	if err != nil {
+		return false, fmt.Errorf("queue track intent: %w", err)
+	}
+	return queued, nil
+}
+
+func (m *Module) Events(ctx context.Context) ([]Event, error) {
+	events, err := m.deps.Store.Events(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read events: %w", err)
+	}
+	return events, nil
+}
+
+func (m *Module) WithdrawHeld(ctx context.Context, id int64, now time.Time) error {
+	if err := m.deps.Store.WithdrawHeldIntent(ctx, id, now); err != nil {
+		return fmt.Errorf("withdraw held intent: %w", err)
+	}
+	return nil
+}
+
+func (m *Module) IntentConsumed(ctx context.Context, id int64) (bool, error) {
+	consumed, err := m.deps.Store.IntentConsumed(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("read intent consumed: %w", err)
+	}
+	return consumed, nil
+}
+
+func (m *Module) LatestRunLog(ctx context.Context, ticket string) (path string, ended bool, err error) {
+	path, ended, err = m.deps.Store.LatestRunLog(ctx, ticket)
+	if err != nil {
+		return "", false, fmt.Errorf("read latest run log: %w", err)
+	}
+	return path, ended, nil
+}
+
+func (m *Module) Raise(ctx context.Context, ticket derive.TicketURL, tip derive.SHA, at time.Time) (int64, error) {
+	id, err := m.deps.Store.Raise(ctx, ticket, tip, at)
+	if err != nil {
+		return 0, fmt.Errorf("raise: %w", err)
+	}
+	return id, nil
+}
+
+func (m *Module) RequestChanges(
+	ctx context.Context, ticket derive.TicketURL, payload FollowUpPayload, at time.Time,
+) error {
+	if err := m.deps.Store.RequestChanges(ctx, ticket, payload, at); err != nil {
+		return fmt.Errorf("request changes: %w", err)
+	}
+	return nil
+}
+
 func (m *Module) Consume(ctx context.Context, id int64, c Consumption) error {
-	return ErrNotImplemented
+	if err := m.deps.Store.ConsumeVerbIntent(ctx, id, c); err != nil {
+		return fmt.Errorf("consume intent %d: %w", id, err)
+	}
+	return nil
 }
 
 func (m *Module) Absorb(ctx context.Context, a Absorption) error { return ErrNotImplemented }
@@ -151,12 +272,21 @@ func (m *Module) RecordRefreshConflict(ctx context.Context, c RefreshConflict) e
 	return nil
 }
 
-func (m *Module) ApplyLaunches(ctx context.Context, now time.Time) error { return ErrNotImplemented }
+func (m *Module) ApplyLaunches(ctx context.Context, now time.Time) error {
+	if err := m.deps.Store.ApplyLaunchIntents(ctx, now); err != nil {
+		return fmt.Errorf("apply launch intents: %w", err)
+	}
+	return nil
+}
 
 func (m *Module) Withdraw(
 	ctx context.Context, ticket derive.TicketURL, now time.Time, merged bool,
 ) ([]derive.RunID, error) {
-	return nil, ErrNotImplemented
+	runs, err := m.deps.Store.WithdrawTicket(ctx, string(ticket), now, merged)
+	if err != nil {
+		return nil, fmt.Errorf("withdraw %s: %w", ticket, err)
+	}
+	return runs, nil
 }
 
 func (m *Module) AppendEvent(ctx context.Context, e Event) error { return ErrNotImplemented }

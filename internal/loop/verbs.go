@@ -262,7 +262,7 @@ func (l *Loop) queueAutoRemovals(ctx context.Context, snap plan.Snapshot) error 
 		request := store.VerbRequest{
 			Ticket: string(url), Verb: plan.VerbRemoveWorktree, At: l.clock.Now(), QueuedBy: plan.QueuedByLoop,
 		}
-		if _, err := l.store.QueueVerbIntent(ctx, request); err != nil {
+		if _, err := l.reconcile.Queue(ctx, request); err != nil {
 			return fmt.Errorf("queue removal of %s: %w", url, err)
 		}
 	}
@@ -310,7 +310,7 @@ func (l *Loop) removeWorktreeOne(
 	if err := l.event(ctx, url, store.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
 	}
-	runs, err := l.store.WithdrawTicket(ctx, url, l.clock.Now(), merged)
+	runs, err := l.reconcile.Withdraw(ctx, plan.TicketURL(url), l.clock.Now(), merged)
 	if err != nil {
 		return handled{}, fmt.Errorf("withdraw %s: %w", url, err)
 	}

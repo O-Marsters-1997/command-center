@@ -65,7 +65,7 @@ func (l *Loop) killOverdue(ctx context.Context, t *tick) error {
 }
 
 func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
-	intents, err := l.store.PendingVerbIntents(ctx, plan.VerbFollowUp)
+	intents, err := l.reconcile.PendingIntents(ctx, plan.VerbFollowUp)
 	if err != nil {
 		return fmt.Errorf("list pending follow-up intents: %w", err)
 	}
@@ -82,13 +82,13 @@ func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
 		if intent.HoldUntil.After(now) {
 			continue
 		}
-		url := plan.TicketURL(intent.TicketID)
+		url := intent.Ticket
 		run, ok := latest[url]
 		if cancelled[url] || !ok || !run.Kind.Steerable() || run.Pgid.IsNone() || run.Outcome.IsSome() {
 			continue
 		}
 		cancelled[url] = true
-		if err := l.cancelRun(t, intent.TicketID, run.Pgid.Unwrap()); err != nil {
+		if err := l.cancelRun(t, string(url), run.Pgid.Unwrap()); err != nil {
 			return err
 		}
 	}
@@ -259,13 +259,13 @@ func (l *Loop) outcomeFor(
 }
 
 func (l *Loop) followUpQueued(ctx context.Context, ticketURL string) (bool, error) {
-	intents, err := l.store.PendingVerbIntents(ctx, plan.VerbFollowUp)
+	intents, err := l.reconcile.PendingIntents(ctx, plan.VerbFollowUp)
 	if err != nil {
 		return false, fmt.Errorf("list pending follow-up intents: %w", err)
 	}
 	now := l.clock.Now()
-	return slices.ContainsFunc(intents, func(i store.VerbIntent) bool {
-		return i.TicketID == ticketURL && !i.HoldUntil.After(now)
+	return slices.ContainsFunc(intents, func(i plan.Intent) bool {
+		return string(i.Ticket) == ticketURL && !i.HoldUntil.After(now)
 	}), nil
 }
 

@@ -124,17 +124,18 @@ func (c *SimClock) Advance(d time.Duration) {
 
 // Sim plays a scenario through the real loop and board against fake external services.
 type Sim struct {
-	scenario Scenario
-	clock    *SimClock
-	sandbox  *Sandbox
-	forge    *Forge
-	agent    *Agent
-	store    *store.Store
-	pool     *pgxpool.Pool
-	loop     *loop.Loop
-	sampler  *loop.Sampler
-	server   *web.Server
-	issues   []issue
+	scenario  Scenario
+	clock     *SimClock
+	sandbox   *Sandbox
+	forge     *Forge
+	agent     *Agent
+	store     *store.Store
+	reconcile *reconcile.Module
+	pool      *pgxpool.Pool
+	loop      *loop.Loop
+	sampler   *loop.Sampler
+	server    *web.Server
+	issues    []issue
 
 	authorised map[string]bool
 	landed     int
@@ -221,7 +222,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 
 	s := &Sim{
 		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, store: st, pool: pool,
-		loop: lp, server: server,
+		reconcile: reconcileModule, loop: lp, server: server,
 		issues: issues,
 		sampler: &loop.Sampler{
 			Logger: logger, Store: st, Reconcile: reconcileModule, Meter: NewMeter(agent), Clock: clock, Publisher: hub,
@@ -355,7 +356,7 @@ func (s *Sim) Close() error {
 }
 
 func (s *Sim) states(ctx context.Context) (map[plan.TicketURL]plan.State, error) {
-	in, err := s.store.PlanInput(ctx)
+	in, err := s.reconcile.Load(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load plan input: %w", err)
 	}

@@ -339,7 +339,7 @@ func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (Rep
 	chrome.titled(scope)
 	chrome.Crumbs = repoCrumbs(scope)
 	page := RepoPage{Chrome: chrome, Title: scope}
-	pending, err := r.store.TrackPending(ctx, scope)
+	pending, err := r.reconcile.TrackPending(ctx, scope)
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("track pending: %w", err)
 	}
