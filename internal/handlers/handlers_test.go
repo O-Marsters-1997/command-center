@@ -2,20 +2,17 @@ package handlers_test
 
 import (
 	"bytes"
-	"database/sql/driver"
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 func TestClassify(t *testing.T) {
@@ -40,26 +37,26 @@ func TestClassify(t *testing.T) {
 			wantMsg:    `bad "x"`,
 		},
 		{
-			name:       "mapped sentinel",
-			err:        fmt.Errorf("load: %w", store.ErrNotFound),
+			name:       "kinded not found",
+			err:        fmt.Errorf("load: %w", apperr.NotFound("no such thing")),
 			wantStatus: http.StatusNotFound,
-			wantMsg:    "not found",
+			wantMsg:    "no such thing",
 		},
 		{
-			name:       "mapped plan sentinel",
-			err:        fmt.Errorf("%w %q", plan.ErrUnknownTicket, "t9"),
+			name:       "kinded invalid",
+			err:        apperr.Invalid("bad input"),
 			wantStatus: http.StatusBadRequest,
-			wantMsg:    "unknown ticket",
+			wantMsg:    "bad input",
 		},
 		{
-			name:       "refused connection",
-			err:        fmt.Errorf("load home: %w", &net.OpError{Op: "dial", Err: errors.New("connection refused")}),
-			wantStatus: http.StatusServiceUnavailable,
-			wantMsg:    "database unreachable",
+			name:       "kinded conflict",
+			err:        apperr.Conflict("busy"),
+			wantStatus: http.StatusConflict,
+			wantMsg:    "busy",
 		},
 		{
-			name:       "dropped connection",
-			err:        fmt.Errorf("load home: %w", driver.ErrBadConn),
+			name:       "kinded unavailable",
+			err:        fmt.Errorf("load home: %w", apperr.Unavailable("database unreachable")),
 			wantStatus: http.StatusServiceUnavailable,
 			wantMsg:    "database unreachable",
 		},

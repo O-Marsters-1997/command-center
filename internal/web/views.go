@@ -1,0 +1,144 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
+	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/web/view"
+)
+
+func viewRoute[Q, Out any](s *Server, fn func(context.Context, Q) (Out, error)) http.Handler {
+	return s.handle(handlers.ViewFunc(fn))
+}
+
+func formRoute[In, Out any](s *Server, fn func(context.Context, In) (Out, error)) http.Handler {
+	return s.handle(handlers.FormFunc(fn))
+}
+
+func kinded(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, plan.ErrUnknownTicket):
+		return fmt.Errorf("%w: %w", apperr.Invalid("unknown ticket"), err)
+	case store.Unreachable(err):
+		return fmt.Errorf("%w: %w", apperr.Unavailable("database unreachable"), err)
+	}
+	return err
+}
+
+type noQuery struct{}
+
+type sessionQuery struct {
+	Owner string `path:"owner"`
+	Name  string `path:"name"`
+	N     string `path:"n"`
+	Run   int64  `query:"run"`
+}
+
+func (q sessionQuery) ref() view.SessionRef {
+	return view.SessionRef{Owner: q.Owner, Name: q.Name, N: q.N, Run: plan.RunID(q.Run)}
+}
+
+type expandQuery struct {
+	Owner string `path:"owner"`
+	Name  string `path:"name"`
+	N     string `path:"n"`
+	Run   int64  `query:"run"`
+	Path  string `query:"path"`
+	Edge  string `query:"edge"`
+	Hunk  int    `query:"hunk,required"`
+	Above int    `query:"above,required"`
+	Below int    `query:"below,required"`
+}
+
+type repoQuery struct {
+	Owner string `path:"owner"`
+	Name  string `path:"name"`
+}
+
+func (s *Server) home(ctx context.Context, _ noQuery) (view.Home, error) {
+	home, err := s.view.Home(ctx, s.clock.Now())
+	if err != nil {
+		return view.Home{}, fmt.Errorf("load home: %w", err)
+	}
+	return home, nil
+}
+
+func (s *Server) tickets(ctx context.Context, q url.Values) (view.Board, error) {
+	q.Set("all", "1")
+	board, err := s.view.Board(ctx, s.clock.Now(), view.ParseParams(q))
+	if err != nil {
+		return view.Board{}, fmt.Errorf("load board: %w", err)
+	}
+	return board, nil
+}
+
+func (s *Server) launchPicker(ctx context.Context, _ noQuery) (view.LaunchPicker, error) {
+	page, err := s.view.LaunchPicker(ctx, s.clock.Now())
+	if err != nil {
+		return view.LaunchPicker{}, fmt.Errorf("load launch picker: %w", err)
+	}
+	return page, nil
+}
+
+func (s *Server) tray(ctx context.Context, _ noQuery) (view.Tray, error) {
+	tray, err := s.view.Tray(ctx, s.clock.Now())
+	if err != nil {
+		return view.Tray{}, fmt.Errorf("load tray: %w", err)
+	}
+	return tray, nil
+}
+
+func (s *Server) activity(ctx context.Context, q url.Values) (view.ActivityPage, error) {
+	page, err := s.view.ActivityPage(ctx, s.now(), q)
+	if err != nil {
+		return view.ActivityPage{}, fmt.Errorf("load activity page: %w", err)
+	}
+	return page, nil
+}
+
+func (s *Server) memory(ctx context.Context, q url.Values) (view.MemoryChart, error) {
+	chart, err := s.view.MemoryChart(ctx, s.now(), q)
+	if err != nil {
+		return view.MemoryChart{}, fmt.Errorf("load memory chart: %w", err)
+	}
+	return chart, nil
+}
+
+func (s *Server) repo(ctx context.Context, q repoQuery) (view.RepoPage, error) {
+	scope := q.Owner + "/" + q.Name
+	if !validRepo(scope) {
+		return view.RepoPage{}, handlers.Errorf(http.StatusNotFound, "repo %q is not owner/name", scope)
+	}
+	page, err := s.view.RepoPage(ctx, s.clock.Now(), scope)
+	if err != nil {
+		return view.RepoPage{}, fmt.Errorf("load repo page: %w", err)
+	}
+	return page, nil
+}
+
+func (s *Server) changes(ctx context.Context, q sessionQuery) (view.ChangesPage, error) {
+	page, err := s.view.Changes(ctx, s.clock.Now(), q.ref())
+	if err != nil {
+		return view.ChangesPage{}, fmt.Errorf("load changes: %w", err)
+	}
+	return page, nil
+}
+
+func (s *Server) expand(ctx context.Context, q expandQuery) (view.Expansion, error) {
+	ref := sessionQuery{Owner: q.Owner, Name: q.Name, N: q.N, Run: q.Run}.ref()
+	e := view.Expand{Path: q.Path, Edge: view.ExpandEdge(q.Edge), Hunk: q.Hunk}
+	x, err := s.view.ExpandMore(ctx, s.clock.Now(), ref, e, q.Above, q.Below)
+	if err != nil {
+		return view.Expansion{}, fmt.Errorf("expand gap: %w", err)
+	}
+	return x, nil
+}

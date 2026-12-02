@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -42,7 +43,7 @@ type verbResult struct {
 }
 
 func writeVerbResult(w http.ResponseWriter, undoID int64) error {
-	body, err := encodeJSON(verbResult{UndoID: undoID})
+	body, err := handlers.EncodeJSON(verbResult{UndoID: undoID})
 	if err != nil {
 		return err
 	}

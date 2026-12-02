@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
@@ -25,7 +26,7 @@ import (
 )
 
 // ErrSessionNotFound is returned when no tracked ticket matches the session route.
-var ErrSessionNotFound = errors.New("view: no such session")
+var ErrSessionNotFound = apperr.NotFound("no such session")
 
 type SessionPage struct {
 	Chrome         `tstype:",extends"`
