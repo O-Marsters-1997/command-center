@@ -362,7 +362,7 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 	chrome.setCurrent("")
 	chrome.titled("Activity")
 	chrome.Crumbs = []Crumb{{Label: "Activity"}}
-	records, err := r.store.IntentHistory(ctx, now.Add(-activityRetention))
+	records, err := r.reconcile.IntentHistory(ctx, now.Add(-activityRetention))
 	if err != nil {
 		page := NewActivityPage(chrome, params, nil, nil, now)
 		page.ReadError = fmt.Sprintf("Could not load activity: %v", err)
@@ -434,7 +434,7 @@ func (r *Reader) intentRun(
 	if s, ok := latest[rec.Ticket]; ok && s.ID == id {
 		return option.Some(s), nil
 	}
-	d, err := r.store.RunDetails(ctx, id)
+	d, err := r.reconcile.RunDetails(ctx, id)
 	if err != nil {
 		return option.None[plan.RunSummary](), fmt.Errorf("load run of intent %d: %w", rec.ID, err)
 	}
@@ -527,11 +527,11 @@ func stepPhase(s plan.IntentStep) string {
 }
 
 func (r *Reader) Tray(ctx context.Context, now time.Time) (Tray, error) {
-	history, err := r.store.IntentHistory(ctx, now.Add(-trayHistory))
+	history, err := r.reconcile.IntentHistory(ctx, now.Add(-trayHistory))
 	if err != nil {
 		return Tray{}, fmt.Errorf("load intent history: %w", err)
 	}
-	runs, err := r.store.LatestRunsByTicket(ctx)
+	runs, err := r.reconcile.LatestRunsByTicket(ctx)
 	if err != nil {
 		return Tray{}, fmt.Errorf("load latest runs: %w", err)
 	}

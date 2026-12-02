@@ -46,10 +46,10 @@ var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 
 func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Option) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
-	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir}
+	deps := web.Deps{Logger: logger, Store: st, Reconcile: reconcile.New(st, nil), Clock: clock, DataDir: dataDir}
 	if pool := cctest.Pool(st); pool != nil {
 		deps.Usage = usage.New(pool, logger)
-		reader := view.NewReader(st, reconcile.New(st, nil), deps.Usage, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(st, deps.Reconcile, deps.Usage, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)

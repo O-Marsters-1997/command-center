@@ -59,12 +59,12 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	f.snap = plan.Daemon{Workflows: config.Workflows()}.Derive(f.in)
 	f.projects = projectMarks(f.repos)
 	f.rows = deriveRows(f.tickets, f.in, f.snap, f.projects)
-	activities, err := r.store.Activities(ctx)
+	activities, err := r.reconcile.Activities(ctx)
 	if err != nil {
 		return frame{}, fmt.Errorf("load activities: %w", err)
 	}
 	applyActivities(f.rows, activities, now)
-	history, err := r.store.IntentHistory(ctx, now.Add(-trayHistory))
+	history, err := r.reconcile.IntentHistory(ctx, now.Add(-trayHistory))
 	if err != nil {
 		return frame{}, fmt.Errorf("load intent history: %w", err)
 	}

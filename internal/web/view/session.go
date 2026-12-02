@@ -217,7 +217,7 @@ func (r *Reader) Session(
 	for i := range actions {
 		actions[i].Label = string(actions[i].Verb)
 	}
-	runs, err := r.store.SessionRunsForTicket(ctx, ticketURL)
+	runs, err := r.reconcile.SessionRunsForTicket(ctx, ticketURL)
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load session runs for ticket: %w", err)
 	}

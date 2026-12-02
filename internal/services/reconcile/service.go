@@ -24,6 +24,12 @@ type Store interface {
 	TrackPending(ctx context.Context, repo string) (bool, error)
 	FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error)
 	LastObservation(ctx context.Context) (plan.Observation, bool, error)
+	RunDetails(ctx context.Context, id plan.RunID) (store.RunDetails, error)
+	SessionRunsForTicket(ctx context.Context, ticketID string) ([]store.SessionRun, error)
+	IntentHistory(ctx context.Context, since time.Time) ([]plan.IntentRecord, error)
+	Activities(ctx context.Context) ([]store.Activity, error)
+	MergedWithdrawnTicket(ctx context.Context, url string) (store.Ticket, error)
+	BoardTicketSpend(ctx context.Context, repo, feature string) (map[string]store.BoardTicketSpend, error)
 	QueueLaunchIntent(ctx context.Context, l store.LaunchRequest) error
 	QueueEditTicketIntent(ctx context.Context, e store.EditRequest) error
 	QueueTrackIntent(ctx context.Context, repo, seedPath string, at time.Time) (bool, error)
