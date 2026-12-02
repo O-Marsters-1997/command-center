@@ -44,7 +44,8 @@ import { Icon, type IconName } from "./ui/icon.tsx";
 import { Meter } from "./ui/meter.tsx";
 import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
-import type { NavItem, ProjectMark, Rail, RailFeature, RailItem, RailNav } from "./wire/view.ts";
+import type { NavItem, Rail, RailFeature, RailItem, RailNav } from "./wire/view.ts";
+import type { ProjectMark } from "./wire/viewkit.ts";
 
 function createSidebarState() {
   const [width, setWidth] = persisted<number>("rail-width", sidebar.initial);

@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 const (
@@ -100,17 +101,17 @@ func (p InsightsParams) path(base string, edit func(*InsightsParams)) string {
 
 type InsightsPage struct {
 	Chrome   `tstype:",extends"`
-	Params   InsightsParams `json:"params"`
-	Scope    string         `json:"scope"`
-	Repos    []ScopeTab     `json:"repos"`
-	Features []ScopeTab     `json:"features"`
-	Ranges   []ScopeTab     `json:"ranges"`
-	Tiles    []TileView     `json:"tiles"`
-	Cost     insight.Cost   `json:"cost"`
-	Limits   []Gauge        `json:"limits"`
-	ChartSrc string         `json:"chart_src"`
-	Hotspots []HotspotView  `json:"hotspots"`
-	Pairs    []PairView     `json:"pairs"`
+	Params   InsightsParams     `json:"params"`
+	Scope    string             `json:"scope"`
+	Repos    []viewkit.ScopeTab `json:"repos"`
+	Features []viewkit.ScopeTab `json:"features"`
+	Ranges   []viewkit.ScopeTab `json:"ranges"`
+	Tiles    []TileView         `json:"tiles"`
+	Cost     insight.Cost       `json:"cost"`
+	Limits   []viewkit.Gauge    `json:"limits"`
+	ChartSrc string             `json:"chart_src"`
+	Hotspots []HotspotView      `json:"hotspots"`
+	Pairs    []PairView         `json:"pairs"`
 
 	Rework     insight.Rework `json:"rework"`
 	ReworkSrc  string         `json:"rework_src"`
@@ -385,17 +386,17 @@ func (r *Reader) InsightsPage(ctx context.Context, now time.Time, p InsightsPara
 	chrome.titled("Insights")
 	chrome.Crumbs = []Crumb{{Label: "Insights"}}
 
-	repos := make([]ScopeTab, len(f.repos))
+	repos := make([]viewkit.ScopeTab, len(f.repos))
 	for i, repo := range f.repos {
-		repos[i] = ScopeTab{Label: repo.Name, Current: repo.Name == p.Repo}
+		repos[i] = viewkit.ScopeTab{Label: repo.Name, Current: repo.Name == p.Repo}
 	}
-	var features []ScopeTab
+	var features []viewkit.ScopeTab
 	for _, feature := range distinctFeatures(f.tickets) {
-		features = append(features, ScopeTab{Label: feature, Current: feature == p.Feature})
+		features = append(features, viewkit.ScopeTab{Label: feature, Current: feature == p.Feature})
 	}
-	ranges := make([]ScopeTab, len(insightRanges))
+	ranges := make([]viewkit.ScopeTab, len(insightRanges))
 	for i, rng := range insightRanges {
-		ranges[i] = ScopeTab{
+		ranges[i] = viewkit.ScopeTab{
 			Label: string(rng), Current: rng == p.Range,
 			Path: p.path(insightsPath, func(n *InsightsParams) { n.Range = rng }),
 		}
@@ -502,7 +503,7 @@ func (r *Reader) InsightsChart(ctx context.Context, now time.Time, p InsightsPar
 		Dots: []DotWire{}, Buckets: []BucketWire{}, RangeMedian: c.cost.RangeMedian,
 	}
 	for _, d := range c.cost.Dots {
-		href := SessionPath(d.Ticket)
+		href := viewkit.SessionPath(d.Ticket)
 		if href != "" {
 			href += "?log=insights"
 		}
@@ -699,7 +700,7 @@ func polyline(count int, x, y func(i int) float64) string {
 	return strings.TrimSpace(b.String())
 }
 
-func limitsWithReset(gauges []Gauge, now time.Time) []Gauge {
+func limitsWithReset(gauges []viewkit.Gauge, now time.Time) []viewkit.Gauge {
 	limits := slices.Clone(gauges)
 	for i := range limits {
 		if !limits[i].ResetsAt.IsZero() {

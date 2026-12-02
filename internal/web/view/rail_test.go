@@ -9,6 +9,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -176,10 +177,10 @@ func TestBuildRail(t *testing.T) {
 		if got, want := card.Feature+" "+card.Ref, "Billing #1"; got != want {
 			t.Errorf("BuildRail() card feature and ref = %q, want %q", got, want)
 		}
-		if got, want := card.Project, (view.ProjectMark{Name: "acme", Hue: 1}); got != want {
+		if got, want := card.Project, (viewkit.ProjectMark{Name: "acme", Hue: 1}); got != want {
 			t.Errorf("BuildRail() card.Project = %v, want %v", got, want)
 		}
-		wantMarks := []view.ProjectMark{{Name: "acme", Hue: 1}, {Name: "beta", Hue: 2}}
+		wantMarks := []viewkit.ProjectMark{{Name: "acme", Hue: 1}, {Name: "beta", Hue: 2}}
 		if diff := cmp.Diff(wantMarks, rail.Features[0].Marks); diff != "" {
 			t.Errorf("BuildRail() Billing marks mismatch (-want +got):\n%s", diff)
 		}
@@ -192,7 +193,7 @@ func TestBuildRail(t *testing.T) {
 
 		card := view.BuildRail([]view.Row{row}, testNow, view.RailParams{}).NeedsYou[0]
 
-		if card.Feature != "olly/job-scraper" || card.Ref != "#5" || card.Project != (view.ProjectMark{}) {
+		if card.Feature != "olly/job-scraper" || card.Ref != "#5" || card.Project != (viewkit.ProjectMark{}) {
 			t.Errorf("BuildRail(loose) card = {%q %q %v}, want {olly/job-scraper #5 no mark}",
 				card.Feature, card.Ref, card.Project)
 		}

@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 const observeStaleFloor = 60 * time.Second
@@ -101,7 +102,7 @@ func mergedRow(t store.Ticket) Row {
 	return Row{
 		URL: t.URL, Ref: ticketRef(t.URL), Repo: t.Repo, Feature: t.Feature, Title: t.Title, Branch: t.Branch,
 		State: plan.PRMerged, Stage: plan.StageMerged, Label: plan.PRMerged.Label(), Glyph: plan.PRMerged.Glyph(),
-		SessionPath: SessionPath(t.URL),
+		SessionPath: viewkit.SessionPath(t.URL),
 	}
 }
 
@@ -250,11 +251,11 @@ func (r *Reader) Chrome(ctx context.Context, now time.Time, params Params) (Chro
 	}
 	return f.chrome, nil
 }
-func projectMarks(repos []store.Repo) map[string]ProjectMark {
-	marks := make(map[string]ProjectMark, len(repos))
+func projectMarks(repos []store.Repo) map[string]viewkit.ProjectMark {
+	marks := make(map[string]viewkit.ProjectMark, len(repos))
 	for _, repo := range repos {
 		if repo.Project != "" {
-			marks[repo.Name] = ProjectMark{Name: repo.Project, Hue: repo.Hue}
+			marks[repo.Name] = viewkit.ProjectMark{Name: repo.Project, Hue: repo.Hue}
 		}
 	}
 	return marks

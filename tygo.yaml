@@ -48,6 +48,10 @@ type_mappings:
   agentlog.RawLine: "agentlog.RawLine"
   verdict.Predicate: "verdict.Predicate"
   verdict.Result: "verdict.Result"
+  viewkit.ScopeTab: "viewkit.ScopeTab"
+  viewkit.ProjectMark: "viewkit.ProjectMark"
+  viewkit.Figure: "viewkit.Figure"
+  viewkit.Gauge: "viewkit.Gauge"
 
 packages:
   - path: github.com/O-Marsters-1997/command-center/internal/web/view
@@ -61,7 +65,11 @@ packages:
       import type * as git from "./git";
       import type * as agentlog from "./agentlog";
       import type * as verdict from "./verdict";
+      import type * as viewkit from "./viewkit";
       import type { Option } from "./option";
+  - path: github.com/O-Marsters-1997/command-center/internal/viewkit
+    output_path: web/src/wire/viewkit.ts
+    enum_style: union
   - path: github.com/O-Marsters-1997/command-center/internal/plan
     output_path: web/src/wire/plan.ts
     enum_style: union

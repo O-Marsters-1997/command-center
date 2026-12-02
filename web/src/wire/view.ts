@@ -6,6 +6,7 @@ import type * as store from "./store";
 import type * as git from "./git";
 import type * as agentlog from "./agentlog";
 import type * as verdict from "./verdict";
+import type * as viewkit from "./viewkit";
 import type { Option } from "./option";
 
 //////////
@@ -209,7 +210,7 @@ export interface Candidate {
 }
 export interface LaunchModal {
   feature: string;
-  project: ProjectMark;
+  project: viewkit.ProjectMark;
   feature_query: string;
   ticket_query: string;
   pending: boolean;
@@ -227,7 +228,7 @@ export interface LaunchPicker extends Chrome {
 }
 export interface LaunchFeature {
   name: string;
-  project: ProjectMark;
+  project: viewkit.ProjectMark;
   path: string;
   now: number /* int */;
   on_unlock: number /* int */;
@@ -291,7 +292,7 @@ export interface Chrome {
   observe: Age;
   observe_stale: boolean;
   last_error: Option<TickError>;
-  gauges: Gauge[];
+  gauges: viewkit.Gauge[];
   spend_paused: Option<SpendPaused>;
   refused_repos: RefusedRepo[];
   open_tickets: number /* int */;
@@ -315,7 +316,7 @@ export interface Sidebar {
 export interface Crumb {
   label: string;
   path: string;
-  project: Option<ProjectMark>;
+  project: Option<viewkit.ProjectMark>;
   mono: boolean;
 }
 export interface NavItem {
@@ -338,18 +339,6 @@ export interface RefusedRepo {
 export interface TickError {
   age: Age;
   message: string;
-}
-export interface Gauge {
-  label: string;
-  pct: number /* int */;
-  calibrating: boolean;
-  cc_pct: number /* int */;
-  resets_at: string;
-  resets_in: string;
-  no_reading: boolean;
-  stale: boolean;
-  read_at: string;
-  read_ago: string;
 }
 export interface SpendPaused {
   pct: number /* int */;
@@ -397,7 +386,7 @@ export interface Factory extends Chrome {
   scope: ScopeBar;
   counts: FactoryCounts;
   lanes: Lane[];
-  lane_tabs: ScopeTab[];
+  lane_tabs: viewkit.ScopeTab[];
   expand_all: string;
   collapse_all: string;
   floor_path: string;
@@ -406,7 +395,7 @@ export interface Factory extends Chrome {
 export interface Lane {
   key: string;
   name: string;
-  mark: ProjectMark;
+  mark: viewkit.ProjectMark;
   columns: Column[];
   segments: LaneSegment[];
   count: number /* int */;
@@ -447,18 +436,11 @@ export interface Card extends Row {
   feature_title: string;
 }
 export interface ScopeBar {
-  all_projects: ScopeTab;
-  projects: ScopeTab[];
-  features: ScopeTab[];
-  repos: ScopeTab[];
+  all_projects: viewkit.ScopeTab;
+  projects: viewkit.ScopeTab[];
+  features: viewkit.ScopeTab[];
+  repos: viewkit.ScopeTab[];
   clear: string;
-}
-export interface ScopeTab {
-  label: string;
-  path: string;
-  count: number /* int */;
-  current: boolean;
-  mark: ProjectMark;
 }
 
 //////////
@@ -479,12 +461,12 @@ export interface InsightsParams extends Params {
 export interface InsightsPage extends Chrome {
   params: InsightsParams;
   scope: string;
-  repos: ScopeTab[];
-  features: ScopeTab[];
-  ranges: ScopeTab[];
+  repos: viewkit.ScopeTab[];
+  features: viewkit.ScopeTab[];
+  ranges: viewkit.ScopeTab[];
   tiles: TileView[];
   cost: insight.Cost;
-  limits: Gauge[];
+  limits: viewkit.Gauge[];
   chart_src: string;
   hotspots: HotspotView[];
   pairs: PairView[];
@@ -781,7 +763,7 @@ export interface Rail {
   needs_you: RailItem[];
   features: RailFeature[];
   settled: RailSettled;
-  gauges: Gauge[];
+  gauges: viewkit.Gauge[];
   health: RailHealth;
   query: string;
 }
@@ -791,7 +773,7 @@ export interface RailItem {
   title: string;
   repo: string;
   feature: string;
-  project: ProjectMark;
+  project: viewkit.ProjectMark;
   glyph: plan.GlyphWord;
   label: string;
   detail: string;
@@ -811,7 +793,7 @@ export interface RailFeature {
   key: string;
   name: string;
   open: boolean;
-  marks: ProjectMark[];
+  marks: viewkit.ProjectMark[];
   working: RailItem[];
   waiting: RailItem[];
   blocked: number /* int */;
@@ -828,7 +810,7 @@ export interface RailNav {
   items: NavItem[];
   launch: NavItem;
   scope: string;
-  project: Option<ProjectMark>;
+  project: Option<viewkit.ProjectMark>;
   running: number /* int */;
   unscoped: boolean;
   scopes: ScopeChoice[];
@@ -929,7 +911,7 @@ export interface NewProjectForm {
 }
 export interface ProjectsPane {
   groups: RepoGroup[];
-  projects: ProjectMark[];
+  projects: viewkit.ProjectMark[];
   new_project: NewProjectForm;
 }
 export interface RepoSearch {
@@ -943,7 +925,7 @@ export interface RepoPage extends Chrome {
   known: boolean;
   ready: boolean;
   banner: Banner;
-  project: ProjectMark;
+  project: viewkit.ProjectMark;
   open_tickets: number /* int */;
   base: string;
   last_import_error: Option<ImportError>;
@@ -1000,10 +982,6 @@ export interface ScopeChoice extends ScopeEntry {
   key: string;
   current: boolean;
   avatar: boolean;
-}
-export interface ProjectMark {
-  name: string;
-  hue: number /* int */;
 }
 
 //////////
@@ -1102,16 +1080,12 @@ export interface RawLog {
   total: number /* int */;
 }
 export interface SessionInsights {
-  figures: Figure[];
+  figures: viewkit.Figure[];
   chart_src: string;
   spent: boolean;
   tools: ToolBar[];
   stages: StageRow[];
   runs: RunRow[];
-}
-export interface Figure {
-  label: string;
-  value: string;
 }
 export interface TicketChartWire {
   steps: {
@@ -1162,7 +1136,7 @@ export interface Stack {
   blockers: StackLink[];
   unlocks: StackLink[];
   feature: string;
-  project: ProjectMark;
+  project: viewkit.ProjectMark;
   merged: number /* int */;
   total: number /* int */;
   merged_percent: number /* int */;
