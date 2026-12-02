@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -86,7 +87,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.DataDir, view.ReaderSettings{
+	s.view = view.NewReader(d.Store, cmp.Or(d.Reconcile, reconcile.New(d.Store, nil)), d.Usage, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	mux := http.NewServeMux()

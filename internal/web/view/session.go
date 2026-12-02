@@ -271,7 +271,7 @@ func (r *Reader) Session(
 	}
 	launched := option.None[Age]()
 	if row.Feature != "" {
-		at, err := r.store.FeatureFirstLaunch(ctx, row.Feature)
+		at, err := r.reconcile.FeatureFirstLaunch(ctx, row.Feature)
 		switch {
 		case err == nil:
 			launched = option.Some(relative(now, at))

@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
@@ -15,6 +16,8 @@ type Store interface {
 	Tickets(ctx context.Context) ([]store.Ticket, error)
 	LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan.RunSummary, error)
 	LastError(ctx context.Context) (option.Option[store.TickError], error)
+	TrackPending(ctx context.Context, repo string) (bool, error)
+	FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error)
 	LastObservation(ctx context.Context) (plan.Observation, bool, error)
 }
 
