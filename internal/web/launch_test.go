@@ -12,7 +12,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -182,9 +184,10 @@ func TestLaunch(t *testing.T) {
 
 	t.Run("refuses a workflow other than v0 when agent_command has no {tools}", func(t *testing.T) {
 		t.Parallel()
+		st := seededStore(t, testNow)
 		deps := web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Store: seededStore(t, testNow), Clock: fixedClock(testNow),
-			AgentCommand: []string{"claude", "-p", "{prompt}"},
+			Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+			Clock: fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
 		}
 		server := web.NewServer(deps)
 		for workflow, want := range map[string]int{"v1": http.StatusBadRequest, "v0": http.StatusSeeOther} {

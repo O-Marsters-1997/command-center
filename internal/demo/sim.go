@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
@@ -205,11 +206,12 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 			pool.Close()
 		}
 	}()
-	reader := view.NewReader(st, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
+	usageModule := usage.New(pool, logger)
+	reader := view.NewReader(st, usageModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
 	server := web.NewServer(
 		web.Deps{
 			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
-			Insights: insights.New(pool, reader, clock, logger),
+			Insights: insights.New(pool, reader, clock, logger), Usage: usageModule,
 		},
 		web.WithTrackerSource(resolve),
 	)

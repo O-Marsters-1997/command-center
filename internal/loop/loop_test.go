@@ -31,7 +31,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
@@ -533,7 +535,9 @@ func TestLoop_Run(t *testing.T) {
 		}
 		clock := newManualClock(testAt)
 		lp := newLoop(store, observe, clock, config.Config{}, config.Workspace{}, runner.ProcessRunner{})
-		server := web.NewServer(web.Deps{Logger: discardLog, Store: store, Clock: clock, Nudger: lp.Nudger()})
+		server := web.NewServer(web.Deps{
+			Logger: discardLog, Store: store, Usage: usage.New(cctest.Pool(store), nil), Clock: clock, Nudger: lp.Nudger(),
+		})
 		stop := runLoop(t.Context(), t, lp)
 		t.Cleanup(stop)
 		<-ticks

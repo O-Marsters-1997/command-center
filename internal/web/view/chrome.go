@@ -7,6 +7,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -129,31 +130,20 @@ type TickError struct {
 
 const staleReadingAge = time.Hour
 
-type windowSplit struct {
-	Fit   spend.Result
-	CCUSD float64
-}
-
-func deriveGauges(
-	gauges map[agentlog.Window]store.Gauge, split map[agentlog.Window]windowSplit, now time.Time,
-) []viewkit.Gauge {
+func deriveGauges(spent usage.Spend, now time.Time) []viewkit.Gauge {
 	return []viewkit.Gauge{
-		deriveGauge("five-hour", agentlog.FiveHour, gauges, split, now),
-		deriveGauge("weekly", agentlog.SevenDay, gauges, split, now),
+		deriveGauge("five-hour", agentlog.FiveHour, spent, now),
+		deriveGauge("weekly", agentlog.SevenDay, spent, now),
 	}
 }
 
-func deriveGauge(
-	label string, window agentlog.Window, gauges map[agentlog.Window]store.Gauge, split map[agentlog.Window]windowSplit,
-	now time.Time,
-) viewkit.Gauge {
-	reading, ok := gauges[window]
+func deriveGauge(label string, window agentlog.Window, spent usage.Spend, now time.Time) viewkit.Gauge {
+	reading, ok := spent.Readings[window]
 	gauge := viewkit.Gauge{Label: label, Pct: spend.Pct(reading.Utilization), ResetsAt: reading.ResetsAt, NoReading: !ok}
 	if age := now.Sub(reading.At); ok && age > staleReadingAge {
 		gauge.Stale, gauge.ReadAgo, gauge.ReadAt = true, "read "+shortAge(age)+" ago", reading.At
 	}
-	w := split[window]
-	gauge.CCPct, gauge.Calibrating = spend.Share(gauge.Pct, w.Fit, w.CCUSD)
+	gauge.CCPct, gauge.Calibrating = spend.Share(gauge.Pct, spent.Fits[window], spent.CCUSD[window])
 	return gauge
 }
 

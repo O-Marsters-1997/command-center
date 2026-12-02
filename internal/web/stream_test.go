@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
@@ -76,7 +78,8 @@ func TestServer_Stream(t *testing.T) {
 	hub := stream.NewHub()
 	st := track(t, openStore(t), alphaRepo)
 	server := web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow), Hub: hub,
+		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Clock: fixedClock(testNow), Hub: hub,
 	}, web.WithStreamHeartbeat(10*time.Millisecond))
 	ts := httptest.NewServer(server)
 	t.Cleanup(ts.Close)

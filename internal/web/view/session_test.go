@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -78,7 +79,7 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		reader := view.NewReader(st, "", view.ReaderSettings{})
+		reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
 		if err != nil {
@@ -153,7 +154,7 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		reader := view.NewReader(st, "", view.ReaderSettings{})
+		reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
 		if err != nil {
@@ -199,7 +200,7 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		reader := view.NewReader(st, "", view.ReaderSettings{})
+		reader := view.NewReader(st, usage.New(cctest.Pool(st), nil), "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
 		if err != nil {

@@ -13,10 +13,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
@@ -119,8 +122,13 @@ func send(
 		return fmt.Errorf("resolve workspace: %w", err)
 	}
 
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("open usage pool: %w", err)
+	}
+	defer pool.Close()
 	server := httptest.NewServer(web.NewServer(web.Deps{
-		Logger: logger, Store: st, Clock: loop.RealClock{}, DataDir: ws.DataDir,
+		Logger: logger, Store: st, Usage: usage.New(pool, logger), Clock: loop.RealClock{}, DataDir: ws.DataDir,
 	}))
 	defer server.Close()
 

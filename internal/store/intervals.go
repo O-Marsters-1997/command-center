@@ -7,12 +7,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
-	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
-)
-
-const (
-	fiveHourDuration = 5 * time.Hour
-	sevenDayDuration = 7 * 24 * time.Hour
 )
 
 // LatestReadingsFull omits windows with no reading and retains each reading's timestamp.
@@ -73,36 +67,4 @@ type intervalRow struct {
 	UtilizationStart float64   `json:"utilization_start"`
 	UtilizationEnd   float64   `json:"utilization_end"`
 	WeightUSD        float64   `json:"weight_usd"`
-}
-
-// FitFactors omits windows below spend.MinSamples in the trailing seven days.
-func (s *Store) FitFactors(ctx context.Context, now time.Time) (map[agentlog.Window]spend.Result, error) {
-	rows, err := s.q.ListIntervalsSince(ctx, now.Add(-sevenDayDuration))
-	if err != nil {
-		return nil, fmt.Errorf("select intervals: %w", err)
-	}
-	samples := make([]spend.Interval, len(rows))
-	for i, row := range rows {
-		samples[i] = spend.Interval{
-			Window: agentlog.Window(row.Window), Start: row.StartAt, End: row.EndAt,
-			UtilizationStart: row.UtilizationStart, UtilizationEnd: row.UtilizationEnd,
-			WeightUSD: row.WeightUsd,
-		}
-	}
-	return spend.Fit(samples, now), nil
-}
-
-// CCCostUSD includes only cc's own runs within each window's trailing span.
-func (s *Store) CCCostUSD(ctx context.Context, now time.Time) (map[agentlog.Window]float64, error) {
-	row, err := s.q.CCCostSince(ctx, ccdb.CCCostSinceParams{
-		FiveHourSince: notNullTime(now.Add(-fiveHourDuration)),
-		SevenDaySince: notNullTime(now.Add(-sevenDayDuration)),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("select cc cost: %w", err)
-	}
-	return map[agentlog.Window]float64{
-		agentlog.FiveHour: row.FiveHourUsd,
-		agentlog.SevenDay: row.SevenDayUsd,
-	}, nil
 }
