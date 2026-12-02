@@ -2,6 +2,8 @@ import { Errored, For, Loading, Match, Show, Switch } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { shortAge } from "../clock.ts";
 import { Banner } from "../ui/banner.tsx";
+import { button } from "../ui/button.tsx";
+import { pillTab, pillTabs } from "../ui/pill-nav.tsx";
 import { Glyph } from "../ui/glyph.tsx";
 import { Rightbar } from "../ui/rightbar.tsx";
 import { Segbar } from "../ui/segbar.tsx";
@@ -10,6 +12,7 @@ import { useView } from "../view.ts";
 import type { Board } from "../wire/view.ts";
 import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
+import { hasRightbar, rbMain, stackProps, stackTitle } from "../page-styles.ts";
 
 function ago(stamp: string): string {
   const age = shortAge(stamp);
@@ -18,9 +21,9 @@ function ago(stamp: string): string {
 
 function FeatureHead(props: { board: Board }) {
   return (
-    <header class="feature-head">
-      <h1>{props.board.feature_scope}</h1>
-      <p>
+    <header class="mb-[22px] max-w-[1100px]">
+      <h1 class="mb-1 text-xl font-semibold tracking-display">{props.board.feature_scope}</h1>
+      <p class="mb-3.5 text-sm text-muted">
         <Show when={props.board.project_scope}>{props.board.project_scope} · </Show>
         <Show when={props.board.launched}>
           {(launched) => (
@@ -32,7 +35,7 @@ function FeatureHead(props: { board: Board }) {
         {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} ·{" "}
         <kbd>V</kbd> switches view
       </p>
-      <div class="feature-stats">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-2">
         <Segbar segments={props.board.sections.map((s) => ({ word: s.glyph, count: s.rows.length }))} />
         <For each={props.board.sections} keyed={(section) => section.key}>
           {(section) => (
@@ -49,8 +52,8 @@ function FeatureHead(props: { board: Board }) {
 function FeatureDetails(props: { board: Board }) {
   return (
     <>
-      <h2 class="stack-title">{props.board.feature_scope}</h2>
-      <dl class="stack-props">
+      <h2 class={stackTitle}>{props.board.feature_scope}</h2>
+      <dl class={stackProps}>
         <Show when={props.board.project_scope}>
           <dt>Project</dt>
           <dd>{props.board.project_scope}</dd>
@@ -78,26 +81,26 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
   const board = useView<Board>(() => `/f/${feature()}`, "url");
 
   return (
-    <section data-route={props.mode === "graph" ? "feature-graph" : "feature"} class="has-rightbar">
+    <section data-route={props.mode === "graph" ? "feature-graph" : "feature"} class={hasRightbar}>
       <Errored
         fallback={(err) => (
-          <div class="rb-main">
+          <div class={rbMain}>
             <Banner word="failed">Feature failed to load: {String(err())}</Banner>
           </div>
         )}
       >
         <Loading
           fallback={
-            <div class="rb-main">
+            <div class={rbMain}>
               <Banner word="pending">Loading feature</Banner>
             </div>
           }
         >
-          <div class="rb-main">
+          <div class={rbMain}>
             <div class="flex items-center justify-between gap-2">
-              <nav class="pill-tabs" aria-label="feature views">
+              <nav class={pillTabs()} aria-label="feature views">
                 <a
-                  class="pill-tab"
+                  class={pillTab()}
                   href={`/f/${feature()}/graph`}
                   data-key={props.mode === "board" ? "v" : undefined}
                   aria-current={props.mode === "graph" ? "page" : undefined}
@@ -105,7 +108,7 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
                   Graph
                 </a>
                 <a
-                  class="pill-tab"
+                  class={pillTab()}
                   href={`/f/${feature()}`}
                   data-key={props.mode === "graph" ? "v" : undefined}
                   aria-current={props.mode === "board" ? "page" : undefined}
@@ -113,7 +116,7 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
                   Board
                 </a>
               </nav>
-              <a class="btn" href={`/f/${feature()}/launch`} data-key="c">
+              <a class={button()} href={`/f/${feature()}/launch`} data-key="c">
                 Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
               </a>
             </div>

@@ -2,9 +2,12 @@ import { Errored, For, Loading, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { Avatar } from "./ui/avatar.tsx";
 import { Banner } from "./ui/banner.tsx";
+import { button } from "./ui/button.tsx";
+import { Chip } from "./ui/chip.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { PillNav } from "./ui/pill-nav.tsx";
+import { pagePurpose, sectionCount } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { Board, FilterTab, Row, Section } from "./wire/view.ts";
 
@@ -22,12 +25,12 @@ function spend(row: Row) {
 function RowOwner(props: { row: Row; context: Board["context"] }) {
   return (
     <Show when={props.context === "feature"} fallback={props.row.repo}>
-      <span class="chip max-w-full border-border-soft text-muted">
+      <Chip tone="soft" class="max-w-full">
         <Show when={props.row.project}>
           <Avatar initial={props.row.project_initial} hue={props.row.project_hue} title={props.row.project} />
         </Show>
         <span class="truncate">{props.row.feature_title}</span>
-      </span>
+      </Chip>
     </Show>
   );
 }
@@ -100,13 +103,13 @@ function BoardSection(props: { section: Section; context: Board["context"] }) {
         id={id()}
         class="flex h-[34px] items-center gap-2 border-b border-border-soft px-2 text-sm font-medium text-fg-2"
       >
-        {props.section.title} <span class="section-count">{props.section.rows.length}</span>
+        {props.section.title} <span class={sectionCount}>{props.section.rows.length}</span>
         <Show when={props.section.key === "ready" || props.section.key === "blocked"}>
           <span class="ml-auto flex gap-2 text-xs font-normal">
-            <button type="button" class="btn btn-sm" data-select-all="">
+            <button type="button" class={button({ small: true })} data-select-all="">
               Select all
             </button>
-            <button type="button" class="btn btn-sm" data-select-clear="">
+            <button type="button" class={button({ small: true })} data-select-clear="">
               Clear
             </button>
           </span>
@@ -126,7 +129,7 @@ export default function Tickets() {
       <Errored fallback={<Banner word="failed">Tickets failed to load.</Banner>}>
         <Loading fallback={<p class="px-2 py-3 text-sm text-muted">Loading tickets…</p>}>
           <h1>All tickets</h1>
-          <p class="page-purpose">
+          <p class={pagePurpose}>
             {board.open_count} open across {board.feature_count} {plural(board.feature_count, "feature", "features")} in{" "}
             {board.project_count} {plural(board.project_count, "project", "projects")}.
           </p>
@@ -155,10 +158,10 @@ export default function Tickets() {
         class="fixed inset-x-0 bottom-4 z-20 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-lg border border-accent-line bg-surface px-4 py-2 shadow-lg"
       >
         <span class="text-sm" data-select-summary="" aria-live="polite" />
-        <button type="button" class="btn btn-sm" data-select-reset="">
+        <button type="button" class={button({ small: true })} data-select-reset="">
           Clear
         </button>
-        <a class="btn btn-sm btn-primary" href="/launch" data-select-launch="" />
+        <a class={button({ variant: "primary", small: true })} href="/launch" data-select-launch="" />
       </div>
     </section>
   );

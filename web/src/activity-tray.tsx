@@ -1,7 +1,8 @@
 import { Errored, For, Loading, Show } from "solid-js";
 import { clockTime } from "./activity-query.ts";
 import { shortAge } from "./clock.ts";
-import { Button } from "./ui/button.tsx";
+import { railHeading } from "./rail-styles.ts";
+import { Button, button } from "./ui/button.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { postUndo } from "./verbs.ts";
@@ -61,14 +62,14 @@ function Body(props: { tray: Tray }) {
         fallback={<p class="text-muted m-0">Nothing in progress</p>}
       >
         <section aria-label="In progress">
-          <h2 class="rail-heading">In progress</h2>
+          <h2 class={railHeading}>In progress</h2>
           <ul class="m-0 flex list-none flex-col gap-1 p-0">
             <For each={props.tray.in_progress}>{(item) => <InProgress item={item} />}</For>
           </ul>
         </section>
       </Show>
       <section aria-label="Recent">
-        <h2 class="rail-heading">Recent</h2>
+        <h2 class={railHeading}>Recent</h2>
         <ul class="m-0 flex list-none flex-col gap-1 p-0">
           <For each={props.tray.recent}>
             {(line) => (
@@ -94,14 +95,16 @@ function Trigger(props: { tray?: Tray }) {
     <button
       type="button"
       id="activity-button"
-      class="btn btn-ghost btn-sm"
+      class={button({ variant: "ghost", small: true })}
       popovertarget="activity-tray"
       aria-label={count() > 0 ? `Activity, ${count()} in progress` : "Activity"}
     >
       <Glyph word={count() > 0 ? (props.tray?.glyph ?? "done") : "done"} />
       <span>Activity</span>
       <Show when={count() > 0}>
-        <span class="sidebar-count">{count()}</span>
+        <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-[760px]:group-data-[collapsed]/app:hidden">
+          {count()}
+        </span>
       </Show>
     </button>
   );

@@ -93,20 +93,20 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
   });
   const { container } = render(() => createApp(memoryHistory("/factory"))());
   await interact("load the factory", async () => {
-    await vi.waitFor(() => expect(container.querySelector("article.factory-card")).not.toBeNull());
+    await vi.waitFor(() => expect(container.querySelector("article")).not.toBeNull());
   });
 
-  expect(container.querySelector("[data-stage=ready] .factory-empty")?.textContent).toBe("No ready");
+  expect(container.querySelector("[data-stage=ready] > p")?.textContent).toBe("No ready");
   expect(container.querySelector("h1")?.textContent).toBe("Factory");
-  expect(container.querySelector(".page-purpose")?.textContent).toContain("1 agent working");
+  expect(container.querySelector("h1 + p")?.textContent).toContain("1 agent working");
 
-  const kill = [...container.querySelectorAll<HTMLButtonElement>(".factory-card-verbs button")].find(
+  const kill = [...container.querySelectorAll<HTMLButtonElement>("article form button")].find(
     (b) => b.textContent === "kill",
   )!;
   await interact("press kill", async () => kill.click());
   expect(posts).toEqual([]);
-  const dialog = container.querySelector("dialog.launch-dialog")!;
-  expect(dialog.hasAttribute("open")).toBe(true);
+  await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).not.toBeNull());
+  const dialog = document.querySelector("[role=dialog]")!;
   expect(dialog.textContent).toContain("kill on sandbox://CC-1");
 
   const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Confirm")!;

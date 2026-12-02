@@ -1,6 +1,14 @@
 import type { GlyphWord } from "../wire/plan.ts";
 
-export function Meter(props: { word?: GlyphWord; percent: number; stale?: boolean; label: string }) {
+/** A horizontal gauge filled to a percentage, exposed as `role="meter"`. */
+export function Meter(props: {
+  word?: GlyphWord;
+  /** Fill from 0 to 100. */
+  percent: number;
+  /** Marks the reading as out of date. */
+  stale?: boolean;
+  label: string;
+}) {
   return (
     <span
       class="meter"

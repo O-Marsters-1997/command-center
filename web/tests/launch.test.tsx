@@ -63,7 +63,7 @@ async function mount(path: string) {
   const history = memoryHistory(path);
   const App = createApp(history);
   const view = render(() => <App />);
-  await vi.waitFor(() => expect(view.container.querySelector(".launch-dialog-title")).not.toBeNull());
+  await vi.waitFor(() => expect(view.container.querySelector("#launch-dialog-title")).not.toBeNull());
   return view.container;
 }
 
@@ -72,14 +72,14 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   const container = await mount("/f/x/launch");
   const boxes = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
   expect(boxes.map((b) => b.checked)).toEqual([true, true]);
-  expect(container.querySelector(".launch-actions button")?.textContent).toContain("Launch 1 now · arm 1");
-  expect(container.querySelector(".launch-flight summary")?.textContent).toBe("1 already in flight or refused");
+  expect(container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.textContent).toContain("Launch 1 now · arm 1");
+  expect(container.querySelector("details summary")?.textContent).toBe("1 already in flight or refused");
 
   await interact("clear the blocker while its dependant is ticked", async () => {
     boxes[0]?.click();
     flush();
   });
-  expect(container.querySelector(".banner")?.textContent).toContain("depends on a");
+  expect([...container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent).join(" ")).toContain("depends on a");
   expect(boxes[0]?.checked).toBe(true);
 
   await interact("clear the dependant, then the blocker", async () => {
@@ -88,14 +88,14 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
     boxes[0]?.click();
     flush();
   });
-  expect(container.querySelector<HTMLButtonElement>(".launch-actions button")?.disabled).toBe(true);
+  expect(container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.disabled).toBe(true);
 
   await interact("tick both again", async () => {
     boxes[0]?.click();
     flush();
   });
   fetchMock.mockClear();
-  container.querySelector<HTMLButtonElement>(".launch-actions button")?.click();
+  container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.click();
   await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
   const [url, init] = fetchMock.mock.calls[0] ?? [];
   expect(url).toBe("/launch");
@@ -120,7 +120,7 @@ test("a ticket slice loads its candidates by ticket", async () => {
   const fetchMock = serve({ "/api/launch/candidates?ticket=a": modal({ feature: "" }) });
   const container = await mount("/launch?ticket=a");
   expect(fetchMock.mock.calls.map((call) => call[0])).toContain("/api/launch/candidates?ticket=a");
-  expect(container.querySelector(".launch-dialog-title")?.textContent).toBe("Launch tickets");
+  expect(container.querySelector("#launch-dialog-title")?.textContent).toBe("Launch tickets");
 });
 
 test("the picker lists features with their counts", async () => {
@@ -129,7 +129,8 @@ test("the picker lists features with their counts", async () => {
   } as LaunchPicker;
   serve({ "/api/launch": picker });
   const container = await mount("/launch");
-  await vi.waitFor(() => expect(container.querySelector(".launch-pick")).not.toBeNull());
-  expect(container.querySelector(".launch-pick")?.getAttribute("href")).toBe("/f/x/launch");
-  expect(container.querySelector(".launch-pick-n")?.textContent).toBe("2 ready · 1 on unlock");
+  const pick = () => container.querySelector('[aria-label="features with launchable work"] a');
+  await vi.waitFor(() => expect(pick()).not.toBeNull());
+  expect(pick()?.getAttribute("href")).toBe("/f/x/launch");
+  expect(pick()?.querySelector("span:last-of-type")?.textContent).toBe("2 ready · 1 on unlock");
 });

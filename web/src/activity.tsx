@@ -3,9 +3,12 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { activitySearch, clockTime } from "./activity-query.ts";
 import { Memory } from "./memory.tsx";
 import { Banner } from "./ui/banner.tsx";
+import { button } from "./ui/button.tsx";
+import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { Flag } from "./ui/flag.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Segbar } from "./ui/segbar.tsx";
+import { pagePurpose, sectionCount, selectField } from "./page-styles.ts";
 import { useView } from "./view.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "./wire/view.ts";
 
@@ -83,13 +86,13 @@ function Pager(props: { page: ActivityView }) {
       <Show
         when={props.page.newer_path}
         fallback={
-          <span class="btn btn-sm opacity-50" aria-disabled="true">
+          <span class={button({ small: true, class: "cursor-not-allowed opacity-50" })} aria-disabled="true">
             ‹ Newer
           </span>
         }
       >
         {(path) => (
-          <a class="btn btn-sm" href={path()}>
+          <a class={button({ small: true })} href={path()}>
             ‹ Newer
           </a>
         )}
@@ -101,13 +104,13 @@ function Pager(props: { page: ActivityView }) {
       <Show
         when={props.page.older_path}
         fallback={
-          <span class="btn btn-sm opacity-50" aria-disabled="true">
+          <span class={button({ small: true, class: "cursor-not-allowed opacity-50" })} aria-disabled="true">
             Older ›
           </span>
         }
       >
         {(path) => (
-          <a class="btn btn-sm" href={path()}>
+          <a class={button({ small: true })} href={path()}>
             Older ›
           </a>
         )}
@@ -119,12 +122,12 @@ function Pager(props: { page: ActivityView }) {
 function Results(props: { page: ActivityView }) {
   return (
     <div id="activity-results">
-      <div class="pill-tabs mt-3 mb-3 self-start" role="radiogroup" aria-label="Outcome">
+      <div class={pillTabs({ class: "mt-3 mb-3 self-start" })} role="radiogroup" aria-label="Outcome">
         <For each={props.page.tabs}>
           {(tab) => (
-            <label class="pill-tab cursor-pointer" aria-current={tab.current ? "page" : undefined}>
+            <label class={pillTab()} aria-current={tab.current ? "page" : undefined}>
               <input class="sr-only" type="radio" name="outcome" value={tab.value} checked={tab.current} />
-              {tab.label} <span class="section-count">{tab.count}</span>
+              {tab.label} <span class={sectionCount}>{tab.count}</span>
             </label>
           )}
         </For>
@@ -205,7 +208,7 @@ function Filters(props: { page: ActivityView }) {
             timer = setTimeout(() => form && apply(form), 250);
           }}
         />
-        <select class="select" name="verb" aria-label="Action">
+        <select class={selectField} name="verb" aria-label="Action">
           <option value="">All actions</option>
           <For each={props.page.verbs}>
             {(verb) => (
@@ -215,7 +218,7 @@ function Filters(props: { page: ActivityView }) {
             )}
           </For>
         </select>
-        <select class="select" name="project" aria-label="Project">
+        <select class={selectField} name="project" aria-label="Project">
           <option value="">All projects</option>
           <For each={props.page.scope_menu.filter((s) => s.avatar)}>
             {(scope) => (
@@ -225,7 +228,7 @@ function Filters(props: { page: ActivityView }) {
             )}
           </For>
         </select>
-        <select class="select" name="feature" aria-label="Feature">
+        <select class={selectField} name="feature" aria-label="Feature">
           <option value="">All features</option>
           <For each={props.page.features}>
             {(feature) => (
@@ -235,7 +238,7 @@ function Filters(props: { page: ActivityView }) {
             )}
           </For>
         </select>
-        <select class="select" name="range" aria-label="Time">
+        <select class={selectField} name="range" aria-label="Time">
           <For each={ranges}>
             {([value, label]) => (
               <option value={value} selected={value === props.page.params.range}>
@@ -257,7 +260,7 @@ export default function Activity() {
   return (
     <>
       <h1>Activity</h1>
-      <p class="page-purpose">What was asked of command centre and how it ended, over the last 30 days.</p>
+      <p class={pagePurpose}>What was asked of command centre and how it ended, over the last 30 days.</p>
       <Errored fallback={<Banner word="failed">Activity failed to load.</Banner>}>
         <Loading fallback={<p class="text-muted">Loading activity…</p>}>
           <Show when={view.read_error}>

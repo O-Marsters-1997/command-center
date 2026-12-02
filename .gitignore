@@ -7,6 +7,7 @@ web/.web-dev-url
 !.claude/hooks/
 !.claude/skills/
 .claude/skills/*
+!.claude/skills/design-system/
 !.claude/skills/solid-app/
 !.claude/skills/testing-policy/
 .agents/
@@ -28,5 +29,9 @@ docs/prds/
 
 /design/*
 !/design/manifest
-.od-skillsweb/.cc-demo
+.od-skills/
+skills-lock.json
+web/.storybook-url
+web/storybook-static/
+web/.cc-demo
 web/test-results/

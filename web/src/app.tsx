@@ -1,4 +1,3 @@
-import { lazy, Loading } from "solid-js";
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
 import { onSettled } from "solid-js";
 import Activity from "./activity.tsx";
@@ -11,6 +10,7 @@ import { initKeys } from "./keys.ts";
 import { FeaturePage } from "./feature/page.tsx";
 import LaunchPage from "./launch-page.tsx";
 import { Insights } from "./pages/insights.tsx";
+import { backLink, pageContent } from "./page-styles.ts";
 import { Shell } from "./rail.tsx";
 import Tickets from "./tickets.tsx";
 import ReposPage from "./repos.tsx";
@@ -18,22 +18,7 @@ import { ConnectionBanner } from "./ui/connection-banner.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
-const devRoutes = () => {
-  const Catalogue = lazy(() => import("./catalogue.tsx"));
-  return [
-    {
-      path: "/dev/catalogue",
-      component: () => (
-        <Loading>
-          <Catalogue />
-        </Loading>
-      ),
-    },
-  ];
-};
-
 const routes = defineRoutes([
-  ...(import.meta.env.DEV ? devRoutes() : []),
   { path: "/", component: HomePage },
   { path: "/tickets", component: Tickets },
   { path: "/factory", component: FactoryPage },
@@ -62,8 +47,8 @@ export function createApp(history?: RouterHistory) {
       <Router>
         {(props) => (
           <Shell>
-            <main id="main" class="content">
-              <a class="back" href="/">
+            <main id="main" class={pageContent}>
+              <a class={backLink} href="/">
                 ‹ Sections
               </a>
               <ConnectionBanner notice={notice()} />

@@ -14,6 +14,7 @@ export type ChartProps = {
 
 const renderer = createSvgChartRenderer();
 
+/** Renders a TanStack chart definition as SVG, redrawn when the definition changes. */
 export function Chart(props: ChartProps) {
   let host!: HTMLDivElement;
   const options = (): Options => ({
@@ -41,8 +42,8 @@ export function Chart(props: ChartProps) {
   return (
     <div
       ref={host}
-      class="ts-chart-host"
-      style={{ width: "100%", "aspect-ratio": String(props.aspectRatio ?? 3) }}
+      class="ts-chart-host w-full"
+      style={{ "aspect-ratio": String(props.aspectRatio ?? 3) }}
     />
   );
 }

@@ -121,11 +121,23 @@ ci:
 web-dev:
     cd web && bun install --frozen-lockfile && bun scripts/web-dev.ts
 
+storybook:
+    cd web && bun install --frozen-lockfile && bun scripts/storybook.ts
+
+storybook-test:
+    cd web && bun install --frozen-lockfile && bunx vitest run --project=storybook
+
 route-check route="/":
     cd web && bun scripts/route-check.ts {{route}}
 
 design-shots:
     cd web && bun scripts/design-shots.ts
+
+tokens:
+    cd web && bun scripts/tokens.ts
+
+components:
+    cd web && bun scripts/components.ts
 
 demo *args: assets
     set -o pipefail; go run -tags=demo ./cmd/cc demo {{args}} 2>&1 | {{log_view}}

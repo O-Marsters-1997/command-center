@@ -1,4 +1,9 @@
 import { Match, Switch } from "solid-js";
+import { tv } from "tailwind-variants";
+
+export const icon = tv({
+  base: "flex-none fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5] [:where(&)]:size-4",
+});
 
 export type IconName =
   | "chev"
@@ -13,9 +18,10 @@ export type IconName =
   | "chart"
   | "repo";
 
-export function Icon(props: { name: IconName }) {
+/** A decorative line icon, hidden from assistive technology. */
+export function Icon(props: { name: IconName; class?: string }) {
   return (
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <svg class={icon({ class: props.class })} viewBox="0 0 24 24" aria-hidden="true">
       <Switch>
         <Match when={props.name === "chev"}>
           <path d="m9 6 6 6-6 6" />

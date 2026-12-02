@@ -1,19 +1,25 @@
+import { For } from "solid-js";
+import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { why } from "../../.storybook/why.ts";
 import { Icon } from "./icon.tsx";
 
-export default { title: "Icon", component: Icon };
+const meta = {
+  title: "Icon",
+  component: Icon,
+  tags: ["autodocs"],
+} satisfies Meta<typeof Icon>;
+export default meta;
 
-export const All = () => (
-  <div class="flex gap-3">
-    <Icon name="chev" />
-    <Icon name="x" />
-    <Icon name="broom" />
-    <Icon name="search" />
-    <Icon name="panel" />
-    <Icon name="term" />
-    <Icon name="plus" />
-    <Icon name="zap" />
-    <Icon name="inbox" />
-    <Icon name="chart" />
-    <Icon name="repo" />
-  </div>
-);
+type Story = StoryObj<typeof meta>;
+
+const names = ["chev", "x", "broom", "search", "panel", "term", "plus", "zap", "inbox", "chart", "repo"] as const;
+
+export const All: Story = {
+  args: { name: "chev" },
+  parameters: why("the whole icon set side by side, to spot a missing or mismatched glyph."),
+  render: () => (
+    <div class="flex gap-3">
+      <For each={names}>{(name) => <Icon name={name} />}</For>
+    </div>
+  ),
+};
