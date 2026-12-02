@@ -10,7 +10,7 @@ export type Tab = { id: string; label: string; panel: JSX.Element };
  */
 export function Tabs(props: { label: string; tabs: Tab[] }) {
   const [chosen, setCurrent] = createSignal<string | undefined>(undefined, { name: "tabs-chosen" });
-  const current = () => chosen() ?? props.tabs[0]?.id;
+  const current = () => (props.tabs.some((t) => t.id === chosen()) ? chosen() : props.tabs[0]?.id);
   const base = createUniqueId();
   let list!: HTMLDivElement;
 
