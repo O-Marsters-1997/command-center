@@ -16,4 +16,12 @@ type (
 
 	SHA          = plan.SHA
 	IntentRecord = plan.IntentRecord
+
+	ReviewComment = plan.ReviewComment
+	Side          = plan.Side
+)
+
+const (
+	SideOld = plan.SideOld
+	SideNew = plan.SideNew
 )

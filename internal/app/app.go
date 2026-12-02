@@ -22,6 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -41,6 +42,7 @@ type App struct {
 	sampler *loop.Sampler
 	server  *web.Server
 	usage   *usage.Module
+	review  *review.Module
 }
 
 type Seams struct {
@@ -153,6 +155,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		},
 		server: server,
 		usage:  usageModule,
+		review: review.New(pool, logger),
 	}, nil
 }
 

@@ -22,6 +22,7 @@ type (
 	FollowUpPayload  = store.FollowUpPayload
 	EventKind        = store.EventKind
 	CheckState       = derive.CheckState
+	ReviewComment    = derive.ReviewComment
 )
 
 const (
