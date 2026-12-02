@@ -17,9 +17,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -314,13 +314,13 @@ func (r *Reader) Session(
 }
 
 type SessionInsights struct {
-	Report   insight.TicketReport `json:"-"`
-	Figures  []viewkit.Figure     `json:"figures"`
-	ChartSrc string               `json:"chart_src"`
-	Spent    bool                 `json:"spent"`
-	Tools    []ToolBar            `json:"tools"`
-	Stages   []StageRow           `json:"stages"`
-	Runs     []RunRow             `json:"runs"`
+	Report   derive.TicketReport `json:"-"`
+	Figures  []viewkit.Figure    `json:"figures"`
+	ChartSrc string              `json:"chart_src"`
+	Spent    bool                `json:"spent"`
+	Tools    []ToolBar           `json:"tools"`
+	Stages   []StageRow          `json:"stages"`
+	Runs     []RunRow            `json:"runs"`
 }
 
 type TicketChartWire struct {
@@ -356,7 +356,7 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	if err != nil {
 		return SessionInsights{}, fmt.Errorf("load ticket insight facts: %w", err)
 	}
-	report := insight.DeriveTicket(facts, board.split[agentlog.SevenDay].Fit)
+	report := derive.DeriveTicket(facts, board.split[agentlog.SevenDay].Fit)
 	insights := SessionInsights{
 		Report: report, Figures: ticketFigures(report), ChartSrc: ref.Path() + "/insights/chart",
 		Spent: len(report.Cumulative) > 0,
@@ -374,7 +374,7 @@ func (r *Reader) TicketChart(ctx context.Context, ref SessionRef) (TicketChartWi
 	if err != nil {
 		return TicketChartWire{}, fmt.Errorf("load ticket insight facts: %w", err)
 	}
-	report := insight.DeriveTicket(facts, spend.Result{})
+	report := derive.DeriveTicket(facts, spend.Result{})
 	var wire TicketChartWire
 	wire.Steps = slices.Grow(wire.Steps, len(report.Cumulative))
 	for _, step := range report.Cumulative {
@@ -386,26 +386,26 @@ func (r *Reader) TicketChart(ctx context.Context, ref SessionRef) (TicketChartWi
 	return wire, nil
 }
 
-func ticketFigures(r insight.TicketReport) []viewkit.Figure {
+func ticketFigures(r derive.TicketReport) []viewkit.Figure {
 	suffix := ""
 	if !r.Merged {
 		suffix = " so far"
 	}
 	pct := "Calibrating"
 	if v, ok := r.PctWeek.Get(); ok {
-		pct = formatMetric(insight.MetricPct, v)
+		pct = formatMetric(derive.MetricPct, v)
 	}
 	launch, pushes := "—", "—"
 	if d, ok := r.LaunchToMerge.Get(); ok {
-		launch = formatMetric(insight.MetricWall, d.Seconds())
+		launch = formatMetric(derive.MetricWall, d.Seconds())
 	}
 	if n, ok := r.PushesToGreen.Get(); ok {
 		pushes = strconv.Itoa(n)
 	}
 	return []viewkit.Figure{
 		{Label: "Launch to merge", Value: launch},
-		{Label: "Agents working" + suffix, Value: formatMetric(insight.MetricWall, r.AgentsWorking.Seconds())},
-		{Label: "Tokens" + suffix, Value: formatMetric(insight.MetricTokens, float64(r.Tokens))},
+		{Label: "Agents working" + suffix, Value: formatMetric(derive.MetricWall, r.AgentsWorking.Seconds())},
+		{Label: "Tokens" + suffix, Value: formatMetric(derive.MetricTokens, float64(r.Tokens))},
 		{Label: "% of week" + suffix, Value: pct},
 		{Label: "Tool calls" + suffix, Value: strconv.Itoa(r.ToolCalls)},
 		{Label: "Pushes to green" + suffix, Value: pushes},
@@ -430,13 +430,13 @@ func (s SessionInsights) RunRows() []RunRow {
 	for i, run := range s.Report.Runs {
 		row := RunRow{
 			ID: run.ID, Step: cmp.Or(run.Step, run.Kind), Start: "—", Duration: "—",
-			Tokens:  formatMetric(insight.MetricTokens, float64(run.Tokens)),
+			Tokens:  formatMetric(derive.MetricTokens, float64(run.Tokens)),
 			Outcome: cmp.Or(run.Outcome, "running"),
 		}
 		if !run.StartedAt.IsZero() {
 			row.Start = run.StartedAt.UTC().Format("2 Jan 15:04")
 			if !run.EndedAt.IsZero() {
-				row.Duration = formatMetric(insight.MetricWall, run.EndedAt.Sub(run.StartedAt).Seconds())
+				row.Duration = formatMetric(derive.MetricWall, run.EndedAt.Sub(run.StartedAt).Seconds())
 			}
 		}
 		names := slices.Sorted(maps.Keys(run.Tools))

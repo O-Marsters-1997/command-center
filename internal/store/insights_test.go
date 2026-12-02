@@ -10,9 +10,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -155,15 +155,15 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MergedTicketFacts: %v", err)
 	}
-	want := []insight.TicketFact{
+	want := []derive.TicketFact{
 		{
 			Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Feature: "feat-a", FirstRunAt: first, MergedAt: mergedAt,
 			WeightUSD: 3, Tokens: 70, ToolCalls: 6, Recorded: true,
-			Loads:          []insight.SkillLoad{{Skill: "tdd", Order: 0, Tokens: 50}, {Skill: "review", Order: 1, Tokens: 2}},
+			Loads:          []derive.SkillLoad{{Skill: "tdd", Order: 0, Tokens: 50}, {Skill: "review", Order: 1, Tokens: 2}},
 			FollowUpTokens: 5, ResolveTokens: 3,
-			Pushes: []insight.PushFact{
-				{At: mergedAt.Add(-4 * time.Hour), Verdict: insight.PushRed},
-				{At: mergedAt.Add(-3 * time.Hour), Verdict: insight.PushGreen},
+			Pushes: []derive.PushFact{
+				{At: mergedAt.Add(-4 * time.Hour), Verdict: derive.PushRed},
+				{At: mergedAt.Add(-3 * time.Hour), Verdict: derive.PushGreen},
 			},
 			Refreshes: 4, Conflicted: 1,
 		},
@@ -172,7 +172,7 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 			WeightUSD: 1, Tokens: 4,
 		},
 	}
-	if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(insight.TicketFact{}, "Title")); diff != "" {
+	if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(derive.TicketFact{}, "Title")); diff != "" {
 		t.Errorf("MergedTicketFacts(cc-sandbox, june 10) mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -233,17 +233,17 @@ func TestStore_ReworkFacts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReworkFacts(%+v): %v", q, err)
 	}
-	want := insight.ReworkFacts{
-		Parks: []insight.ParkFact{{
+	want := derive.ReworkFacts{
+		Parks: []derive.ParkFact{{
 			Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Reason: "verify_command failed",
 			Detail: "verify_command failed; log at /data/1.log", At: at(10, 9, 0), Tokens: 60,
 		}},
-		Failed: []insight.FailedCheck{
+		Failed: []derive.FailedCheck{
 			{Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Name: "unit tests", At: at(10, 8, 30)},
 			{Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Name: "lint", At: at(10, 8, 30)},
 			{Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Name: "ok-status-check", At: at(10, 8, 30)},
 		},
-		Fixes: []insight.FixRun{{
+		Fixes: []derive.FixRun{{
 			Ticket: "sandbox://CC-1", LaunchedAt: at(10, 8, 45), Tokens: 100,
 			Checks: []string{"lint", "ok-status-check", "old check", "unit tests"},
 		}},
@@ -274,7 +274,7 @@ func TestStore_ConflictFacts(t *testing.T) {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
 	}
-	conflict := func(url string, paths ...insight.ConflictPath) {
+	conflict := func(url string, paths ...derive.ConflictPath) {
 		t.Helper()
 		if err := store.RecordRefreshConflict(ctx, url, "conflicted", paths); err != nil {
 			t.Fatalf("RecordRefreshConflict(%s): %v", url, err)
@@ -285,9 +285,9 @@ func TestStore_ConflictFacts(t *testing.T) {
 	start("sandbox://CC-3", at(9, 8))
 	storetest.Merged(t, store, "sandbox://CC-1", at(11, 9))
 
-	conflict("sandbox://CC-1", insight.ConflictPath{Path: "a.go"}, insight.ConflictPath{Path: "gen.sql", Generated: true})
-	conflict("sandbox://CC-2", insight.ConflictPath{Path: "a.go"})
-	conflict("sandbox://CC-3", insight.ConflictPath{Path: "a.go"})
+	conflict("sandbox://CC-1", derive.ConflictPath{Path: "a.go"}, derive.ConflictPath{Path: "gen.sql", Generated: true})
+	conflict("sandbox://CC-2", derive.ConflictPath{Path: "a.go"})
+	conflict("sandbox://CC-3", derive.ConflictPath{Path: "a.go"})
 	legacy := storepkg.Event{TicketURL: "sandbox://CC-1", Kind: storepkg.EventRefreshConflicted}
 	if err := store.AppendEvent(ctx, legacy); err != nil {
 		t.Fatalf("AppendEvent: %v", err)
@@ -302,15 +302,15 @@ func TestStore_ConflictFacts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ConflictFacts(%+v): %v", q, err)
 	}
-	want := insight.ConflictFacts{
-		Conflicts: []insight.ConflictFact{{
+	want := derive.ConflictFacts{
+		Conflicts: []derive.ConflictFact{{
 			Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Feature: "feat-a",
-			Paths: []insight.ConflictPath{{Path: "a.go"}, {Path: "gen.sql", Generated: true}},
+			Paths: []derive.ConflictPath{{Path: "a.go"}, {Path: "gen.sql", Generated: true}},
 		}},
-		Spans: []insight.OpenSpan{{Ticket: "sandbox://CC-1", Feature: "feat-a", From: at(9, 8), To: option.Some(at(11, 9))}},
+		Spans: []derive.OpenSpan{{Ticket: "sandbox://CC-1", Feature: "feat-a", From: at(9, 8), To: option.Some(at(11, 9))}},
 	}
 	opts := cmp.Options{
-		cmpopts.IgnoreFields(insight.ConflictFact{}, "At"),
+		cmpopts.IgnoreFields(derive.ConflictFact{}, "At"),
 		cmp.AllowUnexported(option.Option[time.Time]{}),
 	}
 	if diff := cmp.Diff(want, got, opts); diff != "" {
@@ -376,10 +376,10 @@ func TestStore_TicketInsightFacts(t *testing.T) {
 		if got.MergedAt.IsSome() {
 			t.Errorf("MergedAt = %v, want none", got.MergedAt)
 		}
-		wantPushes := []insight.PushFact{
-			{At: at(11), Verdict: insight.PushRed},
-			{At: at(30), Verdict: insight.PushGreen},
-			{At: at(45), Verdict: insight.PushPending},
+		wantPushes := []derive.PushFact{
+			{At: at(11), Verdict: derive.PushRed},
+			{At: at(30), Verdict: derive.PushGreen},
+			{At: at(45), Verdict: derive.PushPending},
 		}
 		if diff := cmp.Diff(wantPushes, got.Pushes); diff != "" {
 			t.Errorf("TicketInsightFacts pushes mismatch (-want +got):\n%s", diff)
@@ -387,7 +387,7 @@ func TestStore_TicketInsightFacts(t *testing.T) {
 		if len(got.Runs) != 2 {
 			t.Fatalf("runs = %d, want 2", len(got.Runs))
 		}
-		wantFirst := insight.RunFact{
+		wantFirst := derive.RunFact{
 			ID: first, Step: "implement", Kind: "agent", StartedAt: at(0), EndedAt: at(10),
 			WeightUSD: 1, Tokens: 60, Tools: map[string]int{"Bash": 2, "Read": 3}, Outcome: plan.OutcomePush.String(),
 		}
@@ -406,13 +406,13 @@ func TestStore_TicketInsightFacts(t *testing.T) {
 		if got.MergedAt.IsNone() || !got.MergedAt.Unwrap().Equal(at(60)) {
 			t.Errorf("MergedAt = %v, want %v", got.MergedAt, at(60))
 		}
-		report := insight.DeriveTicket(got, spend.Result{Factor: 0.01, Samples: spend.MinSamples})
+		report := derive.DeriveTicket(got, spend.Result{Factor: 0.01, Samples: spend.MinSamples})
 
 		facts, err := store.MergedTicketFacts(t.Context(), june10)
 		if err != nil {
 			t.Fatalf("MergedTicketFacts: %v", err)
 		}
-		i := slices.IndexFunc(facts, func(f insight.TicketFact) bool { return f.Ticket == url })
+		i := slices.IndexFunc(facts, func(f derive.TicketFact) bool { return f.Ticket == url })
 		if i < 0 {
 			t.Fatalf("MergedTicketFacts has no %s", url)
 		}

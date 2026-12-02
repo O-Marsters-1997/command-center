@@ -25,19 +25,19 @@ type_mappings:
   plan.IntentStatus: "plan.IntentStatus"
   plan.FollowUpPrompt: "plan.FollowUpPrompt"
   plan.CheckState: "plan.CheckState"
-  insight.View: "insight.View"
-  insight.ReworkMetric: "insight.ReworkMetric"
-  insight.Tile: "insight.Tile"
-  insight.TicketReport: "insight.TicketReport"
-  insight.Stages: "insight.Stages"
-  insight.StackPair: "insight.StackPair"
-  insight.Rework: "insight.Rework"
-  insight.Range: "insight.Range"
-  insight.ParkRow: "insight.ParkRow"
-  insight.Metric: "insight.Metric"
-  insight.JobRow: "insight.JobRow"
-  insight.HotspotRow: "insight.HotspotRow"
-  insight.Cost: "insight.Cost"
+  derive.View: "insight.View"
+  derive.ReworkMetric: "insight.ReworkMetric"
+  derive.Tile: "insight.Tile"
+  derive.TicketReport: "insight.TicketReport"
+  derive.Stages: "insight.Stages"
+  derive.StackPair: "insight.StackPair"
+  derive.Rework: "insight.Rework"
+  derive.Range: "insight.Range"
+  derive.ParkRow: "insight.ParkRow"
+  derive.Metric: "insight.Metric"
+  derive.JobRow: "insight.JobRow"
+  derive.HotspotRow: "insight.HotspotRow"
+  derive.Cost: "insight.Cost"
   memory.RunPeak: "memory.RunPeak"
   memory.Culprit: "memory.Culprit"
   memory.Bucket: "memory.Bucket"
@@ -95,7 +95,7 @@ packages:
       import type * as agentlog from "./agentlog";
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/internal/plan/insight
+  - path: github.com/O-Marsters-1997/command-center/internal/services/insights/derive
     output_path: web/src/wire/insight.ts
     enum_style: union
     frontmatter: |

@@ -17,8 +17,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -460,9 +460,9 @@ func TestRefresh(t *testing.T) {
 				t.Errorf("close conflict_paths rows: %v", err)
 			}
 		})
-		var got []insight.ConflictPath
+		var got []derive.ConflictPath
 		for rows.Next() {
-			var p insight.ConflictPath
+			var p derive.ConflictPath
 			if err := rows.Scan(&p.Path, &p.Generated); err != nil {
 				t.Fatalf("scan conflict_paths: %v", err)
 			}
@@ -471,7 +471,7 @@ func TestRefresh(t *testing.T) {
 		if err := rows.Err(); err != nil {
 			t.Fatalf("read conflict_paths: %v", err)
 		}
-		want := []insight.ConflictPath{{Path: "shared.txt"}}
+		want := []derive.ConflictPath{{Path: "shared.txt"}}
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("conflict_paths mismatch (-want +got):\n%s", diff)
 		}

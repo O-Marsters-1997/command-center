@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
-func (s *Store) MergedTicketFacts(ctx context.Context, q SpendQuery) ([]insight.TicketFact, error) {
+func (s *Store) MergedTicketFacts(ctx context.Context, q SpendQuery) ([]derive.TicketFact, error) {
 	repo, feature, tz := nullIfEmpty(q.Repo), nullIfEmpty(q.Feature), q.timezone()
 	rows, err := s.q.MergedTicketFacts(ctx, ccdb.MergedTicketFactsParams{
 		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
@@ -29,13 +29,13 @@ func (s *Store) MergedTicketFacts(ctx context.Context, q SpendQuery) ([]insight.
 	if err != nil {
 		return nil, fmt.Errorf("select merged ticket run metrics: %w", err)
 	}
-	runs := make(map[string][]insight.RunFact)
+	runs := make(map[string][]derive.RunFact)
 	for _, row := range metricRows {
 		var m agentlog.RunMetrics
 		if err := json.Unmarshal(row.Metrics, &m); err != nil {
 			return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 		}
-		runs[row.TicketID] = append(runs[row.TicketID], insight.RunFact{
+		runs[row.TicketID] = append(runs[row.TicketID], derive.RunFact{
 			ID: row.ID, Kind: row.Kind, Tokens: m.Input + m.CacheWrite + m.Output, Phases: phaseLoads(m),
 		})
 	}
@@ -46,16 +46,16 @@ func (s *Store) MergedTicketFacts(ctx context.Context, q SpendQuery) ([]insight.
 	if err != nil {
 		return nil, fmt.Errorf("select merged ticket pushes: %w", err)
 	}
-	pushes := make(map[string][]insight.PushFact)
+	pushes := make(map[string][]derive.PushFact)
 	for _, p := range pushRows {
-		push := insight.PushFact{At: p.PushedAt, Verdict: insight.PushVerdict(p.Verdict)}
+		push := derive.PushFact{At: p.PushedAt, Verdict: derive.PushVerdict(p.Verdict)}
 		pushes[p.TicketID] = append(pushes[p.TicketID], push)
 	}
 
-	facts := make([]insight.TicketFact, len(rows))
+	facts := make([]derive.TicketFact, len(rows))
 	for i, row := range rows {
-		loads, followUp, resolve, recorded := insight.StageFacts(runs[row.TicketID])
-		facts[i] = insight.TicketFact{
+		loads, followUp, resolve, recorded := derive.StageFacts(runs[row.TicketID])
+		facts[i] = derive.TicketFact{
 			Ticket: row.TicketID, Title: row.Title, Repo: row.Repo, Feature: row.Feature,
 			FirstRunAt: row.FirstRunAt, MergedAt: row.MergedAt,
 			WeightUSD: row.WeightUsd, Tokens: row.Tokens, ToolCalls: int(row.ToolCalls),
@@ -66,36 +66,36 @@ func (s *Store) MergedTicketFacts(ctx context.Context, q SpendQuery) ([]insight.
 	return facts, nil
 }
 
-func phaseLoads(m agentlog.RunMetrics) []insight.SkillLoad {
-	var loads []insight.SkillLoad
+func phaseLoads(m agentlog.RunMetrics) []derive.SkillLoad {
+	var loads []derive.SkillLoad
 	for i, p := range m.Phases {
-		loads = append(loads, insight.SkillLoad{Skill: p.Skill, Order: i, Tokens: p.Tokens})
+		loads = append(loads, derive.SkillLoad{Skill: p.Skill, Order: i, Tokens: p.Tokens})
 	}
 	return loads
 }
 
-func (s *Store) TicketInsightFacts(ctx context.Context, ticket string) (insight.TicketFacts, error) {
+func (s *Store) TicketInsightFacts(ctx context.Context, ticket string) (derive.TicketFacts, error) {
 	key := nullIfEmpty(ticket)
 	runRows, err := s.q.TicketInsightRuns(ctx, key)
 	if err != nil {
-		return insight.TicketFacts{}, fmt.Errorf("select ticket runs: %w", err)
+		return derive.TicketFacts{}, fmt.Errorf("select ticket runs: %w", err)
 	}
 	pushRows, err := s.q.TicketInsightPushes(ctx, key)
 	if err != nil {
-		return insight.TicketFacts{}, fmt.Errorf("select ticket pushes: %w", err)
+		return derive.TicketFacts{}, fmt.Errorf("select ticket pushes: %w", err)
 	}
 	merged, err := s.q.TicketMergedAt(ctx, key)
 	if err != nil {
-		return insight.TicketFacts{}, fmt.Errorf("select ticket merge: %w", err)
+		return derive.TicketFacts{}, fmt.Errorf("select ticket merge: %w", err)
 	}
 
-	var facts insight.TicketFacts
+	var facts derive.TicketFacts
 	for _, row := range runRows {
 		var m agentlog.RunMetrics
 		if err := json.Unmarshal(row.Metrics, &m); err != nil {
-			return insight.TicketFacts{}, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
+			return derive.TicketFacts{}, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 		}
-		facts.Runs = append(facts.Runs, insight.RunFact{
+		facts.Runs = append(facts.Runs, derive.RunFact{
 			ID: row.ID, Step: row.Step, Kind: row.Kind,
 			StartedAt: row.ProcStartedAt.Time, EndedAt: row.EndedAt.Time,
 			WeightUSD: row.CostUsd, Tokens: m.Input + m.CacheWrite + m.Output, Tools: m.Tools,
@@ -103,7 +103,7 @@ func (s *Store) TicketInsightFacts(ctx context.Context, ticket string) (insight.
 		})
 	}
 	for _, row := range pushRows {
-		facts.Pushes = append(facts.Pushes, insight.PushFact{At: row.PushedAt, Verdict: insight.PushVerdict(row.Verdict)})
+		facts.Pushes = append(facts.Pushes, derive.PushFact{At: row.PushedAt, Verdict: derive.PushVerdict(row.Verdict)})
 	}
 	if len(merged) > 0 {
 		facts.MergedAt = option.Some(merged[0])
@@ -111,35 +111,35 @@ func (s *Store) TicketInsightFacts(ctx context.Context, ticket string) (insight.
 	return facts, nil
 }
 
-func (s *Store) ConflictFacts(ctx context.Context, q SpendQuery) (insight.ConflictFacts, error) {
+func (s *Store) ConflictFacts(ctx context.Context, q SpendQuery) (derive.ConflictFacts, error) {
 	repo, feature, tz := nullIfEmpty(q.Repo), nullIfEmpty(q.Feature), q.timezone()
 	rows, err := s.q.ConflictPathEvents(ctx, ccdb.ConflictPathEventsParams{
 		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
 	})
 	if err != nil {
-		return insight.ConflictFacts{}, fmt.Errorf("select conflict paths: %w", err)
+		return derive.ConflictFacts{}, fmt.Errorf("select conflict paths: %w", err)
 	}
 	spans, err := s.q.ConflictOpenSpans(ctx, ccdb.ConflictOpenSpansParams{
 		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
 	})
 	if err != nil {
-		return insight.ConflictFacts{}, fmt.Errorf("select conflict open spans: %w", err)
+		return derive.ConflictFacts{}, fmt.Errorf("select conflict open spans: %w", err)
 	}
 
-	var facts insight.ConflictFacts
+	var facts derive.ConflictFacts
 	var lastEvent int64
 	for _, row := range rows {
 		if len(facts.Conflicts) == 0 || row.EventID != lastEvent {
 			lastEvent = row.EventID
-			facts.Conflicts = append(facts.Conflicts, insight.ConflictFact{
+			facts.Conflicts = append(facts.Conflicts, derive.ConflictFact{
 				Ticket: row.TicketID, Repo: row.Repo, Feature: row.Feature, At: row.At,
 			})
 		}
 		last := &facts.Conflicts[len(facts.Conflicts)-1]
-		last.Paths = append(last.Paths, insight.ConflictPath{Path: row.Path, Generated: row.Generated})
+		last.Paths = append(last.Paths, derive.ConflictPath{Path: row.Path, Generated: row.Generated})
 	}
 	for _, row := range spans {
-		span := insight.OpenSpan{Ticket: row.TicketID, Feature: row.Feature, From: row.FromAt}
+		span := derive.OpenSpan{Ticket: row.TicketID, Feature: row.Feature, From: row.FromAt}
 		if row.ToAt.Valid {
 			span.To = option.Some(row.ToAt.Time)
 		}
@@ -184,19 +184,19 @@ type landedCheck struct {
 	failed bool
 }
 
-func (s *Store) ReworkFacts(ctx context.Context, q SpendQuery) (insight.ReworkFacts, error) {
+func (s *Store) ReworkFacts(ctx context.Context, q SpendQuery) (derive.ReworkFacts, error) {
 	repo, feature, tz := nullIfEmpty(q.Repo), nullIfEmpty(q.Feature), q.timezone()
-	var facts insight.ReworkFacts
+	var facts derive.ReworkFacts
 
 	parks, err := s.q.ParkEvents(ctx, ccdb.ParkEventsParams{
 		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
 	})
 	if err != nil {
-		return insight.ReworkFacts{}, fmt.Errorf("select park events: %w", err)
+		return derive.ReworkFacts{}, fmt.Errorf("select park events: %w", err)
 	}
 	for _, p := range parks {
-		facts.Parks = append(facts.Parks, insight.ParkFact{
-			Ticket: p.TicketID, Repo: p.Repo, Reason: insight.ParkReason(p.Detail), Detail: p.Detail,
+		facts.Parks = append(facts.Parks, derive.ParkFact{
+			Ticket: p.TicketID, Repo: p.Repo, Reason: derive.ParkReason(p.Detail), Detail: p.Detail,
 			At: p.At, Tokens: p.Tokens,
 		})
 	}
@@ -205,7 +205,7 @@ func (s *Store) ReworkFacts(ctx context.Context, q SpendQuery) (insight.ReworkFa
 		Repo: repo, Feature: feature, Timezone: tz, Until: q.Until,
 	})
 	if err != nil {
-		return insight.ReworkFacts{}, fmt.Errorf("select landed checks: %w", err)
+		return derive.ReworkFacts{}, fmt.Errorf("select landed checks: %w", err)
 	}
 	loc := cmp.Or(q.Loc, time.UTC)
 	sinceY, sinceM, sinceD := q.Since.Date()
@@ -219,7 +219,7 @@ func (s *Store) ReworkFacts(ctx context.Context, q SpendQuery) (insight.ReworkFa
 		check := landedCheck{at: e.At, name: e.Detail[:i], failed: e.Detail[i+1:] == "failed"}
 		byTicket[e.TicketID] = append(byTicket[e.TicketID], check)
 		if check.failed && !e.At.Before(since) {
-			facts.Failed = append(facts.Failed, insight.FailedCheck{
+			facts.Failed = append(facts.Failed, derive.FailedCheck{
 				Ticket: e.TicketID, Repo: e.Repo, Name: check.name, At: e.At,
 			})
 		}
@@ -229,7 +229,7 @@ func (s *Store) ReworkFacts(ctx context.Context, q SpendQuery) (insight.ReworkFa
 		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
 	})
 	if err != nil {
-		return insight.ReworkFacts{}, fmt.Errorf("select ci fix runs: %w", err)
+		return derive.ReworkFacts{}, fmt.Errorf("select ci fix runs: %w", err)
 	}
 	for _, f := range fixes {
 		latest := make(map[string]bool)
@@ -246,7 +246,7 @@ func (s *Store) ReworkFacts(ctx context.Context, q SpendQuery) (insight.ReworkFa
 			}
 		}
 		slices.Sort(red)
-		facts.Fixes = append(facts.Fixes, insight.FixRun{
+		facts.Fixes = append(facts.Fixes, derive.FixRun{
 			Ticket: f.TicketID, LaunchedAt: f.LaunchedAt, Tokens: f.Tokens, Checks: red,
 		})
 	}

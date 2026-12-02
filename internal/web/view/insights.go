@@ -13,8 +13,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -28,39 +28,39 @@ const (
 	sparkMinPoints = 2
 )
 
-var insightRanges = []insight.Range{insight.Range7d, insight.Range30d, insight.Range90d}
+var insightRanges = []derive.Range{derive.Range7d, derive.Range30d, derive.Range90d}
 
-var reworkMetrics = []insight.ReworkMetric{insight.ReworkGreen, insight.ReworkConflicted, insight.ReworkPushes}
+var reworkMetrics = []derive.ReworkMetric{derive.ReworkGreen, derive.ReworkConflicted, derive.ReworkPushes}
 
-var insightMetrics = []insight.Metric{insight.MetricTokens, insight.MetricPct, insight.MetricWall, insight.MetricTools}
+var insightMetrics = []derive.Metric{derive.MetricTokens, derive.MetricPct, derive.MetricWall, derive.MetricTools}
 
 type InsightsParams struct {
 	Params  `tstype:",extends"`
-	Range   insight.Range        `json:"range"`
-	Metric  insight.Metric       `json:"metric"`
-	Rework  insight.ReworkMetric `json:"rework"`
-	View    insight.View         `json:"view"`
-	Repo    string               `json:"repo"`
-	Feature string               `json:"feature"`
+	Range   derive.Range        `json:"range"`
+	Metric  derive.Metric       `json:"metric"`
+	Rework  derive.ReworkMetric `json:"rework"`
+	View    derive.View         `json:"view"`
+	Repo    string              `json:"repo"`
+	Feature string              `json:"feature"`
 }
 
 func ParseInsightsParams(q url.Values) InsightsParams {
 	base := ParseParams(q)
-	rng, err := insight.ParseRange(q.Get("range"))
+	rng, err := derive.ParseRange(q.Get("range"))
 	if err != nil {
-		rng = insight.Range30d
+		rng = derive.Range30d
 	}
-	metric := insight.Metric(q.Get("metric"))
+	metric := derive.Metric(q.Get("metric"))
 	if !slices.Contains(insightMetrics, metric) {
-		metric = insight.MetricTokens
+		metric = derive.MetricTokens
 	}
-	rework := insight.ReworkMetric(q.Get("rework"))
+	rework := derive.ReworkMetric(q.Get("rework"))
 	if !slices.Contains(reworkMetrics, rework) {
-		rework = insight.ReworkGreen
+		rework = derive.ReworkGreen
 	}
-	view := insight.ViewTicket
-	if q.Get("view") == string(insight.ViewWeek) {
-		view = insight.ViewWeek
+	view := derive.ViewTicket
+	if q.Get("view") == string(derive.ViewWeek) {
+		view = derive.ViewWeek
 	}
 	return InsightsParams{
 		Params: base, Range: rng, Metric: metric, Rework: rework, View: view,
@@ -83,14 +83,14 @@ func (p InsightsParams) query() url.Values {
 	set("project", p.Project, "")
 	set("repo", p.Repo, "")
 	set("feature", p.Feature, "")
-	set("range", string(p.Range), string(insight.Range30d))
-	set("metric", string(p.Metric), string(insight.MetricTokens))
-	set("rework", string(p.Rework), string(insight.ReworkGreen))
-	set("view", string(p.View), string(insight.ViewTicket))
+	set("range", string(p.Range), string(derive.Range30d))
+	set("metric", string(p.Metric), string(derive.MetricTokens))
+	set("rework", string(p.Rework), string(derive.ReworkGreen))
+	set("view", string(p.View), string(derive.ViewTicket))
 	return q
 }
 
-func (p InsightsParams) ViewPath(v insight.View) string {
+func (p InsightsParams) ViewPath(v derive.View) string {
 	return p.path(insightsPath, func(n *InsightsParams) { n.View = v })
 }
 
@@ -107,18 +107,18 @@ type InsightsPage struct {
 	Features []viewkit.ScopeTab `json:"features"`
 	Ranges   []viewkit.ScopeTab `json:"ranges"`
 	Tiles    []TileView         `json:"tiles"`
-	Cost     insight.Cost       `json:"cost"`
+	Cost     derive.Cost        `json:"cost"`
 	Limits   []viewkit.Gauge    `json:"limits"`
 	ChartSrc string             `json:"chart_src"`
 	Hotspots []HotspotView      `json:"hotspots"`
 	Pairs    []PairView         `json:"pairs"`
 
-	Rework     insight.Rework `json:"rework"`
-	ReworkSrc  string         `json:"rework_src"`
-	ReworkView []TileView     `json:"rework_view"`
-	Parks      []ParkView     `json:"parks"`
-	Jobs       []JobView      `json:"jobs"`
-	Stages     insight.Stages `json:"stages"`
+	Rework     derive.Rework `json:"rework"`
+	ReworkSrc  string        `json:"rework_src"`
+	ReworkView []TileView    `json:"rework_view"`
+	Parks      []ParkView    `json:"parks"`
+	Jobs       []JobView     `json:"jobs"`
+	Stages     derive.Stages `json:"stages"`
 
 	StageFlow   []StageRow     `json:"stage_flow"`
 	StageRanked []StageRow     `json:"stage_ranked"`
@@ -185,28 +185,28 @@ type SkillView struct {
 
 const stageRampSteps = 6
 
-func stageRows(shares []insight.StageShare) []StageRow {
+func stageRows(shares []derive.StageShare) []StageRow {
 	rows := make([]StageRow, len(shares))
 	var topShare float64
 	skills := 0
 	for i, s := range shares {
 		row := StageRow{
-			Tokens: formatMetric(insight.MetricTokens, float64(s.Tokens)),
+			Tokens: formatMetric(derive.MetricTokens, float64(s.Tokens)),
 			Pct:    fmt.Sprintf("%.0f%%", s.Share*100),
 			Width:  fmt.Sprintf("%.2f", s.Share*100),
 			share:  s.Share,
 		}
 		switch s.Stage.Kind {
-		case insight.StageSetup:
+		case derive.StageSetup:
 			row.Label, row.Hue = "Setup", "setup"
-		case insight.StageSkill:
+		case derive.StageSkill:
 			skills++
 			row.Label, row.Hue = s.Stage.Skill, strconv.Itoa(min(skills, stageRampSteps))
-		case insight.StageOtherSkills:
+		case derive.StageOtherSkills:
 			row.Label, row.Hue = "Other skills", "other"
-		case insight.StageFollowUps:
+		case derive.StageFollowUps:
 			row.Label, row.Hue = "Follow-ups", "follow-ups"
-		case insight.StageResolve:
+		case derive.StageResolve:
 			row.Label, row.Hue = "Resolve", "resolve"
 		}
 		rows[i] = row
@@ -226,7 +226,7 @@ func stageRanked(flow []StageRow) []StageRow {
 	return rows
 }
 
-func stageBars(bars []insight.StageBar) []StageBarView {
+func stageBars(bars []derive.StageBar) []StageBarView {
 	views := make([]StageBarView, len(bars))
 	for i, b := range bars {
 		views[i] = StageBarView{Label: b.Label, Rows: stageRows(b.Shares)}
@@ -234,26 +234,26 @@ func stageBars(bars []insight.StageBar) []StageBarView {
 	return views
 }
 
-func stageSource(src insight.StageSource) string {
-	if src == insight.StagesFromConfig {
+func stageSource(src derive.StageSource) string {
+	if src == derive.StagesFromConfig {
 		return "Stages: insights.stages"
 	}
 	return "Stages: skills these tickets loaded"
 }
 
-func skillViews(skills []insight.SkillRow) []SkillView {
+func skillViews(skills []derive.SkillRow) []SkillView {
 	rows := make([]SkillView, len(skills))
 	for i, s := range skills {
 		rows[i] = SkillView{
 			Skill: s.Skill, Tickets: s.Tickets, Pct: fmt.Sprintf("%.0f%%", s.Share*100),
 			Width:  int(s.Share * 100),
-			Tokens: formatMetric(insight.MetricTokens, float64(s.Tokens)),
+			Tokens: formatMetric(derive.MetricTokens, float64(s.Tokens)),
 		}
 	}
 	return rows
 }
 
-func hotspotViews(hotspots []insight.HotspotRow) []HotspotView {
+func hotspotViews(hotspots []derive.HotspotRow) []HotspotView {
 	top := 0
 	for _, h := range hotspots {
 		top = max(top, h.Tickets)
@@ -268,7 +268,7 @@ func hotspotViews(hotspots []insight.HotspotRow) []HotspotView {
 	return rows
 }
 
-func parkViews(parks []insight.ParkRow) []ParkView {
+func parkViews(parks []derive.ParkRow) []ParkView {
 	top := 0
 	for _, r := range parks {
 		top = max(top, r.Times)
@@ -277,13 +277,13 @@ func parkViews(parks []insight.ParkRow) []ParkView {
 	for i, r := range parks {
 		rows[i] = ParkView{
 			Reason: r.Reason, Example: r.Example, Times: r.Times, Share: share(r.Times, top),
-			Tokens: formatMetric(insight.MetricTokens, float64(r.Tokens)),
+			Tokens: formatMetric(derive.MetricTokens, float64(r.Tokens)),
 		}
 	}
 	return rows
 }
 
-func jobViews(jobs []insight.JobRow) []JobView {
+func jobViews(jobs []derive.JobRow) []JobView {
 	top := 0
 	for _, r := range jobs {
 		top = max(top, r.Failures)
@@ -292,13 +292,13 @@ func jobViews(jobs []insight.JobRow) []JobView {
 	for i, r := range jobs {
 		rows[i] = JobView{
 			Name: r.Name, Repo: r.Repo, Failures: r.Failures, Share: share(r.Failures, top),
-			FixTokens: formatMetric(insight.MetricTokens, float64(r.FixTokens)),
+			FixTokens: formatMetric(derive.MetricTokens, float64(r.FixTokens)),
 		}
 	}
 	return rows
 }
 
-func pairViews(pairs []insight.StackPair) []PairView {
+func pairViews(pairs []derive.StackPair) []PairView {
 	rows := make([]PairView, len(pairs))
 	for i, p := range pairs {
 		rows[i] = PairView{A: p.A, B: p.B, AName: ticketName(p.A), BName: ticketName(p.B), Path: p.Path}
@@ -322,21 +322,21 @@ type BandView struct {
 	Count  int    `json:"count"`
 }
 
-var bandLooks = map[insight.PushBand]struct{ label, glyph string }{
-	insight.BandFirst:     {"First push", "done"},
-	insight.BandTwo:       {"Two pushes", "running"},
-	insight.BandThreePlus: {"Three or more", "failed"},
+var bandLooks = map[derive.PushBand]struct{ label, glyph string }{
+	derive.BandFirst:     {"First push", "done"},
+	derive.BandTwo:       {"Two pushes", "running"},
+	derive.BandThreePlus: {"Three or more", "failed"},
 }
 
-func bandViews(columns []insight.BandColumn) []BandView {
+func bandViews(columns []derive.BandColumn) []BandView {
 	bands := make([]BandView, len(columns))
 	for i, c := range columns {
 		look := bandLooks[c.Band]
 		bands[i] = BandView{
 			Label: look.label, Glyph: look.glyph, Count: c.Count,
 			Share:  fmt.Sprintf("%.0f%%", c.Share*100),
-			Tokens: formatMetric(insight.MetricTokens, float64(c.MedianTokens)),
-			Wall:   formatMetric(insight.MetricWall, c.MedianWall.Seconds()),
+			Tokens: formatMetric(derive.MetricTokens, float64(c.MedianTokens)),
+			Wall:   formatMetric(derive.MetricWall, c.MedianWall.Seconds()),
 		}
 	}
 	return bands
@@ -351,19 +351,19 @@ func ticketName(ticket string) string {
 }
 
 type TileView struct {
-	insight.Tile `tstype:",extends"`
-	Label        string `json:"label"`
-	Figure       string `json:"figure"`
-	Chip         string `json:"chip"`
-	Path         string `json:"path"`
-	Spark        string `json:"spark"`
+	derive.Tile `tstype:",extends"`
+	Label       string `json:"label"`
+	Figure      string `json:"figure"`
+	Chip        string `json:"chip"`
+	Path        string `json:"path"`
+	Spark       string `json:"spark"`
 }
 
-var tileLabels = map[insight.Metric]string{
-	insight.MetricTokens: "Tokens",
-	insight.MetricPct:    "% of week",
-	insight.MetricWall:   "Wall clock",
-	insight.MetricTools:  "Tool calls",
+var tileLabels = map[derive.Metric]string{
+	derive.MetricTokens: "Tokens",
+	derive.MetricPct:    "% of week",
+	derive.MetricWall:   "Wall clock",
+	derive.MetricTools:  "Tool calls",
 }
 
 func (r *Reader) InsightsPage(ctx context.Context, now time.Time, p InsightsParams) (InsightsPage, error) {
@@ -401,18 +401,18 @@ func (r *Reader) InsightsPage(ctx context.Context, now time.Time, p InsightsPara
 			Path: p.path(insightsPath, func(n *InsightsParams) { n.Range = rng }),
 		}
 	}
-	stages := insight.DeriveStages(c.facts, f.in.Obs.Settings[p.Repo].Insights.Stages, p.Repo != "")
+	stages := derive.DeriveStages(c.facts, f.in.Obs.Settings[p.Repo].Insights.Stages, p.Repo != "")
 	flow := stageRows(stages.Share)
 	return InsightsPage{
 		Chrome: chrome, Params: p, Scope: scopeLine(p, cost, len(repos)),
 		Repos: repos, Features: features, Ranges: ranges,
 		Tiles: buildTiles(p, cost, fit), Cost: cost, Limits: limitsWithReset(chrome.Gauges, now),
 		ChartSrc: p.path(insightsChart, func(*InsightsParams) {}),
-		Hotspots: hotspotViews(insight.Hotspots(conflicts.Conflicts)), Pairs: pairViews(insight.StackPairs(conflicts)),
+		Hotspots: hotspotViews(derive.Hotspots(conflicts.Conflicts)), Pairs: pairViews(derive.StackPairs(conflicts)),
 		Rework: c.rework, ReworkSrc: p.path(insightsRework, func(*InsightsParams) {}),
 		ReworkView:  buildReworkTiles(p, c.rework),
-		Parks:       parkViews(insight.ParkLedger(reworkFacts.Parks)),
-		Jobs:        jobViews(insight.JobLedger(reworkFacts, rollupChecks(f.repos, f.in.Obs.Settings))),
+		Parks:       parkViews(derive.ParkLedger(reworkFacts.Parks)),
+		Jobs:        jobViews(derive.JobLedger(reworkFacts, rollupChecks(f.repos, f.in.Obs.Settings))),
 		Stages:      stages,
 		StageFlow:   flow,
 		StageRanked: stageRanked(flow),
@@ -427,11 +427,11 @@ type insightsCostData struct {
 	frame   frame
 	params  InsightsParams
 	loc     *time.Location
-	current insight.Window
-	cost    insight.Cost
-	rework  insight.Rework
+	current derive.Window
+	cost    derive.Cost
+	rework  derive.Rework
 	fit     spend.Result
-	facts   []insight.TicketFact
+	facts   []derive.TicketFact
 }
 
 func (r *Reader) insightsCost(ctx context.Context, now time.Time, p InsightsParams) (insightsCostData, error) {
@@ -446,7 +446,7 @@ func (r *Reader) insightsCost(ctx context.Context, now time.Time, p InsightsPara
 	if err != nil {
 		return insightsCostData{}, fmt.Errorf("load timezone: %w", err)
 	}
-	current, prior := insight.Windows(p.Range, now)
+	current, prior := derive.Windows(p.Range, now)
 	currentFacts, err := r.store.MergedTicketFacts(ctx, spendQuery(p, loc, current, 0))
 	if err != nil {
 		return insightsCostData{}, fmt.Errorf("load merged ticket facts: %w", err)
@@ -458,14 +458,14 @@ func (r *Reader) insightsCost(ctx context.Context, now time.Time, p InsightsPara
 	fit := f.split[agentlog.SevenDay].Fit
 	return insightsCostData{
 		frame: f, params: p, loc: loc, current: current, fit: fit, facts: currentFacts,
-		cost:   insight.DeriveCost(currentFacts, priorFacts, p.Range, p.Metric, fit),
-		rework: insight.DeriveRework(currentFacts, priorFacts, p.Range, p.Rework),
+		cost:   derive.DeriveCost(currentFacts, priorFacts, p.Range, p.Metric, fit),
+		rework: derive.DeriveRework(currentFacts, priorFacts, p.Range, p.Rework),
 	}, nil
 }
 
 type ChartWire struct {
 	Unit        string       `json:"unit"`
-	View        insight.View `json:"view"`
+	View        derive.View  `json:"view"`
 	Dots        []DotWire    `json:"dots"`
 	Buckets     []BucketWire `json:"buckets"`
 	RangeMedian float64      `json:"range_median"`
@@ -486,11 +486,11 @@ type BucketWire struct {
 	N      int     `json:"n"`
 }
 
-var metricUnits = map[insight.Metric]string{
-	insight.MetricTokens: "tokens",
-	insight.MetricPct:    "pct",
-	insight.MetricWall:   "seconds",
-	insight.MetricTools:  "calls",
+var metricUnits = map[derive.Metric]string{
+	derive.MetricTokens: "tokens",
+	derive.MetricPct:    "pct",
+	derive.MetricWall:   "seconds",
+	derive.MetricTools:  "calls",
 }
 
 func (r *Reader) InsightsChart(ctx context.Context, now time.Time, p InsightsParams) (ChartWire, error) {
@@ -519,9 +519,9 @@ func (r *Reader) InsightsChart(ctx context.Context, now time.Time, p InsightsPar
 }
 
 type ReworkWire struct {
-	Metric    insight.ReworkMetric `json:"metric"`
-	Weeks     []ReworkWeekWire     `json:"weeks"`
-	Histogram []BucketWire         `json:"histogram"`
+	Metric    derive.ReworkMetric `json:"metric"`
+	Weeks     []ReworkWeekWire    `json:"weeks"`
+	Histogram []BucketWire        `json:"histogram"`
 }
 
 type ReworkWeekWire struct {
@@ -546,16 +546,16 @@ func (r *Reader) InsightsRework(ctx context.Context, now time.Time, p InsightsPa
 	return wire, nil
 }
 
-var reworkLabels = map[insight.ReworkMetric]string{
-	insight.ReworkGreen:      "First push green",
-	insight.ReworkConflicted: "Refreshes conflicted",
-	insight.ReworkPushes:     "Three or more pushes",
+var reworkLabels = map[derive.ReworkMetric]string{
+	derive.ReworkGreen:      "First push green",
+	derive.ReworkConflicted: "Refreshes conflicted",
+	derive.ReworkPushes:     "Three or more pushes",
 }
 
-func buildReworkTiles(p InsightsParams, rework insight.Rework) []TileView {
+func buildReworkTiles(p InsightsParams, rework derive.Rework) []TileView {
 	tiles := make([]TileView, len(rework.Tiles))
 	for i, t := range rework.Tiles {
-		m := insight.ReworkMetric(t.Metric)
+		m := derive.ReworkMetric(t.Metric)
 		tv := TileView{
 			Tile: t, Label: reworkLabels[m], Figure: "—", Chip: chipText(t),
 			Path: p.path(insightsPath, func(n *InsightsParams) { n.Rework = m }),
@@ -580,14 +580,14 @@ func rollupChecks(repos []store.Repo, settings map[string]plan.RepoSettings) map
 	return rollups
 }
 
-func spendQuery(p InsightsParams, loc *time.Location, w insight.Window, endShiftDays int) store.SpendQuery {
+func spendQuery(p InsightsParams, loc *time.Location, w derive.Window, endShiftDays int) store.SpendQuery {
 	return store.SpendQuery{
 		Repo: p.Repo, Feature: p.Feature, Loc: loc,
 		Since: civilDate(w.Since.In(loc)), Until: civilDate(w.Until.In(loc)).AddDate(0, 0, endShiftDays),
 	}
 }
 
-func scopeLine(p InsightsParams, cost insight.Cost, repos int) string {
+func scopeLine(p InsightsParams, cost derive.Cost, repos int) string {
 	n := 0
 	if len(cost.Tiles) > 0 {
 		n = cost.Tiles[0].N
@@ -606,7 +606,7 @@ func scopeLine(p InsightsParams, cost insight.Cost, repos int) string {
 	return line
 }
 
-func buildTiles(p InsightsParams, cost insight.Cost, fit spend.Result) []TileView {
+func buildTiles(p InsightsParams, cost derive.Cost, fit spend.Result) []TileView {
 	populated := 0
 	for _, b := range cost.Buckets {
 		if b.N > 0 {
@@ -621,7 +621,7 @@ func buildTiles(p InsightsParams, cost insight.Cost, fit spend.Result) []TileVie
 		}
 		switch {
 		case t.N == 0:
-		case t.Metric == insight.MetricPct && cost.Calibrating:
+		case t.Metric == derive.MetricPct && cost.Calibrating:
 			tv.Figure = fmt.Sprintf("Calibrating (%d intervals)", fit.Samples)
 		default:
 			tv.Figure = formatMetric(t.Metric, t.Median)
@@ -634,7 +634,7 @@ func buildTiles(p InsightsParams, cost insight.Cost, fit spend.Result) []TileVie
 	return tiles
 }
 
-func chipText(t insight.Tile) string {
+func chipText(t derive.Tile) string {
 	if t.N == 0 {
 		return ""
 	}
@@ -649,9 +649,9 @@ func chipText(t insight.Tile) string {
 	return fmt.Sprintf("%s %+.1f%%", arrow, change.Fraction*100)
 }
 
-func formatMetric(m insight.Metric, v float64) string {
+func formatMetric(m derive.Metric, v float64) string {
 	switch m {
-	case insight.MetricTokens:
+	case derive.MetricTokens:
 		switch {
 		case v >= 1e6:
 			return fmt.Sprintf("%.1fM", v/1e6)
@@ -659,9 +659,9 @@ func formatMetric(m insight.Metric, v float64) string {
 			return fmt.Sprintf("%.1fk", v/1e3)
 		}
 		return fmt.Sprintf("%.0f", v)
-	case insight.MetricPct:
+	case derive.MetricPct:
 		return fmt.Sprintf("%.1f%%", v)
-	case insight.MetricWall:
+	case derive.MetricWall:
 		d := time.Duration(v * float64(time.Second)).Round(time.Second)
 		switch {
 		case d >= time.Hour:
@@ -670,7 +670,7 @@ func formatMetric(m insight.Metric, v float64) string {
 			return fmt.Sprintf("%dm", int(d.Minutes()))
 		}
 		return fmt.Sprintf("%ds", int(d.Seconds()))
-	case insight.MetricTools:
+	case derive.MetricTools:
 	}
 	return fmt.Sprintf("%.0f", v)
 }

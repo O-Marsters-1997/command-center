@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -18,7 +18,7 @@ func TestParseInsightsParams(t *testing.T) {
 	t.Run("an empty query takes the defaults", func(t *testing.T) {
 		t.Parallel()
 		got := view.ParseInsightsParams(url.Values{})
-		if got.Range != insight.Range30d || got.Metric != insight.MetricTokens || got.View != insight.ViewTicket {
+		if got.Range != derive.Range30d || got.Metric != derive.MetricTokens || got.View != derive.ViewTicket {
 			t.Errorf("ParseInsightsParams({}) = %v %v %v, want 30d tokens ticket", got.Range, got.Metric, got.View)
 		}
 	})
@@ -26,7 +26,7 @@ func TestParseInsightsParams(t *testing.T) {
 	t.Run("unknown values fall back", func(t *testing.T) {
 		t.Parallel()
 		got := view.ParseInsightsParams(url.Values{"range": {"1y"}, "metric": {"vibes"}, "view": {"pie"}})
-		if got.Range != insight.Range30d || got.Metric != insight.MetricTokens || got.View != insight.ViewTicket {
+		if got.Range != derive.Range30d || got.Metric != derive.MetricTokens || got.View != derive.ViewTicket {
 			t.Errorf("ParseInsightsParams(unknown) = %v %v %v, want the defaults", got.Range, got.Metric, got.View)
 		}
 	})
@@ -36,7 +36,7 @@ func TestParseInsightsParams(t *testing.T) {
 		q := url.Values{"range": {"7d"}, "metric": {"wall"}, "view": {"week"}, "repo": {"cc"}, "feature": {"f"}}
 		p := view.ParseInsightsParams(q)
 		want := "/insights?feature=f&metric=wall&range=7d&repo=cc&view=week"
-		if got := p.ViewPath(insight.ViewWeek); got != want {
+		if got := p.ViewPath(derive.ViewWeek); got != want {
 			t.Errorf("ViewPath(week) = %q, want %q", got, want)
 		}
 		if got := p.Days(); got != 7 {
@@ -48,14 +48,14 @@ func TestParseInsightsParams(t *testing.T) {
 func TestBuildTiles(t *testing.T) {
 	t.Parallel()
 	p := view.ParseInsightsParams(url.Values{})
-	change := option.Some(insight.Change{Fraction: -0.125, Tone: insight.ToneGood})
-	cost := insight.Cost{
-		Selected: insight.MetricTokens,
-		Buckets:  []insight.Bucket{{N: 2}, {N: 0}, {N: 1}},
-		Tiles: []insight.Tile{
-			{Metric: insight.MetricTokens, Median: 12500, N: 12, Change: change, Spark: []float64{1, 3, 2}},
-			{Metric: insight.MetricWall, Median: 4500, N: 12, Spark: []float64{1, 3, 2}},
-			{Metric: insight.MetricTools, Median: 0, N: 0},
+	change := option.Some(derive.Change{Fraction: -0.125, Tone: derive.ToneGood})
+	cost := derive.Cost{
+		Selected: derive.MetricTokens,
+		Buckets:  []derive.Bucket{{N: 2}, {N: 0}, {N: 1}},
+		Tiles: []derive.Tile{
+			{Metric: derive.MetricTokens, Median: 12500, N: 12, Change: change, Spark: []float64{1, 3, 2}},
+			{Metric: derive.MetricWall, Median: 4500, N: 12, Spark: []float64{1, 3, 2}},
+			{Metric: derive.MetricTools, Median: 0, N: 0},
 		},
 	}
 
@@ -75,13 +75,13 @@ func TestBuildTiles(t *testing.T) {
 		t.Errorf("BuildTiles() tokens spark is empty, want a path over two populated buckets")
 	}
 
-	cost.Buckets = []insight.Bucket{{N: 3}, {N: 0}, {N: 0}}
+	cost.Buckets = []derive.Bucket{{N: 3}, {N: 0}, {N: 0}}
 	if got := view.BuildTiles(p, cost, spend.Result{})[0].Spark; got != "" {
 		t.Errorf("BuildTiles(one populated bucket) spark = %q, want it hidden", got)
 	}
 
 	cost.Calibrating = true
-	cost.Tiles = []insight.Tile{{Metric: insight.MetricPct, Median: 0, N: 4}}
+	cost.Tiles = []derive.Tile{{Metric: derive.MetricPct, Median: 0, N: 4}}
 	got := view.BuildTiles(p, cost, spend.Result{Samples: 3})[0].Figure
 	if want := "Calibrating (3 intervals)"; got != want {
 		t.Errorf("BuildTiles(calibrating) pct figure = %q, want %q", got, want)
@@ -90,11 +90,11 @@ func TestBuildTiles(t *testing.T) {
 
 func TestStageRanked(t *testing.T) {
 	t.Parallel()
-	flow := view.StageRows([]insight.StageShare{
-		{Stage: insight.Stage{Kind: insight.StageSetup}, Tokens: 1000, Share: 0.1},
-		{Stage: insight.Stage{Kind: insight.StageSkill, Skill: "tdd"}, Tokens: 6000, Share: 0.6},
-		{Stage: insight.Stage{Kind: insight.StageSkill, Skill: "review"}, Tokens: 2000, Share: 0.2},
-		{Stage: insight.Stage{Kind: insight.StageResolve}, Tokens: 1000, Share: 0.1},
+	flow := view.StageRows([]derive.StageShare{
+		{Stage: derive.Stage{Kind: derive.StageSetup}, Tokens: 1000, Share: 0.1},
+		{Stage: derive.Stage{Kind: derive.StageSkill, Skill: "tdd"}, Tokens: 6000, Share: 0.6},
+		{Stage: derive.Stage{Kind: derive.StageSkill, Skill: "review"}, Tokens: 2000, Share: 0.2},
+		{Stage: derive.Stage{Kind: derive.StageResolve}, Tokens: 1000, Share: 0.1},
 	})
 
 	var got []string
@@ -114,7 +114,7 @@ func TestLedgerShares(t *testing.T) {
 	t.Parallel()
 	t.Run("parks scale to the most frequent reason and format tokens", func(t *testing.T) {
 		t.Parallel()
-		got := view.ParkViews([]insight.ParkRow{
+		got := view.ParkViews([]derive.ParkRow{
 			{Reason: "ci", Times: 4, Tokens: 1500},
 			{Reason: "scope", Times: 1, Tokens: 12},
 		})
@@ -128,7 +128,7 @@ func TestLedgerShares(t *testing.T) {
 	})
 	t.Run("hotspots scale to the widest path and an empty ledger has no shares", func(t *testing.T) {
 		t.Parallel()
-		got := view.HotspotViews([]insight.HotspotRow{{Path: "a.go", Tickets: 2}, {Path: "b.go", Tickets: 1, Repeats: 1}})
+		got := view.HotspotViews([]derive.HotspotRow{{Path: "a.go", Tickets: 2}, {Path: "b.go", Tickets: 1, Repeats: 1}})
 		want := []view.HotspotView{
 			{Path: "a.go", Tickets: 2, Share: 100},
 			{Path: "b.go", Tickets: 1, Repeats: 1, Share: 50},

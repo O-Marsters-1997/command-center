@@ -7,7 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -180,7 +180,7 @@ func (l *Loop) refreshForReRun(
 	return "merge conflict with " + ref, nil
 }
 
-func conflictPaths(ctx context.Context, worktreePath string) ([]insight.ConflictPath, error) {
+func conflictPaths(ctx context.Context, worktreePath string) ([]derive.ConflictPath, error) {
 	paths, err := git.ConflictedPaths(ctx, worktreePath)
 	if err != nil {
 		return nil, fmt.Errorf("list conflicts: %w", err)
@@ -189,9 +189,9 @@ func conflictPaths(ctx context.Context, worktreePath string) ([]insight.Conflict
 	if err != nil {
 		return nil, fmt.Errorf("tag generated conflicts: %w", err)
 	}
-	conflicts := make([]insight.ConflictPath, len(paths))
+	conflicts := make([]derive.ConflictPath, len(paths))
 	for i, path := range paths {
-		conflicts[i] = insight.ConflictPath{Path: path, Generated: generated[path]}
+		conflicts[i] = derive.ConflictPath{Path: path, Generated: generated[path]}
 	}
 	return conflicts, nil
 }
