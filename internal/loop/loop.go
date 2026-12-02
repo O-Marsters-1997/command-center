@@ -411,7 +411,7 @@ func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []store.Ticke
 		}
 		reset := reconcile.Absorption{ResetChecking: []plan.TicketURL{plan.TicketURL(tk.URL)}}
 		if err := l.reconcile.Absorb(ctx, reset); err != nil {
-			return fmt.Errorf("reset checking ticks for %s: %w", tk.URL, err)
+			return fmt.Errorf("absorb checking reset: %w", err)
 		}
 	}
 	return nil
@@ -423,7 +423,7 @@ func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []store.Ticket) er
 		urls[i] = plan.TicketURL(t.URL)
 	}
 	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Checking: urls}); err != nil {
-		return fmt.Errorf("increment checking ticks: %w", err)
+		return fmt.Errorf("absorb checking ticks: %w", err)
 	}
 	return nil
 }

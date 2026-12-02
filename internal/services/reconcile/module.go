@@ -135,7 +135,7 @@ func (m *Module) Absorb(ctx context.Context, a Absorption) error {
 	}
 	for _, url := range a.Disarm {
 		if err := st.DisarmTicket(ctx, string(url)); err != nil {
-			return fmt.Errorf("disarm ticket: %w", err)
+			return err
 		}
 	}
 	if a.Verdicts != nil {

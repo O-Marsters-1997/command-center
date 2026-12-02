@@ -55,7 +55,7 @@ func (l *Loop) recordTransitions(ctx context.Context, snap plan.Snapshot) error 
 		saved[string(url)] = v
 	}
 	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Verdicts: saved}); err != nil {
-		return fmt.Errorf("save last verdicts: %w", err)
+		return fmt.Errorf("absorb verdicts: %w", err)
 	}
 	return nil
 }
