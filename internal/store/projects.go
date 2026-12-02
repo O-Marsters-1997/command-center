@@ -7,12 +7,13 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
 var (
-	ErrProjectExists  = errors.New("store: project already exists")
-	ErrInvalidProject = errors.New("store: invalid project")
+	ErrProjectExists  = apperr.Conflict("a project with that name already exists")
+	ErrInvalidProject = apperr.Invalid("invalid project")
 )
 
 const (

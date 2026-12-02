@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type ImportOffer struct {
@@ -82,9 +83,9 @@ type NewProjectForm struct {
 }
 
 type ProjectsPane struct {
-	Groups     []RepoGroup    `json:"groups"`
-	Projects   []ProjectMark  `json:"projects"`
-	NewProject NewProjectForm `json:"new_project"`
+	Groups     []RepoGroup           `json:"groups"`
+	Projects   []viewkit.ProjectMark `json:"projects"`
+	NewProject NewProjectForm        `json:"new_project"`
 }
 
 type RepoSearch struct {
@@ -100,7 +101,7 @@ type RepoPage struct {
 	Known           bool                       `json:"known"`
 	Ready           bool                       `json:"ready"`
 	Banner          Banner                     `json:"banner"`
-	Project         ProjectMark                `json:"project"`
+	Project         viewkit.ProjectMark        `json:"project"`
 	OpenTickets     int                        `json:"open_tickets"`
 	Base            string                     `json:"base"`
 	LastImportError option.Option[ImportError] `json:"last_import_error"`
@@ -214,7 +215,7 @@ func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]
 		NewProject: NewProjectForm{DefaultHue: leastUsedHue(f.projectList), Hues: hues()},
 	}
 	for _, p := range f.projectList {
-		pane.Projects = append(pane.Projects, ProjectMark{Name: p.Name, Hue: p.Hue})
+		pane.Projects = append(pane.Projects, viewkit.ProjectMark{Name: p.Name, Hue: p.Hue})
 	}
 	for _, repo := range f.repos {
 		pane.NewProject.Repos = append(pane.NewProject.Repos, repo.Name)
@@ -352,7 +353,7 @@ func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (Rep
 	page.Remote = repo.Remote
 	page.Known = true
 	page.Ready = repo.Phase == plan.RepoReady
-	page.Project = ProjectMark{Name: repo.Project, Hue: repo.Hue}
+	page.Project = viewkit.ProjectMark{Name: repo.Project, Hue: repo.Hue}
 	page.Base = "origin/" + plan.DefaultBaseBranch
 	page.LastImportError, err = r.importError(ctx, now)
 	if err != nil {

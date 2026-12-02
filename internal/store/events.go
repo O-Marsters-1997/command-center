@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
@@ -61,14 +60,19 @@ var allEventKinds = []EventKind{
 	EventParked, EventStageEntered,
 }
 
-func (s *Store) RecordRefreshConflict(ctx context.Context, ticket, detail string, paths []insight.ConflictPath) error {
+type ConflictPath struct {
+	Path      string
+	Generated bool
+}
+
+func (s *Store) RecordRefreshConflict(ctx context.Context, ticket, detail string, paths []ConflictPath) error {
 	type row struct {
 		Path      string `json:"path"`
 		Generated bool   `json:"generated"`
 	}
 	rows := make([]row, len(paths))
 	for i, p := range paths {
-		rows[i] = row{Path: p.Path, Generated: p.Generated}
+		rows[i] = row(p)
 	}
 	encoded, err := encodeJSON("conflict paths", rows)
 	if err != nil {

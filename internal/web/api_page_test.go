@@ -25,7 +25,7 @@ func TestAPIPages(t *testing.T) {
 		{"/api/factory", []string{"nav"}},
 		{"/api/activity", []string{"days", "total", "tabs", "features"}},
 		{"/api/activity/tray", []string{"in_progress", "recent"}},
-		{"/api/insights", []string{"nav"}},
+		{"/api/insights", []string{"params", "tiles"}},
 		{"/api/repos", []string{"nav"}},
 		{"/api/launch", []string{"nav"}},
 		{"/api/rail", []string{"needs_you", "features"}},

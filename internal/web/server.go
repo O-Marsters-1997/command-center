@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -100,9 +101,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.HandleFunc("GET /f/{feature}/launch", serveShell)
 	mux.HandleFunc("GET /repos", serveShell)
 	mux.Handle("GET /stream", s.handle(s.handleStream))
-	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", s.handle(s.handleTicketChart))
 	mux.HandleFunc("GET /s/{owner}/{name}/{n}/changes", serveShell)
-	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", s.handle(s.handleExpand))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", viewRoute(s, s.expand))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments", s.handle(s.handleAddComment))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/restore", s.handle(s.handleRestoreComment))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/comments/{id}", s.handle(s.handleEditComment))
@@ -112,25 +112,22 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
 	mux.HandleFunc("GET /s/{owner}/{name}/{n}", serveShell)
 	mux.HandleFunc("GET /ticket/{ticket}/log", s.logOrShell)
-	mux.Handle("GET /insights/chart", s.handle(s.handleInsightsChart))
-	mux.Handle("GET /insights/rework", s.handle(s.handleInsightsRework))
-	mux.Handle("GET /api/home", s.handle(s.handleIndex))
-	mux.Handle("GET /api/tickets", s.handle(s.handleTickets))
+	mux.Handle("GET /api/home", viewRoute(s, s.home))
+	mux.Handle("GET /api/tickets", viewRoute(s, s.tickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
 	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))
-	mux.Handle("GET /api/launch", s.handle(s.handleLaunchPicker))
+	mux.Handle("GET /api/launch", viewRoute(s, s.launchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
 	mux.Handle("GET /api/build", s.handle(s.handleBuild))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
-	mux.Handle("GET /api/activity", s.handle(s.handleActivity))
-	mux.Handle("GET /api/activity/tray", s.handle(s.handleActivityTray))
-	mux.Handle("GET /api/memory", s.handle(s.handleMemory))
-	mux.Handle("GET /api/insights", s.handle(s.handleInsightsPage))
+	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
+	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
+	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
-	mux.Handle("GET /api/repos/{owner}/{name}", s.handle(s.handleRepo))
+	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
-	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", s.handle(s.handleChanges))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
 	mux.Handle("GET /assets/", http.FileServerFS(assetsDir))
 	mux.HandleFunc("GET /assets/app.css", s.handleStylesheet)
 	mux.Handle("GET /api/repos/search", s.handle(s.handleRepoSearch))
@@ -144,9 +141,13 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /events", s.handle(s.handleEvents))
 	mux.Handle("POST /launch/open", s.handle(s.handleLaunchOpen))
 	mux.Handle("POST /launch", s.handle(s.handleLaunch))
-	mux.Handle("POST /verb", s.handle(s.handleVerb))
-	mux.Handle("POST /verb/undo", s.handle(s.handleVerbUndo))
+	mux.Handle("POST /verb", s.handle(handlers.ServeFunc(handlers.DecodeForm[verbForm], s.verb, respondVerb)))
+	mux.Handle("POST /verb/undo", formRoute(s, s.verbUndo))
 	mux.Handle("POST /ticket", s.handle(s.handleTicket))
+	if d.Insights != nil {
+		s.view.UseInsights(d.Insights)
+		d.Insights.Routes(mux)
+	}
 	s.mux = http.NewCrossOriginProtection().Handler(mux)
 	return s
 }
@@ -164,75 +165,20 @@ func (s *Server) now() time.Time {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
 
 func (s *Server) handle(h func(http.ResponseWriter, *http.Request) error) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			if err := r.ParseForm(); err != nil {
-				s.writeError(w, r, errorf(http.StatusBadRequest, "malformed form: %w", err))
-				return
-			}
+	return handlers.Handle(s.logger, func(w http.ResponseWriter, r *http.Request) error {
+		err := kinded(h(w, r))
+		if err == nil || !isAPI(r) {
+			return err
 		}
-		if err := h(w, r); err != nil {
-			s.writeError(w, r, err)
+		if status, _ := handlers.Classify(err); status != http.StatusServiceUnavailable {
+			return err
 		}
-	})
-}
-
-func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
-	status, message := classify(err)
-	if status >= http.StatusInternalServerError {
 		s.logger.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
-		if isAPI(r) && status == http.StatusServiceUnavailable {
-			if err := writeUnreachable(w); err != nil {
-				s.logger.ErrorContext(r.Context(), "write unreachable banner", "err", err)
-			}
-			return
+		if err := writeUnreachable(w); err != nil {
+			s.logger.ErrorContext(r.Context(), "write unreachable banner", "err", err)
 		}
-		http.Error(w, message, status)
-		return
-	}
-	http.Error(w, message, status)
-}
-
-type statusError struct {
-	status int
-	err    error
-}
-
-func (e statusError) Error() string { return e.err.Error() }
-func (e statusError) Unwrap() error { return e.err }
-
-func errorf(status int, format string, args ...any) error {
-	return statusError{status: status, err: fmt.Errorf(format, args...)}
-}
-
-var statusMap = []struct {
-	target  error
-	status  int
-	message string
-}{
-	{store.ErrProjectExists, http.StatusConflict, "a project with that name already exists"},
-	{store.ErrNotFound, http.StatusNotFound, "not found"},
-	{store.ErrInvalidProject, http.StatusBadRequest, "invalid project"},
-	{view.ErrSessionNotFound, http.StatusNotFound, "no such session"},
-	{view.ErrNoLocalTip, http.StatusNotFound, "ticket has no local tip"},
-	{view.ErrNoSuchLine, http.StatusBadRequest, "no such diff line"},
-	{plan.ErrUnknownTicket, http.StatusBadRequest, "unknown ticket"},
-	{view.ErrInvalidInput, http.StatusBadRequest, "invalid request"},
-}
-
-func classify(err error) (int, string) {
-	if se, ok := errors.AsType[statusError](err); ok {
-		return se.status, se.Error()
-	}
-	for _, m := range statusMap {
-		if errors.Is(err, m.target) {
-			return m.status, m.message
-		}
-	}
-	if store.Unreachable(err) {
-		return http.StatusServiceUnavailable, "database unreachable"
-	}
-	return http.StatusInternalServerError, "internal error"
+		return nil
+	})
 }
 
 func requireOffer(snap plan.Snapshot, ticket plan.TicketURL, verb plan.Verb) error {
@@ -241,38 +187,21 @@ func requireOffer(snap plan.Snapshot, ticket plan.TicketURL, verb plan.Verb) err
 		return fmt.Errorf("%w %q", plan.ErrUnknownTicket, ticket)
 	}
 	if !snap.Offers(ticket, verb) {
-		return errorf(http.StatusConflict, "%s is %s and does not offer %s: %s", ticket, entry.State, verb, entry.Reason)
+		return handlers.Errorf(http.StatusConflict, "%s is %s and does not offer %s: %s",
+			ticket, entry.State, verb, entry.Reason)
 	}
 	return nil
 }
 
 func repoParam(repo string) error {
 	if !validRepo(repo) {
-		return errorf(http.StatusBadRequest, "repo %q is not owner/name", repo)
+		return handlers.Errorf(http.StatusBadRequest, "repo %q is not owner/name", repo)
 	}
 	return nil
 }
 
 func (s *Server) handleStylesheet(w http.ResponseWriter, r *http.Request) {
 	http.ServeFileFS(w, r, assetsDir, "assets/dist/app.css")
-}
-
-func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) error {
-	home, err := s.view.Home(r.Context(), s.clock.Now())
-	if err != nil {
-		return fmt.Errorf("load home: %w", err)
-	}
-	return writeView(w, r, home)
-}
-
-func (s *Server) handleTickets(w http.ResponseWriter, r *http.Request) error {
-	q := r.URL.Query()
-	q.Set("all", "1")
-	board, err := s.view.Board(r.Context(), s.clock.Now(), view.ParseParams(q))
-	if err != nil {
-		return fmt.Errorf("load board: %w", err)
-	}
-	return writeView(w, r, board)
 }
 
 func (s *Server) handleFeature(w http.ResponseWriter, r *http.Request) error {
@@ -292,17 +221,9 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 		return view.Board{}, fmt.Errorf("load board: %w", err)
 	}
 	if board.FeatureScope != feature {
-		return view.Board{}, errorf(http.StatusNotFound, "no feature %q", feature)
+		return view.Board{}, handlers.Errorf(http.StatusNotFound, "no feature %q", feature)
 	}
 	return board, nil
-}
-
-func (s *Server) handleLaunchPicker(w http.ResponseWriter, r *http.Request) error {
-	page, err := s.view.LaunchPicker(r.Context(), s.clock.Now())
-	if err != nil {
-		return fmt.Errorf("load launch picker: %w", err)
-	}
-	return writeView(w, r, page)
 }
 
 func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
@@ -320,50 +241,6 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load rail: %w", err)
 	}
 	return writeView(w, r, rail)
-}
-
-func (s *Server) handleActivityTray(w http.ResponseWriter, r *http.Request) error {
-	tray, err := s.view.Tray(r.Context(), s.clock.Now())
-	if err != nil {
-		return fmt.Errorf("load tray: %w", err)
-	}
-	return writeView(w, r, tray)
-}
-
-func (s *Server) handleInsightsChart(w http.ResponseWriter, r *http.Request) error {
-	wire, err := s.view.InsightsChart(r.Context(), s.now(), view.ParseInsightsParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load insights chart: %w", err)
-	}
-	return writeJSON(w, wire)
-}
-
-func (s *Server) handleInsightsRework(w http.ResponseWriter, r *http.Request) error {
-	wire, err := s.view.InsightsRework(r.Context(), s.now(), view.ParseInsightsParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load insights rework: %w", err)
-	}
-	return writeJSON(w, wire)
-}
-
-func (s *Server) handleTicketChart(w http.ResponseWriter, r *http.Request) error {
-	wire, err := s.view.TicketChart(r.Context(), sessionRef(r))
-	if err != nil {
-		return fmt.Errorf("load ticket chart: %w", err)
-	}
-	return writeJSON(w, wire)
-}
-
-func writeJSON(w http.ResponseWriter, v any) error {
-	body, err := encodeJSON(v)
-	if err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if _, err := w.Write(body); err != nil {
-		return fmt.Errorf("write json: %w", err)
-	}
-	return nil
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {
@@ -412,7 +289,7 @@ func (s *Server) launchModal(
 		return modal, nil
 	}
 	if len(tickets) == 0 {
-		return view.LaunchModal{}, errorf(http.StatusBadRequest, "either feature or at least one ticket is required")
+		return view.LaunchModal{}, handlers.Errorf(http.StatusBadRequest, "either feature or at least one ticket is required")
 	}
 	modal, err := s.view.TicketModal(ctx, now, tickets)
 	if err != nil {
@@ -433,13 +310,13 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	requested := r.Form["ticket"]
 	if len(requested) == 0 {
-		return errorf(http.StatusBadRequest, "at least one ticket is required")
+		return handlers.Errorf(http.StatusBadRequest, "at least one ticket is required")
 	}
 	previewed := make(map[string]string, len(r.Form["hash"]))
 	for _, field := range r.Form["hash"] {
 		ticketURL, hash, ok := strings.Cut(field, " ")
 		if !ok {
-			return errorf(http.StatusBadRequest, "malformed hash field %q, want \"<ticket> <hash>\"", field)
+			return handlers.Errorf(http.StatusBadRequest, "malformed hash field %q, want \"<ticket> <hash>\"", field)
 		}
 		previewed[ticketURL] = hash
 	}
@@ -450,14 +327,14 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	}
 	choice, err := parseAgentChoice(r.FormValue("model"), r.FormValue("effort"))
 	if err != nil {
-		return errorf(http.StatusBadRequest, "%w", err)
+		return handlers.Errorf(http.StatusBadRequest, "%w", err)
 	}
 	workflow := cmp.Or(r.FormValue("workflow"), config.DefaultWorkflow)
 	if _, ok := config.Workflows()[workflow]; !ok {
-		return errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
+		return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
 	}
 	if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {
-		return errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
+		return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
 	base, err := snap.Preview(plan.TicketURLs(requested), "")
@@ -467,7 +344,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	for _, row := range base {
 		ticketURL := string(row.Ticket.URL)
 		if want, ok := previewed[ticketURL]; ok && want != row.PromptHash {
-			return errorf(http.StatusConflict, "ticket %s was previewed at hash %s and now composes to %s",
+			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at hash %s and now composes to %s",
 				ticketURL, want, row.PromptHash)
 		}
 	}
@@ -519,84 +396,106 @@ func parseAgentChoice(model, effort string) (plan.AgentChoice, error) {
 
 const undoHold = 5 * time.Second
 
-func (s *Server) handleVerb(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
-	rawVerb := r.FormValue("verb")
-	ticketURL := r.FormValue("ticket")
-	if rawVerb == "" || ticketURL == "" {
-		return errorf(http.StatusBadRequest, "verb and ticket are both required")
+type verbForm struct {
+	Verb   string `form:"verb"`
+	Ticket string `form:"ticket"`
+	Prompt string `form:"prompt"`
+	Model  string `form:"model"`
+	Effort string `form:"effort"`
+	From   string `form:"from"`
+	Return string `form:"return"`
+}
+
+type verbDone struct {
+	fromSession bool
+	undoID      int64
+	returnTo    string
+}
+
+func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
+	if in.Verb == "" || in.Ticket == "" {
+		return verbDone{}, handlers.Errorf(http.StatusBadRequest, "verb and ticket are both required")
 	}
-	verb, err := plan.ParseVerb(rawVerb)
+	verb, err := plan.ParseVerb(in.Verb)
 	if err != nil || !verb.IsRowVerb() {
-		return errorf(http.StatusBadRequest, "unsupported verb %q", rawVerb)
+		return verbDone{}, handlers.Errorf(http.StatusBadRequest, "unsupported verb %q", in.Verb)
 	}
 
 	var payload string
 	if verb == plan.VerbFollowUp {
-		message := strings.TrimSpace(r.FormValue("prompt"))
+		message := strings.TrimSpace(in.Prompt)
 		if message == "" {
-			return errorf(http.StatusBadRequest, "prompt is required for follow-up")
+			return verbDone{}, handlers.Errorf(http.StatusBadRequest, "prompt is required for follow-up")
 		}
-		choice, err := parseAgentChoice(r.FormValue("model"), r.FormValue("effort"))
+		choice, err := parseAgentChoice(in.Model, in.Effort)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return verbDone{}, handlers.Errorf(http.StatusBadRequest, "%v", err)
 		}
 		payload, err = store.FollowUpPayload{
 			Message: message, Model: choice.Model, Effort: choice.Effort.UnwrapOr(""),
 		}.Encode()
 		if err != nil {
-			return fmt.Errorf("encode follow-up payload: %w", err)
+			return verbDone{}, fmt.Errorf("encode follow-up payload: %w", err)
 		}
 	}
 
 	snap, err := s.view.Snapshot(ctx, s.clock.Now())
 	if err != nil {
-		return fmt.Errorf("load snapshot: %w", err)
+		return verbDone{}, fmt.Errorf("load snapshot: %w", err)
 	}
-	if err := requireOffer(snap, plan.TicketURL(ticketURL), verb); err != nil {
-		return err
+	if err := requireOffer(snap, plan.TicketURL(in.Ticket), verb); err != nil {
+		return verbDone{}, err
 	}
 
-	fromSession := r.FormValue("from") == "session"
-	undoable := fromSession && snap.Undoable(plan.TicketURL(ticketURL))
+	fromSession := in.From == "session"
+	undoable := fromSession && snap.Undoable(plan.TicketURL(in.Ticket))
 	now := s.clock.Now()
-	request := store.VerbRequest{Ticket: ticketURL, Verb: verb, Payload: payload, At: now}
+	request := store.VerbRequest{Ticket: in.Ticket, Verb: verb, Payload: payload, At: now}
 	if undoable {
 		request.HoldUntil = now.Add(undoHold)
 	}
 	id, err := s.store.QueueVerbIntent(ctx, request)
 	if err != nil {
-		return fmt.Errorf("queue verb intent: %w", err)
+		return verbDone{}, fmt.Errorf("queue verb intent: %w", err)
 	}
 	s.nudge()
-	var undoID int64
+	done := verbDone{fromSession: fromSession, returnTo: returnPath(in.Return, "/", "/")}
 	if undoable {
-		undoID = id
+		done.undoID = id
 	}
-	if fromSession {
-		return writeVerbResult(w, undoID)
+	return done, nil
+}
+
+func respondVerb(w http.ResponseWriter, r *http.Request, done verbDone) error {
+	if done.fromSession {
+		return writeVerbResult(w, done.undoID)
 	}
-	seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
+	seeOther(w, r, done.returnTo)
 	return nil
 }
 
-func (s *Server) handleVerbUndo(w http.ResponseWriter, r *http.Request) error {
-	ticketURL := r.FormValue("ticket")
-	verb, err := plan.ParseVerb(r.FormValue("verb"))
-	id, idErr := strconv.ParseInt(r.FormValue("intent"), 10, 64)
-	if err != nil || idErr != nil || ticketURL == "" {
-		return errorf(http.StatusBadRequest, "ticket, verb and intent are required")
+type verbUndoForm struct {
+	Ticket string `form:"ticket"`
+	Verb   string `form:"verb"`
+	Intent string `form:"intent"`
+	From   string `form:"from"`
+}
+
+func (s *Server) verbUndo(ctx context.Context, in verbUndoForm) (verbResult, error) {
+	verb, err := plan.ParseVerb(in.Verb)
+	id, idErr := strconv.ParseInt(in.Intent, 10, 64)
+	if err != nil || idErr != nil || in.Ticket == "" {
+		return verbResult{}, handlers.Errorf(http.StatusBadRequest, "ticket, verb and intent are required")
 	}
-	fromTray := r.FormValue("from") == "tray"
-	switch err := s.store.WithdrawHeldIntent(r.Context(), id, s.clock.Now()); {
+	switch err := s.store.WithdrawHeldIntent(ctx, id, s.clock.Now()); {
 	case errors.Is(err, store.ErrIntentTooLate):
-		if !fromTray {
-			return errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
+		if in.From != "tray" {
+			return verbResult{}, handlers.Errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
 		}
 	case err != nil:
-		return fmt.Errorf("withdraw verb intent: %w", err)
+		return verbResult{}, fmt.Errorf("withdraw verb intent: %w", err)
 	}
-	return writeVerbResult(w, 0)
+	return verbResult{}, nil
 }
 
 func nonBlank(values []string) []string {
@@ -614,7 +513,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 	ticketURL := r.FormValue("ticket")
 	branch := r.FormValue("branch")
 	if ticketURL == "" || branch == "" {
-		return errorf(http.StatusBadRequest, "ticket and branch are both required")
+		return handlers.Errorf(http.StatusBadRequest, "ticket and branch are both required")
 	}
 	blockedBy := nonBlank(r.Form["blocked_by"])
 
@@ -624,7 +523,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 	}
 	ticket, ok := ticketByURL(tickets, ticketURL)
 	if !ok {
-		return errorf(http.StatusBadRequest, "unknown ticket %q", ticketURL)
+		return handlers.Errorf(http.StatusBadRequest, "unknown ticket %q", ticketURL)
 	}
 
 	if branch != ticket.Branch {
@@ -633,8 +532,8 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("load last observation: %w", err)
 		}
 		if worktreePath, ok := obs.Worktrees[ticket.Ref()]; ok {
-			return errorf(http.StatusConflict, "branch %s already has a worktree at %s, remove it before changing branch",
-				ticket.Branch, worktreePath)
+			return handlers.Errorf(http.StatusConflict,
+				"branch %s already has a worktree at %s, remove it before changing branch", ticket.Branch, worktreePath)
 		}
 	}
 
@@ -655,19 +554,6 @@ func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 	return writeView(w, r, page)
 }
 
-func (s *Server) handleRepo(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
-	scope := r.PathValue("owner") + "/" + r.PathValue("name")
-	if !validRepo(scope) {
-		return errorf(http.StatusNotFound, "repo %q is not owner/name", scope)
-	}
-	page, err := s.view.RepoPage(ctx, s.clock.Now(), scope)
-	if err != nil {
-		return fmt.Errorf("load repo page: %w", err)
-	}
-	return writeView(w, r, page)
-}
-
 var repoName = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 
 func validRepo(name string) bool {
@@ -683,7 +569,7 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 	}
 	seedPath := strings.TrimSpace(r.FormValue("seed_path"))
 	if seedPath != "" && !filepath.IsAbs(seedPath) {
-		return errorf(http.StatusBadRequest, "seed path %q is not an absolute path", seedPath)
+		return handlers.Errorf(http.StatusBadRequest, "seed path %q is not an absolute path", seedPath)
 	}
 	queued, err := s.store.QueueTrackIntent(r.Context(), repo, seedPath, s.clock.Now())
 	if err != nil {
@@ -783,12 +669,4 @@ func randomGroup() (string, error) {
 		return "", fmt.Errorf("generate launch group: %w", err)
 	}
 	return hex.EncodeToString(buf), nil
-}
-
-func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) error {
-	data, err := s.view.InsightsPage(r.Context(), s.now(), view.ParseInsightsParams(r.URL.Query()))
-	if err != nil {
-		return fmt.Errorf("load insights page: %w", err)
-	}
-	return writeView(w, r, data)
 }

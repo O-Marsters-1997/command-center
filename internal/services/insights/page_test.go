@@ -1,0 +1,110 @@
+package insights_test
+
+import (
+	"net/url"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+)
+
+func TestBuildTiles(t *testing.T) {
+	t.Parallel()
+	p := insights.ParseParams(url.Values{})
+	change := option.Some(derive.Change{Fraction: -0.125, Tone: derive.ToneGood})
+	cost := derive.Cost{
+		Selected: derive.MetricTokens,
+		Buckets:  []derive.Bucket{{N: 2}, {N: 0}, {N: 1}},
+		Tiles: []derive.Tile{
+			{Metric: derive.MetricTokens, Median: 12500, N: 12, Change: change, Spark: []float64{1, 3, 2}},
+			{Metric: derive.MetricWall, Median: 4500, N: 12, Spark: []float64{1, 3, 2}},
+			{Metric: derive.MetricTools, Median: 0, N: 0},
+		},
+	}
+
+	tiles := insights.BuildTiles(p, cost, spend.Result{})
+	figures := make([]string, len(tiles))
+	chips := make([]string, len(tiles))
+	for i, tile := range tiles {
+		figures[i], chips[i] = tile.Figure, tile.Chip
+	}
+	if diff := cmp.Diff([]string{"12.5k", "1h 15m", "—"}, figures); diff != "" {
+		t.Errorf("BuildTiles() figures mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"↘ -12.5%", "n too small", ""}, chips); diff != "" {
+		t.Errorf("BuildTiles() chips mismatch (-want +got):\n%s", diff)
+	}
+	if tiles[0].Spark == "" {
+		t.Errorf("BuildTiles() tokens spark is empty, want a path over two populated buckets")
+	}
+
+	cost.Buckets = []derive.Bucket{{N: 3}, {N: 0}, {N: 0}}
+	if got := insights.BuildTiles(p, cost, spend.Result{})[0].Spark; got != "" {
+		t.Errorf("BuildTiles(one populated bucket) spark = %q, want it hidden", got)
+	}
+
+	cost.Calibrating = true
+	cost.Tiles = []derive.Tile{{Metric: derive.MetricPct, Median: 0, N: 4}}
+	got := insights.BuildTiles(p, cost, spend.Result{Samples: 3})[0].Figure
+	if want := "Calibrating (3 intervals)"; got != want {
+		t.Errorf("BuildTiles(calibrating) pct figure = %q, want %q", got, want)
+	}
+}
+
+func TestStageRanked(t *testing.T) {
+	t.Parallel()
+	flow := insights.StageRows([]derive.StageShare{
+		{Stage: derive.Stage{Kind: derive.StageSetup}, Tokens: 1000, Share: 0.1},
+		{Stage: derive.Stage{Kind: derive.StageSkill, Skill: "tdd"}, Tokens: 6000, Share: 0.6},
+		{Stage: derive.Stage{Kind: derive.StageSkill, Skill: "review"}, Tokens: 2000, Share: 0.2},
+		{Stage: derive.Stage{Kind: derive.StageResolve}, Tokens: 1000, Share: 0.1},
+	})
+
+	var got []string
+	for _, r := range insights.StageRanked(flow) {
+		got = append(got, r.Label+" "+r.Hue+" "+r.Pct)
+	}
+	want := []string{"tdd 1 60%", "review 2 20%", "Setup setup 10%", "Resolve resolve 10%"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("StageRanked() mismatch (-want +got):\n%s", diff)
+	}
+	if ranked := insights.StageRanked(flow); !ranked[0].Top || ranked[1].Top {
+		t.Errorf("StageRanked() Top = %v %v, want only the first", ranked[0].Top, ranked[1].Top)
+	}
+}
+
+func TestLedgerShares(t *testing.T) {
+	t.Parallel()
+	t.Run("parks scale to the most frequent reason and format tokens", func(t *testing.T) {
+		t.Parallel()
+		got := insights.ParkViews([]derive.ParkRow{
+			{Reason: "ci", Times: 4, Tokens: 1500},
+			{Reason: "scope", Times: 1, Tokens: 12},
+		})
+		want := []insights.ParkView{
+			{Reason: "ci", Times: 4, Tokens: "1.5k", Share: 100},
+			{Reason: "scope", Times: 1, Tokens: "12", Share: 25},
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("ParkViews() mismatch (-want +got):\n%s", diff)
+		}
+	})
+	t.Run("hotspots scale to the widest path and an empty ledger has no shares", func(t *testing.T) {
+		t.Parallel()
+		got := insights.HotspotViews([]derive.HotspotRow{{Path: "a.go", Tickets: 2}, {Path: "b.go", Tickets: 1, Repeats: 1}})
+		want := []insights.HotspotView{
+			{Path: "a.go", Tickets: 2, Share: 100},
+			{Path: "b.go", Tickets: 1, Repeats: 1, Share: 50},
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("HotspotViews() mismatch (-want +got):\n%s", diff)
+		}
+		if got := insights.HotspotViews(nil); len(got) != 0 {
+			t.Errorf("HotspotViews(nil) = %v, want none", got)
+		}
+	})
+}

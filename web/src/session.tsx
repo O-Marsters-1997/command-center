@@ -1,7 +1,11 @@
-import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
 import { composer, composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "./launch-styles.ts";
+import { accent, getJson, parseTicketWire, spendChart } from "./insights/chart.ts";
+import { settledStreamSeq } from "./stream.ts";
 import { Badge } from "./ui/badge.tsx";
+import { Banner } from "./ui/banner.tsx";
+import { Chart } from "./ui/chart.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Glyph } from "./ui/glyph.tsx";
 import { Button, button } from "./ui/button.tsx";
@@ -210,7 +214,6 @@ function LiveLog(props: { path: string }) {
   createEffect(
     () => props.path,
     (path) => {
-      setItems([]);
       const source = new EventSource(path);
       source.onmessage = (e) => setItems((prev) => appendLive(prev, JSON.parse(e.data) as LogLine));
       source.addEventListener("run", () => setItems((prev) => appendBoundary(prev)));
@@ -334,8 +337,8 @@ function Transcript(props: { page: SessionPage }) {
             </>
           )}
         </For>
-        <Show when={live()}>
-          <LiveLog path={live()} />
+        <Show when={live()} keyed>
+          {(path) => <LiveLog path={path} />}
         </Show>
       </div>
     </>
@@ -425,6 +428,27 @@ function RawLogTable(props: { page: SessionPage }) {
   );
 }
 
+function SpendChart(props: { src: string }) {
+  const definition = createMemo(
+    async () => {
+      settledStreamSeq();
+      return spendChart(parseTicketWire(await getJson(props.src)), accent());
+    },
+    { name: "spend-chart" },
+  );
+  return (
+    <Errored
+      fallback={(err) => (
+        <Banner word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Banner>
+      )}
+    >
+      <Loading fallback={<p class="text-muted">Loading chart…</p>}>
+        <Chart definition={definition()} label="Ticket spend" aspectRatio={3} />
+      </Loading>
+    </Errored>
+  );
+}
+
 function Insights(props: { page: SessionPage }) {
   return (
     <section aria-label="Ticket insights" class="flex flex-col gap-4">
@@ -443,9 +467,7 @@ function Insights(props: { page: SessionPage }) {
       <div class={pulseCard}>
         <h2>Spend</h2>
         <Show when={props.page.insights.spent} fallback={<p class="text-muted">No run has finished yet.</p>}>
-          <cc-insights-chart mode="ticket" src={props.page.insights.chart_src}>
-            Loading chart…
-          </cc-insights-chart>
+          <SpendChart src={props.page.insights.chart_src} />
         </Show>
       </div>
       <div class={pulseCard}>

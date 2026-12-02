@@ -12,6 +12,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 const (
@@ -39,27 +40,27 @@ type FactoryParams struct {
 
 type Factory struct {
 	Chrome      `tstype:",extends"`
-	Scope       ScopeBar      `json:"scope"`
-	Counts      FactoryCounts `json:"counts"`
-	Lanes       []Lane        `json:"lanes"`
-	LaneTabs    []ScopeTab    `json:"lane_tabs"`
-	ExpandAll   string        `json:"expand_all"`
-	CollapseAll string        `json:"collapse_all"`
-	FloorPath   string        `json:"floor_path"`
-	PollSeconds int           `json:"poll_seconds"`
+	Scope       ScopeBar           `json:"scope"`
+	Counts      FactoryCounts      `json:"counts"`
+	Lanes       []Lane             `json:"lanes"`
+	LaneTabs    []viewkit.ScopeTab `json:"lane_tabs"`
+	ExpandAll   string             `json:"expand_all"`
+	CollapseAll string             `json:"collapse_all"`
+	FloorPath   string             `json:"floor_path"`
+	PollSeconds int                `json:"poll_seconds"`
 }
 
 type Lane struct {
-	Key      string        `json:"key"`
-	Name     string        `json:"name"`
-	Mark     ProjectMark   `json:"mark"`
-	Columns  []Column      `json:"columns"`
-	Segments []LaneSegment `json:"segments"`
-	Count    int           `json:"count"`
-	Working  int           `json:"working"`
-	NeedsYou int           `json:"needs_you"`
-	Open     bool          `json:"open"`
-	Toggle   string        `json:"toggle"`
+	Key      string              `json:"key"`
+	Name     string              `json:"name"`
+	Mark     viewkit.ProjectMark `json:"mark"`
+	Columns  []Column            `json:"columns"`
+	Segments []LaneSegment       `json:"segments"`
+	Count    int                 `json:"count"`
+	Working  int                 `json:"working"`
+	NeedsYou int                 `json:"needs_you"`
+	Open     bool                `json:"open"`
+	Toggle   string              `json:"toggle"`
 }
 
 type LaneSegment struct {
@@ -208,15 +209,17 @@ func (fp FactoryParams) path(blockedAll bool, closed []string) string {
 	return withQuery(factoryPath, fp.query(blockedAll, closed).Encode())
 }
 
-func (fp FactoryParams) laneTabs() []ScopeTab {
-	var tabs []ScopeTab
+func (fp FactoryParams) laneTabs() []viewkit.ScopeTab {
+	var tabs []viewkit.ScopeTab
 	for _, t := range []struct {
 		by    LaneBy
 		label string
 	}{{LaneByNone, "None"}, {LaneByProject, "Project"}, {LaneByFeature, "Feature"}, {LaneByRepo, "Repo"}} {
 		next := fp
 		next.By = t.by
-		tabs = append(tabs, ScopeTab{Label: t.label, Path: next.path(fp.BlockedAll, fp.Closed), Current: t.by == fp.By})
+		tabs = append(tabs, viewkit.ScopeTab{
+			Label: t.label, Path: next.path(fp.BlockedAll, fp.Closed), Current: t.by == fp.By,
+		})
 	}
 	return tabs
 }
@@ -236,13 +239,13 @@ type laneBuild struct {
 func buildFloor(rows []Row, fp FactoryParams) ([]Lane, FactoryCounts) {
 	var counts FactoryCounts
 	builds := map[string]*laneBuild{}
-	newBuild := func(key, name string, mark ProjectMark) *laneBuild {
+	newBuild := func(key, name string, mark viewkit.ProjectMark) *laneBuild {
 		b := &laneBuild{Lane: Lane{Key: key, Name: name, Mark: mark}, byStage: map[plan.Stage][]Card{}}
 		builds[key] = b
 		return b
 	}
 	if fp.By == LaneByNone {
-		newBuild("", "", ProjectMark{})
+		newBuild("", "", viewkit.ProjectMark{})
 	}
 	for _, r := range rows {
 		if r.Stage == plan.StageNone {
@@ -253,7 +256,7 @@ func buildFloor(rows []Row, fp FactoryParams) ([]Lane, FactoryCounts) {
 		if !ok {
 			mark := r.Mark()
 			if fp.By == LaneByRepo {
-				mark = ProjectMark{}
+				mark = viewkit.ProjectMark{}
 			}
 			b = newBuild(key, name, mark)
 		}
@@ -346,19 +349,11 @@ func floorColumns(byStage map[plan.Stage][]Card, fp FactoryParams) []Column {
 }
 
 type ScopeBar struct {
-	AllProjects ScopeTab   `json:"all_projects"`
-	Projects    []ScopeTab `json:"projects"`
-	Features    []ScopeTab `json:"features"`
-	Repos       []ScopeTab `json:"repos"`
-	Clear       string     `json:"clear"`
-}
-
-type ScopeTab struct {
-	Label   string      `json:"label"`
-	Path    string      `json:"path"`
-	Count   int         `json:"count"`
-	Current bool        `json:"current"`
-	Mark    ProjectMark `json:"mark"`
+	AllProjects viewkit.ScopeTab   `json:"all_projects"`
+	Projects    []viewkit.ScopeTab `json:"projects"`
+	Features    []viewkit.ScopeTab `json:"features"`
+	Repos       []viewkit.ScopeTab `json:"repos"`
+	Clear       string             `json:"clear"`
 }
 
 func BuildScopeBar(rows []Row, q url.Values) ScopeBar {
@@ -395,7 +390,7 @@ func BuildScopeBar(rows []Row, q url.Values) ScopeBar {
 		inProject = slices.DeleteFunc(slices.Clone(rows), func(r Row) bool { return r.Project != project })
 	}
 	bar := ScopeBar{
-		AllProjects: ScopeTab{
+		AllProjects: viewkit.ScopeTab{
 			Label:   "All projects",
 			Path:    pickProject(""),
 			Count:   unmergedCount(rows),
@@ -429,8 +424,10 @@ func unmergedCount(rows []Row) int {
 	return n
 }
 
-func scopeTabs(rows []Row, of func(Row) (value, label string), current string, pathFor func(string) string) []ScopeTab {
-	tabs := map[string]ScopeTab{}
+func scopeTabs(
+	rows []Row, of func(Row) (value, label string), current string, pathFor func(string) string,
+) []viewkit.ScopeTab {
+	tabs := map[string]viewkit.ScopeTab{}
 	for _, r := range rows {
 		value, label := of(r)
 		if value == "" {
@@ -438,7 +435,7 @@ func scopeTabs(rows []Row, of func(Row) (value, label string), current string, p
 		}
 		tab, ok := tabs[value]
 		if !ok {
-			tab = ScopeTab{Label: label, Mark: r.Mark(), Path: pathFor(value), Current: value == current}
+			tab = viewkit.ScopeTab{Label: label, Mark: r.Mark(), Path: pathFor(value), Current: value == current}
 		}
 		if r.State != plan.PRMerged {
 			tab.Count++
@@ -446,6 +443,6 @@ func scopeTabs(rows []Row, of func(Row) (value, label string), current string, p
 		tabs[value] = tab
 	}
 	out := slices.Collect(maps.Values(tabs))
-	slices.SortFunc(out, func(a, b ScopeTab) int { return compareFold(a.Label, b.Label) })
+	slices.SortFunc(out, func(a, b viewkit.ScopeTab) int { return compareFold(a.Label, b.Label) })
 	return out
 }

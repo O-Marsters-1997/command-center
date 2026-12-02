@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type StackLink struct {
@@ -24,17 +25,17 @@ type StackFold struct {
 }
 
 type Stack struct {
-	Blockers      []StackLink `json:"blockers"`
-	Unlocks       []StackLink `json:"unlocks"`
-	Feature       string      `json:"feature"`
-	Project       ProjectMark `json:"project"`
-	Merged        int         `json:"merged"`
-	Total         int         `json:"total"`
-	MergedPercent int         `json:"merged_percent"`
-	GraphPath     string      `json:"graph_path"`
-	BoardPath     string      `json:"board_path"`
-	InFlight      []StackLink `json:"in_flight"`
-	Folds         []StackFold `json:"folds"` // Ready to launch, Blocked, Merged, in that order
+	Blockers      []StackLink         `json:"blockers"`
+	Unlocks       []StackLink         `json:"unlocks"`
+	Feature       string              `json:"feature"`
+	Project       viewkit.ProjectMark `json:"project"`
+	Merged        int                 `json:"merged"`
+	Total         int                 `json:"total"`
+	MergedPercent int                 `json:"merged_percent"`
+	GraphPath     string              `json:"graph_path"`
+	BoardPath     string              `json:"board_path"`
+	InFlight      []StackLink         `json:"in_flight"`
+	Folds         []StackFold         `json:"folds"` // Ready to launch, Blocked, Merged, in that order
 }
 
 func (r Row) stackMetric() string {
@@ -56,7 +57,7 @@ func buildStack(board Board, row Row) Stack {
 	link := func(ticketURL string) StackLink {
 		known := byURL[ticketURL]
 		return StackLink{
-			Ref: ticketRef(ticketURL), Title: known.Title, Path: SessionPath(ticketURL),
+			Ref: ticketRef(ticketURL), Title: known.Title, Path: viewkit.SessionPath(ticketURL),
 			Glyph: known.Glyph, Label: known.Label, Metric: known.stackMetric(),
 			Current: ticketURL == row.URL,
 		}

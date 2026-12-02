@@ -30,21 +30,6 @@ type Push struct {
 	Protected  []plan.PathMatch
 }
 
-type SpendQuery struct {
-	Repo    string
-	Feature string
-	Loc     *time.Location
-	Since   time.Time
-	Until   time.Time
-}
-
-func (q SpendQuery) timezone() string {
-	if q.Loc == nil {
-		return "UTC"
-	}
-	return q.Loc.String()
-}
-
 type RunSkeleton struct {
 	Ticket      string
 	Kind        plan.RunKind

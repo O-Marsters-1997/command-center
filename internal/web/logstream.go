@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -130,7 +131,7 @@ func queryOffset(r *http.Request, key string) (int64, error) {
 	}
 	n, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || n < 0 {
-		return 0, errorf(http.StatusBadRequest, "%s %q is not a non-negative integer", key, raw)
+		return 0, handlers.Errorf(http.StatusBadRequest, "%s %q is not a non-negative integer", key, raw)
 	}
 	return n, nil
 }
@@ -215,7 +216,7 @@ func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (err error) 
 }
 
 func writeLine(w io.Writer, id int64, line view.LogLine) error {
-	data, err := json.Marshal(emptySlices(line))
+	data, err := json.Marshal(handlers.EmptySlices(line))
 	if err != nil {
 		return fmt.Errorf("encode log line: %w", err)
 	}

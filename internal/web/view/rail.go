@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 const RailClosedSeparator = "|"
@@ -41,49 +42,49 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 const railSettledKey = "settled"
 
 type Rail struct {
-	Nav      RailNav       `json:"nav"`
-	NeedsYou []RailItem    `json:"needs_you"`
-	Features []RailFeature `json:"features"`
-	Settled  RailSettled   `json:"settled"`
-	Gauges   []Gauge       `json:"gauges"`
-	Health   RailHealth    `json:"health"`
-	Query    string        `json:"query"`
+	Nav      RailNav         `json:"nav"`
+	NeedsYou []RailItem      `json:"needs_you"`
+	Features []RailFeature   `json:"features"`
+	Settled  RailSettled     `json:"settled"`
+	Gauges   []viewkit.Gauge `json:"gauges"`
+	Health   RailHealth      `json:"health"`
+	Query    string          `json:"query"`
 }
 
 type RailItem struct {
-	URL       string         `json:"url"`
-	Ref       string         `json:"ref"`
-	Title     string         `json:"title"`
-	Repo      string         `json:"repo"`
-	Feature   string         `json:"feature"`
-	Project   ProjectMark    `json:"project"`
-	Glyph     plan.GlyphWord `json:"glyph"`
-	Label     string         `json:"label"`
-	Detail    string         `json:"detail"`
-	Verb      plan.Verb      `json:"verb"`
-	Pending   bool           `json:"pending"`
-	Refusal   string         `json:"refusal"`
-	Reply     bool           `json:"reply"`
-	Path      string         `json:"path"`
-	Selected  bool           `json:"selected"`
-	Started   string         `json:"started"`
-	Updated   Age            `json:"updated"`
-	Last      string         `json:"last"`
-	Protected bool           `json:"protected"`
-	PRURL     string         `json:"prurl"`
+	URL       string              `json:"url"`
+	Ref       string              `json:"ref"`
+	Title     string              `json:"title"`
+	Repo      string              `json:"repo"`
+	Feature   string              `json:"feature"`
+	Project   viewkit.ProjectMark `json:"project"`
+	Glyph     plan.GlyphWord      `json:"glyph"`
+	Label     string              `json:"label"`
+	Detail    string              `json:"detail"`
+	Verb      plan.Verb           `json:"verb"`
+	Pending   bool                `json:"pending"`
+	Refusal   string              `json:"refusal"`
+	Reply     bool                `json:"reply"`
+	Path      string              `json:"path"`
+	Selected  bool                `json:"selected"`
+	Started   string              `json:"started"`
+	Updated   Age                 `json:"updated"`
+	Last      string              `json:"last"`
+	Protected bool                `json:"protected"`
+	PRURL     string              `json:"prurl"`
 }
 
 type RailFeature struct {
-	Key     string        `json:"key"`
-	Name    string        `json:"name"`
-	Open    bool          `json:"open"`
-	Marks   []ProjectMark `json:"marks"`
-	Working []RailItem    `json:"working"`
-	Waiting []RailItem    `json:"waiting"`
-	Blocked int           `json:"blocked"`
-	Ready   int           `json:"ready"`
-	Merged  int           `json:"merged"`
-	Total   int           `json:"total"`
+	Key     string                `json:"key"`
+	Name    string                `json:"name"`
+	Open    bool                  `json:"open"`
+	Marks   []viewkit.ProjectMark `json:"marks"`
+	Working []RailItem            `json:"working"`
+	Waiting []RailItem            `json:"waiting"`
+	Blocked int                   `json:"blocked"`
+	Ready   int                   `json:"ready"`
+	Merged  int                   `json:"merged"`
+	Total   int                   `json:"total"`
 }
 
 type RailSettled struct {
@@ -93,13 +94,13 @@ type RailSettled struct {
 }
 
 type RailNav struct {
-	Items    []NavItem                  `json:"items"`
-	Launch   NavItem                    `json:"launch"`
-	Scope    string                     `json:"scope"`
-	Project  option.Option[ProjectMark] `json:"project"`
-	Running  int                        `json:"running"`
-	Unscoped bool                       `json:"unscoped"`
-	Scopes   []ScopeChoice              `json:"scopes"`
+	Items    []NavItem                          `json:"items"`
+	Launch   NavItem                            `json:"launch"`
+	Scope    string                             `json:"scope"`
+	Project  option.Option[viewkit.ProjectMark] `json:"project"`
+	Running  int                                `json:"running"`
+	Unscoped bool                               `json:"unscoped"`
+	Scopes   []ScopeChoice                      `json:"scopes"`
 }
 
 type RailHealth struct {
@@ -190,7 +191,7 @@ func railNav(c Chrome, key string) RailNav {
 		Unscoped: c.ProjectScope == "" && c.RepoScope == "",
 	}
 	if c.ProjectScope != "" {
-		nav.Project = option.Some(ProjectMark{Name: c.ProjectScope, Hue: c.ProjectHue})
+		nav.Project = option.Some(viewkit.ProjectMark{Name: c.ProjectScope, Hue: c.ProjectHue})
 	}
 	return nav
 }
@@ -243,10 +244,10 @@ func BuildRail(rows []Row, now time.Time, params RailParams) Rail {
 		it := RailItem{
 			URL: r.URL, Ref: r.Ticket(), Title: r.Title, Repo: r.Repo, Feature: featureName, Glyph: r.Glyph,
 			Project: r.Mark(), Label: r.Label,
-			Detail: r.Detail, Path: scope.withScope(cmp.Or(SessionPath(r.URL), ticketsPath)),
+			Detail: r.Detail, Path: scope.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath)),
 			Updated: r.Updated, Last: r.Last, Protected: len(r.Protected) > 0, Refusal: r.Refusal, PRURL: r.PRURL,
 		}
-		it.Selected = params.Sel != "" && params.Sel == SessionPath(r.URL)
+		it.Selected = params.Sel != "" && params.Sel == viewkit.SessionPath(r.URL)
 		it.Reply = r.AwaitingInput() && r.FollowUpAvailable() && r.Detail != ""
 		if it.Reply {
 			it.Last = ""

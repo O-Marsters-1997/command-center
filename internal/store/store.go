@@ -20,6 +20,7 @@ import (
 	"github.com/pressly/goose/v3/lock"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
@@ -28,7 +29,7 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-var ErrNotFound = errors.New("store: not found")
+var ErrNotFound = apperr.NotFound("not found")
 
 const (
 	maxOpenConns     = 10

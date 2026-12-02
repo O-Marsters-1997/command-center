@@ -30,6 +30,7 @@ linters:
       ignore-package-globs:
         - github.com/O-Marsters-1997/command-center/internal/adapter/command
         - github.com/O-Marsters-1997/command-center/internal/adapter/gh
+        - github.com/O-Marsters-1997/command-center/internal/apperr
     usetesting:
       context-background: true
       context-todo: true
@@ -77,11 +78,11 @@ linters:
             - pkg: net/http
               desc: verdict derives from facts without HTTP
         insight-pure:
-          files: ["**/internal/plan/insight/**", "!$test"]
+          files: ["**/internal/services/insights/derive/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/plan/insight
+            - github.com/O-Marsters-1997/command-center/internal/services/insights/derive
             - github.com/O-Marsters-1997/command-center/internal/plan/spend
             - github.com/O-Marsters-1997/command-center/internal/plan/option
           deny:
@@ -134,11 +135,43 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/store/ccdb
               desc: only internal/store uses the generated queries; call a Store method (ADR 0004)
+        insights-sqlc-in-store:
+          files: ["$all", "!**/internal/services/insights/store/*.go"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/store/sqlc
+              desc: only the insights store uses its generated queries (ADR 0004)
         cctest-only:
           files: ["$all", "!**/internal/store/cctest/**"]
           deny:
             - pkg: github.com/testcontainers/testcontainers-go
               desc: only internal/store/cctest starts Postgres for tests
+        services-no-shells:
+          files: ["**/internal/services/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/loop
+              desc: a service never imports a shell; shells import services
+            - pkg: github.com/O-Marsters-1997/command-center/internal/web
+              desc: a service never imports a shell; shells import services
+            - pkg: github.com/O-Marsters-1997/command-center/internal/app
+              desc: a service never imports a shell; shells import services
+            - pkg: github.com/O-Marsters-1997/command-center/internal/demo
+              desc: a service never imports a shell; shells import services
+        kernel-no-services:
+          files:
+            - "**/internal/**"
+            - "!**/internal/services/**"
+            - "!**/internal/app/**"
+            - "!**/internal/web/**"
+            - "!**/internal/loop/**"
+            - "!**/internal/demo/**"
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services
+              desc: only the shells import services; the kernel stays context-free
+        services-store-private:
+          files: ["$all", "!**/internal/services/insights/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/store
+              desc: a service's store is private to that service
         no-testify:
           files: ["**/*_test.go"]
           deny:

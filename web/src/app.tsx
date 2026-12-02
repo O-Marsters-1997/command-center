@@ -9,7 +9,7 @@ import { notice, watchOnline } from "./connection.ts";
 import { initKeys } from "./keys.ts";
 import { FeaturePage } from "./feature/page.tsx";
 import LaunchPage from "./launch-page.tsx";
-import { Insights } from "./pages/insights.tsx";
+import { Insights } from "./insights/page.tsx";
 import { backLink, pageContent } from "./page-styles.ts";
 import { Shell } from "./rail.tsx";
 import Tickets from "./tickets.tsx";

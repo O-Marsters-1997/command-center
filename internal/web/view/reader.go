@@ -8,12 +8,15 @@ import (
 	"slices"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 const observeStaleFloor = 60 * time.Second
@@ -101,7 +104,7 @@ func mergedRow(t store.Ticket) Row {
 	return Row{
 		URL: t.URL, Ref: ticketRef(t.URL), Repo: t.Repo, Feature: t.Feature, Title: t.Title, Branch: t.Branch,
 		State: plan.PRMerged, Stage: plan.StageMerged, Label: plan.PRMerged.Label(), Glyph: plan.PRMerged.Glyph(),
-		SessionPath: SessionPath(t.URL),
+		SessionPath: viewkit.SessionPath(t.URL),
 	}
 }
 
@@ -128,7 +131,7 @@ func (b Board) rowFor(ref SessionRef) (Row, bool) {
 	return rows[i], true
 }
 
-var ErrInvalidInput = errors.New("view: invalid input")
+var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
 	store            *store.Store
@@ -136,6 +139,40 @@ type Reader struct {
 	spendLimit5h     int
 	boardPollSeconds int
 	spend            *SpendCache
+	insights         *insights.Module
+}
+
+func (r *Reader) UseInsights(m *insights.Module) { r.insights = m }
+
+func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string) (insights.Scope, error) {
+	f, err := r.loadFrame(ctx, now, Params{Repo: repo, Feature: feature})
+	if err != nil {
+		return insights.Scope{}, fmt.Errorf("load frame: %w", err)
+	}
+	repos := make([]viewkit.ScopeTab, len(f.repos))
+	for i, repo := range f.repos {
+		repos[i] = viewkit.ScopeTab{Label: repo.Name}
+	}
+	settings := f.in.Obs.Settings
+	return insights.Scope{
+		Repo: f.params.Repo, Feature: f.params.Feature, Repos: repos,
+		Features: distinctFeatures(f.tickets),
+		Stages:   settings[f.params.Repo].Insights.Stages,
+		Rollups:  rollupChecks(f.repos, settings),
+		Fit:      f.split[agentlog.SevenDay].Fit,
+		Limits:   f.chrome.Gauges,
+	}, nil
+}
+
+func rollupChecks(repos []store.Repo, settings map[string]plan.RepoSettings) map[string][]string {
+	rollups := make(map[string][]string, len(repos))
+	for _, repo := range repos {
+		rollups[repo.Name] = plan.DefaultRollupChecks
+		if checks := settings[repo.Name].Insights.RollupChecks; len(checks) > 0 {
+			rollups[repo.Name] = checks
+		}
+	}
+	return rollups
 }
 
 type ReaderSettings struct {
@@ -250,11 +287,11 @@ func (r *Reader) Chrome(ctx context.Context, now time.Time, params Params) (Chro
 	}
 	return f.chrome, nil
 }
-func projectMarks(repos []store.Repo) map[string]ProjectMark {
-	marks := make(map[string]ProjectMark, len(repos))
+func projectMarks(repos []store.Repo) map[string]viewkit.ProjectMark {
+	marks := make(map[string]viewkit.ProjectMark, len(repos))
 	for _, repo := range repos {
 		if repo.Project != "" {
-			marks[repo.Name] = ProjectMark{Name: repo.Project, Hue: repo.Hue}
+			marks[repo.Name] = viewkit.ProjectMark{Name: repo.Project, Hue: repo.Hue}
 		}
 	}
 	return marks

@@ -17,7 +17,7 @@ export default defineConfig(({ command, mode }) => {
         "/stream": api,
         "/graph.json": api,
         "/assets": api,
-        "^(/s/[^/]+/[^/]+/[^/]+)?/insights/(chart|rework)$": api,
+        "^(/s/[^/]+/[^/]+/[^/]+)?/insights/(chart|rework)(\\?.*)?$": api,
         "/ticket": {
           target: api,
           bypass: (req) => (req.headers.accept?.includes("text/event-stream") ? undefined : req.url),

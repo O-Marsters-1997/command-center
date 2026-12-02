@@ -20,6 +20,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -906,7 +907,7 @@ func TestSessionInsightsTab(t *testing.T) {
 	t.Run("the chart route serves the cumulative spend as JSON", func(t *testing.T) {
 		t.Parallel()
 		body := renderPath(t, newServer(insightsTicketStore(t, now, true), now), "/s/acme/alpha/7/insights/chart")
-		var got view.TicketChartWire
+		var got insights.TicketChartWire
 		if err := json.Unmarshal([]byte(body), &got); err != nil {
 			t.Fatalf("GET ticket chart: decode: %v", err)
 		}

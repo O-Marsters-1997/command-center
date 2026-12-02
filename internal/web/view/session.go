@@ -14,17 +14,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/insight"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 // ErrSessionNotFound is returned when no tracked ticket matches the session route.
-var ErrSessionNotFound = errors.New("view: no such session")
+var ErrSessionNotFound = apperr.NotFound("no such session")
 
 type SessionPage struct {
 	Chrome         `tstype:",extends"`
@@ -154,16 +157,6 @@ func ParseSessionRef(ticketURL plan.TicketURL) (SessionRef, error) {
 
 func (r SessionRef) Path() string {
 	return "/s/" + r.Owner + "/" + r.Name + "/" + r.N
-}
-
-// SessionPath is the route for a ticket URL's session page, or "" when the URL is not a
-// {owner}/{name}/issues/{n} GitHub URL.
-func SessionPath(ticketURL string) string {
-	ref, err := ParseSessionRef(plan.TicketURL(ticketURL))
-	if err != nil {
-		return ""
-	}
-	return ref.Path()
 }
 
 func sessionCrumbs(row Row) []Crumb {
@@ -323,25 +316,13 @@ func (r *Reader) Session(
 }
 
 type SessionInsights struct {
-	Report   insight.TicketReport `json:"-"`
-	Figures  []Figure             `json:"figures"`
-	ChartSrc string               `json:"chart_src"`
-	Spent    bool                 `json:"spent"`
-	Tools    []ToolBar            `json:"tools"`
-	Stages   []StageRow           `json:"stages"`
-	Runs     []RunRow             `json:"runs"`
-}
-
-type Figure struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
-}
-
-type TicketChartWire struct {
-	Steps []struct {
-		At     string `json:"at"`
-		Tokens int64  `json:"tokens"`
-	} `json:"steps"`
+	Report   derive.TicketReport `json:"-"`
+	Figures  []viewkit.Figure    `json:"figures"`
+	ChartSrc string              `json:"chart_src"`
+	Spent    bool                `json:"spent"`
+	Tools    []ToolBar           `json:"tools"`
+	Stages   []insights.StageRow `json:"stages"`
+	Runs     []RunRow            `json:"runs"`
 }
 
 type RunRow struct {
@@ -366,63 +347,41 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	if err != nil {
 		return SessionInsights{}, err
 	}
-	facts, err := r.store.TicketInsightFacts(ctx, row.URL)
+	report, err := r.insights.Ticket(ctx, row.URL, board.split[agentlog.SevenDay].Fit)
 	if err != nil {
-		return SessionInsights{}, fmt.Errorf("load ticket insight facts: %w", err)
+		return SessionInsights{}, fmt.Errorf("load ticket insights: %w", err)
 	}
-	report := insight.DeriveTicket(facts, board.split[agentlog.SevenDay].Fit)
-	insights := SessionInsights{
+	tab := SessionInsights{
 		Report: report, Figures: ticketFigures(report), ChartSrc: ref.Path() + "/insights/chart",
 		Spent: len(report.Cumulative) > 0,
 	}
-	insights.Tools, insights.Stages, insights.Runs = insights.ToolBars(), insights.StageRows(), insights.RunRows()
-	return insights, nil
+	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows()
+	return tab, nil
 }
 
-func (r *Reader) TicketChart(ctx context.Context, ref SessionRef) (TicketChartWire, error) {
-	_, row, err := r.readSessionRow(ctx, time.Time{}, ref)
-	if err != nil {
-		return TicketChartWire{}, err
-	}
-	facts, err := r.store.TicketInsightFacts(ctx, row.URL)
-	if err != nil {
-		return TicketChartWire{}, fmt.Errorf("load ticket insight facts: %w", err)
-	}
-	report := insight.DeriveTicket(facts, spend.Result{})
-	var wire TicketChartWire
-	wire.Steps = slices.Grow(wire.Steps, len(report.Cumulative))
-	for _, step := range report.Cumulative {
-		wire.Steps = append(wire.Steps, struct {
-			At     string `json:"at"`
-			Tokens int64  `json:"tokens"`
-		}{At: step.At.UTC().Format(time.RFC3339), Tokens: step.Tokens})
-	}
-	return wire, nil
-}
-
-func ticketFigures(r insight.TicketReport) []Figure {
+func ticketFigures(r derive.TicketReport) []viewkit.Figure {
 	suffix := ""
 	if !r.Merged {
 		suffix = " so far"
 	}
 	pct := "Calibrating"
 	if v, ok := r.PctWeek.Get(); ok {
-		pct = formatMetric(insight.MetricPct, v)
+		pct = insights.FormatMetric(derive.MetricPct, v)
 	}
 	launch, pushes := "—", "—"
 	if d, ok := r.LaunchToMerge.Get(); ok {
-		launch = formatMetric(insight.MetricWall, d.Seconds())
+		launch = insights.FormatMetric(derive.MetricWall, d.Seconds())
 	}
 	if n, ok := r.PushesToGreen.Get(); ok {
 		pushes = strconv.Itoa(n)
 	}
-	return []Figure{
-		{"Launch to merge", launch},
-		{"Agents working" + suffix, formatMetric(insight.MetricWall, r.AgentsWorking.Seconds())},
-		{"Tokens" + suffix, formatMetric(insight.MetricTokens, float64(r.Tokens))},
-		{"% of week" + suffix, pct},
-		{"Tool calls" + suffix, strconv.Itoa(r.ToolCalls)},
-		{"Pushes to green" + suffix, pushes},
+	return []viewkit.Figure{
+		{Label: "Launch to merge", Value: launch},
+		{Label: "Agents working" + suffix, Value: insights.FormatMetric(derive.MetricWall, r.AgentsWorking.Seconds())},
+		{Label: "Tokens" + suffix, Value: insights.FormatMetric(derive.MetricTokens, float64(r.Tokens))},
+		{Label: "% of week" + suffix, Value: pct},
+		{Label: "Tool calls" + suffix, Value: strconv.Itoa(r.ToolCalls)},
+		{Label: "Pushes to green" + suffix, Value: pushes},
 	}
 }
 
@@ -437,20 +396,20 @@ func (s SessionInsights) ToolBars() []ToolBar {
 	return bars
 }
 
-func (s SessionInsights) StageRows() []StageRow { return stageRows(s.Report.Stages) }
+func (s SessionInsights) StageRows() []insights.StageRow { return insights.StageRows(s.Report.Stages) }
 
 func (s SessionInsights) RunRows() []RunRow {
 	rows := make([]RunRow, len(s.Report.Runs))
 	for i, run := range s.Report.Runs {
 		row := RunRow{
 			ID: run.ID, Step: cmp.Or(run.Step, run.Kind), Start: "—", Duration: "—",
-			Tokens:  formatMetric(insight.MetricTokens, float64(run.Tokens)),
+			Tokens:  insights.FormatMetric(derive.MetricTokens, float64(run.Tokens)),
 			Outcome: cmp.Or(run.Outcome, "running"),
 		}
 		if !run.StartedAt.IsZero() {
 			row.Start = run.StartedAt.UTC().Format("2 Jan 15:04")
 			if !run.EndedAt.IsZero() {
-				row.Duration = formatMetric(insight.MetricWall, run.EndedAt.Sub(run.StartedAt).Seconds())
+				row.Duration = insights.FormatMetric(derive.MetricWall, run.EndedAt.Sub(run.StartedAt).Seconds())
 			}
 		}
 		names := slices.Sorted(maps.Keys(run.Tools))

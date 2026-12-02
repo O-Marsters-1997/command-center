@@ -102,7 +102,29 @@ func Store(tb testing.TB) *store.Store {
 			tb.Errorf("close test store: %v", err)
 		}
 	})
+	origins.Store(st, origin{dsn: dsn, tb: tb})
 	return st
+}
+
+type origin struct {
+	dsn string
+	tb  testing.TB
+}
+
+var origins sync.Map
+
+func Pool(st *store.Store) *pgxpool.Pool {
+	o, ok := origins.Load(st)
+	if !ok {
+		return nil
+	}
+	from := o.(origin)
+	pool, err := pgxpool.New(from.tb.Context(), from.dsn)
+	if err != nil {
+		from.tb.Fatalf("open test pool: %v", err)
+	}
+	from.tb.Cleanup(pool.Close)
+	return pool
 }
 
 // Create returns a cloned database and a drop function for callers without a testing.TB.
