@@ -238,7 +238,7 @@ func TestStore_ConflictFacts(t *testing.T) {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
 	}
-	conflict := func(url string, paths ...derive.ConflictPath) {
+	conflict := func(url string, paths ...store.ConflictPath) {
 		t.Helper()
 		if err := seed.RecordRefreshConflict(ctx, url, "conflicted", paths); err != nil {
 			t.Fatalf("RecordRefreshConflict(%s): %v", url, err)
@@ -249,9 +249,9 @@ func TestStore_ConflictFacts(t *testing.T) {
 	start("sandbox://CC-3", at(9, 8))
 	storetest.Merged(t, seed, "sandbox://CC-1", at(11, 9))
 
-	conflict("sandbox://CC-1", derive.ConflictPath{Path: "a.go"}, derive.ConflictPath{Path: "gen.sql", Generated: true})
-	conflict("sandbox://CC-2", derive.ConflictPath{Path: "a.go"})
-	conflict("sandbox://CC-3", derive.ConflictPath{Path: "a.go"})
+	conflict("sandbox://CC-1", store.ConflictPath{Path: "a.go"}, store.ConflictPath{Path: "gen.sql", Generated: true})
+	conflict("sandbox://CC-2", store.ConflictPath{Path: "a.go"})
+	conflict("sandbox://CC-3", store.ConflictPath{Path: "a.go"})
 	legacy := store.Event{TicketURL: "sandbox://CC-1", Kind: store.EventRefreshConflicted}
 	if err := seed.AppendEvent(ctx, legacy); err != nil {
 		t.Fatalf("AppendEvent: %v", err)
