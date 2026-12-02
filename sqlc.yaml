@@ -37,3 +37,14 @@ sql:
           - db_type: "jsonb"
             nullable: true
             go_type: "encoding/json.RawMessage"
+  - engine: "postgresql"
+    schema: "internal/store/migrations"
+    queries: "internal/services/usage/store/queries"
+    gen:
+      go:
+        package: "sqlc"
+        out: "internal/services/usage/store/sqlc"
+        sql_package: "pgx/v5"
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
