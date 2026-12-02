@@ -85,15 +85,9 @@ func (l *Loop) eachIntentEntry(
 }
 
 func (l *Loop) eachPendingIntent(ctx context.Context, verb plan.Verb, fn func(plan.Intent) (handled, error)) error {
-	pending, err := l.store.PendingVerbIntents(ctx, verb)
+	intents, err := l.reconcile.PendingIntents(ctx, verb)
 	if err != nil {
 		return fmt.Errorf("list pending %s intents: %w", verb, err)
-	}
-	intents := make([]plan.Intent, len(pending))
-	for i, p := range pending {
-		intents[i] = plan.Intent{
-			ID: p.ID, Ticket: plan.TicketURL(p.TicketID), Verb: verb, Payload: p.Payload, HoldUntil: p.HoldUntil,
-		}
 	}
 	return l.consumeEach(ctx, intents, fn)
 }
@@ -117,7 +111,7 @@ func (l *Loop) consumeEach(
 		consumption := store.Consumption{
 			At: l.clock.Now(), Outcome: result.outcome, Detail: result.detail, Run: result.run, TicketState: state,
 		}
-		if err := l.store.ConsumeVerbIntent(ctx, intent.ID, consumption); err != nil {
+		if err := l.reconcile.Consume(ctx, intent.ID, consumption); err != nil {
 			return fmt.Errorf("consume intent %d for %s: %w", intent.ID, intent.Ticket, err)
 		}
 	}
@@ -223,7 +217,7 @@ func (l *Loop) absorb(ctx context.Context, t *tick) (map[plan.TicketURL]store.Ti
 	if err := l.restartWaitsOnNewHeads(ctx, tickets, t); err != nil {
 		return nil, fmt.Errorf("restart checking waits: %w", err)
 	}
-	if err := l.store.ApplyLaunchIntents(ctx, l.clock.Now()); err != nil {
+	if err := l.reconcile.ApplyLaunches(ctx, l.clock.Now()); err != nil {
 		return nil, fmt.Errorf("apply launch intents: %w", err)
 	}
 	if err := l.applyCancelIntents(ctx); err != nil {

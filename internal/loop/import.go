@@ -76,14 +76,14 @@ func (l *Loop) featureTickets(ctx context.Context, feature, onlyRepo string) ([]
 }
 
 func (l *Loop) applyEditTicketIntents(ctx context.Context) error {
-	intents, err := l.store.PendingEditTicketIntents(ctx)
+	intents, err := l.reconcile.PendingEditTicketIntents(ctx)
 	if err != nil {
 		return fmt.Errorf("list pending edit-ticket intents: %w", err)
 	}
 
 	now := l.clock.Now()
 	for _, intent := range intents {
-		err := l.store.EditTicket(ctx, intent.TicketID, intent.Branch, intent.BlockedBy)
+		err := l.reconcile.EditTicket(ctx, intent.TicketID, intent.Branch, intent.BlockedBy)
 		var closure *store.FeatureClosureError
 		switch {
 		case errors.As(err, &closure):
@@ -94,7 +94,7 @@ func (l *Loop) applyEditTicketIntents(ctx context.Context) error {
 			return fmt.Errorf("edit %s: %w", intent.TicketID, err)
 		}
 		consumption := store.Consumption{At: now, Outcome: plan.IntentDone}
-		if err := l.store.ConsumeVerbIntent(ctx, intent.ID, consumption); err != nil {
+		if err := l.reconcile.Consume(ctx, intent.ID, consumption); err != nil {
 			return fmt.Errorf("consume intent %d for %s: %w", intent.ID, intent.TicketID, err)
 		}
 	}
