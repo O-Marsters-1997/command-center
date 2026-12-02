@@ -11,7 +11,7 @@ export type Tab = { id: string; label: string; panel: JSX.Element };
  */
 export function Tabs(props: { label: string; tabs: Tab[] }) {
   return (
-    <KTabs>
+    <KTabs defaultValue={props.tabs[0]?.id ?? ""}>
       <KTabs.List class={pillTabs()} aria-label={props.label}>
         <For each={props.tabs}>
           {(tab) => (

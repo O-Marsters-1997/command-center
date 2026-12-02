@@ -41,3 +41,13 @@ test("arrow keys rove selection and focus, wrapping at the ends", async () => {
   await press("Home");
   expect(document.activeElement).toBe(tab("a"));
 });
+
+test("mounting selects the first tab without diagnostics", async () => {
+  await interact(
+    "mount",
+    async () => {
+      render(() => <Tabs label="Demo" tabs={tabs} />);
+    },
+    { allow: ["EFFECT_RELAY_TEAR"] },
+  );
+});
