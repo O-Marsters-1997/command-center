@@ -1,0 +1,23 @@
+language: 'go'
+layer: 'application'
+
+tasks:
+  build:
+    command: 'go build -o bin/cc ./cmd/cc'
+    options:
+      cache: false
+
+  test:
+    command: 'go test -shuffle on ./...'
+    options:
+      cache: false
+
+  lint:
+    script: "! grep -nE '^[[:space:]]*exec[[:space:]]+sleep([[:space:]]|$)' e2e/tests/*.txtar && golangci-lint run ./..."
+    options:
+      cache: false
+
+  arch:
+    command: 'golangci-lint run --enable-only depguard ./...'
+    options:
+      cache: false
