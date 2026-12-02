@@ -12,7 +12,8 @@ which tickets a page shows, never what a ticket is.
 ## Decision
 
 **The loop is the only writer of reconciled state**: state a tick observes or derives from, or a page
-renders as ticket truth, such as `tickets`, `launches`, `runs` and their events. Verbs queue intents
+renders as ticket truth, such as `tickets`, `launches`, `runs` and their events. The loop writes
+through service facades ([ADR 30](0030-services-around-a-reconcile-core.md)). Verbs queue intents
 for the loop and nudge it.
 
 Projects are configuration and sit outside. The project handlers write projects directly, guarded by

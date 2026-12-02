@@ -1,0 +1,41 @@
+# 30. Services around a reconcile core
+
+**Date:** 2026-12-02 · **Status:** accepted
+
+## Context
+
+Business logic, queries and page builders are spread across flat tiers (`plan`, `store`, `loop`,
+`web`), so one feature edits all of them and a PR often spans several. Nothing but convention keeps
+one feature's SQL away from another's.
+
+## Decision
+
+Business logic lives in `internal/services/<ctx>`. Flat `internal/` holds the kernel, the adapters
+and two shells: `internal/loop` runs the tick and `internal/web` serves the app shell, chrome and
+`/stream`. The loop writes reconciled state through service facades, so
+[ADR 9](0009-the-loop-owns-reconciled-state.md) still holds.
+
+- **A service owns its tables.** It holds its queries, its pure rules in `derive/`, its routes and
+  its page builders. Its interface is its root package.
+- **Reconcile is one service.** It holds the ticket state machine and everything that writes
+  reconciled state. Other services read its tables with joins and never write them.
+- **The kernel never imports a service.** Kernel packages are importable from every layer.
+- **Store privacy is enforced by depguard.** Only a service's own `store` imports its generated
+  sqlc package ([ADR 4](0004-sql-is-generated-from-the-schema.md)), and no service imports another's
+  `store`.
+- **One module, one binary, one database.** Migrations stay in one goose directory.
+
+Rejected:
+
+- **Nested `internal/<ctx>/internal/store`.** The compiler would enforce privacy, but the doubled
+  `internal` is hard to read and depguard already fences `plan`.
+- **Multiple Go modules.** `go.mod` and `go.sum` are deny-listed for agent pushes, so every
+  dependency change would become human work.
+- **Splitting the reconcile core** into delivery, workflow and state services. The tick derives from
+  all of them in one frame, and a split would put that frame behind several facades.
+
+## Consequences
+
+Store privacy fails in `just lint`, not `go build`, so an agent learns of a cross-service import
+after the compile rather than during it. The depguard file is the boundary map and must stay readable
+as services are added. A feature's change stays inside its service.

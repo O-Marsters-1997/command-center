@@ -9,7 +9,9 @@ store and the observation, a caller can reach a different answer than the board.
 
 ## Decision
 
-Only `internal/plan` derives. `Rules.Derive(Input)` returns a `Snapshot` holding every ticket's
+Only reconcile derives ticket state; each service derives its own facts in a pure `derive/`
+([ADR 30](0030-services-around-a-reconcile-core.md)). Reconcile's derivation is `internal/plan`:
+`Rules.Derive(Input)` returns a `Snapshot` holding every ticket's
 unlock, state, reason, run fact, conflicted base and draft reason, and `Snapshot.Offers` answers
 whether a row's state offers a verb.
 

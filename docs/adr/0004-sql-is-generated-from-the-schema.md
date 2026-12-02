@@ -9,9 +9,12 @@ into a plain Go type fails only on the row that holds NULL.
 
 ## Decision
 
-sqlc generates `internal/store/ccdb` from `internal/store/migrations` and `internal/store/queries`
-(one `.sql` per store Go file), committed. Only `internal/store` imports `ccdb`, enforced by
-depguard. `Store` keeps its public API and domain types, and holds the generated `Queries` unexported
+sqlc generates committed code from `internal/store/migrations` and queries, with one sqlc block per
+service, all reading the same migrations
+([ADR 30](0030-services-around-a-reconcile-core.md)). `internal/store/queries` generates
+`internal/store/ccdb`, and a service's queries generate its own package under
+`internal/services/<ctx>/store/sqlc`. Only a service's store imports its generated package, enforced
+by depguard. `Store` keeps its public API and domain types, and holds the generated `Queries` unexported
 beside `*sql.DB`, which goose and `BeginTx` need. `sqlc.yaml` renames columns whose generated names
 disagree with the domain structs.
 
