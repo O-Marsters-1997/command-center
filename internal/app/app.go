@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
@@ -126,6 +127,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	_ = memory.New(pool, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(loop.Deps{
 		Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: seams.Clock, Runner: seams.Runner,
