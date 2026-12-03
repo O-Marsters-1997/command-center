@@ -58,6 +58,7 @@ type Store interface {
 	QueueTrackIntent(ctx context.Context, repo, seedPath string, at time.Time) (bool, error)
 	Events(ctx context.Context) ([]store.Event, error)
 	TicketEventsAfter(ctx context.Context, ticketURL string, afterID int64, limit int) ([]store.Event, error)
+	LastPushedTips(ctx context.Context) (map[derive.TicketURL]derive.SHA, error)
 	WithdrawHeldIntent(ctx context.Context, id int64, now time.Time) error
 	IntentConsumed(ctx context.Context, id int64) (bool, error)
 	LatestRunLog(ctx context.Context, ticketURL string) (path string, ended bool, err error)

@@ -2,6 +2,7 @@ package loop_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -53,12 +54,19 @@ func newLoop(
 	st *storepkg.Store, observe loop.ObserveFunc, clock loop.Clock, cfg config.Config, ws config.Workspace,
 	rn runner.Runner, opts ...loop.Option,
 ) *loop.Loop {
-	return newLoopWithDeps(loop.Deps{
-		Store: st, Observe: observe, Clock: clock, Config: cfg, Workspace: ws, Runner: rn,
+	return newLoopWithDeps(st, loop.Deps{
+		Observe: observe, Clock: clock, Config: cfg, Workspace: ws, Runner: rn,
 	}, opts...)
 }
 
-func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
+type discardNotifier struct{}
+
+func (discardNotifier) Notify(context.Context, string, string) error { return nil }
+
+func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *loop.Loop {
+	for _, opt := range opts {
+		opt(&deps)
+	}
 	observe := deps.Observe
 	completeObserve := func(ctx context.Context) (derive.Observation, error) {
 		obs, err := observe(ctx)
@@ -83,17 +91,39 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 		deps.Memory = &memorytest.Recorder{}
 	}
 	if deps.Repos == nil {
-		deps.Repos = reposOf(deps.Store)
+		deps.Repos = reposOf(st)
 	}
 	if deps.Reconcile == nil {
-		deps.Reconcile = reconcile.New(deps.Store, usage.New(cctest.Pool(deps.Store), nil), nil)
+		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), nil)
 	}
-	if deps.Repos == nil {
-		deps.Repos = repos.Build(repos.Deps{})
+	if deps.Forge == nil {
+		deps.Forge = &ghtest.Forge{}
+	}
+	if deps.Worktrees == nil {
+		deps.Worktrees = git.Library{}
+	}
+	if deps.Notifier == nil {
+		deps.Notifier = discardNotifier{}
+	}
+	if deps.Validate == nil {
+		deps.Validate = repos.Validate
+	}
+	if deps.RemoteOf == nil {
+		deps.RemoteOf = func(context.Context, string) (string, error) { return "", errNoRemote }
+	}
+	if deps.Publisher == nil {
+		deps.Publisher = stream.Discard{}
+	}
+	if deps.Workflows == nil {
+		deps.Workflows = config.Workflows()
 	}
 	deps.Observe = completeObserve
-	return loop.New(deps, append([]loop.Option{loop.WithForge(&ghtest.Forge{})}, opts...)...)
+	return loop.New(deps)
 }
+
+var errNoRemote = errors.New("remote lookup not stubbed")
+
+func reconcileOf(st *storepkg.Store) *reconcile.Module { return reconcile.New(st, nil, nil) }
 
 func reposOf(st *storepkg.Store) *repos.Module {
 	return repos.New(cctest.Pool(st), nil, nil, nil, nil)

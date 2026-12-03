@@ -7,7 +7,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func (l *Loop) applyImportIntents(ctx context.Context) error {
@@ -59,7 +58,7 @@ func (l *Loop) applyEditTicketIntents(ctx context.Context) error {
 		case err != nil:
 			return fmt.Errorf("edit %s: %w", intent.TicketID, err)
 		}
-		consumption := store.Consumption{At: now, Outcome: derive.IntentDone}
+		consumption := reconcile.Consumption{At: now, Outcome: derive.IntentDone}
 		if err := l.reconcile.Consume(ctx, intent.ID, consumption); err != nil {
 			return fmt.Errorf("consume intent %d for %s: %w", intent.ID, intent.TicketID, err)
 		}

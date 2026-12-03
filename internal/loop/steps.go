@@ -13,16 +13,15 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 const maxCommandHandoffBytes = 4000
 
 type start struct {
-	workflow workflow.Workflow
-	step     workflow.Step
+	workflow reconcile.Workflow
+	step     reconcile.Step
 	verify   []string
 }
 
@@ -52,31 +51,31 @@ func (l *Loop) systemPromptFor(runID int64, spec spawnSpec) (string, error) {
 	return path, nil
 }
 
-func (l *Loop) workflowByHash(hash string) (workflow.Workflow, bool) {
+func (l *Loop) workflowByHash(hash string) (reconcile.Workflow, bool) {
 	if hash == "" {
-		return workflow.Workflow{}, false
+		return reconcile.Workflow{}, false
 	}
 	for _, w := range l.workflows {
 		if w.Hash == hash {
 			return w, true
 		}
 	}
-	return workflow.Workflow{}, false
+	return reconcile.Workflow{}, false
 }
 
-func (l *Loop) stepOf(run store.PendingRun) (workflow.Workflow, workflow.Step, bool) {
+func (l *Loop) stepOf(run reconcile.PendingRun) (reconcile.Workflow, reconcile.Step, bool) {
 	w, ok := l.workflowByHash(run.WorkflowHash)
 	if !ok {
-		return workflow.Workflow{}, workflow.Step{}, false
+		return reconcile.Workflow{}, reconcile.Step{}, false
 	}
-	i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == run.Step })
+	i := slices.IndexFunc(w.Steps, func(s reconcile.Step) bool { return s.Name == run.Step })
 	if i < 0 {
-		return workflow.Workflow{}, workflow.Step{}, false
+		return reconcile.Workflow{}, reconcile.Step{}, false
 	}
 	return w, w.Steps[i], true
 }
 
-func finalStep(w workflow.Workflow, s workflow.Step) bool {
+func finalStep(w reconcile.Workflow, s reconcile.Step) bool {
 	return w.Steps[len(w.Steps)-1].Name == s.Name
 }
 
@@ -89,12 +88,12 @@ func (l *Loop) startOf(entry derive.Entry, obs derive.Observation) start {
 	return start{workflow: w, step: w.First(len(verify) > 0).UnwrapOr(w.Steps[0]), verify: verify}
 }
 
-func stepPrompt(ticket store.Ticket, launched derive.Ticket, step workflow.Step, pass []workflow.StepRun) string {
+func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
 	if step.Prompt == "" {
 		return agentPrompt(ticket, launched)
 	}
 	step.Prompt = ""
-	prompt := strings.TrimSpace(workflow.ComposeStep(launched, step, pass))
+	prompt := strings.TrimSpace(reconcile.ComposeStep(launched, step, pass))
 	if ticket.Body != "" {
 		prompt += "\n\n## Ticket body\n\n" + ticket.Body
 	}
@@ -102,7 +101,7 @@ func stepPrompt(ticket store.Ticket, launched derive.Ticket, step workflow.Step,
 }
 
 func (l *Loop) advancePass(
-	ctx context.Context, t *tick, ticket store.Ticket, entry derive.Entry,
+	ctx context.Context, t *tick, ticket reconcile.Ticket, entry derive.Entry,
 ) error {
 	url := derive.TicketURL(ticket.URL)
 	latest, err := l.reconcile.LatestRunsByTicket(ctx)
@@ -116,7 +115,7 @@ func (l *Loop) advancePass(
 	}
 	worktree, ok := t.obs.Worktrees[ticket.Ref()]
 	if !ok {
-		return l.event(ctx, ticket.URL, store.EventSpawnFailed, "no worktree to continue the workflow in")
+		return l.event(ctx, ticket.URL, reconcile.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
 	verify := t.obs.Settings[ticket.Repo].VerifyCommand
 	passes, err := l.reconcile.PassRuns(ctx)
@@ -137,7 +136,7 @@ func (l *Loop) advancePass(
 }
 
 func (l *Loop) passBaseline(
-	ctx context.Context, w workflow.Workflow, run store.PendingRun, hasVerify bool,
+	ctx context.Context, w reconcile.Workflow, run reconcile.PendingRun, hasVerify bool,
 ) (string, error) {
 	passes, err := l.reconcile.PassRuns(ctx)
 	if err != nil {
@@ -154,7 +153,9 @@ func (l *Loop) passBaseline(
 	return baseline, nil
 }
 
-func (l *Loop) writeHandoff(run store.PendingRun, step workflow.Step, lastMessage option.Option[string], failed bool) {
+func (l *Loop) writeHandoff(
+	run reconcile.PendingRun, step reconcile.Step, lastMessage option.Option[string], failed bool,
+) {
 	var body string
 	switch {
 	case step.Writes:

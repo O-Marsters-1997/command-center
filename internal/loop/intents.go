@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type handled struct {
@@ -26,7 +26,7 @@ func spawned(id derive.RunID) handled {
 	return handled{run: option.Some(id)}
 }
 
-func (l *Loop) refuse(ctx context.Context, url string, kind store.EventKind, detail string) (handled, error) {
+func (l *Loop) refuse(ctx context.Context, url string, kind reconcile.EventKind, detail string) (handled, error) {
 	return failedWith(detail), l.event(ctx, url, kind, detail)
 }
 

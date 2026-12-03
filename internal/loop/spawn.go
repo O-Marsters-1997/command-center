@@ -17,37 +17,36 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 type spawnSpec struct {
-	ticket                           store.Ticket
+	ticket                           reconcile.Ticket
 	worktree, baseline, hash, prompt string
 	kind                             derive.RunKind
-	choice                           workflow.AgentChoice
+	choice                           reconcile.AgentChoice
 	resumeSessionID, message         string
-	workflow                         workflow.Workflow
-	step                             workflow.Step
+	workflow                         reconcile.Workflow
+	step                             reconcile.Step
 	verify                           []string
 	cause                            derive.FollowUpCause
 	review                           []derive.ReviewComment
 }
 
-func (spec spawnSpec) session() store.RunSession {
+func (spec spawnSpec) session() reconcile.RunSession {
 	switch {
 	case spec.resumeSessionID != "":
-		return store.RunSession{JoinID: spec.resumeSessionID, Message: spec.message}
+		return reconcile.RunSession{JoinID: spec.resumeSessionID, Message: spec.message}
 	case spec.kind.StartsSession():
-		return store.RunSession{StartNew: true, Message: spec.message}
+		return reconcile.RunSession{StartNew: true, Message: spec.message}
 	default:
-		return store.RunSession{}
+		return reconcile.RunSession{}
 	}
 }
 
 func (s start) spec(
-	ticket store.Ticket, launched derive.Ticket, worktree, baseline, hash string, pass []workflow.StepRun,
+	ticket reconcile.Ticket, launched derive.Ticket, worktree, baseline, hash string, pass []reconcile.StepRun,
 ) spawnSpec {
 	return spawnSpec{
 		ticket: ticket, worktree: worktree, baseline: baseline, hash: hash,
@@ -56,8 +55,8 @@ func (s start) spec(
 	}
 }
 
-func agentPrompt(ticket store.Ticket, launched derive.Ticket) string {
-	prompt := workflow.Compose(launched)
+func agentPrompt(ticket reconcile.Ticket, launched derive.Ticket) string {
+	prompt := reconcile.Compose(launched)
 	if ticket.Body != "" {
 		prompt += "\n\n## Ticket\n\n" + ticket.Body
 	}
@@ -65,7 +64,7 @@ func agentPrompt(ticket store.Ticket, launched derive.Ticket) string {
 }
 
 func (l *Loop) launchEligible(
-	ctx context.Context, snap derive.Snapshot, t *tick, byTicket map[derive.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byTicket map[derive.TicketURL]reconcile.Ticket,
 ) error {
 	for _, ticketURL := range snap.LaunchAfter(t.spawned) {
 		if slices.Contains(t.spawned, ticketURL) {
@@ -87,7 +86,7 @@ func (l *Loop) launchEligible(
 }
 
 func (l *Loop) cutAndSpawn(
-	ctx context.Context, t *tick, ticket store.Ticket, launched derive.Ticket, baseBranch string,
+	ctx context.Context, t *tick, ticket reconcile.Ticket, launched derive.Ticket, baseBranch string,
 	blockersMerged bool, promptHash string, begin start,
 ) (derive.RunID, error) {
 	branch := ticket.Branch
@@ -117,7 +116,7 @@ func (l *Loop) cutAndSpawn(
 	}
 
 	spec := begin.spec(ticket, launched, worktreePath, baselineSHA, promptHash, nil)
-	spec.prompt += workflow.ComposeBase(launched, baseBranch, blockersMerged)
+	spec.prompt += reconcile.ComposeBase(launched, baseBranch, blockersMerged)
 	runID, err := l.spawnRun(ctx, t, spec)
 	if err != nil {
 		return 0, fmt.Errorf("spawn agent in %s: %w", worktreePath, err)
@@ -126,9 +125,9 @@ func (l *Loop) cutAndSpawn(
 }
 
 func (l *Loop) recordCutFailure(
-	ctx context.Context, ticket store.Ticket, promptHash string, begin start, cutErr error,
+	ctx context.Context, ticket reconcile.Ticket, promptHash string, begin start, cutErr error,
 ) (derive.RunID, error) {
-	failed := store.RunSkeleton{
+	failed := reconcile.RunSkeleton{
 		Ticket: ticket.URL, PromptHash: promptHash,
 		Step: begin.step.Name, Workflow: begin.workflow.Name, WorkflowHash: begin.workflow.Hash,
 	}
@@ -139,13 +138,13 @@ func (l *Loop) recordCutFailure(
 			fmt.Errorf("record failed cut of %s: %w", ticket.Branch, insertErr),
 		)
 	}
-	return failedID, l.event(ctx, ticket.URL, store.EventCutFailed, cutErr.Error())
+	return failedID, l.event(ctx, ticket.URL, reconcile.EventCutFailed, cutErr.Error())
 }
 
 func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive.RunID, err error) {
 	spec = l.withDefaults(spec)
 	ticket := spec.ticket
-	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, reconcile.RunSkeleton{
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
 		Choice: spec.choice, Session: spec.session(), Cause: spec.cause,
 		Step: spec.step.Name, Workflow: spec.workflow.Name, WorkflowHash: spec.workflow.Hash,
@@ -176,7 +175,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 		return id, l.recordSpawnFailure(ctx, ticket.URL, runID, err)
 	}
 
-	spawned := store.Spawn{RunID: id, Pgid: result.Pid, StartedAt: l.clock.Now(), LogPath: logPath}
+	spawned := reconcile.Spawn{RunID: id, Pgid: result.Pid, StartedAt: l.clock.Now(), LogPath: logPath}
 	if err := l.reconcile.RecordSpawn(ctx, spawned); err != nil {
 		return id, fmt.Errorf("record spawn of run %d: %w", runID, err)
 	}
@@ -188,7 +187,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	if spec.baseline != "" {
 		detail += " from " + spec.baseline
 	}
-	return id, l.event(ctx, ticket.URL, store.EventRunLaunched, detail)
+	return id, l.event(ctx, ticket.URL, reconcile.EventRunLaunched, detail)
 }
 
 func (l *Loop) withDefaults(spec spawnSpec) spawnSpec {
@@ -203,9 +202,9 @@ func (l *Loop) withDefaults(spec spawnSpec) spawnSpec {
 		if spec.kind != derive.RunKindVerify {
 			spec.kind = derive.RunKindCommand
 		}
-		spec.choice = workflow.AgentChoice{}
+		spec.choice = reconcile.AgentChoice{}
 	case spec.step.Model != "":
-		spec.choice = workflow.AgentChoice{Model: spec.step.Model}
+		spec.choice = reconcile.AgentChoice{Model: spec.step.Model}
 	case spec.choice.Model == "":
 		spec.choice.Model = config.AgentModel
 	}
@@ -226,11 +225,11 @@ func (l *Loop) spawnConfig(
 		if err != nil {
 			return runner.SpawnConfig{}, err
 		}
-		prompt = strings.ReplaceAll(prompt, l.reviewAttachmentPath(workflow.RunIDPlaceholder), attached)
+		prompt = strings.ReplaceAll(prompt, l.reviewAttachmentPath(reconcile.RunIDPlaceholder), attached)
 	}
 	canAsk := len(step.Tools) == 0 || slices.Contains(step.Tools, "Write")
 	if canAsk && spec.kind.Steerable() {
-		prompt += workflow.ComposeAsking(l.questionPath(derive.RunID(runID)))
+		prompt += reconcile.ComposeAsking(l.questionPath(derive.RunID(runID)))
 	}
 	promptPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.prompt", runID))
 	if err := os.WriteFile(promptPath, []byte(prompt), 0o600); err != nil {
@@ -285,7 +284,7 @@ func (l *Loop) writeReviewAttachment(runID int64, comments []derive.ReviewCommen
 }
 
 func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID int64, spawnErr error) error {
-	failed := store.Disposition{
+	failed := reconcile.Disposition{
 		RunID: derive.RunID(runID), Outcome: derive.Disposition(0),
 		ExitCode: option.None[int](), Cost: option.None[float64](), EndedAt: l.clock.Now(),
 	}
@@ -295,10 +294,10 @@ func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID i
 			fmt.Errorf("record disposition for failed spawn of run %d: %w", runID, err),
 		)
 	}
-	return l.event(ctx, ticketURL, store.EventSpawnFailed, spawnErr.Error())
+	return l.event(ctx, ticketURL, reconcile.EventSpawnFailed, spawnErr.Error())
 }
 
-func runnerEffort(e option.Option[workflow.Effort]) option.Option[runner.Effort] {
+func runnerEffort(e option.Option[reconcile.Effort]) option.Option[runner.Effort] {
 	v, ok := e.Get()
 	if !ok {
 		return option.None[runner.Effort]()

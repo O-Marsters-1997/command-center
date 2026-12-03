@@ -44,6 +44,8 @@ state; `Load` replaces `store.PlanInput`.
 | `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone | #1445 |
 | `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop | #1481, wrap `ImportRepoTickets` and `RecordImportRefusal` |
 | `ImportedTicket`, `FeatureConflictError`, `FeatureClosureError` | aliases of the `store` types | #1481 |
+| `PushedTips(ctx) (map[derive.TicketURL]derive.SHA, error)` | anyone | #1501, wraps `LastPushedTips` |
+| `Workflow`, `Step`, `StepRun`, `StepEvidence`, `AgentChoice`, `Effort`, `ResolveBrief`, `FollowUpPrompt`, `Compose*`, `PathMatch`, `PathPolicy`, `ClassifyPaths`, `DeniedPaths`, `ProtectedPaths`, `ProtectedSection`, `ProtectedLabel`, `RunSession`, `TickPeriod`, the `Event*` kinds, `ErrArmedDependent`, `DecodeFollowUpPayload` | aliases | #1501, `loopapi.go`: the loop reaches `workflow`, `delivery` and `store` names through the root |
 | `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop | #1448 |
 
 Methods whose ticket has not landed return `ErrNotImplemented`. Parameter types that name

@@ -6,13 +6,12 @@ import (
 	"fmt"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func (l *Loop) applyAutoFollowUps(
-	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]reconcile.Ticket,
 ) error {
 	for _, auto := range snap.AutoFollowUps() {
 		ticket, ok := byURL[auto.Ticket]
@@ -23,7 +22,7 @@ func (l *Loop) applyAutoFollowUps(
 		if _, refusal := idleWorktreeFor(ticket.Plan(), t.obs); refusal != "" {
 			continue
 		}
-		picked := store.FollowUpPayload{Message: l.autoMessage(auto, entry, t.obs.PRs[ticket.Ref()].Checks)}
+		picked := reconcile.FollowUpPayload{Message: l.autoMessage(auto, entry, t.obs.PRs[ticket.Ref()].Checks)}
 		_, err := l.followUpOne(ctx, snap, t, ticket, picked, auto.Cause)
 		if err != nil && !errors.Is(err, errIntentPending) {
 			return fmt.Errorf("%s/%s: %w", ticket.Repo, ticket.Branch, err)
@@ -34,12 +33,14 @@ func (l *Loop) applyAutoFollowUps(
 
 func (l *Loop) autoMessage(auto derive.AutoFollowUp, entry derive.Entry, checks map[string]derive.CheckState) string {
 	if auto.Cause == derive.CauseVerifyFailed {
-		return workflow.ComposeFixVerify(l.tailOf(auto.LogPath))
+		return reconcile.ComposeFixVerify(l.tailOf(auto.LogPath))
 	}
-	return workflow.ComposeFixCI(entry.RedChecks(checks))
+	return reconcile.ComposeFixCI(entry.RedChecks(checks))
 }
 
-func (l *Loop) rerunFailedChecks(ctx context.Context, snap derive.Snapshot, byURL map[derive.TicketURL]store.Ticket) {
+func (l *Loop) rerunFailedChecks(
+	ctx context.Context, snap derive.Snapshot, byURL map[derive.TicketURL]reconcile.Ticket,
+) {
 	reran := map[string]bool{}
 	for _, r := range snap.Reruns() {
 		id, err := gh.RunID(r.DetailsURL)

@@ -20,8 +20,8 @@ func TestRunOnceLogsOneTimingLine(t *testing.T) {
 	runTick := func(t *testing.T, observe loop.ObserveFunc) (logs string, err error) {
 		t.Helper()
 		var buf bytes.Buffer
-		lp := newLoopWithDeps(loop.Deps{
-			Logger: slog.New(slog.NewTextHandler(&buf, nil)), Store: openStore(t), Observe: observe,
+		lp := newLoopWithDeps(openStore(t), loop.Deps{
+			Logger: slog.New(slog.NewTextHandler(&buf, nil)), Observe: observe,
 			Clock: fixedClock(testAt), Config: config.Config{}, Workspace: config.Workspace{},
 			Runner: runner.ProcessRunner{},
 		})

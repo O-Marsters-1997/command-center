@@ -319,7 +319,6 @@ linters:
             - "!**/internal/services/reconcile/**"
             - "!**/internal/adapter/runner/*.go" # phase 7
             - "!**/internal/config/*.go" # phase 7
-            - "!**/internal/loop/*.go" # phase 7
             - "!**/internal/web/*.go" # phase 7
             - "!**/internal/web/view/*.go" # phase 7
           deny:
@@ -335,7 +334,6 @@ linters:
             - "!**/internal/db/cctest/*.go"
             - "!**/internal/app/*.go" # phase 7
             - "!**/internal/demo/*.go" # phase 7
-            - "!**/internal/loop/*.go" # phase 7
             - "!**/internal/web/*.go" # phase 7
             - "!**/internal/web/view/*.go" # phase 7
             - "!**/e2e/register/*.go" # phase 7

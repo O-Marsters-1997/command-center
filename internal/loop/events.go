@@ -7,7 +7,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type Clock interface {
@@ -20,13 +19,13 @@ type RealClock struct{}
 func (RealClock) Now() time.Time                         { return time.Now() }
 func (RealClock) After(d time.Duration) <-chan time.Time { return time.After(d) }
 
-var transitionEvents = map[derive.TransitionKind]store.EventKind{
-	derive.TransitionOpened:       store.EventPROpened,
-	derive.TransitionMerged:       store.EventPRMerged,
-	derive.TransitionChecksLanded: store.EventChecksLanded,
-	derive.TransitionVerdict:      store.EventVerdictTransition,
-	derive.TransitionParked:       store.EventParked,
-	derive.TransitionStage:        store.EventStageEntered,
+var transitionEvents = map[derive.TransitionKind]reconcile.EventKind{
+	derive.TransitionOpened:       reconcile.EventPROpened,
+	derive.TransitionMerged:       reconcile.EventPRMerged,
+	derive.TransitionChecksLanded: reconcile.EventChecksLanded,
+	derive.TransitionVerdict:      reconcile.EventVerdictTransition,
+	derive.TransitionParked:       reconcile.EventParked,
+	derive.TransitionStage:        reconcile.EventStageEntered,
 }
 
 func (l *Loop) recordTransitions(ctx context.Context, snap derive.Snapshot) error {
@@ -36,12 +35,12 @@ func (l *Loop) recordTransitions(ctx context.Context, snap derive.Snapshot) erro
 		if !ok {
 			return fmt.Errorf("transition kind %q has no event", tr.Kind)
 		}
-		ev := store.Event{At: tr.At, TicketURL: string(tr.Ticket), Kind: kind, Detail: tr.Detail}
+		ev := reconcile.Event{At: tr.At, TicketURL: string(tr.Ticket), Kind: kind, Detail: tr.Detail}
 		if err := l.reconcile.AppendEvent(ctx, ev); err != nil {
 			return fmt.Errorf("record %s for %s: %w", kind, tr.Ticket, err)
 		}
 		verdictChanged = verdictChanged || tr.Kind == derive.TransitionVerdict
-		if tr.Kind == derive.TransitionParked && l.notifier != nil {
+		if tr.Kind == derive.TransitionParked {
 			if err := l.notifier.Notify(ctx, "Ticket parked", string(tr.Ticket)+": "+tr.Detail); err != nil {
 				l.logger.Warn("notify parked ticket", "ticket", tr.Ticket, "err", err)
 			}
@@ -64,9 +63,9 @@ func (l *Loop) applyDraftGate(ctx context.Context, snap derive.Snapshot) error {
 	return eachEntry(snap, func(e derive.Entry) bool { return e.ReadyToUndraft }, func(e derive.Entry) error {
 		t := e.Ticket
 		if err := l.forge.Ready(ctx, l.checkout(t.Repo), t.Branch); err != nil {
-			return l.event(ctx, string(t.URL), store.EventDraftReadyFailed, err.Error())
+			return l.event(ctx, string(t.URL), reconcile.EventDraftReadyFailed, err.Error())
 		}
-		return l.event(ctx, string(t.URL), store.EventDraftReady, "")
+		return l.event(ctx, string(t.URL), reconcile.EventDraftReady, "")
 	})
 }
 
@@ -87,10 +86,10 @@ func (l *Loop) retargetOne(
 	url := string(t.URL)
 	repoPath := l.checkout(t.Repo)
 	if err := l.forge.Edit(ctx, repoPath, t.Branch, derive.DefaultBaseBranch); err != nil {
-		return l.event(ctx, url, store.EventRetargetFailed, err.Error())
+		return l.event(ctx, url, reconcile.EventRetargetFailed, err.Error())
 	}
 
-	err := l.reconcile.RecordPush(ctx, store.Push{
+	err := l.reconcile.RecordPush(ctx, reconcile.Push{
 		Ticket: t.URL, Tip: row.PushedTip, BaseSHA: row.BaseSHAAtPush, BaseBranch: derive.DefaultBaseBranch,
 		At: l.clock.Now(),
 	})
@@ -98,7 +97,7 @@ func (l *Loop) retargetOne(
 		return fmt.Errorf("record retargeted push: %w", err)
 	}
 	detail := fmt.Sprintf("re-pointed %s from %s at %s, which merged", t.Branch, row.BaseBranch, derive.DefaultBaseBranch)
-	if err := l.event(ctx, url, store.EventRetargeted, detail); err != nil {
+	if err := l.event(ctx, url, reconcile.EventRetargeted, detail); err != nil {
 		return fmt.Errorf("record retarget: %w", err)
 	}
 	if _, err := l.refreshOne(ctx, snap, obs, t, row, false); err != nil {

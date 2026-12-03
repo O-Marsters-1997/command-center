@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/notify"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
@@ -106,15 +107,10 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		return nil, fmt.Errorf("write agent files: %w", err)
 	}
 
-	loopOpts := []loop.Option{
-		loop.WithForge(seams.Forge), loop.WithNotifier(notify.Log{Logger: logger}),
-		loop.WithRemoteOf(seams.RemoteOf),
-	}
-	if seams.Validate != nil {
-		loopOpts = append(loopOpts, loop.WithValidator(seams.Validate))
+	if seams.Validate == nil {
+		seams.Validate = repos.Validate
 	}
 	hub := stream.NewHub()
-	loopOpts = append(loopOpts, loop.WithPublisher(hub))
 	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("open insights pool: %w", err)
@@ -130,12 +126,15 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), seams.Clock, hub, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	if seams.Observe == nil {
-		seams.Observe = loop.NewObserver(st, reposModule, seams.Forge, cfg)
+		seams.Observe = loop.NewObserver(reconcileModule, reposModule, seams.Forge, cfg)
 	}
 	lp := loop.New(loop.Deps{
-		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
-		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe, Config: cfg, Workspace: ws,
-	}, loopOpts...)
+		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
+		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
+		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notify.Log{Logger: logger},
+		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Publisher: hub,
+		Workflows: config.Workflows(), Config: cfg, Workspace: ws,
+	})
 	reader := view.NewReader(st, reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
