@@ -192,10 +192,10 @@ linters:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store/sqlc
               desc: only the review store uses its generated queries (ADR 0004)
         cctest-only:
-          files: ["$all", "!**/internal/store/cctest/**"]
+          files: ["$all", "!**/internal/db/cctest/**"]
           deny:
             - pkg: github.com/testcontainers/testcontainers-go
-              desc: only internal/store/cctest starts Postgres for tests
+              desc: only internal/db/cctest starts Postgres for tests
         services-no-shells:
           files: ["**/internal/services/**"]
           deny:
@@ -293,6 +293,7 @@ linters:
             - "!$test"
             - "!**/internal/services/reconcile/**"
             - "!**/internal/store/**"
+            - "!**/internal/db/cctest/*.go"
             - "!**/internal/plan/**"
             - "!**/cmd/cc/*.go" # phase 7
             - "!**/internal/adapter/git/*.go" # phase 7
@@ -333,7 +334,7 @@ linters:
       - path: ^internal/loop/clock\.go$
         linters:
           - forbidigo
-      - path: ^(cmd/cc/|e2e/|internal/(app|loop|demo|adapter/runner)/|internal/store/cctest/cctest\.go$)
+      - path: ^(cmd/cc/|e2e/|internal/(app|loop|demo|adapter/runner)/|internal/db/cctest/cctest\.go$)
         text: time\.Now
         linters:
           - forbidigo

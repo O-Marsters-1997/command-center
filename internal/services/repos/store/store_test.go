@@ -9,10 +9,10 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 var trackedAt = time.Date(2026, 10, 8, 9, 0, 0, 0, time.UTC)

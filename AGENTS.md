@@ -35,7 +35,7 @@ One binary, `cmd/cc`, wired together in `internal/app`.
   ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
 - `internal/store`: Postgres, and the only importer of the generated `internal/store/ccdb`
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Queries live in
-  `internal/store/queries`, migrations in `internal/store/migrations`. Never edit an applied
+  `internal/store/queries`, migrations in `internal/db/migrations`. Never edit an applied
   migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
@@ -172,7 +172,7 @@ Tooling:
 - Pure logic in `web/src/*.ts` runs under `bun test`. Components run under Vitest with the
   `@solidjs/diagnostics/vitest` matchers. Playwright journeys run against the real `cc` binary in
   demo mode.
-- `internal/store/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
+- `internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
   a database per test cloned from a migration-hashed template. It sweeps disconnected test databases
   older than five minutes and its container stops after five idle minutes. Set `CC_TEST_DATABASE_URL`
   to use an existing Postgres server instead of Docker; run `just test-db-down` to remove the

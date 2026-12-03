@@ -4,11 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net"
 	"strconv"
 	"time"
@@ -16,17 +14,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
-	"github.com/pressly/goose/v3/lock"
 
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/internal/db"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
-
-//go:embed migrations/*.sql
-var migrations embed.FS
 
 var ErrNotFound = apperr.NotFound("not found")
 
@@ -34,7 +28,6 @@ const (
 	maxOpenConns     = 10
 	maxIdleConns     = 5
 	connMaxLifetime  = 30 * time.Minute
-	pingTimeout      = 5 * time.Second
 	openTimeout      = 2 * time.Minute
 	statementTimeout = 30 * time.Second
 )
@@ -69,9 +62,6 @@ func MaxOpenConns(n int) OpenOption { return func(c *openConfig) { c.maxOpenConn
 
 func SkipMigrate() OpenOption { return func(c *openConfig) { c.skipMigrate = true } }
 
-// Migrations exposes the embedded migrations used to key test database templates.
-func Migrations() fs.FS { return migrations }
-
 // OpenStore connects and migrates the database unless opened from a prepared test template.
 func OpenStore(dsn string, opts ...OpenOption) (*Store, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), openTimeout)
@@ -87,7 +77,7 @@ func OpenStore(dsn string, opts ...OpenOption) (*Store, error) {
 
 	if !oc.skipMigrate {
 		migrateDB := stdlib.OpenDB(*cfg)
-		if err := migrate(ctx, migrateDB); err != nil {
+		if err := db.Migrate(ctx, migrateDB); err != nil {
 			return nil, errors.Join(err, migrateDB.Close())
 		}
 		if err := migrateDB.Close(); err != nil {
@@ -98,39 +88,14 @@ func OpenStore(dsn string, opts ...OpenOption) (*Store, error) {
 	if _, ok := cfg.RuntimeParams["statement_timeout"]; !ok {
 		cfg.RuntimeParams["statement_timeout"] = strconv.FormatInt(statementTimeout.Milliseconds(), 10)
 	}
-	db := stdlib.OpenDB(*cfg)
-	db.SetMaxOpenConns(oc.maxOpenConns)
-	db.SetMaxIdleConns(maxIdleConns)
-	db.SetConnMaxLifetime(connMaxLifetime)
-	if err := db.PingContext(ctx); err != nil {
-		return nil, errors.Join(fmt.Errorf("ping pool: %w", err), db.Close())
+	pool := stdlib.OpenDB(*cfg)
+	pool.SetMaxOpenConns(oc.maxOpenConns)
+	pool.SetMaxIdleConns(maxIdleConns)
+	pool.SetConnMaxLifetime(connMaxLifetime)
+	if err := pool.PingContext(ctx); err != nil {
+		return nil, errors.Join(fmt.Errorf("ping pool: %w", err), pool.Close())
 	}
-	return &Store{db: db, q: ccdb.New(db)}, nil
-}
-
-func migrate(ctx context.Context, db *sql.DB) error {
-	pingCtx, cancel := context.WithTimeout(ctx, pingTimeout)
-	defer cancel()
-	if err := db.PingContext(pingCtx); err != nil {
-		return fmt.Errorf("ping database: %w", err)
-	}
-
-	fsys, err := fs.Sub(migrations, "migrations")
-	if err != nil {
-		return fmt.Errorf("open migrations: %w", err)
-	}
-	locker, err := lock.NewPostgresSessionLocker()
-	if err != nil {
-		return fmt.Errorf("create migration locker: %w", err)
-	}
-	p, err := goose.NewProvider(goose.DialectPostgres, db, fsys, goose.WithSessionLocker(locker))
-	if err != nil {
-		return fmt.Errorf("create migration provider: %w", err)
-	}
-	if _, err := p.Up(ctx); err != nil {
-		return fmt.Errorf("migrate: %w", err)
-	}
-	return nil
+	return &Store{db: pool, q: ccdb.New(pool)}, nil
 }
 
 func (s *Store) Close() error {

@@ -16,9 +16,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 const lastIndexMigration = 32
@@ -26,7 +26,7 @@ const lastIndexMigration = 32
 func migrateTo(t *testing.T, dsn string, version int64) *sql.DB {
 	t.Helper()
 	db := openRawDB(t, dsn)
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, os.DirFS("migrations"))
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, os.DirFS("../db/migrations"))
 	if err != nil {
 		t.Fatalf("goose.NewProvider: %v", err)
 	}

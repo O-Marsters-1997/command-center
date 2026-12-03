@@ -18,9 +18,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
+	"github.com/O-Marsters-1997/command-center/internal/db"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
@@ -70,7 +71,7 @@ func gooseVersion(t *testing.T, dsn string) int64 {
 
 func latestMigration(t *testing.T) int64 {
 	t.Helper()
-	paths, err := fs.Glob(storepkg.Migrations(), "migrations/*.sql")
+	paths, err := fs.Glob(db.Migrations(), "migrations/*.sql")
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("list migrations: %v (found %d)", err, len(paths))
 	}
