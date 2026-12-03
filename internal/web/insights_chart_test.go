@@ -9,8 +9,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestInsightsChart(t *testing.T) {
@@ -19,8 +19,8 @@ func TestInsightsChart(t *testing.T) {
 	const url = "https://github.com/acme/alpha/issues/7"
 
 	store := openStore(t)
-	storetest.FeatureTicket(t, store, url, "alpha", "feat-a")
-	id := storetest.Run(t, store, storetest.RunOpts{
+	reconciletest.FeatureTicket(t, store, url, "alpha", "feat-a")
+	id := reconciletest.Run(t, store, reconciletest.RunOpts{
 		TicketURL: url, Kind: "agent", BaselineSHA: "deadbeef", PromptHash: "h", StartedAt: now.Add(-3 * time.Hour),
 	})
 	err := store.RecordDisposition(t.Context(), storepkg.Disposition{
@@ -31,7 +31,7 @@ func TestInsightsChart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RecordDisposition: %v", err)
 	}
-	storetest.Merged(t, store, url, now.Add(-time.Hour))
+	reconciletest.Merged(t, store, url, now.Add(-time.Hour))
 	server := newServer(store, now)
 
 	for _, path := range []string{

@@ -7,8 +7,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestRecordStageEvents(t *testing.T) {
@@ -25,7 +25,7 @@ func TestRecordStageEvents(t *testing.T) {
 		if err := lp.RunOnce(ctx); err != nil {
 			t.Fatalf("RunOnce tick %d: %v", tick, err)
 		}
-		if got := len(storetest.Events(t, store, storepkg.EventStageEntered)); got != 1 {
+		if got := len(reconciletest.Events(t, store, storepkg.EventStageEntered)); got != 1 {
 			t.Errorf("stage_entered events after tick %d = %d, want 1", tick, got)
 		}
 	}

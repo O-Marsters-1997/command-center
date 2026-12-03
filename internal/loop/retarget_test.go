@@ -16,8 +16,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func mergeParentIntoMain(t *testing.T, repoPath string) {
@@ -122,7 +122,7 @@ func TestRetarget(t *testing.T) {
 				t.Errorf("child's recorded base sha = %q, want origin/main's tip %q", row.BaseSHAAtPush, mainSHA)
 			}
 
-			events := storetest.Events(t, store, "")
+			events := reconciletest.Events(t, store, "")
 			if !hasEvent(events, "retargeted", "child") {
 				t.Errorf("events = %+v, want a retargeted event naming the child's branch", events)
 			}
@@ -180,13 +180,14 @@ func TestRetarget(t *testing.T) {
 
 		advanceMain(t, root, "main-fix.txt", "someone else's landed work\n")
 		gittest.Run(t, repoPath, "fetch", "-q", "--prune", "origin")
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: f.child.URL, Verb: derive.VerbRefresh, At: at.Add(time.Hour)})
+		reconciletest.Verb(t, store,
+			storepkg.VerbRequest{Ticket: f.child.URL, Verb: derive.VerbRefresh, At: at.Add(time.Hour)})
 		runOnce(t, lp)
 
 		if _, err := os.Stat(filepath.Join(f.childWorktree, "main-fix.txt")); err != nil {
 			t.Errorf("child worktree does not contain main's later commit after refresh: %v", err)
 		}
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refreshed", "merged origin/child then origin/main") {
 			t.Errorf("events = %+v, want a refreshed event naming origin/main, never the deleted parent", events)
 		}
@@ -209,7 +210,7 @@ func TestRetarget(t *testing.T) {
 			loop.WithForge(failingEdit{forge}))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "retarget_failed", "forge refused") {
 			t.Errorf("events = %+v, want a retarget_failed event naming gh's own refusal", events)
 		}
@@ -259,7 +260,7 @@ func TestRetarget(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_conflicted", "") {
 			t.Errorf("events = %+v, want a refresh_conflicted event: retargeting onto main must merge main, "+
 				"and this child's parent.txt conflicts with main's own", events)
@@ -300,7 +301,7 @@ func TestRetarget(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "restacked", "restacked onto origin/main") {
 			t.Fatalf("events = %+v, want a restacked event naming a restack onto origin/main", events)
 		}
@@ -351,7 +352,7 @@ func TestRetarget(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "restacked", "restacked onto origin/parent") {
 			t.Fatalf("events = %+v, want a restacked event naming a restack onto origin/parent", events)
 		}
@@ -387,7 +388,7 @@ func TestRetarget(t *testing.T) {
 			t.Errorf("origin/child = %q, want %q untouched: the app never rewrote this branch, so the "+
 				"commit that was there is the agent's to account for, not the app's to discard", got, remoteBefore)
 		}
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "push_failed", "") {
 			t.Errorf("events = %+v, want a push_failed event: a diverged branch the app did not restack "+
 				"is a human's problem", events)
@@ -428,7 +429,7 @@ func TestRetarget(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_conflicted", "") {
 			t.Fatalf("events = %+v, want refresh_conflicted: the child's parent.txt conflicts with main's", events)
 		}
@@ -498,7 +499,7 @@ func TestRetarget(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "retargeted", "at main") {
 			t.Fatalf("events = %+v, want a retargeted event: the control this test rests on", events)
 		}

@@ -170,16 +170,23 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/adapter/git
               desc: config parses bytes; the loop reads the file from git and hands it in
+        adapters-no-domain:
+          files: ["**/internal/adapter/**", "!$test"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/plan
+              desc: adapters speak their own types; the loop maps them to plan (ADR 0030)
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services
+              desc: adapters speak their own types; the loop maps them to services (ADR 0030)
         git-no-gh:
           files: ["**/internal/adapter/git/**", "!$test"]
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/adapter/gh
               desc: git shells out to git only; the loop reads GitHub and hands plan the facts
-        ccdb-in-store:
-          files: ["$all", "!**/internal/store/*.go"]
+        reconcile-sqlc-in-store:
+          files: ["$all", "!**/internal/services/reconcile/store/*.go"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/store/ccdb
-              desc: only internal/store uses the generated queries; call a Store method (ADR 0004)
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store/sqlc
+              desc: only the reconcile store uses its generated queries (ADR 0004)
         insights-sqlc-in-store:
           files: ["$all", "!**/internal/services/insights/store/*.go"]
           deny:
@@ -229,7 +236,7 @@ linters:
             - "!**/internal/web/**"
             - "!**/internal/loop/**"
             - "!**/internal/demo/**"
-            - "!**/internal/store/**" # phase 7
+            - "!**/internal/db/cctest/*.go"
             - "!**/internal/adapter/git/*.go" # phase 7
             - "!**/internal/adapter/runner/*.go" # phase 7
             - "!**/internal/config/*.go" # phase 7
@@ -313,8 +320,6 @@ linters:
             - "!**/internal/adapter/runner/*.go" # phase 7
             - "!**/internal/config/*.go" # phase 7
             - "!**/internal/loop/*.go" # phase 7
-            - "!**/internal/store/*.go" # phase 7
-            - "!**/internal/store/storetest/*.go" # phase 7
             - "!**/internal/web/*.go" # phase 7
             - "!**/internal/web/view/*.go" # phase 7
           deny:
@@ -322,26 +327,21 @@ linters:
               desc: callers import the service root or reconcile/derive, never delivery (ADR 0030)
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow
               desc: callers import the service root or reconcile/derive, never workflow (ADR 0030)
-        core-via-facade:
+        reconcile-store-private:
           files:
             - "$all"
-            - "!$test"
             - "!**/internal/services/reconcile/**"
-            - "!**/internal/store/**"
+            - "!$test"
             - "!**/internal/db/cctest/*.go"
-            - "!**/cmd/cc/*.go" # phase 7
-            - "!**/internal/adapter/git/*.go" # phase 7
-            - "!**/internal/adapter/runner/*.go" # phase 7
             - "!**/internal/app/*.go" # phase 7
-            - "!**/internal/config/*.go" # phase 7
             - "!**/internal/demo/*.go" # phase 7
             - "!**/internal/loop/*.go" # phase 7
             - "!**/internal/web/*.go" # phase 7
             - "!**/internal/web/view/*.go" # phase 7
             - "!**/e2e/register/*.go" # phase 7
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/store$
-              desc: reach the store through the reconcile facade (ADR 0030)
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store$
+              desc: a service's store is private to that service
         no-testify:
           files: ["**/*_test.go"]
           deny:
@@ -349,7 +349,7 @@ linters:
               desc: compare with == and slices.Equal, and match errors with errors.Is/As
   exclusions:
     rules:
-      - path: ^internal/store/ccdb/
+      - path: ^internal/services/reconcile/store/sqlc/
         linters:
           - wrapcheck
       - path: _test\.go

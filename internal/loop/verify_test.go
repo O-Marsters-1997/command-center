@@ -12,7 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 )
 
 func TestVerify(t *testing.T) {
@@ -64,7 +64,7 @@ func TestVerify(t *testing.T) {
 		p.tick(t)
 		p.tick(t)
 		p.tick(t)
-		if got := storetest.Events(t, p.Store, "verification_failed"); len(got) != 0 {
+		if got := reconciletest.Events(t, p.Store, "verification_failed"); len(got) != 0 {
 			t.Errorf("verification_failed events = %+v, want none", got)
 		}
 		after := fake.Spawns()

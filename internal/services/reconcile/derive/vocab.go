@@ -38,25 +38,6 @@ const (
 	RunKindVerify   RunKind = "verify"
 )
 
-type RepoPhase = repo.Phase
-
-const (
-	RepoPhaseUnknown = repo.PhaseUnknown
-	RepoCloning      = repo.Cloning
-	RepoReady        = repo.Ready
-	RepoRefused      = repo.Refused
-)
-
-type RefusalKind = repo.RefusalKind
-
-const (
-	RefusalUnknown       = repo.RefusalUnknown
-	RefusalMergeSettings = repo.RefusalMergeSettings
-	RefusalDefaultBranch = repo.RefusalDefaultBranch
-	RefusalClone         = repo.RefusalClone
-	RefusalSettingsParse = repo.RefusalSettingsParse
-)
-
 type Stage string
 
 const (

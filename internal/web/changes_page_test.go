@@ -16,9 +16,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 var awaitingSettings = map[string]derive.RepoSettings{"acme/web": {Raise: derive.RaiseManual}}

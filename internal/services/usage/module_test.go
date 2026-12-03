@@ -13,9 +13,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/spend"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 var start = time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC)
@@ -226,10 +226,10 @@ func TestModule_Spend(t *testing.T) {
 		t.Parallel()
 		st := cctest.Store(t)
 		m := usage.New(cctest.Pool(st), nil)
-		storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+		reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 		now := start.Add(12 * time.Hour)
-		storetest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-time.Hour), 2)
-		storetest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-6*time.Hour), 3)
+		reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-time.Hour), 2)
+		reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-6*time.Hour), 3)
 
 		got, err := m.Spend(t.Context(), now)
 		if err != nil {

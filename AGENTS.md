@@ -34,10 +34,11 @@ One binary, `cmd/cc`, wired together in `internal/app`.
 - `internal/loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
 - `internal/db`: the embedded migrations, `Migrate`, and the `cctest` test database.
-- `internal/store`: Postgres, and the only importer of the generated `internal/store/ccdb`
+- `internal/services/reconcile/store`: Postgres for the reconciled state, and the only importer of
+  its generated `sqlc`
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Queries live in
-  `internal/store/queries`, migrations in `internal/db/migrations`. Never edit an applied
-  migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
+  `internal/services/reconcile/store/queries`, migrations in `internal/db/migrations`. Never edit an
+  applied migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
 - `internal/web`: the app shell, the JSON view-model endpoints and `/stream`. It derives per
@@ -182,7 +183,7 @@ Tooling:
 
 ## Boundaries: never hand-edit
 
-- `internal/store/ccdb/**` → `just sqlc`, committed with the query or migration change
+- `internal/services/*/store/sqlc/**` → `just sqlc`, committed with the query or migration change
 - `web/src/wire/**` → `just wire`, committed with the `internal/web/view` change
 - `internal/web/assets/dist/**` → `just assets`, gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`

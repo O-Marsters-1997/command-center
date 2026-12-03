@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -42,7 +42,7 @@ func TestLaunchOpen(t *testing.T) {
 	t.Run("a ticket slice redirects to the picker without importing or nudging", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		storetest.Tickets(t, store,
+		reconciletest.Tickets(t, store,
 			storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x"},
 		)
 		var nudged atomic.Bool
@@ -100,7 +100,7 @@ func TestLaunchCandidates(t *testing.T) {
 			name: "imported feature lists its candidates", path: featurePath,
 			seed: func(t *testing.T, store *storepkg.Store) {
 				t.Helper()
-				storetest.Tickets(t, store,
+				reconciletest.Tickets(t, store,
 					storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x"},
 					storepkg.Ticket{
 						URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2-second", Feature: "project:x",
@@ -115,7 +115,7 @@ func TestLaunchCandidates(t *testing.T) {
 			path: "/api/launch/candidates?ticket=sandbox%3A%2F%2FCC-2",
 			seed: func(t *testing.T, store *storepkg.Store) {
 				t.Helper()
-				storetest.Tickets(t, store,
+				reconciletest.Tickets(t, store,
 					storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x"},
 					storepkg.Ticket{URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2-second", Feature: "project:y"},
 				)
@@ -127,7 +127,7 @@ func TestLaunchCandidates(t *testing.T) {
 			seed: func(t *testing.T, store *storepkg.Store) {
 				t.Helper()
 				claimed := "https://github.com/acme/alpha/issues/1"
-				storetest.Tickets(t, store, storepkg.Ticket{URL: claimed, Repo: "alpha", Branch: "b", Feature: "project:y"})
+				reconciletest.Tickets(t, store, storepkg.Ticket{URL: claimed, Repo: "alpha", Branch: "b", Feature: "project:y"})
 				conflict := &storepkg.FeatureConflictError{URL: claimed, Existing: "project:y", Importing: "project:x"}
 				if err := store.RecordImportRefusal(t.Context(), "project:x", conflict.URL, conflict.Error(), testNow); err != nil {
 					t.Fatalf("RecordImportRefusal(project:x): %v", err)
@@ -139,7 +139,7 @@ func TestLaunchCandidates(t *testing.T) {
 			name: "candidates outrank a stale refusal", path: featurePath,
 			seed: func(t *testing.T, store *storepkg.Store) {
 				t.Helper()
-				storetest.Tickets(t, store, storepkg.Ticket{
+				reconciletest.Tickets(t, store, storepkg.Ticket{
 					URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 				})
 				conflict := &storepkg.FeatureConflictError{URL: "sandbox://CC-1", Existing: "project:y", Importing: "project:x"}

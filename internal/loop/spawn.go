@@ -18,8 +18,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
-	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 type spawnSpec struct {
@@ -255,7 +255,7 @@ func (l *Loop) spawnConfig(
 		SettingsPath:  l.ws.SettingsPath,
 		MCPConfigPath: mcpPath,
 		Model:         spec.choice.Model,
-		Effort:        spec.choice.Effort,
+		Effort:        runnerEffort(spec.choice.Effort),
 		Tools:         step.Tools,
 		Prompt:        prompt,
 		PromptPath:    promptPath,
@@ -296,4 +296,12 @@ func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID i
 		)
 	}
 	return l.event(ctx, ticketURL, store.EventSpawnFailed, spawnErr.Error())
+}
+
+func runnerEffort(e option.Option[workflow.Effort]) option.Option[runner.Effort] {
+	v, ok := e.Get()
+	if !ok {
+		return option.None[runner.Effort]()
+	}
+	return option.Some(runner.Effort(v))
 }

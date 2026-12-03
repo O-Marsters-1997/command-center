@@ -9,8 +9,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestRecordOpenedEvents(t *testing.T) {
@@ -52,7 +52,7 @@ func TestRecordOpenedEvents(t *testing.T) {
 					t.Fatalf("RunOnce tick %d: %v", tick, err)
 				}
 				var got []openedEvent
-				for _, event := range storetest.Events(t, store, "pr_opened") {
+				for _, event := range reconciletest.Events(t, store, "pr_opened") {
 					got = append(got, openedEvent{URL: event.TicketURL, Detail: event.Detail})
 				}
 				var want []openedEvent

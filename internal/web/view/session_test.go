@@ -14,12 +14,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -51,7 +51,7 @@ func TestReader_Session(t *testing.T) {
 		const ticketURL = "https://github.com/acme/web/issues/1"
 		ctx := t.Context()
 		st := cctest.Store(t)
-		storetest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
+		reconciletest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
 
 		session := store.RunSession{StartNew: true}
 		outcomes := []derive.Outcome{derive.OutcomePush, derive.OutcomeFailed}
@@ -118,7 +118,7 @@ func TestReader_Session(t *testing.T) {
 		const ticketURL = "https://github.com/acme/web/issues/1"
 		ctx := t.Context()
 		st := cctest.Store(t)
-		storetest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
+		reconciletest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
 
 		dir := t.TempDir()
 		var logPaths []string
@@ -184,7 +184,7 @@ func TestReader_Session(t *testing.T) {
 		const ticketURL = "https://github.com/acme/web/issues/1"
 		ctx := t.Context()
 		st := cctest.Store(t)
-		storetest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
+		reconciletest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
 
 		dir := t.TempDir()
 		logPath := filepath.Join(dir, "1.jsonl")

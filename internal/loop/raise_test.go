@@ -6,8 +6,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func (f *pushFixture) awaitingPR(t *testing.T) {
@@ -67,7 +67,8 @@ func TestRaise(t *testing.T) {
 		if got := openPRs(t, f.Forge); len(got) != 0 {
 			t.Errorf("PRs after stale raise = %+v, want none", got)
 		}
-		if !hasEvent(storetest.Events(t, f.Store, storepkg.EventRaiseRefused), storepkg.EventRaiseRefused, "tip has moved") {
+		events := reconciletest.Events(t, f.Store, storepkg.EventRaiseRefused)
+		if !hasEvent(events, storepkg.EventRaiseRefused, "tip has moved") {
 			t.Error("no raise_refused event naming the moved tip")
 		}
 		consumed, err := f.Store.IntentConsumed(t.Context(), id)

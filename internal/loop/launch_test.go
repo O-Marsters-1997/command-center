@@ -21,10 +21,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 func noOpObserve(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
@@ -206,7 +206,7 @@ func TestLaunch(t *testing.T) {
 		if len(spawns) != 1 {
 			t.Fatalf("spawns = %d, want 1", len(spawns))
 		}
-		if spawns[0].Model != choice.Model || spawns[0].Effort != choice.Effort {
+		if spawns[0].Model != choice.Model || spawns[0].Effort != option.Some(runner.Effort("high")) {
 			t.Errorf("spawn model and effort = %q, %v, want %q, %v",
 				spawns[0].Model, spawns[0].Effort, choice.Model, choice.Effort)
 		}
@@ -272,7 +272,7 @@ func TestLaunch(t *testing.T) {
 		if summary.Outcome != option.Some(derive.OutcomeCutFailed) || summary.Pgid.IsSome() {
 			t.Errorf("run = outcome %v, pgid %v, want cut_failed and no pgid", summary.Outcome, summary.Pgid)
 		}
-		if !hasEvent(storetest.Events(t, f.Store, ""), storepkg.EventCutFailed, fmt.Sprint(errForge)) {
+		if !hasEvent(reconciletest.Events(t, f.Store, ""), storepkg.EventCutFailed, fmt.Sprint(errForge)) {
 			t.Errorf("Events() has no %s event naming %q", storepkg.EventCutFailed, errForge)
 		}
 	})
@@ -288,7 +288,7 @@ func TestLaunch(t *testing.T) {
 		if got := len(f.Fake.Spawns()); got != 1 {
 			t.Errorf("spawns = %d, want 1", got)
 		}
-		if hasEvent(storetest.Events(t, f.Store, ""), storepkg.EventCutFailed, "") {
+		if hasEvent(reconciletest.Events(t, f.Store, ""), storepkg.EventCutFailed, "") {
 			t.Errorf("Events() has a %s event, want none", storepkg.EventCutFailed)
 		}
 	})
@@ -301,7 +301,7 @@ func TestLaunch(t *testing.T) {
 		f.AuthoriseAll(t)
 		runOnce(t, lp)
 
-		if !hasEvent(storetest.Events(t, f.Store, ""), storepkg.EventSpawnFailed, fmt.Sprint(errSpawn)) {
+		if !hasEvent(reconciletest.Events(t, f.Store, ""), storepkg.EventSpawnFailed, fmt.Sprint(errSpawn)) {
 			t.Errorf("Events() has no %s event naming %q", storepkg.EventSpawnFailed, errSpawn)
 		}
 	})

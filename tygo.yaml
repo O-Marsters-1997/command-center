@@ -27,7 +27,6 @@ type_mappings:
   derive.CheckState: "plan.CheckState"
   rderive.GlyphWord: "plan.GlyphWord"
   rderive.RunID: "plan.RunID"
-  kernel.RunID: "plan.RunID"
   derive.View: "insight.View"
   derive.ReworkMetric: "insight.ReworkMetric"
   derive.Tile: "insight.Tile"
@@ -108,6 +107,8 @@ packages:
     frontmatter: |
       import type * as plan from "./plan";
       import type { Option } from "./option";
+      export type Reason = string;
+      export type ConflictAt = string;
   - path: github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery
     output_path: web/src/wire/delivery.ts
     enum_style: union
@@ -119,9 +120,8 @@ packages:
     frontmatter: |
       export * from "./workflow";
       export * from "./delivery";
+      import type { GlyphWord } from "./workflow";
       export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
-      export type Reason = string;
-      export type ConflictAt = string;
       export interface CheckState {
         name: string;
         status: string;
@@ -189,7 +189,7 @@ packages:
       import type * as agentlog from "./agentlog";
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/internal/store
+  - path: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store
     output_path: web/src/wire/store.ts
     enum_style: union
     include_files: [events.go]

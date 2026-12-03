@@ -18,7 +18,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func writeFile(t *testing.T, content string) string {
@@ -115,7 +114,7 @@ func TestProcessRunner_Spawn(t *testing.T) {
 		{
 			name:      "substitutes the effort",
 			command:   []string{"before", "--effort", "{effort}", "after"},
-			configure: func(_ *testing.T, cfg *runner.SpawnConfig) { cfg.Effort = option.Some(workflow.EffortHigh) },
+			configure: func(_ *testing.T, cfg *runner.SpawnConfig) { cfg.Effort = option.Some(runner.Effort("high")) },
 			want:      func(runner.SpawnConfig) string { return "before --effort high after" },
 		},
 		{

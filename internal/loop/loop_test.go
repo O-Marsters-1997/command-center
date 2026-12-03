@@ -34,11 +34,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -240,7 +240,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			At   time.Time
 		}
 		var got []kindAt
-		for _, e := range storetest.Events(t, store, "") {
+		for _, e := range reconciletest.Events(t, store, "") {
 			got = append(got, kindAt{e.Kind, e.At})
 		}
 		want := []kindAt{{"pr_opened", good}, {storepkg.EventStageEntered, good}, {storepkg.EventTickError, bad}}
@@ -292,7 +292,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		}
 		dispositionAsPushed(t, store, tickets[0].URL, testAt)
 		authoriseTicket(t, store, tickets[1].URL, composeHash(tickets[1].URL), testAt)
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: tickets[0].URL, Verb: "re-run", At: testAt})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: tickets[0].URL, Verb: "re-run", At: testAt})
 
 		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
 		cfg, ws := testConfigAndWorkspace(t, root, 1, []string{"true"})
@@ -367,7 +367,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		f.Tick(t)
 
 		var details []string
-		for _, e := range storetest.Events(t, f.Store, storepkg.EventTickError) {
+		for _, e := range reconciletest.Events(t, f.Store, storepkg.EventTickError) {
 			details = append(details, e.Detail)
 		}
 		if diff := cmp.Diff([]string{"new"}, details); diff != "" {
@@ -444,7 +444,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			Store: store, Observe: loop.NewObserver(store, reposModule, forge, cfg), Clock: fixedClock(at),
 			Config: cfg, Workspace: ws, Runner: fake, Repos: reposModule,
 		}, loop.WithForge(forge))
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
 		authoriseTicket(t, store, issue.URL, composeHash(issue.URL), at)
 		tick := func(n int) {
 			t.Helper()

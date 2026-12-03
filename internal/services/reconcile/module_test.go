@@ -12,10 +12,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 var exportAll = cmp.Exporter(func(reflect.Type) bool { return true })
@@ -31,8 +31,8 @@ func open(t *testing.T) (*reconcile.Module, *store.Store) {
 func TestModule_Load(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
-	storetest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
 
 	usagetest.Readings(t, cctest.Pool(st),
 		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.10, ResetsAt: at.Add(time.Hour), At: at.Add(-time.Hour)},
@@ -60,7 +60,7 @@ func TestModule_Load(t *testing.T) {
 func TestModule_Queue(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 
 	id, err := m.Queue(t.Context(), reconcile.VerbRequest{
 		Ticket: "sandbox://CC-1", Verb: derive.VerbKill, Payload: "stuck", At: at, QueuedBy: derive.QueuedByOwner,
@@ -80,7 +80,7 @@ func TestModule_Queue(t *testing.T) {
 func TestModule_PendingIntents(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	id, err := st.QueueVerbIntent(t.Context(), store.VerbRequest{
 		Ticket: "sandbox://CC-1", Verb: derive.VerbKill, Payload: "stuck", At: at, QueuedBy: derive.QueuedByOwner,
 	})
@@ -107,7 +107,7 @@ func TestModule_PendingIntents(t *testing.T) {
 func TestModule_Tickets(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 
 	want, err := st.Tickets(t.Context())
 	if err != nil {
@@ -128,8 +128,8 @@ func TestModule_Tickets(t *testing.T) {
 func TestModule_LatestRunsByTicket(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
-	storetest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
 
 	want, err := st.LatestRunsByTicket(t.Context())
 	if err != nil {
@@ -151,7 +151,7 @@ func TestModule_RunLifecycle(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 
 	id, session, err := m.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
 		Ticket: "sandbox://CC-1", Kind: derive.RunKind("agent"), BaselineSHA: "base-sha", PromptHash: "h",
@@ -282,7 +282,7 @@ func TestModule_LastImportError(t *testing.T) {
 		t.Fatalf("LastImportError() = found %v, err %v before any refusal, want none", found, err)
 	}
 
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	if err := st.RecordImportRefusal(t.Context(), "feat-a", "sandbox://CC-1", "conflict", at); err != nil {
 		t.Fatalf("RecordImportRefusal: %v", err)
 	}
@@ -338,7 +338,7 @@ func TestModule_RecordTickError(t *testing.T) {
 	if !last.IsSome() || last.Unwrap().Message != "boom" || !last.Unwrap().At.Equal(at) {
 		t.Errorf("LastError() = %v, want boom at %v", last, at)
 	}
-	if got := len(storetest.Events(t, st, store.EventTickError)); got != 1 {
+	if got := len(reconciletest.Events(t, st, store.EventTickError)); got != 1 {
 		t.Errorf("tick error events = %d, want 1", got)
 	}
 }
@@ -346,12 +346,12 @@ func TestModule_RecordTickError(t *testing.T) {
 func TestModule_AppendEvent(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	ev := store.Event{At: at, TicketURL: "sandbox://CC-1", Kind: store.EventParked, Detail: "stuck"}
 	if err := m.AppendEvent(t.Context(), ev); err != nil {
 		t.Fatalf("AppendEvent: %v", err)
 	}
-	if got := len(storetest.Events(t, st, store.EventParked)); got != 1 {
+	if got := len(reconciletest.Events(t, st, store.EventParked)); got != 1 {
 		t.Errorf("parked events = %d, want 1", got)
 	}
 }

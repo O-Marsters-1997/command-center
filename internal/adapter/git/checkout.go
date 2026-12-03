@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/command"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 )
 
 const longTimeout = 10 * time.Minute
@@ -198,5 +198,5 @@ func OriginURL(ctx context.Context, repoPath string) (string, error) {
 }
 
 func SameRemote(a, b string) bool {
-	return derive.NormaliseRemote(a) == derive.NormaliseRemote(b)
+	return repo.NormaliseRemote(a) == repo.NormaliseRemote(b)
 }

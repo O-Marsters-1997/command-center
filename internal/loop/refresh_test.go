@@ -23,10 +23,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	rderive "github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 func forcePushDivergentCommit(t *testing.T, root, branch string) {
@@ -185,7 +185,7 @@ func TestRefresh(t *testing.T) {
 			t.Errorf("remote child tip = %s, want %s: the merge commit must be pushed the same tick", remoteChildTip, childHead)
 		}
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refreshed", "") {
 			t.Errorf("events = %+v, want a refreshed event", events)
 		}
@@ -287,7 +287,7 @@ func TestRefresh(t *testing.T) {
 			t.Errorf("child worktree HEAD = %s, want unchanged %s: a live run must never see a git write (inv. 4)",
 				got, childTip0)
 		}
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if hasEvent(events, "refreshed", "") || hasEvent(events, "refresh_refused", "") {
 			t.Errorf("events = %+v, want no refresh activity while a run is alive", events)
 		}
@@ -306,14 +306,15 @@ func TestRefresh(t *testing.T) {
 		obs.Runs[rderive.TicketURL(f.child.URL)] = rderive.RunObservation{Alive: true}
 		observe := func(context.Context) (rderive.Observation, error) { return obs, nil }
 
-		storetest.Verb(t, store,
-			storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbRefresh, At: at.Add(time.Second)})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{
+			Ticket: f.child.URL, Verb: rderive.VerbRefresh, At: at.Add(time.Second),
+		})
 
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_refused", "a run is alive") {
 			t.Errorf("events = %+v, want a refresh_refused naming the live run as why the manual refresh did nothing", events)
 		}
@@ -332,7 +333,7 @@ func TestRefresh(t *testing.T) {
 		obs.Runs[rderive.TicketURL(f.child.URL)] = rderive.RunObservation{Alive: true}
 		observe := func(context.Context) (rderive.Observation, error) { return obs, nil }
 
-		storetest.Verb(t, store, storepkg.VerbRequest{
+		reconciletest.Verb(t, store, storepkg.VerbRequest{
 			Ticket: f.child.URL, Verb: rderive.VerbRefresh, At: at, HoldUntil: at.Add(time.Hour),
 		})
 
@@ -340,7 +341,7 @@ func TestRefresh(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if hasEvent(events, "refresh_refused", "a run is alive") {
 			t.Errorf("events = %+v, want the held refresh not yet acted on", events)
 		}
@@ -382,7 +383,7 @@ func TestRefresh(t *testing.T) {
 			t.Fatalf("refresh facts = %+v, want %s refused", facts, f.child.URL)
 		}
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_refused", "") {
 			t.Errorf("events = %+v, want a refresh_refused event", events)
 		}
@@ -390,12 +391,13 @@ func TestRefresh(t *testing.T) {
 		if err := lp.RunOnce(t.Context()); err != nil {
 			t.Fatalf("second RunOnce: %v", err)
 		}
-		if refusalCount := len(storetest.Events(t, store, "refresh_refused")); refusalCount != 1 {
+		if refusalCount := len(reconciletest.Events(t, store, "refresh_refused")); refusalCount != 1 {
 			t.Errorf("refresh_refused events = %d after a second automatic tick, want still 1: no auto-retry", refusalCount)
 		}
 
 		gittest.Run(t, f.childWorktree, "push", "-q", "--force", "origin", "child")
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbRefresh, At: at.Add(time.Hour)})
+		reconciletest.Verb(t, store,
+			storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbRefresh, At: at.Add(time.Hour)})
 		if err := lp.RunOnce(t.Context()); err != nil {
 			t.Fatalf("retry RunOnce: %v", err)
 		}
@@ -455,7 +457,7 @@ func TestRefresh(t *testing.T) {
 		})
 		runOnce(t, lp)
 
-		if got := len(storetest.Events(t, store, storepkg.EventRefreshConflicted)); got != 1 {
+		if got := len(reconciletest.Events(t, store, storepkg.EventRefreshConflicted)); got != 1 {
 			t.Errorf("refresh_conflicted events = %d, want 1", got)
 		}
 		db, err := sql.Open("pgx", dsn)
@@ -517,7 +519,7 @@ func TestRefresh(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 		runOnce(t, lp)
 		runOnce(t, lp)
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_conflicted", "") {
 			t.Fatalf("events = %+v, want a refresh_conflicted event", events)
 		}
@@ -533,10 +535,11 @@ func TestRefresh(t *testing.T) {
 		cloneHead := gittest.Run(t, clone, "rev-parse", "HEAD")
 		obs.BranchTips[branchRef("repo", "child")] = rderive.SHA(cloneHead)
 
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbAbort, At: at.Add(time.Hour)})
+		reconciletest.Verb(t, store,
+			storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbAbort, At: at.Add(time.Hour)})
 		runOnce(t, lp)
 
-		eventsAfter := storetest.Events(t, store, "")
+		eventsAfter := reconciletest.Events(t, store, "")
 		if !hasEvent(eventsAfter, "refreshed", "") {
 			t.Errorf("events = %+v, want a refreshed event once the branch was resolved and pushed "+
 				"outside the app, with no refresh verb", eventsAfter)
@@ -569,10 +572,11 @@ func TestRefresh(t *testing.T) {
 		runOnce(t, lp)
 		runOnce(t, lp)
 
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbAbort, At: at.Add(time.Hour)})
+		reconciletest.Verb(t, store,
+			storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbAbort, At: at.Add(time.Hour)})
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if hasEvent(events, "refreshed", "") {
 			t.Fatalf("events = %+v, want no refreshed event yet: the base has not moved past the failed merge", events)
 		}
@@ -584,7 +588,7 @@ func TestRefresh(t *testing.T) {
 			t.Fatalf("retry RunOnce: %v", err)
 		}
 
-		eventsAfter := storetest.Events(t, store, "")
+		eventsAfter := reconciletest.Events(t, store, "")
 		if !hasEvent(eventsAfter, "refreshed", "") {
 			t.Errorf("events = %+v, want a refreshed event once the base moved past the failed merge, "+
 				"with no refresh verb", eventsAfter)
@@ -620,11 +624,12 @@ func TestRefresh(t *testing.T) {
 		runOnce(t, lp)
 		runOnce(t, lp)
 
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbAbort, At: at.Add(time.Hour)})
+		reconciletest.Verb(t, store,
+			storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbAbort, At: at.Add(time.Hour)})
 		runOnce(t, lp)
 		runOnce(t, lp)
 
-		if conflicts := len(storetest.Events(t, store, "refresh_conflicted")); conflicts != 1 {
+		if conflicts := len(reconciletest.Events(t, store, "refresh_conflicted")); conflicts != 1 {
 			t.Errorf("refresh_conflicted events = %d, want still 1: nothing has moved, so autoRefresh "+
 				"must not retry the same merge", conflicts)
 		}
@@ -647,15 +652,16 @@ func TestRefresh(t *testing.T) {
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 
 		runOnce(t, lp)
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if hasEvent(events, "refresh_refused", "") {
 			t.Errorf("events = %+v, want no refresh_refused from an automatic tick", events)
 		}
 
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbRefresh, At: at.Add(time.Hour)})
+		reconciletest.Verb(t, store,
+			storepkg.VerbRequest{Ticket: f.child.URL, Verb: rderive.VerbRefresh, At: at.Add(time.Hour)})
 		runOnce(t, lp)
 
-		events = storetest.Events(t, store, "")
+		events = reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_refused", f.parent.URL) {
 			t.Errorf("events = %+v, want a refresh_refused naming the blocker %s", events, f.parent.URL)
 		}
@@ -685,13 +691,13 @@ func TestRefresh(t *testing.T) {
 		if got := gittest.Run(t, f.childWorktree, "rev-parse", "HEAD"); got != childTip0 {
 			t.Errorf("child HEAD while awaiting input = %s, want %s", got, childTip0)
 		}
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if hasEvent(events, "refreshed", "") || hasEvent(events, "refresh_refused", "") {
 			t.Error("Events() has refresh activity while awaiting input, want none")
 		}
 		dispositionAs(t, store, f.child.URL, rderive.OutcomePush, testAt.Add(2*time.Second))
 		runOnce(t, lp)
-		if !hasEvent(storetest.Events(t, store, ""), "refreshed", "") {
+		if !hasEvent(reconciletest.Events(t, store, ""), "refreshed", "") {
 			t.Error("Events() has no refreshed once the ticket left awaiting input")
 		}
 	})
@@ -744,7 +750,7 @@ func TestRefresh(t *testing.T) {
 		if err := c.loop.RunOnce(t.Context()); err == nil {
 			t.Error("RunOnce() error = nil, want the failed advance reported")
 		}
-		if hasEvent(storetest.Events(t, c.store, ""), "refresh_conflicted", "") {
+		if hasEvent(reconciletest.Events(t, c.store, ""), "refresh_conflicted", "") {
 			t.Error("Events() has refresh_conflicted, want none: the worktree is not mid-merge")
 		}
 	})
@@ -757,14 +763,14 @@ func TestRefresh(t *testing.T) {
 		c.tick(t)
 		c.tick(t)
 
-		storetest.Verb(t, c.store, storepkg.VerbRequest{
+		reconciletest.Verb(t, c.store, storepkg.VerbRequest{
 			Ticket: c.f.child.URL, Verb: rderive.VerbRefresh, At: testAt.Add(time.Hour),
 		})
 		c.tick(t)
 		c.queueResolve(t)
 		c.tick(t)
 
-		if hasEvent(storetest.Events(t, c.store, ""), storepkg.EventRefreshRefused, "") {
+		if hasEvent(reconciletest.Events(t, c.store, ""), storepkg.EventRefreshRefused, "") {
 			t.Error("Events() has refresh_refused, want none: it would hide the recorded conflict")
 		}
 		if got := len(fake.Spawns()); got != 1 {

@@ -18,11 +18,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -41,7 +41,7 @@ func fixedClock(at time.Time) web.Clock { return frozenClock{at} }
 
 func dispositionAsPushed(t *testing.T, st *store.Store, ticketURL string, at time.Time) {
 	t.Helper()
-	storetest.Run(t, st, storetest.RunOpts{
+	reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: ticketURL, Kind: "agent", PromptHash: "hash-1",
 		Pgid: 111, StartedAt: at, LogPath: "/state/runs/1.jsonl",
 		Outcome: option.Some(derive.OutcomePush), ExitCode: option.Some(0), EndedAt: at,
@@ -143,7 +143,7 @@ func renderPath(t *testing.T, server *web.Server, path string) string {
 func observedTickets(t *testing.T, tickets ...store.Ticket) *store.Store {
 	t.Helper()
 	st := openStore(t)
-	storetest.Tickets(t, st, tickets...)
+	reconciletest.Tickets(t, st, tickets...)
 	if err := st.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}

@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestCancel(t *testing.T) {
@@ -36,7 +36,7 @@ func TestCancel(t *testing.T) {
 	if sibling == running {
 		sibling = f.Tickets[1].URL
 	}
-	storetest.Verb(t, f.Store, storepkg.VerbRequest{
+	reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 		Ticket: sibling, Verb: "cancel", At: testAt.Add(time.Second),
 	})
 
@@ -58,7 +58,7 @@ func TestCancel(t *testing.T) {
 			t.Errorf("LaunchMemberships()[%s] = %+v, want only %s disarmed", ticket.URL, got, sibling)
 		}
 	}
-	if !hasEvent(storetest.Events(t, f.Store, ""), "launch_cancelled", "disarmed") {
+	if !hasEvent(reconciletest.Events(t, f.Store, ""), "launch_cancelled", "disarmed") {
 		t.Error("Events() has no launch_cancelled recording the disarm")
 	}
 }
