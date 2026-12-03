@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 )
 
 func TestWeight(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	mem "github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	mem "github.com/O-Marsters-1997/command-center/internal/services/memory/derive"
 )
 
 const sampleRetention = 7 * 24 * time.Hour

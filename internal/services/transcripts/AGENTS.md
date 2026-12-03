@@ -21,7 +21,7 @@ None. The service reads log files on disk under the run's `LogPath`, and reads
 
 ## Invariants
 
-- `plan/agentlog` stays shared until phase 7 (usage, reconcile, store and loop all parse
+- `agentlog` stays shared until phase 7 (usage, reconcile, store and loop all parse
   transcripts); this service imports it and does not own it.
 - The service reaches the core only through `reconcile`, never `internal/plan` or `internal/store`
   (`core-via-facade`), and never imports a shell (`services-no-shells`).

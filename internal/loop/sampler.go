@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter"
-	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )

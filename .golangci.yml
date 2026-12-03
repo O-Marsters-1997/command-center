@@ -56,11 +56,11 @@ linters:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/kernel
         agentlog-pure:
-          files: ["**/internal/plan/agentlog/**", "!$test"]
+          files: ["**/internal/agentlog/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/plan/agentlog
+            - github.com/O-Marsters-1997/command-center/internal/agentlog
             - github.com/O-Marsters-1997/command-center/internal/kernel/option
           deny:
             - pkg: os/exec
@@ -70,12 +70,12 @@ linters:
             - pkg: net/http
               desc: agentlog parses logs without HTTP
         verdict-pure:
-          files: ["**/internal/plan/verdict/**", "!$test"]
+          files: ["**/internal/verdict/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/plan/verdict
-            - github.com/O-Marsters-1997/command-center/internal/plan/agentlog
+            - github.com/O-Marsters-1997/command-center/internal/verdict
+            - github.com/O-Marsters-1997/command-center/internal/agentlog
           deny:
             - pkg: os/exec
               desc: verdict derives from facts without shelling out
@@ -89,7 +89,7 @@ linters:
           allow:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/services/insights/derive
-            - github.com/O-Marsters-1997/command-center/internal/plan/spend
+            - github.com/O-Marsters-1997/command-center/internal/spend
             - github.com/O-Marsters-1997/command-center/internal/kernel/option
           deny:
             - pkg: database/sql
@@ -104,8 +104,8 @@ linters:
           allow:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/services/usage/derive
-            - github.com/O-Marsters-1997/command-center/internal/plan/spend
-            - github.com/O-Marsters-1997/command-center/internal/plan/agentlog
+            - github.com/O-Marsters-1997/command-center/internal/spend
+            - github.com/O-Marsters-1997/command-center/internal/agentlog
           deny:
             - pkg: database/sql
               desc: usage derives from facts without SQL
@@ -121,12 +121,12 @@ linters:
             - github.com/O-Marsters-1997/command-center/internal/kernel/repo
             - github.com/O-Marsters-1997/command-center/internal/apperr
             - github.com/O-Marsters-1997/command-center/internal/services/repos/derive
-        memory-pure:
-          files: ["**/internal/plan/memory/**", "!$test"]
+        memory-derive-pure:
+          files: ["**/internal/services/memory/derive/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/plan/memory
+            - github.com/O-Marsters-1997/command-center/internal/services/memory/derive
             - github.com/O-Marsters-1997/command-center/internal/kernel/option
         plan-pure:
           files: ["**/internal/plan/*.go", "!$test"]
@@ -134,8 +134,8 @@ linters:
           allow:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/plan$
-            - github.com/O-Marsters-1997/command-center/internal/plan/spend
-            - github.com/O-Marsters-1997/command-center/internal/plan/verdict
+            - github.com/O-Marsters-1997/command-center/internal/spend
+            - github.com/O-Marsters-1997/command-center/internal/verdict
             - github.com/O-Marsters-1997/command-center/internal/kernel$
             - github.com/O-Marsters-1997/command-center/internal/kernel/option
             - github.com/O-Marsters-1997/command-center/internal/kernel/repo

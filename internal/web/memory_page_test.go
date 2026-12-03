@@ -12,8 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
-	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
@@ -78,7 +77,7 @@ func TestAPIMemory(t *testing.T) {
 			})
 			procs = append(procs, memory.ProcFact{RunID: run, Pid: pid + 1, Name: "gopls", RSS: gib})
 		}
-		module := memorysvc.New(cctest.Pool(st), nil)
+		module := memory.New(cctest.Pool(st), nil)
 		for _, s := range []memory.Sample{
 			{At: spikeAt, Total: 16 * gib, Used: 15 * gib, Procs: procs},
 			{At: quietAt, Total: 16 * gib, Used: 4 * gib},
@@ -206,7 +205,7 @@ func TestAPIMemory(t *testing.T) {
 		t.Cleanup(pool.Close)
 		server := web.NewServer(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow),
-			Usage: usage.New(pool, nil), Memory: memorysvc.New(pool, nil),
+			Usage: usage.New(pool, nil), Memory: memory.New(pool, nil),
 			Repos: repos.New(pool, nil, nil, nil, nil),
 		})
 

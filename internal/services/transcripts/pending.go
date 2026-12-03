@@ -1,6 +1,6 @@
 package transcripts
 
-import "github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
+import "github.com/O-Marsters-1997/command-center/internal/agentlog"
 
 type Pending struct{ pairs []callPair }
 

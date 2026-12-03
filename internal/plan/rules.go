@@ -3,7 +3,7 @@ package plan
 import (
 	"cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 const (
