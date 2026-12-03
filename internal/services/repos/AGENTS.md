@@ -15,6 +15,8 @@ and the project rules (name pattern, hue range, membership).
 | `EditProject(ctx, name, newName, hue)`  | any       |
 | `DeleteProject(ctx, name)`              | any       |
 | `SetRepoProject(ctx, repo, project)`    | any       |
+| `FeatureTickets(ctx, feature, onlyRepo, settings)` | loop |
+| `ImportOffers(ctx, settings, tickets)`  | any       |
 
 - `Module`, built with `New(pool, resolve, clock, publisher, logger)` or `Build(Deps)`. `Routes`
   mounts `POST /projects`, `POST /projects/{name}`, `POST /projects/{name}/delete` and
@@ -26,6 +28,10 @@ and the project rules (name pattern, hue range, membership).
   repo or project is `ErrNotFound`.
 - `plan/repo` holds the vocabulary (`Phase`, `RefusalKind`, `Refusal`, `FullName`); `plan` aliases
   it. `NextRepoStatus` stays in `plan` because it reads `Observation`.
+
+`repos` holds the tracker resolver (`Deps.Resolve`). `FeatureTickets` and `ImportOffers` read
+ready repos' trackers and write nothing; the loop passes `FeatureTickets`' result to
+`reconcile.ImportTickets`, which owns the ticket write.
 
 The core `internal/store` copies of these methods stay until #1482 deletes them.
 

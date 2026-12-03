@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
@@ -49,10 +51,19 @@ func dispositionAsPushed(t *testing.T, st *store.Store, ticketURL string, at tim
 var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 
 func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Option) *web.Server {
+	return openTrackedServer(st, clock, dataDir, nil, opts...)
+}
+
+func openTrackedServer(
+	st *store.Store, clock web.Clock, dataDir string, resolve tracker.Resolver, opts ...web.Option,
+) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
 	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir, Hub: stream.NewHub()}
 	if pool := cctest.Pool(st); pool != nil {
-		deps.Repos = repos.New(pool, nil, clock, deps.Hub, logger)
+		if resolve == nil {
+			resolve = func(tracker.Kind, string) (tracker.Source, error) { return &trackertest.Source{}, nil }
+		}
+		deps.Repos = repos.New(pool, resolve, clock, deps.Hub, logger)
 		module := usage.New(pool, logger)
 		deps.Usage = module
 		deps.Reconcile = reconcile.New(st, module, nil)

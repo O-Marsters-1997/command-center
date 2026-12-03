@@ -14,7 +14,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
@@ -23,8 +25,8 @@ func importLoop(store *storepkg.Store, at time.Time, tickets ...tracker.Ticket) 
 	resolve := trackertest.ByRemote(map[string]tracker.Source{"github.com/acme/alpha": src})
 	return newLoopWithDeps(loop.Deps{
 		Store: store, Observe: noOpObserve, Clock: fixedClock(at), Config: config.Config{}, Workspace: config.Workspace{},
-		Runner: runner.ProcessRunner{},
-	}, loop.WithTracker(resolve))
+		Runner: runner.ProcessRunner{}, Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
+	})
 }
 
 func imported(t tracker.Ticket, repo string) storepkg.ImportedTicket {
@@ -110,7 +112,8 @@ func TestImport(t *testing.T) {
 		lp := newLoopWithDeps(loop.Deps{
 			Store: store, Observe: noOpObserve, Clock: fixedClock(testAt), Config: config.Config{},
 			Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
-		}, loop.WithTracker(resolve))
+			Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
+		})
 		importRepo := func(repo string) []string {
 			t.Helper()
 			storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", Payload: repo, At: testAt})

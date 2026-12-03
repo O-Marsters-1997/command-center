@@ -24,6 +24,10 @@ type (
 	Push         = store.Push
 	Event        = store.Event
 	ConflictPath = store.ConflictPath
+
+	ImportedTicket       = store.ImportedTicket
+	FeatureConflictError = store.FeatureConflictError
+	FeatureClosureError  = store.FeatureClosureError
 )
 
 type Absorption struct {
@@ -288,6 +292,22 @@ func (m *Module) Absorb(ctx context.Context, a Absorption) error {
 		if err := st.SaveObservation(ctx, a.Observation.Unwrap()); err != nil {
 			return fmt.Errorf("save observation: %w", err)
 		}
+	}
+	return nil
+}
+
+func (m *Module) ImportTickets(
+	ctx context.Context, feature, repo string, tickets []ImportedTicket, now time.Time,
+) error {
+	if err := m.deps.Store.ImportRepoTickets(ctx, feature, repo, tickets, now); err != nil {
+		return fmt.Errorf("write imported tickets: %w", err)
+	}
+	return nil
+}
+
+func (m *Module) RecordImportRefusal(ctx context.Context, feature, ticketURL, message string, now time.Time) error {
+	if err := m.deps.Store.RecordImportRefusal(ctx, feature, ticketURL, message, now); err != nil {
+		return fmt.Errorf("record import refusal: %w", err)
 	}
 	return nil
 }
