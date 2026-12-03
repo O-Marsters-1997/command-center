@@ -201,7 +201,7 @@ func TestProcessRunner_Spawn(t *testing.T) {
 
 	t.Run("substitutes worktree, settings and prompt file, and the agent commits in the worktree", func(t *testing.T) {
 		t.Parallel()
-		script, err := filepath.Abs("../../../testdata/agents/commits.sh")
+		script, err := filepath.Abs("../../../../../testdata/agents/commits.sh")
 		if err != nil {
 			t.Fatalf("Abs(commits.sh): %v", err)
 		}

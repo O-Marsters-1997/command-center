@@ -12,7 +12,7 @@ import (
 func TestShortAge(t *testing.T) {
 	t.Parallel()
 
-	data, err := os.ReadFile("../../../testdata/ages.json")
+	data, err := os.ReadFile("../../../../../testdata/ages.json")
 	if err != nil {
 		t.Fatalf("ReadFile(ages.json): %v", err)
 	}
