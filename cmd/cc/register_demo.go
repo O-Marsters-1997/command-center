@@ -12,13 +12,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/demo"
 )
 
 func demoCommands() map[string]command {
 	return map[string]command{
-		"demo": func(ctx context.Context, logger *slog.Logger, _ string, _ config.Env, args []string) error {
+		"demo": func(ctx context.Context, logger *slog.Logger, _ string, _ app.Env, args []string) error {
 			return runDemo(ctx, logger, args)
 		},
 	}

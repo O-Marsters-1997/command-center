@@ -1,10 +1,9 @@
-package main
+package app
 
 import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"net"
 	"net/url"
 	"os"
@@ -20,11 +19,7 @@ import (
 	reposvc "github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
-func openSubcmd(ctx context.Context, _ *slog.Logger, configPath string, env config.Env, _ []string) error {
-	return open(ctx, configPath, env, os.Stdout, os.Stderr)
-}
-
-func open(ctx context.Context, configPath string, env config.Env, stdout, stderr io.Writer) error {
+func Open(ctx context.Context, configPath string, env Env, stdout, stderr io.Writer) error {
 	cfg, err := config.Load(configPath, env)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
