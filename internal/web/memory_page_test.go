@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
@@ -205,9 +206,10 @@ func TestAPIMemory(t *testing.T) {
 			t.Fatalf("pgxpool.New: %v", err)
 		}
 		t.Cleanup(pool.Close)
+		spender := usage.New(pool, nil)
 		server := web.NewServer(web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow),
-			Usage: usage.New(pool, nil), Memory: memory.New(pool, nil),
+			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
+			Usage: spender, Reconcile: reconcile.New(st, spender, nil), Memory: memory.New(pool, nil),
 			Repos: repos.New(pool, nil, nil, nil, nil),
 		})
 

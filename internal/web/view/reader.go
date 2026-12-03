@@ -16,7 +16,6 @@ import (
 	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
@@ -74,7 +73,7 @@ func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionR
 	}
 	url := "https://github.com/" + ref.Owner + "/" + ref.Name + "/issues/" + ref.N
 	ticket, err := r.reconcile.MergedWithdrawnTicket(ctx, url)
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, reconcile.ErrNotFound) {
 		return Board{}, Row{}, ErrSessionNotFound
 	}
 	if err != nil {
@@ -83,7 +82,7 @@ func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionR
 	return board, mergedRow(ticket), nil
 }
 
-func mergedRow(t store.Ticket) Row {
+func mergedRow(t reconcile.Ticket) Row {
 	return Row{
 		URL: t.URL, Ref: ticketRef(t.URL), Repo: t.Repo, Feature: t.Feature, Title: t.Title, Branch: t.Branch,
 		State: derive.PRMerged, Stage: derive.StageMerged, Label: derive.PRMerged.Label(), Glyph: derive.PRMerged.Glyph(),
@@ -117,7 +116,6 @@ func (b Board) rowFor(ref SessionRef) (Row, bool) {
 var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
-	store            *store.Store
 	reconcile        *reconcile.Module
 	dataDir          string
 	spendLimit5h     int
@@ -175,11 +173,10 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	st *store.Store, rec *reconcile.Module, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
+	rec *reconcile.Module, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
 	dataDir string, settings ReaderSettings,
 ) *Reader {
 	return &Reader{
-		store:            st,
 		reconcile:        rec,
 		usage:            spender,
 		memory:           mem,
@@ -229,7 +226,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		switch {
 		case err == nil:
 			launched = option.Some(relative(now, at))
-		case !errors.Is(err, store.ErrNotFound):
+		case !errors.Is(err, reconcile.ErrNotFound):
 			return Board{}, fmt.Errorf("load feature first launch: %w", err)
 		}
 	}

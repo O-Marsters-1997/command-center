@@ -85,7 +85,7 @@ func TestReader_Session(t *testing.T) {
 
 		spender := usage.New(cctest.Pool(st), nil)
 		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+		reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
@@ -162,7 +162,7 @@ func TestReader_Session(t *testing.T) {
 
 		spender := usage.New(cctest.Pool(st), nil)
 		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+		reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
@@ -210,7 +210,7 @@ func TestReader_Session(t *testing.T) {
 
 		spender := usage.New(cctest.Pool(st), nil)
 		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+		reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {

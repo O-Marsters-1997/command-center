@@ -135,11 +135,11 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Publisher: hub,
 		Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
 	})
-	reader := view.NewReader(st, reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{
+	reader := view.NewReader(reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
 	server := web.NewServer(web.Deps{
-		Logger: logger, Store: st, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
+		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,

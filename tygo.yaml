@@ -64,6 +64,11 @@ type_mappings:
   reconcile.Event: "{ ID: number; At: string; TicketURL: string; Kind: store.EventKind; Detail: string }"
   reconcile.EventKind: "store.EventKind"
   reconcile.CheckState: "plan.CheckState"
+  reconcile.Effort: "plan.Effort"
+  reconcile.StepName: "plan.StepName"
+  reconcile.RedCheck: "plan.RedCheck"
+  reconcile.PathMatch: "plan.PathMatch"
+  reconcile.FollowUpPrompt: "plan.FollowUpPrompt"
 
 packages:
   - path: github.com/O-Marsters-1997/command-center/internal/web/view

@@ -58,7 +58,9 @@ func openTrackedServer(
 	st *store.Store, clock web.Clock, dataDir string, resolve tracker.Resolver, opts ...web.Option,
 ) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
-	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir, Hub: stream.NewHub()}
+	deps := web.Deps{
+		Logger: logger, Reconcile: reconcile.New(st, nil, nil), Clock: clock, DataDir: dataDir, Hub: stream.NewHub(),
+	}
 	if pool := cctest.Pool(st); pool != nil {
 		if resolve == nil {
 			resolve = func(tracker.Kind, string) (tracker.Source, error) { return &trackertest.Source{}, nil }
@@ -69,7 +71,7 @@ func openTrackedServer(
 		deps.Reconcile = reconcile.New(st, module, nil)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
-		reader := view.NewReader(st, deps.Reconcile, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(deps.Reconcile, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)
@@ -80,8 +82,9 @@ type nudgeFunc func()
 func (f nudgeFunc) Nudge() { f() }
 
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
+	spender := usage.New(cctest.Pool(st), nil)
 	return web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }

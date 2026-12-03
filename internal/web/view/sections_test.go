@@ -25,7 +25,7 @@ func TestReader_RailCountAgreesWithAllTab(t *testing.T) {
 	)
 	spender := usage.New(cctest.Pool(st), nil)
 	reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-	reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+	reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 	params := view.Params{Feature: "alpha"}
 
 	board, err := reader.Board(ctx, testNow, params)

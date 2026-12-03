@@ -64,7 +64,6 @@ type RepoRow struct {
 }
 
 type ReposPage struct {
-	Chrome          `tstype:",extends"`
 	ProjectsPane    `tstype:",extends"`
 	LastImportError option.Option[ImportError] `json:"last_import_error"`
 }
@@ -95,7 +94,6 @@ type RepoSearch struct {
 }
 
 type RepoPage struct {
-	Chrome          `tstype:",extends"`
 	Title           string                     `json:"title"`
 	Remote          string                     `json:"remote"`
 	Known           bool                       `json:"known"`
@@ -109,10 +107,6 @@ type RepoPage struct {
 }
 
 func (p RepoPage) Path() string { return RepoPath(p.Title) }
-
-func repoCrumbs(fullName string) []Crumb {
-	return []Crumb{{Label: "Projects", Path: "/repos"}, {Label: fullName, Mono: true}}
-}
 
 func RepoPath(fullName string) string {
 	return "/repos/" + fullName
@@ -190,10 +184,6 @@ func (r *Reader) Repos(ctx context.Context, now time.Time, offers map[string][]I
 	if err != nil {
 		return ReposPage{}, fmt.Errorf("load frame: %w", err)
 	}
-	chrome := f.chrome
-	chrome.setCurrent(keyRepos)
-	chrome.titled("Projects")
-	chrome.Crumbs = []Crumb{{Label: "Projects"}}
 	importErr, err := r.importError(ctx, now)
 	if err != nil {
 		return ReposPage{}, fmt.Errorf("import error: %w", err)
@@ -202,7 +192,7 @@ func (r *Reader) Repos(ctx context.Context, now time.Time, offers map[string][]I
 	if err != nil {
 		return ReposPage{}, err
 	}
-	return ReposPage{Chrome: chrome, ProjectsPane: pane, LastImportError: importErr}, nil
+	return ReposPage{ProjectsPane: pane, LastImportError: importErr}, nil
 }
 
 func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]ImportOffer) (ProjectsPane, error) {
@@ -334,11 +324,7 @@ func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (Rep
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("load board: %w", err)
 	}
-	chrome := board.Chrome
-	chrome.setCurrent(keyRepos)
-	chrome.titled(scope)
-	chrome.Crumbs = repoCrumbs(scope)
-	page := RepoPage{Chrome: chrome, Title: scope}
+	page := RepoPage{Title: scope}
 	pending, err := r.reconcile.TrackPending(ctx, scope)
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("track pending: %w", err)
@@ -349,7 +335,6 @@ func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (Rep
 		return page, nil
 	}
 	page.Title = repo.Name
-	page.Crumbs = repoCrumbs(page.Title)
 	page.Remote = repo.Remote
 	page.Known = true
 	page.Ready = repo.Phase == derive.RepoReady

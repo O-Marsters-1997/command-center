@@ -26,6 +26,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
@@ -210,8 +211,9 @@ func canonicalJSON(t *testing.T, raw []byte) []byte {
 }
 
 func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...web.Option) *web.Server {
+	spender := usage.New(cctest.Pool(st), nil)
 	deps := web.Deps{
-		Logger: discardLog, Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Logger: discardLog, Usage: spender, Reconcile: reconcile.New(st, spender, nil),
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: clock, DataDir: dataDir,
 	}
 	return web.NewServer(deps, opts...)

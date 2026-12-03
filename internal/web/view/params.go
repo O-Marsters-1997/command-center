@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 )
@@ -35,7 +35,9 @@ func normalizeFilter(filter string) SectionKey {
 	return SectionUnknown
 }
 
-func (v Params) Scoped(repos []repos.Repo, projects []repos.Project, tickets []store.Ticket) (Params, repos.Project) {
+func (v Params) Scoped(
+	repos []repos.Repo, projects []repos.Project, tickets []reconcile.Ticket,
+) (Params, repos.Project) {
 	project := normalizeProjectScope(v.Project, projects)
 	v.Repo = normalizeRepoScope(v.Repo, repos)
 	v.Project = project.Name

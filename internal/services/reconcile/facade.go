@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 type (
@@ -24,6 +26,31 @@ type (
 	CheckState       = derive.CheckState
 	ReviewComment    = derive.ReviewComment
 	ImportError      = store.ImportError
+
+	Effort         = workflow.Effort
+	AgentChoice    = workflow.AgentChoice
+	StepName       = workflow.StepName
+	RedCheck       = workflow.RedCheck
+	FollowUpPrompt = workflow.FollowUpPrompt
+
+	PathMatch      = delivery.PathMatch
+	DeliveryPolicy = delivery.Policy
+)
+
+const (
+	RunIDPlaceholder = workflow.RunIDPlaceholder
+	TickPeriod       = store.TickPeriod
+)
+
+var (
+	ErrIntentTooLate = store.ErrIntentTooLate
+	ParseEffort      = workflow.ParseEffort
+	AllEfforts       = workflow.AllEfforts
+	ComposeFixCI     = workflow.ComposeFixCI
+	ClassifyPaths    = delivery.Classify
+
+	DecodeFollowUpPayload = store.DecodeFollowUpPayload
+	Unreachable           = store.Unreachable
 )
 
 const (

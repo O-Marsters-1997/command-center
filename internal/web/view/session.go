@@ -19,10 +19,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
-	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	rderive "github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/spend"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
@@ -32,7 +30,6 @@ import (
 var ErrSessionNotFound = apperr.NotFound("no such session")
 
 type SessionPage struct {
-	Chrome         `tstype:",extends"`
 	Row            Row                `json:"row"`
 	Stack          Stack              `json:"stack"`
 	Ref            string             `json:"ref"`
@@ -53,7 +50,7 @@ type SessionPage struct {
 	PendingMessages []string                `json:"pending_messages"`
 	Model           string                  `json:"model"`
 	Models          []string                `json:"models"`
-	Efforts         []workflow.Effort       `json:"efforts"`
+	Efforts         []reconcile.Effort      `json:"efforts"`
 	Launched        option.Option[Age]      `json:"launched"`
 	Steps           []StepCell              `json:"steps"`
 	Selected        option.Option[StepCell] `json:"selected"`
@@ -81,7 +78,7 @@ type StepCell struct {
 	RunID   rderive.RunID     `json:"run_id"`
 }
 
-const fixStep workflow.StepName = "fix"
+const fixStep reconcile.StepName = "fix"
 
 type stepInputs struct {
 	live   option.Option[transcripts.WorkedSummary]
@@ -90,7 +87,7 @@ type stepInputs struct {
 	pick   rderive.RunID
 }
 
-func buildSteps(runs []store.SessionRun, in stepInputs) ([]StepCell, option.Option[StepCell]) {
+func buildSteps(runs []reconcile.SessionRun, in stepInputs) ([]StepCell, option.Option[StepCell]) {
 	cells := make([]StepCell, len(runs))
 	fixes := 0
 	for i, r := range runs {
@@ -161,17 +158,6 @@ func (r SessionRef) Path() string {
 	return "/s/" + r.Owner + "/" + r.Name + "/" + r.N
 }
 
-func sessionCrumbs(row Row) []Crumb {
-	var crumbs []Crumb
-	if row.Project != "" {
-		crumbs = append(crumbs, projectCrumb(row.Mark()))
-	}
-	if row.Feature != "" {
-		crumbs = append(crumbs, Crumb{Label: row.Feature, Path: FeaturePath(row.Feature)})
-	}
-	return append(crumbs, Crumb{Label: cmp.Or(row.Title, row.Ticket())})
-}
-
 func (r *Reader) Session(
 	ctx context.Context, now time.Time, ref SessionRef, raw option.Option[transcripts.RawFilter],
 ) (SessionPage, error) {
@@ -188,7 +174,7 @@ func (r *Reader) Session(
 	var pendingMessages []string
 	for _, intent := range intents {
 		if string(intent.Ticket) == ticketURL {
-			pendingMessages = append(pendingMessages, store.DecodeFollowUpPayload(intent.Payload).Message)
+			pendingMessages = append(pendingMessages, reconcile.DecodeFollowUpPayload(intent.Payload).Message)
 		}
 	}
 	entry, _ := board.snap.Entry(rderive.TicketURL(ticketURL))
@@ -199,10 +185,6 @@ func (r *Reader) Session(
 	}
 
 	self := ref.Path()
-	chrome := board.Chrome
-	chrome.Home = false
-	chrome.titled(row.Ticket())
-	chrome.Crumbs = sessionCrumbs(row)
 	actions := slices.Clone(row.Buttons)
 	for i := range actions {
 		actions[i].Label = string(actions[i].Verb)
@@ -211,8 +193,8 @@ func (r *Reader) Session(
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load session runs for ticket: %w", err)
 	}
-	var records []store.Event
-	err = r.reconcile.EachTicketEvent(ctx, ticketURL, 0, func(e store.Event) error {
+	var records []reconcile.Event
+	err = r.reconcile.EachTicketEvent(ctx, ticketURL, 0, func(e reconcile.Event) error {
 		records = append(records, e)
 		return nil
 	})
@@ -239,7 +221,7 @@ func (r *Reader) Session(
 	steps, selected := buildSteps(runs, stepInputs{
 		live: worked, alive: row.Alive, factor: board.spent.Fits[agentlog.SevenDay].Factor, pick: ref.Run,
 	})
-	picked := slices.IndexFunc(runs, func(run store.SessionRun) bool { return rderive.RunID(run.ID) == ref.Run })
+	picked := slices.IndexFunc(runs, func(run reconcile.SessionRun) bool { return rderive.RunID(run.ID) == ref.Run })
 	if picked >= 0 && raw.IsNone() {
 		turns = turns[picked : picked+1]
 	}
@@ -266,7 +248,7 @@ func (r *Reader) Session(
 		switch {
 		case err == nil:
 			launched = option.Some(relative(now, at))
-		case !errors.Is(err, store.ErrNotFound):
+		case !errors.Is(err, reconcile.ErrNotFound):
 			return SessionPage{}, fmt.Errorf("load feature first launch: %w", err)
 		}
 	}
@@ -287,7 +269,6 @@ func (r *Reader) Session(
 		ProtectedLinks: row.ProtectedLinks(),
 		Callout:        row.Glyph == rderive.GlyphFailed || row.Glyph == rderive.GlyphAttention,
 		PRURL:          row.PRURL,
-		Chrome:         chrome,
 		Row:            row,
 		Stack:          buildStack(board, row),
 		Ref:            ticketRef(ticketURL),
@@ -302,18 +283,18 @@ func (r *Reader) Session(
 		PendingMessages: pendingMessages,
 		Model:           model,
 		Models:          models,
-		Efforts:         workflow.AllEfforts(),
+		Efforts:         reconcile.AllEfforts(),
 	}, nil
 }
 
 type SessionInsights struct {
-	Report   derive.TicketReport `json:"-"`
-	Figures  []viewkit.Figure    `json:"figures"`
-	ChartSrc string              `json:"chart_src"`
-	Spent    bool                `json:"spent"`
-	Tools    []ToolBar           `json:"tools"`
-	Stages   []insights.StageRow `json:"stages"`
-	Runs     []RunRow            `json:"runs"`
+	Report   insights.TicketReport `json:"-"`
+	Figures  []viewkit.Figure      `json:"figures"`
+	ChartSrc string                `json:"chart_src"`
+	Spent    bool                  `json:"spent"`
+	Tools    []ToolBar             `json:"tools"`
+	Stages   []insights.StageRow   `json:"stages"`
+	Runs     []RunRow              `json:"runs"`
 }
 
 type RunRow struct {
@@ -350,26 +331,26 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	return tab, nil
 }
 
-func ticketFigures(r derive.TicketReport) []viewkit.Figure {
+func ticketFigures(r insights.TicketReport) []viewkit.Figure {
 	suffix := ""
 	if !r.Merged {
 		suffix = " so far"
 	}
 	pct := "Calibrating"
 	if v, ok := r.PctWeek.Get(); ok {
-		pct = insights.FormatMetric(derive.MetricPct, v)
+		pct = insights.FormatMetric(insights.MetricPct, v)
 	}
 	launch, pushes := "—", "—"
 	if d, ok := r.LaunchToMerge.Get(); ok {
-		launch = insights.FormatMetric(derive.MetricWall, d.Seconds())
+		launch = insights.FormatMetric(insights.MetricWall, d.Seconds())
 	}
 	if n, ok := r.PushesToGreen.Get(); ok {
 		pushes = strconv.Itoa(n)
 	}
 	return []viewkit.Figure{
 		{Label: "Launch to merge", Value: launch},
-		{Label: "Agents working" + suffix, Value: insights.FormatMetric(derive.MetricWall, r.AgentsWorking.Seconds())},
-		{Label: "Tokens" + suffix, Value: insights.FormatMetric(derive.MetricTokens, float64(r.Tokens))},
+		{Label: "Agents working" + suffix, Value: insights.FormatMetric(insights.MetricWall, r.AgentsWorking.Seconds())},
+		{Label: "Tokens" + suffix, Value: insights.FormatMetric(insights.MetricTokens, float64(r.Tokens))},
 		{Label: "% of week" + suffix, Value: pct},
 		{Label: "Tool calls" + suffix, Value: strconv.Itoa(r.ToolCalls)},
 		{Label: "Pushes to green" + suffix, Value: pushes},
@@ -394,13 +375,13 @@ func (s SessionInsights) RunRows() []RunRow {
 	for i, run := range s.Report.Runs {
 		row := RunRow{
 			ID: run.ID, Step: cmp.Or(run.Step, run.Kind), Start: "—", Duration: "—",
-			Tokens:  insights.FormatMetric(derive.MetricTokens, float64(run.Tokens)),
+			Tokens:  insights.FormatMetric(insights.MetricTokens, float64(run.Tokens)),
 			Outcome: cmp.Or(run.Outcome, "running"),
 		}
 		if !run.StartedAt.IsZero() {
 			row.Start = run.StartedAt.UTC().Format("2 Jan 15:04")
 			if !run.EndedAt.IsZero() {
-				row.Duration = insights.FormatMetric(derive.MetricWall, run.EndedAt.Sub(run.StartedAt).Seconds())
+				row.Duration = insights.FormatMetric(insights.MetricWall, run.EndedAt.Sub(run.StartedAt).Seconds())
 			}
 		}
 		names := slices.Sorted(maps.Keys(run.Tools))
@@ -415,7 +396,7 @@ func (s SessionInsights) RunRows() []RunRow {
 	return rows
 }
 
-func buildTurns(row Row, runs []store.SessionRun) []Turn {
+func buildTurns(row Row, runs []reconcile.SessionRun) []Turn {
 	if len(runs) < 2 {
 		return []Turn{{Log: row.Log, Ask: row.Question}}
 	}

@@ -24,8 +24,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
@@ -38,7 +36,6 @@ var assetsDir embed.FS
 
 type Server struct {
 	logger     *slog.Logger
-	store      *store.Store
 	reconcile  *reconcile.Module
 	review     *review.Module
 	transcript *transcripts.Module
@@ -81,10 +78,9 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.BoardPollSeconds == 0 {
 		d.BoardPollSeconds = config.DefaultBoardPollSeconds
 	}
-	d.Reconcile = cmp.Or(d.Reconcile, reconcile.New(d.Store, d.Usage, nil))
 	d.Transcripts = cmp.Or(d.Transcripts, transcripts.New(d.Reconcile, d.Logger))
 	s := &Server{
-		logger: d.Logger, store: d.Store, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
+		logger: d.Logger, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
 		review:     d.Review,
 		transcript: d.Transcripts,
@@ -98,7 +94,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.Memory, d.Repos, d.DataDir, view.ReaderSettings{
+	s.view = view.NewReader(d.Reconcile, d.Usage, d.Memory, d.Repos, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	s.view.UseReview(d.Review)
@@ -376,7 +372,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 
 	now := s.clock.Now()
 	for _, ticketURL := range requested {
-		launch := store.LaunchRequest{
+		launch := reconcile.LaunchRequest{
 			Ticket: ticketURL, PromptHash: hashes[ticketURL], Group: group,
 			Context: launchContext, Choice: choice, Workflow: workflow, At: now,
 		}
@@ -388,18 +384,18 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func parseAgentChoice(model, effort string) (workflow.AgentChoice, error) {
-	choice := workflow.AgentChoice{Effort: option.None[workflow.Effort]()}
+func parseAgentChoice(model, effort string) (reconcile.AgentChoice, error) {
+	choice := reconcile.AgentChoice{Effort: option.None[reconcile.Effort]()}
 	if model != "" {
 		if !slices.Contains(config.AgentModels(), model) {
-			return workflow.AgentChoice{}, fmt.Errorf("unknown model %q", model)
+			return reconcile.AgentChoice{}, fmt.Errorf("unknown model %q", model)
 		}
 		choice.Model = model
 	}
 	if effort != "" {
-		parsed, err := workflow.ParseEffort(effort)
+		parsed, err := reconcile.ParseEffort(effort)
 		if err != nil {
-			return workflow.AgentChoice{}, fmt.Errorf("parse effort: %w", err)
+			return reconcile.AgentChoice{}, fmt.Errorf("parse effort: %w", err)
 		}
 		choice.Effort = option.Some(parsed)
 	}
@@ -443,7 +439,7 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 		if err != nil {
 			return verbDone{}, handlers.Errorf(http.StatusBadRequest, "%v", err)
 		}
-		payload, err = store.FollowUpPayload{
+		payload, err = reconcile.FollowUpPayload{
 			Message: message, Model: choice.Model, Effort: choice.Effort.UnwrapOr(""),
 		}.Encode()
 		if err != nil {
@@ -462,7 +458,7 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 	fromSession := in.From == "session"
 	undoable := fromSession && snap.Undoable(derive.TicketURL(in.Ticket))
 	now := s.clock.Now()
-	request := store.VerbRequest{Ticket: in.Ticket, Verb: verb, Payload: payload, At: now}
+	request := reconcile.VerbRequest{Ticket: in.Ticket, Verb: verb, Payload: payload, At: now}
 	if undoable {
 		request.HoldUntil = now.Add(undoHold)
 	}
@@ -500,7 +496,7 @@ func (s *Server) verbUndo(ctx context.Context, in verbUndoForm) (verbResult, err
 		return verbResult{}, handlers.Errorf(http.StatusBadRequest, "ticket, verb and intent are required")
 	}
 	switch err := s.reconcile.WithdrawHeld(ctx, id, s.clock.Now()); {
-	case errors.Is(err, store.ErrIntentTooLate):
+	case errors.Is(err, reconcile.ErrIntentTooLate):
 		if in.From != "tray" {
 			return verbResult{}, handlers.Errorf(http.StatusConflict, "too late to undo %s: it has already run", verb)
 		}
@@ -549,7 +545,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
-	edit := store.EditRequest{Ticket: ticketURL, Branch: branch, BlockedBy: blockedBy, At: s.clock.Now()}
+	edit := reconcile.EditRequest{Ticket: ticketURL, Branch: branch, BlockedBy: blockedBy, At: s.clock.Now()}
 	if err := s.reconcile.QueueEditTicket(ctx, edit); err != nil {
 		return fmt.Errorf("queue edit ticket intent: %w", err)
 	}
@@ -620,13 +616,13 @@ func (s *Server) searchRepos(ctx context.Context, query string) (view.RepoSearch
 	return search, nil
 }
 
-func ticketByURL(tickets []store.Ticket, ticketURL string) (store.Ticket, bool) {
+func ticketByURL(tickets []reconcile.Ticket, ticketURL string) (reconcile.Ticket, bool) {
 	for _, t := range tickets {
 		if t.URL == ticketURL {
 			return t, true
 		}
 	}
-	return store.Ticket{}, false
+	return reconcile.Ticket{}, false
 }
 
 func (s *Server) handleImportFeature(w http.ResponseWriter, r *http.Request) error {

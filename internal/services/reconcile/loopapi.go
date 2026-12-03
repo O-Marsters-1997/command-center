@@ -11,16 +11,12 @@ import (
 )
 
 type (
-	Workflow       = workflow.Workflow
-	Step           = workflow.Step
-	StepRun        = workflow.StepRun
-	StepEvidence   = workflow.StepEvidence
-	AgentChoice    = workflow.AgentChoice
-	Effort         = workflow.Effort
-	ResolveBrief   = workflow.ResolveBrief
-	FollowUpPrompt = workflow.FollowUpPrompt
+	Workflow     = workflow.Workflow
+	Step         = workflow.Step
+	StepRun      = workflow.StepRun
+	StepEvidence = workflow.StepEvidence
+	ResolveBrief = workflow.ResolveBrief
 
-	PathMatch  = delivery.PathMatch
 	PathPolicy = delivery.Policy
 
 	RunSession = store.RunSession
@@ -28,12 +24,9 @@ type (
 
 const (
 	EffortHigh          = workflow.EffortHigh
-	RunIDPlaceholder    = workflow.RunIDPlaceholder
 	ResolveCommitPrefix = workflow.ResolveCommitPrefix
 
 	ProtectedLabel = delivery.ProtectedLabel
-
-	TickPeriod = store.TickPeriod
 
 	EventPushRefused           = store.EventPushRefused
 	EventPushFailed            = store.EventPushFailed
@@ -64,19 +57,15 @@ const (
 var (
 	ErrArmedDependent = store.ErrArmedDependent
 
-	DecodeFollowUpPayload = store.DecodeFollowUpPayload
-
 	Compose                 = workflow.Compose
 	ComposeBase             = workflow.ComposeBase
 	ComposeStep             = workflow.ComposeStep
 	ComposeResolve          = workflow.ComposeResolve
-	ComposeFixCI            = workflow.ComposeFixCI
 	ComposeFixVerify        = workflow.ComposeFixVerify
 	ComposeCILog            = workflow.ComposeCILog
 	ComposeCILogUnavailable = workflow.ComposeCILogUnavailable
 	ComposeAsking           = workflow.ComposeAsking
 
-	ClassifyPaths    = delivery.Classify
 	DeniedPaths      = delivery.Denied
 	ProtectedPaths   = delivery.Protected
 	ProtectedSection = delivery.ProtectedSection
