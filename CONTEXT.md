@@ -76,8 +76,8 @@ One pass of the reconcile loop: observe, derive, act.
 
 **Rules**:
 Everything configured that a decision reads: stacking per repo, check predicates, mergify SHA,
-compat check, deny lists, `max_agents`, `spend_limit_5h`. Built once from Config by
-a `derive.Rules`; Config stays the only source.
+compat check, deny lists, `max_agents`, `spend_limit_5h`. Built by
+`derive.RulesFor` from Config into a `derive.Rules`; Config stays the only source.
 _Avoid_: Policy (reserved for `delivery.Policy`, push refusal), settings
 
 **Protected path**:

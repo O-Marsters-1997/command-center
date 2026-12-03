@@ -20,10 +20,9 @@ requesting changes.
 request-changes handlers call it after reconcile queues the intent (not atomic with it, see
 `services/reconcile/AGENTS.md`).
 
-The comment routes stay in `web` until phase 7: they resolve session refs and diff anchors through
+The comment routes stay in `web`: they resolve session refs and diff anchors through
 `web/view`. There is no `web/src/review/` folder; the comment UI is part of the changes page, which
-stays with reconcile. The core copies of the queries stay until the ticket that moves their callers
-deletes them.
+stays with reconcile.
 
 ## Invariants
 
