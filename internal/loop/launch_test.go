@@ -85,8 +85,8 @@ func (f *runFixture) worktreeObs() derive.Observation {
 
 func (f *runFixture) tick(t *testing.T, obs derive.Observation, rn runner.Runner, opts ...loop.Option) {
 	t.Helper()
-	lp := newLoopWithDeps(loop.Deps{
-		Store: f.store, Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
+	lp := newLoopWithDeps(f.store, loop.Deps{
+		Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
 		Config: f.cfg, Workspace: f.ws, Runner: rn,
 	}, opts...)
 	runOnce(t, lp)

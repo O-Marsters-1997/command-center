@@ -16,15 +16,13 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 type ObserveFunc func(ctx context.Context) (derive.Observation, error)
 
-func NewObserver(st *store.Store, rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
-	rec := reconcile.New(st, nil, nil)
+func NewObserver(rec *reconcile.Module, rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
 	return func(ctx context.Context) (derive.Observation, error) {
 		observable, err := observableRepos(ctx, rm, cfg.DataDir)
 		if err != nil {
@@ -38,7 +36,7 @@ func NewObserver(st *store.Store, rm *repos.Module, forge gh.Forge, cfg config.C
 		if err != nil {
 			return derive.Observation{}, fmt.Errorf("last observation: %w", err)
 		}
-		pushedTips, err := st.LastPushedTips(ctx)
+		pushedTips, err := rec.PushedTips(ctx)
 		if err != nil {
 			return derive.Observation{}, fmt.Errorf("last pushed tips: %w", err)
 		}
@@ -71,7 +69,7 @@ type repoRead struct {
 	pushed     map[string]derive.SHA
 }
 
-func issuesFor(tickets []store.Ticket, repo string) []string {
+func issuesFor(tickets []reconcile.Ticket, repo string) []string {
 	var urls []string
 	for _, t := range tickets {
 		if t.Repo == repo && strings.HasPrefix(t.URL, "https://github.com/") && strings.Contains(t.URL, "/issues/") {
@@ -81,7 +79,9 @@ func issuesFor(tickets []store.Ticket, repo string) []string {
 	return urls
 }
 
-func pushedTipsFor(tickets []store.Ticket, repo string, tips map[derive.TicketURL]derive.SHA) map[string]derive.SHA {
+func pushedTipsFor(
+	tickets []reconcile.Ticket, repo string, tips map[derive.TicketURL]derive.SHA,
+) map[string]derive.SHA {
 	out := map[string]derive.SHA{}
 	for _, t := range tickets {
 		if tip, ok := tips[derive.TicketURL(t.URL)]; ok && t.Repo == repo {
@@ -343,7 +343,7 @@ func observableRepos(ctx context.Context, rm *repos.Module, dataDir string) ([]r
 	}), nil
 }
 
-func branchesFor(tickets []store.Ticket, repo string) []string {
+func branchesFor(tickets []reconcile.Ticket, repo string) []string {
 	var branches []string
 	for _, t := range tickets {
 		if t.Repo == repo {

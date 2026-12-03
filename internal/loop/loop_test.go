@@ -114,8 +114,8 @@ func TestLoop_RunOnce(t *testing.T) {
 	t.Run("prunes usage history once per tick at the injected clock", func(t *testing.T) {
 		t.Parallel()
 		recorder := &usagetest.Recorder{}
-		lp := newLoopWithDeps(loop.Deps{
-			Store: openStore(t), Usage: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
+		lp := newLoopWithDeps(openStore(t), loop.Deps{
+			Usage: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
 			Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
@@ -128,8 +128,8 @@ func TestLoop_RunOnce(t *testing.T) {
 	t.Run("prunes memory samples once per tick at the injected clock", func(t *testing.T) {
 		t.Parallel()
 		recorder := &memorytest.Recorder{}
-		lp := newLoopWithDeps(loop.Deps{
-			Store: openStore(t), Memory: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
+		lp := newLoopWithDeps(openStore(t), loop.Deps{
+			Memory: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
 			Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
@@ -440,8 +440,8 @@ func TestLoop_RunOnce(t *testing.T) {
 		forge := &ghtest.Forge{}
 		fake := &runnertest.Runner{}
 		reposModule := repos.New(cctest.Pool(store), resolve, nil, nil, nil)
-		lp := newLoopWithDeps(loop.Deps{
-			Store: store, Observe: loop.NewObserver(store, reposModule, forge, cfg), Clock: fixedClock(at),
+		lp := newLoopWithDeps(store, loop.Deps{
+			Observe: loop.NewObserver(reconcileOf(store), reposModule, forge, cfg), Clock: fixedClock(at),
 			Config: cfg, Workspace: ws, Runner: fake, Repos: reposModule,
 		}, loop.WithForge(forge))
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
@@ -502,8 +502,8 @@ func TestLoop_Run(t *testing.T) {
 				return derive.Observation{}, nil
 			}
 			clock := newManualClock(testAt)
-			lp := newLoopWithDeps(loop.Deps{
-				Store: store, Repos: rm, Reconcile: rec, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+			lp := newLoopWithDeps(store, loop.Deps{
+				Repos: rm, Reconcile: rec, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
 			})
 			stop := runLoop(t.Context(), t, lp)
 
@@ -538,8 +538,8 @@ func TestLoop_Run(t *testing.T) {
 				}
 				return derive.Observation{}, nil
 			}
-			lp := newLoopWithDeps(loop.Deps{
-				Store: store, Repos: rm, Reconcile: rec, Observe: observe, Clock: newManualClock(testAt),
+			lp := newLoopWithDeps(store, loop.Deps{
+				Repos: rm, Reconcile: rec, Observe: observe, Clock: newManualClock(testAt),
 				Runner: runner.ProcessRunner{},
 			})
 			nudger := lp.Nudger()
@@ -575,8 +575,8 @@ func TestLoop_Run(t *testing.T) {
 			return derive.Observation{}, nil
 		}
 		clock := newManualClock(testAt)
-		lp := newLoopWithDeps(loop.Deps{
-			Store: store, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+		lp := newLoopWithDeps(store, loop.Deps{
+			Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
 			Repos: repos.New(cctest.Pool(store), nil, nil, nil, nil),
 		})
 		spender := usage.New(cctest.Pool(store), nil)

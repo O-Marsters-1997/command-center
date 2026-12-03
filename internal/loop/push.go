@@ -9,9 +9,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func (l *Loop) pushPushable(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
@@ -38,11 +37,11 @@ func (l *Loop) applyRaiseIntents(ctx context.Context, snap derive.Snapshot, obs 
 	return l.eachIntentEntry(ctx, snap, derive.VerbRaise, func(intent derive.Intent, e derive.Entry) (handled, error) {
 		url := string(intent.Ticket)
 		if e.State != derive.AwaitingPR {
-			return l.refuse(ctx, url, store.EventRaiseRefused, fmt.Sprintf("the ticket is %s, not awaiting PR", e.State))
+			return l.refuse(ctx, url, reconcile.EventRaiseRefused, fmt.Sprintf("the ticket is %s, not awaiting PR", e.State))
 		}
 		p, ok := snap.Push(intent.Ticket, obs)
 		if !ok || string(p.LocalTip) != intent.Payload {
-			return l.refuse(ctx, url, store.EventRaiseRefused, "the tip has moved since you reviewed it")
+			return l.refuse(ctx, url, reconcile.EventRaiseRefused, "the tip has moved since you reviewed it")
 		}
 		return l.pushOne(ctx, e, p, obs)
 	})
@@ -64,7 +63,7 @@ func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap derive.Snapshot, 
 		if err != nil {
 			return handled{}, fmt.Errorf("resolve origin/%s: %w", base, err)
 		}
-		push := store.Push{
+		push := reconcile.Push{
 			Ticket: intent.Ticket, Tip: pr.HeadOid, BaseSHA: derive.SHA(baseSHA), BaseBranch: base, At: l.clock.Now(),
 		}
 		if e.LastPush.IsSome() {
@@ -74,16 +73,16 @@ func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap derive.Snapshot, 
 			return handled{}, fmt.Errorf("record adopted head of %s: %w", e.Ticket.Branch, err)
 		}
 		adopted := fmt.Sprintf("adopted remote head %s", pr.HeadOid)
-		return succeeded, l.event(ctx, string(intent.Ticket), store.EventPushed, adopted)
+		return succeeded, l.event(ctx, string(intent.Ticket), reconcile.EventPushed, adopted)
 	})
 }
 
-func sameProtectedPaths(now []delivery.PathMatch, last option.Option[derive.PushRow]) bool {
-	var before []delivery.PathMatch
+func sameProtectedPaths(now []reconcile.PathMatch, last option.Option[derive.PushRow]) bool {
+	var before []reconcile.PathMatch
 	if last.IsSome() {
 		before = last.Unwrap().Protected
 	}
-	paths := func(ms []delivery.PathMatch) []string {
+	paths := func(ms []reconcile.PathMatch) []string {
 		out := make([]string, len(ms))
 		for i, m := range ms {
 			out[i] = m.Path
@@ -111,7 +110,7 @@ func pushBranch(ctx context.Context, repoPath, branch string, tip derive.SHA, re
 
 func classifyChanges(
 	ctx context.Context, repoPath, base, branch string, settings derive.RepoSettings,
-) ([]delivery.PathMatch, map[string]git.FileStat, error) {
+) ([]reconcile.PathMatch, map[string]git.FileStat, error) {
 	stats, err := git.DiffStat(ctx, repoPath, "origin/"+base, branch)
 	if err != nil {
 		return nil, nil, fmt.Errorf("diff %s against origin/%s: %w", branch, base, err)
@@ -122,8 +121,8 @@ func classifyChanges(
 		changed[i] = s.Path
 		counts[s.Path] = s
 	}
-	policy := delivery.Policy{Deny: settings.Deny, Protect: settings.Protect}
-	return delivery.Classify(changed, policy), counts, nil
+	policy := reconcile.PathPolicy{Deny: settings.Deny, Protect: settings.Protect}
+	return reconcile.ClassifyPaths(changed, policy), counts, nil
 }
 
 func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs derive.Observation) (handled, error) {
@@ -136,12 +135,12 @@ func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs d
 	if err != nil {
 		return handled{}, err
 	}
-	if denied := delivery.Denied(matches); len(denied) > 0 {
+	if denied := reconcile.DeniedPaths(matches); len(denied) > 0 {
 		detail, err := json.Marshal(denied)
 		if err != nil {
 			return handled{}, fmt.Errorf("encode denied paths: %w", err)
 		}
-		return l.refuse(ctx, url, store.EventPushRefused, string(detail))
+		return l.refuse(ctx, url, reconcile.EventPushRefused, string(detail))
 	}
 
 	var lastPushed derive.SHA
@@ -149,29 +148,29 @@ func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs d
 		lastPushed = e.LastPush.Unwrap().PushedTip
 	}
 	if err := pushBranch(ctx, repoPath, t.Branch, lastPushed, p.Force); err != nil {
-		return l.refuse(ctx, url, store.EventPushFailed, err.Error())
+		return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 	}
 
-	protected := delivery.Protected(matches)
+	protected := reconcile.ProtectedPaths(matches)
 	for i, m := range protected {
 		protected[i].Added, protected[i].Deleted = counts[m.Path].Added, counts[m.Path].Deleted
 	}
-	section := delivery.ProtectedSection(protected)
+	section := reconcile.ProtectedSection(protected)
 
 	if obs.PRs[t.Ref()].State != derive.Open {
 		body := l.prBody(ctx, t.URL, p.Body)
 		var labels []string
 		if section != "" {
 			body = strings.TrimSpace(body + "\n\n" + section)
-			labels = []string{delivery.ProtectedLabel}
+			labels = []string{reconcile.ProtectedLabel}
 		}
 		worktree := obs.Worktrees[t.Ref()]
 		if err := l.forge.Create(ctx, worktree, base, body, p.OpensAsDraft, labels); err != nil {
-			return l.refuse(ctx, url, store.EventPushFailed, err.Error())
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	} else if section != "" && !sameProtectedPaths(protected, e.LastPush) {
 		if err := l.forge.Comment(ctx, repoPath, t.Branch, section); err != nil {
-			return l.refuse(ctx, url, store.EventPushFailed, err.Error())
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	}
 
@@ -179,7 +178,7 @@ func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs d
 	if err != nil {
 		return handled{}, fmt.Errorf("resolve origin/%s: %w", base, err)
 	}
-	push := store.Push{
+	push := reconcile.Push{
 		Ticket: derive.TicketURL(url), Tip: p.LocalTip, BaseSHA: derive.SHA(baseSHA), BaseBranch: base, At: l.clock.Now(),
 		Protected: protected,
 	}
@@ -187,5 +186,5 @@ func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs d
 		return handled{}, fmt.Errorf("record push of %s: %w", t.Branch, err)
 	}
 	detail := fmt.Sprintf("pushed %s to %s (base %s)", p.LocalTip, t.Branch, base)
-	return succeeded, l.event(ctx, url, store.EventPushed, detail)
+	return succeeded, l.event(ctx, url, reconcile.EventPushed, detail)
 }

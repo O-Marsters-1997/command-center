@@ -15,9 +15,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func (l *Loop) cancelRun(t *tick, ticketURL string, pgid int) error {
@@ -96,7 +95,7 @@ func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
 	return nil
 }
 
-func (l *Loop) reconcileRuns(ctx context.Context, t *tick, byTicket map[derive.TicketURL]store.Ticket) error {
+func (l *Loop) reconcileRuns(ctx context.Context, t *tick, byTicket map[derive.TicketURL]reconcile.Ticket) error {
 	pending, err := l.reconcile.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return fmt.Errorf("list runs awaiting disposition: %w", err)
@@ -141,7 +140,7 @@ func (l *Loop) observeRuns(ctx context.Context, obs *derive.Observation) error {
 	return nil
 }
 
-func (l *Loop) observeRun(run store.PendingRun, obs *derive.Observation, now time.Time) (alive bool, err error) {
+func (l *Loop) observeRun(run reconcile.PendingRun, obs *derive.Observation, now time.Time) (alive bool, err error) {
 	alive, err = l.runner.Liveness(run.Pgid, run.ProcStartedAt, now)
 	if err != nil {
 		return false, fmt.Errorf("liveness for run %d: %w", run.ID, err)
@@ -164,7 +163,7 @@ func (l *Loop) observeRun(run store.PendingRun, obs *derive.Observation, now tim
 }
 
 func (l *Loop) disposeRun(
-	ctx context.Context, run store.PendingRun, ticket store.Ticket, obs derive.Observation,
+	ctx context.Context, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 ) error {
 	exitCode := option.None[int]()
 	if code, ok := l.runner.Reap(run.Pgid); ok {
@@ -184,7 +183,7 @@ func (l *Loop) disposeRun(
 		cost = m.CostUSD
 		metrics = option.Some(m)
 	}
-	disposition := store.Disposition{
+	disposition := reconcile.Disposition{
 		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
 		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(),
 	}
@@ -195,14 +194,14 @@ func (l *Loop) disposeRun(
 	if err := l.usage.RecordRun(ctx, readings, l.cfg.ClaudeProjectsDir); err != nil {
 		return fmt.Errorf("record readings for run %d: %w", run.ID, err)
 	}
-	if err := l.event(ctx, ticket.URL, store.EventRunDisposed, outcome.String()); err != nil {
+	if err := l.event(ctx, ticket.URL, reconcile.EventRunDisposed, outcome.String()); err != nil {
 		return fmt.Errorf("append run disposed event: %w", err)
 	}
 	return nil
 }
 
 func (l *Loop) outcomeFor(
-	ctx context.Context, run store.PendingRun, ticket store.Ticket, obs derive.Observation,
+	ctx context.Context, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 	exitCode option.Option[int], lastMessage option.Option[string],
 ) (derive.Outcome, error) {
 	if run.Kind == derive.RunKindVerify {
@@ -234,7 +233,7 @@ func (l *Loop) outcomeFor(
 	w, step, known := l.stepOf(run)
 	if known && len(w.Steps) > 1 {
 		if !finalStep(w, step) {
-			evidence := workflow.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}
+			evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}
 			if !step.Command && !step.Writes && baseline != "" {
 				var err error
 				if evidence.Commits, err = l.runCommits(ctx, run, ticket, obs, baseline); err != nil {
@@ -310,7 +309,7 @@ func parseLog[T any](logger *slog.Logger, logPath, what string, parse func(strin
 }
 
 func (l *Loop) runCommits(
-	ctx context.Context, run store.PendingRun, ticket store.Ticket, obs derive.Observation, baseline string,
+	ctx context.Context, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation, baseline string,
 ) (int, error) {
 	commits, err := l.commitsSinceBaseline(ctx, ticket, obs, derive.SHA(baseline))
 	if err != nil {
@@ -320,7 +319,7 @@ func (l *Loop) runCommits(
 }
 
 func (l *Loop) commitsSinceBaseline(
-	ctx context.Context, ticket store.Ticket, obs derive.Observation, baselineSHA derive.SHA,
+	ctx context.Context, ticket reconcile.Ticket, obs derive.Observation, baselineSHA derive.SHA,
 ) (int, error) {
 	if worktreePath := obs.Worktrees[ticket.Ref()]; worktreePath != "" {
 		commits, err := git.CommitsSince(ctx, worktreePath, string(baselineSHA), "HEAD")
