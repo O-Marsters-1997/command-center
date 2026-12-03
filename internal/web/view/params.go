@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
@@ -34,7 +35,7 @@ func normalizeFilter(filter string) SectionKey {
 	return SectionUnknown
 }
 
-func (v Params) Scoped(repos []store.Repo, projects []store.Project, tickets []store.Ticket) (Params, store.Project) {
+func (v Params) Scoped(repos []repos.Repo, projects []repos.Project, tickets []store.Ticket) (Params, repos.Project) {
 	project := normalizeProjectScope(v.Project, projects)
 	v.Repo = normalizeRepoScope(v.Repo, repos)
 	v.Project = project.Name
@@ -42,18 +43,18 @@ func (v Params) Scoped(repos []store.Repo, projects []store.Project, tickets []s
 	return v, project
 }
 
-func normalizeRepoScope(repo string, tracked []store.Repo) string {
-	i := slices.IndexFunc(tracked, func(r store.Repo) bool { return strings.EqualFold(r.Name, repo) })
+func normalizeRepoScope(repo string, tracked []repos.Repo) string {
+	i := slices.IndexFunc(tracked, func(r repos.Repo) bool { return strings.EqualFold(r.Name, repo) })
 	if i < 0 || repo == "" {
 		return ""
 	}
 	return tracked[i].Name
 }
 
-func normalizeProjectScope(project string, projects []store.Project) store.Project {
-	i := slices.IndexFunc(projects, func(p store.Project) bool { return strings.EqualFold(p.Name, project) })
+func normalizeProjectScope(project string, projects []repos.Project) repos.Project {
+	i := slices.IndexFunc(projects, func(p repos.Project) bool { return strings.EqualFold(p.Name, project) })
 	if i < 0 || project == "" {
-		return store.Project{}
+		return repos.Project{}
 	}
 	return projects[i]
 }

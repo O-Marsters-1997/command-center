@@ -7,6 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -23,7 +24,8 @@ func TestReader_RailCountAgreesWithAllTab(t *testing.T) {
 		store.Ticket{URL: "https://github.com/acme/web/issues/2", Repo: "acme/web", Branch: "cc-2", Feature: "beta"},
 	)
 	spender := usage.New(cctest.Pool(st), nil)
-	reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, nil, "", view.ReaderSettings{})
+	reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+	reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 	params := view.Params{Feature: "alpha"}
 
 	board, err := reader.Board(ctx, testNow, params)

@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -206,6 +207,7 @@ func TestAPIMemory(t *testing.T) {
 		server := web.NewServer(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow),
 			Usage: usage.New(pool, nil), Memory: memorysvc.New(pool, nil),
+			Repos: repos.New(pool, nil, nil, nil, nil),
 		})
 
 		rec := do(t, server, http.MethodGet, "/api/memory", req{})

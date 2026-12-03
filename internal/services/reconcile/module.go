@@ -129,6 +129,14 @@ func (m *Module) LastObservation(ctx context.Context) (derive.Observation, bool,
 	return obs, found, nil
 }
 
+func (m *Module) LastImportError(ctx context.Context) (ImportError, bool, error) {
+	e, found, err := m.deps.Store.LastImportError(ctx)
+	if err != nil {
+		return ImportError{}, false, fmt.Errorf("read last import error: %w", err)
+	}
+	return e, found, nil
+}
+
 func (m *Module) RunDetails(ctx context.Context, id derive.RunID) (RunDetails, error) {
 	d, err := m.deps.Store.RunDetails(ctx, id)
 	if err != nil {

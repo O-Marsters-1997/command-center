@@ -23,6 +23,7 @@ type (
 	EventKind        = store.EventKind
 	CheckState       = derive.CheckState
 	ReviewComment    = derive.ReviewComment
+	ImportError      = store.ImportError
 )
 
 const (

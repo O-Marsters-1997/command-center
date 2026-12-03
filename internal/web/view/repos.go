@@ -13,7 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
@@ -118,7 +118,7 @@ func RepoPath(fullName string) string {
 	return "/repos/" + fullName
 }
 
-func trackedRow(r store.Repo, open int) RepoRow {
+func trackedRow(r repos.Repo, open int) RepoRow {
 	state := bannerState(r)
 	glyph, _ := bannerWords(state, r)
 	steps := checkSteps(state, r)
@@ -176,13 +176,13 @@ func openByRepo(rows []Row) map[string]int {
 	return open
 }
 
-func knownRepo(repos []store.Repo, scope string) (store.Repo, bool) {
-	for _, repo := range repos {
+func knownRepo(tracked []repos.Repo, scope string) (repos.Repo, bool) {
+	for _, repo := range tracked {
 		if scope != "" && strings.EqualFold(repo.Name, scope) {
 			return repo, true
 		}
 	}
-	return store.Repo{}, false
+	return repos.Repo{}, false
 }
 
 func (r *Reader) Repos(ctx context.Context, now time.Time, offers map[string][]ImportOffer) (ReposPage, error) {
@@ -206,7 +206,7 @@ func (r *Reader) Repos(ctx context.Context, now time.Time, offers map[string][]I
 }
 
 func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]ImportOffer) (ProjectsPane, error) {
-	intents, err := r.store.PendingVerbIntents(ctx, plan.VerbImport)
+	intents, err := r.reconcile.PendingIntents(ctx, plan.VerbImport)
 	if err != nil {
 		return ProjectsPane{}, fmt.Errorf("load pending imports: %w", err)
 	}
@@ -224,9 +224,9 @@ func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]
 	return pane, nil
 }
 
-func repoGroups(f frame, intents []store.VerbIntent, offers map[string][]ImportOffer) []RepoGroup {
+func repoGroups(f frame, intents []plan.Intent, offers map[string][]ImportOffer) []RepoGroup {
 	open := openByRepo(f.rows)
-	byName := make(map[string]store.Repo, len(f.repos))
+	byName := make(map[string]repos.Repo, len(f.repos))
 	var loose []string
 	for _, repo := range f.repos {
 		byName[repo.Name] = repo
@@ -248,7 +248,7 @@ func repoGroups(f frame, intents []store.VerbIntent, offers map[string][]ImportO
 		groups = append(groups, group)
 	}
 	for _, scope := range ScopeList(f.projectList, nil) {
-		i := slices.IndexFunc(f.projectList, func(p store.Project) bool { return p.Name == scope.Value })
+		i := slices.IndexFunc(f.projectList, func(p repos.Project) bool { return p.Name == scope.Value })
 		add(scope, f.projectList[i].Repos)
 	}
 	if len(loose) > 0 {
@@ -260,7 +260,7 @@ func repoGroups(f frame, intents []store.VerbIntent, offers map[string][]ImportO
 const maxSearchHits = 6
 
 func featureOffers(
-	f frame, repo store.Repo, all map[string][]ImportOffer, intents []store.VerbIntent,
+	f frame, repo repos.Repo, all map[string][]ImportOffer, intents []plan.Intent,
 ) []FeatureOffer {
 	offers := make([]FeatureOffer, 0, len(all[repo.Name]))
 	for _, in := range all[repo.Name] {
@@ -271,8 +271,8 @@ func featureOffers(
 		if in.Imported {
 			offer.State = ImportDone
 		}
-		if slices.ContainsFunc(intents, func(i store.VerbIntent) bool {
-			return i.TicketID == in.Feature && (i.Payload == "" || i.Payload == repo.Name)
+		if slices.ContainsFunc(intents, func(i plan.Intent) bool {
+			return string(i.Ticket) == in.Feature && (i.Payload == "" || i.Payload == repo.Name)
 		}) {
 			offer.State = ImportRunning
 		}
@@ -293,7 +293,7 @@ func featureOffers(
 }
 
 func (r *Reader) SearchRepos(ctx context.Context, query string, pushable []gh.RepoSummary) ([]RepoRow, error) {
-	tracked, err := r.store.Repos(ctx)
+	tracked, err := r.repos.Repos(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load repos: %w", err)
 	}
@@ -323,8 +323,8 @@ func (r *Reader) SearchRepos(ctx context.Context, query string, pushable []gh.Re
 	return rows[:min(len(rows), maxSearchHits)], nil
 }
 
-func tracks(tracked []store.Repo, p gh.RepoSummary) bool {
-	return slices.ContainsFunc(tracked, func(repo store.Repo) bool {
+func tracks(tracked []repos.Repo, p gh.RepoSummary) bool {
+	return slices.ContainsFunc(tracked, func(repo repos.Repo) bool {
 		return strings.EqualFold(repo.Name, p.FullName) || git.SameRemote(repo.Remote, p.SSHURL)
 	})
 }
@@ -365,7 +365,7 @@ func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (Rep
 }
 
 func (r *Reader) importError(ctx context.Context, now time.Time) (option.Option[ImportError], error) {
-	lastErr, failed, err := r.store.LastImportError(ctx)
+	lastErr, failed, err := r.reconcile.LastImportError(ctx)
 	if err != nil {
 		return option.None[ImportError](), fmt.Errorf("load last import error: %w", err)
 	}

@@ -24,6 +24,7 @@ type Store interface {
 	TrackPending(ctx context.Context, repo string) (bool, error)
 	FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error)
 	LastObservation(ctx context.Context) (plan.Observation, bool, error)
+	LastImportError(ctx context.Context) (store.ImportError, bool, error)
 	RecordSpawn(ctx context.Context, s store.Spawn) error
 	RecordDisposition(ctx context.Context, d store.Disposition) error
 	RecordPush(ctx context.Context, p store.Push) error
