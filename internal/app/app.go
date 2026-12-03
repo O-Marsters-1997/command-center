@@ -24,7 +24,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
@@ -36,19 +35,21 @@ import (
 
 // App is one Command Centre instance: the flock, the store, the loop and the page.
 type App struct {
-	cfg     config.Config
-	logger  *slog.Logger
-	lock    *Flock
-	store   *store.Store
-	pool    *pgxpool.Pool
-	loop    *loop.Loop
-	sampler *loop.Sampler
-	server  *web.Server
-	usage   *usage.Module
-	review  *review.Module
+	cfg       config.Config
+	logger    *slog.Logger
+	lock      *Flock
+	pool      *pgxpool.Pool
+	reconcile *reconcile.Module
+	repos     *repos.Module
+	loop      *loop.Loop
+	sampler   *loop.Sampler
+	server    *web.Server
+	usage     *usage.Module
+	review    *review.Module
 }
 
 type Seams struct {
+	Resolve  tracker.Resolver
 	Clock    loop.Clock
 	Observe  loop.ObserveFunc
 	Validate loop.ValidateFunc
@@ -93,22 +94,15 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		}
 	}()
 
-	st, err := store.OpenStore(cfg.DatabaseURL)
-	if err != nil {
-		return nil, fmt.Errorf("open store: %w", err)
-	}
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, st.Close())
-		}
-	}()
-
 	if err := loop.WriteAgentFiles(ws); err != nil {
 		return nil, fmt.Errorf("write agent files: %w", err)
 	}
 
 	if seams.Validate == nil {
 		seams.Validate = repos.Validate
+	}
+	if seams.Resolve == nil {
+		seams.Resolve = tracker.Resolve(gh.CLI{})
 	}
 	hub := stream.NewHub()
 	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
@@ -123,8 +117,16 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
 	reviewModule := review.New(pool, logger)
-	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), seams.Clock, hub, logger)
-	reconcileModule := reconcile.New(st, usageModule, reconcile.Workflows(config.Workflows()))
+	reposModule := repos.New(pool, seams.Resolve, seams.Clock, hub, logger)
+	reconcileModule, err := reconcile.Open(cfg.DatabaseURL, usageModule, reconcile.Workflows(config.Workflows()))
+	if err != nil {
+		return nil, fmt.Errorf("open reconcile: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, reconcileModule.Close())
+		}
+	}()
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reconcileModule, reposModule, seams.Forge, cfg)
 	}
@@ -147,12 +149,13 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	})
 
 	return &App{
-		cfg:    cfg,
-		logger: logger,
-		lock:   lock,
-		store:  st,
-		pool:   pool,
-		loop:   lp,
+		cfg:       cfg,
+		logger:    logger,
+		lock:      lock,
+		pool:      pool,
+		reconcile: reconcileModule,
+		repos:     reposModule,
+		loop:      lp,
 		sampler: &loop.Sampler{
 			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: seams.Meter,
 			Clock: seams.Clock, Publisher: hub,
@@ -169,6 +172,17 @@ func (a *App) RunOnce(ctx context.Context) error {
 	}
 	return nil
 }
+
+func (a *App) SampleOnce(ctx context.Context) error {
+	if err := a.sampler.SampleOnce(ctx); err != nil {
+		return fmt.Errorf("sample once: %w", err)
+	}
+	return nil
+}
+
+func (a *App) Reconcile() *reconcile.Module { return a.reconcile }
+
+func (a *App) Repos() *repos.Module { return a.repos }
 
 func (a *App) Handler() http.Handler { return a.server }
 
@@ -227,5 +241,5 @@ func (a *App) Run(ctx context.Context) error {
 
 func (a *App) Close() error {
 	a.pool.Close()
-	return errors.Join(a.store.Close(), a.lock.Close())
+	return errors.Join(a.reconcile.Close(), a.lock.Close())
 }
