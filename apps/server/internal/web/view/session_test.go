@@ -1,0 +1,228 @@
+package view_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
+)
+
+func TestParseSessionRef_AgreesWithSessionPath(t *testing.T) {
+	t.Parallel()
+	for _, url := range []string{
+		"https://github.com/acme/app/issues/7",
+		"https://github.com/acme/app/issues/7/",
+		"https://github.com/acme/app/pull/7",
+		"app/issues/7",
+		"",
+	} {
+		want := ""
+		if ref, err := view.ParseSessionRef(derive.TicketURL(url)); err == nil {
+			want = ref.Path()
+		}
+		if got := viewkit.SessionPath(url); got != want {
+			t.Errorf("SessionPath(%q) = %q, want %q", url, got, want)
+		}
+	}
+}
+
+func TestReader_Session(t *testing.T) {
+	t.Parallel()
+
+	t.Run("lays the latest pass's runs out as step cells", func(t *testing.T) {
+		t.Parallel()
+		const ticketURL = "https://github.com/acme/web/issues/1"
+		ctx := t.Context()
+		st := cctest.Store(t)
+		reconciletest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
+
+		session := store.RunSession{StartNew: true}
+		outcomes := []derive.Outcome{derive.OutcomePush, derive.OutcomeFailed}
+		var runIDs []derive.RunID
+		for i, step := range []workflow.StepName{"implement", "fix"} {
+			id, sessionID, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session, Step: step,
+			})
+			if err != nil {
+				t.Fatalf("InsertSessionRunSkeleton(%q): %v", step, err)
+			}
+			session = store.RunSession{JoinID: sessionID}
+			runID := derive.RunID(id)
+			runIDs = append(runIDs, runID)
+			spawn := store.Spawn{RunID: runID, Pgid: 99, StartedAt: testNow, LogPath: "/missing.jsonl"}
+			if err := st.RecordSpawn(ctx, spawn); err != nil {
+				t.Fatalf("RecordSpawn(%d): %v", runID, err)
+			}
+			if err := st.RecordDisposition(ctx, store.Disposition{
+				RunID: runID, Outcome: outcomes[i], ExitCode: option.Some(0), Cost: option.None[float64](),
+				Metrics: option.Some(agentlog.RunMetrics{Wall: option.Some(90 * time.Second), Turns: 12}),
+				EndedAt: testNow,
+			}); err != nil {
+				t.Fatalf("RecordDisposition(%d): %v", runID, err)
+			}
+		}
+		obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{ticketURL: {}}}
+		if err := st.SaveObservation(ctx, obs); err != nil {
+			t.Fatalf("SaveObservation: %v", err)
+		}
+
+		spender := usage.New(cctest.Pool(st), nil)
+		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+		reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
+		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
+		if err != nil {
+			t.Fatalf("Session(acme/web/1): %v", err)
+		}
+		want := []view.StepCell{
+			{Step: "implement", Glyph: derive.GlyphDone, Wall: "1m 30s", Turns: 12, RunID: runIDs[0]},
+			{Step: "fix", Round: 1, Glyph: derive.GlyphFailed, Wall: "1m 30s", Turns: 12, RunID: runIDs[1]},
+		}
+		if diff := cmp.Diff(want, page.Steps); diff != "" {
+			t.Errorf("Session(acme/web/1) steps mismatch (-want +got):\n%s", diff)
+		}
+		if got := page.Selected.Unwrap(); got.RunID != runIDs[1] {
+			t.Errorf("Session(acme/web/1) selected run = %d, want latest %d", got.RunID, runIDs[1])
+		}
+
+		ref.Run = runIDs[0]
+		page, err = reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
+		if err != nil {
+			t.Fatalf("Session(acme/web/1, run %d): %v", ref.Run, err)
+		}
+		if got := page.Selected.Unwrap(); got.RunID != runIDs[0] || len(page.Turns) != 1 {
+			t.Errorf("Session(acme/web/1, run %d) = selected %d with %d turns, want selected %d with 1",
+				ref.Run, got.RunID, len(page.Turns), runIDs[0])
+		}
+	})
+
+	t.Run("gives each turn its own run's log", func(t *testing.T) {
+		t.Parallel()
+		const ticketURL = "https://github.com/acme/web/issues/1"
+		ctx := t.Context()
+		st := cctest.Store(t)
+		reconciletest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
+
+		dir := t.TempDir()
+		var logPaths []string
+		session := store.RunSession{StartNew: true}
+		for i := range 3 {
+			path := filepath.Join(dir, fmt.Sprintf("%d.jsonl", i))
+			body := ""
+			for j := range i + 2 {
+				body += fmt.Sprintf(`{"type":"assistant","timestamp":"2026-08-20T12:00:0%dZ",`+
+					`"message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"run %d step %d"}}]}}`+"\n",
+					j, i, j)
+			}
+			if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+				t.Fatalf("WriteFile(%q): %v", path, err)
+			}
+			logPaths = append(logPaths, path)
+
+			runID, sessionID, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session,
+			})
+			if err != nil {
+				t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticketURL, err)
+			}
+			session = store.RunSession{JoinID: sessionID}
+			if err := st.RecordSpawn(ctx, store.Spawn{
+				RunID: derive.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: path,
+			}); err != nil {
+				t.Fatalf("RecordSpawn(%d): %v", runID, err)
+			}
+			if err := st.RecordDisposition(ctx, store.Disposition{
+				RunID: derive.RunID(runID), Outcome: derive.OutcomePush, ExitCode: option.Some(0),
+				Cost: option.None[float64](), EndedAt: testNow,
+			}); err != nil {
+				t.Fatalf("RecordDisposition(%d): %v", runID, err)
+			}
+		}
+		obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{ticketURL: {}}}
+		if err := st.SaveObservation(ctx, obs); err != nil {
+			t.Fatalf("SaveObservation: %v", err)
+		}
+
+		spender := usage.New(cctest.Pool(st), nil)
+		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+		reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
+		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
+		if err != nil {
+			t.Fatalf("Session(acme/web/1): %v", err)
+		}
+		if len(page.Turns) != len(logPaths) {
+			t.Fatalf("Session(acme/web/1) turns = %d, want %d", len(page.Turns), len(logPaths))
+		}
+		for i, turn := range page.Turns {
+			if turn.Log.Path != logPaths[i] || turn.Log.Lines != i+2 {
+				t.Errorf("Session(acme/web/1) turn %d log = {%q, %d lines}, want {%q, %d lines}",
+					i, turn.Log.Path, turn.Log.Lines, logPaths[i], i+2)
+			}
+		}
+	})
+
+	t.Run("leads the kept prompt with its first words", func(t *testing.T) {
+		t.Parallel()
+		const ticketURL = "https://github.com/acme/web/issues/1"
+		ctx := t.Context()
+		st := cctest.Store(t)
+		reconciletest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
+
+		dir := t.TempDir()
+		logPath := filepath.Join(dir, "1.jsonl")
+		text := "\n  Implement the rail so that every feature group folds\tand  unfolds on demand today\n## Ticket\n"
+		if err := os.WriteFile(filepath.Join(dir, "1.prompt"), []byte(text), 0o600); err != nil {
+			t.Fatalf("WriteFile(1.prompt): %v", err)
+		}
+		runID, _, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+			Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: store.RunSession{StartNew: true},
+		})
+		if err != nil {
+			t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticketURL, err)
+		}
+		if err := st.RecordSpawn(ctx, store.Spawn{
+			RunID: derive.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: logPath,
+		}); err != nil {
+			t.Fatalf("RecordSpawn(%d): %v", runID, err)
+		}
+		obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{ticketURL: {}}}
+		if err := st.SaveObservation(ctx, obs); err != nil {
+			t.Fatalf("SaveObservation: %v", err)
+		}
+
+		spender := usage.New(cctest.Pool(st), nil)
+		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+		reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
+		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
+		if err != nil {
+			t.Fatalf("Session(acme/web/1): %v", err)
+		}
+		want := view.Prompt{
+			Text: text,
+			Lead: "Implement the rail so that every feature group folds and…",
+			Kept: true,
+		}
+		if diff := cmp.Diff(want, page.Prompt); diff != "" {
+			t.Errorf("Session(acme/web/1) prompt mismatch (-want +got):\n%s", diff)
+		}
+	})
+}

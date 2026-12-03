@@ -3,8 +3,8 @@
 package main
 
 import (
-	"github.com/O-Marsters-1997/command-center/e2e/register"
-	"github.com/O-Marsters-1997/command-center/internal/app"
+	"github.com/O-Marsters-1997/command-center/apps/server"
+	"github.com/O-Marsters-1997/command-center/apps/server/e2e/register"
 )
 
 func e2eCommands() map[string]command {
@@ -15,4 +15,4 @@ func e2eCommands() map[string]command {
 	return cmds
 }
 
-func appSeams() app.Seams { return register.Seams() }
+func appSeams() server.Seams { return register.Seams() }

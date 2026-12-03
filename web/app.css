@@ -2,7 +2,7 @@
 
 @import "./src/theme.css";
 
-@source "../internal/web";
+@source "../apps/server/internal/web";
 
 @custom-variant fine-desktop (@media (hover: hover) and (pointer: fine) and (min-width: 761px));
 
