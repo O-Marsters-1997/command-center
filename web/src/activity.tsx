@@ -1,7 +1,7 @@
 import { Errored, For, Loading, onCleanup, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { activitySearch, clockTime } from "./activity-query.ts";
-import { Memory } from "./memory.tsx";
+import { Memory } from "./memory/memory.tsx";
 import { Banner } from "./ui/banner.tsx";
 import { button } from "./ui/button.tsx";
 import { pillTab, pillTabs } from "./ui/pill-nav.tsx";

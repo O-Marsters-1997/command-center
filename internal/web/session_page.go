@@ -8,15 +8,16 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) error {
 	ref := sessionRef(r)
 	query := r.URL.Query()
-	raw := option.None[view.RawFilter]()
+	raw := option.None[transcripts.RawFilter]()
 	if query.Get("log") == "raw" {
-		raw = option.Some(view.RawFilter{Type: query.Get("kind"), Query: query.Get("q")})
+		raw = option.Some(transcripts.RawFilter{Type: query.Get("kind"), Query: query.Get("q")})
 	}
 	page, err := s.view.Session(r.Context(), s.clock.Now(), ref, raw)
 	if err != nil {

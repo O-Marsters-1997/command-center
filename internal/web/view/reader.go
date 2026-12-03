@@ -15,7 +15,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
@@ -25,28 +27,6 @@ const observeStaleFloor = 60 * time.Second
 
 func observeStaleAfter(interval time.Duration) time.Duration {
 	return max(observeStaleFloor, 2*interval)
-}
-
-const eventPageSize = 500
-
-func EachTicketEvent(
-	ctx context.Context, st *store.Store, ticketURL string, afterID int64, fn func(store.Event) error,
-) error {
-	for {
-		page, err := st.TicketEventsAfter(ctx, ticketURL, afterID, eventPageSize)
-		if err != nil {
-			return fmt.Errorf("read ticket events for %s: %w", ticketURL, err)
-		}
-		for _, e := range page {
-			if err := fn(e); err != nil {
-				return err
-			}
-			afterID = e.ID
-		}
-		if len(page) < eventPageSize {
-			return nil
-		}
-	}
 }
 
 type Board struct {
@@ -143,7 +123,9 @@ type Reader struct {
 	boardPollSeconds int
 	spend            *SpendCache
 	insights         *insights.Module
+	review           *review.Module
 	usage            Spender
+	memory           *memorysvc.Module
 }
 
 type Spender interface {
@@ -151,6 +133,8 @@ type Spender interface {
 }
 
 func (r *Reader) UseInsights(m *insights.Module) { r.insights = m }
+
+func (r *Reader) UseReview(m *review.Module) { r.review = m }
 
 func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string) (insights.Scope, error) {
 	f, err := r.loadFrame(ctx, now, Params{Repo: repo, Feature: feature})
@@ -189,12 +173,14 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	st *store.Store, rec *reconcile.Module, spender Spender, dataDir string, settings ReaderSettings,
+	st *store.Store, rec *reconcile.Module, spender Spender, mem *memorysvc.Module, dataDir string,
+	settings ReaderSettings,
 ) *Reader {
 	return &Reader{
 		store:            st,
 		reconcile:        rec,
 		usage:            spender,
+		memory:           mem,
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,
 		spendLimit5h:     settings.SpendLimit5h,

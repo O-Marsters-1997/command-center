@@ -3,12 +3,13 @@
 //   sqlc v1.31.1
 // source: memory.sql
 
-package ccdb
+package sqlc
 
 import (
 	"context"
 	"encoding/json"
-	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const insertMemoryProcesses = `-- name: InsertMemoryProcesses :exec
@@ -25,7 +26,7 @@ type InsertMemoryProcessesParams struct {
 }
 
 func (q *Queries) InsertMemoryProcesses(ctx context.Context, arg InsertMemoryProcessesParams) error {
-	_, err := q.db.ExecContext(ctx, insertMemoryProcesses, arg.SampleID, arg.Procs)
+	_, err := q.db.Exec(ctx, insertMemoryProcesses, arg.SampleID, arg.Procs)
 	return err
 }
 
@@ -36,13 +37,13 @@ RETURNING id
 `
 
 type InsertMemorySampleParams struct {
-	SampledAt  time.Time
+	SampledAt  pgtype.Timestamptz
 	TotalBytes int64
 	UsedBytes  int64
 }
 
 func (q *Queries) InsertMemorySample(ctx context.Context, arg InsertMemorySampleParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, insertMemorySample, arg.SampledAt, arg.TotalBytes, arg.UsedBytes)
+	row := q.db.QueryRow(ctx, insertMemorySample, arg.SampledAt, arg.TotalBytes, arg.UsedBytes)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -58,13 +59,13 @@ ORDER BY floor(extract(epoch FROM m.sampled_at - $1::timestamptz) / $2::float8),
 `
 
 type MemoryPeaksParams struct {
-	FromAt   time.Time
+	FromAt   pgtype.Timestamptz
 	StepSecs float64
-	ToAt     time.Time
+	ToAt     pgtype.Timestamptz
 }
 
 func (q *Queries) MemoryPeaks(ctx context.Context, arg MemoryPeaksParams) ([]MemorySample, error) {
-	rows, err := q.db.QueryContext(ctx, memoryPeaks, arg.FromAt, arg.StepSecs, arg.ToAt)
+	rows, err := q.db.Query(ctx, memoryPeaks, arg.FromAt, arg.StepSecs, arg.ToAt)
 	if err != nil {
 		return nil, err
 	}
@@ -81,9 +82,6 @@ func (q *Queries) MemoryPeaks(ctx context.Context, arg MemoryPeaksParams) ([]Mem
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -104,7 +102,7 @@ type MemoryProcessesRow struct {
 }
 
 func (q *Queries) MemoryProcesses(ctx context.Context, sampleID int64) ([]MemoryProcessesRow, error) {
-	rows, err := q.db.QueryContext(ctx, memoryProcesses, sampleID)
+	rows, err := q.db.Query(ctx, memoryProcesses, sampleID)
 	if err != nil {
 		return nil, err
 	}
@@ -122,9 +120,6 @@ func (q *Queries) MemoryProcesses(ctx context.Context, sampleID int64) ([]Memory
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -151,7 +146,7 @@ type MemoryRunPeaksRow struct {
 }
 
 func (q *Queries) MemoryRunPeaks(ctx context.Context, runs string) ([]MemoryRunPeaksRow, error) {
-	rows, err := q.db.QueryContext(ctx, memoryRunPeaks, runs)
+	rows, err := q.db.Query(ctx, memoryRunPeaks, runs)
 	if err != nil {
 		return nil, err
 	}
@@ -163,9 +158,6 @@ func (q *Queries) MemoryRunPeaks(ctx context.Context, runs string) ([]MemoryRunP
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -182,14 +174,14 @@ DELETE FROM memory_samples WHERE id IN (
 `
 
 type PruneMemorySamplesParams struct {
-	Before time.Time
+	Before pgtype.Timestamptz
 	Batch  int32
 }
 
 func (q *Queries) PruneMemorySamples(ctx context.Context, arg PruneMemorySamplesParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, pruneMemorySamples, arg.Before, arg.Batch)
+	result, err := q.db.Exec(ctx, pruneMemorySamples, arg.Before, arg.Batch)
 	if err != nil {
 		return 0, err
 	}
-	return result.RowsAffected()
+	return result.RowsAffected(), nil
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -81,9 +82,9 @@ func TestReader_Session(t *testing.T) {
 		}
 
 		spender := usage.New(cctest.Pool(st), nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, "", view.ReaderSettings{})
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
-		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
+		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
 			t.Fatalf("Session(acme/web/1): %v", err)
 		}
@@ -99,7 +100,7 @@ func TestReader_Session(t *testing.T) {
 		}
 
 		ref.Run = runIDs[0]
-		page, err = reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
+		page, err = reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
 			t.Fatalf("Session(acme/web/1, run %d): %v", ref.Run, err)
 		}
@@ -157,9 +158,9 @@ func TestReader_Session(t *testing.T) {
 		}
 
 		spender := usage.New(cctest.Pool(st), nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, "", view.ReaderSettings{})
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
-		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
+		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
 			t.Fatalf("Session(acme/web/1): %v", err)
 		}
@@ -204,9 +205,9 @@ func TestReader_Session(t *testing.T) {
 		}
 
 		spender := usage.New(cctest.Pool(st), nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, "", view.ReaderSettings{})
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
-		page, err := reader.Session(ctx, testNow, ref, option.None[view.RawFilter]())
+		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
 			t.Fatalf("Session(acme/web/1): %v", err)
 		}

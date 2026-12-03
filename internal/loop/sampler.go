@@ -8,13 +8,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
-	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type Sampler struct {
 	Logger    *slog.Logger
-	Store     *store.Store
+	Memory    MemorySink
 	Reconcile *reconcile.Module
 	Meter     meter.Meter
 	Clock     Clock
@@ -60,7 +59,7 @@ func (s *Sampler) SampleOnce(ctx context.Context) error {
 			RunID: runID, Pid: p.Pid, Name: p.Name, Args: p.Args, RSS: p.RSS,
 		})
 	}
-	if err := s.Store.RecordMemorySample(ctx, sample); err != nil {
+	if err := s.Memory.RecordSample(ctx, sample); err != nil {
 		return fmt.Errorf("record memory sample: %w", err)
 	}
 	if s.Publisher != nil {

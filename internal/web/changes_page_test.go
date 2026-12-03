@@ -15,7 +15,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 var awaitingSettings = map[string]plan.RepoSettings{"acme/web": {Raise: plan.RaiseManual}}
@@ -234,9 +236,9 @@ func TestChangesPage(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("POST request = %d %q, want 200", rec.Code, rec.Body)
 		}
-		comments, err := st.ReviewComments(t.Context(), sessionTicket)
+		comments, err := review.New(cctest.Pool(st), nil).Comments(t.Context(), string(sessionTicket))
 		if err != nil || len(comments) != 0 {
-			t.Errorf("ReviewComments after request = %v, %v, want none", comments, err)
+			t.Errorf("Comments after request = %v, %v, want none", comments, err)
 		}
 		intents, err := st.PendingVerbIntents(t.Context(), plan.VerbFollowUp)
 		if err != nil || len(intents) != 1 {
@@ -400,9 +402,9 @@ func TestChangesPage(t *testing.T) {
 		}](t, rec); rec.Code != http.StatusOK || got.PRURL == "" {
 			t.Fatalf("POST raise = %d %q, want 200 with a PR link", rec.Code, rec.Body)
 		}
-		comments, err := st.ReviewComments(t.Context(), sessionTicket)
+		comments, err := review.New(cctest.Pool(st), nil).Comments(t.Context(), string(sessionTicket))
 		if err != nil || len(comments) != 0 {
-			t.Errorf("ReviewComments after raise = %v, %v, want none", comments, err)
+			t.Errorf("Comments after raise = %v, %v, want none", comments, err)
 		}
 	})
 

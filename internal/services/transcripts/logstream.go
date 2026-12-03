@@ -1,4 +1,4 @@
-package web
+package transcripts
 
 import (
 	"bufio"
@@ -16,22 +16,20 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/view"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 )
 
 const logPollInterval = 250 * time.Millisecond
 
 var errClientGone = errors.New("client went away")
 
-func (s *Server) handleLog(w http.ResponseWriter, r *http.Request) error {
+func (m *Module) ServeLog(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	ticketURL := r.PathValue("ticket")
 	offset, err := queryOffset(r, "from")
 	if err != nil {
 		return fmt.Errorf("load query offset: %w", err)
 	}
-	// Last-Event-ID takes precedence on reconnect (WHATWG HTML § server-sent events).
 	if resumed, err := strconv.ParseInt(r.Header.Get("Last-Event-ID"), 10, 64); err == nil && resumed >= 0 {
 		offset = resumed
 	}
@@ -39,9 +37,9 @@ func (s *Server) handleLog(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load query offset: %w", err)
 	}
-	mode := view.ParseLogFilter(r.URL.Query().Get("log"))
+	mode := ParseLogFilter(r.URL.Query().Get("log"))
 
-	path, err := s.latestRunLog(ctx, ticketURL)
+	path, err := m.latestRunLog(ctx, ticketURL)
 	if err != nil {
 		return fmt.Errorf("load latest run log: %w", err)
 	}
@@ -53,12 +51,12 @@ func (s *Server) handleLog(w http.ResponseWriter, r *http.Request) error {
 	follow := logFollow{
 		TicketURL: ticketURL, Path: path, Offset: offset, AfterRecord: afterRecord, Mode: mode,
 	}
-	err = s.followLog(ctx, w, flusher, follow)
+	err = m.followLog(ctx, w, flusher, follow)
 	switch {
 	case err == nil, errors.Is(err, errClientGone), errors.Is(err, context.Canceled):
 		return nil
 	}
-	s.logger.Warn("stream ticket log", "ticket", ticketURL, "err", err)
+	m.logger.Warn("stream ticket log", "ticket", ticketURL, "err", err)
 	_, err = io.WriteString(w, "event: error\ndata: the log could not be read\n\n")
 	if err == nil {
 		err = writeEnd(w, flusher)
@@ -74,13 +72,13 @@ type logFollow struct {
 	Path        string
 	Offset      int64
 	AfterRecord int64
-	Mode        view.LogFilter
+	Mode        LogFilter
 }
 
-func (s *Server) followLog(ctx context.Context, w io.Writer, flusher *http.ResponseController, f logFollow) error {
+func (m *Module) followLog(ctx context.Context, w io.Writer, flusher *http.ResponseController, f logFollow) error {
 	var tail agentlog.Tail
 	for {
-		path, err := s.latestRunLog(ctx, f.TicketURL)
+		path, err := m.latestRunLog(ctx, f.TicketURL)
 		if err != nil {
 			return fmt.Errorf("load latest run log: %w", err)
 		}
@@ -99,7 +97,7 @@ func (s *Server) followLog(ctx context.Context, w io.Writer, flusher *http.Respo
 		if err := sendLines(w, &tail, &f); err != nil {
 			return fmt.Errorf("send lines: %w", err)
 		}
-		if err := s.sendRecords(ctx, w, &f); err != nil {
+		if err := m.sendRecords(ctx, w, &f); err != nil {
 			return fmt.Errorf("send records: %w", err)
 		}
 		if err := flushStream(flusher); err != nil {
@@ -113,9 +111,9 @@ func (s *Server) followLog(ctx context.Context, w io.Writer, flusher *http.Respo
 	}
 }
 
-func (s *Server) latestRunLog(ctx context.Context, ticketURL string) (string, error) {
-	path, _, err := s.reconcile.LatestRunLog(ctx, ticketURL)
-	if errors.Is(err, store.ErrNotFound) {
+func (m *Module) latestRunLog(ctx context.Context, ticketURL string) (string, error) {
+	path, _, err := m.rec.LatestRunLog(ctx, ticketURL)
+	if errors.Is(err, reconcile.ErrNotFound) {
 		return "", nil
 	}
 	if err != nil {
@@ -154,14 +152,14 @@ func flushStream(flusher *http.ResponseController) error {
 	return fmt.Errorf("%w: %w", errClientGone, err)
 }
 
-func (s *Server) sendRecords(ctx context.Context, w io.Writer, f *logFollow) error {
-	err := view.EachTicketEvent(ctx, s.store, f.TicketURL, f.AfterRecord, func(record store.Event) error {
+func (m *Module) sendRecords(ctx context.Context, w io.Writer, f *logFollow) error {
+	err := m.rec.EachTicketEvent(ctx, f.TicketURL, f.AfterRecord, func(record reconcile.Event) error {
 		f.AfterRecord = record.ID
-		event := view.RecordOf(record)
-		if !view.RecordShown(record) || !view.EventShown(f.Mode, event) {
+		event := RecordOf(record)
+		if !RecordShown(record) || !EventShown(f.Mode, event) {
 			return nil
 		}
-		if err := writeLine(w, f.Offset, view.LineOf(event)); err != nil {
+		if err := writeLine(w, f.Offset, LineOf(event)); err != nil {
 			return fmt.Errorf("write record %d: %w", record.ID, err)
 		}
 		return nil
@@ -202,12 +200,12 @@ func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (err error) 
 		follow.Offset += int64(len(line))
 
 		for _, event := range tail.Read([]byte(strings.TrimRight(line, "\r\n"))) {
-			if !view.EventShown(mode, event) {
+			if !EventShown(mode, event) {
 				continue
 			}
-			logLine := view.LineOf(event)
+			logLine := LineOf(event)
 			isCommand := event.Kind == agentlog.Cmd || event.Kind == agentlog.Commit
-			logLine.Replace = isCommand && event.Done && event.CallID != "" && mode != view.LogFails
+			logLine.Replace = isCommand && event.Done && event.CallID != "" && mode != LogFails
 			if err := writeLine(w, follow.Offset, logLine); err != nil {
 				return fmt.Errorf("write log line: %w", err)
 			}
@@ -215,7 +213,7 @@ func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (err error) 
 	}
 }
 
-func writeLine(w io.Writer, id int64, line view.LogLine) error {
+func writeLine(w io.Writer, id int64, line LogLine) error {
 	data, err := json.Marshal(handlers.EmptySlices(line))
 	if err != nil {
 		return fmt.Errorf("encode log line: %w", err)

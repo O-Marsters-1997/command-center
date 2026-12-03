@@ -1,40 +1,18 @@
-package view
+package transcripts
 
 import (
 	"bytes"
-	_ "embed"
 	"errors"
 	"fmt"
 	"io/fs"
 	"net/url"
 	"os"
 	"slices"
-	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 )
-
-func KindShown(mode LogFilter, k agentlog.Kind) bool {
-	switch mode {
-	case LogSkills:
-		return k == agentlog.Skill
-	case LogTools:
-		return k == agentlog.Tool || k == agentlog.File || k == agentlog.Cmd || k == agentlog.Commit
-	case LogFails:
-		return k == agentlog.Fail
-	case LogFilterUnknown, LogAll:
-	}
-	return true
-}
-
-func EventShown(mode LogFilter, e agentlog.Event) bool {
-	if e.Kind == agentlog.Cmd && mode == LogFails {
-		return cmdFailed(e)
-	}
-	return KindShown(mode, e.Kind)
-}
 
 type PhaseView struct {
 	Skill string    `json:"skill"`
@@ -71,23 +49,23 @@ type LogDetail struct {
 }
 
 type LogSource struct {
-	Path      string        `json:"path"`
-	Streaming bool          `json:"streaming"`
-	TicketURL string        `json:"ticket_url"`
-	Records   []store.Event `json:"records"`
-	Checks    []Check       `json:"checks"`
+	Path      string            `json:"path"`
+	Streaming bool              `json:"streaming"`
+	TicketURL string            `json:"ticket_url"`
+	Records   []reconcile.Event `json:"records"`
+	Checks    []Check           `json:"checks"`
 }
 
-func BuildLogDetail(src LogSource, params Params) LogDetail {
+func BuildLogDetail(src LogSource, mode LogFilter) LogDetail {
 	path, streaming, ticketURL, records := src.Path, src.Streaming, src.TicketURL, src.Records
 	detail := LogDetail{Path: path, Streaming: streaming}
-	records = slices.DeleteFunc(slices.Clone(records), func(e store.Event) bool { return !RecordShown(e) })
+	records = slices.DeleteFunc(slices.Clone(records), func(e reconcile.Event) bool { return !RecordShown(e) })
 
 	whole, resumeAt, err := wholeLines(path)
 	if err != nil {
 		return detail
 	}
-	detail.StreamPath = logStreamPath(ticketURL, resumeAt, lastRecordID(records), params.Log)
+	detail.StreamPath = logStreamPath(ticketURL, resumeAt, lastRecordID(records), mode)
 	if whole == nil && len(records) == 0 {
 		return detail
 	}
@@ -100,29 +78,18 @@ func BuildLogDetail(src LogSource, params Params) LogDetail {
 	}
 	final := takeFinalAnswer(&run)
 	stats := measure(run)
-	mode := params.Log
 
 	detail.Lines = run.Lines
 	detail.PhaseCount = len(run.Phases)
 	detail.Worked = stats.worked()
-	detail.Summary = WorkedSummary{Wall: formatShort(stats.wall), Turns: stats.turns}
+	detail.Summary = WorkedSummary{Wall: FormatShort(stats.wall), Turns: stats.turns}
 	mergeRecords(&run, records)
 	detail.Phases = buildPhases(run.Phases, mode)
 	gridChecks(detail.Phases, src.Checks)
 	if final != "" {
-		line := sayLine(final)
-		detail.Final = option.Some(line)
+		detail.Final = option.Some(SayLine(final))
 	}
 	return detail
-}
-
-func RecordShown(e store.Event) bool {
-	return slices.Contains(shownRecords, e.Kind)
-}
-
-var shownRecords = []store.EventKind{
-	store.EventPRMerged, store.EventPROpened, store.EventChecksLanded,
-	store.EventRunLaunched, store.EventPushed, store.EventRunDisposed,
 }
 
 func gridChecks(phases []PhaseView, checks []Check) {
@@ -132,7 +99,7 @@ func gridChecks(phases []PhaseView, checks []Check) {
 	var last *LogLine
 	for i := range phases {
 		for j := range phases[i].Items {
-			if line := &phases[i].Items[j].Line; line.Record == store.EventChecksLanded {
+			if line := &phases[i].Items[j].Line; line.Record == reconcile.EventChecksLanded {
 				last = line
 			}
 		}
@@ -143,16 +110,12 @@ func gridChecks(phases []PhaseView, checks []Check) {
 	last.Verb, last.Arg, last.Checks = "checks", "", checks
 	for i := range phases {
 		phases[i].Items = slices.DeleteFunc(phases[i].Items, func(it LogItem) bool {
-			return it.Line.Record == store.EventChecksLanded && it.Line.Checks == nil
+			return it.Line.Record == reconcile.EventChecksLanded && it.Line.Checks == nil
 		})
 	}
 }
 
-func RecordOf(e store.Event) agentlog.Event {
-	return agentlog.Event{Kind: agentlog.Record, Tool: string(e.Kind), Detail: e.Detail}
-}
-
-func lastRecordID(records []store.Event) int64 {
+func lastRecordID(records []reconcile.Event) int64 {
 	var last int64
 	for _, r := range records {
 		last = max(last, r.ID)
@@ -160,7 +123,7 @@ func lastRecordID(records []store.Event) int64 {
 	return last
 }
 
-func mergeRecords(run *agentlog.Run, records []store.Event) {
+func mergeRecords(run *agentlog.Run, records []reconcile.Event) {
 	for _, r := range records {
 		if len(run.Phases) == 0 {
 			run.Phases = append(run.Phases, agentlog.Phase{})
@@ -192,7 +155,6 @@ func wholeLines(path string) ([]byte, int64, error) {
 	if err != nil {
 		return nil, 0, fmt.Errorf("read agent log %s: %w", path, err)
 	}
-	// External agent log writers may leave a partial line; the SSE tail must receive it instead.
 	end := bytes.LastIndexByte(data, '\n')
 	if end < 0 {
 		return nil, 0, nil
@@ -224,7 +186,8 @@ func buildPhases(phases []agentlog.Phase, mode LogFilter) []PhaseView {
 			idx++
 		}
 		b.flush()
-		views = append(views, PhaseView{Skill: phase.Skill, Note: phase.Note, At: formatOffset(phase.At), Items: b.items})
+		at := FormatOffset(phase.At)
+		views = append(views, PhaseView{Skill: phase.Skill, Note: phase.Note, At: at, Items: b.items})
 	}
 	return views
 }
@@ -232,7 +195,7 @@ func buildPhases(phases []agentlog.Phase, mode LogFilter) []PhaseView {
 type phaseBuilder struct {
 	mode    LogFilter
 	items   []LogItem
-	pending []callPair
+	pending Pending
 }
 
 func (b *phaseBuilder) add(event agentlog.Event, anchor bool) {
@@ -240,7 +203,7 @@ func (b *phaseBuilder) add(event agentlog.Event, anchor bool) {
 	case agentlog.Say:
 		b.flush()
 		if KindShown(b.mode, event.Kind) {
-			b.items = append(b.items, LogItem{Kind: "say", Line: sayLine(event.Detail)})
+			b.items = append(b.items, LogItem{Kind: "say", Line: SayLine(event.Detail)})
 		}
 	case agentlog.Record, agentlog.Commit:
 		b.flush()
@@ -248,48 +211,21 @@ func (b *phaseBuilder) add(event agentlog.Event, anchor bool) {
 			b.items = append(b.items, LogItem{Kind: event.Kind.String(), Line: LineOf(event)})
 		}
 	case agentlog.Pass, agentlog.Fail:
-		b.answer(event, anchor)
+		b.pending.Answer(event, anchor)
 	case agentlog.Cmd:
-		b.pending = append(b.pending, cmdPair(event, anchor))
+		b.pending.Cmd(event, anchor)
 	case agentlog.Skill, agentlog.File, agentlog.Tool:
-		b.pending = append(b.pending, callPair{call: event, called: true})
+		b.pending.Call(event)
 	}
-}
-
-func (b *phaseBuilder) answer(result agentlog.Event, anchor bool) {
-	for i := range b.pending {
-		p := &b.pending[i]
-		if p.called && !p.answered && (result.CallID == "" || p.call.CallID == result.CallID) {
-			p.result, p.answered, p.anchor = result, true, anchor
-			return
-		}
-	}
-	b.pending = append(b.pending, callPair{result: result, answered: true, anchor: anchor})
 }
 
 func (b *phaseBuilder) flush() {
-	defer func() { b.pending = nil }()
-
-	var shown []callPair
-	hiddenAnchor := false
-	for _, p := range b.pending {
-		if p.shown(b.mode) {
-			shown = append(shown, p)
-		} else if p.anchor {
-			hiddenAnchor = true
-		}
-	}
-	if len(shown) > 0 {
-		group := CallGroup{Calls: len(shown), Mix: mixOf(shown).summary()}
-		for _, p := range shown {
-			group.Lines = append(group.Lines, flattenLine(p.line()))
-			if p.failed() {
-				group.Failed++
-			}
-		}
+	flushed := b.pending.Flush(b.mode)
+	if len(flushed.Lines) > 0 {
+		group := CallGroup{Calls: len(flushed.Lines), Failed: flushed.Failed, Mix: flushed.Mix, Lines: flushed.Lines}
 		b.items = append(b.items, LogItem{Kind: "calls", Group: group, Folded: true})
 	}
-	if hiddenAnchor {
+	if flushed.HiddenAnchor {
 		b.items = append(b.items, LogItem{Kind: "anchor", FirstFail: true})
 	}
 }
@@ -298,20 +234,13 @@ func firstFailureIndex(phases []agentlog.Phase) int {
 	idx := 0
 	for _, phase := range phases {
 		for _, e := range phase.Events {
-			if failedEvent(e) {
+			if FailedEvent(e) {
 				return idx
 			}
 			idx++
 		}
 	}
 	return -1
-}
-
-func formatOffset(d time.Duration) string {
-	d = d.Round(time.Second)
-	m := d / time.Minute
-	s := d % time.Minute / time.Second
-	return fmt.Sprintf("+%02d:%02d", m, s)
 }
 
 func logStreamPath(ticketURL string, from, afterRecord int64, mode LogFilter) string {

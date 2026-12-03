@@ -8,6 +8,7 @@ import type * as agentlog from "./agentlog";
 import type * as verdict from "./verdict";
 import type * as viewkit from "./viewkit";
 import type * as insights from "./insights";
+import type * as transcripts from "./transcripts";
 import type { Option } from "./option";
 
 //////////
@@ -171,7 +172,7 @@ export interface Row {
   spend_tokens: number /* int */;
   checks_passed: number /* int */;
   checks_total: number /* int */;
-  checks: Check[];
+  checks: transcripts.Check[];
   red_checks: plan.RedCheck[];
   spend_pct_week: number /* float64 */;
   protected: plan.PathMatch[];
@@ -181,9 +182,6 @@ export interface Row {
   feature_title: string;
   buttons: VerbButton[];
   session_path: string;
-}
-export interface Check extends plan.CheckState {
-  elapsed: string;
 }
 export interface ProtectedLink extends plan.PathMatch {
   href: string;
@@ -461,100 +459,6 @@ export interface KeyGroup {
 }
 
 //////////
-// source: logline.go
-
-export type LineShape = string;
-export const LineSay: LineShape = "say";
-export const LineSkill: LineShape = "skill";
-export const LineRecord: LineShape = "record";
-export const LineCall: LineShape = "call";
-export interface LogLine {
-  kind: string;
-  shape: LineShape;
-  blocks: ProseBlock[];
-  verb: string;
-  arg: string;
-  href: string;
-  result: string;
-  failed: boolean;
-  output: string;
-  diff: DiffRow[];
-  added: number /* int */;
-  removed: number /* int */;
-  anchor: boolean;
-  call_id: string;
-  replace: boolean;
-  record: store.EventKind;
-  checks: Check[];
-}
-export interface ProseBlock {
-  list: boolean;
-  items: ProseSpan[][];
-}
-export interface ProseSpan {
-  text: string;
-  code: boolean;
-  strong: boolean;
-}
-export interface DiffRow {
-  op: string;
-  text: string;
-}
-
-//////////
-// source: logreadout.go
-
-export interface WorkedLine {
-  label: string;
-  stats: string;
-}
-export interface WorkedSummary {
-  wall: string;
-  turns: number /* int */;
-}
-
-//////////
-// source: logview.go
-
-export interface PhaseView {
-  skill: string;
-  note: string;
-  at: string;
-  items: LogItem[];
-}
-export interface LogItem {
-  kind: string;
-  line: LogLine;
-  group: CallGroup;
-  folded: boolean;
-  first_fail: boolean;
-}
-export interface CallGroup {
-  calls: number /* int */;
-  failed: number /* int */;
-  mix: string; // tool-mix summary, shown on hover and when open
-  lines: LogLine[];
-}
-export interface LogDetail {
-  path: string;
-  streaming: boolean;
-  lines: number /* int */;
-  phase_count: number /* int */;
-  phases: PhaseView[];
-  stream_path: string;
-  worked: WorkedLine;
-  summary: WorkedSummary;
-  final: Option<LogLine>;
-}
-export interface LogSource {
-  path: string;
-  streaming: boolean;
-  ticket_url: string;
-  records: { ID: number; At: string; TicketURL: string; Kind: store.EventKind; Detail: string }[];
-  checks: Check[];
-}
-
-//////////
 // source: memory.go
 
 export interface RangeLink {
@@ -615,7 +519,7 @@ export interface MemoryChart {
 // source: params.go
 
 export interface Params {
-  log: LogFilter;
+  log: transcripts.LogFilter;
   repo: string;
   project: string;
   feature: string;
@@ -722,6 +626,7 @@ export interface Board extends Chrome {
 }
 export interface Reader {
 }
+export type Spender = any;
 export interface ReaderSettings {
   board_poll_seconds: number /* int */;
   spend_limit5h: number /* int */;
@@ -887,7 +792,7 @@ export interface SessionPage extends Chrome {
   prompt: Prompt;
   turns: Turn[];
   raw: boolean;
-  raw_log: RawLog;
+  raw_log: transcripts.RawLog;
   transcript_path: string;
   raw_path: string;
   changes_path: string;
@@ -911,7 +816,7 @@ export interface SessionPage extends Chrome {
   fix_ci: boolean;
   fix_ci_prompt: string;
   has_log: boolean;
-  worked: WorkedLine;
+  worked: transcripts.WorkedLine;
   protected_links: ProtectedLink[];
 }
 export interface StepCell {
@@ -927,7 +832,7 @@ export interface StepCell {
 }
 export interface Turn {
   you: string;
-  log: LogDetail;
+  log: transcripts.LogDetail;
   ask: string;
 }
 export interface Prompt {
@@ -940,16 +845,6 @@ export interface SessionRef {
   name: string;
   n: string;
   run: plan.RunID;
-}
-export interface RawFilter {
-  type: string;
-  query: string;
-}
-export interface RawLog {
-  filter: RawFilter;
-  types: string[];
-  lines: agentlog.RawLine[];
-  total: number /* int */;
 }
 export interface SessionInsights {
   figures: viewkit.Figure[];
@@ -1026,12 +921,6 @@ export interface VerbButton {
 //////////
 // source: vocab.go
 
-export type LogFilter = string;
-export const LogFilterUnknown: LogFilter = "";
-export const LogAll: LogFilter = "all";
-export const LogSkills: LogFilter = "skills";
-export const LogTools: LogFilter = "tools";
-export const LogFails: LogFilter = "fails";
 export type SectionKey = string;
 export const SectionUnknown: SectionKey = "";
 export const SectionNeedsYou: SectionKey = "needs-you";

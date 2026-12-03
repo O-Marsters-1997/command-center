@@ -21,7 +21,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -40,6 +43,7 @@ type App struct {
 	sampler *loop.Sampler
 	server  *web.Server
 	usage   *usage.Module
+	review  *review.Module
 }
 
 type Seams struct {
@@ -124,12 +128,14 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	memoryModule := memory.New(pool, logger)
+	reviewModule := review.New(pool, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(loop.Deps{
-		Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: seams.Clock, Runner: seams.Runner,
-		Observe: seams.Observe, Config: cfg, Workspace: ws,
+		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule,
+		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe, Config: cfg, Workspace: ws,
 	}, loopOpts...)
-	reader := view.NewReader(st, reconcileModule, usageModule, ws.DataDir, view.ReaderSettings{
+	reader := view.NewReader(st, reconcileModule, usageModule, memoryModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
 	server := web.NewServer(web.Deps{
@@ -137,6 +143,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
+		Review: reviewModule, Memory: memoryModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
 	return &App{
@@ -147,10 +154,12 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		pool:   pool,
 		loop:   lp,
 		sampler: &loop.Sampler{
-			Logger: logger, Store: st, Reconcile: reconcileModule, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub,
+			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: seams.Meter,
+			Clock: seams.Clock, Publisher: hub,
 		},
 		server: server,
 		usage:  usageModule,
+		review: reviewModule,
 	}, nil
 }
 

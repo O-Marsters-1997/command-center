@@ -1,9 +1,10 @@
-package web_test
+package transcripts_test
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,29 +17,49 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
-	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 const logTicket = "https://github.com/o/r/issues/77"
 
-var eventStream = http.Header{"Accept": {"text/event-stream"}}
+var (
+	testNow     = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
+	eventStream = http.Header{"Accept": {"text/event-stream"}}
+)
 
 func logStreamPath(from int64) string {
 	return fmt.Sprintf("/ticket/%s/log?from=%d", url.PathEscape(logTicket), from)
 }
 
+func newHandler(st *storepkg.Store) http.Handler {
+	logger := slog.New(slog.DiscardHandler)
+	module := transcripts.New(reconcile.New(st, nil, nil), logger)
+	mux := http.NewServeMux()
+	mux.Handle("GET /ticket/{ticket}/log", handlers.Handle(logger, module.ServeLog))
+	return mux
+}
+
+func openTicketStore(t *testing.T) *storepkg.Store {
+	t.Helper()
+
+	store := cctest.Store(t)
+	storetest.Tickets(t, store, storepkg.Ticket{URL: logTicket, Repo: "repo", Branch: "cc-77"})
+	return store
+}
+
 func runStore(t *testing.T, logPath string, now time.Time) (*storepkg.Store, int64) {
 	t.Helper()
 
-	store := openStore(t)
-	ticket := storepkg.Ticket{URL: logTicket, Repo: "repo", Branch: "cc-77"}
-	storetest.Tickets(t, store, ticket)
+	store := openTicketStore(t)
 	runID := storetest.Run(t, store, storetest.RunOpts{
-		TicketURL: ticket.URL, Kind: "agent", PromptHash: "hash-1",
+		TicketURL: logTicket, Kind: "agent", PromptHash: "hash-1",
 		Pgid: 4242, StartedAt: now, LogPath: logPath,
 	})
 	return store, runID
@@ -62,6 +83,26 @@ func appendLines(t *testing.T, path string, lines ...string) {
 func jsonToolLine(text string) string {
 	return fmt.Sprintf(`{"type":"assistant","timestamp":"2026-08-20T12:00:00Z",`+
 		`"message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":%q}}]}}`, text)
+}
+
+func writeRunLog(t *testing.T, body string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "run.jsonl")
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatalf("WriteFile(%q): %v", path, err)
+	}
+	return path
+}
+
+func readTestdata(t *testing.T, name string) string {
+	t.Helper()
+
+	body, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		t.Fatalf("ReadFile(%q): %v", name, err)
+	}
+	return string(body)
 }
 
 type sseEvent struct {
@@ -104,20 +145,20 @@ func messageEvents(events []sseEvent) []sseEvent {
 	return out
 }
 
-func decodeLine(t *testing.T, e sseEvent) view.LogLine {
+func decodeLine(t *testing.T, e sseEvent) transcripts.LogLine {
 	t.Helper()
 
-	var line view.LogLine
+	var line transcripts.LogLine
 	if err := json.Unmarshal([]byte(e.Data), &line); err != nil {
 		t.Fatalf("stream data %q is not a JSON log line: %v", e.Data, err)
 	}
 	return line
 }
 
-func decodeLines(t *testing.T, events []sseEvent) []view.LogLine {
+func decodeLines(t *testing.T, events []sseEvent) []transcripts.LogLine {
 	t.Helper()
 
-	var lines []view.LogLine
+	var lines []transcripts.LogLine
 	for _, e := range messageEvents(events) {
 		lines = append(lines, decodeLine(t, e))
 	}
@@ -144,15 +185,25 @@ func (w flushObserver) Flush() {
 	w.onFlush()
 }
 
+func get(h http.Handler, target string, header http.Header) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodGet, target, nil)
+	for key, values := range header {
+		request.Header[key] = values
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, request)
+	return rec
+}
+
 func streamBatches(
-	t *testing.T, store *storepkg.Store, now time.Time, path string, header http.Header, batches int,
+	t *testing.T, store *storepkg.Store, path string, header http.Header, batches int,
 	afterFlush func(flush int, body string),
 ) string {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	server := newServer(store, now)
+	server := newHandler(store)
 	flushed := 0
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rec := w.(*httptest.ResponseRecorder)
@@ -166,21 +217,21 @@ func streamBatches(
 			}
 		}}, r.WithContext(ctx))
 	})
-	rec := do(t, h, http.MethodGet, path, req{Header: header})
+	rec := get(h, path, header)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET %s = %d, want 200: %s", path, rec.Code, rec.Body)
 	}
 	if flushed < batches {
 		t.Fatalf("GET %s returned after %d flushes, want %d", path, flushed, batches)
 	}
-	return rec.Body
+	return rec.Body.String()
 }
 
 func streamedFrom(t *testing.T, logPath string, query string) []sseEvent {
 	t.Helper()
 
 	store, _ := runStore(t, logPath, testNow)
-	return parseSSE(streamBatches(t, store, testNow, logStreamPath(0)+query, eventStream, 1, nil))
+	return parseSSE(streamBatches(t, store, logStreamPath(0)+query, eventStream, 1, nil))
 }
 
 func endRun(t *testing.T, store *storepkg.Store, runID int64, at time.Time) {
@@ -194,7 +245,7 @@ func endRun(t *testing.T, store *storepkg.Store, runID int64, at time.Time) {
 	}
 }
 
-func TestLogStream(t *testing.T) {
+func TestModule_ServeLog(t *testing.T) {
 	t.Parallel()
 
 	t.Run("streams one JSON log line per event", func(t *testing.T) {
@@ -204,7 +255,7 @@ func TestLogStream(t *testing.T) {
 		appendLines(t, logPath, first, xss, third)
 		store, _ := runStore(t, logPath, testNow)
 
-		body := streamBatches(t, store, testNow, logStreamPath(0), eventStream, 1, nil)
+		body := streamBatches(t, store, logStreamPath(0), eventStream, 1, nil)
 
 		events := parseSSE(body)
 		messages := messageEvents(events)
@@ -218,22 +269,14 @@ func TestLogStream(t *testing.T) {
 		if diff := cmp.Diff(wantArgs, callArgs(t, events)); diff != "" {
 			t.Errorf("streamed call args mismatch (-want +got):\n%s", diff)
 		}
-		if lines := decodeLines(t, events); lines[0].Shape != view.LineCall || lines[0].Verb != "Ran" {
+		if lines := decodeLines(t, events); lines[0].Shape != transcripts.LineCall || lines[0].Verb != "Ran" {
 			t.Errorf("first line = %+v, want a Ran call", lines[0])
-		}
-	})
-
-	t.Run("serves the app shell to a plain page load", func(t *testing.T) {
-		t.Parallel()
-		rec := do(t, newServer(openStore(t), testNow), http.MethodGet, logStreamPath(0), req{})
-		if got := rec.Header.Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
-			t.Errorf("Content-Type = %q, want the shell's text/html", got)
 		}
 	})
 
 	t.Run("applies the log filter", func(t *testing.T) {
 		t.Parallel()
-		logPath := writeRunLog(t, mustReadTestdata(t, "run.jsonl"))
+		logPath := writeRunLog(t, readTestdata(t, "run.jsonl"))
 		lines := decodeLines(t, streamedFrom(t, logPath, "&log=fails"))
 
 		if len(lines) != 1 || !strings.Contains(lines[0].Output, "FAIL") || !lines[0].Failed {
@@ -260,7 +303,7 @@ func TestLogStream(t *testing.T) {
 		appendLines(t, logPath, alreadyRead, newOne)
 		store, _ := runStore(t, logPath, testNow)
 
-		body := streamBatches(t, store, testNow, logStreamPath(int64(len(alreadyRead)+1)), eventStream, 1, nil)
+		body := streamBatches(t, store, logStreamPath(int64(len(alreadyRead)+1)), eventStream, 1, nil)
 
 		if diff := cmp.Diff([]string{"new one"}, callArgs(t, parseSSE(body))); diff != "" {
 			t.Errorf("streamed call args after the offset mismatch (-want +got):\n%s", diff)
@@ -275,7 +318,7 @@ func TestLogStream(t *testing.T) {
 		store, _ := runStore(t, logPath, testNow)
 		header := http.Header{"Accept": {"text/event-stream"}, "Last-Event-Id": {strconv.Itoa(len(seen) + 1)}}
 
-		body := streamBatches(t, store, testNow, logStreamPath(0), header, 1, nil)
+		body := streamBatches(t, store, logStreamPath(0), header, 1, nil)
 
 		if diff := cmp.Diff([]string{"not yet"}, callArgs(t, parseSSE(body))); diff != "" {
 			t.Errorf("reconnect call args mismatch (-want +got):\n%s", diff)
@@ -284,7 +327,7 @@ func TestLogStream(t *testing.T) {
 
 	t.Run("stays open for a ticket with no run", func(t *testing.T) {
 		t.Parallel()
-		body := streamBatches(t, seededStore(t, testNow), testNow, logStreamPath(0), eventStream, 2, nil)
+		body := streamBatches(t, openTicketStore(t), logStreamPath(0), eventStream, 2, nil)
 
 		if body != "" {
 			t.Errorf("stream for a ticket with no run = %q, want nothing yet and still open", body)
@@ -296,19 +339,17 @@ func TestLogStream(t *testing.T) {
 		store, runID := runStore(t, t.TempDir(), testNow)
 		endRun(t, store, runID, testNow)
 
-		rec := do(t, newServer(store, testNow), http.MethodGet, logStreamPath(0), req{Header: eventStream})
+		rec := get(newHandler(store), logStreamPath(0), eventStream)
 
-		if !strings.Contains(rec.Body, "event: error\ndata: ") {
-			t.Errorf("stream = %q, want an error frame", rec.Body)
+		if body := rec.Body.String(); !strings.Contains(body, "event: error\ndata: ") {
+			t.Errorf("stream = %q, want an error frame", body)
 		}
 	})
 
 	t.Run("refuses a malformed offset", func(t *testing.T) {
 		t.Parallel()
-		server := newServer(seededStore(t, testNow), testNow)
-
 		target := fmt.Sprintf("/ticket/%s/log?from=abc", url.PathEscape(logTicket))
-		if rec := do(t, server, http.MethodGet, target, req{Header: eventStream}); rec.Code != http.StatusBadRequest {
+		if rec := get(newHandler(openTicketStore(t)), target, eventStream); rec.Code != http.StatusBadRequest {
 			t.Errorf("status = %d, want 400", rec.Code)
 		}
 	})
@@ -320,7 +361,7 @@ func TestLogStream(t *testing.T) {
 		store, runID := runStore(t, logPath, testNow)
 		endRun(t, store, runID, testNow)
 
-		body := streamBatches(t, store, testNow, logStreamPath(0), eventStream, 2, func(flush int, body string) {
+		body := streamBatches(t, store, logStreamPath(0), eventStream, 2, func(flush int, body string) {
 			if flush == 1 {
 				if !strings.Contains(body, "before") || strings.Contains(body, "after") {
 					t.Errorf("first flush = %q, want only the initial event", body)
@@ -345,7 +386,7 @@ func TestLogStream(t *testing.T) {
 		store, runID := runStore(t, first, testNow)
 		endRun(t, store, runID, testNow)
 
-		body := streamBatches(t, store, testNow, logStreamPath(0), eventStream, 3, func(flush int, _ string) {
+		body := streamBatches(t, store, logStreamPath(0), eventStream, 3, func(flush int, _ string) {
 			if flush != 1 {
 				return
 			}
@@ -378,7 +419,7 @@ func TestLogStream(t *testing.T) {
 		appendLines(t, logPath, jsonToolLine("still running"))
 		store, _ := runStore(t, logPath, testNow)
 
-		streamBatches(t, store, testNow, logStreamPath(0), eventStream, 1, func(_ int, body string) {
+		streamBatches(t, store, logStreamPath(0), eventStream, 1, func(_ int, body string) {
 			if !strings.Contains(body, "still running") {
 				t.Error("client disconnected before the first stream event was flushed")
 			}

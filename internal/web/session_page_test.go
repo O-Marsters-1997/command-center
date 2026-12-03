@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -552,7 +553,7 @@ func TestSessionPage(t *testing.T) {
 			`{"type":"tool_result","tool_use_id":"b","is_error":true,"content":"no such file"}]}}` + "\n"
 		page, _ := getSession(t, detailStore(t, writeRunLog(t, log), testNow, testNow), "/s/o/r/76")
 
-		var folded []view.CallGroup
+		var folded []transcripts.CallGroup
 		for _, phase := range page.Turns[0].Log.Phases {
 			for _, item := range phase.Items {
 				if item.Folded {

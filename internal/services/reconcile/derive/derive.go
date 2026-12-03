@@ -12,7 +12,16 @@ type (
 	RunID       = plan.RunID
 	StepRun     = plan.StepRun
 	Workflow    = plan.Workflow
+	CheckState  = plan.CheckState
 
 	SHA          = plan.SHA
 	IntentRecord = plan.IntentRecord
+
+	ReviewComment = plan.ReviewComment
+	Side          = plan.Side
+)
+
+const (
+	SideOld = plan.SideOld
+	SideNew = plan.SideNew
 )

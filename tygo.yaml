@@ -53,6 +53,15 @@ type_mappings:
   viewkit.Figure: "viewkit.Figure"
   viewkit.Gauge: "viewkit.Gauge"
   insights.StageRow: "insights.StageRow"
+  transcripts.LogLine: "transcripts.LogLine"
+  transcripts.Check: "transcripts.Check"
+  transcripts.LogFilter: "transcripts.LogFilter"
+  transcripts.LogDetail: "transcripts.LogDetail"
+  transcripts.WorkedLine: "transcripts.WorkedLine"
+  transcripts.RawLog: "transcripts.RawLog"
+  reconcile.Event: "{ ID: number; At: string; TicketURL: string; Kind: store.EventKind; Detail: string }"
+  reconcile.EventKind: "store.EventKind"
+  reconcile.CheckState: "plan.CheckState"
 
 packages:
   - path: github.com/O-Marsters-1997/command-center/internal/web/view
@@ -68,6 +77,7 @@ packages:
       import type * as verdict from "./verdict";
       import type * as viewkit from "./viewkit";
       import type * as insights from "./insights";
+      import type * as transcripts from "./transcripts";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/internal/viewkit
     output_path: web/src/wire/viewkit.ts
@@ -79,6 +89,15 @@ packages:
     frontmatter: |
       import type * as insight from "./insight";
       import type * as viewkit from "./viewkit";
+  - path: github.com/O-Marsters-1997/command-center/internal/services/transcripts
+    output_path: web/src/wire/transcripts.ts
+    enum_style: union
+    include_files: [logline.go, vocab.go, logview.go, logreadout.go, raw.go]
+    frontmatter: |
+      import type * as plan from "./plan";
+      import type * as store from "./store";
+      import type * as agentlog from "./agentlog";
+      import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/internal/plan
     output_path: web/src/wire/plan.ts
     enum_style: union

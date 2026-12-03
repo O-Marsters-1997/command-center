@@ -2,20 +2,19 @@ package loop_test
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"log/slog"
-	"strconv"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
-	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter/metertest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -24,33 +23,16 @@ import (
 )
 
 type sampleFixture struct {
-	store *storepkg.Store
-	db    *sql.DB
-	at    time.Time
+	store  *storepkg.Store
+	memory *memorytest.Recorder
+	at     time.Time
 }
 
 func newSampleFixture(t *testing.T) *sampleFixture {
 	t.Helper()
-	dsn := cctest.DSN(t)
-	st, err := storepkg.OpenStore(dsn, storepkg.MaxOpenConns(4), storepkg.SkipMigrate())
-	if err != nil {
-		t.Fatalf("OpenStore: %v", err)
+	return &sampleFixture{
+		store: cctest.Store(t), memory: &memorytest.Recorder{}, at: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC),
 	}
-	t.Cleanup(func() {
-		if err := st.Close(); err != nil {
-			t.Errorf("close store: %v", err)
-		}
-	})
-	db, err := sql.Open("pgx", dsn)
-	if err != nil {
-		t.Fatalf("sql.Open(pgx): %v", err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Errorf("close raw database: %v", err)
-		}
-	})
-	return &sampleFixture{store: st, db: db, at: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
 }
 
 func (f *sampleFixture) liveRun(t *testing.T, pgid int) int64 {
@@ -72,18 +54,9 @@ func (f *sampleFixture) liveRun(t *testing.T, pgid int) int64 {
 	return id
 }
 
-func (f *sampleFixture) count(t *testing.T, query string) int {
-	t.Helper()
-	var n int
-	if err := f.db.QueryRowContext(t.Context(), query).Scan(&n); err != nil {
-		t.Fatalf("query %q: %v", query, err)
-	}
-	return n
-}
-
 func (f *sampleFixture) sampler(m meter.Meter, clock loop.Clock) *loop.Sampler {
 	return &loop.Sampler{
-		Logger: slog.New(slog.DiscardHandler), Store: f.store, Meter: m, Clock: clock,
+		Logger: slog.New(slog.DiscardHandler), Memory: f.memory, Meter: m, Clock: clock,
 		Reconcile: reconcile.New(f.store, nil, nil),
 	}
 }
@@ -105,15 +78,12 @@ func TestSampler_SampleOnce(t *testing.T) {
 			t.Fatalf("SampleOnce() error = %v", err)
 		}
 
-		if got := f.count(t, "SELECT count(*) FROM memory_samples WHERE used_bytes = 8589934592"); got != 1 {
-			t.Errorf("samples = %d, want 1", got)
-		}
-		query := "SELECT count(*) FROM memory_processes WHERE run_id = " + strconv.FormatInt(runID, 10)
-		if got := f.count(t, query); got != 2 {
-			t.Errorf("processes of run = %d, want 2", got)
-		}
-		if got := f.count(t, "SELECT count(*) FROM memory_processes"); got != 2 {
-			t.Errorf("processes = %d, want 2", got)
+		want := []memory.Sample{{At: f.at, Total: 32 << 30, Used: 8 << 30, Procs: []memory.ProcFact{
+			{RunID: runID, Pid: 4242, Name: "claude", Args: "claude --print", RSS: 500 << 20},
+			{RunID: runID, Pid: 4243, Name: "gopls", Args: "gopls serve", RSS: 700 << 20},
+		}}}
+		if diff := cmp.Diff(want, f.memory.Samples()); diff != "" {
+			t.Errorf("recorded samples (-want +got):\n%s", diff)
 		}
 	})
 
@@ -141,11 +111,9 @@ func TestSampler_SampleOnce(t *testing.T) {
 			t.Fatalf("SampleOnce() error = %v", err)
 		}
 
-		if got := f.count(t, "SELECT count(*) FROM memory_samples"); got != 1 {
-			t.Errorf("samples = %d, want 1", got)
-		}
-		if got := f.count(t, "SELECT count(*) FROM memory_processes"); got != 0 {
-			t.Errorf("processes = %d, want 0", got)
+		want := []memory.Sample{{At: f.at, Total: 1}}
+		if diff := cmp.Diff(want, f.memory.Samples()); diff != "" {
+			t.Errorf("recorded samples (-want +got):\n%s", diff)
 		}
 	})
 }
@@ -189,7 +157,7 @@ func TestSampler_Run(t *testing.T) {
 		t.Fatalf("Run() error = %v", err)
 	}
 
-	if got := f.count(t, "SELECT count(*) FROM memory_samples"); got != 1 {
+	if got := len(f.memory.Samples()); got != 1 {
 		t.Errorf("samples after a failed read, a good one and a cancelled one = %d, want 1", got)
 	}
 }
