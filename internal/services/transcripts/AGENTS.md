@@ -8,8 +8,11 @@ and the stream share.
 - `Module`, built with `New(rec, logger)` or `Build(Deps)`. `ServeLog` answers the event-stream
   form of `GET /ticket/{ticket}/log`; the web shell calls it because the same path serves the app
   shell otherwise.
-- `LogLine`, `LineOf`, `SayLine`, `Pending` and the `LogFilter` vocabulary are what `web/view`
-  uses to build a session's log detail.
+- `BuildLogDetail(LogSource, LogFilter)` builds a session's log detail (`LogDetail`) from a log
+  file and the ticket's records; `StoredWorked` and `FormatShort` supply the worked line.
+- `ReadRaw(path, RawFilter)` reads the raw tab (`RawLog`).
+- `LogLine`, `LineOf`, `SayLine`, `Pending` and the `LogFilter` vocabulary are what the page and
+  the stream share.
 
 ## Owned tables
 

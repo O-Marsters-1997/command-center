@@ -13,7 +13,7 @@ import { pillTab, pillTabs } from "./ui/pill-nav.tsx";
 import { Rightbar } from "./ui/rightbar.tsx";
 import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
-import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
+import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./transcripts/session-log.ts";
 import { hasRightbar, stackProps } from "./page-styles.ts";
 import type { LogLine } from "./wire/transcripts.ts";
 import type { SessionPage, StackLink } from "./wire/view.ts";

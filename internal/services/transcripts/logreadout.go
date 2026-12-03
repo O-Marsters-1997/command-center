@@ -1,4 +1,4 @@
-package view
+package transcripts
 
 import (
 	"fmt"
@@ -6,7 +6,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 )
 
 type WorkedLine struct {
@@ -37,22 +36,23 @@ func measure(run agentlog.Run) runStats {
 	return stats
 }
 
-func storedStats(m option.Option[agentlog.RunMetrics]) (runStats, bool) {
+func StoredWorked(m option.Option[agentlog.RunMetrics]) (WorkedLine, WorkedSummary, bool) {
 	if !m.IsSome() || !m.Unwrap().Wall.IsSome() {
-		return runStats{}, false
+		return WorkedLine{}, WorkedSummary{}, false
 	}
-	return runStats{wall: m.Unwrap().Wall.Unwrap(), turns: m.Unwrap().Turns}, true
+	stats := runStats{wall: m.Unwrap().Wall.Unwrap(), turns: m.Unwrap().Turns}
+	return stats.worked(), WorkedSummary{Wall: FormatShort(stats.wall), Turns: stats.turns}, true
 }
 
 func (s runStats) worked() WorkedLine {
-	line := WorkedLine{Label: "Worked for " + formatShort(s.wall)}
+	line := WorkedLine{Label: "Worked for " + FormatShort(s.wall)}
 	if s.turns > 0 {
-		line.Stats = "· " + transcripts.Plural(s.turns, "turn", "turns")
+		line.Stats = "· " + Plural(s.turns, "turn", "turns")
 	}
 	return line
 }
 
-func formatShort(d time.Duration) string {
+func FormatShort(d time.Duration) string {
 	d = d.Round(time.Second)
 	if d < time.Minute {
 		return fmt.Sprintf("%ds", d/time.Second)

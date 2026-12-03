@@ -70,14 +70,14 @@ type Row struct {
 	SpendPctWeek   float64                          `json:"spend_pct_week"`
 	Protected      []plan.PathMatch                 `json:"protected"`
 
-	Launchable   bool         `json:"launchable"`
-	Pickable     bool         `json:"selectable"`
-	Armed        bool         `json:"armed"`
-	FeatureTitle string       `json:"feature_title"`
-	Buttons      []VerbButton `json:"buttons"`
-	SessionPath  string       `json:"session_path"`
-	VerbPath     string       `json:"-"`
-	Log          LogDetail    `json:"-"`
+	Launchable   bool                  `json:"launchable"`
+	Pickable     bool                  `json:"selectable"`
+	Armed        bool                  `json:"armed"`
+	FeatureTitle string                `json:"feature_title"`
+	Buttons      []VerbButton          `json:"buttons"`
+	SessionPath  string                `json:"session_path"`
+	VerbPath     string                `json:"-"`
+	Log          transcripts.LogDetail `json:"-"`
 }
 
 func (r Row) Ticket() string { return ticketRef(r.URL) }
@@ -267,7 +267,7 @@ func checkElapsed(cs plan.CheckState) string {
 	if cs.StartedAt.IsZero() || !cs.CompletedAt.After(cs.StartedAt) {
 		return ""
 	}
-	return formatShort(cs.CompletedAt.Sub(cs.StartedAt))
+	return transcripts.FormatShort(cs.CompletedAt.Sub(cs.StartedAt))
 }
 
 func urlStrings(urls []plan.TicketURL) []string {

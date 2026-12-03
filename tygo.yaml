@@ -56,6 +56,10 @@ type_mappings:
   transcripts.LogLine: "transcripts.LogLine"
   transcripts.Check: "transcripts.Check"
   transcripts.LogFilter: "transcripts.LogFilter"
+  transcripts.LogDetail: "transcripts.LogDetail"
+  transcripts.WorkedLine: "transcripts.WorkedLine"
+  transcripts.RawLog: "transcripts.RawLog"
+  reconcile.Event: "{ ID: number; At: string; TicketURL: string; Kind: store.EventKind; Detail: string }"
   reconcile.EventKind: "store.EventKind"
   reconcile.CheckState: "plan.CheckState"
 
@@ -88,10 +92,12 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/internal/services/transcripts
     output_path: web/src/wire/transcripts.ts
     enum_style: union
-    include_files: [logline.go, vocab.go]
+    include_files: [logline.go, vocab.go, logview.go, logreadout.go, raw.go]
     frontmatter: |
       import type * as plan from "./plan";
       import type * as store from "./store";
+      import type * as agentlog from "./agentlog";
+      import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/internal/plan
     output_path: web/src/wire/plan.ts
     enum_style: union
