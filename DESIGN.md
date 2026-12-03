@@ -1,6 +1,7 @@
 ---
 name: Command Centre
 description: Signal, a light, quiet, dense control surface for a fleet of coding agents.
+prototype: design/prototype
 colors:
   canvas: "oklch(0.968 0.002 90)"
   surface: "oklch(0.995 0.001 90)"
