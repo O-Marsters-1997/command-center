@@ -14,8 +14,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	insightstore "github.com/O-Marsters-1997/command-center/internal/services/insights/store"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 var june10 = insightstore.Query{
@@ -49,12 +49,12 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	seed, reader := openSeedAndReader(t)
 	mergedAt := time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC)
 	first := mergedAt.Add(-5 * time.Hour)
-	storetest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
-	storetest.FeatureTicket(t, seed, "sandbox://CC-2", "cc-other", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "cc-other", "feat-a")
 
 	runKind := func(kind plan.RunKind, url string, started, ended time.Time, usd float64, m agentlog.RunMetrics) {
 		t.Helper()
-		id := storetest.Run(t, seed, storetest.RunOpts{
+		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
 			TicketURL: url, Kind: kind, BaselineSHA: "deadbeef", PromptHash: "h" + ended.String(), StartedAt: started,
 		})
 		err := seed.RecordDisposition(t.Context(), store.Disposition{
@@ -84,7 +84,7 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 		Input: 3, Phases: []agentlog.PhaseTokens{{Tokens: 3}},
 	})
 	run("sandbox://CC-1", first, mergedAt.Add(time.Hour), 9, agentlog.RunMetrics{Input: 999})
-	storetest.Merged(t, seed, "sandbox://CC-1", mergedAt)
+	reconciletest.Merged(t, seed, "sandbox://CC-1", mergedAt)
 	event := func(kind store.EventKind, when time.Time, detail string) {
 		t.Helper()
 		ev := store.Event{At: when, TicketURL: "sandbox://CC-1", Kind: kind, Detail: detail}
@@ -97,7 +97,9 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 		if i == 2 {
 			at = mergedAt.Add(time.Hour)
 		}
-		storetest.Pushed(t, seed, storetest.PushedOpts{URL: "sandbox://CC-1", Tip: tip, Base: "main", BaseTip: "b", At: at})
+		reconciletest.Pushed(t, seed, reconciletest.PushedOpts{
+			URL: "sandbox://CC-1", Tip: tip, Base: "main", BaseTip: "b", At: at,
+		})
 	}
 	event(store.EventVerdictTransition, mergedAt.Add(-4*time.Hour+time.Minute), "ci_failed: lint")
 	event(store.EventVerdictTransition, mergedAt.Add(-3*time.Hour+time.Minute), "review_me: green")
@@ -108,10 +110,10 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	event(store.EventRefreshRefused, mergedAt.Add(-time.Hour), "dirty")
 	event(store.EventRefreshed, mergedAt.Add(time.Hour), "after merge")
 	run("sandbox://CC-2", first, mergedAt.Add(-time.Hour), 1, agentlog.RunMetrics{})
-	storetest.Merged(t, seed, "sandbox://CC-2", mergedAt)
-	storetest.FeatureTicket(t, seed, "sandbox://CC-3", "cc-sandbox", "feat-a")
+	reconciletest.Merged(t, seed, "sandbox://CC-2", mergedAt)
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-3", "cc-sandbox", "feat-a")
 	run("sandbox://CC-3", first, mergedAt.Add(-time.Hour), 1, agentlog.RunMetrics{Input: 4})
-	storetest.Merged(t, seed, "sandbox://CC-3", mergedAt)
+	reconciletest.Merged(t, seed, "sandbox://CC-3", mergedAt)
 
 	q := june10
 	q.Repo = "cc-sandbox"
@@ -146,9 +148,9 @@ func TestStore_ReworkFacts(t *testing.T) {
 	seed, reader := openSeedAndReader(t)
 	ctx := t.Context()
 	at := func(day, hour, minute int) time.Time { return time.Date(2026, 6, day, hour, minute, 0, 0, time.UTC) }
-	storetest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
-	storetest.FeatureTicket(t, seed, "sandbox://CC-2", "other", "feat-a")
-	storetest.FeatureTicket(t, seed, "sandbox://CC-3", "cc-sandbox", "feat-b")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "other", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-3", "cc-sandbox", "feat-b")
 
 	event := func(url string, kind store.EventKind, when time.Time, detail string) {
 		t.Helper()
@@ -222,9 +224,9 @@ func TestStore_ConflictFacts(t *testing.T) {
 	seed, reader := openSeedAndReader(t)
 	ctx := t.Context()
 	at := func(day, hour int) time.Time { return time.Date(2026, 6, day, hour, 0, 0, 0, time.UTC) }
-	storetest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
-	storetest.FeatureTicket(t, seed, "sandbox://CC-2", "other", "feat-a")
-	storetest.FeatureTicket(t, seed, "sandbox://CC-3", "cc-sandbox", "feat-b")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "other", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-3", "cc-sandbox", "feat-b")
 
 	start := func(url string, when time.Time) {
 		t.Helper()
@@ -247,7 +249,7 @@ func TestStore_ConflictFacts(t *testing.T) {
 	start("sandbox://CC-1", at(9, 8))
 	start("sandbox://CC-2", at(9, 8))
 	start("sandbox://CC-3", at(9, 8))
-	storetest.Merged(t, seed, "sandbox://CC-1", at(11, 9))
+	reconciletest.Merged(t, seed, "sandbox://CC-1", at(11, 9))
 
 	conflict("sandbox://CC-1", store.ConflictPath{Path: "a.go"}, store.ConflictPath{Path: "gen.sql", Generated: true})
 	conflict("sandbox://CC-2", store.ConflictPath{Path: "a.go"})
@@ -292,12 +294,12 @@ func TestStore_TicketFacts(t *testing.T) {
 	const url = "sandbox://CC-1"
 	base := time.Date(2026, 6, 10, 8, 0, 0, 0, time.UTC)
 	at := func(m int) time.Time { return base.Add(time.Duration(m) * time.Minute) }
-	storetest.FeatureTicket(t, seed, url, "cc-sandbox", "feat-a")
-	storetest.FeatureTicket(t, seed, "sandbox://CC-2", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, seed, url, "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "cc-sandbox", "feat-a")
 
 	run := func(ticket string, started, ended time.Time, usd float64, m agentlog.RunMetrics) int64 {
 		t.Helper()
-		id := storetest.Run(t, seed, storetest.RunOpts{
+		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
 			TicketURL: ticket, Kind: "agent", Step: "implement", BaselineSHA: "deadbeef",
 			PromptHash: "h" + ended.String(), StartedAt: started,
 		})
@@ -318,7 +320,7 @@ func TestStore_TicketFacts(t *testing.T) {
 		}
 	}
 	push := func(when time.Time, tip string) {
-		storetest.Pushed(t, seed, storetest.PushedOpts{URL: url, Tip: tip, Base: "main", BaseTip: "b", At: when})
+		reconciletest.Pushed(t, seed, reconciletest.PushedOpts{URL: url, Tip: tip, Base: "main", BaseTip: "b", At: when})
 	}
 
 	first := run(url, at(0), at(10), 1, agentlog.RunMetrics{
@@ -361,7 +363,7 @@ func TestStore_TicketFacts(t *testing.T) {
 	})
 
 	t.Run("merged ticket stops at the merge", func(t *testing.T) {
-		storetest.Merged(t, seed, url, at(60))
+		reconciletest.Merged(t, seed, url, at(60))
 		run(url, at(70), at(80), 9, agentlog.RunMetrics{Input: 999})
 		got, err := reader.TicketFacts(t.Context(), url)
 		if err != nil {

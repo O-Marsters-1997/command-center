@@ -17,7 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/stream/streamtest"
 )

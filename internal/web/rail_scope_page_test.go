@@ -9,9 +9,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 func testRailProjectScope(t *testing.T) {
@@ -24,7 +24,7 @@ func testRailProjectScope(t *testing.T) {
 		{URL: alpha, Repo: "acme/alpha", Branch: "a-1"},
 		{URL: solo, Repo: "acme/solo", Branch: "s-4"},
 	}
-	storetest.Tickets(t, st, tickets...)
+	reconciletest.Tickets(t, st, tickets...)
 	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).CreateProject(t.Context(), repos.NewProject{
 		Name: "acme", Hue: 1, Repos: []string{"acme/alpha"}, At: testNow,
 	}); err != nil {
@@ -32,7 +32,7 @@ func testRailProjectScope(t *testing.T) {
 	}
 	obs := plan.Observation{ObservedAt: testNow, Runs: map[plan.TicketURL]plan.RunObservation{}}
 	for i, u := range []string{alpha, solo} {
-		storetest.Run(t, st, storetest.RunOpts{
+		reconciletest.Run(t, st, reconciletest.RunOpts{
 			TicketURL: u, Kind: "agent", PromptHash: "hash",
 			Pgid: 100 + i, StartedAt: testNow, LogPath: "/state/runs/x.jsonl",
 		})

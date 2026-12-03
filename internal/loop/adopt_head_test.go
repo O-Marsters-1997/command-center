@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestAdoptHead(t *testing.T) {
@@ -15,11 +15,11 @@ func TestAdoptHead(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
-		storetest.Pushed(t, f.Store, storetest.PushedOpts{
+		reconciletest.Pushed(t, f.Store, reconciletest.PushedOpts{
 			URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 		})
 		*f.Obs = draftConsumerPR(plan.Merged, nil, "forced-head")
-		id := storetest.Verb(t, f.Store, storepkg.VerbRequest{
+		id := reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: plan.VerbAdoptHead, At: testAt,
 		})
 		f.tick(t)

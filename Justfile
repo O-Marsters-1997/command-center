@@ -80,7 +80,7 @@ tidy:
 assets:
     moon run web:build
 
-# Regenerate the committed internal/store/ccdb from internal/store/queries and the schema.
+# Regenerate the committed internal/services/reconcile/store/sqlc from internal/services/reconcile/store/queries and the schema.
 sqlc:
     moon run cc:sqlc
 

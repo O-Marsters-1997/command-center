@@ -14,10 +14,10 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -68,10 +68,12 @@ func TestAPIMemory(t *testing.T) {
 	seeded := func(t *testing.T) *storepkg.Store {
 		t.Helper()
 		st := track(t, openStore(t), named("cc-sandbox")...)
-		storetest.Tickets(t, st, storepkg.Ticket{URL: activityTicket, Repo: "cc-sandbox", Branch: "cc-1", Feature: "feat-a"})
+		reconciletest.Tickets(t, st, storepkg.Ticket{
+			URL: activityTicket, Repo: "cc-sandbox", Branch: "cc-1", Feature: "feat-a",
+		})
 		var procs []memory.ProcFact
 		for pid := range 3 {
-			run := storetest.Run(t, st, storetest.RunOpts{
+			run := reconciletest.Run(t, st, reconciletest.RunOpts{
 				TicketURL: activityTicket, Kind: "agent", PromptHash: "h", Session: storepkg.RunSession{StartNew: true},
 				StartedAt: testNow,
 			})

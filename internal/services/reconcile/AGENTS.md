@@ -73,8 +73,8 @@ that reads it. Tests pass a nil `*Module` to `view.NewReader` until a ticket cal
 ## Owned tables
 
 `tickets`, `intents`, `runs`, `sessions`, `events`, `pushes`, `conflict_paths`, `launches`,
-`launch_members`, `run_requests` and `meta`. Until their tickets land the SQL lives in
-`internal/store`.
+`launch_members`, `run_requests` and `meta`. The SQL lives in
+`reconcile/store`.
 
 `Raise` and `RequestChanges` no longer touch `review_comments`. The web handlers call
 `review.ClearTicket` after the intent is queued, so the clear is a second transaction: the core

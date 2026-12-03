@@ -1,0 +1,648 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"database/sql/driver"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/internal/db"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store/sqlc"
+)
+
+var ErrNotFound = apperr.NotFound("not found")
+
+const maxOpenConns = 10
+
+func isUniqueViolation(err error, constraint string) bool {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
+}
+
+func Unreachable(err error) bool {
+	if _, ok := errors.AsType[*pgconn.ConnectError](err); ok {
+		return true
+	}
+	ne, ok := errors.AsType[net.Error](err)
+	return (ok && !ne.Timeout()) || errors.Is(err, driver.ErrBadConn)
+}
+
+type Store struct {
+	db *sql.DB
+	q  *sqlc.Queries
+}
+
+type openConfig struct {
+	skipMigrate  bool
+	maxOpenConns int
+}
+
+type OpenOption func(*openConfig)
+
+// MaxOpenConns sets the store pool's concurrent connection limit.
+func MaxOpenConns(n int) OpenOption { return func(c *openConfig) { c.maxOpenConns = n } }
+
+func SkipMigrate() OpenOption { return func(c *openConfig) { c.skipMigrate = true } }
+
+// OpenStore connects and migrates the database unless opened from a prepared test template.
+func OpenStore(dsn string, opts ...OpenOption) (*Store, error) {
+	oc := openConfig{maxOpenConns: maxOpenConns}
+	for _, opt := range opts {
+		opt(&oc)
+	}
+	pool, err := db.Open(dsn, oc.maxOpenConns, !oc.skipMigrate)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+	return &Store{db: pool, q: sqlc.New(pool)}, nil
+}
+
+func (s *Store) Close() error {
+	if err := s.db.Close(); err != nil {
+		return fmt.Errorf("close database: %w", err)
+	}
+	return nil
+}
+
+// UpsertTickets seeds entire ticket rows directly; production imports through ImportTickets.
+func (s *Store) UpsertTickets(ctx context.Context, tickets []Ticket) error {
+	rows := make([]ticketRow, 0, len(tickets))
+	for _, t := range tickets {
+		blockedBy, err := encodeBlockedBy(t.URL, t.BlockedBy)
+		if err != nil {
+			return err
+		}
+		row := ticketRow{
+			URL: t.URL, Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy, Source: t.Source,
+			Title: t.Title, Body: t.Body, Status: t.Status, Feature: t.Feature,
+		}
+		if !t.SyncedAt.IsZero() {
+			syncedAt := t.SyncedAt.UTC()
+			row.SyncedAt = &syncedAt
+		}
+		rows = append(rows, row)
+	}
+	encoded, err := encodeJSON("tickets", lastPerURL(rows))
+	if err != nil {
+		return err
+	}
+	if err := s.q.UpsertTickets(ctx, encoded); err != nil {
+		return fmt.Errorf("upsert %d tickets: %w", len(tickets), err)
+	}
+	return nil
+}
+
+type ticketRow struct {
+	URL       string          `json:"url"`
+	Repo      string          `json:"repo"`
+	Branch    string          `json:"branch"`
+	BlockedBy json.RawMessage `json:"blocked_by"`
+	Source    string          `json:"source"`
+	Title     string          `json:"title"`
+	Body      string          `json:"body"`
+	Status    string          `json:"status"`
+	Feature   string          `json:"feature"`
+	SyncedAt  *time.Time      `json:"synced_at"`
+}
+
+func lastPerURL(rows []ticketRow) []ticketRow {
+	at := make(map[string]int, len(rows))
+	unique := make([]ticketRow, 0, len(rows))
+	for _, row := range rows {
+		if i, seen := at[row.URL]; seen {
+			unique[i] = row
+			continue
+		}
+		at[row.URL] = len(unique)
+		unique = append(unique, row)
+	}
+	return unique
+}
+
+func encodeJSON(what string, v any) (json.RawMessage, error) {
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return nil, fmt.Errorf("encode %s: %w", what, err)
+	}
+	return encoded, nil
+}
+
+func (s *Store) inTx(ctx context.Context, fn func(q *sqlc.Queries) error) error {
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	tx, err := s.db.BeginTx(context.WithoutCancel(ctx), nil)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	if err := fn(s.q.WithTx(tx)); err != nil {
+		if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
+			return errors.Join(err, rbErr)
+		}
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	return nil
+}
+
+// Tickets excludes withdrawn rows and orders by URL.
+func (s *Store) Tickets(ctx context.Context) ([]Ticket, error) {
+	rows, err := s.q.ListTickets(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("select tickets: %w", err)
+	}
+
+	var tickets []Ticket
+	for _, row := range rows {
+		t := Ticket{
+			URL:      row.URL,
+			Repo:     row.Repo,
+			Branch:   row.Branch,
+			Source:   row.Source,
+			Title:    row.Title,
+			Body:     row.Body,
+			Status:   row.Status,
+			Feature:  row.Feature,
+			SyncedAt: row.SyncedAt.Time,
+		}
+		blockedBy, err := decodeBlockedBy(row.URL, row.BlockedBy)
+		if err != nil {
+			return nil, err
+		}
+		t.BlockedBy = blockedBy
+		tickets = append(tickets, t)
+	}
+	return tickets, nil
+}
+
+// FeatureConflictError reports a ticket stored under a different feature than its import.
+type FeatureConflictError struct {
+	URL, Existing, Importing string
+}
+
+func (e *FeatureConflictError) Error() string {
+	return fmt.Sprintf("ticket %s already belongs to feature %q, refusing to import it into %q",
+		e.URL, e.Existing, e.Importing)
+}
+
+// ImportTickets refreshes tracker rows, preserving seeded branch and blockers while pruning merged blockers.
+func (s *Store) ImportTickets(
+	ctx context.Context, feature string, tickets []ImportedTicket, now time.Time,
+) error {
+	return s.ImportRepoTickets(ctx, feature, "", tickets, now)
+}
+
+func (s *Store) ImportRepoTickets(
+	ctx context.Context, feature, repo string, tickets []ImportedTicket, now time.Time,
+) error {
+	return s.inTx(ctx, func(qtx *sqlc.Queries) (err error) {
+		syncedAt := now.UTC()
+		returned := make(map[string]bool, len(tickets))
+		urls := make([]string, 0, len(tickets))
+		for _, t := range tickets {
+			urls = append(urls, t.URL)
+		}
+		encodedURLs, err := encodeJSON("ticket urls", urls)
+		if err != nil {
+			return err
+		}
+		existingRows, err := qtx.ListActiveTicketFeatures(ctx, encodedURLs)
+		if err != nil {
+			return fmt.Errorf("read features of imported tickets: %w", err)
+		}
+		existing := make(map[string]string, len(existingRows))
+		for _, row := range existingRows {
+			existing[row.URL] = row.Feature
+		}
+
+		rows := make([]ticketRow, 0, len(tickets))
+		for _, t := range tickets {
+			if prior := existing[t.URL]; prior != "" && prior != feature {
+				return &FeatureConflictError{URL: t.URL, Existing: prior, Importing: feature}
+			}
+
+			returned[t.URL] = true
+			var blockedBy []byte
+			blockedBy, err = encodeBlockedBy(t.URL, t.BlockedBy)
+			if err != nil {
+				return err
+			}
+			rows = append(rows, ticketRow{
+				URL: t.URL, Repo: t.Repo, Source: t.Source, Feature: feature, Title: t.Title, Body: t.Body,
+				Status: t.Status, SyncedAt: &syncedAt, Branch: t.Branch,
+				BlockedBy: blockedBy,
+			})
+		}
+		encodedRows, err := encodeJSON("imported tickets", lastPerURL(rows))
+		if err != nil {
+			return err
+		}
+		if err = qtx.ImportTickets(ctx, encodedRows); err != nil {
+			return fmt.Errorf("import %d tickets: %w", len(rows), err)
+		}
+
+		previous, err := qtx.ListTicketsInFeature(ctx, feature)
+		if err != nil {
+			return fmt.Errorf("list existing tickets for %s: %w", feature, err)
+		}
+		obs, _, err := lastObservation(ctx, qtx)
+		if err != nil {
+			return err
+		}
+
+		intended := make([]ticketBlockedBy, 0, len(returned))
+		for _, row := range previous {
+			if !returned[row.URL] {
+				continue
+			}
+			var blockedBy []string
+			blockedBy, err = decodeBlockedBy(row.URL, row.BlockedBy)
+			if err != nil {
+				return err
+			}
+			intended = append(intended, ticketBlockedBy{URL: row.URL, BlockedBy: blockedBy})
+		}
+		if err = checkClosure(ctx, qtx, feature, intended, obs); err != nil {
+			return err
+		}
+
+		dropped := []string{}
+		for _, t := range previous {
+			if !returned[t.URL] && (repo == "" || t.Repo == repo) {
+				dropped = append(dropped, t.URL)
+			}
+		}
+		encodedDropped, err := encodeJSON("withdrawn urls", dropped)
+		if err != nil {
+			return err
+		}
+		withdrawn, err := qtx.WithdrawTickets(ctx, sqlc.WithdrawTicketsParams{
+			WithdrawnAt: notNullTime(now), Urls: encodedDropped,
+		})
+		if err != nil {
+			return fmt.Errorf("withdraw %d tickets: %w", len(dropped), err)
+		}
+		if len(dropped) > 0 && withdrawn == 0 {
+			return fmt.Errorf("withdraw %d tickets: %w", len(dropped), ErrNotFound)
+		}
+
+		withdrawnRows, err := qtx.ListWithdrawnTickets(ctx)
+		if err != nil {
+			return fmt.Errorf("list withdrawn tickets for blocker repair: %w", err)
+		}
+		mergedWithdrawn := make(map[string]bool)
+		for _, row := range withdrawnRows {
+			if obs.PRs[plan.BranchRef{Repo: row.Repo, Branch: row.Branch}].State == plan.Merged {
+				mergedWithdrawn[row.URL] = true
+			}
+		}
+		return repairBlockedBy(ctx, qtx, mergedWithdrawn)
+	})
+}
+
+func repairBlockedBy(ctx context.Context, qtx *sqlc.Queries, withdrawn map[string]bool) error {
+	if len(withdrawn) == 0 {
+		return nil
+	}
+	rows, err := qtx.ListTicketsWithBlockers(ctx)
+	if err != nil {
+		return fmt.Errorf("list tickets for blocker repair: %w", err)
+	}
+	updates := []ticketBlockedBy{}
+	for _, row := range rows {
+		blockedBy, err := decodeBlockedBy(row.URL, row.BlockedBy)
+		if err != nil {
+			return err
+		}
+		pruned := make([]string, 0, len(blockedBy))
+		changed := false
+		for _, blocker := range blockedBy {
+			if withdrawn[blocker] {
+				changed = true
+				continue
+			}
+			pruned = append(pruned, blocker)
+		}
+		if !changed {
+			continue
+		}
+		updates = append(updates, ticketBlockedBy{URL: row.URL, BlockedBy: pruned})
+	}
+	if len(updates) == 0 {
+		return nil
+	}
+	encoded, err := encodeJSON("blocked_by repairs", updates)
+	if err != nil {
+		return err
+	}
+	n, err := qtx.SetBlockedBys(ctx, encoded)
+	return matchedRow(n, err, fmt.Sprintf("repair blocked_by of %d tickets", len(updates)))
+}
+
+func (s *Store) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, error) {
+	row, err := s.q.GetMergedWithdrawnTicket(ctx, url)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Ticket{}, fmt.Errorf("merged withdrawn ticket %s: %w", url, ErrNotFound)
+	}
+	if err != nil {
+		return Ticket{}, fmt.Errorf("select merged withdrawn ticket %s: %w", url, err)
+	}
+	return Ticket{URL: row.URL, Repo: row.Repo, Branch: row.Branch, Title: row.Title, Feature: row.Feature}, nil
+}
+
+// WithdrawTicket retains historical references and prunes merged blockers from other tickets.
+func (s *Store) WithdrawTicket(ctx context.Context, url string, now time.Time, merged bool) ([]plan.RunID, error) {
+	var runs []plan.RunID
+	err := s.inTx(ctx, func(q *sqlc.Queries) error {
+		n, err := q.WithdrawTicket(ctx, sqlc.WithdrawTicketParams{WithdrawnAt: notNullTime(now), URL: url})
+		if err := matchedRow(n, err, "withdraw ticket "+url); err != nil {
+			return err
+		}
+		ids, err := q.RunIDsForTicket(ctx, notNull(url))
+		if err != nil {
+			return fmt.Errorf("select run ids for %s: %w", url, err)
+		}
+		runs = make([]plan.RunID, len(ids))
+		for i, id := range ids {
+			runs[i] = plan.RunID(id)
+		}
+		if merged {
+			return repairBlockedBy(ctx, q, map[string]bool{url: true})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return runs, nil
+}
+
+func matchedRow(n int64, err error, what string) error {
+	if err != nil {
+		return fmt.Errorf("%s: %w", what, err)
+	}
+	if n == 0 {
+		return fmt.Errorf("%s: %w", what, ErrNotFound)
+	}
+	return nil
+}
+
+func encodeBlockedBy(url string, urls []string) ([]byte, error) {
+	blob, err := json.Marshal(nonNil(urls))
+	if err != nil {
+		return nil, fmt.Errorf("encode blocked_by for %s: %w", url, err)
+	}
+	return blob, nil
+}
+
+func decodeBlockedBy(url string, raw []byte) ([]string, error) {
+	var urls []string
+	if err := json.Unmarshal(raw, &urls); err != nil {
+		return nil, fmt.Errorf("decode blocked_by for %s: %w", url, err)
+	}
+	return urls, nil
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+const (
+	metaObservation   = "observation"
+	metaLastError     = "last_error"
+	metaImportError   = "import_error"
+	metaCheckingTicks = "checking_ticks"
+	metaLastVerdicts  = "last_verdicts"
+)
+
+func (s *Store) checkingTicks(ctx context.Context) (map[plan.TicketURL]int, error) {
+	ticks := map[plan.TicketURL]int{}
+	if _, err := s.getMeta(ctx, metaCheckingTicks, &ticks); err != nil {
+		return nil, err
+	}
+	return ticks, nil
+}
+
+func (s *Store) IncrementCheckingTicks(ctx context.Context, ticketURLs []plan.TicketURL) error {
+	ticks, err := s.checkingTicks(ctx)
+	if err != nil {
+		return err
+	}
+	for _, url := range ticketURLs {
+		ticks[url]++
+	}
+	return s.putMeta(ctx, metaCheckingTicks, ticks)
+}
+
+func (s *Store) ResetCheckingTicks(ctx context.Context, ticketID plan.TicketURL) error {
+	ticks, err := s.checkingTicks(ctx)
+	if err != nil {
+		return err
+	}
+	if _, ok := ticks[ticketID]; !ok {
+		return nil
+	}
+	delete(ticks, ticketID)
+	return s.putMeta(ctx, metaCheckingTicks, ticks)
+}
+
+func (s *Store) lastVerdicts(ctx context.Context) (map[string]string, error) {
+	verdicts := map[string]string{}
+	if _, err := s.getMeta(ctx, metaLastVerdicts, &verdicts); err != nil {
+		return nil, err
+	}
+	return verdicts, nil
+}
+
+func (s *Store) SaveLastVerdicts(ctx context.Context, verdicts map[string]string) error {
+	return s.putMeta(ctx, metaLastVerdicts, verdicts)
+}
+
+// SaveObservation replaces the persisted observation after a successful tick.
+func (s *Store) SaveObservation(ctx context.Context, obs plan.Observation) error {
+	return s.putMeta(ctx, metaObservation, obs)
+}
+
+func (s *Store) LastObservation(ctx context.Context) (plan.Observation, bool, error) {
+	return lastObservation(ctx, s.q)
+}
+
+func lastObservation(ctx context.Context, q *sqlc.Queries) (plan.Observation, bool, error) {
+	var obs plan.Observation
+	found, err := getMeta(ctx, q, metaObservation, &obs)
+	return obs, found, err
+}
+
+func (s *Store) RecordTickError(ctx context.Context, tickErr TickError) error {
+	if err := s.putMeta(ctx, metaLastError, tickErr); err != nil {
+		return err
+	}
+	if err := s.AppendEvent(ctx, Event{At: tickErr.At, Kind: EventTickError, Detail: tickErr.Message}); err != nil {
+		return fmt.Errorf("append tick error event: %w", err)
+	}
+	return nil
+}
+
+// LastError retains the last tick failure even after a successful tick.
+func (s *Store) LastError(ctx context.Context) (option.Option[TickError], error) {
+	var tickErr TickError
+	found, err := s.getMeta(ctx, metaLastError, &tickErr)
+	if err != nil {
+		return option.None[TickError](), err
+	}
+	if !found {
+		return option.None[TickError](), nil
+	}
+	return option.Some(tickErr), nil
+}
+
+// ImportError holds the last feature-conflict import refusal.
+type ImportError struct {
+	At      time.Time `json:"at"`
+	Feature string    `json:"feature"`
+	Message string    `json:"message"`
+}
+
+// RecordImportRefusal persists the last import refusal and appends an audit event.
+func (s *Store) RecordImportRefusal(ctx context.Context, feature, ticketURL, message string, now time.Time) error {
+	importErr := ImportError{At: now, Feature: feature, Message: message}
+	if err := s.putMeta(ctx, metaImportError, importErr); err != nil {
+		return err
+	}
+	err := s.AppendEvent(ctx, Event{At: now, TicketURL: ticketURL, Kind: EventImportRefused, Detail: message})
+	if err != nil {
+		return fmt.Errorf("append import refusal event: %w", err)
+	}
+	return nil
+}
+
+// LastImportError retains the last import refusal even after a successful import.
+func (s *Store) LastImportError(ctx context.Context) (ImportError, bool, error) {
+	var importErr ImportError
+	found, err := s.getMeta(ctx, metaImportError, &importErr)
+	if err != nil {
+		return importErr, found, err
+	}
+	return importErr, found, nil
+}
+
+// Event holds an append-only audit row.
+type Event struct {
+	ID        int64
+	At        time.Time
+	TicketURL string
+	Kind      EventKind
+	Detail    string
+}
+
+func (s *Store) AppendEvent(ctx context.Context, e Event) error {
+	err := s.q.AppendEvent(ctx, sqlc.AppendEventParams{
+		At:       e.At.UTC(),
+		TicketID: nullIfEmpty(e.TicketURL),
+		Kind:     string(e.Kind),
+		Detail:   e.Detail,
+	})
+	if err != nil {
+		return fmt.Errorf("append event %s: %w", e.Kind, err)
+	}
+	return nil
+}
+
+func (s *Store) HasEventDetail(ctx context.Context, ticketURL string, kind EventKind, detail string) (bool, error) {
+	found, err := s.q.HasEventDetail(ctx, sqlc.HasEventDetailParams{
+		TicketID: nullIfEmpty(ticketURL),
+		Kind:     string(kind),
+		Detail:   detail,
+	})
+	if err != nil {
+		return false, fmt.Errorf("has event %s for %s: %w", kind, ticketURL, err)
+	}
+	return found, nil
+}
+
+const maxEvents = 5000
+
+func (s *Store) Events(ctx context.Context) ([]Event, error) {
+	rows, err := s.q.ListEvents(ctx, maxEvents)
+	if err != nil {
+		return nil, fmt.Errorf("select events: %w", err)
+	}
+
+	var events []Event
+	for _, row := range rows {
+		kind, err := ParseEventKind(row.Kind)
+		if err != nil {
+			return nil, fmt.Errorf("read events.kind of %s: %w", row.TicketID.String, err)
+		}
+		e := Event{At: row.At, Kind: kind}
+		e.TicketURL, e.Detail = row.TicketID.String, row.Detail
+		events = append(events, e)
+	}
+	return events, nil
+}
+
+func (s *Store) TicketEventsAfter(ctx context.Context, ticketURL string, afterID int64, limit int) ([]Event, error) {
+	rows, err := s.q.ListTicketEventsAfter(ctx, sqlc.ListTicketEventsAfterParams{
+		TicketID: nullIfEmpty(ticketURL),
+		AfterID:  afterID,
+		MaxRows:  int32(limit),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("select events for %s: %w", ticketURL, err)
+	}
+
+	var events []Event
+	for _, row := range rows {
+		kind, err := ParseEventKind(row.Kind)
+		if err != nil {
+			return nil, fmt.Errorf("read events.kind of event %d: %w", row.ID, err)
+		}
+		events = append(events, Event{
+			ID: row.ID, At: row.At, TicketURL: row.TicketID.String, Kind: kind, Detail: row.Detail,
+		})
+	}
+	return events, nil
+}
+
+func (s *Store) putMeta(ctx context.Context, key string, value any) error {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", key, err)
+	}
+	if err := s.q.PutMeta(ctx, sqlc.PutMetaParams{Key: key, Value: encoded}); err != nil {
+		return fmt.Errorf("write %s: %w", key, err)
+	}
+	return nil
+}
+
+func (s *Store) getMeta(ctx context.Context, key string, into any) (bool, error) {
+	return getMeta(ctx, s.q, key, into)
+}
+
+func getMeta(ctx context.Context, q *sqlc.Queries, key string, into any) (bool, error) {
+	encoded, err := q.GetMeta(ctx, key)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", key, err)
+	}
+	if err := json.Unmarshal(encoded, into); err != nil {
+		return false, fmt.Errorf("decode %s: %w", key, err)
+	}
+	return true, nil
+}

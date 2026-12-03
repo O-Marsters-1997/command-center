@@ -22,9 +22,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 const logTicket = "https://github.com/o/r/issues/77"
@@ -50,7 +50,7 @@ func openTicketStore(t *testing.T) *storepkg.Store {
 	t.Helper()
 
 	store := cctest.Store(t)
-	storetest.Tickets(t, store, storepkg.Ticket{URL: logTicket, Repo: "repo", Branch: "cc-77"})
+	reconciletest.Tickets(t, store, storepkg.Ticket{URL: logTicket, Repo: "repo", Branch: "cc-77"})
 	return store
 }
 
@@ -58,7 +58,7 @@ func runStore(t *testing.T, logPath string, now time.Time) (*storepkg.Store, int
 	t.Helper()
 
 	store := openTicketStore(t)
-	runID := storetest.Run(t, store, storetest.RunOpts{
+	runID := reconciletest.Run(t, store, reconciletest.RunOpts{
 		TicketURL: logTicket, Kind: "agent", PromptHash: "hash-1",
 		Pgid: 4242, StartedAt: now, LogPath: logPath,
 	})
@@ -392,7 +392,7 @@ func TestModule_ServeLog(t *testing.T) {
 			}
 			appendLines(t, first, jsonToolLine("late first run"))
 			appendLines(t, second, jsonToolLine("reply"))
-			storetest.Run(t, store, storetest.RunOpts{
+			reconciletest.Run(t, store, reconciletest.RunOpts{
 				TicketURL: logTicket, Kind: plan.RunKindFollowUp, PromptHash: "hash-2",
 				Pgid: 4243, StartedAt: testNow.Add(time.Minute), LogPath: second,
 			})

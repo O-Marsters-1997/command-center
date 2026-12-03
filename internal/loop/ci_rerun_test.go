@@ -11,7 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 )
 
 const (
@@ -33,7 +33,7 @@ func TestRerunFailedChecks(t *testing.T) {
 		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
-		storetest.Tickets(t, st, sandboxTicket("1"))
+		reconciletest.Tickets(t, st, sandboxTicket("1"))
 		forge := &ghtest.Forge{}
 		forge.Seed(ghtest.Seed{PRs: []gh.PR{{
 			Number: 1, HeadRef: "cc-1", State: gh.Open, Checks: map[string]gh.CheckState{
@@ -65,7 +65,7 @@ func TestRerunFailedChecks(t *testing.T) {
 		cfg, ws := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
-		storetest.Tickets(t, st, sandboxTicket("1"))
+		reconciletest.Tickets(t, st, sandboxTicket("1"))
 		forge := &ghtest.Forge{}
 		forge.Seed(ghtest.Seed{PRs: []gh.PR{{
 			Number: 1, HeadRef: "cc-1", State: gh.Open, Checks: map[string]gh.CheckState{

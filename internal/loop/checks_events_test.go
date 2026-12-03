@@ -10,8 +10,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestChecksLanded(t *testing.T) {
@@ -51,7 +51,7 @@ func TestChecksLanded(t *testing.T) {
 			observed = obs
 			runOnce(t, lp)
 			var details []string
-			for _, e := range storetest.Events(t, store, "checks_landed") {
+			for _, e := range reconciletest.Events(t, store, "checks_landed") {
 				details = append(details, e.Detail)
 			}
 			return details
@@ -93,7 +93,7 @@ func TestChecksLanded(t *testing.T) {
 			fixedClock(testAt), config.Config{}, config.Workspace{}, runner.ProcessRunner{})
 		runOnce(t, lp)
 
-		for _, e := range storetest.Events(t, store, "checks_landed") {
+		for _, e := range reconciletest.Events(t, store, "checks_landed") {
 			t.Errorf("checks_landed after a restart with an unchanged observation = %+v, want none", e)
 		}
 	})

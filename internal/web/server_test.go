@@ -16,8 +16,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -25,7 +25,7 @@ func seededRunning(t *testing.T) *storepkg.Store {
 	t.Helper()
 
 	store := seededStore(t, testNow)
-	storetest.Run(t, store, storetest.RunOpts{
+	reconciletest.Run(t, store, reconciletest.RunOpts{
 		TicketURL: "sandbox://CC-1", Kind: "agent", PromptHash: "hash-1",
 		Pgid: 4242, StartedAt: testNow, LogPath: "/state/runs/1.jsonl",
 		Alive: true, ObservedAt: testNow,
@@ -37,7 +37,7 @@ func seededFailed(t *testing.T) *storepkg.Store {
 	t.Helper()
 
 	store := seededStore(t, testNow)
-	storetest.Run(t, store, storetest.RunOpts{
+	reconciletest.Run(t, store, reconciletest.RunOpts{
 		TicketURL: "sandbox://CC-1", Kind: "agent", PromptHash: "hash-1",
 		Pgid: 4242, StartedAt: testNow, LogPath: "/state/runs/1.jsonl",
 		Outcome: option.Some(plan.OutcomeFailed), ExitCode: option.Some(1), EndedAt: testNow,
@@ -69,7 +69,7 @@ func seededStore(t *testing.T, observedAt time.Time) *storepkg.Store {
 		{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first"},
 		{URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2-second", BlockedBy: []string{"sandbox://CC-1"}},
 	}
-	storetest.Tickets(t, store, tickets...)
+	reconciletest.Tickets(t, store, tickets...)
 
 	obs := plan.Observation{
 		ObservedAt: observedAt,
