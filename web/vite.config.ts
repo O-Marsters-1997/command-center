@@ -15,12 +15,14 @@ export default defineConfig(({ command, mode }) => {
       proxy: {
         "/api": api,
         "/stream": api,
-        "/assets": api,
+        "/assets": {
+          target: api,
+          bypass: (req) => (req.url?.startsWith("/assets/fonts/") ? req.url.slice("/assets".length) : undefined),
+        },
       },
     },
     build: {
       outDir: "dist",
-      copyPublicDir: true,
       lib: {
         entry: { app: "src/main.tsx" },
         formats: ["es"],
