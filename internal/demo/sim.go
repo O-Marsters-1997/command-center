@@ -25,6 +25,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -215,7 +216,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		web.Deps{
 			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
 			Insights: insights.New(pool, reader, clock, logger), Usage: usageModule,
-			Reconcile: reconcileModule,
+			Reconcile: reconcileModule, Review: review.New(pool, logger),
 		},
 		web.WithTrackerSource(resolve),
 	)

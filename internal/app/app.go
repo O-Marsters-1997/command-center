@@ -129,6 +129,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	}()
 	usageModule := usage.New(pool, logger)
 	_ = memory.New(pool, logger)
+	reviewModule := review.New(pool, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(loop.Deps{
 		Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: seams.Clock, Runner: seams.Runner,
@@ -142,7 +143,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
-		Transcripts: transcripts.New(reconcileModule, logger),
+		Review: reviewModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
 	return &App{
@@ -157,7 +158,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		},
 		server: server,
 		usage:  usageModule,
-		review: review.New(pool, logger),
+		review: reviewModule,
 	}, nil
 }
 

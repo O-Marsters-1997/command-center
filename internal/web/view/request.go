@@ -144,7 +144,7 @@ func (r *Reader) RequestChanges(
 	if !ok {
 		return RequestChanges{}, ErrSessionNotFound
 	}
-	comments, err := r.store.ReviewComments(ctx, plan.TicketURL(row.URL))
+	comments, err := r.review.Comments(ctx, row.URL)
 	if err != nil {
 		return RequestChanges{}, fmt.Errorf("load review comments: %w", err)
 	}

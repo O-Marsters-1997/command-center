@@ -101,7 +101,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 		return ChangesPage{}, err
 	}
 	board, row, in, entry, tip, base, diffs := cs.board, cs.row, cs.in, cs.entry, cs.tip, cs.base, cs.diffs
-	pending, err := r.store.ReviewComments(ctx, plan.TicketURL(row.URL))
+	pending, err := r.review.Comments(ctx, row.URL)
 	if err != nil {
 		return ChangesPage{}, fmt.Errorf("load review comments: %w", err)
 	}
