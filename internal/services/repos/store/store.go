@@ -82,7 +82,7 @@ func (s *Store) Projects(ctx context.Context) ([]derive.Project, error) {
 	}
 	repos, err := s.Repos(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("select repos: %w", err)
+		return nil, err
 	}
 	projects := make([]derive.Project, len(rows))
 	for i, row := range rows {
@@ -163,7 +163,7 @@ func (s *Store) DeleteProject(ctx context.Context, name string) error {
 	return matchedRow(n, nil, fmt.Sprintf("project %q", name))
 }
 
-func (s *Store) inTx(ctx context.Context, fn func(q *sqlc.Queries) error) (err error) {
+func (s *Store) inTx(ctx context.Context, fn func(q *sqlc.Queries) error) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}

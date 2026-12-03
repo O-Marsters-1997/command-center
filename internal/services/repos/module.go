@@ -67,42 +67,42 @@ func (m *Module) Projects(ctx context.Context) ([]Project, error) {
 
 func (m *Module) UpsertRepo(ctx context.Context, r Repo) error {
 	if err := m.deps.Store.UpsertRepo(ctx, r); err != nil {
-		return fmt.Errorf("repos: %w", err)
+		return fmt.Errorf("write repo: %w", err)
 	}
 	return nil
 }
 
 func (m *Module) SetRepoState(ctx context.Context, r Repo) error {
 	if err := m.deps.Store.SetRepoState(ctx, r); err != nil {
-		return fmt.Errorf("repos: %w", err)
+		return fmt.Errorf("write repo state: %w", err)
 	}
 	return nil
 }
 
 func (m *Module) CreateProject(ctx context.Context, p NewProject) error {
 	if err := m.deps.Store.CreateProject(ctx, p); err != nil {
-		return fmt.Errorf("repos: %w", err)
+		return fmt.Errorf("write project: %w", err)
 	}
 	return nil
 }
 
 func (m *Module) EditProject(ctx context.Context, name, newName string, hue int) error {
 	if err := m.deps.Store.EditProject(ctx, name, newName, hue); err != nil {
-		return fmt.Errorf("repos: %w", err)
+		return fmt.Errorf("write project edit: %w", err)
 	}
 	return nil
 }
 
 func (m *Module) DeleteProject(ctx context.Context, name string) error {
 	if err := m.deps.Store.DeleteProject(ctx, name); err != nil {
-		return fmt.Errorf("repos: %w", err)
+		return fmt.Errorf("write project delete: %w", err)
 	}
 	return nil
 }
 
 func (m *Module) SetRepoProject(ctx context.Context, repo, project string) error {
 	if err := m.deps.Store.SetRepoProject(ctx, repo, project); err != nil {
-		return fmt.Errorf("repos: %w", err)
+		return fmt.Errorf("write repo project: %w", err)
 	}
 	return nil
 }
