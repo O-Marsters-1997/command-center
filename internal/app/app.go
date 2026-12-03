@@ -124,7 +124,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	memoryModule := memory.New(pool, logger)
 	reviewModule := review.New(pool, logger)
 	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), seams.Clock, hub, logger)
-	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
+	reconcileModule := reconcile.New(st, usageModule, reconcile.Workflows(config.Workflows()))
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reconcileModule, reposModule, seams.Forge, cfg)
 	}
@@ -133,7 +133,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
 		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notify.Log{Logger: logger},
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Publisher: hub,
-		Workflows: config.Workflows(), Config: cfg, Workspace: ws,
+		Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
 	})
 	reader := view.NewReader(st, reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,

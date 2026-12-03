@@ -111,7 +111,7 @@ func TestReadSettings(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ReadSettings() error = %v", err)
 		}
-		want := config.RepoSettings{Tracker: "github", Deny: []string{"go.mod"}}
+		want := derive.RepoSettings{Tracker: "github", Deny: []string{"go.mod"}}
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("ReadSettings() mismatch (-want +got):\n%s", diff)
 		}

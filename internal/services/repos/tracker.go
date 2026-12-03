@@ -7,9 +7,9 @@ import (
 	"slices"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
-	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 type ImportOffer struct {
@@ -19,7 +19,7 @@ type ImportOffer struct {
 }
 
 func (m *Module) FeatureTickets(
-	ctx context.Context, feature, onlyRepo string, settings map[string]config.RepoSettings,
+	ctx context.Context, feature, onlyRepo string, settings map[string]derive.RepoSettings,
 ) ([]reconcile.ImportedTicket, error) {
 	ready, err := m.readyRepos(ctx)
 	if err != nil {
@@ -53,7 +53,7 @@ func (m *Module) FeatureTickets(
 }
 
 func (m *Module) ImportOffers(
-	ctx context.Context, settings map[string]config.RepoSettings, tickets []reconcile.Ticket,
+	ctx context.Context, settings map[string]derive.RepoSettings, tickets []reconcile.Ticket,
 ) (map[string][]ImportOffer, error) {
 	ready, err := m.readyRepos(ctx)
 	if err != nil {
@@ -107,9 +107,9 @@ func (m *Module) readyRepos(ctx context.Context) ([]Repo, error) {
 	return slices.DeleteFunc(all, func(r Repo) bool { return r.Phase != repo.Ready }), nil
 }
 
-func trackerKind(settings map[string]config.RepoSettings, name string) string {
+func trackerKind(settings map[string]derive.RepoSettings, name string) string {
 	if s, ok := settings[name]; ok {
 		return s.Tracker
 	}
-	return config.DefaultRepoSettings().Tracker
+	return derive.TrackerGitHub
 }

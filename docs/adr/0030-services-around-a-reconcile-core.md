@@ -28,7 +28,7 @@ and two shells: `internal/loop` runs the tick and `internal/web` serves the app 
 Rejected:
 
 - **Nested `internal/<ctx>/internal/store`.** The compiler would enforce privacy, but the doubled
-  `internal` is hard to read and depguard already fences `plan`.
+  `internal` is hard to read and depguard already fences `derive`.
 - **Multiple Go modules.** `go.mod` and `go.sum` are deny-listed for agent pushes, so every
   dependency change would become human work.
 - **Splitting the reconcile core** into delivery, workflow and state services. The tick derives from

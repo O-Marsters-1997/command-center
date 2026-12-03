@@ -210,7 +210,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
-	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
+	reconcileModule := reconcile.New(st, usageModule, reconcile.Workflows(config.Workflows()))
 	lp := loop.New(
 		loop.Deps{
 			Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule,
@@ -218,7 +218,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 			Observe: loop.NewObserver(reconcileModule, reposModule, forge, cfg),
 			Forge:   forge, Worktrees: ccgit.Library{}, Notifier: notify.Log{Logger: logger},
 			Validate: repos.Validate, RemoteOf: gh.CLI{}.RepoRemote, Publisher: hub,
-			Workflows: config.Workflows(), Config: cfg, Workspace: ws,
+			Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
 		},
 	)
 	reader := view.NewReader(
@@ -374,7 +374,7 @@ func (s *Sim) states(ctx context.Context) (map[derive.TicketURL]derive.State, er
 		return nil, fmt.Errorf("load plan input: %w", err)
 	}
 	in.Now = s.clock.Now()
-	snap := derive.Daemon{Workflows: config.Workflows()}.Derive(in)
+	snap := derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(in)
 	states := make(map[derive.TicketURL]derive.State, len(s.issues))
 	for _, i := range s.issues {
 		ref := derive.TicketURL(i.url)

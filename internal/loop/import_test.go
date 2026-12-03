@@ -144,7 +144,7 @@ func TestImport(t *testing.T) {
 		store := openStore(t)
 		trackRepo(t, store, "alpha", "git@github.com:acme/alpha.git")
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
-		seed := derive.Observation{Settings: map[string]config.RepoSettings{"alpha": {Tracker: "linear"}}}
+		seed := derive.Observation{Settings: map[string]derive.RepoSettings{"alpha": {Tracker: "linear"}}}
 		if err := store.SaveObservation(ctx, seed); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}

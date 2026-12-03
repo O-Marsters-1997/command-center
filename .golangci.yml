@@ -239,7 +239,6 @@ linters:
             - "!**/internal/db/cctest/*.go"
             - "!**/internal/adapter/git/*.go" # phase 7
             - "!**/internal/adapter/runner/*.go" # phase 7
-            - "!**/internal/config/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services
               desc: only the shells import services; the kernel stays context-free
@@ -318,7 +317,6 @@ linters:
             - "!$test"
             - "!**/internal/services/reconcile/**"
             - "!**/internal/adapter/runner/*.go" # phase 7
-            - "!**/internal/config/*.go" # phase 7
             - "!**/internal/web/*.go" # phase 7
             - "!**/internal/web/view/*.go" # phase 7
           deny:

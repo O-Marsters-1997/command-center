@@ -115,7 +115,7 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 		deps.Publisher = stream.Discard{}
 	}
 	if deps.Workflows == nil {
-		deps.Workflows = config.Workflows()
+		deps.Workflows = reconcile.Workflows(config.Workflows())
 	}
 	deps.Observe = completeObserve
 	return loop.New(deps)

@@ -1,76 +1,73 @@
 # Reconcile service
 
-The facade over the reconciled state the loop owns: tickets, intents, runs and the facts `derive`
-derives from. This is a strangler: the module wraps `reconcile/store` and `derive` today
-and takes the SQL over ticket by ticket
-(phase 4 of the migration). `Derive` stays a pure function the loop calls against in-memory tick
-state; `Load` replaces `store.PlanInput`.
+The facade over the reconciled state the loop owns: tickets, intents, runs and the facts
+`reconcile/derive` derives from. It holds the SQL in `reconcile/store` and the pure decisions in
+`derive`, `delivery` and `workflow`. `Derive` is a pure function the loop calls against in-memory tick
+state; `Load` returns the `derive.Input` it reads.
 
 ## Interface (frozen)
 
 `New(st, workflows)` or `Build(Deps)`. **Caller** is who may call it: `anyone` or `loop` only
 ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
 
-| Method | Caller | Implemented by |
-|---|---|---|
-| `Routes(mux)` | app | #1441 (empty) |
-| `Load(ctx) (derive.Input, error)` | anyone | #1441, wraps `PlanInput` |
-| `Queue(ctx, VerbRequest) (int64, error)` | anyone | #1441, wraps `QueueVerbIntent` |
-| `PendingIntents(ctx, verb) ([]derive.Intent, error)` | anyone | #1441, wraps `PendingVerbIntents` |
-| `Tickets(ctx) ([]Ticket, error)` | anyone | #1441 |
-| `LatestRunsByTicket(ctx)` | anyone | #1441 |
-| `LastError(ctx)` | anyone | #1441 |
-| `LastObservation(ctx)` | anyone | #1441 |
-| `LastImportError(ctx) (ImportError, bool, error)` | anyone | #1480, wraps `LastImportError`; `ImportError` aliases `store.ImportError` |
-| `Consume(ctx, id, Consumption) error` | loop | #1446 |
-| `Absorb(ctx, Absorption) error` | loop | #1447 |
-| `RecordSpawn(ctx, Spawn) error` | loop | #1448 |
-| `RecordDisposition(ctx, Disposition) error` | loop | #1448 |
-| `RecordPush(ctx, Push) error` | loop | #1448 |
-| `RecordRefreshConflict(ctx, RefreshConflict) error` | loop | #1448 |
-| `ApplyLaunches(ctx, now) error` | loop | #1446 |
-| `Withdraw(ctx, ticket, now, merged) ([]derive.RunID, error)` | loop | #1446 |
-| `AppendEvent(ctx, Event) error` | loop | #1447 |
-| `RecordTickError(ctx, at, msg) error` | loop | #1447 |
-| `PruneHistory(ctx, now) error` | loop | #1447 |
-| `RunBaseline(ctx, derive.RunID) (string, error)` | anyone | #1448 |
-| `PassRuns(ctx)` | anyone | #1448 |
-| `QueueLaunch(ctx, LaunchRequest) error` | anyone | #1445 |
-| `QueueEditTicket(ctx, EditRequest) error` | anyone | #1445 |
-| `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone | #1445 |
-| `PendingEditTicketIntents(ctx)`, `EditTicket(ctx, ticket, branch, blockedBy)` | loop | #1446 |
-| `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone | #1443 |
-| `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `MergedWithdrawnTicket`, `BoardTicketSpend` | anyone | #1444 |
-| `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone | #1445 |
-| `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop | #1481, wrap `ImportRepoTickets` and `RecordImportRefusal` |
-| `ImportedTicket`, `FeatureConflictError`, `FeatureClosureError` | aliases of the `store` types | #1481 |
-| `PushedTips(ctx) (map[derive.TicketURL]derive.SHA, error)` | anyone | #1501, wraps `LastPushedTips` |
-| `Workflow`, `Step`, `StepRun`, `StepEvidence`, `AgentChoice`, `Effort`, `ResolveBrief`, `FollowUpPrompt`, `Compose*`, `PathMatch`, `PathPolicy`, `ClassifyPaths`, `DeniedPaths`, `ProtectedPaths`, `ProtectedSection`, `ProtectedLabel`, `RunSession`, `TickPeriod`, the `Event*` kinds, `ErrArmedDependent`, `DecodeFollowUpPayload` | aliases | #1501, `loopapi.go`: the loop reaches `workflow`, `delivery` and `store` names through the root |
-| `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop | #1448 |
+| Method | Caller |
+|---|---|
+| `Routes(mux)` | app |
+| `Load(ctx) (derive.Input, error)` | anyone |
+| `Queue(ctx, VerbRequest) (int64, error)` | anyone |
+| `PendingIntents(ctx, verb) ([]derive.Intent, error)` | anyone |
+| `Tickets(ctx) ([]Ticket, error)` | anyone |
+| `LatestRunsByTicket(ctx)`, `LastError(ctx)`, `LastObservation(ctx)` | anyone |
+| `LastImportError(ctx) (ImportError, bool, error)` | anyone |
+| `Consume(ctx, id, Consumption) error` | loop |
+| `Absorb(ctx, Absorption) error` | loop |
+| `RecordSpawn(ctx, Spawn) error` | loop |
+| `RecordDisposition(ctx, Disposition) error` | loop |
+| `RecordPush(ctx, Push) error` | loop |
+| `RecordRefreshConflict(ctx, RefreshConflict) error` | loop |
+| `ApplyLaunches(ctx, now) error` | loop |
+| `Withdraw(ctx, ticket, now, merged) ([]derive.RunID, error)` | loop |
+| `AppendEvent(ctx, Event) error` | loop |
+| `RecordTickError(ctx, at, msg) error` | loop |
+| `PruneHistory(ctx, now) error` | loop |
+| `RunBaseline(ctx, derive.RunID) (string, error)` | anyone |
+| `PassRuns(ctx)` | anyone |
+| `QueueLaunch(ctx, LaunchRequest) error` | anyone |
+| `QueueEditTicket(ctx, EditRequest) error` | anyone |
+| `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone |
+| `PendingEditTicketIntents(ctx)`, `EditTicket(ctx, ticket, branch, blockedBy)` | loop |
+| `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone |
+| `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `MergedWithdrawnTicket`, `BoardTicketSpend` | anyone |
+| `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone |
+| `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop |
+| `PushedTips(ctx) (map[derive.TicketURL]derive.SHA, error)` | anyone |
+| `Workflow`, `Step`, `StepRun`, `StepEvidence`, `AgentChoice`, `Effort`, `ResolveBrief`, `FollowUpPrompt`, `Compose*`, `PathMatch`, `PathPolicy`, `ClassifyPaths`, `DeniedPaths`, `ProtectedPaths`, `ProtectedSection`, `ProtectedLabel`, `RunSession`, `TickPeriod`, the `Event*` kinds, `ErrArmedDependent`, `DecodeFollowUpPayload` | aliases in `loopapi.go`: the loop reaches `workflow`, `delivery` and `store` names through the root |
+| `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop |
 
-Methods whose ticket has not landed return `ErrNotImplemented`. Parameter types that name
-`store` types are aliases (strangler); they become real structs when the SQL moves in, and the
-blocked ticket that moves it updates this list. `Deps.Workflows` is held for the first ticket
-that reads it. Tests pass a nil `*Module` to `view.NewReader` until a ticket calls it.
+Types the facade returns (`ImportError`, `ImportedTicket`, `FeatureConflictError`,
+`FeatureClosureError`) are real types owned by this service. `Deps.Workflows` is the workflow map the
+module hands to `derive`.
 
-## Where the plan's brief changed
+## Decisions
 
 - `New` takes `map[string]derive.Workflow`: `config.Workflows` is a function, not a type.
 - `Queue` takes the store's `VerbRequest` and returns the intent id: a `derive.Intent` has no
   queue time or `QueuedBy`. Launch, edit-ticket and track intents have their own `Queue*` methods.
-- `New` takes the existing `*store.Store`, not a pool: it keeps `statement_timeout` and the
+- `New` takes the reconcile `*store.Store`, not a pool: it keeps `statement_timeout` and the
   connection cap, and avoids a second `database/sql` wrapper over the pgx pool.
 - `Absorption` carries the observation, verdicts, checking-tick increments and resets, and disarms.
 - `PendingIntents(verb)` is the per-verb read; the all-verbs map stays inside `Load`.
-- `Withdraw` takes `now` and `merged`, and returns the runs it ended, as `store.WithdrawTicket` does.
-- `PruneHistory` is added. **Decision:** reconcile owns it, and `RecordDisposition`. The first
-  prunes consumed intents and tick errors (reconcile); memory samples are pruned by
-  `memory.Prune` now. The second writes a run and its intent
+- `Withdraw` takes `now` and `merged`, and returns the runs it ended.
+- Reconcile owns `PruneHistory` and `RecordDisposition`. The first prunes consumed intents and tick
+  errors; memory samples are pruned by `memory.Prune`. The second writes a run and its intent
   outcome, both reconcile tables.
-- Not on the facade, staying on `store` for later services: `memory` and `review`. The `repos`
-  entries are gone from `store`: `Repos`, `UpsertRepo`, `SetRepoState` and `Projects` live in
-  `services/repos`; `ImportRepoTickets` (as `ImportTickets`), `RecordImportRefusal` and
+- `repos`, `memory` and `review` are their own services; `ImportTickets`, `RecordImportRefusal` and
   `LastImportError` are reconcile's own methods.
+- `internal/loop` and `internal/web/view` may import `reconcile/derive`: the loop runs the pure
+  decisions against in-memory tick state, and the view models are the wire for what `derive` returns.
+  Every other caller goes through this facade.
+- The `users` table has no reader and no owner: migration 0019 dropped it with the login feature,
+  and no service claims a table that no longer exists.
 
 ## Owned tables
 
