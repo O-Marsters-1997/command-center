@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
-	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 )
 
 type Repo struct {

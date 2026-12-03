@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 )
 
 type Outcome int

@@ -49,13 +49,19 @@ linters:
           msg: match errors with errors.Is/As, not by their text
     depguard:
       rules:
+        kernel-pure:
+          files: ["**/internal/kernel/**", "!$test"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/O-Marsters-1997/command-center/internal/kernel
         agentlog-pure:
           files: ["**/internal/plan/agentlog/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/plan/agentlog
-            - github.com/O-Marsters-1997/command-center/internal/plan/option
+            - github.com/O-Marsters-1997/command-center/internal/kernel/option
           deny:
             - pkg: os/exec
               desc: agentlog parses logs without shelling out
@@ -84,7 +90,7 @@ linters:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/services/insights/derive
             - github.com/O-Marsters-1997/command-center/internal/plan/spend
-            - github.com/O-Marsters-1997/command-center/internal/plan/option
+            - github.com/O-Marsters-1997/command-center/internal/kernel/option
           deny:
             - pkg: database/sql
               desc: insight derives from facts without SQL
@@ -112,7 +118,7 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/plan/repo
+            - github.com/O-Marsters-1997/command-center/internal/kernel/repo
             - github.com/O-Marsters-1997/command-center/internal/apperr
             - github.com/O-Marsters-1997/command-center/internal/services/repos/derive
         memory-pure:
@@ -121,7 +127,7 @@ linters:
           allow:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/plan/memory
-            - github.com/O-Marsters-1997/command-center/internal/plan/option
+            - github.com/O-Marsters-1997/command-center/internal/kernel/option
         plan-pure:
           files: ["**/internal/plan/*.go", "!$test"]
           list-mode: strict
@@ -130,8 +136,9 @@ linters:
             - github.com/O-Marsters-1997/command-center/internal/plan$
             - github.com/O-Marsters-1997/command-center/internal/plan/spend
             - github.com/O-Marsters-1997/command-center/internal/plan/verdict
-            - github.com/O-Marsters-1997/command-center/internal/plan/option
-            - github.com/O-Marsters-1997/command-center/internal/plan/repo
+            - github.com/O-Marsters-1997/command-center/internal/kernel$
+            - github.com/O-Marsters-1997/command-center/internal/kernel/option
+            - github.com/O-Marsters-1997/command-center/internal/kernel/repo
           deny:
             - pkg: database/sql
               desc: plan imports nothing impure; the store hands it a plan.Input (ADR 0013)

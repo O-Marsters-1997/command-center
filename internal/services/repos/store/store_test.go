@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"

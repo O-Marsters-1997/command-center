@@ -198,7 +198,7 @@ packages:
       import type * as agentlog from "./agentlog";
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/internal/plan/option
+  - path: github.com/O-Marsters-1997/command-center/internal/kernel/option
     output_path: web/src/wire/option.ts
     exclude_files: [option.go]
     frontmatter: |

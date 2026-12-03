@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 )
 
 func (s *Store) autoHistories(ctx context.Context) (map[plan.TicketURL]plan.AutoHistory, error) {
