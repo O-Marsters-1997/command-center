@@ -9,10 +9,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 func readyModule(t *testing.T, resolve tracker.Resolver, remotes map[string]string) *repos.Module {

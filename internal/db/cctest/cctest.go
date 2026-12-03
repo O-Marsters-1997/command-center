@@ -23,6 +23,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
+	"github.com/O-Marsters-1997/command-center/internal/db"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -287,7 +288,7 @@ func (s *server) sweep(ctx context.Context, now time.Time) error {
 }
 
 func (s *server) ensureTemplate(ctx context.Context) (template string, err error) {
-	hash, err := hashFS(store.Migrations())
+	hash, err := hashFS(db.Migrations())
 	if err != nil {
 		return "", err
 	}
