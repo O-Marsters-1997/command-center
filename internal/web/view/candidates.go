@@ -134,11 +134,11 @@ func (r *Reader) loadCandidateInputs(ctx context.Context, now time.Time) (candid
 	if err != nil {
 		return candidateInputs{}, fmt.Errorf("load snapshot: %w", err)
 	}
-	repos, err := r.store.Repos(ctx)
+	tracked, err := r.repos.Repos(ctx)
 	if err != nil {
 		return candidateInputs{}, fmt.Errorf("load repos: %w", err)
 	}
-	return candidateInputs{tickets: tickets, snap: snap, marks: projectMarks(repos)}, nil
+	return candidateInputs{tickets: tickets, snap: snap, marks: projectMarks(tracked)}, nil
 }
 
 func (r *Reader) Candidates(ctx context.Context, now time.Time, q url.Values) ([]Candidate, error) {
@@ -201,12 +201,12 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	modal := newLaunchModal()
 	modal.Feature, modal.FeatureQuery = feature, url.QueryEscape(feature)
 
-	intents, err := r.store.PendingVerbIntents(ctx, plan.VerbImport)
+	intents, err := r.reconcile.PendingIntents(ctx, plan.VerbImport)
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load pending verb intents: %w", err)
 	}
 	for _, intent := range intents {
-		if intent.TicketID == feature {
+		if string(intent.Ticket) == feature {
 			modal.Pending = true
 			return modal, nil
 		}
@@ -228,7 +228,7 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	modal.Candidates = candidates
 
 	if len(candidates) == 0 {
-		lastErr, failed, err := r.store.LastImportError(ctx)
+		lastErr, failed, err := r.reconcile.LastImportError(ctx)
 		if err != nil {
 			return LaunchModal{}, fmt.Errorf("load last import error: %w", err)
 		}

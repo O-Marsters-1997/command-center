@@ -26,6 +26,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -209,7 +210,7 @@ func canonicalJSON(t *testing.T, raw []byte) []byte {
 func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...web.Option) *web.Server {
 	deps := web.Deps{
 		Logger: discardLog, Store: st, Usage: usage.New(cctest.Pool(st), nil),
-		Clock: clock, DataDir: dataDir,
+		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: clock, DataDir: dataDir,
 	}
 	return web.NewServer(deps, opts...)
 }

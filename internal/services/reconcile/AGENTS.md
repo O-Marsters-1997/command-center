@@ -16,11 +16,12 @@ state; `Load` replaces `store.PlanInput`.
 | `Routes(mux)` | app | #1441 (empty) |
 | `Load(ctx) (derive.Input, error)` | anyone | #1441, wraps `PlanInput` |
 | `Queue(ctx, VerbRequest) (int64, error)` | anyone | #1441, wraps `QueueVerbIntent` |
-| `PendingIntents(ctx, verb) ([]derive.Intent, error)` | loop | #1441, wraps `PendingVerbIntents` |
+| `PendingIntents(ctx, verb) ([]derive.Intent, error)` | anyone | #1441, wraps `PendingVerbIntents` |
 | `Tickets(ctx) ([]Ticket, error)` | anyone | #1441 |
 | `LatestRunsByTicket(ctx)` | anyone | #1441 |
 | `LastError(ctx)` | anyone | #1441 |
 | `LastObservation(ctx)` | anyone | #1441 |
+| `LastImportError(ctx) (ImportError, bool, error)` | anyone | #1480, wraps `LastImportError`; `ImportError` aliases `store.ImportError` |
 | `Consume(ctx, id, Consumption) error` | loop | #1446 |
 | `Absorb(ctx, Absorption) error` | loop | #1447 |
 | `RecordSpawn(ctx, Spawn) error` | loop | #1448 |

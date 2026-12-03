@@ -71,7 +71,7 @@ func (f nudgeFunc) Nudge() { f() }
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
 	return web.NewServer(web.Deps{
 		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
-		Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
+		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }
 

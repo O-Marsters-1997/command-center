@@ -180,13 +180,13 @@ func (r *Reader) Session(
 	}
 	ticketURL := row.URL
 
-	intents, err := r.store.PendingVerbIntents(ctx, plan.VerbFollowUp)
+	intents, err := r.reconcile.PendingIntents(ctx, plan.VerbFollowUp)
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load pending verb intents: %w", err)
 	}
 	var pendingMessages []string
 	for _, intent := range intents {
-		if intent.TicketID == ticketURL {
+		if string(intent.Ticket) == ticketURL {
 			pendingMessages = append(pendingMessages, store.DecodeFollowUpPayload(intent.Payload).Message)
 		}
 	}
