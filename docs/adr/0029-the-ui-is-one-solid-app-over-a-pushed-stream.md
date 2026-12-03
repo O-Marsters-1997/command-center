@@ -41,7 +41,7 @@ pending state, and `<Loading>` and `<Errored>` are the boundaries. `createResour
   server-sent event stream, and the client patches its store from it. No page polls. The run log
   stays its own stream.
 - **URLs are unchanged.** Every current path, including `/s/{owner}/{name}/{n}`, `/f/{feature}` and
-  `/launch`, is a client route. the server answers every other GET with the app shell, so every view stays
+  `/launch`, is a client route. The server answers every other GET with the app shell, so every view stays
   linkable and the rail stays mounted across navigation.
 - **One component library.** Every UI element is a Solid component. Shared components live in
   `packages/ui`, feature code in `apps/web/src`, and every shared component has an entry in a

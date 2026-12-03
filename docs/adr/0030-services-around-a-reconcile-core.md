@@ -26,8 +26,8 @@ serves `/api`, `/stream` and the app shell. The loop writes reconciled state thr
   sqlc package ([ADR 4](0004-sql-is-generated-from-the-schema.md)), and no service imports another's
   `store`.
 - **One module, one binary, one database.** Migrations stay in one goose directory.
-- **Moon's `enforceLayerRelationships` is off.** Go `internal` and the workspace package
-  dependencies carry the boundaries, so a layer map would restate them.
+- **`enforceLayerRelationships` stays off.** Go `internal` and the workspace package
+  dependencies carry the boundaries, so Moon's layer map would restate them.
 
 Rejected:
 
