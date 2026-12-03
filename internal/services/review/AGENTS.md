@@ -16,9 +16,9 @@ requesting changes.
 
 ## Owned tables
 
-`review_comments`. Reconcile's `Raise` and `RequestChanges` still delete a ticket's comments inside
-the transaction that queues the intent, so a raise and its comment clear stay atomic. That
-write-join moves in phase 7 and is listed in `services/reconcile/AGENTS.md`.
+`review_comments`. `ClearTicket(ctx, ticket)` deletes a ticket's comments; the raise and
+request-changes handlers call it after reconcile queues the intent (not atomic with it, see
+`services/reconcile/AGENTS.md`).
 
 The comment routes stay in `web` until phase 7: they resolve session refs and diff anchors through
 `web/view`. There is no `web/src/review/` folder; the comment UI is part of the changes page, which

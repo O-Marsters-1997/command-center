@@ -97,4 +97,21 @@ func TestModule_Comments(t *testing.T) {
 			t.Errorf("comments after delete = %d, %v, want 0", len(got), err)
 		}
 	})
+
+	t.Run("clearing a ticket leaves no comments and spares other tickets", func(t *testing.T) {
+		t.Parallel()
+		m, comment := fixture(t)
+		if _, err := m.Add(t.Context(), "sandbox://CC-2", comment, now); err != nil {
+			t.Fatalf("Add(CC-2): %v", err)
+		}
+		if err := m.ClearTicket(t.Context(), "sandbox://CC-1"); err != nil {
+			t.Fatalf("ClearTicket(CC-1): %v", err)
+		}
+		if got, err := m.Comments(t.Context(), "sandbox://CC-1"); err != nil || len(got) != 0 {
+			t.Errorf("CC-1 comments after clear = %d, %v, want 0", len(got), err)
+		}
+		if got, err := m.Comments(t.Context(), "sandbox://CC-2"); err != nil || len(got) != 1 {
+			t.Errorf("CC-2 comments after clear = %d, %v, want 1", len(got), err)
+		}
+	})
 }

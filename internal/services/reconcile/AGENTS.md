@@ -76,9 +76,11 @@ that reads it. Tests pass a nil `*Module` to `view.NewReader` until a ticket cal
 `launch_members`, `run_requests` and `meta`. Until their tickets land the SQL lives in
 `internal/store`.
 
-`Raise` and `RequestChanges` also delete a ticket's rows in `review_comments`, which the review
-service owns, inside the transaction that queues the intent, so a raise and its comment clear stay
-atomic. This write-join moves in phase 7.
+`Raise` and `RequestChanges` no longer touch `review_comments`. The web handlers call
+`review.ClearTicket` after the intent is queued, so the clear is a second transaction: the core
+store may not write the review service's table. A failed clear leaves the comments showing and the
+handler returns the error; a retry queues the intent again. Deleting a ticket row clears its
+comments through the `ON DELETE CASCADE` in migration 0051.
 
 ## Verify
 

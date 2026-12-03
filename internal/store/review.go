@@ -17,9 +17,6 @@ func (s *Store) RequestChanges(
 		return fmt.Errorf("request changes on %s: %w", ticket, err)
 	}
 	err = s.inTx(ctx, func(q *ccdb.Queries) error {
-		if err := q.DeleteReviewComments(ctx, string(ticket)); err != nil {
-			return fmt.Errorf("delete review comments: %w", err)
-		}
 		_, err := queueVerbIntent(ctx, q, VerbRequest{
 			Ticket: string(ticket), Verb: plan.VerbFollowUp, Payload: encoded, At: at,
 		})
@@ -34,9 +31,6 @@ func (s *Store) RequestChanges(
 func (s *Store) Raise(ctx context.Context, ticket plan.TicketURL, tip plan.SHA, at time.Time) (int64, error) {
 	var id int64
 	err := s.inTx(ctx, func(q *ccdb.Queries) error {
-		if err := q.DeleteReviewComments(ctx, string(ticket)); err != nil {
-			return fmt.Errorf("delete review comments: %w", err)
-		}
 		var err error
 		id, err = queueVerbIntent(ctx, q, VerbRequest{
 			Ticket: string(ticket), Verb: plan.VerbRaise, Payload: string(tip), At: at,
