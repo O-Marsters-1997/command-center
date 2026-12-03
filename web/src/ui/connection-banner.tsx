@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
-import type { ConnectionNotice } from "../failure.ts";
 import { Banner } from "./banner.tsx";
+
+export type ConnectionNotice = { word: "failed" | "attention"; text: string };
 
 /** A Banner for the connection notice; renders nothing when there is no notice. */
 export function ConnectionBanner(props: { notice?: ConnectionNotice | undefined }) {

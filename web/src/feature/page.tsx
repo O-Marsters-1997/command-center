@@ -9,10 +9,23 @@ import { Rightbar } from "../ui/rightbar.tsx";
 import { Segbar } from "../ui/segbar.tsx";
 import { TrayPanel } from "../ui/tray-panel.tsx";
 import { useView } from "../view.ts";
-import type { Board } from "../wire/view.ts";
+import { invalidate } from "../stream.ts";
+import type { Board, TrayItem } from "../wire/view.ts";
 import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
 import { hasRightbar, rbMain, stackProps, stackTitle } from "../page-styles.ts";
+
+async function undo(item: TrayItem): Promise<void> {
+  const body = new URLSearchParams({
+    ticket: item.ticket,
+    verb: item.verb,
+    intent: String(item.id),
+    from: "tray",
+  });
+  const res = await fetch("/verb/undo", { method: "POST", body });
+  if (!res.ok) throw new Error(`undo ${item.verb}: ${res.status}`);
+  invalidate();
+}
 
 function ago(stamp: string): string {
   const age = shortAge(stamp);
@@ -133,7 +146,7 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
           <Rightbar
             inProgress={board.tray.in_progress.length}
             details={<FeatureDetails board={board} />}
-            activity={<TrayPanel tray={board.tray} />}
+            activity={<TrayPanel tray={board.tray} age={shortAge} onUndo={undo} />}
           />
         </Loading>
       </Errored>

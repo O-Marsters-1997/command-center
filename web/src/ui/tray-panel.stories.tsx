@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../../.storybook/why.ts";
 import { TrayPanel } from "./tray-panel.tsx";
 
+const age = () => "4m";
+const onUndo = async () => {};
+
 const meta = {
   title: "TrayPanel",
   component: TrayPanel,
@@ -15,6 +18,8 @@ const since = { stamp: new Date(Date.now() - 4 * 60_000).toISOString() };
 
 export const Busy: Story = {
   args: {
+    age,
+    onUndo,
     tray: {
       glyph: "running",
       in_progress: [
@@ -39,6 +44,6 @@ export const Busy: Story = {
 };
 
 export const Idle: Story = {
-  args: { tray: { glyph: "done", in_progress: [], recent: [] } },
+  args: { age, onUndo, tray: { glyph: "done", in_progress: [], recent: [] } },
   parameters: why("an empty tray says nothing is pending rather than showing a blank panel."),
 };

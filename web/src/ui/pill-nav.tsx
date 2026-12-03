@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
 import { tv } from "tailwind-variants";
-import { sectionCount } from "../page-styles.ts";
+import { sectionCount } from "./styles.ts";
 
 const pill = tv({
   slots: {
