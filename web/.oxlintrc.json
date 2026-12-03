@@ -11,7 +11,7 @@
   ],
   "overrides": [
     {
-      "files": ["src/insights/**"],
+      "files": ["src/insights/**", "src/transcripts/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

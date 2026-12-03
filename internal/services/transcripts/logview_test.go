@@ -1,4 +1,4 @@
-package view_test
+package transcripts_test
 
 import (
 	"fmt"
@@ -11,22 +11,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
-func readTestdata(t *testing.T, name string) string {
-	t.Helper()
-	body, err := os.ReadFile(filepath.Join("testdata", name))
-	if err != nil {
-		t.Fatalf("os.ReadFile(%q): %v", name, err)
-	}
-	return string(body)
-}
-
-func logDetail(src view.LogSource, mode transcripts.LogFilter) view.LogDetail {
-	return view.BuildLogDetail(src, view.Params{Log: mode})
+func logDetail(src transcripts.LogSource, mode transcripts.LogFilter) transcripts.LogDetail {
+	return transcripts.BuildLogDetail(src, mode)
 }
 
 func lineText(l transcripts.LogLine) string {
@@ -42,7 +32,7 @@ func lineTexts(lines []transcripts.LogLine) []string {
 	return texts
 }
 
-func groupLineCounts(detail view.LogDetail) [2]int {
+func groupLineCounts(detail transcripts.LogDetail) [2]int {
 	var counts [2]int
 	for i, phase := range detail.Phases[:2] {
 		for _, item := range phase.Items {
@@ -52,7 +42,7 @@ func groupLineCounts(detail view.LogDetail) [2]int {
 	return counts
 }
 
-func anchorCount(detail view.LogDetail) int {
+func anchorCount(detail transcripts.LogDetail) int {
 	n := 0
 	for _, phase := range detail.Phases {
 		for _, item := range phase.Items {
@@ -102,7 +92,7 @@ func TestBuildLogDetail(t *testing.T) {
 
 	t.Run("cuts phases at each skill", func(t *testing.T) {
 		t.Parallel()
-		detail := logDetail(view.LogSource{Path: writeRunLog(t, runLog), TicketURL: "sandbox://x"}, transcripts.LogAll)
+		detail := logDetail(transcripts.LogSource{Path: writeRunLog(t, runLog), TicketURL: "sandbox://x"}, transcripts.LogAll)
 
 		type phase struct{ Skill, Note, At string }
 		var got []phase
@@ -136,7 +126,7 @@ func TestBuildLogDetail(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(string(tt.mode), func(t *testing.T) {
 				t.Parallel()
-				detail := logDetail(view.LogSource{Path: path, TicketURL: "sandbox://x"}, tt.mode)
+				detail := logDetail(transcripts.LogSource{Path: path, TicketURL: "sandbox://x"}, tt.mode)
 				if len(detail.Phases) != 2 {
 					t.Fatalf("BuildLogDetail(%s) phases = %d, want 2", tt.mode, len(detail.Phases))
 				}
@@ -150,12 +140,12 @@ func TestBuildLogDetail(t *testing.T) {
 	t.Run("places store events among the agent's lines by time", func(t *testing.T) {
 		t.Parallel()
 		start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-		records := []store.Event{
+		records := []reconcile.Event{
 			{ID: 4, At: start.Add(-time.Minute), Kind: "pr_merged", Detail: "PR #11 merged"},
 			{ID: 5, At: start.Add(time.Minute), Kind: "launched", Detail: "internal audit row"},
 			{ID: 7, At: start.Add(time.Hour), Kind: "pr_merged", Detail: "PR #12 merged"},
 		}
-		src := view.LogSource{Path: writeRunLog(t, runLog), TicketURL: "sandbox://x", Records: records}
+		src := transcripts.LogSource{Path: writeRunLog(t, runLog), TicketURL: "sandbox://x", Records: records}
 
 		detail := logDetail(src, transcripts.LogAll)
 
@@ -186,9 +176,9 @@ func TestBuildLogDetail(t *testing.T) {
 
 	t.Run("renders store events when the log is gone", func(t *testing.T) {
 		t.Parallel()
-		src := view.LogSource{
+		src := transcripts.LogSource{
 			Path: filepath.Join(t.TempDir(), "pruned.jsonl"), TicketURL: "sandbox://x",
-			Records: []store.Event{{ID: 3, At: testNow, Kind: "pr_merged", Detail: "PR #12 merged"}},
+			Records: []reconcile.Event{{ID: 3, At: testNow, Kind: "pr_merged", Detail: "PR #12 merged"}},
 		}
 
 		detail := logDetail(src, transcripts.LogAll)
@@ -228,7 +218,7 @@ func TestBuildLogDetail(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				src := view.LogSource{Path: writeRunLog(t, tt.log), Streaming: tt.streaming, TicketURL: "sandbox://x"}
+				src := transcripts.LogSource{Path: writeRunLog(t, tt.log), Streaming: tt.streaming, TicketURL: "sandbox://x"}
 				worked := logDetail(src, transcripts.LogAll).Worked
 				if worked.Label != tt.wantLabel || worked.Stats != tt.wantStats {
 					t.Errorf("BuildLogDetail(%s).Worked = {%q %q}, want {%q %q}",
@@ -240,7 +230,7 @@ func TestBuildLogDetail(t *testing.T) {
 
 	t.Run("anchors only the run's first failure", func(t *testing.T) {
 		t.Parallel()
-		detail := logDetail(view.LogSource{Path: writeRunLog(t, runLog), TicketURL: "sandbox://x"}, transcripts.LogAll)
+		detail := logDetail(transcripts.LogSource{Path: writeRunLog(t, runLog), TicketURL: "sandbox://x"}, transcripts.LogAll)
 
 		if got := anchorCount(detail); got != 1 {
 			t.Fatalf("BuildLogDetail(run) anchors = %d, want 1", got)
@@ -257,7 +247,7 @@ func TestBuildLogDetail(t *testing.T) {
 		for _, mode := range []transcripts.LogFilter{transcripts.LogSkills, transcripts.LogTools} {
 			t.Run(string(mode), func(t *testing.T) {
 				t.Parallel()
-				detail := logDetail(view.LogSource{Path: path, TicketURL: "sandbox://x"}, mode)
+				detail := logDetail(transcripts.LogSource{Path: path, TicketURL: "sandbox://x"}, mode)
 				if got := anchorCount(detail); got != 1 {
 					t.Errorf("BuildLogDetail(%s) anchors = %d, want 1", mode, got)
 				}
@@ -267,7 +257,7 @@ func TestBuildLogDetail(t *testing.T) {
 
 	t.Run("folds each run of calls into one summarised group", func(t *testing.T) {
 		t.Parallel()
-		detail := logDetail(view.LogSource{Path: writeRunLog(t, sessionLog), TicketURL: "x"}, transcripts.LogAll)
+		detail := logDetail(transcripts.LogSource{Path: writeRunLog(t, sessionLog), TicketURL: "x"}, transcripts.LogAll)
 
 		items := detail.Phases[0].Items
 		if len(items) != 2 || items[0].Kind != "say" || items[1].Kind != "calls" {
@@ -314,7 +304,7 @@ func TestBuildLogDetail(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				src := view.LogSource{Path: writeRunLog(t, toolCalls(tt.tools...)+tt.ends), TicketURL: "x"}
+				src := transcripts.LogSource{Path: writeRunLog(t, toolCalls(tt.tools...)+tt.ends), TicketURL: "x"}
 				items := logDetail(src, transcripts.LogAll).Phases[0].Items
 				if len(items) != 1 {
 					t.Fatalf("BuildLogDetail(%v) items = %+v, want one group", tt.tools, items)
@@ -348,7 +338,7 @@ func TestBuildLogDetail(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				src := view.LogSource{Path: writeRunLog(t, toolCalls(tt.tools...)), TicketURL: "x"}
+				src := transcripts.LogSource{Path: writeRunLog(t, toolCalls(tt.tools...)), TicketURL: "x"}
 				items := logDetail(src, transcripts.LogAll).Phases[0].Items
 				if len(items) != 1 || items[0].Group.Mix != tt.want {
 					t.Errorf("BuildLogDetail(%v) items = %+v, want one group summarised %q", tt.tools, items, tt.want)
@@ -359,7 +349,7 @@ func TestBuildLogDetail(t *testing.T) {
 
 	t.Run("lifts the final answer out of the fold", func(t *testing.T) {
 		t.Parallel()
-		detail := logDetail(view.LogSource{Path: writeRunLog(t, sessionLog), TicketURL: "x"}, transcripts.LogAll)
+		detail := logDetail(transcripts.LogSource{Path: writeRunLog(t, sessionLog), TicketURL: "x"}, transcripts.LogAll)
 		if detail.Final.IsNone() || detail.Final.Unwrap().Kind != "say" {
 			t.Errorf("BuildLogDetail(session).Final = %+v, want the closing prose", detail.Final)
 		}
@@ -370,7 +360,7 @@ func TestBuildLogDetail(t *testing.T) {
 		}
 
 		live := sessionLog[:strings.LastIndex(strings.TrimSuffix(sessionLog, "\n"), "\n")+1]
-		source := view.LogSource{Path: writeRunLog(t, live), Streaming: true, TicketURL: "x"}
+		source := transcripts.LogSource{Path: writeRunLog(t, live), Streaming: true, TicketURL: "x"}
 		alive := logDetail(source, transcripts.LogAll)
 		if alive.Final.IsSome() {
 			t.Errorf("BuildLogDetail(live session).Final = %+v, want none", alive.Final)
@@ -381,7 +371,7 @@ func TestBuildLogDetail(t *testing.T) {
 		t.Parallel()
 		path := writeRunLog(t, runLog)
 		for _, streaming := range []bool{true, false} {
-			src := view.LogSource{Path: path, Streaming: streaming, TicketURL: "x"}
+			src := transcripts.LogSource{Path: path, Streaming: streaming, TicketURL: "x"}
 			if got := logDetail(src, transcripts.LogAll).Streaming; got != streaming {
 				t.Errorf("BuildLogDetail(streaming %v).Streaming = %v, want %v", streaming, got, streaming)
 			}
@@ -395,7 +385,7 @@ func TestBuildLogDetail(t *testing.T) {
 			`{"type":"user","timestamp":"2026-01-01T00:00:01Z","message":{"content":` +
 			`[{"type":"tool_result","tool_use_id":"c","content":"ok"}]}}` + "\n"
 
-		detail := logDetail(view.LogSource{Path: writeRunLog(t, log), TicketURL: "sandbox://x"}, transcripts.LogAll)
+		detail := logDetail(transcripts.LogSource{Path: writeRunLog(t, log), TicketURL: "sandbox://x"}, transcripts.LogAll)
 
 		if len(detail.Phases) != 1 || len(detail.Phases[0].Items) != 1 {
 			t.Fatalf("BuildLogDetail(commit) phases = %+v, want one phase with one item", detail.Phases)
@@ -427,7 +417,8 @@ func TestBuildLogDetail(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				detail := logDetail(view.LogSource{Path: writeRunLog(t, tt.log), TicketURL: "sandbox://x"}, transcripts.LogAll)
+				src := transcripts.LogSource{Path: writeRunLog(t, tt.log), TicketURL: "sandbox://x"}
+				detail := logDetail(src, transcripts.LogAll)
 				var got []string
 				for _, item := range detail.Phases[0].Items {
 					for _, line := range item.Group.Lines {

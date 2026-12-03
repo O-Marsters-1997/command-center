@@ -32,22 +32,22 @@ var ErrSessionNotFound = apperr.NotFound("no such session")
 
 type SessionPage struct {
 	Chrome         `tstype:",extends"`
-	Row            Row             `json:"row"`
-	Stack          Stack           `json:"stack"`
-	Ref            string          `json:"ref"`
-	Prompt         Prompt          `json:"prompt"`
-	Turns          []Turn          `json:"turns"`
-	Raw            bool            `json:"raw"`
-	RawLog         RawLog          `json:"raw_log"`
-	TranscriptPath string          `json:"transcript_path"`
-	RawPath        string          `json:"raw_path"`
-	ChangesPath    string          `json:"changes_path"`
-	InsightsPath   string          `json:"insights_path"`
-	InsightsOn     bool            `json:"insights_on"`
-	Insights       SessionInsights `json:"insights"`
-	Actions        []VerbButton    `json:"actions"`
-	Callout        bool            `json:"callout"`
-	PRURL          string          `json:"prurl"`
+	Row            Row                `json:"row"`
+	Stack          Stack              `json:"stack"`
+	Ref            string             `json:"ref"`
+	Prompt         Prompt             `json:"prompt"`
+	Turns          []Turn             `json:"turns"`
+	Raw            bool               `json:"raw"`
+	RawLog         transcripts.RawLog `json:"raw_log"`
+	TranscriptPath string             `json:"transcript_path"`
+	RawPath        string             `json:"raw_path"`
+	ChangesPath    string             `json:"changes_path"`
+	InsightsPath   string             `json:"insights_path"`
+	InsightsOn     bool               `json:"insights_on"`
+	Insights       SessionInsights    `json:"insights"`
+	Actions        []VerbButton       `json:"actions"`
+	Callout        bool               `json:"callout"`
+	PRURL          string             `json:"prurl"`
 
 	PendingMessages []string                `json:"pending_messages"`
 	Model           string                  `json:"model"`
@@ -57,15 +57,15 @@ type SessionPage struct {
 	Steps           []StepCell              `json:"steps"`
 	Selected        option.Option[StepCell] `json:"selected"`
 
-	Empty          bool            `json:"empty"`
-	AgentRunning   bool            `json:"agent_running"`
-	AwaitingInput  bool            `json:"awaiting_input"`
-	FollowUp       bool            `json:"follow_up"`
-	FixCI          bool            `json:"fix_ci"`
-	FixCIPrompt    string          `json:"fix_ci_prompt"`
-	HasLog         bool            `json:"has_log"`
-	Worked         WorkedLine      `json:"worked"`
-	ProtectedLinks []ProtectedLink `json:"protected_links"`
+	Empty          bool                   `json:"empty"`
+	AgentRunning   bool                   `json:"agent_running"`
+	AwaitingInput  bool                   `json:"awaiting_input"`
+	FollowUp       bool                   `json:"follow_up"`
+	FixCI          bool                   `json:"fix_ci"`
+	FixCIPrompt    string                 `json:"fix_ci_prompt"`
+	HasLog         bool                   `json:"has_log"`
+	Worked         transcripts.WorkedLine `json:"worked"`
+	ProtectedLinks []ProtectedLink        `json:"protected_links"`
 }
 
 type StepCell struct {
@@ -83,7 +83,7 @@ type StepCell struct {
 const fixStep plan.StepName = "fix"
 
 type stepInputs struct {
-	live   option.Option[WorkedSummary]
+	live   option.Option[transcripts.WorkedSummary]
 	alive  bool
 	factor float64
 	pick   plan.RunID
@@ -111,7 +111,7 @@ func buildSteps(runs []store.SessionRun, in stepInputs) ([]StepCell, option.Opti
 			m := r.Metrics.Unwrap()
 			cell.Turns = m.Turns
 			if m.Wall.IsSome() {
-				cell.Wall = formatShort(m.Wall.Unwrap())
+				cell.Wall = transcripts.FormatShort(m.Wall.Unwrap())
 			}
 		}
 		if r.Cost.IsSome() {
@@ -130,9 +130,9 @@ func buildSteps(runs []store.SessionRun, in stepInputs) ([]StepCell, option.Opti
 }
 
 type Turn struct {
-	You string    `json:"you"`
-	Log LogDetail `json:"log"`
-	Ask string    `json:"ask"`
+	You string                `json:"you"`
+	Log transcripts.LogDetail `json:"log"`
+	Ask string                `json:"ask"`
 }
 
 type Prompt struct {
@@ -171,20 +171,8 @@ func sessionCrumbs(row Row) []Crumb {
 	return append(crumbs, Crumb{Label: cmp.Or(row.Title, row.Ticket())})
 }
 
-type RawFilter struct {
-	Type  string `json:"type"`
-	Query string `json:"query"`
-}
-
-type RawLog struct {
-	Filter RawFilter          `json:"filter"`
-	Types  []string           `json:"types"`
-	Lines  []agentlog.RawLine `json:"lines"`
-	Total  int                `json:"total"`
-}
-
 func (r *Reader) Session(
-	ctx context.Context, now time.Time, ref SessionRef, raw option.Option[RawFilter],
+	ctx context.Context, now time.Time, ref SessionRef, raw option.Option[transcripts.RawFilter],
 ) (SessionPage, error) {
 	board, row, err := r.readSessionRow(ctx, now, ref)
 	if err != nil {
@@ -230,17 +218,16 @@ func (r *Reader) Session(
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load ticket events: %w", err)
 	}
-	current := LogSource{
+	current := transcripts.LogSource{
 		Path: row.LogPath, Streaming: row.Alive, TicketURL: ticketURL, Records: records, Checks: row.Checks,
 	}
-	row.Log = BuildLogDetail(current, Params{Log: transcripts.LogAll})
+	row.Log = transcripts.BuildLogDetail(current, transcripts.LogAll)
 	if len(runs) > 0 && row.Log.PhaseCount == 0 {
-		if stats, ok := storedStats(runs[len(runs)-1].Metrics); ok {
-			row.Log.Worked = stats.worked()
-			row.Log.Summary = WorkedSummary{Wall: formatShort(stats.wall), Turns: stats.turns}
+		if line, summary, ok := transcripts.StoredWorked(runs[len(runs)-1].Metrics); ok {
+			row.Log.Worked, row.Log.Summary = line, summary
 		}
 	}
-	worked := option.None[WorkedSummary]()
+	worked := option.None[transcripts.WorkedSummary]()
 	if row.Log.Worked.Label != "" {
 		worked = option.Some(row.Log.Summary)
 	}
@@ -266,9 +253,11 @@ func (r *Reader) Session(
 	if !prompt.Kept && len(runs) > 0 && runs[0].Prompt != "" {
 		prompt = keptPrompt(runs[0].Prompt)
 	}
-	rawLog, err := readRawLog(raw, row.LogPath)
-	if err != nil {
-		return SessionPage{}, fmt.Errorf("load raw log: %w", err)
+	var rawLog transcripts.RawLog
+	if filter, ok := raw.Get(); ok {
+		if rawLog, err = transcripts.ReadRaw(row.LogPath, filter); err != nil {
+			return SessionPage{}, fmt.Errorf("load raw log: %w", err)
+		}
 	}
 	launched := option.None[Age]()
 	if row.Feature != "" {
@@ -434,7 +423,8 @@ func buildTurns(row Row, runs []store.SessionRun) []Turn {
 		turns[i].Log = row.Log
 		turns[i].Ask = run.Question
 		if i != len(runs)-1 || run.LogPath != row.LogPath {
-			turns[i].Log = BuildLogDetail(LogSource{Path: run.LogPath, TicketURL: row.URL}, Params{Log: "all"})
+			src := transcripts.LogSource{Path: run.LogPath, TicketURL: row.URL}
+			turns[i].Log = transcripts.BuildLogDetail(src, transcripts.LogAll)
 			turns[i].Log.StreamPath = ""
 		}
 		if i > 0 {
@@ -472,45 +462,4 @@ func keptPrompt(text string) Prompt {
 		lead += "…"
 	}
 	return Prompt{Text: text, Lead: lead, Kept: true}
-}
-
-func readRawLog(raw option.Option[RawFilter], logPath string) (RawLog, error) {
-	if raw.IsNone() {
-		return RawLog{}, nil
-	}
-	filter := raw.Unwrap()
-	if logPath == "" {
-		return RawLog{Filter: filter}, nil
-	}
-	f, err := os.Open(logPath)
-	if errors.Is(err, fs.ErrNotExist) {
-		return RawLog{Filter: filter}, nil
-	}
-	if err != nil {
-		return RawLog{}, fmt.Errorf("open log %s: %w", logPath, err)
-	}
-	lines, err := agentlog.ParseRaw(f)
-	if err = errors.Join(err, f.Close()); err != nil {
-		return RawLog{}, fmt.Errorf("parse log %s: %w", logPath, err)
-	}
-	return filterRaw(lines, filter), nil
-}
-
-func filterRaw(lines []agentlog.RawLine, filter RawFilter) RawLog {
-	log := RawLog{Filter: filter, Total: len(lines)}
-	query := strings.ToLower(filter.Query)
-	for _, line := range lines {
-		if !slices.Contains(log.Types, line.Type) {
-			log.Types = append(log.Types, line.Type)
-		}
-		if filter.Type != "" && line.Type != filter.Type {
-			continue
-		}
-		if query != "" && !strings.Contains(strings.ToLower(line.Tool+"\n"+line.Summary+"\n"+line.JSON), query) {
-			continue
-		}
-		log.Lines = append(log.Lines, line)
-	}
-	slices.Sort(log.Types)
-	return log
 }

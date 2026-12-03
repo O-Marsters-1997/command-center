@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
-import type { LogLine } from "./wire/transcripts.ts";
+import type { LogLine } from "../wire/transcripts.ts";
 
 const line = (over: Partial<LogLine>): LogLine => ({ call_id: "", replace: false, ...over }) as LogLine;
 
