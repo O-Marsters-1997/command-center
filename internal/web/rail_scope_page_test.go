@@ -7,11 +7,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 func testRailProjectScope(t *testing.T) {
@@ -24,19 +24,19 @@ func testRailProjectScope(t *testing.T) {
 		{URL: alpha, Repo: "acme/alpha", Branch: "a-1"},
 		{URL: solo, Repo: "acme/solo", Branch: "s-4"},
 	}
-	storetest.Tickets(t, st, tickets...)
+	reconciletest.Tickets(t, st, tickets...)
 	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).CreateProject(t.Context(), repos.NewProject{
 		Name: "acme", Hue: 1, Repos: []string{"acme/alpha"}, At: testNow,
 	}); err != nil {
 		t.Fatalf("CreateProject: %v", err)
 	}
-	obs := plan.Observation{ObservedAt: testNow, Runs: map[plan.TicketURL]plan.RunObservation{}}
+	obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{}}
 	for i, u := range []string{alpha, solo} {
-		storetest.Run(t, st, storetest.RunOpts{
+		reconciletest.Run(t, st, reconciletest.RunOpts{
 			TicketURL: u, Kind: "agent", PromptHash: "hash",
 			Pgid: 100 + i, StartedAt: testNow, LogPath: "/state/runs/x.jsonl",
 		})
-		obs.Runs[plan.TicketURL(u)] = plan.RunObservation{Alive: true}
+		obs.Runs[derive.TicketURL(u)] = derive.RunObservation{Alive: true}
 	}
 	if err := st.SaveObservation(t.Context(), obs); err != nil {
 		t.Fatalf("SaveObservation: %v", err)

@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	mem "github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	mem "github.com/O-Marsters-1997/command-center/internal/services/memory/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/store"
 )
 

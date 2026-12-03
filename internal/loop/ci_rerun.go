@@ -6,12 +6,12 @@ import (
 	"fmt"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func (l *Loop) applyAutoFollowUps(
-	ctx context.Context, snap plan.Snapshot, t *tick, byURL map[plan.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]reconcile.Ticket,
 ) error {
 	for _, auto := range snap.AutoFollowUps() {
 		ticket, ok := byURL[auto.Ticket]
@@ -22,7 +22,7 @@ func (l *Loop) applyAutoFollowUps(
 		if _, refusal := idleWorktreeFor(ticket.Plan(), t.obs); refusal != "" {
 			continue
 		}
-		picked := store.FollowUpPayload{Message: l.autoMessage(auto, entry, t.obs.PRs[ticket.Ref()].Checks)}
+		picked := reconcile.FollowUpPayload{Message: l.autoMessage(auto, entry, t.obs.PRs[ticket.Ref()].Checks)}
 		_, err := l.followUpOne(ctx, snap, t, ticket, picked, auto.Cause)
 		if err != nil && !errors.Is(err, errIntentPending) {
 			return fmt.Errorf("%s/%s: %w", ticket.Repo, ticket.Branch, err)
@@ -31,14 +31,16 @@ func (l *Loop) applyAutoFollowUps(
 	return nil
 }
 
-func (l *Loop) autoMessage(auto plan.AutoFollowUp, entry plan.Entry, checks map[string]plan.CheckState) string {
-	if auto.Cause == plan.CauseVerifyFailed {
-		return plan.ComposeFixVerify(l.tailOf(auto.LogPath))
+func (l *Loop) autoMessage(auto derive.AutoFollowUp, entry derive.Entry, checks map[string]derive.CheckState) string {
+	if auto.Cause == derive.CauseVerifyFailed {
+		return reconcile.ComposeFixVerify(l.tailOf(auto.LogPath))
 	}
-	return plan.ComposeFixCI(entry.RedChecks(checks))
+	return reconcile.ComposeFixCI(entry.RedChecks(checks))
 }
 
-func (l *Loop) rerunFailedChecks(ctx context.Context, snap plan.Snapshot, byURL map[plan.TicketURL]store.Ticket) {
+func (l *Loop) rerunFailedChecks(
+	ctx context.Context, snap derive.Snapshot, byURL map[derive.TicketURL]reconcile.Ticket,
+) {
 	reran := map[string]bool{}
 	for _, r := range snap.Reruns() {
 		id, err := gh.RunID(r.DetailsURL)

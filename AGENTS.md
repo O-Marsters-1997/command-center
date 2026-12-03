@@ -27,20 +27,22 @@ One binary, `cmd/cc`, wired together in `internal/app`.
 - `internal/services/<ctx>`: a service owns its tables, queries, pure `derive/`, routes and page
   builders; its interface is its root package. Flat `internal/` is the kernel, the adapters and the
   `loop` and `web` shells ([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)).
-- `internal/plan`: pure decisions. **Only `plan` derives**
-  ([ADR 13](docs/adr/0013-only-plan-derives.md)) and it imports only `plan/spend`, `plan/verdict`
-  and `plan/option`. `plan/agentlog` parses agent transcripts. `services/insights/derive` is a leaf deriving the
-  insights page from merged-ticket facts; `services/insights/store` reads those facts.
+- `internal/services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
+  ([ADR 13](docs/adr/0013-only-plan-derives.md)); it imports `delivery` and `workflow`, never the
+  reverse, and otherwise only `spend`, `verdict` and `kernel`. `agentlog` parses agent transcripts.
+  `services/insights/derive` is a leaf deriving the insights page from merged-ticket facts; `services/insights/store` reads those facts.
 - `internal/loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
-- `internal/store`: Postgres, and the only importer of the generated `internal/store/ccdb`
+- `internal/db`: the embedded migrations, `Migrate`, and the `cctest` test database.
+- `internal/services/reconcile/store`: Postgres for the reconciled state, and the only importer of
+  its generated `sqlc`
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Queries live in
-  `internal/store/queries`, migrations in `internal/store/migrations`. Never edit an applied
-  migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
+  `internal/services/reconcile/store/queries`, migrations in `internal/db/migrations`. Never edit an
+  applied migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
 - `internal/web`: the app shell, the JSON view-model endpoints and `/stream`. It derives per
-  request through `plan` and caches nothing.
+  request through `reconcile/derive` and caches nothing.
 - `internal/adapter`: the edges to the outside world, `command`, `gh`, `git`, `tracker` and
   `runner`, with each test double beside its adapter (`gh/ghtest`, `git/gittest` and so on).
 - `internal/config` and `internal/demo` sit beside `internal/app`, which composes the tiers.
@@ -63,7 +65,7 @@ The stack is unusual and the wrong assumption is expensive.
   the router's outlet and never remounts.
 - **No derivation in TS** ([ADR 13](docs/adr/0013-only-plan-derives.md)). The client maps a glyph
   word to `glyph glyph-{word}` and renders the labels and keys `view` supplies. TS code that
-  recomputes a `plan` value is a bug.
+  recomputes a `derive` value is a bug.
 - **Shared components live in `web/src/ui`**, each with a CSF 3 `*.stories.tsx` file shown in
   Storybook (`just storybook`, which writes `web/.storybook-url`) and tested by
   `just storybook-test` in Chromium with axe. `design/manifest` maps each design prototype screen
@@ -172,7 +174,7 @@ Tooling:
 - Pure logic in `web/src/*.ts` runs under `bun test`. Components run under Vitest with the
   `@solidjs/diagnostics/vitest` matchers. Playwright journeys run against the real `cc` binary in
   demo mode.
-- `internal/store/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
+- `internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
   a database per test cloned from a migration-hashed template. It sweeps disconnected test databases
   older than five minutes and its container stops after five idle minutes. Set `CC_TEST_DATABASE_URL`
   to use an existing Postgres server instead of Docker; run `just test-db-down` to remove the
@@ -181,7 +183,7 @@ Tooling:
 
 ## Boundaries: never hand-edit
 
-- `internal/store/ccdb/**` → `just sqlc`, committed with the query or migration change
+- `internal/services/*/store/sqlc/**` → `just sqlc`, committed with the query or migration change
 - `web/src/wire/**` → `just wire`, committed with the `internal/web/view` change
 - `internal/web/assets/dist/**` → `just assets`, gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`

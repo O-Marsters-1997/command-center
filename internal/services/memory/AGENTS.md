@@ -21,9 +21,8 @@ memory chart and run badges read.
 - `RunPeaks` returns each run's peak summed RSS and the machine total at that sample.
 
 `web/view` reads `Peaks`, `Processes` and `RunPeaks`. `/api/memory` and the chart builder stay in
-`web/view` until phase 7, because they label runs from the board frame. The core copy of the write
-query stays until the ticket that moves the loop's caller deletes it. `plan/memory` stays where it
-is and the interface speaks its types.
+`web/view`, because they label runs from the board frame. `derive/` holds the
+pure types and window maths; the root aliases what `loop` and `web/view` read.
 
 ## Owned tables
 

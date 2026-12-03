@@ -6,29 +6,29 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func TestBuildStack(t *testing.T) {
 	t.Parallel()
 	const base = "https://github.com/acme/web/issues/"
-	member := func(n string, glyph plan.GlyphWord, blockedBy ...string) view.Row {
+	member := func(n string, glyph derive.GlyphWord, blockedBy ...string) view.Row {
 		return view.Row{
 			URL: base + n, Repo: "acme/web", Feature: "checkout", Title: "ticket " + n,
 			Glyph: glyph, Label: string(glyph), BlockedBy: blockedBy,
 		}
 	}
-	merged := member("1", plan.GlyphDone)
-	merged.State = plan.PRMerged
-	current := member("2", plan.GlyphRunning, base+"1")
+	merged := member("1", derive.GlyphDone)
+	merged.State = derive.PRMerged
+	current := member("2", derive.GlyphRunning, base+"1")
 	current.Alive, current.Elapsed = true, "4m"
-	checking := member("3", plan.GlyphChecking, base+"2")
-	ready := member("4", plan.GlyphReady, base+"1")
-	blocked := member("5", plan.GlyphBlocked, base+"3")
-	failed := member("6", plan.GlyphFailed)
-	other := view.Row{URL: base + "9", Repo: "acme/web", Feature: "search", Glyph: plan.GlyphRunning}
+	checking := member("3", derive.GlyphChecking, base+"2")
+	ready := member("4", derive.GlyphReady, base+"1")
+	blocked := member("5", derive.GlyphBlocked, base+"3")
+	failed := member("6", derive.GlyphFailed)
+	other := view.Row{URL: base + "9", Repo: "acme/web", Feature: "search", Glyph: derive.GlyphRunning}
 	board := view.Board{Groups: []view.Group{{
 		Root:     option.None[view.Row](),
 		Children: []view.Row{merged, current, checking, ready, blocked, failed, other},

@@ -6,24 +6,24 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type frame struct {
 	now      time.Time
 	params   Params
-	tickets  []store.Ticket
-	in       plan.Input
-	snap     plan.Snapshot
+	tickets  []reconcile.Ticket
+	in       derive.Input
+	snap     derive.Snapshot
 	repos    []repos.Repo
 	projects map[string]viewkit.ProjectMark
 	rows     []Row
-	lastErr  option.Option[store.TickError]
+	lastErr  option.Option[reconcile.TickError]
 	spent    usage.Spend
 	chrome   Chrome
 
@@ -57,7 +57,7 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	p, f.project = p.Scoped(f.repos, projects, f.tickets)
 	f.params = p
 	f.in.Now = now
-	f.snap = plan.Daemon{Workflows: config.Workflows()}.Derive(f.in)
+	f.snap = derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(f.in)
 	f.projects = projectMarks(f.repos)
 	f.rows = deriveRows(f.tickets, f.in, f.snap, f.projects)
 	activities, err := r.reconcile.Activities(ctx)
@@ -78,7 +78,7 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 		Project: f.project.Name, Repo: p.Repo, ProjectRepos: f.project.Repos,
 	})
 	for _, row := range rows {
-		if row.Glyph == plan.GlyphRunning {
+		if row.Glyph == derive.GlyphRunning {
 			f.chrome.Running++
 		}
 	}

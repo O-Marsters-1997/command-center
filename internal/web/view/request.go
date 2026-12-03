@@ -11,31 +11,32 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 type RequestChanges struct {
-	SessionPath string              `json:"session_path"`
-	Tip         plan.SHA            `json:"tip"`
-	Note        string              `json:"note"`
-	Prompt      plan.FollowUpPrompt `json:"prompt"`
-	Preview     PreviewParts        `json:"preview"`
-	Comments    []PendingComment    `json:"comments"`   // sorted by path, then line
-	Attachment  string              `json:"attachment"` // the review-comments.json the agent receives
-	Models      []string            `json:"models"`
-	Model       string              `json:"model"` // config.AgentModel unless chosen
-	Efforts     []plan.Effort       `json:"efforts"`
-	Effort      plan.Effort         `json:"effort"` // "" is the default effort
-	CanSend     bool                `json:"can_send"`
-	Why         string              `json:"why"` // shown beside a disabled send
+	SessionPath string                   `json:"session_path"`
+	Tip         derive.SHA               `json:"tip"`
+	Note        string                   `json:"note"`
+	Prompt      reconcile.FollowUpPrompt `json:"prompt"`
+	Preview     PreviewParts             `json:"preview"`
+	Comments    []PendingComment         `json:"comments"`   // sorted by path, then line
+	Attachment  string                   `json:"attachment"` // the review-comments.json the agent receives
+	Models      []string                 `json:"models"`
+	Model       string                   `json:"model"` // config.AgentModel unless chosen
+	Efforts     []reconcile.Effort       `json:"efforts"`
+	Effort      reconcile.Effort         `json:"effort"` // "" is the default effort
+	CanSend     bool                     `json:"can_send"`
+	Why         string                   `json:"why"` // shown beside a disabled send
 }
 
 func NewRequestChanges(
-	sessionPath string, tip plan.SHA, offered bool, reason plan.Reason, note string, comments []plan.ReviewComment,
+	sessionPath string, tip derive.SHA, offered bool, reason derive.Reason, note string, comments []derive.ReviewComment,
 ) RequestChanges {
 	note = strings.TrimSpace(note)
 	ordered := slices.Clone(comments)
-	slices.SortStableFunc(ordered, func(a, b plan.ReviewComment) int {
+	slices.SortStableFunc(ordered, func(a, b derive.ReviewComment) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line))
 	})
 	sorted := make([]PendingComment, len(ordered))
@@ -46,15 +47,15 @@ func NewRequestChanges(
 		SessionPath: sessionPath,
 		Tip:         tip,
 		Note:        note,
-		Prompt: plan.FollowUpPrompt{
+		Prompt: reconcile.FollowUpPrompt{
 			Message:    note,
 			Comments:   len(sorted),
-			Attachment: plan.RunIDPlaceholder + "." + plan.ReviewAttachmentName,
+			Attachment: reconcile.RunIDPlaceholder + "." + derive.ReviewAttachmentName,
 		},
 		Comments: sorted,
 		Models:   config.AgentModels(),
 		Model:    config.AgentModel,
-		Efforts:  plan.AllEfforts(),
+		Efforts:  reconcile.AllEfforts(),
 	}
 	r.Preview = r.preview()
 	r.Attachment = attachmentJSON(ordered)
@@ -70,11 +71,11 @@ func NewRequestChanges(
 }
 
 type PendingComment struct {
-	ID                 int64 `json:"id"`
-	plan.ReviewComment `tstype:",extends"`
+	ID                   int64 `json:"id"`
+	derive.ReviewComment `tstype:",extends"`
 }
 
-func attachmentJSON(comments []plan.ReviewComment) string {
+func attachmentJSON(comments []derive.ReviewComment) string {
 	if len(comments) == 0 {
 		return "[]"
 	}
@@ -116,7 +117,7 @@ func (r RequestChanges) preview() PreviewParts {
 	return PreviewParts{Before: before, Note: r.Note, After: after}
 }
 
-func (r RequestChanges) Sent(model string, effort plan.Effort) SentRequest {
+func (r RequestChanges) Sent(model string, effort reconcile.Effort) SentRequest {
 	effortLabel := string(effort)
 	if effortLabel == "" {
 		effortLabel = "default effort"
@@ -140,7 +141,7 @@ func (r *Reader) RequestChanges(
 	if err != nil {
 		return RequestChanges{}, err
 	}
-	entry, ok := board.snap.Entry(plan.TicketURL(row.URL))
+	entry, ok := board.snap.Entry(derive.TicketURL(row.URL))
 	if !ok {
 		return RequestChanges{}, ErrSessionNotFound
 	}
@@ -149,6 +150,6 @@ func (r *Reader) RequestChanges(
 		return RequestChanges{}, fmt.Errorf("load review comments: %w", err)
 	}
 	tip := board.in.Obs.LocalTips[entry.Ticket.Ref()]
-	offered := slices.Contains(plan.Verbs(entry.State), plan.VerbFollowUp)
+	offered := slices.Contains(derive.Verbs(entry.State), derive.VerbFollowUp)
 	return NewRequestChanges(ref.Path(), tip, offered, entry.Reason, note, comments), nil
 }

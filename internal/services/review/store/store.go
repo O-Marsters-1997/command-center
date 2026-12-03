@@ -59,6 +59,13 @@ func (s *Store) Delete(ctx context.Context, ticket string, id int64) error {
 	return nil
 }
 
+func (s *Store) ClearTicket(ctx context.Context, ticket string) error {
+	if err := s.q.DeleteTicketReviewComments(ctx, ticket); err != nil {
+		return fmt.Errorf("delete review comments of %s: %w", ticket, err)
+	}
+	return nil
+}
+
 func (s *Store) Comments(ctx context.Context, ticket string) ([]reconcile.ReviewComment, error) {
 	rows, err := s.q.ListReviewComments(ctx, ticket)
 	if err != nil {

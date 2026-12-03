@@ -13,36 +13,35 @@ import (
 	"github.com/O-Marsters-1997/treepad"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
-func (l *Loop) applyAbortIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
-	return l.eachIntentEntry(ctx, snap, plan.VerbAbort, func(_ plan.Intent, e plan.Entry) (handled, error) {
+func (l *Loop) applyAbortIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
+	return l.eachIntentEntry(ctx, snap, derive.VerbAbort, func(_ derive.Intent, e derive.Entry) (handled, error) {
 		return l.abortOne(ctx, e, obs)
 	})
 }
 
-func (l *Loop) abortOne(ctx context.Context, e plan.Entry, obs plan.Observation) (handled, error) {
+func (l *Loop) abortOne(ctx context.Context, e derive.Entry, obs derive.Observation) (handled, error) {
 	ticket := e.Ticket
 	url := string(ticket.URL)
 	worktreePath, refusal := idleWorktreeFor(ticket, obs)
 	if refusal != "" {
-		return l.refuse(ctx, url, store.EventMergeAbortFailed, refusal)
+		return l.refuse(ctx, url, reconcile.EventMergeAbortFailed, refusal)
 	}
 	if err := git.MergeAbort(ctx, worktreePath); err != nil {
-		return l.refuse(ctx, url, store.EventMergeAbortFailed, err.Error())
+		return l.refuse(ctx, url, reconcile.EventMergeAbortFailed, err.Error())
 	}
 
 	delete(obs.MidMerge, ticket.Ref())
-	baseTip := obs.BranchTips[plan.BranchRef{Repo: ticket.Repo, Branch: e.Unlock.BaseBranch}]
+	baseTip := obs.BranchTips[derive.BranchRef{Repo: ticket.Repo, Branch: e.Unlock.BaseBranch}]
 	detail := fmt.Sprintf("%s %s aborted", obs.BranchTips[ticket.Ref()], baseTip)
-	return succeeded, l.event(ctx, url, store.EventMergeAborted, detail)
+	return succeeded, l.event(ctx, url, reconcile.EventMergeAborted, detail)
 }
 
-func idleWorktreeFor(ticket plan.Ticket, obs plan.Observation) (worktreePath, refusal string) {
+func idleWorktreeFor(ticket derive.Ticket, obs derive.Observation) (worktreePath, refusal string) {
 	worktreePath, ok := obs.Worktrees[ticket.Ref()]
 	if !ok {
 		return "", fmt.Sprintf("no worktree for %s", ticket.Branch)
@@ -54,30 +53,30 @@ func idleWorktreeFor(ticket plan.Ticket, obs plan.Observation) (worktreePath, re
 }
 
 func (l *Loop) applyFollowUpIntents(
-	ctx context.Context, snap plan.Snapshot, t *tick, byURL map[plan.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]reconcile.Ticket,
 ) error {
-	return l.eachIntentEntry(ctx, snap, plan.VerbFollowUp, func(intent plan.Intent, e plan.Entry) (handled, error) {
+	return l.eachIntentEntry(ctx, snap, derive.VerbFollowUp, func(intent derive.Intent, e derive.Entry) (handled, error) {
 		ticket, ok := byURL[e.Ticket.URL]
 		if !ok {
 			return failedWith(untrackedTicket), nil
 		}
-		picked := store.DecodeFollowUpPayload(intent.Payload)
-		return l.followUpOne(ctx, snap, t, ticket, picked, plan.CauseNone)
+		picked := reconcile.DecodeFollowUpPayload(intent.Payload)
+		return l.followUpOne(ctx, snap, t, ticket, picked, derive.CauseNone)
 	})
 }
 
 func (l *Loop) followUpOne(
-	ctx context.Context, snap plan.Snapshot, t *tick, ticket store.Ticket,
-	picked store.FollowUpPayload, cause plan.FollowUpCause,
+	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
+	picked reconcile.FollowUpPayload, cause derive.FollowUpCause,
 ) (handled, error) {
 	promptText := picked.Message
-	url := plan.TicketURL(ticket.URL)
+	url := derive.TicketURL(ticket.URL)
 	if t.obs.Runs[url].Alive {
 		return handled{}, errIntentPending
 	}
 	worktreePath, refusal := idleWorktreeFor(ticket.Plan(), t.obs)
 	if refusal != "" {
-		return l.refuse(ctx, ticket.URL, store.EventFollowUpRefused, refusal)
+		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused, refusal)
 	}
 	if !snap.SlotFree(false, t.started()) {
 		return handled{}, errIntentPending
@@ -89,11 +88,11 @@ func (l *Loop) followUpOne(
 	}
 	spec := spawnSpec{
 		ticket: ticket, worktree: worktreePath, baseline: baselineSHA,
-		kind: plan.RunKindFollowUp, message: promptText, cause: cause, review: picked.Comments,
+		kind: derive.RunKindFollowUp, message: promptText, cause: cause, review: picked.Comments,
 	}
-	followUp := plan.FollowUpPrompt{
+	followUp := reconcile.FollowUpPrompt{
 		Message: promptText, Comments: len(picked.Comments),
-		Attachment: l.reviewAttachmentPath(plan.RunIDPlaceholder),
+		Attachment: l.reviewAttachmentPath(reconcile.RunIDPlaceholder),
 	}
 
 	launched, _ := snap.Entry(url)
@@ -110,9 +109,9 @@ func (l *Loop) followUpOne(
 		return handled{}, fmt.Errorf("find resumable session: %w", err)
 	}
 	if sessionID != "" {
-		outcome := plan.OutcomeFailed
+		outcome := derive.OutcomeFailed
 		if launched.Run.IsSome() {
-			outcome = launched.Run.Unwrap().Outcome.UnwrapOr(plan.OutcomeFailed)
+			outcome = launched.Run.Unwrap().Outcome.UnwrapOr(derive.OutcomeFailed)
 		}
 		followUp.Resume = option.Some(outcome)
 		spec.resumeSessionID = sessionID
@@ -136,20 +135,20 @@ func (l *Loop) followUpOne(
 }
 
 func (l *Loop) failedLogs(
-	ctx context.Context, ticket store.Ticket, entry plan.Entry, obs plan.Observation,
+	ctx context.Context, ticket reconcile.Ticket, entry derive.Entry, obs derive.Observation,
 ) (string, error) {
 	var b strings.Builder
 	for _, c := range entry.RedChecks(obs.PRs[ticket.Ref()].Checks) {
 		b.WriteString("\n\n")
 		log, err := l.forge.FailedLog(ctx, l.checkout(ticket.Repo), c.DetailsURL)
 		if err != nil {
-			b.WriteString(plan.ComposeCILogUnavailable(c.Name))
-			if eventErr := l.event(ctx, ticket.URL, store.EventCILogUnavailable, c.Name+": "+err.Error()); eventErr != nil {
+			b.WriteString(reconcile.ComposeCILogUnavailable(c.Name))
+			if eventErr := l.event(ctx, ticket.URL, reconcile.EventCILogUnavailable, c.Name+": "+err.Error()); eventErr != nil {
 				return "", eventErr
 			}
 			continue
 		}
-		b.WriteString(plan.ComposeCILog(c.Name, log))
+		b.WriteString(reconcile.ComposeCILog(c.Name, log))
 	}
 	return b.String(), nil
 }
@@ -175,29 +174,29 @@ func (l *Loop) resumableSession(sessionID string) (string, error) {
 }
 
 func (l *Loop) applyCancelIntents(ctx context.Context) error {
-	return l.eachPendingIntent(ctx, plan.VerbCancel, func(intent plan.Intent) (handled, error) {
+	return l.eachPendingIntent(ctx, derive.VerbCancel, func(intent derive.Intent) (handled, error) {
 		ticketID := string(intent.Ticket)
-		switch err := l.reconcile.Absorb(ctx, reconcile.Absorption{Disarm: []plan.TicketURL{intent.Ticket}}); {
-		case errors.Is(err, store.ErrArmedDependent):
-			return l.refuse(ctx, ticketID, store.EventLaunchCancelled, "disarm refused: "+err.Error())
+		switch err := l.reconcile.Absorb(ctx, reconcile.Absorption{Disarm: []derive.TicketURL{intent.Ticket}}); {
+		case errors.Is(err, reconcile.ErrArmedDependent):
+			return l.refuse(ctx, ticketID, reconcile.EventLaunchCancelled, "disarm refused: "+err.Error())
 		case err != nil:
 			return handled{}, fmt.Errorf("disarm ticket: %w", err)
 		}
-		return succeeded, l.event(ctx, ticketID, store.EventLaunchCancelled, "ticket disarmed")
+		return succeeded, l.event(ctx, ticketID, reconcile.EventLaunchCancelled, "ticket disarmed")
 	})
 }
 
 func (l *Loop) applyReRunIntents(
-	ctx context.Context, snap plan.Snapshot, t *tick, byURL map[plan.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]reconcile.Ticket,
 ) error {
-	return l.eachIntentEntry(ctx, snap, plan.VerbReRun, func(_ plan.Intent, entry plan.Entry) (handled, error) {
+	return l.eachIntentEntry(ctx, snap, derive.VerbReRun, func(_ derive.Intent, entry derive.Entry) (handled, error) {
 		ticket, ok := byURL[entry.Ticket.URL]
 		if !ok {
 			return failedWith(untrackedTicket), nil
 		}
 		baseBranch := entry.Unlock.BaseBranch
 		if baseBranch == "" {
-			baseBranch = plan.DefaultBaseBranch
+			baseBranch = derive.DefaultBaseBranch
 		}
 		switch {
 		case !entry.Unlock.Unlocked:
@@ -210,7 +209,7 @@ func (l *Loop) applyReRunIntents(
 }
 
 func (l *Loop) reRunOne(
-	ctx context.Context, snap plan.Snapshot, t *tick, ticket store.Ticket, entry plan.Entry, baseBranch string,
+	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket, entry derive.Entry, baseBranch string,
 ) (handled, error) {
 	launched, promptHash := entry.Ticket, entry.PromptHash
 	begin := l.startOf(entry, t.obs)
@@ -231,7 +230,7 @@ func (l *Loop) reRunOne(
 
 	if conflict, err := l.refreshForReRun(ctx, t, entry, worktreePath, baseBranch); err != nil || conflict != "" {
 		if err != nil {
-			return l.refuse(ctx, ticket.URL, store.EventRefreshRefused, err.Error())
+			return l.refuse(ctx, ticket.URL, reconcile.EventRefreshRefused, err.Error())
 		}
 		return failedWith(conflict), nil
 	}
@@ -247,21 +246,22 @@ func (l *Loop) reRunOne(
 	return spawned(runID), nil
 }
 
-func (l *Loop) applyRemoveWorktreeIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
-	seen := map[plan.TicketURL]bool{}
-	return l.eachIntentEntry(ctx, snap, plan.VerbRemoveWorktree, func(intent plan.Intent, e plan.Entry) (handled, error) {
-		if seen[intent.Ticket] {
-			return succeeded, nil
-		}
-		seen[intent.Ticket] = true
-		return l.removeWorktreeOne(ctx, e, snap.Removal(e.Ticket.URL), obs)
-	})
+func (l *Loop) applyRemoveWorktreeIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
+	seen := map[derive.TicketURL]bool{}
+	return l.eachIntentEntry(ctx, snap, derive.VerbRemoveWorktree,
+		func(intent derive.Intent, e derive.Entry) (handled, error) {
+			if seen[intent.Ticket] {
+				return succeeded, nil
+			}
+			seen[intent.Ticket] = true
+			return l.removeWorktreeOne(ctx, e, snap.Removal(e.Ticket.URL), obs)
+		})
 }
 
-func (l *Loop) queueAutoRemovals(ctx context.Context, snap plan.Snapshot) error {
+func (l *Loop) queueAutoRemovals(ctx context.Context, snap derive.Snapshot) error {
 	for _, url := range snap.AutoRemovals() {
-		request := store.VerbRequest{
-			Ticket: string(url), Verb: plan.VerbRemoveWorktree, At: l.clock.Now(), QueuedBy: plan.QueuedByLoop,
+		request := reconcile.VerbRequest{
+			Ticket: string(url), Verb: derive.VerbRemoveWorktree, At: l.clock.Now(), QueuedBy: derive.QueuedByLoop,
 		}
 		if _, err := l.reconcile.Queue(ctx, request); err != nil {
 			return fmt.Errorf("queue removal of %s: %w", url, err)
@@ -271,19 +271,19 @@ func (l *Loop) queueAutoRemovals(ctx context.Context, snap plan.Snapshot) error 
 }
 
 func (l *Loop) removeWorktreeOne(
-	ctx context.Context, e plan.Entry, removal plan.Removal, obs plan.Observation,
+	ctx context.Context, e derive.Entry, removal derive.Removal, obs derive.Observation,
 ) (handled, error) {
 	ticket := e.Ticket
 	url := string(ticket.URL)
 	refuse := func(detail string) (handled, error) {
-		return l.refuse(ctx, url, store.EventRemoveWorktreeRefused, detail)
+		return l.refuse(ctx, url, reconcile.EventRemoveWorktreeRefused, detail)
 	}
 
 	if removal.Refusal != "" {
 		return refuse(removal.Refusal)
 	}
 
-	merged := obs.PRs[ticket.Ref()].State == plan.Merged
+	merged := obs.PRs[ticket.Ref()].State == derive.Merged
 	repoPath := l.checkout(ticket.Repo)
 
 	forced := false
@@ -308,10 +308,10 @@ func (l *Loop) removeWorktreeOne(
 	if forced {
 		detail = "forced: origin ref pruned, branch at a proven tip"
 	}
-	if err := l.event(ctx, url, store.EventWorktreeRemoved, detail); err != nil {
+	if err := l.event(ctx, url, reconcile.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
 	}
-	runs, err := l.reconcile.Withdraw(ctx, plan.TicketURL(url), l.clock.Now(), merged)
+	runs, err := l.reconcile.Withdraw(ctx, derive.TicketURL(url), l.clock.Now(), merged)
 	if err != nil {
 		return handled{}, fmt.Errorf("withdraw %s: %w", url, err)
 	}
@@ -320,7 +320,7 @@ func (l *Loop) removeWorktreeOne(
 }
 
 func (l *Loop) removeWorktree(
-	ctx context.Context, ticket plan.Ticket, removal plan.Removal,
+	ctx context.Context, ticket derive.Ticket, removal derive.Removal,
 ) (forced bool, refusal string, err error) {
 	url := string(ticket.URL)
 	repoPath := l.checkout(ticket.Repo)
@@ -354,7 +354,7 @@ func (l *Loop) removeWorktree(
 	return forced, "", nil
 }
 
-func (l *Loop) pruneRunLogs(ids []plan.RunID) {
+func (l *Loop) pruneRunLogs(ids []derive.RunID) {
 	for _, id := range ids {
 		for _, ext := range []string{"jsonl", "prompt", "handoff.md", "system.md"} {
 			path := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.%s", id, ext))

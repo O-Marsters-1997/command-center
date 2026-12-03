@@ -15,9 +15,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/command"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 var errMergeConflict = errors.New("branch conflicts with main")
@@ -165,12 +165,10 @@ func (s *Sandbox) LandOnMain(ctx context.Context, repoName string, files map[str
 func (s *Sandbox) Repos(trackedAt time.Time) []repos.Repo {
 	out := make([]repos.Repo, 0, len(s.repos))
 	for _, r := range s.repos {
-		out = append(out, repos.Repo{Name: r.scenarioName, Remote: r.origin, Phase: plan.RepoReady, TrackedAt: trackedAt})
+		out = append(out, repos.Repo{Name: r.scenarioName, Remote: r.origin, Phase: derive.RepoReady, TrackedAt: trackedAt})
 	}
 	return out
 }
-
-func (s *Sandbox) RunsDir() string { return filepath.Join(s.root, "runs") }
 
 func (s *Sandbox) Close() error { return errors.Join(s.dropDB(), os.RemoveAll(s.root)) }
 

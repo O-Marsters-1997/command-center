@@ -23,7 +23,7 @@ test-db-down:
     docker rm -f cc-cctest-v1
 
 db_url := env_var_or_default("CC_DATABASE_URL", "postgres://cc:cc@localhost:5432/cc?sslmode=disable")
-goose := "go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir internal/store/migrations postgres"
+goose := "go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir internal/db/migrations postgres"
 
 migrate-status:
     {{goose}} "{{db_url}}" status
@@ -32,7 +32,7 @@ migrate-up:
     {{goose}} "{{db_url}}" up
 
 migrate-create name:
-    go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir internal/store/migrations create {{name}} sql
+    go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir internal/db/migrations create {{name}} sql
 
 # There is no goose Down for 0001_init.sql, so a hard reset drops the volume and replays Up.
 migrate-reset:
@@ -80,7 +80,7 @@ tidy:
 assets:
     moon run web:build
 
-# Regenerate the committed internal/store/ccdb from internal/store/queries and the schema.
+# Regenerate every service's committed sqlc package from its queries and the schema.
 sqlc:
     moon run cc:sqlc
 

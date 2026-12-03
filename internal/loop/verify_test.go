@@ -10,9 +10,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 )
 
 func TestVerify(t *testing.T) {
@@ -26,7 +25,7 @@ func TestVerify(t *testing.T) {
 		originalTip := gittest.Run(t, filepath.Join(p.root, "remote.git"), "rev-parse", "refs/heads/child")
 		*p.Obs = baseObservation(f, parentTip)
 		cfg, ws := testConfigAndWorkspace(t, p.root, 0, nil)
-		p.Obs.Settings["repo"] = config.RepoSettings{Stacking: true, VerifyCommand: verify}
+		p.Obs.Settings["repo"] = derive.RepoSettings{Stacking: true, VerifyCommand: verify}
 		p.cfg, p.ws = cfg, ws
 		fake := &runnertest.Runner{}
 		p.reset(testAt.Add(time.Minute), fake)
@@ -54,8 +53,8 @@ func TestVerify(t *testing.T) {
 			t.Errorf("row state = %q, want Verifying", got)
 		}
 
-		p.Obs.LocalTips = map[plan.BranchRef]plan.SHA{
-			branchRef("repo", "child"): plan.SHA(p.head(t, f.childWorktree, "HEAD")),
+		p.Obs.LocalTips = map[derive.BranchRef]derive.SHA{
+			branchRef("repo", "child"): derive.SHA(p.head(t, f.childWorktree, "HEAD")),
 		}
 		if err := os.WriteFile(spawns[0].LogFile.Name(), []byte("lint: unused variable x\n"), 0o600); err != nil {
 			t.Fatalf("write verify log: %v", err)
@@ -64,7 +63,7 @@ func TestVerify(t *testing.T) {
 		p.tick(t)
 		p.tick(t)
 		p.tick(t)
-		if got := storetest.Events(t, p.Store, "verification_failed"); len(got) != 0 {
+		if got := reconciletest.Events(t, p.Store, "verification_failed"); len(got) != 0 {
 			t.Errorf("verification_failed events = %+v, want none", got)
 		}
 		after := fake.Spawns()

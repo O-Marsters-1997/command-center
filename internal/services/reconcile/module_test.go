@@ -7,15 +7,15 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 var exportAll = cmp.Exporter(func(reflect.Type) bool { return true })
@@ -31,8 +31,8 @@ func open(t *testing.T) (*reconcile.Module, *store.Store) {
 func TestModule_Load(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
-	storetest.Disposed(t, st, "sandbox://CC-1", plan.RunKind("agent"), at, 2)
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
 
 	usagetest.Readings(t, cctest.Pool(st),
 		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.10, ResetsAt: at.Add(time.Hour), At: at.Add(-time.Hour)},
@@ -60,15 +60,15 @@ func TestModule_Load(t *testing.T) {
 func TestModule_Queue(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 
 	id, err := m.Queue(t.Context(), reconcile.VerbRequest{
-		Ticket: "sandbox://CC-1", Verb: plan.VerbKill, Payload: "stuck", At: at, QueuedBy: plan.QueuedByOwner,
+		Ticket: "sandbox://CC-1", Verb: derive.VerbKill, Payload: "stuck", At: at, QueuedBy: derive.QueuedByOwner,
 	})
 	if err != nil {
 		t.Fatalf("Queue: %v", err)
 	}
-	want, err := st.PendingVerbIntents(t.Context(), plan.VerbKill)
+	want, err := st.PendingVerbIntents(t.Context(), derive.VerbKill)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents: %v", err)
 	}
@@ -80,24 +80,24 @@ func TestModule_Queue(t *testing.T) {
 func TestModule_PendingIntents(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	id, err := st.QueueVerbIntent(t.Context(), store.VerbRequest{
-		Ticket: "sandbox://CC-1", Verb: plan.VerbKill, Payload: "stuck", At: at, QueuedBy: plan.QueuedByOwner,
+		Ticket: "sandbox://CC-1", Verb: derive.VerbKill, Payload: "stuck", At: at, QueuedBy: derive.QueuedByOwner,
 	})
 	if err != nil {
 		t.Fatalf("QueueVerbIntent: %v", err)
 	}
-	rows, err := st.PendingVerbIntents(t.Context(), plan.VerbKill)
+	rows, err := st.PendingVerbIntents(t.Context(), derive.VerbKill)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents: %v", err)
 	}
 
-	got, err := m.PendingIntents(t.Context(), plan.VerbKill)
+	got, err := m.PendingIntents(t.Context(), derive.VerbKill)
 	if err != nil {
 		t.Fatalf("PendingIntents: %v", err)
 	}
-	want := []plan.Intent{{
-		ID: id, Ticket: "sandbox://CC-1", Verb: plan.VerbKill, Payload: rows[0].Payload, HoldUntil: rows[0].HoldUntil,
+	want := []derive.Intent{{
+		ID: id, Ticket: "sandbox://CC-1", Verb: derive.VerbKill, Payload: rows[0].Payload, HoldUntil: rows[0].HoldUntil,
 	}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("PendingIntents mismatch (-want +got):\n%s", diff)
@@ -107,7 +107,7 @@ func TestModule_PendingIntents(t *testing.T) {
 func TestModule_Tickets(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 
 	want, err := st.Tickets(t.Context())
 	if err != nil {
@@ -128,8 +128,8 @@ func TestModule_Tickets(t *testing.T) {
 func TestModule_LatestRunsByTicket(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
-	storetest.Disposed(t, st, "sandbox://CC-1", plan.RunKind("agent"), at, 2)
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
 
 	want, err := st.LatestRunsByTicket(t.Context())
 	if err != nil {
@@ -151,10 +151,10 @@ func TestModule_RunLifecycle(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 
 	id, session, err := m.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-		Ticket: "sandbox://CC-1", Kind: plan.RunKind("agent"), BaselineSHA: "base-sha", PromptHash: "h",
+		Ticket: "sandbox://CC-1", Kind: derive.RunKind("agent"), BaselineSHA: "base-sha", PromptHash: "h",
 		Session: store.RunSession{StartNew: true},
 	})
 	if err != nil {
@@ -179,7 +179,7 @@ func TestModule_RunLifecycle(t *testing.T) {
 	}
 
 	err = m.RecordDisposition(ctx, store.Disposition{
-		RunID: id, Outcome: plan.OutcomePush, ExitCode: option.Some(0), Cost: option.None[float64](),
+		RunID: id, Outcome: derive.OutcomePush, ExitCode: option.Some(0), Cost: option.None[float64](),
 		EndedAt: at.Add(time.Minute),
 	})
 	if err != nil {
@@ -255,7 +255,7 @@ func TestModule_LastObservation(t *testing.T) {
 		t.Errorf("LastObservation() found = true before any save, want false")
 	}
 
-	if err := st.SaveObservation(t.Context(), plan.Observation{}); err != nil {
+	if err := st.SaveObservation(t.Context(), derive.Observation{}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	want, wantFound, err := st.LastObservation(t.Context())
@@ -282,7 +282,7 @@ func TestModule_LastImportError(t *testing.T) {
 		t.Fatalf("LastImportError() = found %v, err %v before any refusal, want none", found, err)
 	}
 
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	if err := st.RecordImportRefusal(t.Context(), "feat-a", "sandbox://CC-1", "conflict", at); err != nil {
 		t.Fatalf("RecordImportRefusal: %v", err)
 	}
@@ -301,7 +301,7 @@ func TestModule_Absorb(t *testing.T) {
 	t.Run("saves the observation", func(t *testing.T) {
 		t.Parallel()
 		m, _ := open(t)
-		obs := plan.Observation{RepoErrors: map[string]string{"repo": "boom"}}
+		obs := derive.Observation{RepoErrors: map[string]string{"repo": "boom"}}
 		if err := m.Absorb(t.Context(), reconcile.Absorption{Observation: option.Some(obs)}); err != nil {
 			t.Fatalf("Absorb: %v", err)
 		}
@@ -338,7 +338,7 @@ func TestModule_RecordTickError(t *testing.T) {
 	if !last.IsSome() || last.Unwrap().Message != "boom" || !last.Unwrap().At.Equal(at) {
 		t.Errorf("LastError() = %v, want boom at %v", last, at)
 	}
-	if got := len(storetest.Events(t, st, store.EventTickError)); got != 1 {
+	if got := len(reconciletest.Events(t, st, store.EventTickError)); got != 1 {
 		t.Errorf("tick error events = %d, want 1", got)
 	}
 }
@@ -346,12 +346,12 @@ func TestModule_RecordTickError(t *testing.T) {
 func TestModule_AppendEvent(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
-	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	ev := store.Event{At: at, TicketURL: "sandbox://CC-1", Kind: store.EventParked, Detail: "stuck"}
 	if err := m.AppendEvent(t.Context(), ev); err != nil {
 		t.Fatalf("AppendEvent: %v", err)
 	}
-	if got := len(storetest.Events(t, st, store.EventParked)); got != 1 {
+	if got := len(reconciletest.Events(t, st, store.EventParked)); got != 1 {
 		t.Errorf("parked events = %d, want 1", got)
 	}
 }

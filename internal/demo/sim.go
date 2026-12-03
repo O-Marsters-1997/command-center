@@ -16,23 +16,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	ccgit "github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/services/insights"
-	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
-	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/internal/services/review"
-	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/stream"
-	"github.com/O-Marsters-1997/command-center/internal/web"
-	"github.com/O-Marsters-1997/command-center/internal/web/view"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 const maxAgents = 4
@@ -132,12 +121,8 @@ type Sim struct {
 	sandbox   *Sandbox
 	forge     *Forge
 	agent     *Agent
-	store     *store.Store
+	app       *app.App
 	reconcile *reconcile.Module
-	pool      *pgxpool.Pool
-	loop      *loop.Loop
-	sampler   *loop.Sampler
-	server    *web.Server
 	issues    []issue
 
 	authorised map[string]bool
@@ -162,37 +147,29 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	clock := NewSimClock(simStart)
 	forge := newForge(clock, sb, issues)
 	agent := newAgent(clock, issues, sc.Seed)
-	resolve := trackerSource(issues)
 
-	ws, err := workspaceIn(sb)
-	if err != nil {
-		return nil, fmt.Errorf("create workspace: %w", err)
+	configPath := filepath.Join(sb.root, "config.toml")
+	settings := fmt.Sprintf("data_dir = %q\ndatabase_url = %q\nmax_agents = %d\nboard_poll_seconds = 1\n",
+		sb.root, sb.DSN, maxAgents)
+	if err := os.WriteFile(configPath, []byte(settings), 0o600); err != nil {
+		return nil, fmt.Errorf("write config: %w", err)
 	}
-	st, err := store.OpenStore(sb.DSN)
+	instance, err := app.New(logger, configPath, config.Env{Home: sb.root, UserConfigDir: sb.root}, app.Seams{
+		Clock: clock, Forge: forge, Runner: agent, Meter: NewMeter(agent), Resolve: trackerSource(issues),
+	})
 	if err != nil {
-		return nil, fmt.Errorf("open store: %w", err)
-	}
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, st.Close())
-		}
-	}()
-
-	hub := stream.NewHub()
-	pool, err := pgxpool.New(ctx, sb.DSN)
-	if err != nil {
-		return nil, fmt.Errorf("open pool: %w", err)
+		return nil, fmt.Errorf("start app: %w", err)
 	}
 	defer func() {
 		if err != nil {
-			pool.Close()
+			err = errors.Join(err, instance.Close())
 		}
 	}()
-	reposModule := repos.New(pool, resolve, clock, hub, logger)
+	reposModule := instance.Repos()
+	reconcileModule := instance.Reconcile()
 
-	cfg := config.Config{DataDir: ws.DataDir, MaxAgents: maxAgents, MaxVerifies: 1, AgentCommand: []string{"demo-agent"}}
 	for _, repo := range sb.Repos(clock.Now()) {
-		checkout := config.CheckoutPath(cfg.DataDir, repo.Name)
+		checkout := config.CheckoutPath(sb.root, repo.Name)
 		if err := ccgit.EnsureCheckout(ctx, repo.Name, repo.Remote, "", checkout); err != nil {
 			return nil, fmt.Errorf("ensure checkout of %s: %w", repo.Name, err)
 		}
@@ -206,41 +183,13 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}
 
-	usageModule := usage.New(pool, logger)
-	memoryModule := memory.New(pool, logger)
-	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
-	lp := loop.New(
-		loop.Deps{
-			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule,
-			Reconcile: reconcileModule, Clock: clock, Runner: agent, Observe: loop.NewObserver(st, reposModule, forge, cfg),
-			Config: cfg, Workspace: ws,
-		},
-		loop.WithForge(forge), loop.WithPublisher(hub),
-	)
-	reader := view.NewReader(
-		st, reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1},
-	)
-	server := web.NewServer(
-		web.Deps{
-			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
-			Insights: insights.New(pool, reader, clock, logger), Usage: usageModule,
-			Reconcile: reconcileModule, Review: review.New(pool, logger), Memory: memoryModule, Repos: reposModule,
-		},
-	)
-
 	s := &Sim{
-		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, store: st, pool: pool,
-		reconcile: reconcileModule, loop: lp, server: server,
-		issues: issues,
-		sampler: &loop.Sampler{
-			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: NewMeter(agent),
-			Clock: clock, Publisher: hub,
-		},
-		authorised: map[string]bool{},
+		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, app: instance,
+		reconcile: reconcileModule, issues: issues, authorised: map[string]bool{},
 	}
 	for _, feature := range features(issues) {
-		if _, err := st.QueueVerbIntent(ctx, store.VerbRequest{
-			Ticket: feature, Verb: plan.VerbImport, At: clock.Now(),
+		if _, err := reconcileModule.Queue(ctx, reconcile.VerbRequest{
+			Ticket: feature, Verb: derive.VerbImport, At: clock.Now(),
 		}); err != nil {
 			return nil, fmt.Errorf("queue import of %s: %w", feature, err)
 		}
@@ -258,27 +207,6 @@ func features(issues []issue) []string {
 	return out
 }
 
-func workspaceIn(sb *Sandbox) (config.Workspace, error) {
-	state := filepath.Join(sb.root, "state")
-	ws := config.Workspace{
-		DataDir:          sb.root,
-		StateDir:         state,
-		RunsDir:          sb.RunsDir(),
-		SettingsPath:     filepath.Join(state, "agent.json"),
-		SystemPromptPath: filepath.Join(state, "system-prompt.md"),
-	}
-	if err := os.MkdirAll(ws.RunsDir, 0o750); err != nil {
-		return ws, fmt.Errorf("create runs dir: %w", err)
-	}
-	if err := os.MkdirAll(state, 0o750); err != nil {
-		return ws, fmt.Errorf("create state dir: %w", err)
-	}
-	if err := loop.WriteAgentFiles(ws); err != nil {
-		return ws, fmt.Errorf("write agent files: %w", err)
-	}
-	return ws, nil
-}
-
 func (s *Sim) Tick(ctx context.Context) error {
 	if err := s.landMain(ctx); err != nil {
 		return fmt.Errorf("land main: %w", err)
@@ -289,10 +217,10 @@ func (s *Sim) Tick(ctx context.Context) error {
 	if err := s.agent.Step(ctx); err != nil {
 		return fmt.Errorf("step agent: %w", err)
 	}
-	if err := s.loop.RunOnce(ctx); err != nil {
+	if err := s.app.RunOnce(ctx); err != nil {
 		return fmt.Errorf("run loop once: %w", err)
 	}
-	if err := s.sampler.SampleOnce(ctx); err != nil {
+	if err := s.app.SampleOnce(ctx); err != nil {
 		return fmt.Errorf("sample memory: %w", err)
 	}
 	states, err := s.states(ctx)
@@ -305,7 +233,7 @@ func (s *Sim) Tick(ctx context.Context) error {
 	if err := s.launchReady(states); err != nil {
 		return fmt.Errorf("launch ready tickets: %w", err)
 	}
-	s.clock.Advance(store.TickPeriod)
+	s.clock.Advance(reconcile.TickPeriod)
 	return nil
 }
 
@@ -324,7 +252,7 @@ func Serve(ctx context.Context, logger *slog.Logger, sc Scenario, speed float64,
 	defer cancel()
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           sim.server,
+		Handler:           sim.app.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
@@ -346,7 +274,7 @@ func Serve(ctx context.Context, logger *slog.Logger, sc Scenario, speed float64,
 }
 
 func (s *Sim) run(ctx context.Context, speed float64) error {
-	wait := time.Duration(float64(store.TickPeriod) / speed)
+	wait := time.Duration(float64(reconcile.TickPeriod) / speed)
 	for ctx.Err() == nil {
 		if err := s.Tick(ctx); err != nil && ctx.Err() == nil {
 			return fmt.Errorf("tick: %w", err)
@@ -360,20 +288,19 @@ func (s *Sim) run(ctx context.Context, speed float64) error {
 }
 
 func (s *Sim) Close() error {
-	s.pool.Close()
-	return errors.Join(s.store.Close(), s.sandbox.Close())
+	return errors.Join(s.app.Close(), s.sandbox.Close())
 }
 
-func (s *Sim) states(ctx context.Context) (map[plan.TicketURL]plan.State, error) {
+func (s *Sim) states(ctx context.Context) (map[derive.TicketURL]derive.State, error) {
 	in, err := s.reconcile.Load(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load plan input: %w", err)
 	}
 	in.Now = s.clock.Now()
-	snap := plan.Daemon{Workflows: config.Workflows()}.Derive(in)
-	states := make(map[plan.TicketURL]plan.State, len(s.issues))
+	snap := derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(in)
+	states := make(map[derive.TicketURL]derive.State, len(s.issues))
 	for _, i := range s.issues {
-		ref := plan.TicketURL(i.url)
+		ref := derive.TicketURL(i.url)
 		if e, ok := snap.Entry(ref); ok {
 			states[ref] = e.State
 		}
@@ -381,9 +308,9 @@ func (s *Sim) states(ctx context.Context) (map[plan.TicketURL]plan.State, error)
 	return states, nil
 }
 
-func (s *Sim) resolveConflicts(ctx context.Context, states map[plan.TicketURL]plan.State) error {
+func (s *Sim) resolveConflicts(ctx context.Context, states map[derive.TicketURL]derive.State) error {
 	for _, i := range s.issues {
-		if states[plan.TicketURL(i.url)] != plan.RefreshConflicted {
+		if states[derive.TicketURL(i.url)] != derive.RefreshConflicted {
 			continue
 		}
 		checkout := config.CheckoutPath(s.sandbox.root, i.Repo)
@@ -408,10 +335,10 @@ func (s *Sim) resolveConflicts(ctx context.Context, states map[plan.TicketURL]pl
 	return nil
 }
 
-func (s *Sim) launchReady(states map[plan.TicketURL]plan.State) error {
+func (s *Sim) launchReady(states map[derive.TicketURL]derive.State) error {
 	form := url.Values{}
 	for _, i := range s.issues {
-		if s.authorised[i.ID] || states[plan.TicketURL(i.url)] != plan.Ready {
+		if s.authorised[i.ID] || states[derive.TicketURL(i.url)] != derive.Ready {
 			continue
 		}
 		s.authorised[i.ID] = true
@@ -423,7 +350,7 @@ func (s *Sim) launchReady(states map[plan.TicketURL]plan.State) error {
 	req := httptest.NewRequest(http.MethodPost, "/launch", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
-	s.server.ServeHTTP(rec, req)
+	s.app.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusSeeOther {
 		return fmt.Errorf("POST /launch: %d: %s", rec.Code, rec.Body)
 	}

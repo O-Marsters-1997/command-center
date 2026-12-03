@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
-func (l *Loop) pushPushable(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
+func (l *Loop) pushPushable(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
 	for _, p := range snap.Pushable(obs) {
 		e, _ := snap.Entry(p.Ticket)
 		if _, err := l.pushOne(ctx, e, p, obs); err != nil {
@@ -23,8 +23,8 @@ func (l *Loop) pushPushable(ctx context.Context, snap plan.Snapshot, obs plan.Ob
 	return nil
 }
 
-func (l *Loop) applyRetryPushIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
-	return l.eachIntentEntry(ctx, snap, plan.VerbRetryPush, func(intent plan.Intent, e plan.Entry) (handled, error) {
+func (l *Loop) applyRetryPushIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
+	return l.eachIntentEntry(ctx, snap, derive.VerbRetryPush, func(intent derive.Intent, e derive.Entry) (handled, error) {
 		p, ok := snap.Push(intent.Ticket, obs)
 		if !ok {
 			return failedWith("there is nothing to push"), nil
@@ -33,24 +33,24 @@ func (l *Loop) applyRetryPushIntents(ctx context.Context, snap plan.Snapshot, ob
 	})
 }
 
-func (l *Loop) applyRaiseIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
-	return l.eachIntentEntry(ctx, snap, plan.VerbRaise, func(intent plan.Intent, e plan.Entry) (handled, error) {
+func (l *Loop) applyRaiseIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
+	return l.eachIntentEntry(ctx, snap, derive.VerbRaise, func(intent derive.Intent, e derive.Entry) (handled, error) {
 		url := string(intent.Ticket)
-		if e.State != plan.AwaitingPR {
-			return l.refuse(ctx, url, store.EventRaiseRefused, fmt.Sprintf("the ticket is %s, not awaiting PR", e.State))
+		if e.State != derive.AwaitingPR {
+			return l.refuse(ctx, url, reconcile.EventRaiseRefused, fmt.Sprintf("the ticket is %s, not awaiting PR", e.State))
 		}
 		p, ok := snap.Push(intent.Ticket, obs)
 		if !ok || string(p.LocalTip) != intent.Payload {
-			return l.refuse(ctx, url, store.EventRaiseRefused, "the tip has moved since you reviewed it")
+			return l.refuse(ctx, url, reconcile.EventRaiseRefused, "the tip has moved since you reviewed it")
 		}
 		return l.pushOne(ctx, e, p, obs)
 	})
 }
 
-func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
-	return l.eachIntentEntry(ctx, snap, plan.VerbAdoptHead, func(intent plan.Intent, e plan.Entry) (handled, error) {
+func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
+	return l.eachIntentEntry(ctx, snap, derive.VerbAdoptHead, func(intent derive.Intent, e derive.Entry) (handled, error) {
 		pr := obs.PRs[e.Ticket.Ref()]
-		if pr.State != plan.Open || pr.HeadOid == "" {
+		if pr.State != derive.Open || pr.HeadOid == "" {
 			return failedWith("the ticket has no open PR"), nil
 		}
 		if worktree := obs.Worktrees[e.Ticket.Ref()]; worktree != "" && obs.HeadDescends[e.Ticket.Ref()] {
@@ -63,8 +63,8 @@ func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap plan.Snapshot, ob
 		if err != nil {
 			return handled{}, fmt.Errorf("resolve origin/%s: %w", base, err)
 		}
-		push := store.Push{
-			Ticket: intent.Ticket, Tip: pr.HeadOid, BaseSHA: plan.SHA(baseSHA), BaseBranch: base, At: l.clock.Now(),
+		push := reconcile.Push{
+			Ticket: intent.Ticket, Tip: pr.HeadOid, BaseSHA: derive.SHA(baseSHA), BaseBranch: base, At: l.clock.Now(),
 		}
 		if e.LastPush.IsSome() {
 			push.Protected = e.LastPush.Unwrap().Protected
@@ -73,16 +73,16 @@ func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap plan.Snapshot, ob
 			return handled{}, fmt.Errorf("record adopted head of %s: %w", e.Ticket.Branch, err)
 		}
 		adopted := fmt.Sprintf("adopted remote head %s", pr.HeadOid)
-		return succeeded, l.event(ctx, string(intent.Ticket), store.EventPushed, adopted)
+		return succeeded, l.event(ctx, string(intent.Ticket), reconcile.EventPushed, adopted)
 	})
 }
 
-func sameProtectedPaths(now []plan.PathMatch, last option.Option[plan.PushRow]) bool {
-	var before []plan.PathMatch
+func sameProtectedPaths(now []reconcile.PathMatch, last option.Option[derive.PushRow]) bool {
+	var before []reconcile.PathMatch
 	if last.IsSome() {
 		before = last.Unwrap().Protected
 	}
-	paths := func(ms []plan.PathMatch) []string {
+	paths := func(ms []reconcile.PathMatch) []string {
 		out := make([]string, len(ms))
 		for i, m := range ms {
 			out[i] = m.Path
@@ -93,7 +93,7 @@ func sameProtectedPaths(now []plan.PathMatch, last option.Option[plan.PushRow]) 
 	return slices.Equal(paths(now), paths(before))
 }
 
-func pushBranch(ctx context.Context, repoPath, branch string, tip plan.SHA, restacked bool) error {
+func pushBranch(ctx context.Context, repoPath, branch string, tip derive.SHA, restacked bool) error {
 	recordedTip := string(tip)
 	if !restacked || recordedTip == "" {
 		return wrapGit("push "+branch, git.Push(ctx, repoPath, branch))
@@ -109,8 +109,8 @@ func pushBranch(ctx context.Context, repoPath, branch string, tip plan.SHA, rest
 }
 
 func classifyChanges(
-	ctx context.Context, repoPath, base, branch string, settings plan.RepoSettings,
-) ([]plan.PathMatch, map[string]git.FileStat, error) {
+	ctx context.Context, repoPath, base, branch string, settings derive.RepoSettings,
+) ([]reconcile.PathMatch, map[string]git.FileStat, error) {
 	stats, err := git.DiffStat(ctx, repoPath, "origin/"+base, branch)
 	if err != nil {
 		return nil, nil, fmt.Errorf("diff %s against origin/%s: %w", branch, base, err)
@@ -121,11 +121,11 @@ func classifyChanges(
 		changed[i] = s.Path
 		counts[s.Path] = s
 	}
-	policy := plan.Policy{Deny: settings.Deny, Protect: settings.Protect}
-	return plan.Classify(changed, policy), counts, nil
+	policy := reconcile.PathPolicy{Deny: settings.Deny, Protect: settings.Protect}
+	return reconcile.ClassifyPaths(changed, policy), counts, nil
 }
 
-func (l *Loop) pushOne(ctx context.Context, e plan.Entry, p plan.Push, obs plan.Observation) (handled, error) {
+func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs derive.Observation) (handled, error) {
 	t := e.Ticket
 	url := string(t.URL)
 	base := e.Unlock.BaseBranch
@@ -135,42 +135,42 @@ func (l *Loop) pushOne(ctx context.Context, e plan.Entry, p plan.Push, obs plan.
 	if err != nil {
 		return handled{}, err
 	}
-	if denied := plan.Denied(matches); len(denied) > 0 {
+	if denied := reconcile.DeniedPaths(matches); len(denied) > 0 {
 		detail, err := json.Marshal(denied)
 		if err != nil {
 			return handled{}, fmt.Errorf("encode denied paths: %w", err)
 		}
-		return l.refuse(ctx, url, store.EventPushRefused, string(detail))
+		return l.refuse(ctx, url, reconcile.EventPushRefused, string(detail))
 	}
 
-	var lastPushed plan.SHA
+	var lastPushed derive.SHA
 	if e.LastPush.IsSome() {
 		lastPushed = e.LastPush.Unwrap().PushedTip
 	}
 	if err := pushBranch(ctx, repoPath, t.Branch, lastPushed, p.Force); err != nil {
-		return l.refuse(ctx, url, store.EventPushFailed, err.Error())
+		return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 	}
 
-	protected := plan.Protected(matches)
+	protected := reconcile.ProtectedPaths(matches)
 	for i, m := range protected {
 		protected[i].Added, protected[i].Deleted = counts[m.Path].Added, counts[m.Path].Deleted
 	}
-	section := plan.ProtectedSection(protected)
+	section := reconcile.ProtectedSection(protected)
 
-	if obs.PRs[t.Ref()].State != plan.Open {
+	if obs.PRs[t.Ref()].State != derive.Open {
 		body := l.prBody(ctx, t.URL, p.Body)
 		var labels []string
 		if section != "" {
 			body = strings.TrimSpace(body + "\n\n" + section)
-			labels = []string{plan.ProtectedLabel}
+			labels = []string{reconcile.ProtectedLabel}
 		}
 		worktree := obs.Worktrees[t.Ref()]
 		if err := l.forge.Create(ctx, worktree, base, body, p.OpensAsDraft, labels); err != nil {
-			return l.refuse(ctx, url, store.EventPushFailed, err.Error())
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	} else if section != "" && !sameProtectedPaths(protected, e.LastPush) {
 		if err := l.forge.Comment(ctx, repoPath, t.Branch, section); err != nil {
-			return l.refuse(ctx, url, store.EventPushFailed, err.Error())
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	}
 
@@ -178,13 +178,13 @@ func (l *Loop) pushOne(ctx context.Context, e plan.Entry, p plan.Push, obs plan.
 	if err != nil {
 		return handled{}, fmt.Errorf("resolve origin/%s: %w", base, err)
 	}
-	push := store.Push{
-		Ticket: plan.TicketURL(url), Tip: p.LocalTip, BaseSHA: plan.SHA(baseSHA), BaseBranch: base, At: l.clock.Now(),
+	push := reconcile.Push{
+		Ticket: derive.TicketURL(url), Tip: p.LocalTip, BaseSHA: derive.SHA(baseSHA), BaseBranch: base, At: l.clock.Now(),
 		Protected: protected,
 	}
 	if err := l.reconcile.RecordPush(ctx, push); err != nil {
 		return handled{}, fmt.Errorf("record push of %s: %w", t.Branch, err)
 	}
 	detail := fmt.Sprintf("pushed %s to %s (base %s)", p.LocalTip, t.Branch, base)
-	return succeeded, l.event(ctx, url, store.EventPushed, detail)
+	return succeeded, l.event(ctx, url, reconcile.EventPushed, detail)
 }

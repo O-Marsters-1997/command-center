@@ -14,36 +14,34 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
-type ObserveFunc func(ctx context.Context) (plan.Observation, error)
+type ObserveFunc func(ctx context.Context) (derive.Observation, error)
 
-func NewObserver(st *store.Store, rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
-	rec := reconcile.New(st, nil, nil)
-	return func(ctx context.Context) (plan.Observation, error) {
+func NewObserver(rec *reconcile.Module, rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
+	return func(ctx context.Context) (derive.Observation, error) {
 		observable, err := observableRepos(ctx, rm, cfg.DataDir)
 		if err != nil {
-			return plan.Observation{}, fmt.Errorf("list observable repos: %w", err)
+			return derive.Observation{}, fmt.Errorf("list observable repos: %w", err)
 		}
 		tickets, err := rec.Tickets(ctx)
 		if err != nil {
-			return plan.Observation{}, fmt.Errorf("list tickets: %w", err)
+			return derive.Observation{}, fmt.Errorf("list tickets: %w", err)
 		}
 		prevObs, _, err := rec.LastObservation(ctx)
 		if err != nil {
-			return plan.Observation{}, fmt.Errorf("last observation: %w", err)
+			return derive.Observation{}, fmt.Errorf("last observation: %w", err)
 		}
-		pushedTips, err := st.LastPushedTips(ctx)
+		pushedTips, err := rec.PushedTips(ctx)
 		if err != nil {
-			return plan.Observation{}, fmt.Errorf("last pushed tips: %w", err)
+			return derive.Observation{}, fmt.Errorf("last pushed tips: %w", err)
 		}
 
-		obs := plan.NewObservation(time.Time{})
+		obs := derive.NewObservation(time.Time{})
 		for _, repo := range observable {
 			path := config.CheckoutPath(cfg.DataDir, repo.Name)
 			read := repoRead{
@@ -68,10 +66,10 @@ type repoRead struct {
 	userConfig string
 	branches   []string
 	issues     []string
-	pushed     map[string]plan.SHA
+	pushed     map[string]derive.SHA
 }
 
-func issuesFor(tickets []store.Ticket, repo string) []string {
+func issuesFor(tickets []reconcile.Ticket, repo string) []string {
 	var urls []string
 	for _, t := range tickets {
 		if t.Repo == repo && strings.HasPrefix(t.URL, "https://github.com/") && strings.Contains(t.URL, "/issues/") {
@@ -81,10 +79,12 @@ func issuesFor(tickets []store.Ticket, repo string) []string {
 	return urls
 }
 
-func pushedTipsFor(tickets []store.Ticket, repo string, tips map[plan.TicketURL]plan.SHA) map[string]plan.SHA {
-	out := map[string]plan.SHA{}
+func pushedTipsFor(
+	tickets []reconcile.Ticket, repo string, tips map[derive.TicketURL]derive.SHA,
+) map[string]derive.SHA {
+	out := map[string]derive.SHA{}
 	for _, t := range tickets {
-		if tip, ok := tips[plan.TicketURL(t.URL)]; ok && t.Repo == repo {
+		if tip, ok := tips[derive.TicketURL(t.URL)]; ok && t.Repo == repo {
 			out[t.Branch] = tip
 		}
 	}
@@ -92,11 +92,11 @@ func pushedTipsFor(tickets []store.Ticket, repo string, tips map[plan.TicketURL]
 }
 
 func observeRepo(
-	ctx context.Context, forge gh.Forge, read repoRead, prevObs plan.Observation,
-) (plan.Observation, error) {
-	obs := plan.NewObservation(time.Time{})
+	ctx context.Context, forge gh.Forge, read repoRead, prevObs derive.Observation,
+) (derive.Observation, error) {
+	obs := derive.NewObservation(time.Time{})
 	if err := git.Fetch(ctx, read.path); err != nil {
-		return plan.Observation{}, fmt.Errorf("fetch: %w", err)
+		return derive.Observation{}, fmt.Errorf("fetch: %w", err)
 	}
 
 	settings, source, settingsErr := repos.ReadSettings(ctx, read.path)
@@ -111,26 +111,26 @@ func observeRepo(
 	}
 
 	if err := observePullRequests(ctx, forge, read, &obs); err != nil {
-		return plan.Observation{}, err
+		return derive.Observation{}, err
 	}
 	if err := observeTips(ctx, read, prevObs, &obs); err != nil {
-		return plan.Observation{}, err
+		return derive.Observation{}, err
 	}
 	if err := observeWorktrees(ctx, read, &obs); err != nil {
-		return plan.Observation{}, err
+		return derive.Observation{}, err
 	}
 
 	if settings.MergifySHA != "" {
 		hash, err := mergifyHash(ctx, read.path)
 		if err != nil {
-			return plan.Observation{}, fmt.Errorf("hash .mergify.yml for %s: %w", read.name, err)
+			return derive.Observation{}, fmt.Errorf("hash .mergify.yml for %s: %w", read.name, err)
 		}
 		obs.MergifyHash[read.name] = hash
 	}
 	return obs, nil
 }
 
-func observePullRequests(ctx context.Context, forge gh.Forge, read repoRead, obs *plan.Observation) error {
+func observePullRequests(ctx context.Context, forge gh.Forge, read repoRead, obs *derive.Observation) error {
 	snapshot, err := forge.List(ctx, read.path, read.branches)
 	if err != nil {
 		return fmt.Errorf("list pull requests: %w", err)
@@ -141,10 +141,10 @@ func observePullRequests(ctx context.Context, forge gh.Forge, read repoRead, obs
 				return fmt.Errorf("read check attempts for %s: %w", branch, err)
 			}
 		}
-		ref := plan.BranchRef{Repo: read.name, Branch: branch}
+		ref := derive.BranchRef{Repo: read.name, Branch: branch}
 		obs.PRs[ref] = planPR(pr)
 		pushed := read.pushed[branch]
-		if pr.State != gh.Open || pushed == "" || pr.HeadOid == "" || plan.SHA(pr.HeadOid) == pushed {
+		if pr.State != gh.Open || pushed == "" || pr.HeadOid == "" || derive.SHA(pr.HeadOid) == pushed {
 			continue
 		}
 		descends, err := git.AncestorIfPresent(ctx, read.path, string(pushed), pr.HeadOid)
@@ -158,23 +158,23 @@ func observePullRequests(ctx context.Context, forge gh.Forge, read repoRead, obs
 		return fmt.Errorf("list issue titles: %w", err)
 	}
 	for url, title := range titles {
-		obs.Titles[plan.TicketURL(url)] = title
+		obs.Titles[derive.TicketURL(url)] = title
 	}
 	for _, url := range read.issues {
 		if _, open := titles[url]; !open {
-			obs.ClosedIssues[plan.TicketURL(url)] = true
+			obs.ClosedIssues[derive.TicketURL(url)] = true
 		}
 	}
 	return nil
 }
 
-func observeTips(ctx context.Context, read repoRead, prevObs plan.Observation, obs *plan.Observation) error {
-	mainTip, mainPresent, err := git.TipIfPresent(ctx, read.path, "origin/"+plan.DefaultBaseBranch)
+func observeTips(ctx context.Context, read repoRead, prevObs derive.Observation, obs *derive.Observation) error {
+	mainTip, mainPresent, err := git.TipIfPresent(ctx, read.path, "origin/"+derive.DefaultBaseBranch)
 	if err != nil {
-		return fmt.Errorf("read tip of origin/%s: %w", plan.DefaultBaseBranch, err)
+		return fmt.Errorf("read tip of origin/%s: %w", derive.DefaultBaseBranch, err)
 	}
 	if mainPresent {
-		obs.BranchTips[plan.BranchRef{Repo: read.name, Branch: plan.DefaultBaseBranch}] = plan.SHA(mainTip)
+		obs.BranchTips[derive.BranchRef{Repo: read.name, Branch: derive.DefaultBaseBranch}] = derive.SHA(mainTip)
 	}
 	for _, branch := range read.branches {
 		tip, present, err := git.TipIfPresent(ctx, read.path, "origin/"+branch)
@@ -184,14 +184,14 @@ func observeTips(ctx context.Context, read repoRead, prevObs plan.Observation, o
 		if !present {
 			continue
 		}
-		ref := plan.BranchRef{Repo: read.name, Branch: branch}
-		obs.BranchTips[ref] = plan.SHA(tip)
+		ref := derive.BranchRef{Repo: read.name, Branch: branch}
+		obs.BranchTips[ref] = derive.SHA(tip)
 		if !mainPresent {
 			continue
 		}
 		clean, err := git.MergesCleanly(ctx, read.path, mainTip, tip)
 		if err != nil {
-			return fmt.Errorf("check whether %s merges into %s: %w", branch, plan.DefaultBaseBranch, err)
+			return fmt.Errorf("check whether %s merges into %s: %w", branch, derive.DefaultBaseBranch, err)
 		}
 		obs.ConflictsWithBase[ref] = !clean
 	}
@@ -206,19 +206,19 @@ func observeTips(ctx context.Context, read repoRead, prevObs plan.Observation, o
 	return nil
 }
 
-func observeWorktrees(ctx context.Context, read repoRead, obs *plan.Observation) error {
+func observeWorktrees(ctx context.Context, read repoRead, obs *derive.Observation) error {
 	worktrees, err := git.WorktreePaths(ctx, read.path)
 	if err != nil {
 		return fmt.Errorf("list worktrees: %w", err)
 	}
 	for branch, wtPath := range worktrees {
-		ref := plan.BranchRef{Repo: read.name, Branch: branch}
+		ref := derive.BranchRef{Repo: read.name, Branch: branch}
 		obs.Worktrees[ref] = wtPath
 		tip, err := git.BranchTip(ctx, read.path, branch)
 		if err != nil {
 			return fmt.Errorf("read local tip of %s: %w", branch, err)
 		}
-		obs.LocalTips[ref] = plan.SHA(tip)
+		obs.LocalTips[ref] = derive.SHA(tip)
 		mid, err := git.MidMerge(ctx, wtPath)
 		if err != nil {
 			return fmt.Errorf("check mid-merge for %s: %w", branch, err)
@@ -234,7 +234,7 @@ func withAttempts(
 	out := maps.Clone(checks)
 	byRun := map[string]int{}
 	for name, c := range checks {
-		if plan.ToVerdictCheckState(plan.CheckState(c)) != verdict.Failure {
+		if derive.ToVerdictCheckState(derive.CheckState(c)) != verdict.Failure {
 			continue
 		}
 		id, err := gh.RunID(c.DetailsURL)
@@ -255,7 +255,7 @@ func withAttempts(
 }
 
 func mergifyHash(ctx context.Context, repoPath string) (string, error) {
-	data, err := git.ShowFile(ctx, repoPath, "origin/"+plan.DefaultBaseBranch, ".mergify.yml")
+	data, err := git.ShowFile(ctx, repoPath, "origin/"+derive.DefaultBaseBranch, ".mergify.yml")
 	if err != nil {
 		return "", fmt.Errorf("show .mergify.yml: %w", err)
 	}
@@ -268,28 +268,28 @@ type peerReader func(ctx context.Context, repoPath, tipA, tipB string) (bool, er
 type peerScan struct {
 	repoPath, repo string
 	branches       []string
-	tips           map[plan.BranchRef]plan.SHA
-	prev           plan.Observation
-	into           map[plan.BranchRef]map[plan.BranchRef]bool
+	tips           map[derive.BranchRef]derive.SHA
+	prev           derive.Observation
+	into           map[derive.BranchRef]map[derive.BranchRef]bool
 	merges         peerReader
 }
 
 type peerBranch struct {
-	ref plan.BranchRef
-	tip plan.SHA
+	ref derive.BranchRef
+	tip derive.SHA
 }
 
 type peerPair struct{ a, b peerBranch }
 
 func recordPeerConflicts(ctx context.Context, scan peerScan) error {
 	for i, branchA := range scan.branches {
-		refA := plan.BranchRef{Repo: scan.repo, Branch: branchA}
+		refA := derive.BranchRef{Repo: scan.repo, Branch: branchA}
 		tipA, ok := scan.tips[refA]
 		if !ok {
 			continue
 		}
 		for _, branchB := range scan.branches[i+1:] {
-			refB := plan.BranchRef{Repo: scan.repo, Branch: branchB}
+			refB := derive.BranchRef{Repo: scan.repo, Branch: branchB}
 			tipB, ok := scan.tips[refB]
 			if !ok {
 				continue
@@ -309,7 +309,7 @@ func recordPeerConflicts(ctx context.Context, scan peerScan) error {
 	return nil
 }
 
-func cachedPeerConflict(prev plan.Observation, pair peerPair) (conflicts, ok bool) {
+func cachedPeerConflict(prev derive.Observation, pair peerPair) (conflicts, ok bool) {
 	if prev.BranchTips[pair.a.ref] != pair.a.tip || prev.BranchTips[pair.b.ref] != pair.b.tip {
 		return false, false
 	}
@@ -317,14 +317,14 @@ func cachedPeerConflict(prev plan.Observation, pair peerPair) (conflicts, ok boo
 	return conflicts, ok
 }
 
-func recordConflictsWithPeer(m map[plan.BranchRef]map[plan.BranchRef]bool, pair peerPair, conflicts bool) {
+func recordConflictsWithPeer(m map[derive.BranchRef]map[derive.BranchRef]bool, pair peerPair, conflicts bool) {
 	keyA, keyB := pair.a.ref, pair.b.ref
 	if m[keyA] == nil {
-		m[keyA] = map[plan.BranchRef]bool{}
+		m[keyA] = map[derive.BranchRef]bool{}
 	}
 	m[keyA][keyB] = conflicts
 	if m[keyB] == nil {
-		m[keyB] = map[plan.BranchRef]bool{}
+		m[keyB] = map[derive.BranchRef]bool{}
 	}
 	m[keyB][keyA] = conflicts
 }
@@ -335,7 +335,7 @@ func observableRepos(ctx context.Context, rm *repos.Module, dataDir string) ([]r
 		return nil, fmt.Errorf("list repos: %w", err)
 	}
 	return slices.DeleteFunc(tracked, func(r repos.Repo) bool {
-		if r.Phase == plan.RepoCloning {
+		if r.Phase == derive.RepoCloning {
 			return true
 		}
 		_, err := os.Stat(config.CheckoutPath(dataDir, r.Name))
@@ -343,7 +343,7 @@ func observableRepos(ctx context.Context, rm *repos.Module, dataDir string) ([]r
 	}), nil
 }
 
-func branchesFor(tickets []store.Ticket, repo string) []string {
+func branchesFor(tickets []reconcile.Ticket, repo string) []string {
 	var branches []string
 	for _, t := range tickets {
 		if t.Repo == repo {
@@ -353,29 +353,29 @@ func branchesFor(tickets []store.Ticket, repo string) []string {
 	return branches
 }
 
-func planPR(pr gh.PR) plan.PR {
-	var checks map[string]plan.CheckState
+func planPR(pr gh.PR) derive.PR {
+	var checks map[string]derive.CheckState
 	if pr.Checks != nil {
-		checks = make(map[string]plan.CheckState, len(pr.Checks))
+		checks = make(map[string]derive.CheckState, len(pr.Checks))
 		for name, c := range pr.Checks {
-			checks[name] = plan.CheckState(c)
+			checks[name] = derive.CheckState(c)
 		}
 	}
-	return plan.PR{
-		Number: pr.Number, HeadRef: pr.HeadRef, HeadOid: plan.SHA(pr.HeadOid), BaseRef: pr.BaseRef,
-		BaseOid:     plan.SHA(pr.BaseOid),
-		AuthorLogin: pr.AuthorLogin, IsDraft: pr.IsDraft, State: plan.PRState(pr.State),
+	return derive.PR{
+		Number: pr.Number, HeadRef: pr.HeadRef, HeadOid: derive.SHA(pr.HeadOid), BaseRef: pr.BaseRef,
+		BaseOid:     derive.SHA(pr.BaseOid),
+		AuthorLogin: pr.AuthorLogin, IsDraft: pr.IsDraft, State: derive.PRState(pr.State),
 		Checks: checks, Labels: pr.Labels, MergedAt: pr.MergedAt, Title: pr.Title, URL: pr.URL,
 	}
 }
 
-func (l *Loop) rereadLocalTips(ctx context.Context, obs plan.Observation) {
+func (l *Loop) rereadLocalTips(ctx context.Context, obs derive.Observation) {
 	for key := range obs.Worktrees {
 		tip, err := git.BranchTip(ctx, l.checkout(key.Repo), key.Branch)
 		if err != nil {
 			l.logger.Warn("reread local tip", "repo", key.Repo, "branch", key.Branch, "err", err)
 			continue
 		}
-		obs.LocalTips[key] = plan.SHA(tip)
+		obs.LocalTips[key] = derive.SHA(tip)
 	}
 }

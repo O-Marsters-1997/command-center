@@ -19,10 +19,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -352,8 +352,8 @@ func testReposPageRowStates(t *testing.T) {
 
 	st := track(t, openStore(t), alphaRepo)
 	refused := repos.Repo{
-		Name: "acme/beta", Remote: "https://github.com/acme/beta.git", Phase: plan.RepoRefused,
-		RefusalKind: plan.RefusalMergeSettings, Refusal: "merge commits allowed", TrackedAt: testNow,
+		Name: "acme/beta", Remote: "https://github.com/acme/beta.git", Phase: derive.RepoRefused,
+		RefusalKind: derive.RefusalMergeSettings, Refusal: "merge commits allowed", TrackedAt: testNow,
 	}
 	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).UpsertRepo(t.Context(), refused); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", refused.Name, err)
@@ -361,11 +361,11 @@ func testReposPageRowStates(t *testing.T) {
 	page := apiRepos(t, openServer(st, fixedClock(testNow), ""))
 
 	alpha := repoRow(t, page, "acme/alpha")
-	if alpha.Glyph != plan.GlyphDone || alpha.Status != "Checks passed" || alpha.Count != "No open tickets" {
+	if alpha.Glyph != derive.GlyphDone || alpha.Status != "Checks passed" || alpha.Count != "No open tickets" {
 		t.Errorf("ready row = %+v, want done, Checks passed, No open tickets", alpha)
 	}
 	beta := repoRow(t, page, "acme/beta")
-	if beta.Glyph != plan.GlyphFailed || beta.Status != "Failed: squash-only merges" || beta.Count != "Refused" {
+	if beta.Glyph != derive.GlyphFailed || beta.Status != "Failed: squash-only merges" || beta.Count != "Refused" {
 		t.Errorf("refused row = %+v, want failed, Failed: squash-only merges", beta)
 	}
 }

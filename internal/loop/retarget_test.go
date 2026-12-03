@@ -15,9 +15,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func mergeParentIntoMain(t *testing.T, repoPath string) {
@@ -27,11 +27,11 @@ func mergeParentIntoMain(t *testing.T, repoPath string) {
 	gittest.Run(t, repoPath, "fetch", "-q", "--prune", "origin")
 }
 
-func mergedObservation(f stackedFixture, childBaseRef string) plan.Observation {
+func mergedObservation(f stackedFixture, childBaseRef string) derive.Observation {
 	obs := baseObservation(f, "")
-	obs.PRs[branchRef("repo", "parent")] = plan.PR{Number: 1, HeadRef: "parent", BaseRef: "main", State: plan.Merged}
-	obs.PRs[branchRef("repo", "child")] = plan.PR{
-		Number: 2, HeadRef: "child", BaseRef: childBaseRef, State: plan.Open,
+	obs.PRs[branchRef("repo", "parent")] = derive.PR{Number: 1, HeadRef: "parent", BaseRef: "main", State: derive.Merged}
+	obs.PRs[branchRef("repo", "child")] = derive.PR{
+		Number: 2, HeadRef: "child", BaseRef: childBaseRef, State: derive.Open,
 	}
 	delete(obs.BranchTips, branchRef("repo", "parent"))
 	return obs
@@ -98,7 +98,7 @@ func TestRetarget(t *testing.T) {
 			mainSHA := gittest.Run(t, repoPath, "rev-parse", "origin/main")
 
 			obs := mergedObservation(f, childBaseRef)
-			observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+			observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 			cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 			lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{},
 				loop.WithForge(forge))
@@ -110,7 +110,7 @@ func TestRetarget(t *testing.T) {
 			}
 
 			pushes := planInput(t, store).Verdict.PushRows
-			row := pushes[plan.TicketURL(f.child.URL)]
+			row := pushes[derive.TicketURL(f.child.URL)]
 			if row.BaseBranch != "main" {
 				t.Errorf("child's recorded base = %q, want main", row.BaseBranch)
 			}
@@ -122,7 +122,7 @@ func TestRetarget(t *testing.T) {
 				t.Errorf("child's recorded base sha = %q, want origin/main's tip %q", row.BaseSHAAtPush, mainSHA)
 			}
 
-			events := storetest.Events(t, store, "")
+			events := reconciletest.Events(t, store, "")
 			if !hasEvent(events, "retargeted", "child") {
 				t.Errorf("events = %+v, want a retargeted event naming the child's branch", events)
 			}
@@ -144,7 +144,7 @@ func TestRetarget(t *testing.T) {
 		mergeParentIntoMain(t, repoPath)
 
 		obs := mergedObservation(f, "main")
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 
 		firstTick := at.Add(time.Minute)
@@ -153,7 +153,7 @@ func TestRetarget(t *testing.T) {
 			loop.WithForge(forge)))
 
 		pushes := planInput(t, store).Verdict.PushRows
-		if got := pushes[plan.TicketURL(f.child.URL)].PushedAt; !got.Equal(firstTick) {
+		if got := pushes[derive.TicketURL(f.child.URL)].PushedAt; !got.Equal(firstTick) {
 			t.Errorf("child's latest push row is stamped %s, want the first tick's %s: an unchanged base "+
 				"must not append a second row", got, firstTick)
 		}
@@ -173,20 +173,21 @@ func TestRetarget(t *testing.T) {
 		mergeParentIntoMain(t, repoPath)
 
 		obs := mergedObservation(f, "main")
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
 		advanceMain(t, root, "main-fix.txt", "someone else's landed work\n")
 		gittest.Run(t, repoPath, "fetch", "-q", "--prune", "origin")
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: f.child.URL, Verb: plan.VerbRefresh, At: at.Add(time.Hour)})
+		reconciletest.Verb(t, store,
+			storepkg.VerbRequest{Ticket: f.child.URL, Verb: derive.VerbRefresh, At: at.Add(time.Hour)})
 		runOnce(t, lp)
 
 		if _, err := os.Stat(filepath.Join(f.childWorktree, "main-fix.txt")); err != nil {
 			t.Errorf("child worktree does not contain main's later commit after refresh: %v", err)
 		}
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refreshed", "merged origin/child then origin/main") {
 			t.Errorf("events = %+v, want a refreshed event naming origin/main, never the deleted parent", events)
 		}
@@ -203,13 +204,13 @@ func TestRetarget(t *testing.T) {
 		mergeParentIntoMain(t, repoPath)
 
 		obs := mergedObservation(f, "parent")
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{},
 			loop.WithForge(failingEdit{forge}))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "retarget_failed", "forge refused") {
 			t.Errorf("events = %+v, want a retarget_failed event naming gh's own refusal", events)
 		}
@@ -218,7 +219,7 @@ func TestRetarget(t *testing.T) {
 		}
 
 		pushes := planInput(t, store).Verdict.PushRows
-		if got := pushes[plan.TicketURL(f.child.URL)].BaseBranch; got != "parent" {
+		if got := pushes[derive.TicketURL(f.child.URL)].BaseBranch; got != "parent" {
 			t.Errorf("child's recorded base = %q, want parent unchanged: only a successful edit records one", got)
 		}
 
@@ -240,7 +241,7 @@ func TestRetarget(t *testing.T) {
 		gittest.Run(t, repoPath, "push", "-q", "origin", "child")
 		childTip := gittest.Run(t, repoPath, "rev-parse", "refs/heads/child")
 		push := storepkg.Push{
-			Ticket: plan.TicketURL(f.child.URL), Tip: plan.SHA(childTip), BaseSHA: plan.SHA(f.parentTip0),
+			Ticket: derive.TicketURL(f.child.URL), Tip: derive.SHA(childTip), BaseSHA: derive.SHA(f.parentTip0),
 			BaseBranch: "parent", At: at,
 		}
 		if err := store.RecordPush(t.Context(), push); err != nil {
@@ -253,13 +254,13 @@ func TestRetarget(t *testing.T) {
 		mainSHA := gittest.Run(t, repoPath, "rev-parse", "origin/main")
 
 		obs := mergedObservation(f, "parent")
-		obs.BranchTips[branchRef("repo", plan.DefaultBaseBranch)] = plan.SHA(mainSHA)
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		obs.BranchTips[branchRef("repo", derive.DefaultBaseBranch)] = derive.SHA(mainSHA)
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_conflicted", "") {
 			t.Errorf("events = %+v, want a refresh_conflicted event: retargeting onto main must merge main, "+
 				"and this child's parent.txt conflicts with main's own", events)
@@ -291,16 +292,16 @@ func TestRetarget(t *testing.T) {
 		mainSHA := gittest.Run(t, repoPath, "rev-parse", "origin/main")
 
 		obs := mergedObservation(f, "parent")
-		obs.PRs[branchRef("repo", "parent")] = plan.PR{
-			Number: 1, HeadRef: "parent", BaseRef: "main", State: plan.Merged, HeadOid: plan.SHA(f.parentTip0),
+		obs.PRs[branchRef("repo", "parent")] = derive.PR{
+			Number: 1, HeadRef: "parent", BaseRef: "main", State: derive.Merged, HeadOid: derive.SHA(f.parentTip0),
 		}
-		obs.BranchTips[branchRef("repo", plan.DefaultBaseBranch)] = plan.SHA(mainSHA)
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		obs.BranchTips[branchRef("repo", derive.DefaultBaseBranch)] = derive.SHA(mainSHA)
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "restacked", "restacked onto origin/main") {
 			t.Fatalf("events = %+v, want a restacked event naming a restack onto origin/main", events)
 		}
@@ -346,12 +347,12 @@ func TestRetarget(t *testing.T) {
 		newParentTip := gittest.Run(t, repoPath, "rev-parse", "origin/parent")
 
 		obs := baseObservation(f, newParentTip)
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "restacked", "restacked onto origin/parent") {
 			t.Fatalf("events = %+v, want a restacked event naming a restack onto origin/parent", events)
 		}
@@ -378,7 +379,7 @@ func TestRetarget(t *testing.T) {
 		gittest.Commit(t, f.childWorktree, "child.txt", "the child's second thoughts\n")
 
 		obs := baseObservation(f, f.parentTip0)
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
@@ -387,7 +388,7 @@ func TestRetarget(t *testing.T) {
 			t.Errorf("origin/child = %q, want %q untouched: the app never rewrote this branch, so the "+
 				"commit that was there is the agent's to account for, not the app's to discard", got, remoteBefore)
 		}
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "push_failed", "") {
 			t.Errorf("events = %+v, want a push_failed event: a diverged branch the app did not restack "+
 				"is a human's problem", events)
@@ -406,7 +407,7 @@ func TestRetarget(t *testing.T) {
 		gittest.Run(t, repoPath, "push", "-q", "origin", "child")
 		childTip := gittest.Run(t, repoPath, "rev-parse", "refs/heads/child")
 		push := storepkg.Push{
-			Ticket: plan.TicketURL(f.child.URL), Tip: plan.SHA(childTip), BaseSHA: plan.SHA(f.parentTip0),
+			Ticket: derive.TicketURL(f.child.URL), Tip: derive.SHA(childTip), BaseSHA: derive.SHA(f.parentTip0),
 			BaseBranch: "parent", At: at,
 		}
 		if err := store.RecordPush(t.Context(), push); err != nil {
@@ -419,16 +420,16 @@ func TestRetarget(t *testing.T) {
 		mainSHA := gittest.Run(t, repoPath, "rev-parse", "origin/main")
 
 		obs := mergedObservation(f, "parent")
-		obs.PRs[branchRef("repo", "parent")] = plan.PR{
-			Number: 1, HeadRef: "parent", BaseRef: "main", State: plan.Merged, HeadOid: plan.SHA(f.parentTip0),
+		obs.PRs[branchRef("repo", "parent")] = derive.PR{
+			Number: 1, HeadRef: "parent", BaseRef: "main", State: derive.Merged, HeadOid: derive.SHA(f.parentTip0),
 		}
-		obs.BranchTips[branchRef("repo", plan.DefaultBaseBranch)] = plan.SHA(mainSHA)
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		obs.BranchTips[branchRef("repo", derive.DefaultBaseBranch)] = derive.SHA(mainSHA)
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "refresh_conflicted", "") {
 			t.Fatalf("events = %+v, want refresh_conflicted: the child's parent.txt conflicts with main's", events)
 		}
@@ -436,7 +437,7 @@ func TestRetarget(t *testing.T) {
 		if err != nil {
 			t.Fatalf("RestackedSinceLastPush(): %v", err)
 		}
-		if !restacked[plan.TicketURL(f.child.URL)] {
+		if !restacked[derive.TicketURL(f.child.URL)] {
 			t.Fatalf("RestackedSinceLastPush = %v, want the child: the app's own rebase --onto rewrote "+
 				"this branch, and a conflict interrupts that rather than handing it to anyone else", restacked)
 		}
@@ -469,7 +470,7 @@ func TestRetarget(t *testing.T) {
 		gittest.Run(t, repoPath, "push", "-q", "origin", "child")
 		childTip := gittest.Run(t, repoPath, "rev-parse", "refs/heads/child")
 		push := storepkg.Push{
-			Ticket: plan.TicketURL(f.child.URL), Tip: plan.SHA(childTip), BaseSHA: plan.SHA(f.parentTip0),
+			Ticket: derive.TicketURL(f.child.URL), Tip: derive.SHA(childTip), BaseSHA: derive.SHA(f.parentTip0),
 			BaseBranch: "parent", At: at,
 		}
 		if err := store.RecordPush(t.Context(), push); err != nil {
@@ -488,17 +489,17 @@ func TestRetarget(t *testing.T) {
 		}
 
 		obs := mergedObservation(f, "parent")
-		obs.PRs[branchRef("repo", "parent")] = plan.PR{
-			Number: 1, HeadRef: "parent", BaseRef: "main", State: plan.Merged, HeadOid: plan.SHA(f.parentTip0),
+		obs.PRs[branchRef("repo", "parent")] = derive.PR{
+			Number: 1, HeadRef: "parent", BaseRef: "main", State: derive.Merged, HeadOid: derive.SHA(f.parentTip0),
 		}
-		obs.BranchTips[branchRef("repo", plan.DefaultBaseBranch)] = plan.SHA(mainSHA)
+		obs.BranchTips[branchRef("repo", derive.DefaultBaseBranch)] = derive.SHA(mainSHA)
 		obs.MidMerge[branchRef("repo", "child")] = true
-		observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+		observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge))
 		runOnce(t, lp)
 
-		events := storetest.Events(t, store, "")
+		events := reconciletest.Events(t, store, "")
 		if !hasEvent(events, "retargeted", "at main") {
 			t.Fatalf("events = %+v, want a retargeted event: the control this test rests on", events)
 		}
@@ -520,7 +521,7 @@ func TestRetarget(t *testing.T) {
 		forge := forgeWithChildPR()
 		store := openStore(t)
 		f := newStackedFixture(t, repoPath, store, testAt)
-		dispositionAs(t, store, f.child.URL, plan.OutcomeAsked, testAt.Add(time.Second))
+		dispositionAs(t, store, f.child.URL, derive.OutcomeAsked, testAt.Add(time.Second))
 		mergeParentIntoMain(t, repoPath)
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observing(mergedObservation(f, "parent")), fixedClock(testAt.Add(time.Minute)), cfg, ws,
@@ -530,7 +531,7 @@ func TestRetarget(t *testing.T) {
 		if got := forge.Calls("Edit"); len(got) != 0 {
 			t.Errorf("Edit calls while awaiting input = %+v, want none", got)
 		}
-		dispositionAs(t, store, f.child.URL, plan.OutcomePush, testAt.Add(2*time.Second))
+		dispositionAs(t, store, f.child.URL, derive.OutcomePush, testAt.Add(2*time.Second))
 		runOnce(t, lp)
 
 		want := []ghtest.Call{{Method: "Edit", Repo: repoPath, Branch: "child", Base: "main"}}

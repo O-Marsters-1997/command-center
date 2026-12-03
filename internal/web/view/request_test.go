@@ -6,13 +6,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func TestNewRequestChanges(t *testing.T) {
 	t.Parallel()
-	comments := []plan.ReviewComment{
+	comments := []derive.ReviewComment{
 		{Path: "b.go", Line: 2, Body: "b2"},
 		{Path: "a.go", Line: 9, Body: "a9"},
 		{Path: "a.go", Line: 3, Body: "a3"},
@@ -33,9 +34,9 @@ func TestNewRequestChanges(t *testing.T) {
 	t.Run("the preview is the composed follow-up with the owner's text marked", func(t *testing.T) {
 		t.Parallel()
 		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "  mind the API ", comments)
-		want := plan.FollowUpPrompt{
+		want := workflow.FollowUpPrompt{
 			Message: "mind the API", Comments: 3,
-			Attachment: plan.RunIDPlaceholder + "." + plan.ReviewAttachmentName,
+			Attachment: workflow.RunIDPlaceholder + "." + derive.ReviewAttachmentName,
 		}.Compose()
 		parts := got.Preview
 		if joined := parts.Before + parts.Note + parts.After; joined != want {
@@ -62,7 +63,7 @@ func TestNewRequestChanges(t *testing.T) {
 			name     string
 			offered  bool
 			note     string
-			comments []plan.ReviewComment
+			comments []derive.ReviewComment
 			want     bool
 			why      string
 		}{

@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
@@ -41,19 +41,18 @@ type LaunchModal struct {
 	Empty        bool                `json:"empty"`
 	Models       []string            `json:"models"`
 	DefaultModel string              `json:"default_model"`
-	Efforts      []plan.Effort       `json:"efforts"`
+	Efforts      []reconcile.Effort  `json:"efforts"`
 	Workflows    []string            `json:"workflows"`
 	Workflow     string              `json:"workflow"`
 	Candidates   []Candidate         `json:"candidates"`
 }
 
 func newLaunchModal() LaunchModal {
-	return LaunchModal{Models: config.AgentModels(), DefaultModel: config.AgentModel, Efforts: plan.AllEfforts(),
+	return LaunchModal{Models: config.AgentModels(), DefaultModel: config.AgentModel, Efforts: reconcile.AllEfforts(),
 		Workflows: slices.Sorted(maps.Keys(config.Workflows())), Workflow: config.DefaultWorkflow}
 }
 
 type LaunchPicker struct {
-	Chrome   `tstype:",extends"`
 	Features []LaunchFeature `json:"features"`
 }
 
@@ -70,7 +69,6 @@ func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker,
 	if err != nil {
 		return LaunchPicker{}, fmt.Errorf("load frame: %w", err)
 	}
-	chrome := f.chrome
 	in := candidateInputs{tickets: f.tickets, snap: f.snap, marks: f.projects}
 	byFeature := map[string][]string{}
 	for _, t := range in.tickets {
@@ -78,9 +76,7 @@ func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker,
 			byFeature[t.Feature] = append(byFeature[t.Feature], t.URL)
 		}
 	}
-	chrome.titled("Launch")
-	chrome.Crumbs = []Crumb{{Label: "Launch a feature"}}
-	page := LaunchPicker{Chrome: chrome}
+	page := LaunchPicker{}
 	for feature, urls := range byFeature {
 		candidates, err := previewCandidates(urls, in)
 		if err != nil {
@@ -89,9 +85,9 @@ func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker,
 		row := LaunchFeature{Name: feature, Project: in.featureMark(feature), Path: FeatureLaunchPath(feature)}
 		for _, c := range candidates {
 			switch c.Label {
-			case plan.Now.String():
+			case derive.Now.String():
 				row.Now++
-			case plan.OnUnlock.String():
+			case derive.OnUnlock.String():
 				row.OnUnlock++
 			}
 		}
@@ -111,8 +107,8 @@ func (m LaunchModal) Path() string {
 }
 
 type candidateInputs struct {
-	tickets []store.Ticket
-	snap    plan.Snapshot
+	tickets []reconcile.Ticket
+	snap    derive.Snapshot
 	marks   map[string]viewkit.ProjectMark
 }
 
@@ -158,11 +154,11 @@ func (r *Reader) Candidates(ctx context.Context, now time.Time, q url.Values) ([
 }
 
 func previewCandidates(requested []string, in candidateInputs) ([]Candidate, error) {
-	rows, err := in.snap.Preview(plan.TicketURLs(requested), "")
+	rows, err := in.snap.Preview(derive.TicketURLs(requested), "")
 	if err != nil {
 		return nil, fmt.Errorf("preview: %w", err)
 	}
-	stored := make(map[string]store.Ticket, len(in.tickets))
+	stored := make(map[string]reconcile.Ticket, len(in.tickets))
 	for _, t := range in.tickets {
 		stored[t.URL] = t
 	}
@@ -180,7 +176,7 @@ func previewCandidates(requested []string, in candidateInputs) ([]Candidate, err
 	return candidates, nil
 }
 
-func candidateSelection(q url.Values, tickets []store.Ticket) ([]string, error) {
+func candidateSelection(q url.Values, tickets []reconcile.Ticket) ([]string, error) {
 	if feature := q.Get("feature"); feature != "" {
 		var selected []string
 		for _, t := range tickets {
@@ -201,7 +197,7 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	modal := newLaunchModal()
 	modal.Feature, modal.FeatureQuery = feature, url.QueryEscape(feature)
 
-	intents, err := r.reconcile.PendingIntents(ctx, plan.VerbImport)
+	intents, err := r.reconcile.PendingIntents(ctx, derive.VerbImport)
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load pending verb intents: %w", err)
 	}

@@ -8,11 +8,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 type jsonCandidate struct {
@@ -58,8 +57,8 @@ func candidateFor(t *testing.T, candidates []jsonCandidate, ticketURL string) js
 func candidateStore(t *testing.T, tickets ...storepkg.Ticket) *storepkg.Store {
 	t.Helper()
 	store := openStore(t)
-	storetest.Tickets(t, store, tickets...)
-	if err := store.SaveObservation(t.Context(), plan.Observation{PRs: map[plan.BranchRef]plan.PR{}}); err != nil {
+	reconciletest.Tickets(t, store, tickets...)
+	if err := store.SaveObservation(t.Context(), derive.Observation{PRs: map[derive.BranchRef]derive.PR{}}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	return store
@@ -115,23 +114,23 @@ func TestCandidatesJSON(t *testing.T) {
 	t.Run("shows the base's verdict for a stacked row", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		storetest.Tickets(t, store,
+		reconciletest.Tickets(t, store,
 			storepkg.Ticket{URL: "sandbox://PARENT", Repo: "repo", Branch: "parent"},
 			storepkg.Ticket{URL: "sandbox://CHILD", Repo: "repo", Branch: "child", BlockedBy: []string{"sandbox://PARENT"}},
 		)
 		dispositionAsPushed(t, store, "sandbox://PARENT", testNow)
-		storetest.Pushed(t, store, storetest.PushedOpts{
+		reconciletest.Pushed(t, store, reconciletest.PushedOpts{
 			URL: "sandbox://PARENT", Tip: "parent-tip", Base: "main", BaseTip: "main-tip", At: testNow,
 		})
-		obs := plan.Observation{
-			BranchTips: map[plan.BranchRef]plan.SHA{
-				branchRef("repo", "parent"): "parent-tip", branchRef("repo", plan.DefaultBaseBranch): "main-tip",
+		obs := derive.Observation{
+			BranchTips: map[derive.BranchRef]derive.SHA{
+				branchRef("repo", "parent"): "parent-tip", branchRef("repo", derive.DefaultBaseBranch): "main-tip",
 			},
-			PRs: map[plan.BranchRef]plan.PR{branchRef("repo", "parent"): {
-				Number: 1, State: plan.Open, HeadOid: "parent-tip",
-				Checks: map[string]plan.CheckState{"CI": {Status: "COMPLETED", Conclusion: "FAILURE"}},
+			PRs: map[derive.BranchRef]derive.PR{branchRef("repo", "parent"): {
+				Number: 1, State: derive.Open, HeadOid: "parent-tip",
+				Checks: map[string]derive.CheckState{"CI": {Status: "COMPLETED", Conclusion: "FAILURE"}},
 			}},
-			Settings: map[string]config.RepoSettings{"repo": {Stacking: true, Checks: verdict.Predicate{Success: "CI"}}},
+			Settings: map[string]derive.RepoSettings{"repo": {Stacking: true, Checks: verdict.Predicate{Success: "CI"}}},
 		}
 		if err := store.SaveObservation(t.Context(), obs); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
@@ -148,7 +147,7 @@ func TestCandidatesJSON(t *testing.T) {
 		t.Parallel()
 		ctx := t.Context()
 		store := openStore(t)
-		storetest.Tickets(t, store, storepkg.Ticket{
+		reconciletest.Tickets(t, store, storepkg.Ticket{
 			URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 		})
 		if err := store.QueueLaunchIntent(ctx, storepkg.LaunchRequest{

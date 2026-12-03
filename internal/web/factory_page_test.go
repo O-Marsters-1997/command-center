@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -105,22 +105,22 @@ func TestFactoryPage(t *testing.T) {
 	t.Run("blocked caps at four and merged at ten", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		storetest.Tickets(t, st, store.Ticket{URL: "sandbox://CC-0", Repo: "cc-sandbox", Branch: "cc-0"})
+		reconciletest.Tickets(t, st, store.Ticket{URL: "sandbox://CC-0", Repo: "cc-sandbox", Branch: "cc-0"})
 		for i := 1; i <= 6; i++ {
-			storetest.Tickets(t, st, store.Ticket{
+			reconciletest.Tickets(t, st, store.Ticket{
 				URL: fmt.Sprintf("sandbox://B-%d", i), Repo: "cc-sandbox", Branch: fmt.Sprintf("b-%d", i),
 				BlockedBy: []string{"sandbox://CC-0"},
 			})
 		}
-		prs := map[plan.BranchRef]plan.PR{}
+		prs := map[derive.BranchRef]derive.PR{}
 		for i := 1; i <= 12; i++ {
 			branch := fmt.Sprintf("m-%d", i)
 			url := fmt.Sprintf("sandbox://M-%d", i)
-			storetest.Tickets(t, st, store.Ticket{URL: url, Repo: "cc-sandbox", Branch: branch})
-			storetest.Disposed(t, st, url, plan.RunKindAgent, testNow, 1)
-			prs[branchRef("cc-sandbox", branch)] = plan.PR{Number: i, HeadRef: branch, State: plan.Merged, MergedAt: testNow}
+			reconciletest.Tickets(t, st, store.Ticket{URL: url, Repo: "cc-sandbox", Branch: branch})
+			reconciletest.Disposed(t, st, url, derive.RunKindAgent, testNow, 1)
+			prs[branchRef("cc-sandbox", branch)] = derive.PR{Number: i, HeadRef: branch, State: derive.Merged, MergedAt: testNow}
 		}
-		if err := st.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow, PRs: prs}); err != nil {
+		if err := st.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow, PRs: prs}); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 		server := newServer(st, testNow)
@@ -150,8 +150,8 @@ func TestFactoryPage(t *testing.T) {
 	t.Run("scope narrows the floor", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		storetest.FeatureTicket(t, st, "sandbox://A-1", "cc-sandbox", "project:alpha")
-		storetest.FeatureTicket(t, st, "sandbox://Z-1", "cc-sandbox", "project:zeta")
+		reconciletest.FeatureTicket(t, st, "sandbox://A-1", "cc-sandbox", "project:alpha")
+		reconciletest.FeatureTicket(t, st, "sandbox://Z-1", "cc-sandbox", "project:zeta")
 
 		page := getFactory(t, newServer(st, testNow), "?feature=project:alpha")
 		var cards []string
@@ -168,9 +168,9 @@ func TestFactoryPage(t *testing.T) {
 	t.Run("lanes split the floor, fold through the url and keep their cards", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		storetest.FeatureTicket(t, st, "sandbox://A-1", "cc-sandbox", "project:alpha")
-		storetest.FeatureTicket(t, st, "sandbox://A-2", "cc-sandbox", "project:alpha")
-		storetest.FeatureTicket(t, st, "sandbox://Z-1", "cc-sandbox", "project:zeta")
+		reconciletest.FeatureTicket(t, st, "sandbox://A-1", "cc-sandbox", "project:alpha")
+		reconciletest.FeatureTicket(t, st, "sandbox://A-2", "cc-sandbox", "project:alpha")
+		reconciletest.FeatureTicket(t, st, "sandbox://Z-1", "cc-sandbox", "project:zeta")
 		server := newServer(st, testNow)
 
 		count := func(p factoryJSON) (n int) {

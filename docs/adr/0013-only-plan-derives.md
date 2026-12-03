@@ -1,4 +1,4 @@
-# 13. Only plan derives
+# 13. Only reconcile/derive derives
 
 **Date:** 2026-10-06 · **Status:** accepted
 
@@ -9,18 +9,17 @@ store and the observation, a caller can reach a different answer than the board.
 
 ## Decision
 
-Only reconcile derives ticket state; each service derives its own facts in a pure `derive/`
-([ADR 30](0030-services-around-a-reconcile-core.md)). Reconcile's derivation is `internal/plan`:
-`Rules.Derive(Input)` returns a `Snapshot` holding every ticket's
+Only `reconcile/derive` derives ticket state; each service derives its own facts in a pure `derive/`
+([ADR 30](0030-services-around-a-reconcile-core.md)). `Rules.Derive(Input)` returns a `Snapshot` holding every ticket's
 unlock, state, reason, run fact, conflicted base and draft reason, and `Snapshot.Offers` answers
 whether a row's state offers a verb.
 
-- The store returns `plan.Input` (`Store.PlanInput`). There is one adapter, with no store interface
-  and no fake.
-- `plan` owns `Observation`, the fact types a derivation reads and the value sets they carry, such
+- The reconcile facade returns `derive.Input` (`Load`). There is one adapter, with no store
+  interface and no fake.
+- `derive` owns `Observation`, the fact types a derivation reads and the value sets they carry, such
   as `RepoPhase`. The store converts its columns to them at the boundary, through `Parse…`.
-- `plan` imports only the stdlib-only leaves `plan/spend`, `plan/verdict` and `plan/option`,
-  enforced by depguard. A fact that may be absent is an `option.Option[T]`, never a `*T`.
+- `derive` imports only `delivery`, `workflow` and the stdlib-only leaves `spend`, `verdict` and
+  `kernel`, enforced by depguard. A fact that may be absent is an `option.Option[T]`, never a `*T`.
 - The web derives once per render from one frame of store reads. It caches no derived state between
   requests, so a page never shows a label the stored facts no longer support. External reads such as
   pushable repository listings and settled log metrics may be cached; neither cache holds its mutex
@@ -30,5 +29,5 @@ whether a row's state offers a verb.
 
 ## Consequences
 
-A new rule is a change in `plan` and nowhere else. A handler that wants a ticket's state asks the
+A new rule is a change in `reconcile/derive` and nowhere else. A handler that wants a ticket's state asks the
 snapshot; one that composes it from store reads is a bug.

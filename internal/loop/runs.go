@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func (l *Loop) cancelRun(t *tick, ticketURL string, pgid int) error {
@@ -28,7 +28,7 @@ func (l *Loop) cancelRun(t *tick, ticketURL string, pgid int) error {
 }
 
 func (l *Loop) applyKillIntents(ctx context.Context, t *tick) error {
-	return l.eachPendingIntent(ctx, plan.VerbKill, func(intent plan.Intent) (handled, error) {
+	return l.eachPendingIntent(ctx, derive.VerbKill, func(intent derive.Intent) (handled, error) {
 		latest, err := l.reconcile.LatestRunsByTicket(ctx)
 		if err != nil {
 			return handled{}, fmt.Errorf("latest runs: %w", err)
@@ -54,7 +54,7 @@ func (l *Loop) killOverdue(ctx context.Context, t *tick) error {
 		return fmt.Errorf("list runs awaiting disposition: %w", err)
 	}
 	for _, run := range pending {
-		if slices.Contains(overdue, plan.RunID(run.ID)) && !t.cancelled[run.Pgid] {
+		if slices.Contains(overdue, derive.RunID(run.ID)) && !t.cancelled[run.Pgid] {
 			l.logger.WarnContext(ctx, "killing command run past its deadline", "run", run.ID, "ticket", run.TicketID)
 			if err := l.cancelRun(t, run.TicketID, run.Pgid); err != nil {
 				return err
@@ -65,7 +65,7 @@ func (l *Loop) killOverdue(ctx context.Context, t *tick) error {
 }
 
 func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
-	intents, err := l.reconcile.PendingIntents(ctx, plan.VerbFollowUp)
+	intents, err := l.reconcile.PendingIntents(ctx, derive.VerbFollowUp)
 	if err != nil {
 		return fmt.Errorf("list pending follow-up intents: %w", err)
 	}
@@ -76,7 +76,7 @@ func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
 	if err != nil {
 		return fmt.Errorf("latest runs: %w", err)
 	}
-	cancelled := map[plan.TicketURL]bool{}
+	cancelled := map[derive.TicketURL]bool{}
 	now := l.clock.Now()
 	for _, intent := range intents {
 		if intent.HoldUntil.After(now) {
@@ -95,13 +95,13 @@ func (l *Loop) interruptForFollowUps(ctx context.Context, t *tick) error {
 	return nil
 }
 
-func (l *Loop) reconcileRuns(ctx context.Context, t *tick, byTicket map[plan.TicketURL]store.Ticket) error {
+func (l *Loop) reconcileRuns(ctx context.Context, t *tick, byTicket map[derive.TicketURL]reconcile.Ticket) error {
 	pending, err := l.reconcile.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return fmt.Errorf("list runs awaiting disposition: %w", err)
 	}
 	for _, run := range pending {
-		url := plan.TicketURL(run.TicketID)
+		url := derive.TicketURL(run.TicketID)
 		observed, seen := t.obs.Runs[url]
 		if !seen || observed.Alive {
 			if seen && !t.cancelled[run.Pgid] {
@@ -122,15 +122,15 @@ func (l *Loop) reconcileRuns(ctx context.Context, t *tick, byTicket map[plan.Tic
 	return nil
 }
 
-func (l *Loop) observeRuns(ctx context.Context, obs *plan.Observation) error {
+func (l *Loop) observeRuns(ctx context.Context, obs *derive.Observation) error {
 	pending, err := l.reconcile.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return fmt.Errorf("list runs awaiting disposition: %w", err)
 	}
 	if obs.Runs == nil {
-		obs.Runs = map[plan.TicketURL]plan.RunObservation{}
+		obs.Runs = map[derive.TicketURL]derive.RunObservation{}
 	}
-	obs.Questions = map[plan.RunID]string{}
+	obs.Questions = map[derive.RunID]string{}
 	now := l.clock.Now()
 	for _, run := range pending {
 		if _, err := l.observeRun(run, obs, now); err != nil {
@@ -140,18 +140,18 @@ func (l *Loop) observeRuns(ctx context.Context, obs *plan.Observation) error {
 	return nil
 }
 
-func (l *Loop) observeRun(run store.PendingRun, obs *plan.Observation, now time.Time) (alive bool, err error) {
+func (l *Loop) observeRun(run reconcile.PendingRun, obs *derive.Observation, now time.Time) (alive bool, err error) {
 	alive, err = l.runner.Liveness(run.Pgid, run.ProcStartedAt, now)
 	if err != nil {
 		return false, fmt.Errorf("liveness for run %d: %w", run.ID, err)
 	}
-	url := plan.TicketURL(run.TicketID)
+	url := derive.TicketURL(run.TicketID)
 	if alive {
 		obs.MarkAlive(url)
 		return true, nil
 	}
-	obs.Runs[url] = plan.RunObservation{}
-	id := plan.RunID(run.ID)
+	obs.Runs[url] = derive.RunObservation{}
+	id := derive.RunID(run.ID)
 	question, wrote, err := l.readQuestionFile(id)
 	if err != nil {
 		return false, err
@@ -163,7 +163,7 @@ func (l *Loop) observeRun(run store.PendingRun, obs *plan.Observation, now time.
 }
 
 func (l *Loop) disposeRun(
-	ctx context.Context, run store.PendingRun, ticket store.Ticket, obs plan.Observation,
+	ctx context.Context, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 ) error {
 	exitCode := option.None[int]()
 	if code, ok := l.runner.Reap(run.Pgid); ok {
@@ -175,7 +175,7 @@ func (l *Loop) disposeRun(
 		return fmt.Errorf("outcome: %w", err)
 	}
 	if _, step, known := l.stepOf(run); known {
-		l.writeHandoff(run, step, lastMessage, outcome == plan.OutcomeFailed)
+		l.writeHandoff(run, step, lastMessage, outcome == derive.OutcomeFailed)
 	}
 	cost := option.None[float64]()
 	metrics := option.None[agentlog.RunMetrics]()
@@ -183,8 +183,8 @@ func (l *Loop) disposeRun(
 		cost = m.CostUSD
 		metrics = option.Some(m)
 	}
-	disposition := store.Disposition{
-		RunID: plan.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
+	disposition := reconcile.Disposition{
+		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
 		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(),
 	}
 	if err := l.reconcile.RecordDisposition(ctx, disposition); err != nil {
@@ -194,21 +194,21 @@ func (l *Loop) disposeRun(
 	if err := l.usage.RecordRun(ctx, readings, l.cfg.ClaudeProjectsDir); err != nil {
 		return fmt.Errorf("record readings for run %d: %w", run.ID, err)
 	}
-	if err := l.event(ctx, ticket.URL, store.EventRunDisposed, outcome.String()); err != nil {
+	if err := l.event(ctx, ticket.URL, reconcile.EventRunDisposed, outcome.String()); err != nil {
 		return fmt.Errorf("append run disposed event: %w", err)
 	}
 	return nil
 }
 
 func (l *Loop) outcomeFor(
-	ctx context.Context, run store.PendingRun, ticket store.Ticket, obs plan.Observation,
+	ctx context.Context, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 	exitCode option.Option[int], lastMessage option.Option[string],
-) (plan.Outcome, error) {
-	if run.Kind == plan.RunKindVerify {
+) (derive.Outcome, error) {
+	if run.Kind == derive.RunKindVerify {
 		if exitCode == option.Some(0) {
-			return plan.OutcomePassed, nil
+			return derive.OutcomePassed, nil
 		}
-		return plan.OutcomeFailed, nil
+		return derive.OutcomeFailed, nil
 	}
 	if run.Kind.Steerable() {
 		queued, err := l.followUpQueued(ctx, run.TicketID)
@@ -216,24 +216,24 @@ func (l *Loop) outcomeFor(
 			return 0, fmt.Errorf("check queued follow-up for %s: %w", run.TicketID, err)
 		}
 		if queued {
-			return plan.OutcomeContinued, nil
+			return derive.OutcomeContinued, nil
 		}
 	}
 	questionFile := option.None[string]()
-	if raw, ok := obs.Questions[plan.RunID(run.ID)]; ok {
+	if raw, ok := obs.Questions[derive.RunID(run.ID)]; ok {
 		questionFile = option.Some(raw)
 	}
-	if question := plan.Asked(run.Kind, questionFile); question.IsSome() {
-		if err := l.reconcile.RecordQuestion(ctx, plan.RunID(run.ID), question.Unwrap()); err != nil {
+	if question := derive.Asked(run.Kind, questionFile); question.IsSome() {
+		if err := l.reconcile.RecordQuestion(ctx, derive.RunID(run.ID), question.Unwrap()); err != nil {
 			return 0, fmt.Errorf("record question for run %d: %w", run.ID, err)
 		}
-		return plan.OutcomeAsked, nil
+		return derive.OutcomeAsked, nil
 	}
 	baseline := run.BaselineSHA
 	w, step, known := l.stepOf(run)
 	if known && len(w.Steps) > 1 {
 		if !finalStep(w, step) {
-			evidence := plan.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}
+			evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}
 			if !step.Command && !step.Writes && baseline != "" {
 				var err error
 				if evidence.Commits, err = l.runCommits(ctx, run, ticket, obs, baseline); err != nil {
@@ -255,27 +255,27 @@ func (l *Loop) outcomeFor(
 			return 0, err
 		}
 	}
-	return plan.Disposition(commits), nil
+	return derive.Disposition(commits), nil
 }
 
 func (l *Loop) followUpQueued(ctx context.Context, ticketURL string) (bool, error) {
-	intents, err := l.reconcile.PendingIntents(ctx, plan.VerbFollowUp)
+	intents, err := l.reconcile.PendingIntents(ctx, derive.VerbFollowUp)
 	if err != nil {
 		return false, fmt.Errorf("list pending follow-up intents: %w", err)
 	}
 	now := l.clock.Now()
-	return slices.ContainsFunc(intents, func(i plan.Intent) bool {
+	return slices.ContainsFunc(intents, func(i derive.Intent) bool {
 		return string(i.Ticket) == ticketURL && !i.HoldUntil.After(now)
 	}), nil
 }
 
 const maxQuestionBytes = 4096
 
-func (l *Loop) questionPath(runID plan.RunID) string {
+func (l *Loop) questionPath(runID derive.RunID) string {
 	return filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.question", runID))
 }
 
-func (l *Loop) readQuestionFile(id plan.RunID) (question string, wrote bool, err error) {
+func (l *Loop) readQuestionFile(id derive.RunID) (question string, wrote bool, err error) {
 	f, err := os.Open(l.questionPath(id))
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", false, nil
@@ -309,9 +309,9 @@ func parseLog[T any](logger *slog.Logger, logPath, what string, parse func(strin
 }
 
 func (l *Loop) runCommits(
-	ctx context.Context, run store.PendingRun, ticket store.Ticket, obs plan.Observation, baseline string,
+	ctx context.Context, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation, baseline string,
 ) (int, error) {
-	commits, err := l.commitsSinceBaseline(ctx, ticket, obs, plan.SHA(baseline))
+	commits, err := l.commitsSinceBaseline(ctx, ticket, obs, derive.SHA(baseline))
 	if err != nil {
 		return 0, fmt.Errorf("commits since baseline for run %d: %w", run.ID, err)
 	}
@@ -319,7 +319,7 @@ func (l *Loop) runCommits(
 }
 
 func (l *Loop) commitsSinceBaseline(
-	ctx context.Context, ticket store.Ticket, obs plan.Observation, baselineSHA plan.SHA,
+	ctx context.Context, ticket reconcile.Ticket, obs derive.Observation, baselineSHA derive.SHA,
 ) (int, error) {
 	if worktreePath := obs.Worktrees[ticket.Ref()]; worktreePath != "" {
 		commits, err := git.CommitsSince(ctx, worktreePath, string(baselineSHA), "HEAD")

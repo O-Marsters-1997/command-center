@@ -11,17 +11,15 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type Loop struct {
 	logger    *slog.Logger
-	store     *store.Store
 	usage     Usage
 	memory    MemorySink
 	reconcile *reconcile.Module
@@ -37,7 +35,7 @@ type Loop struct {
 	ws        config.Workspace
 	repos     *repos.Module
 	nudgeCh   chan struct{}
-	workflows map[string]plan.Workflow
+	workflows map[string]reconcile.Workflow
 	publisher stream.Publisher
 
 	lastObserved time.Time
@@ -45,7 +43,7 @@ type Loop struct {
 
 func (l *Loop) checkout(repo string) string { return config.CheckoutPath(l.cfg.DataDir, repo) }
 
-func (l *Loop) baseline(ctx context.Context, ticket store.Ticket) (string, error) {
+func (l *Loop) baseline(ctx context.Context, ticket reconcile.Ticket) (string, error) {
 	sha, err := git.BranchTip(ctx, l.checkout(ticket.Repo), ticket.Branch)
 	if err != nil {
 		return "", fmt.Errorf("read baseline for %s: %w", ticket.URL, err)
@@ -53,8 +51,8 @@ func (l *Loop) baseline(ctx context.Context, ticket store.Ticket) (string, error
 	return sha, nil
 }
 
-func (l *Loop) event(ctx context.Context, ticketURL string, kind store.EventKind, detail string) error {
-	ev := store.Event{At: l.clock.Now(), TicketURL: ticketURL, Kind: kind, Detail: detail}
+func (l *Loop) event(ctx context.Context, ticketURL string, kind reconcile.EventKind, detail string) error {
+	ev := reconcile.Event{At: l.clock.Now(), TicketURL: ticketURL, Kind: kind, Detail: detail}
 	if err := l.reconcile.AppendEvent(ctx, ev); err != nil {
 		return fmt.Errorf("append %s event for %s: %w", kind, ticketURL, err)
 	}
@@ -64,15 +62,15 @@ func (l *Loop) event(ctx context.Context, ticketURL string, kind store.EventKind
 var errIntentPending = errors.New("intent stays pending")
 
 func (l *Loop) eachIntent(
-	ctx context.Context, snap plan.Snapshot, verb plan.Verb, fn func(plan.Intent) (handled, error),
+	ctx context.Context, snap derive.Snapshot, verb derive.Verb, fn func(derive.Intent) (handled, error),
 ) error {
 	return l.consumeEach(withSnapshot(ctx, snap), snap.Intents(verb), fn)
 }
 
 func (l *Loop) eachIntentEntry(
-	ctx context.Context, snap plan.Snapshot, verb plan.Verb, fn func(plan.Intent, plan.Entry) (handled, error),
+	ctx context.Context, snap derive.Snapshot, verb derive.Verb, fn func(derive.Intent, derive.Entry) (handled, error),
 ) error {
-	return l.eachIntent(ctx, snap, verb, func(intent plan.Intent) (handled, error) {
+	return l.eachIntent(ctx, snap, verb, func(intent derive.Intent) (handled, error) {
 		e, ok := snap.Entry(intent.Ticket)
 		if !ok {
 			return failedWith(untrackedTicket), nil
@@ -85,7 +83,7 @@ func (l *Loop) eachIntentEntry(
 	})
 }
 
-func (l *Loop) eachPendingIntent(ctx context.Context, verb plan.Verb, fn func(plan.Intent) (handled, error)) error {
+func (l *Loop) eachPendingIntent(ctx context.Context, verb derive.Verb, fn func(derive.Intent) (handled, error)) error {
 	intents, err := l.reconcile.PendingIntents(ctx, verb)
 	if err != nil {
 		return fmt.Errorf("list pending %s intents: %w", verb, err)
@@ -94,7 +92,7 @@ func (l *Loop) eachPendingIntent(ctx context.Context, verb plan.Verb, fn func(pl
 }
 
 func (l *Loop) consumeEach(
-	ctx context.Context, intents []plan.Intent, fn func(plan.Intent) (handled, error),
+	ctx context.Context, intents []derive.Intent, fn func(derive.Intent) (handled, error),
 ) error {
 	now := l.clock.Now()
 	for _, intent := range intents {
@@ -109,7 +107,7 @@ func (l *Loop) consumeEach(
 		case err != nil:
 			return fmt.Errorf("intent %d for %s: %w", intent.ID, intent.Ticket, err)
 		}
-		consumption := store.Consumption{
+		consumption := reconcile.Consumption{
 			At: l.clock.Now(), Outcome: result.outcome, Detail: result.detail, Run: result.run, TicketState: state,
 		}
 		if err := l.reconcile.Consume(ctx, intent.ID, consumption); err != nil {
@@ -144,7 +142,7 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 		return l.failTick(ctx, fmt.Errorf("edit ticket: %w", err))
 	}
 
-	var obs plan.Observation
+	var obs derive.Observation
 	err := l.timed(&timing.Observe, func() error {
 		var err error
 		if obs, err = l.observe(ctx); err != nil {
@@ -170,7 +168,7 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 		t.obs.TickInterval = now.Sub(l.lastObserved)
 	}
 	l.lastObserved = now
-	var byURL map[plan.TicketURL]store.Ticket
+	var byURL map[derive.TicketURL]reconcile.Ticket
 	err = l.timed(&timing.Absorb, func() error {
 		var err error
 		byURL, err = l.absorb(ctx, t)
@@ -201,7 +199,7 @@ func (l *Loop) failTick(ctx context.Context, err error) error {
 	return err
 }
 
-func (l *Loop) absorb(ctx context.Context, t *tick) (map[plan.TicketURL]store.Ticket, error) {
+func (l *Loop) absorb(ctx context.Context, t *tick) (map[derive.TicketURL]reconcile.Ticket, error) {
 	tickets, err := l.reconcile.Tickets(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list tickets: %w", err)
@@ -245,7 +243,9 @@ func (l *Loop) absorb(ctx context.Context, t *tick) (map[plan.TicketURL]store.Ti
 	return byURL, nil
 }
 
-func (l *Loop) act(ctx context.Context, snap plan.Snapshot, t *tick, byURL map[plan.TicketURL]store.Ticket) error {
+func (l *Loop) act(
+	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]reconcile.Ticket,
+) error {
 	if err := l.recordTransitions(ctx, snap); err != nil {
 		return fmt.Errorf("transitions: %w", err)
 	}
@@ -316,10 +316,10 @@ func (t *tick) markSpawnedAlive() {
 	}
 }
 
-func (l *Loop) derive(ctx context.Context, t *tick) (plan.Snapshot, error) {
+func (l *Loop) derive(ctx context.Context, t *tick) (derive.Snapshot, error) {
 	in, err := l.reconcile.Load(ctx)
 	if err != nil {
-		return plan.Snapshot{}, fmt.Errorf("load plan input: %w", err)
+		return derive.Snapshot{}, fmt.Errorf("load plan input: %w", err)
 	}
 	in.Now = l.clock.Now()
 	in.Intents, in.Held = splitHeld(in.Intents, in.Now)
@@ -329,10 +329,10 @@ func (l *Loop) derive(ctx context.Context, t *tick) (plan.Snapshot, error) {
 }
 
 func splitHeld(
-	byTicket map[plan.TicketURL][]plan.Intent, now time.Time,
-) (released, held map[plan.TicketURL][]plan.Intent) {
-	released = make(map[plan.TicketURL][]plan.Intent, len(byTicket))
-	held = make(map[plan.TicketURL][]plan.Intent)
+	byTicket map[derive.TicketURL][]derive.Intent, now time.Time,
+) (released, held map[derive.TicketURL][]derive.Intent) {
+	released = make(map[derive.TicketURL][]derive.Intent, len(byTicket))
+	held = make(map[derive.TicketURL][]derive.Intent)
 	for url, intents := range byTicket {
 		for _, i := range intents {
 			if i.HeldAt(now) {
@@ -345,8 +345,8 @@ func splitHeld(
 	return released, held
 }
 
-func (l *Loop) daemon() plan.Daemon {
-	return plan.Daemon{
+func (l *Loop) daemon() derive.Daemon {
+	return derive.Daemon{
 		MaxAgents:    l.cfg.MaxAgents,
 		MaxVerifies:  l.cfg.MaxVerifies,
 		SpendLimit5h: l.cfg.SpendLimit5h,
@@ -354,16 +354,16 @@ func (l *Loop) daemon() plan.Daemon {
 	}
 }
 
-func (l *Loop) recordRepoStates(ctx context.Context, obs plan.Observation) error {
+func (l *Loop) recordRepoStates(ctx context.Context, obs derive.Observation) error {
 	tracked, err := l.repos.Repos(ctx)
 	if err != nil {
 		return fmt.Errorf("list repos: %w", err)
 	}
 	for _, repo := range tracked {
-		current := plan.RepoStatus{
+		current := derive.RepoStatus{
 			Name: repo.Name, Phase: repo.Phase, RefusalKind: repo.RefusalKind, Refusal: repo.Refusal,
 		}
-		next := plan.NextRepoStatus(current, obs)
+		next := derive.NextRepoStatus(current, obs)
 		source, read := obs.SettingsSources[repo.Name]
 		if next == current && (!read || source == repo.SettingsSource) {
 			continue
@@ -379,7 +379,7 @@ func (l *Loop) recordRepoStates(ctx context.Context, obs plan.Observation) error
 	return nil
 }
 
-func (l *Loop) recordRepoProblems(ctx context.Context, snap plan.Snapshot) error {
+func (l *Loop) recordRepoProblems(ctx context.Context, snap derive.Snapshot) error {
 	parts := snap.RepoProblems()
 	if len(parts) == 0 {
 		return nil
@@ -395,19 +395,19 @@ func (l *Loop) Run(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-l.clock.After(store.TickPeriod):
+		case <-l.clock.After(reconcile.TickPeriod):
 		case <-l.nudgeCh:
 		}
 	}
 }
 
-func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []store.Ticket, t *tick) error {
+func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []reconcile.Ticket, t *tick) error {
 	for _, tk := range tickets {
-		ref := plan.BranchRef{Repo: tk.Repo, Branch: tk.Branch}
+		ref := derive.BranchRef{Repo: tk.Repo, Branch: tk.Branch}
 		if !t.obs.HeadDescends[ref] || t.obs.PRs[ref].HeadOid == t.prev.PRs[ref].HeadOid {
 			continue
 		}
-		reset := reconcile.Absorption{ResetChecking: []plan.TicketURL{plan.TicketURL(tk.URL)}}
+		reset := reconcile.Absorption{ResetChecking: []derive.TicketURL{derive.TicketURL(tk.URL)}}
 		if err := l.reconcile.Absorb(ctx, reset); err != nil {
 			return fmt.Errorf("absorb checking reset: %w", err)
 		}
@@ -415,10 +415,10 @@ func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []store.Ticke
 	return nil
 }
 
-func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []store.Ticket) error {
-	urls := make([]plan.TicketURL, len(tickets))
+func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []reconcile.Ticket) error {
+	urls := make([]derive.TicketURL, len(tickets))
 	for i, t := range tickets {
-		urls[i] = plan.TicketURL(t.URL)
+		urls[i] = derive.TicketURL(t.URL)
 	}
 	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Checking: urls}); err != nil {
 		return fmt.Errorf("absorb checking ticks: %w", err)
@@ -426,15 +426,15 @@ func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []store.Ticket) er
 	return nil
 }
 
-func ticketsByURL(tickets []store.Ticket) map[plan.TicketURL]store.Ticket {
-	byURL := make(map[plan.TicketURL]store.Ticket, len(tickets))
+func ticketsByURL(tickets []reconcile.Ticket) map[derive.TicketURL]reconcile.Ticket {
+	byURL := make(map[derive.TicketURL]reconcile.Ticket, len(tickets))
 	for _, t := range tickets {
-		byURL[plan.TicketURL(t.URL)] = t
+		byURL[derive.TicketURL(t.URL)] = t
 	}
 	return byURL
 }
 
-func eachEntry(snap plan.Snapshot, keep func(plan.Entry) bool, fn func(plan.Entry) error) error {
+func eachEntry(snap derive.Snapshot, keep func(derive.Entry) bool, fn func(derive.Entry) error) error {
 	for _, entry := range snap.Entries {
 		if !keep(entry) {
 			continue

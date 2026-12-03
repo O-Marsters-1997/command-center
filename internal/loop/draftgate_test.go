@@ -9,12 +9,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 func (f *pushFixture) seedDraftGate(t *testing.T) {
@@ -22,29 +21,29 @@ func (f *pushFixture) seedDraftGate(t *testing.T) {
 	f.Forge.Seed(ghtest.Seed{PRs: []gh.PR{{Number: 1, HeadRef: "cc-1", State: gh.Open, IsDraft: true}}})
 	f.Ticket.BlockedBy = []string{"sandbox://PLA-40"}
 	blocker := storepkg.Ticket{URL: "sandbox://PLA-40", Repo: "services", Branch: "pla-40"}
-	storetest.Tickets(t, f.Store, f.Ticket, blocker)
+	reconciletest.Tickets(t, f.Store, f.Ticket, blocker)
 	dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
-	storetest.Pushed(t, f.Store, storetest.PushedOpts{
+	reconciletest.Pushed(t, f.Store, reconciletest.PushedOpts{
 		URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 	})
 }
 
-func ciCheck(conclusion string) map[string]plan.CheckState {
-	return map[string]plan.CheckState{"CI": {Status: "COMPLETED", Conclusion: conclusion}}
+func ciCheck(conclusion string) map[string]derive.CheckState {
+	return map[string]derive.CheckState{"CI": {Status: "COMPLETED", Conclusion: conclusion}}
 }
 
 func draftConsumerPR(
-	blockerState plan.PRState, consumerChecks map[string]plan.CheckState, tip string,
-) plan.Observation {
-	return plan.Observation{
-		PRs: map[plan.BranchRef]plan.PR{
+	blockerState derive.PRState, consumerChecks map[string]derive.CheckState, tip string,
+) derive.Observation {
+	return derive.Observation{
+		PRs: map[derive.BranchRef]derive.PR{
 			branchRef("repo", "cc-1"): {
-				Number: 1, State: plan.Open, IsDraft: true, HeadOid: plan.SHA(tip), Checks: consumerChecks,
+				Number: 1, State: derive.Open, IsDraft: true, HeadOid: derive.SHA(tip), Checks: consumerChecks,
 			},
 			branchRef("services", "pla-40"): {State: blockerState},
 		},
-		BranchTips: map[plan.BranchRef]plan.SHA{branchRef("repo", plan.DefaultBaseBranch): "main-tip"},
-		Settings:   map[string]config.RepoSettings{"repo": {Checks: verdict.Predicate{Success: "CI"}}},
+		BranchTips: map[derive.BranchRef]derive.SHA{branchRef("repo", derive.DefaultBaseBranch): "main-tip"},
+		Settings:   map[string]derive.RepoSettings{"repo": {Checks: verdict.Predicate{Success: "CI"}}},
 	}
 }
 
@@ -55,10 +54,10 @@ func TestDraftGate(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		f.seedDraftGate(t)
-		*f.Obs = draftConsumerPR(plan.Merged, ciCheck("SUCCESS"), "cc-1-tip")
+		*f.Obs = draftConsumerPR(derive.Merged, ciCheck("SUCCESS"), "cc-1-tip")
 		f.tick(t)
-		f.Obs.PRs[branchRef("repo", "cc-1")] = plan.PR{
-			Number: 1, State: plan.Open, HeadOid: "cc-1-tip", Checks: ciCheck("SUCCESS"),
+		f.Obs.PRs[branchRef("repo", "cc-1")] = derive.PR{
+			Number: 1, State: derive.Open, HeadOid: "cc-1-tip", Checks: ciCheck("SUCCESS"),
 		}
 		for range 9 {
 			f.tick(t)
@@ -77,10 +76,10 @@ func TestDraftGate(t *testing.T) {
 		f := newPushFixture(t)
 		f.seedDraftGate(t)
 		f.reset(testAt, runner.ProcessRunner{}, loop.WithForge(failingReady{f.Forge}))
-		*f.Obs = draftConsumerPR(plan.Merged, ciCheck("SUCCESS"), "cc-1-tip")
+		*f.Obs = draftConsumerPR(derive.Merged, ciCheck("SUCCESS"), "cc-1-tip")
 		f.tick(t)
 
-		failed := storetest.Events(t, f.Store, "draft_ready_failed")
+		failed := reconciletest.Events(t, f.Store, "draft_ready_failed")
 		if len(failed) != 1 || failed[0].TicketURL != f.Ticket.URL ||
 			!strings.Contains(failed[0].Detail, fmt.Sprint(errForge)) {
 			t.Errorf("draft_ready_failed events = %+v, want one naming %q", failed, errForge)
@@ -92,7 +91,7 @@ func TestDraftGate(t *testing.T) {
 		if got := len(f.Forge.Calls("Ready")); got != 2 {
 			t.Errorf("Ready calls after the retry = %d, want 2", got)
 		}
-		if ready := storetest.Events(t, f.Store, "draft_ready"); len(ready) != 1 || ready[0].TicketURL != f.Ticket.URL {
+		if ready := reconciletest.Events(t, f.Store, "draft_ready"); len(ready) != 1 || ready[0].TicketURL != f.Ticket.URL {
 			t.Errorf("draft_ready events = %+v, want one for the retry", ready)
 		}
 	})
@@ -103,7 +102,7 @@ func TestDraftGate(t *testing.T) {
 		gittest.Commit(t, f.Worktree, "agent.txt", "agent was here\n")
 		f.Ticket.BlockedBy = []string{"sandbox://PLA-40"}
 		blocker := storepkg.Ticket{URL: "sandbox://PLA-40", Repo: "services", Branch: "pla-40"}
-		storetest.Tickets(t, f.Store, f.Ticket, blocker)
+		reconciletest.Tickets(t, f.Store, f.Ticket, blocker)
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.tick(t)
 

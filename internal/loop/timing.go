@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 type tickTiming struct {
@@ -14,7 +14,7 @@ type tickTiming struct {
 	LiveCommandRuns                                        int
 }
 
-func observedRepos(obs plan.Observation) int {
+func observedRepos(obs derive.Observation) int {
 	names := map[string]bool{}
 	for _, m := range []map[string]string{obs.SettingsErrors, obs.RepoErrors} {
 		for name := range m {

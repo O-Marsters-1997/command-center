@@ -8,24 +8,24 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestRecordOpenedEvents(t *testing.T) {
 	t.Parallel()
 	ticket := storepkg.Ticket{URL: "sandbox://CC-1", Repo: "owner/cc-sandbox", Branch: "cc-1-first"}
-	prObserved := plan.Observation{PRs: map[plan.BranchRef]plan.PR{
-		branchRef(ticket.Repo, ticket.Branch): {Number: 41, State: plan.Open},
+	prObserved := derive.Observation{PRs: map[derive.BranchRef]derive.PR{
+		branchRef(ticket.Repo, ticket.Branch): {Number: 41, State: derive.Open},
 	}}
 	type openedEvent struct{ URL, Detail string }
 	tests := []struct {
 		name    string
-		initial plan.Observation
+		initial derive.Observation
 		want    []openedEvent
 	}{
-		{name: "PR appears", initial: plan.Observation{}, want: []openedEvent{{
+		{name: "PR appears", initial: derive.Observation{}, want: []openedEvent{{
 			URL: ticket.URL, Detail: "PR #41 https://github.com/owner/cc-sandbox/pull/41",
 		}}},
 		{name: "PR already in previous observation", initial: prObserved},
@@ -42,7 +42,7 @@ func TestRecordOpenedEvents(t *testing.T) {
 				t.Fatalf("SaveObservation: %v", err)
 			}
 			observed := tt.initial
-			lp := newLoop(store, func(context.Context) (plan.Observation, error) { return observed, nil },
+			lp := newLoop(store, func(context.Context) (derive.Observation, error) { return observed, nil },
 				fixedClock(testAt), config.Config{}, config.Workspace{}, runner.ProcessRunner{})
 			for tick := range 3 {
 				if tick == 1 {
@@ -52,7 +52,7 @@ func TestRecordOpenedEvents(t *testing.T) {
 					t.Fatalf("RunOnce tick %d: %v", tick, err)
 				}
 				var got []openedEvent
-				for _, event := range storetest.Events(t, store, "pr_opened") {
+				for _, event := range reconciletest.Events(t, store, "pr_opened") {
 					got = append(got, openedEvent{URL: event.TicketURL, Detail: event.Detail})
 				}
 				var want []openedEvent

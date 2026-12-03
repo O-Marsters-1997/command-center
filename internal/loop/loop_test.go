@@ -28,17 +28,17 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -104,8 +104,8 @@ func runLoop(ctx context.Context, t *testing.T, lp *loop.Loop) (stop func()) {
 	}
 }
 
-func observing(obs plan.Observation) loop.ObserveFunc {
-	return func(context.Context) (plan.Observation, error) { return obs, nil }
+func observing(obs derive.Observation) loop.ObserveFunc {
+	return func(context.Context) (derive.Observation, error) { return obs, nil }
 }
 
 func TestLoop_RunOnce(t *testing.T) {
@@ -114,8 +114,8 @@ func TestLoop_RunOnce(t *testing.T) {
 	t.Run("prunes usage history once per tick at the injected clock", func(t *testing.T) {
 		t.Parallel()
 		recorder := &usagetest.Recorder{}
-		lp := newLoopWithDeps(loop.Deps{
-			Store: openStore(t), Usage: recorder, Observe: observing(plan.Observation{}), Clock: fixedClock(testAt),
+		lp := newLoopWithDeps(openStore(t), loop.Deps{
+			Usage: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
 			Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
@@ -128,8 +128,8 @@ func TestLoop_RunOnce(t *testing.T) {
 	t.Run("prunes memory samples once per tick at the injected clock", func(t *testing.T) {
 		t.Parallel()
 		recorder := &memorytest.Recorder{}
-		lp := newLoopWithDeps(loop.Deps{
-			Store: openStore(t), Memory: recorder, Observe: observing(plan.Observation{}), Clock: fixedClock(testAt),
+		lp := newLoopWithDeps(openStore(t), loop.Deps{
+			Memory: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
 			Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
@@ -144,9 +144,9 @@ func TestLoop_RunOnce(t *testing.T) {
 		ctx := t.Context()
 		store := openStore(t)
 		ref := branchRef("cc-sandbox", "cc-1-first")
-		observed := plan.Observation{
-			PRs:       map[plan.BranchRef]plan.PR{ref: {Number: 41, HeadRef: "cc-1-first", State: plan.Open}},
-			Worktrees: map[plan.BranchRef]string{ref: "/tmp/cc-1-first"},
+		observed := derive.Observation{
+			PRs:       map[derive.BranchRef]derive.PR{ref: {Number: 41, HeadRef: "cc-1-first", State: derive.Open}},
+			Worktrees: map[derive.BranchRef]string{ref: "/tmp/cc-1-first"},
 		}
 		lp := newLoop(store, observing(observed), fixedClock(testAt), config.Config{}, config.Workspace{},
 			runner.ProcessRunner{})
@@ -159,7 +159,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		if !got.ObservedAt.Equal(testAt) {
 			t.Errorf("LastObservation().ObservedAt = %s, want %s", got.ObservedAt, testAt)
 		}
-		if got.PRs[ref].State != plan.Open {
+		if got.PRs[ref].State != derive.Open {
 			t.Errorf("LastObservation().PRs[%v].State = %v, want open", ref, got.PRs[ref].State)
 		}
 	})
@@ -177,7 +177,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}
 
-		lp := newLoop(store, observing(plan.Observation{}), fixedClock(testAt), config.Config{}, config.Workspace{},
+		lp := newLoop(store, observing(derive.Observation{}), fixedClock(testAt), config.Config{}, config.Workspace{},
 			runner.ProcessRunner{})
 		runOnce(t, lp)
 
@@ -197,8 +197,8 @@ func TestLoop_RunOnce(t *testing.T) {
 		if err := store.UpsertTickets(ctx, []storepkg.Ticket{ticket}); err != nil {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
-		observed := plan.Observation{
-			PRs: map[plan.BranchRef]plan.PR{branchRef("cc-sandbox", "cc-1-first"): {Number: 41, State: plan.Open}},
+		observed := derive.Observation{
+			PRs: map[derive.BranchRef]derive.PR{branchRef("cc-sandbox", "cc-1-first"): {Number: 41, State: derive.Open}},
 		}
 		ok := newLoop(store, observing(observed), fixedClock(good), config.Config{}, config.Workspace{},
 			runner.ProcessRunner{})
@@ -209,8 +209,8 @@ func TestLoop_RunOnce(t *testing.T) {
 		}
 
 		boom := errors.New("gh pr list: exit status 1")
-		failing := newLoop(store, func(context.Context) (plan.Observation, error) {
-			return plan.Observation{}, boom
+		failing := newLoop(store, func(context.Context) (derive.Observation, error) {
+			return derive.Observation{}, boom
 		}, fixedClock(bad), config.Config{}, config.Workspace{}, runner.ProcessRunner{})
 		if err := failing.RunOnce(ctx); !errors.Is(err, boom) {
 			t.Fatalf("RunOnce(failing observe) error = %v, want %v", err, boom)
@@ -240,7 +240,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			At   time.Time
 		}
 		var got []kindAt
-		for _, e := range storetest.Events(t, store, "") {
+		for _, e := range reconciletest.Events(t, store, "") {
 			got = append(got, kindAt{e.Kind, e.At})
 		}
 		want := []kindAt{{"pr_opened", good}, {storepkg.EventStageEntered, good}, {storepkg.EventTickError, bad}}
@@ -257,10 +257,10 @@ func TestLoop_RunOnce(t *testing.T) {
 		if err := store.UpsertTickets(ctx, []storepkg.Ticket{ticket}); err != nil {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
-		ok := newLoop(store, observing(plan.Observation{}), fixedClock(testAt), config.Config{}, config.Workspace{},
+		ok := newLoop(store, observing(derive.Observation{}), fixedClock(testAt), config.Config{}, config.Workspace{},
 			runner.ProcessRunner{})
-		failing := newLoop(store, func(context.Context) (plan.Observation, error) {
-			return plan.Observation{}, errors.New("gh pr list: exit status 1")
+		failing := newLoop(store, func(context.Context) (derive.Observation, error) {
+			return derive.Observation{}, errors.New("gh pr list: exit status 1")
 		}, fixedClock(testAt.Add(time.Hour)), config.Config{}, config.Workspace{}, runner.ProcessRunner{})
 
 		for range 3 {
@@ -292,9 +292,9 @@ func TestLoop_RunOnce(t *testing.T) {
 		}
 		dispositionAsPushed(t, store, tickets[0].URL, testAt)
 		authoriseTicket(t, store, tickets[1].URL, composeHash(tickets[1].URL), testAt)
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: tickets[0].URL, Verb: "re-run", At: testAt})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: tickets[0].URL, Verb: "re-run", At: testAt})
 
-		obs := plan.Observation{Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
+		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
 		cfg, ws := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		fake := &runnertest.Runner{}
 		lp := newLoop(store, observing(obs), fixedClock(testAt.Add(time.Minute)), cfg, ws, fake,
@@ -308,7 +308,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LatestRunsByTicket(): %v", err)
 		}
-		if _, ran := latest[plan.TicketURL(tickets[1].URL)]; ran {
+		if _, ran := latest[derive.TicketURL(tickets[1].URL)]; ran {
 			t.Error("LatestRunsByTicket() has sandbox://CC-2, want it held back by max_agents")
 		}
 	})
@@ -333,13 +333,13 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
 		spawn := storepkg.Spawn{
-			RunID: plan.RunID(runID), Pgid: 4242, StartedAt: testAt, LogPath: filepath.Join(t.TempDir(), "1.jsonl"),
+			RunID: derive.RunID(runID), Pgid: 4242, StartedAt: testAt, LogPath: filepath.Join(t.TempDir(), "1.jsonl"),
 		}
 		if err := store.RecordSpawn(t.Context(), spawn); err != nil {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
 
-		obs := plan.Observation{Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
+		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 		lp := newLoop(store, observing(obs), fixedClock(testAt.Add(time.Minute)), cfg, ws, &runnertest.Runner{},
 			loop.WithForge(forge))
@@ -367,7 +367,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		f.Tick(t)
 
 		var details []string
-		for _, e := range storetest.Events(t, f.Store, storepkg.EventTickError) {
+		for _, e := range reconciletest.Events(t, f.Store, storepkg.EventTickError) {
 			details = append(details, e.Detail)
 		}
 		if diff := cmp.Diff([]string{"new"}, details); diff != "" {
@@ -393,7 +393,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
-		spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+		spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
 		if err := store.RecordSpawn(t.Context(), spawn); err != nil {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
@@ -404,7 +404,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("WriteFile(%q): %v", questionPath, err)
 		}
 
-		obs := plan.Observation{Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
+		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
 		fake := &runnertest.Runner{}
 		fake.Exit(999, 0)
 		lp := newLoop(store, observing(obs), fixedClock(testAt.Add(30*time.Second)), cfg, ws, fake)
@@ -414,8 +414,8 @@ func TestLoop_RunOnce(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LatestRunsByTicket(): %v", err)
 		}
-		summary := latest[plan.TicketURL(ticket.URL)]
-		if summary.Outcome != option.Some(plan.OutcomeAsked) {
+		summary := latest[derive.TicketURL(ticket.URL)]
+		if summary.Outcome != option.Some(derive.OutcomeAsked) {
 			t.Fatalf("outcome = %v, want asked", summary.Outcome)
 		}
 		if !strings.HasPrefix(summary.Question, "Which database?\n") || len(summary.Question) != 4096 {
@@ -440,11 +440,11 @@ func TestLoop_RunOnce(t *testing.T) {
 		forge := &ghtest.Forge{}
 		fake := &runnertest.Runner{}
 		reposModule := repos.New(cctest.Pool(store), resolve, nil, nil, nil)
-		lp := newLoopWithDeps(loop.Deps{
-			Store: store, Observe: loop.NewObserver(store, reposModule, forge, cfg), Clock: fixedClock(at),
+		lp := newLoopWithDeps(store, loop.Deps{
+			Observe: loop.NewObserver(reconcileOf(store), reposModule, forge, cfg), Clock: fixedClock(at),
 			Config: cfg, Workspace: ws, Runner: fake, Repos: reposModule,
 		}, loop.WithForge(forge))
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: plan.VerbImport, At: at})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
 		authoriseTicket(t, store, issue.URL, composeHash(issue.URL), at)
 		tick := func(n int) {
 			t.Helper()
@@ -497,13 +497,13 @@ func TestLoop_Run(t *testing.T) {
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
-			observe := func(context.Context) (plan.Observation, error) {
+			observe := func(context.Context) (derive.Observation, error) {
 				ticks.Add(1)
-				return plan.Observation{}, nil
+				return derive.Observation{}, nil
 			}
 			clock := newManualClock(testAt)
-			lp := newLoopWithDeps(loop.Deps{
-				Store: store, Repos: rm, Reconcile: rec, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+			lp := newLoopWithDeps(store, loop.Deps{
+				Repos: rm, Reconcile: rec, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
 			})
 			stop := runLoop(t.Context(), t, lp)
 
@@ -532,14 +532,14 @@ func TestLoop_Run(t *testing.T) {
 			proceed := make(chan struct{})
 			var closeProceed sync.Once
 			t.Cleanup(func() { closeProceed.Do(func() { close(proceed) }) })
-			observe := func(context.Context) (plan.Observation, error) {
+			observe := func(context.Context) (derive.Observation, error) {
 				if ticks.Add(1) == 2 {
 					<-proceed
 				}
-				return plan.Observation{}, nil
+				return derive.Observation{}, nil
 			}
-			lp := newLoopWithDeps(loop.Deps{
-				Store: store, Repos: rm, Reconcile: rec, Observe: observe, Clock: newManualClock(testAt),
+			lp := newLoopWithDeps(store, loop.Deps{
+				Repos: rm, Reconcile: rec, Observe: observe, Clock: newManualClock(testAt),
 				Runner: runner.ProcessRunner{},
 			})
 			nudger := lp.Nudger()
@@ -570,17 +570,18 @@ func TestLoop_Run(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		ticks := make(chan struct{}, 8)
-		observe := func(context.Context) (plan.Observation, error) {
+		observe := func(context.Context) (derive.Observation, error) {
 			ticks <- struct{}{}
-			return plan.Observation{}, nil
+			return derive.Observation{}, nil
 		}
 		clock := newManualClock(testAt)
-		lp := newLoopWithDeps(loop.Deps{
-			Store: store, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+		lp := newLoopWithDeps(store, loop.Deps{
+			Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
 			Repos: repos.New(cctest.Pool(store), nil, nil, nil, nil),
 		})
+		spender := usage.New(cctest.Pool(store), nil)
 		server := web.NewServer(web.Deps{
-			Logger: discardLog, Store: store, Usage: usage.New(cctest.Pool(store), nil), Clock: clock, Nudger: lp.Nudger(),
+			Logger: discardLog, Usage: spender, Reconcile: reconcile.New(store, spender, nil), Clock: clock, Nudger: lp.Nudger(),
 		})
 		stop := runLoop(t.Context(), t, lp)
 		t.Cleanup(stop)

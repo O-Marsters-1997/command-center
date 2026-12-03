@@ -8,7 +8,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func Validate(ctx context.Context, dataDir string, r Repo, now time.Time) (Repo, error) {
@@ -35,24 +37,24 @@ func Validate(ctx context.Context, dataDir string, r Repo, now time.Time) (Repo,
 	return r, nil
 }
 
-func ReadSettings(ctx context.Context, checkout string) (config.RepoSettings, config.Source, error) {
+func ReadSettings(ctx context.Context, checkout string) (derive.RepoSettings, config.Source, error) {
 	found, err := git.HasFile(ctx, checkout, config.SettingsRef, config.SettingsFile)
 	if err != nil {
-		return config.RepoSettings{}, "", fmt.Errorf("look for %s on %s: %w", config.SettingsFile, config.SettingsRef, err)
+		return derive.RepoSettings{}, "", fmt.Errorf("look for %s on %s: %w", config.SettingsFile, config.SettingsRef, err)
 	}
 	var body []byte
 	if found {
 		text, err := git.ShowFile(ctx, checkout, config.SettingsRef, config.SettingsFile)
 		if err != nil {
-			return config.RepoSettings{}, "", fmt.Errorf("read %s on %s: %w", config.SettingsFile, config.SettingsRef, err)
+			return derive.RepoSettings{}, "", fmt.Errorf("read %s on %s: %w", config.SettingsFile, config.SettingsRef, err)
 		}
 		body = []byte(text)
 	}
 	settings, source, err := config.ReadRepoSettings(body, found)
 	if err != nil {
-		return config.RepoSettings{}, "", fmt.Errorf("parse %s on %s: %w", config.SettingsFile, config.SettingsRef, err)
+		return derive.RepoSettings{}, "", fmt.Errorf("parse %s on %s: %w", config.SettingsFile, config.SettingsRef, err)
 	}
-	return settings, source, nil
+	return reconcile.Settings(settings), source, nil
 }
 
 func Refuse(r Repo, kind repo.RefusalKind, reason string) Repo {

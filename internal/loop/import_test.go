@@ -12,19 +12,19 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 func importLoop(store *storepkg.Store, at time.Time, tickets ...tracker.Ticket) *loop.Loop {
 	src := &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:x": tickets}}
 	resolve := trackertest.ByRemote(map[string]tracker.Source{"github.com/acme/alpha": src})
-	return newLoopWithDeps(loop.Deps{
-		Store: store, Observe: noOpObserve, Clock: fixedClock(at), Config: config.Config{}, Workspace: config.Workspace{},
+	return newLoopWithDeps(store, loop.Deps{
+		Observe: noOpObserve, Clock: fixedClock(at), Config: config.Config{}, Workspace: config.Workspace{},
 		Runner: runner.ProcessRunner{}, Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
 	})
 }
@@ -44,7 +44,7 @@ func TestImport(t *testing.T) {
 		ctx := t.Context()
 		store := openStore(t)
 		trackRepo(t, store, "alpha", "git@github.com:acme/alpha.git")
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
 		issue := tracker.Ticket{URL: "https://github.com/acme/alpha/issues/1", Number: 1, Title: "Add x", Status: "ready"}
 
 		runOnce(t, importLoop(store, testAt, issue))
@@ -77,7 +77,7 @@ func TestImport(t *testing.T) {
 		if err := store.ImportTickets(ctx, "project:other", seed, testAt); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)
 		}
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
 
 		runOnce(t, importLoop(store, testAt.Add(time.Hour), tracker.Ticket{URL: outsider, Number: 1, Title: "Add x"}))
 
@@ -109,14 +109,14 @@ func TestImport(t *testing.T) {
 			"github.com/acme/alpha": &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:x": {alphaIssue}}},
 			"github.com/acme/beta":  &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:x": {betaIssue}}},
 		})
-		lp := newLoopWithDeps(loop.Deps{
-			Store: store, Observe: noOpObserve, Clock: fixedClock(testAt), Config: config.Config{},
+		lp := newLoopWithDeps(store, loop.Deps{
+			Observe: noOpObserve, Clock: fixedClock(testAt), Config: config.Config{},
 			Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
 			Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
 		})
 		importRepo := func(repo string) []string {
 			t.Helper()
-			storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", Payload: repo, At: testAt})
+			reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", Payload: repo, At: testAt})
 			runOnce(t, lp)
 			tickets, err := store.Tickets(ctx)
 			if err != nil {
@@ -143,8 +143,8 @@ func TestImport(t *testing.T) {
 		ctx := t.Context()
 		store := openStore(t)
 		trackRepo(t, store, "alpha", "git@github.com:acme/alpha.git")
-		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
-		seed := plan.Observation{Settings: map[string]config.RepoSettings{"alpha": {Tracker: "linear"}}}
+		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
+		seed := derive.Observation{Settings: map[string]derive.RepoSettings{"alpha": {Tracker: "linear"}}}
 		if err := store.SaveObservation(ctx, seed); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}

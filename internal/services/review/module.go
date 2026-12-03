@@ -51,6 +51,13 @@ func (m *Module) Delete(ctx context.Context, ticket string, id int64) error {
 	return nil
 }
 
+func (m *Module) ClearTicket(ctx context.Context, ticket string) error {
+	if err := m.deps.Store.ClearTicket(ctx, ticket); err != nil {
+		return fmt.Errorf("clear comments: %w", err)
+	}
+	return nil
+}
+
 func (m *Module) Comments(ctx context.Context, ticket string) ([]Comment, error) {
 	comments, err := m.deps.Store.Comments(ctx, ticket)
 	if err != nil {

@@ -25,10 +25,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 const sandboxRepo = "sandbox-org/cc-sandbox"
@@ -81,7 +81,7 @@ func appConfig(t *testing.T) string {
 		}
 		defer pool.Close()
 		repo := repos.Repo{
-			Name: sandboxRepo, Remote: origin, Phase: plan.RepoReady,
+			Name: sandboxRepo, Remote: origin, Phase: derive.RepoReady,
 			TrackedAt: time.Date(2026, 8, 20, 11, 0, 0, 0, time.UTC),
 		}
 		if err := repos.New(pool, nil, nil, nil, nil).UpsertRepo(t.Context(), repo); err != nil {
@@ -142,10 +142,10 @@ func TestNew(t *testing.T) {
 	t.Run("runs a tick and serves the page", func(t *testing.T) {
 		t.Parallel()
 		at := time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
-		observed := plan.Observation{
-			PRs: map[plan.BranchRef]plan.PR{{Repo: sandboxRepo, Branch: "cc-1-first"}: {Number: 41, State: plan.Open}},
+		observed := derive.Observation{
+			PRs: map[derive.BranchRef]derive.PR{{Repo: sandboxRepo, Branch: "cc-1-first"}: {Number: 41, State: derive.Open}},
 		}
-		stub := func(context.Context) (plan.Observation, error) { return observed, nil }
+		stub := func(context.Context) (derive.Observation, error) { return observed, nil }
 		inst := newApp(t, appConfig(t), testEnv, app.Seams{Clock: manualClock{at}, Observe: stub})
 
 		if err := inst.RunOnce(t.Context()); err != nil {
@@ -216,7 +216,7 @@ func TestNew(t *testing.T) {
 
 func TestApp_Run(t *testing.T) {
 	t.Parallel()
-	idle := func(context.Context) (plan.Observation, error) { return plan.Observation{}, nil }
+	idle := func(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
 
 	t.Run("returns nil on a clean shutdown", func(t *testing.T) {
 		t.Parallel()

@@ -4,14 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 type (
@@ -53,15 +55,38 @@ type Spender interface {
 type Deps struct {
 	Store     Store
 	Usage     Spender
-	Workflows map[string]derive.Workflow
+	Workflows map[string]workflow.Workflow
 }
 
-type Module struct{ deps Deps }
+type Module struct {
+	deps   Deps
+	closer io.Closer
+}
 
 func Build(deps Deps) *Module { return &Module{deps: deps} }
 
-func New(st *store.Store, spender Spender, workflows map[string]derive.Workflow) *Module {
+func New(st *store.Store, spender Spender, workflows map[string]workflow.Workflow) *Module {
 	return Build(Deps{Store: st, Usage: spender, Workflows: workflows})
+}
+
+func Open(dsn string, spender Spender, workflows map[string]workflow.Workflow) (*Module, error) {
+	st, err := store.OpenStore(dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open store: %w", err)
+	}
+	m := New(st, spender, workflows)
+	m.closer = st
+	return m, nil
+}
+
+func (m *Module) Close() error {
+	if m.closer == nil {
+		return nil
+	}
+	if err := m.closer.Close(); err != nil {
+		return fmt.Errorf("close store: %w", err)
+	}
+	return nil
 }
 
 func (m *Module) Routes(mux *http.ServeMux) {}
@@ -386,7 +411,7 @@ func (m *Module) RunBaseline(ctx context.Context, id derive.RunID) (string, erro
 	return sha, nil
 }
 
-func (m *Module) PassRuns(ctx context.Context) (map[derive.TicketURL][]derive.StepRun, error) {
+func (m *Module) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.StepRun, error) {
 	passes, err := m.deps.Store.PassRuns(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read pass runs: %w", err)

@@ -1,6 +1,8 @@
 package view
 
-import "github.com/O-Marsters-1997/command-center/internal/plan"
+import (
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+)
 
 type RowContext string
 
@@ -10,35 +12,35 @@ const (
 )
 
 type Section struct {
-	Key   SectionKey     `json:"key"`
-	Glyph plan.GlyphWord `json:"glyph"`
-	Stat  string         `json:"stat"`
-	Title string         `json:"title"`
-	Rows  []Row          `json:"rows"`
+	Key   SectionKey       `json:"key"`
+	Glyph derive.GlyphWord `json:"glyph"`
+	Stat  string           `json:"stat"`
+	Title string           `json:"title"`
+	Rows  []Row            `json:"rows"`
 }
 
 var sectionOrder = []Section{
-	{Key: SectionNeedsYou, Glyph: plan.GlyphAttention, Stat: "need you", Title: "Needs you"},
-	{Key: SectionInProgress, Glyph: plan.GlyphRunning, Stat: "in progress", Title: "In progress"},
-	{Key: SectionReady, Glyph: plan.GlyphReady, Stat: "ready", Title: "Ready"},
-	{Key: SectionBlocked, Glyph: plan.GlyphBlocked, Stat: "blocked", Title: "Blocked"},
-	{Key: SectionDone, Glyph: plan.GlyphDone, Stat: "merged", Title: "Done"},
+	{Key: SectionNeedsYou, Glyph: derive.GlyphAttention, Stat: "need you", Title: "Needs you"},
+	{Key: SectionInProgress, Glyph: derive.GlyphRunning, Stat: "in progress", Title: "In progress"},
+	{Key: SectionReady, Glyph: derive.GlyphReady, Stat: "ready", Title: "Ready"},
+	{Key: SectionBlocked, Glyph: derive.GlyphBlocked, Stat: "blocked", Title: "Blocked"},
+	{Key: SectionDone, Glyph: derive.GlyphDone, Stat: "merged", Title: "Done"},
 }
 
-func sectionKey(glyph plan.GlyphWord) SectionKey {
-	if !plan.OpenGlyph(glyph) {
+func sectionKey(glyph derive.GlyphWord) SectionKey {
+	if !derive.OpenGlyph(glyph) {
 		return SectionDone
 	}
 	switch glyph {
-	case plan.GlyphFailed, plan.GlyphAttention:
+	case derive.GlyphFailed, derive.GlyphAttention:
 		return SectionNeedsYou
-	case plan.GlyphRunning, plan.GlyphPending, plan.GlyphChecking:
+	case derive.GlyphRunning, derive.GlyphPending, derive.GlyphChecking:
 		return SectionInProgress
-	case plan.GlyphReady:
+	case derive.GlyphReady:
 		return SectionReady
-	case plan.GlyphBlocked:
+	case derive.GlyphBlocked:
 		return SectionBlocked
-	case plan.GlyphDone, plan.GlyphUnknown:
+	case derive.GlyphDone, derive.GlyphUnknown:
 	}
 	return SectionDone
 }
@@ -85,7 +87,7 @@ func filterSections(sections []Section, filter SectionKey) []Section {
 func openCount(rows []Row) int {
 	n := 0
 	for _, r := range rows {
-		if plan.OpenGlyph(r.Glyph) {
+		if derive.OpenGlyph(r.Glyph) {
 			n++
 		}
 	}
@@ -116,25 +118,25 @@ func filterTabs(sections []Section, params Params) []FilterTab {
 	return tabs
 }
 
-func nameDependencies(rows []Row, tickets []plan.Ticket) {
-	unlocks := plan.Unlocks(tickets)
-	glyphByURL := make(map[string]plan.GlyphWord, len(rows))
+func nameDependencies(rows []Row, tickets []derive.Ticket) {
+	unlocks := derive.Unlocks(tickets)
+	glyphByURL := make(map[string]derive.GlyphWord, len(rows))
 	for _, r := range rows {
 		glyphByURL[r.URL] = r.Glyph
 	}
 	for i := range rows {
 		r := &rows[i]
-		for _, waiter := range unlocks[plan.TicketURL(r.URL)] {
+		for _, waiter := range unlocks[derive.TicketURL(r.URL)] {
 			if _, onBoard := glyphByURL[string(waiter)]; !onBoard {
 				continue
 			}
 			r.Unlocks = append(r.Unlocks, ticketRef(string(waiter)))
 		}
-		if r.Glyph != plan.GlyphBlocked {
+		if r.Glyph != derive.GlyphBlocked {
 			continue
 		}
 		for _, blocker := range r.BlockedBy {
-			if glyphByURL[blocker] != plan.GlyphDone {
+			if glyphByURL[blocker] != derive.GlyphDone {
 				r.After = append(r.After, ticketRef(blocker))
 			}
 		}

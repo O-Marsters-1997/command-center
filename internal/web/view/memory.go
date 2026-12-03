@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 const memoryMaxSpan = 31 * 24 * time.Hour
@@ -255,10 +255,10 @@ func (r *Reader) MemoryChart(ctx context.Context, now time.Time, q url.Values) (
 	return r.memoryChart(ctx, params, q, now, runRows(f.rows, f.in.Runs)), nil
 }
 
-func runRows(rows []Row, runs map[plan.TicketURL]plan.RunSummary) map[int64]Row {
+func runRows(rows []Row, runs map[derive.TicketURL]derive.RunSummary) map[int64]Row {
 	byRun := map[int64]Row{}
 	for _, row := range rows {
-		if run, ok := runs[plan.TicketURL(row.URL)]; ok {
+		if run, ok := runs[derive.TicketURL(row.URL)]; ok {
 			byRun[int64(run.ID)] = row
 		}
 	}

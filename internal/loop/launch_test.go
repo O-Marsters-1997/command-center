@@ -15,18 +15,19 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
-func noOpObserve(context.Context) (plan.Observation, error) { return plan.Observation{}, nil }
+func noOpObserve(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
 
 func authoriseTicket(t *testing.T, store *storepkg.Store, ticketURL, hash string, at time.Time) {
 	t.Helper()
@@ -71,33 +72,33 @@ func (f *runFixture) spawn(t *testing.T, pgid int, baseline, logPath string) int
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", f.ticket.URL, err)
 	}
-	spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: pgid, StartedAt: testAt, LogPath: logPath}
+	spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: pgid, StartedAt: testAt, LogPath: logPath}
 	if err := f.store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn(%d): %v", runID, err)
 	}
 	return runID
 }
 
-func (f *runFixture) worktreeObs() plan.Observation {
-	return plan.Observation{Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath}}
+func (f *runFixture) worktreeObs() derive.Observation {
+	return derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath}}
 }
 
-func (f *runFixture) tick(t *testing.T, obs plan.Observation, rn runner.Runner, opts ...loop.Option) {
+func (f *runFixture) tick(t *testing.T, obs derive.Observation, rn runner.Runner, opts ...loop.Option) {
 	t.Helper()
-	lp := newLoopWithDeps(loop.Deps{
-		Store: f.store, Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
+	lp := newLoopWithDeps(f.store, loop.Deps{
+		Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
 		Config: f.cfg, Workspace: f.ws, Runner: rn,
 	}, opts...)
 	runOnce(t, lp)
 }
 
-func (f *runFixture) latest(t *testing.T) plan.RunSummary {
+func (f *runFixture) latest(t *testing.T) derive.RunSummary {
 	t.Helper()
 	latest, err := f.store.LatestRunsByTicket(t.Context())
 	if err != nil {
 		t.Fatalf("LatestRunsByTicket(): %v", err)
 	}
-	return latest[plan.TicketURL(f.ticket.URL)]
+	return latest[derive.TicketURL(f.ticket.URL)]
 }
 
 func writeLog(t *testing.T, body string) string {
@@ -191,10 +192,10 @@ func TestLaunch(t *testing.T) {
 		f := newLoopFixture(t)
 		url := f.Tickets[0].URL
 		const launchContext = "prefer table tests"
-		choice := plan.AgentChoice{Model: "opus", Effort: option.Some(plan.EffortHigh)}
+		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
 		launch := storepkg.LaunchRequest{
 			Ticket: url, Group: "g", At: testAt, Context: launchContext, Choice: choice,
-			PromptHash: plan.Hash(plan.Compose(plan.Ticket{URL: plan.TicketURL(url), LaunchContext: launchContext})),
+			PromptHash: workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(url), LaunchContext: launchContext})),
 		}
 		if err := f.Store.QueueLaunchIntent(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
@@ -205,7 +206,7 @@ func TestLaunch(t *testing.T) {
 		if len(spawns) != 1 {
 			t.Fatalf("spawns = %d, want 1", len(spawns))
 		}
-		if spawns[0].Model != choice.Model || spawns[0].Effort != choice.Effort {
+		if spawns[0].Model != choice.Model || spawns[0].Effort != option.Some(runner.Effort("high")) {
 			t.Errorf("spawn model and effort = %q, %v, want %q, %v",
 				spawns[0].Model, spawns[0].Effort, choice.Model, choice.Effort)
 		}
@@ -245,7 +246,7 @@ func TestLaunch(t *testing.T) {
 	t.Run("never spawns on a prompt hash the ticket no longer composes to", func(t *testing.T) {
 		t.Parallel()
 		f := newLoopFixture(t)
-		authoriseTicket(t, f.Store, f.Tickets[0].URL, plan.Hash("a prompt this ticket never composed to"), testAt)
+		authoriseTicket(t, f.Store, f.Tickets[0].URL, workflow.Hash("a prompt this ticket never composed to"), testAt)
 		for range 3 {
 			f.Tick(t)
 		}
@@ -268,10 +269,10 @@ func TestLaunch(t *testing.T) {
 			t.Errorf("spawns = %d, want 0", got)
 		}
 		summary := f.Latest(t)[f.Tickets[0].URL]
-		if summary.Outcome != option.Some(plan.OutcomeCutFailed) || summary.Pgid.IsSome() {
+		if summary.Outcome != option.Some(derive.OutcomeCutFailed) || summary.Pgid.IsSome() {
 			t.Errorf("run = outcome %v, pgid %v, want cut_failed and no pgid", summary.Outcome, summary.Pgid)
 		}
-		if !hasEvent(storetest.Events(t, f.Store, ""), storepkg.EventCutFailed, fmt.Sprint(errForge)) {
+		if !hasEvent(reconciletest.Events(t, f.Store, ""), storepkg.EventCutFailed, fmt.Sprint(errForge)) {
 			t.Errorf("Events() has no %s event naming %q", storepkg.EventCutFailed, errForge)
 		}
 	})
@@ -287,7 +288,7 @@ func TestLaunch(t *testing.T) {
 		if got := len(f.Fake.Spawns()); got != 1 {
 			t.Errorf("spawns = %d, want 1", got)
 		}
-		if hasEvent(storetest.Events(t, f.Store, ""), storepkg.EventCutFailed, "") {
+		if hasEvent(reconciletest.Events(t, f.Store, ""), storepkg.EventCutFailed, "") {
 			t.Errorf("Events() has a %s event, want none", storepkg.EventCutFailed)
 		}
 	})
@@ -300,7 +301,7 @@ func TestLaunch(t *testing.T) {
 		f.AuthoriseAll(t)
 		runOnce(t, lp)
 
-		if !hasEvent(storetest.Events(t, f.Store, ""), storepkg.EventSpawnFailed, fmt.Sprint(errSpawn)) {
+		if !hasEvent(reconciletest.Events(t, f.Store, ""), storepkg.EventSpawnFailed, fmt.Sprint(errSpawn)) {
 			t.Errorf("Events() has no %s event naming %q", storepkg.EventSpawnFailed, errSpawn)
 		}
 	})

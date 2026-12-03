@@ -16,21 +16,20 @@ requesting changes.
 
 ## Owned tables
 
-`review_comments`. Reconcile's `Raise` and `RequestChanges` still delete a ticket's comments inside
-the transaction that queues the intent, so a raise and its comment clear stay atomic. That
-write-join moves in phase 7 and is listed in `services/reconcile/AGENTS.md`.
+`review_comments`. `ClearTicket(ctx, ticket)` deletes a ticket's comments; the raise and
+request-changes handlers call it after reconcile queues the intent (not atomic with it, see
+`services/reconcile/AGENTS.md`).
 
-The comment routes stay in `web` until phase 7: they resolve session refs and diff anchors through
+The comment routes stay in `web`: they resolve session refs and diff anchors through
 `web/view`. There is no `web/src/review/` folder; the comment UI is part of the changes page, which
-stays with reconcile. The core copies of the queries stay until the ticket that moves their callers
-deletes them.
+stays with reconcile.
 
 ## Invariants
 
 - `store/` is private to this service, and only `store/*.go` imports `store/sqlc`
   (`review-store-private`, `review-sqlc-in-store`).
 - Callers import the service root, never a subpackage (`review-via-root`).
-- The service reaches the core only through `reconcile`, never `internal/plan` or `internal/store`.
+- The service reaches the core only through `reconcile`, never `reconcile/derive` or `reconcile/store`.
 - The service never imports `internal/loop`, `internal/web`, `internal/app` or `internal/demo`
   (`services-no-shells`).
 

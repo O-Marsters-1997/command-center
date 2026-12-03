@@ -4,11 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -30,13 +30,13 @@ func TestReader_ObserveStale(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			st := cctest.Store(t)
-			obs := plan.Observation{ObservedAt: testNow.Add(-tt.age), TickInterval: tt.interval}
+			obs := derive.Observation{ObservedAt: testNow.Add(-tt.age), TickInterval: tt.interval}
 			if err := st.SaveObservation(t.Context(), obs); err != nil {
 				t.Fatalf("SaveObservation: %v", err)
 			}
 			spender := usage.New(cctest.Pool(st), nil)
 			reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-			reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+			reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 			chrome, err := reader.Chrome(t.Context(), testNow, view.Params{})
 			if err != nil {
 				t.Fatalf("Chrome: %v", err)

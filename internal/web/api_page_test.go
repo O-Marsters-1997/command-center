@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestAPIPages(t *testing.T) {
@@ -22,12 +22,12 @@ func TestAPIPages(t *testing.T) {
 	}{
 		{"/api/home", []string{"running", "nav"}},
 		{"/api/tickets", []string{"groups", "nav"}},
-		{"/api/factory", []string{"nav"}},
+		{"/api/factory", []string{"scope", "lanes"}},
 		{"/api/activity", []string{"days", "total", "tabs", "features"}},
 		{"/api/activity/tray", []string{"in_progress", "recent"}},
 		{"/api/insights", []string{"params", "tiles"}},
-		{"/api/repos", []string{"nav"}},
-		{"/api/launch", []string{"nav"}},
+		{"/api/repos", []string{"groups", "projects"}},
+		{"/api/launch", []string{"features"}},
 		{"/api/rail", []string{"needs_you", "features"}},
 		{"/api/rail?current=/tickets&closed=cc-sandbox", []string{"needs_you", "features"}},
 		{"/api/launch/candidates?ticket=sandbox://CC-1", []string{"models"}},

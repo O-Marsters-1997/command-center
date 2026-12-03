@@ -5,21 +5,21 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func (f *pushFixture) awaitingPR(t *testing.T) {
 	t.Helper()
 	f.seedAgentPush(t)
-	f.Obs.Settings = map[string]plan.RepoSettings{"repo": {Raise: plan.RaiseManual}}
+	f.Obs.Settings = map[string]derive.RepoSettings{"repo": {Raise: derive.RaiseManual}}
 	f.tick(t)
 }
 
 func (f *pushFixture) raise(t *testing.T, tip string) int64 {
 	t.Helper()
-	id, err := f.Store.Raise(t.Context(), plan.TicketURL(f.Ticket.URL), plan.SHA(tip), testAt.Add(time.Second))
+	id, err := f.Store.Raise(t.Context(), derive.TicketURL(f.Ticket.URL), derive.SHA(tip), testAt.Add(time.Second))
 	if err != nil {
 		t.Fatalf("Raise: %v", err)
 	}
@@ -67,7 +67,8 @@ func TestRaise(t *testing.T) {
 		if got := openPRs(t, f.Forge); len(got) != 0 {
 			t.Errorf("PRs after stale raise = %+v, want none", got)
 		}
-		if !hasEvent(storetest.Events(t, f.Store, storepkg.EventRaiseRefused), storepkg.EventRaiseRefused, "tip has moved") {
+		events := reconciletest.Events(t, f.Store, storepkg.EventRaiseRefused)
+		if !hasEvent(events, storepkg.EventRaiseRefused, "tip has moved") {
 			t.Error("no raise_refused event naming the moved tip")
 		}
 		consumed, err := f.Store.IntentConsumed(t.Context(), id)

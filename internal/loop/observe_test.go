@@ -13,9 +13,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type observerFixture struct {
@@ -30,11 +30,11 @@ func newObserverFixture(t *testing.T) *observerFixture {
 	cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 	store := openStore(t)
 	trackRepo(t, store, "repo", filepath.Join(root, "remote.git"))
-	observe := loop.NewObserver(store, reposOf(store), &ghtest.Forge{}, cfg)
+	observe := loop.NewObserver(reconcileOf(store), reposOf(store), &ghtest.Forge{}, cfg)
 	return &observerFixture{repoPath: repoPath, store: store, observe: observe}
 }
 
-func (f *observerFixture) observation(t *testing.T) plan.Observation {
+func (f *observerFixture) observation(t *testing.T) derive.Observation {
 	t.Helper()
 	obs, err := f.observe(t.Context())
 	if err != nil {
@@ -80,9 +80,9 @@ func TestNewObserver(t *testing.T) {
 		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
-		open := plan.TicketURL("https://github.com/o/repo/issues/1")
-		closed := plan.TicketURL("https://github.com/o/repo/issues/2")
-		offTracker := plan.TicketURL("sandbox://PLA-3")
+		open := derive.TicketURL("https://github.com/o/repo/issues/1")
+		closed := derive.TicketURL("https://github.com/o/repo/issues/2")
+		offTracker := derive.TicketURL("sandbox://PLA-3")
 		if err := st.UpsertTickets(t.Context(), []storepkg.Ticket{
 			{URL: string(open), Repo: "repo", Branch: "cc-1"},
 			{URL: string(closed), Repo: "repo", Branch: "cc-2"},
@@ -93,11 +93,11 @@ func TestNewObserver(t *testing.T) {
 		forge := &ghtest.Forge{}
 		forge.Seed(ghtest.Seed{Titles: map[string]string{string(open): "Open one"}})
 
-		obs, err := loop.NewObserver(st, reposOf(st), forge, cfg)(t.Context())
+		obs, err := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)(t.Context())
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
-		if diff := cmp.Diff(map[plan.TicketURL]bool{closed: true}, obs.ClosedIssues); diff != "" {
+		if diff := cmp.Diff(map[derive.TicketURL]bool{closed: true}, obs.ClosedIssues); diff != "" {
 			t.Errorf("ClosedIssues mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -148,14 +148,14 @@ func TestNewObserver(t *testing.T) {
 		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", root+"/remote.git")
-		upsertRepoAs(t, st, "acme/broken", plan.RepoReady)
+		upsertRepoAs(t, st, "acme/broken", derive.RepoReady)
 		brokenPR := branchRef("acme/broken", "cc-1")
-		previous := plan.Observation{PRs: map[plan.BranchRef]plan.PR{brokenPR: {Number: 7, State: plan.Open}}}
+		previous := derive.Observation{PRs: map[derive.BranchRef]derive.PR{brokenPR: {Number: 7, State: derive.Open}}}
 		if err := st.SaveObservation(t.Context(), previous); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		obs, err := loop.NewObserver(st, reposOf(st), &ghtest.Forge{}, cfg)(t.Context())
+		obs, err := loop.NewObserver(reconcileOf(st), reposOf(st), &ghtest.Forge{}, cfg)(t.Context())
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
@@ -176,14 +176,15 @@ func TestNewObserver(t *testing.T) {
 		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
-		storetest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"})
+		reconciletest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"})
 		forge := &ghtest.Forge{}
-		f := &observerFixture{repoPath: repoPath, store: st, observe: loop.NewObserver(st, reposOf(st), forge, cfg)}
+		observe := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)
+		f := &observerFixture{repoPath: repoPath, store: st, observe: observe}
 		a := branchRef("repo", "a")
 
 		f.pushBranch(t, "a", "a.txt", "agent\n")
 		pushedTip := gittest.Run(t, repoPath, "rev-parse", "origin/a")
-		storetest.Pushed(t, st, storetest.PushedOpts{
+		reconciletest.Pushed(t, st, reconciletest.PushedOpts{
 			URL: "sandbox://A", Tip: pushedTip, Base: "main", BaseTip: "m", At: testAt,
 		})
 		observeHead := func() bool {
@@ -211,7 +212,7 @@ func TestNewObserver(t *testing.T) {
 	t.Run("reads peer conflicts, reusing the last read while both tips are unmoved", func(t *testing.T) {
 		t.Parallel()
 		f := newObserverFixture(t)
-		storetest.Tickets(t, f.store,
+		reconciletest.Tickets(t, f.store,
 			storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"},
 			storepkg.Ticket{URL: "sandbox://B", Repo: "repo", Branch: "b"},
 		)
@@ -225,7 +226,7 @@ func TestNewObserver(t *testing.T) {
 		}
 
 		stale := first
-		stale.ConflictsWithPeer = map[plan.BranchRef]map[plan.BranchRef]bool{a: {b: false}, b: {a: false}}
+		stale.ConflictsWithPeer = map[derive.BranchRef]map[derive.BranchRef]bool{a: {b: false}, b: {a: false}}
 		if err := f.store.SaveObservation(t.Context(), stale); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}

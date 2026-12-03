@@ -7,8 +7,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -17,14 +17,14 @@ import (
 var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 
 var equateRows = cmp.Options{
-	cmpopts.EquateComparable(option.Option[plan.IntentStatus]{}),
+	cmpopts.EquateComparable(option.Option[derive.IntentStatus]{}),
 	cmpopts.EquateComparable(option.Option[view.Age]{}),
 	cmp.AllowUnexported(option.Option[transcripts.LogLine]{}),
 }
 
-func railRow(n, feature string, glyph plan.GlyphWord) view.Row {
+func railRow(n, feature string, glyph derive.GlyphWord) view.Row {
 	return view.Row{
-		URL: "sandbox://" + n, Repo: "repo", Feature: feature, Glyph: glyph, Verbs: []plan.Verb{plan.VerbReRun},
+		URL: "sandbox://" + n, Repo: "repo", Feature: feature, Glyph: glyph, Verbs: []derive.Verb{derive.VerbReRun},
 	}
 }
 
@@ -46,24 +46,24 @@ func workingByFeature(rail view.Rail) map[string][]string {
 
 func scopedRailRows() []view.Row {
 	return []view.Row{
-		{URL: "https://github.com/acme/web/issues/1", Repo: "acme/web", Feature: "checkout", Glyph: plan.GlyphFailed},
-		{URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Feature: "checkout", Glyph: plan.GlyphRunning},
-		{URL: "https://github.com/other/repo/issues/3", Repo: "other/repo", Feature: "billing", Glyph: plan.GlyphFailed},
-		{URL: "https://github.com/other/repo/issues/4", Repo: "other/repo", Feature: "billing", Glyph: plan.GlyphRunning},
+		{URL: "https://github.com/acme/web/issues/1", Repo: "acme/web", Feature: "checkout", Glyph: derive.GlyphFailed},
+		{URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Feature: "checkout", Glyph: derive.GlyphRunning},
+		{URL: "https://github.com/other/repo/issues/3", Repo: "other/repo", Feature: "billing", Glyph: derive.GlyphFailed},
+		{URL: "https://github.com/other/repo/issues/4", Repo: "other/repo", Feature: "billing", Glyph: derive.GlyphRunning},
 		{
 			URL: "https://github.com/other/repo/issues/5", Repo: "other/repo", Feature: "billing",
-			Glyph: plan.GlyphAttention, Blocking: []string{"https://github.com/acme/web/issues/1"},
+			Glyph: derive.GlyphAttention, Blocking: []string{"https://github.com/acme/web/issues/1"},
 		},
 	}
 }
 
 func searchRows() []view.Row {
 	rows := []view.Row{
-		railRow("12", "billing", plan.GlyphFailed),
-		railRow("2", "billing", plan.GlyphRunning),
-		railRow("3", "billing", plan.GlyphRunning),
-		railRow("40", "checkout", plan.GlyphRunning),
-		railRow("5", "checkout", plan.GlyphDone),
+		railRow("12", "billing", derive.GlyphFailed),
+		railRow("2", "billing", derive.GlyphRunning),
+		railRow("3", "billing", derive.GlyphRunning),
+		railRow("40", "checkout", derive.GlyphRunning),
+		railRow("5", "checkout", derive.GlyphDone),
 	}
 	rows[0].Title = "Fix invoice rounding"
 	rows[1].Title = "Add tax lines"
@@ -83,31 +83,31 @@ func TestBuildRail(t *testing.T) {
 	t.Run("a row's intent replaces its glyph and word", func(t *testing.T) {
 		t.Parallel()
 		at := testNow
-		intent := func(rec plan.IntentRecord) option.Option[plan.IntentStatus] {
-			return option.Some(plan.StatusOf(rec, option.None[plan.RunSummary](), testNow))
+		intent := func(rec derive.IntentRecord) option.Option[derive.IntentStatus] {
+			return option.Some(derive.StatusOf(rec, option.None[derive.RunSummary](), testNow))
 		}
-		queued := plan.IntentRecord{ID: 1, Verb: plan.VerbResolve, At: at}
+		queued := derive.IntentRecord{ID: 1, Verb: derive.VerbResolve, At: at}
 		running := queued
-		running.ConsumedAt, running.Run = option.Some(at), option.Some(plan.RunID(3))
+		running.ConsumedAt, running.Run = option.Some(at), option.Some(derive.RunID(3))
 		failed := queued
 		failed.ConsumedAt, failed.FinishedAt = option.Some(at), option.Some(at)
-		failed.Outcome, failed.Detail = plan.IntentFailed, "no conflict is recorded"
+		failed.Outcome, failed.Detail = derive.IntentFailed, "no conflict is recorded"
 
 		tests := []struct {
 			name       string
-			rec        plan.IntentRecord
-			wantGlyph  plan.GlyphWord
+			rec        derive.IntentRecord
+			wantGlyph  derive.GlyphWord
 			wantLabel  string
 			wantDetail string
 		}{
-			{"queued", queued, plan.GlyphPending, "Resolve conflict queued", ""},
-			{"running", running, plan.GlyphRunning, "Resolving…", ""},
-			{"failed", failed, plan.GlyphFailed, "Resolve conflict failed", "no conflict is recorded"},
+			{"queued", queued, derive.GlyphPending, "Resolve conflict queued", ""},
+			{"running", running, derive.GlyphRunning, "Resolving…", ""},
+			{"failed", failed, derive.GlyphFailed, "Resolve conflict failed", "no conflict is recorded"},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				row := railRow("1", "billing", plan.GlyphAttention)
+				row := railRow("1", "billing", derive.GlyphAttention)
 				row.Intent = intent(tt.rec)
 				got := view.BuildRail([]view.Row{row}, testNow, view.RailParams{}).NeedsYou[0]
 				if got.Glyph != tt.wantGlyph || got.Label != tt.wantLabel || got.Detail != tt.wantDetail {
@@ -121,18 +121,18 @@ func TestBuildRail(t *testing.T) {
 	t.Run("groups by attention", func(t *testing.T) {
 		t.Parallel()
 		rows := []view.Row{
-			railRow("12", "billing", plan.GlyphAttention),
-			railRow("1", "billing", plan.GlyphFailed),
-			railRow("2", "billing", plan.GlyphRunning),
-			railRow("6", "billing", plan.GlyphPending),
-			railRow("11", "billing", plan.GlyphChecking),
-			railRow("7", "billing", plan.GlyphReady),
-			railRow("8", "billing", plan.GlyphBlocked),
-			railRow("9", "billing", plan.GlyphBlocked),
-			railRow("5", "billing", plan.GlyphDone),
-			railRow("20", "idle", plan.GlyphReady),
-			railRow("21", "idle", plan.GlyphDone),
-			railRow("30", "", plan.GlyphRunning),
+			railRow("12", "billing", derive.GlyphAttention),
+			railRow("1", "billing", derive.GlyphFailed),
+			railRow("2", "billing", derive.GlyphRunning),
+			railRow("6", "billing", derive.GlyphPending),
+			railRow("11", "billing", derive.GlyphChecking),
+			railRow("7", "billing", derive.GlyphReady),
+			railRow("8", "billing", derive.GlyphBlocked),
+			railRow("9", "billing", derive.GlyphBlocked),
+			railRow("5", "billing", derive.GlyphDone),
+			railRow("20", "idle", derive.GlyphReady),
+			railRow("21", "idle", derive.GlyphDone),
+			railRow("30", "", derive.GlyphRunning),
 		}
 		rows[len(rows)-3].Worktree = "/wt"
 		rows[8].Worktree = "/wt"
@@ -163,13 +163,13 @@ func TestBuildRail(t *testing.T) {
 
 	t.Run("names the project on a card and marks each feature once", func(t *testing.T) {
 		t.Parallel()
-		acme := railRow("1", "Billing", plan.GlyphFailed)
+		acme := railRow("1", "Billing", derive.GlyphFailed)
 		acme.Repo, acme.Project, acme.ProjectHue = "acme/web", "acme", 1
-		loose := railRow("2", "Billing", plan.GlyphRunning)
+		loose := railRow("2", "Billing", derive.GlyphRunning)
 		loose.Repo = "olly/job-scraper"
-		second := railRow("3", "Billing", plan.GlyphRunning)
+		second := railRow("3", "Billing", derive.GlyphRunning)
 		second.Repo, second.Project, second.ProjectHue = "acme/api", "acme", 1
-		other := railRow("4", "Billing", plan.GlyphRunning)
+		other := railRow("4", "Billing", derive.GlyphRunning)
 		other.Repo, other.Project, other.ProjectHue = "beta/web", "beta", 2
 
 		rail := view.BuildRail([]view.Row{acme, loose, second, other}, testNow, view.RailParams{})
@@ -189,7 +189,7 @@ func TestBuildRail(t *testing.T) {
 
 	t.Run("a loose repo card has no mark", func(t *testing.T) {
 		t.Parallel()
-		row := railRow("5", "", plan.GlyphFailed)
+		row := railRow("5", "", derive.GlyphFailed)
 		row.Repo = "olly/job-scraper"
 
 		card := view.BuildRail([]view.Row{row}, testNow, view.RailParams{}).NeedsYou[0]
@@ -204,18 +204,18 @@ func TestBuildRail(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
 			name      string
-			verbs     []plan.Verb
+			verbs     []derive.Verb
 			wantReply bool
-			wantVerb  plan.Verb
+			wantVerb  derive.Verb
 		}{
-			{name: "a reply replaces the verb", verbs: []plan.Verb{plan.VerbFollowUp, plan.VerbReRun}, wantReply: true},
-			{name: "no follow-up keeps the verb", verbs: []plan.Verb{plan.VerbReRun}, wantVerb: plan.VerbReRun},
+			{name: "a reply replaces the verb", verbs: []derive.Verb{derive.VerbFollowUp, derive.VerbReRun}, wantReply: true},
+			{name: "no follow-up keeps the verb", verbs: []derive.Verb{derive.VerbReRun}, wantVerb: derive.VerbReRun},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				row := railRow("3", "billing", plan.GlyphAttention)
-				row.State = plan.AwaitingInput
+				row := railRow("3", "billing", derive.GlyphAttention)
+				row.State = derive.AwaitingInput
 				row.Detail = "Which database?"
 				row.Verbs = tt.verbs
 
@@ -232,11 +232,11 @@ func TestBuildRail(t *testing.T) {
 	t.Run("carries the age and last line, except on a reply card", func(t *testing.T) {
 		t.Parallel()
 		updated := view.Age{Age: "2m", Stamp: "2026-08-20T11:58:00Z"}
-		failed := railRow("1", "billing", plan.GlyphFailed)
+		failed := railRow("1", "billing", derive.GlyphFailed)
 		failed.Updated, failed.Last = updated, "Tests are red."
-		asked := railRow("2", "billing", plan.GlyphAttention)
-		asked.State, asked.Detail = plan.AwaitingInput, "Which database?"
-		asked.Verbs = []plan.Verb{plan.VerbFollowUp}
+		asked := railRow("2", "billing", derive.GlyphAttention)
+		asked.State, asked.Detail = derive.AwaitingInput, "Which database?"
+		asked.Verbs = []derive.Verb{derive.VerbFollowUp}
 		asked.Updated, asked.Last = updated, "Which database?"
 
 		cards := view.BuildRail([]view.Row{failed, asked}, testNow, view.RailParams{}).NeedsYou
@@ -257,14 +257,14 @@ func TestBuildRail(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
 			name        string
-			pending     []plan.Verb
+			pending     []derive.Verb
 			refusal     string
 			wantListed  bool
 			wantRefusal string
 		}{
 			{name: "idle", wantListed: true},
-			{name: "queued", pending: []plan.Verb{plan.VerbRemoveWorktree}},
-			{name: "another verb queued", pending: []plan.Verb{plan.VerbReRun}, wantListed: true},
+			{name: "queued", pending: []derive.Verb{derive.VerbRemoveWorktree}},
+			{name: "another verb queued", pending: []derive.Verb{derive.VerbReRun}, wantListed: true},
 			{
 				name: "refused", refusal: "worktree removal refused: worktree is dirty", wantListed: true,
 				wantRefusal: "worktree removal refused: worktree is dirty",
@@ -273,9 +273,9 @@ func TestBuildRail(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				row := railRow("5", "billing", plan.GlyphDone)
+				row := railRow("5", "billing", derive.GlyphDone)
 				row.Worktree = "/wt"
-				row.Verbs = []plan.Verb{plan.VerbRemoveWorktree}
+				row.Verbs = []derive.Verb{derive.VerbRemoveWorktree}
 				row.PendingVerbs = tt.pending
 				row.Refusal = tt.refusal
 
@@ -384,7 +384,7 @@ func TestBuildRail(t *testing.T) {
 
 	t.Run("a query keeps a matching waiting ticket", func(t *testing.T) {
 		t.Parallel()
-		queued := railRow("7", "billing", plan.GlyphPending)
+		queued := railRow("7", "billing", derive.GlyphPending)
 		queued.Title = "Retry webhooks"
 
 		rail := view.BuildRail(append(searchRows(), queued), testNow, view.RailParams{Query: "webhooks"})
@@ -399,7 +399,7 @@ func TestBuildRail(t *testing.T) {
 
 	t.Run("a settled item carries its merged PR's URL", func(t *testing.T) {
 		t.Parallel()
-		row := railRow("5", "billing", plan.GlyphDone)
+		row := railRow("5", "billing", derive.GlyphDone)
 		row.Worktree, row.PRURL = "/wt", "https://github.com/acme/web/pull/5"
 
 		rail := view.BuildRail([]view.Row{row}, testNow, view.RailParams{})

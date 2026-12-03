@@ -30,8 +30,8 @@ and `git`, so the loop calls it on the tick. `ReadSettings` and `Refuse` are its
   ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
 - Project writes validate in `derive` and map unique violations to `ErrProjectExists`; a missing
   repo or project is `ErrNotFound`.
-- `plan/repo` holds the vocabulary (`Phase`, `RefusalKind`, `Refusal`, `FullName`); `plan` aliases
-  it. `NextRepoStatus` stays in `plan` because it reads `Observation`.
+- `kernel/repo` holds the vocabulary (`Phase`, `RefusalKind`, `Refusal`, `FullName`); `reconcile/derive`
+  aliases it. `NextRepoStatus` stays in `reconcile/derive` because it reads `Observation`.
 
 `repos` holds the tracker resolver (`Deps.Resolve`). `FeatureTickets` and `ImportOffers` read
 ready repos' trackers and write nothing; the loop passes `FeatureTickets`' result to
@@ -43,13 +43,13 @@ the read-join below.
 
 ## Owned tables
 
-`repos` and `projects`. Read-join: `internal/store/planinput.go:repoStatuses` reads `repos` for
-`plan.Input` until phase 7.
+`repos` and `projects`. Read-join: `reconcile/store/planinput.go:repoStatuses` reads `repos` for
+`derive.Input`.
 
 ## Invariants
 
 - `store/` is private to this service, and only `store/*.go` imports `store/sqlc`
-  (`repos-store-private`, `repos-sqlc-in-store`). `derive/` imports only `plan/repo` and
+  (`repos-store-private`, `repos-sqlc-in-store`). `derive/` imports only `kernel/repo` and
   `apperr` (`repos-derive-pure`).
 - The service never imports `internal/loop`, `internal/web`, `internal/app` or `internal/demo`
   (`services-no-shells`). Callers import the service root (`repos-via-root`).

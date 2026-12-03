@@ -6,10 +6,10 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func queueReRunOfFailedRun(t *testing.T, f *pushFixture) {
@@ -20,17 +20,17 @@ func queueReRunOfFailedRun(t *testing.T, f *pushFixture) {
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)
 	}
-	spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: 111, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+	spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: 111, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
 	if err := f.Store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn: %v", err)
 	}
 	if err := f.Store.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(runID), Outcome: plan.OutcomeFailed, ExitCode: option.Some(1),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed, ExitCode: option.Some(1),
 		Cost: option.None[float64](), EndedAt: testAt,
 	}); err != nil {
 		t.Fatalf("RecordDisposition: %v", err)
 	}
-	storetest.Verb(t, f.Store, storepkg.VerbRequest{
+	reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 		Ticket: f.Ticket.URL, Verb: "re-run", At: testAt.Add(time.Second),
 	})
 }
@@ -99,7 +99,7 @@ func TestReRun_RefreshesWorktree(t *testing.T) {
 		if got := gittest.Run(t, f.Worktree, "status", "--porcelain"); got != "" {
 			t.Errorf("worktree status = %q, want clean after the abort", got)
 		}
-		if events := storetest.Events(t, f.Store, storepkg.EventRefreshConflicted); len(events) != 1 {
+		if events := reconciletest.Events(t, f.Store, storepkg.EventRefreshConflicted); len(events) != 1 {
 			t.Errorf("refresh_conflicted events = %d, want 1", len(events))
 		}
 	})

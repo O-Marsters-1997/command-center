@@ -15,15 +15,17 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -34,19 +36,19 @@ const (
 
 type sessionRunOpts struct {
 	Feature    string
-	Kind       plan.RunKind
+	Kind       derive.RunKind
 	Prompt     string
 	KeepPrompt bool
 	Alive      bool
 	Pruned     bool
-	Outcome    plan.Outcome
+	Outcome    derive.Outcome
 
 	LastMessage option.Option[string]
 }
 
 func sessionStore(t *testing.T, opts sessionRunOpts) (*storepkg.Store, string) {
 	t.Helper()
-	opts.Outcome = plan.OutcomePush
+	opts.Outcome = derive.OutcomePush
 	return sessionStoreEnding(t, opts)
 }
 
@@ -61,7 +63,7 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 	ctx := t.Context()
 	st := openStore(t)
 	ticket := storepkg.Ticket{URL: sessionTicket, Repo: "acme/web", Branch: "cc-1", Feature: opts.Feature}
-	storetest.Tickets(t, st, ticket)
+	reconciletest.Tickets(t, st, ticket)
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, "1.jsonl")
 	line := `{"type":"assistant","timestamp":"2026-08-20T12:00:01Z",` +
@@ -82,7 +84,7 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 		t.Fatalf("InsertRunSkeleton(%q): %v", sessionTicket, err)
 	}
 	if err := st.RecordSpawn(ctx, storepkg.Spawn{
-		RunID: plan.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: logPath,
+		RunID: derive.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: logPath,
 	}); err != nil {
 		t.Fatalf("RecordSpawn(%d): %v", runID, err)
 	}
@@ -97,7 +99,7 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 			metrics = option.Some(agentlog.RunMetrics{Wall: option.Some(90 * time.Second), Turns: 3})
 		}
 		if err := st.RecordDisposition(ctx, storepkg.Disposition{
-			RunID: plan.RunID(runID), Outcome: opts.Outcome, ExitCode: option.Some(0),
+			RunID: derive.RunID(runID), Outcome: opts.Outcome, ExitCode: option.Some(0),
 			Cost: option.None[float64](), EndedAt: testNow, LastMessage: opts.LastMessage, Metrics: metrics,
 		}); err != nil {
 			t.Fatalf("RecordDisposition(%d): %v", runID, err)
@@ -108,9 +110,9 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 			t.Fatalf("Remove(%q): %v", logPath, err)
 		}
 	}
-	obs := plan.Observation{
+	obs := derive.Observation{
 		ObservedAt: testNow,
-		Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {Alive: opts.Alive}},
+		Runs:       map[derive.TicketURL]derive.RunObservation{sessionTicket: {Alive: opts.Alive}},
 	}
 	if err := st.SaveObservation(ctx, obs); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
@@ -124,18 +126,18 @@ func detailStore(t *testing.T, logPath string, startedAt, now time.Time) *storep
 	ctx := t.Context()
 	store := openStore(t)
 	ticket := storepkg.Ticket{URL: "https://github.com/o/r/issues/76", Repo: "repo", Branch: "cc-76"}
-	storetest.Tickets(t, store, ticket)
-	storetest.Run(t, store, storetest.RunOpts{
+	reconciletest.Tickets(t, store, ticket)
+	reconciletest.Run(t, store, reconciletest.RunOpts{
 		TicketURL: ticket.URL, Kind: "agent", BaselineSHA: "basesha1234", PromptHash: "hash-1",
 		Pgid: 4242, StartedAt: startedAt, LogPath: logPath,
 	})
-	obs := plan.Observation{
+	obs := derive.Observation{
 		ObservedAt: now,
-		Runs:       map[plan.TicketURL]plan.RunObservation{plan.TicketURL(ticket.URL): {Alive: true}},
-		Worktrees:  map[plan.BranchRef]string{branchRef("repo", "cc-76"): "/repos/repo-cc-76"},
-		PRs: map[plan.BranchRef]plan.PR{branchRef("repo", "cc-76"): {
-			Number: 76, State: plan.Open, HeadRef: "cc-76",
-			Checks: map[string]plan.CheckState{
+		Runs:       map[derive.TicketURL]derive.RunObservation{derive.TicketURL(ticket.URL): {Alive: true}},
+		Worktrees:  map[derive.BranchRef]string{branchRef("repo", "cc-76"): "/repos/repo-cc-76"},
+		PRs: map[derive.BranchRef]derive.PR{branchRef("repo", "cc-76"): {
+			Number: 76, State: derive.Open, HeadRef: "cc-76",
+			Checks: map[string]derive.CheckState{
 				"unit":  {Status: "COMPLETED", Conclusion: "SUCCESS"},
 				"build": {Status: "IN_PROGRESS", DetailsURL: "https://github.com/o/r/actions/runs/1"},
 			},
@@ -159,20 +161,20 @@ func writeLog(t *testing.T, n int) string {
 	return writeRunLog(t, b.String())
 }
 
-func protectedPushStore(t *testing.T, matches []plan.PathMatch) *storepkg.Store {
+func protectedPushStore(t *testing.T, matches []delivery.PathMatch) *storepkg.Store {
 	t.Helper()
-	st, _ := sessionStoreEnding(t, sessionRunOpts{Kind: "agent", Prompt: "p", Outcome: plan.OutcomeFailed})
+	st, _ := sessionStoreEnding(t, sessionRunOpts{Kind: "agent", Prompt: "p", Outcome: derive.OutcomeFailed})
 	if err := st.RecordPush(t.Context(), storepkg.Push{
 		Ticket: sessionTicket, Tip: "tip", BaseSHA: "base", BaseBranch: "main", At: testNow, Protected: matches,
 	}); err != nil {
 		t.Fatalf("RecordPush(%q): %v", sessionTicket, err)
 	}
-	obs := plan.Observation{
+	obs := derive.Observation{
 		ObservedAt: testNow,
-		PRs: map[plan.BranchRef]plan.PR{branchRef("acme/web", "cc-1"): {
-			Number: 7, URL: "https://github.com/acme/web/pull/7", State: plan.Open,
+		PRs: map[derive.BranchRef]derive.PR{branchRef("acme/web", "cc-1"): {
+			Number: 7, URL: "https://github.com/acme/web/pull/7", State: derive.Open,
 		}},
-		Runs: map[plan.TicketURL]plan.RunObservation{sessionTicket: {}},
+		Runs: map[derive.TicketURL]derive.RunObservation{sessionTicket: {}},
 	}
 	if err := st.SaveObservation(t.Context(), obs); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
@@ -182,24 +184,24 @@ func protectedPushStore(t *testing.T, matches []plan.PathMatch) *storepkg.Store 
 
 func ciFailedStore(t *testing.T) *storepkg.Store {
 	t.Helper()
-	st, _ := sessionStoreEnding(t, sessionRunOpts{Kind: "agent", Prompt: "p", Outcome: plan.OutcomePush})
+	st, _ := sessionStoreEnding(t, sessionRunOpts{Kind: "agent", Prompt: "p", Outcome: derive.OutcomePush})
 	if err := st.RecordPush(t.Context(), storepkg.Push{
 		Ticket: sessionTicket, Tip: "tip", BaseSHA: "base", BaseBranch: "main", At: testNow,
 	}); err != nil {
 		t.Fatalf("RecordPush(%q): %v", sessionTicket, err)
 	}
-	obs := plan.Observation{
+	obs := derive.Observation{
 		ObservedAt: testNow,
-		Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {}},
-		PRs: map[plan.BranchRef]plan.PR{branchRef("acme/web", "cc-1"): {
-			Number: 7, State: plan.Open, HeadOid: "tip", HeadRef: "cc-1",
-			Checks: map[string]plan.CheckState{
+		Runs:       map[derive.TicketURL]derive.RunObservation{sessionTicket: {}},
+		PRs: map[derive.BranchRef]derive.PR{branchRef("acme/web", "cc-1"): {
+			Number: 7, State: derive.Open, HeadOid: "tip", HeadRef: "cc-1",
+			Checks: map[string]derive.CheckState{
 				"unit": {Status: "COMPLETED", Conclusion: "SUCCESS"},
 				"lint": {Status: "COMPLETED", Conclusion: "FAILURE", DetailsURL: failingRunURL},
 			},
 		}},
-		BranchTips: map[plan.BranchRef]plan.SHA{branchRef("acme/web", plan.DefaultBaseBranch): "base"},
-		Settings: map[string]config.RepoSettings{"acme/web": {Checks: verdict.Predicate{AllOf: []verdict.Predicate{
+		BranchTips: map[derive.BranchRef]derive.SHA{branchRef("acme/web", derive.DefaultBaseBranch): "base"},
+		Settings: map[string]derive.RepoSettings{"acme/web": {Checks: verdict.Predicate{AllOf: []verdict.Predicate{
 			{Success: "unit"}, {Success: "lint"},
 		}}}},
 	}
@@ -213,12 +215,12 @@ func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Sto
 	t.Helper()
 	const url = "https://github.com/acme/alpha/issues/7"
 	st := openStore(t)
-	storetest.FeatureTicket(t, st, url, "alpha", "feat-a")
-	id := storetest.Run(t, st, storetest.RunOpts{
+	reconciletest.FeatureTicket(t, st, url, "alpha", "feat-a")
+	id := reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: url, Kind: "agent", BaselineSHA: "deadbeef", PromptHash: "h", StartedAt: now.Add(-3 * time.Hour),
 	})
 	err := st.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(id), Outcome: plan.OutcomePush, Cost: option.Some(4.20),
+		RunID: derive.RunID(id), Outcome: derive.OutcomePush, Cost: option.Some(4.20),
 		Metrics: option.Some(agentlog.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
 		EndedAt: now.Add(-2 * time.Hour),
 	})
@@ -226,7 +228,7 @@ func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Sto
 		t.Fatalf("RecordDisposition: %v", err)
 	}
 	if merged {
-		storetest.Merged(t, st, url, now.Add(-time.Hour))
+		reconciletest.Merged(t, st, url, now.Add(-time.Hour))
 	}
 	return st
 }
@@ -236,13 +238,13 @@ func transcriptStore(t *testing.T, messages ...string) *storepkg.Store {
 	ctx := t.Context()
 	st := openStore(t)
 	ticket := storepkg.Ticket{URL: sessionTicket, Repo: "acme/web", Branch: "cc-1", Feature: "checkout"}
-	storetest.Tickets(t, st, ticket)
+	reconciletest.Tickets(t, st, ticket)
 	dir := t.TempDir()
 	session := storepkg.RunSession{StartNew: true}
 	for i, message := range messages {
-		kind := plan.RunKindFollowUp
+		kind := derive.RunKindFollowUp
 		if i == 0 {
-			kind = plan.RunKindAgent
+			kind = derive.RunKindAgent
 		}
 		session.Message = message
 		logPath := filepath.Join(dir, fmt.Sprintf("%d.jsonl", i+1))
@@ -256,18 +258,18 @@ func transcriptStore(t *testing.T, messages ...string) *storepkg.Store {
 				t.Fatalf("WriteFile(1.prompt): %v", err)
 			}
 		}
-		runID := storetest.Run(t, st, storetest.RunOpts{
+		runID := reconciletest.Run(t, st, reconciletest.RunOpts{
 			TicketURL: sessionTicket, Kind: kind, PromptHash: "hash", Session: session,
 			Pgid: 99, StartedAt: testNow, LogPath: logPath,
-			Outcome: option.Some(plan.OutcomePush), ExitCode: option.Some(0), EndedAt: testNow,
+			Outcome: option.Some(derive.OutcomePush), ExitCode: option.Some(0), EndedAt: testNow,
 		})
-		details, err := st.RunDetails(ctx, plan.RunID(runID))
+		details, err := st.RunDetails(ctx, derive.RunID(runID))
 		if err != nil {
 			t.Fatalf("RunDetails(%d): %v", runID, err)
 		}
 		session = storepkg.RunSession{JoinID: details.SessionID}
 	}
-	obs := plan.Observation{ObservedAt: testNow, Runs: map[plan.TicketURL]plan.RunObservation{sessionTicket: {}}}
+	obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{sessionTicket: {}}}
 	if err := st.SaveObservation(ctx, obs); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
@@ -285,8 +287,8 @@ func stackStore(t *testing.T) *storepkg.Store {
 		{URL: base + "3", Repo: "acme/web", Branch: "cc-3", Feature: "checkout", BlockedBy: []string{base + "2"}},
 		{URL: base + "4", Repo: "acme/web", Branch: "cc-4", Feature: "checkout", BlockedBy: []string{base + "2"}},
 	}
-	storetest.Tickets(t, st, tickets...)
-	if err := st.SaveObservation(ctx, plan.Observation{ObservedAt: testNow}); err != nil {
+	reconciletest.Tickets(t, st, tickets...)
+	if err := st.SaveObservation(ctx, derive.Observation{ObservedAt: testNow}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	return st
@@ -295,16 +297,16 @@ func stackStore(t *testing.T) *storepkg.Store {
 type sessionDoc struct {
 	view.SessionPage
 	Row struct {
-		URL       string          `json:"url"`
-		Repo      string          `json:"repo"`
-		Feature   string          `json:"feature"`
-		Branch    string          `json:"branch"`
-		Detail    string          `json:"detail"`
-		Worktree  string          `json:"worktree"`
-		Glyph     plan.GlyphWord  `json:"glyph"`
-		PRNumber  int             `json:"pr_number"`
-		BlockedBy []string        `json:"blocked_by"`
-		RedChecks []plan.RedCheck `json:"red_checks"`
+		URL       string              `json:"url"`
+		Repo      string              `json:"repo"`
+		Feature   string              `json:"feature"`
+		Branch    string              `json:"branch"`
+		Detail    string              `json:"detail"`
+		Worktree  string              `json:"worktree"`
+		Glyph     derive.GlyphWord    `json:"glyph"`
+		PRNumber  int                 `json:"pr_number"`
+		BlockedBy []string            `json:"blocked_by"`
+		RedChecks []workflow.RedCheck `json:"red_checks"`
 	} `json:"row"`
 }
 
@@ -326,7 +328,7 @@ func getSessionAt(t *testing.T, st *storepkg.Store, now time.Time, path string) 
 	return page, rec.Body
 }
 
-func verbOf(page sessionDoc, verb plan.Verb) (view.VerbButton, bool) {
+func verbOf(page sessionDoc, verb derive.Verb) (view.VerbButton, bool) {
 	i := slices.IndexFunc(page.Actions, func(b view.VerbButton) bool { return b.Verb == verb })
 	if i < 0 {
 		return view.VerbButton{}, false
@@ -337,8 +339,8 @@ func verbOf(page sessionDoc, verb plan.Verb) (view.VerbButton, bool) {
 func TestProtectedChanges(t *testing.T) {
 	t.Parallel()
 
-	matches := []plan.PathMatch{{
-		Path: ".github/ci.yml", Rule: ".github/**", Tier: plan.TierProtected, Added: 3, Deleted: 1,
+	matches := []delivery.PathMatch{{
+		Path: ".github/ci.yml", Rule: ".github/**", Tier: delivery.TierProtected, Added: 3, Deleted: 1,
 	}}
 
 	t.Run("flags the board and rail and links the paths on the session page", func(t *testing.T) {
@@ -380,15 +382,15 @@ func TestSessionPage(t *testing.T) {
 	t.Run("a live ticket has one live implement step and a prompt kept as given", func(t *testing.T) {
 		t.Parallel()
 		prompt := "Implement <b>#1</b>\n  & keep   spacing\n"
-		st, _ := sessionStore(t, sessionRunOpts{Kind: plan.RunKindAgent, Prompt: prompt, KeepPrompt: true, Alive: true})
+		st, _ := sessionStore(t, sessionRunOpts{Kind: derive.RunKindAgent, Prompt: prompt, KeepPrompt: true, Alive: true})
 		page, _ := getSession(t, st, "/s/acme/web/1")
 
-		if page.Row.Glyph != plan.GlyphRunning || !page.AgentRunning || !page.FollowUp {
+		if page.Row.Glyph != derive.GlyphRunning || !page.AgentRunning || !page.FollowUp {
 			t.Errorf("row glyph = %q running = %t follow-up = %t, want a running ticket that takes a message",
 				page.Row.Glyph, page.AgentRunning, page.FollowUp)
 		}
 		if len(page.Steps) != 1 || !page.Steps[0].Live || page.Steps[0].Step != "implement" ||
-			page.Steps[0].Glyph != plan.GlyphRunning {
+			page.Steps[0].Glyph != derive.GlyphRunning {
 			t.Errorf("steps = %+v, want one live implement step", page.Steps)
 		}
 		if !page.Selected.IsSome() || page.Selected.Unwrap().RunID != page.Steps[0].RunID {
@@ -411,11 +413,11 @@ func TestSessionPage(t *testing.T) {
 		if page.Model != config.AgentModel || !slices.Contains(page.Models, config.AgentModel) {
 			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
 		}
-		kill, ok := verbOf(page, plan.VerbKill)
+		kill, ok := verbOf(page, derive.VerbKill)
 		if !ok || kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want an unqueued verb that asks to confirm", kill)
 		}
-		if _, ok := verbOf(page, plan.VerbReRun); ok {
+		if _, ok := verbOf(page, derive.VerbReRun); ok {
 			t.Error("a running session offers re-run")
 		}
 	})
@@ -423,14 +425,14 @@ func TestSessionPage(t *testing.T) {
 	t.Run("a failed session carries its reason and offers re-run", func(t *testing.T) {
 		t.Parallel()
 		failed, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
+			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomeFailed,
 		})
 		page, _ := getSession(t, failed, "/s/acme/web/1")
 		if !page.Callout || strings.TrimSpace(page.Row.Detail) == "" || page.AgentRunning {
 			t.Errorf("failed callout = %t detail = %q running = %t, want a reason and no run",
 				page.Callout, page.Row.Detail, page.AgentRunning)
 		}
-		if rerun, ok := verbOf(page, plan.VerbReRun); !ok || rerun.Key != "r" {
+		if rerun, ok := verbOf(page, derive.VerbReRun); !ok || rerun.Key != "r" {
 			t.Errorf("re-run = %+v, want it keyed r", rerun)
 		}
 
@@ -588,7 +590,7 @@ func TestSessionPage(t *testing.T) {
 	t.Run("an edit form has the blockers to prefill", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		storetest.Tickets(t, st,
+		reconciletest.Tickets(t, st,
 			storepkg.Ticket{URL: "https://github.com/o/r/issues/1", Repo: "o/r", Branch: "cc-1-first"},
 			storepkg.Ticket{
 				URL: "https://github.com/o/r/issues/2", Repo: "o/r", Branch: "cc-2-second",
@@ -626,12 +628,12 @@ func TestSessionPage(t *testing.T) {
 		ctx := t.Context()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent"})
 		started := testNow.Add(-5 * time.Minute)
-		obs := plan.Observation{
+		obs := derive.Observation{
 			ObservedAt: testNow,
-			Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {Alive: false}},
-			PRs: map[plan.BranchRef]plan.PR{branchRef("acme/web", "cc-1"): {
-				Number: 7, State: plan.Open, HeadRef: "cc-1",
-				Checks: map[string]plan.CheckState{
+			Runs:       map[derive.TicketURL]derive.RunObservation{sessionTicket: {Alive: false}},
+			PRs: map[derive.BranchRef]derive.PR{branchRef("acme/web", "cc-1"): {
+				Number: 7, State: derive.Open, HeadRef: "cc-1",
+				Checks: map[string]derive.CheckState{
 					"unit": {
 						Status: "COMPLETED", Conclusion: "SUCCESS", StartedAt: started, CompletedAt: started.Add(48 * time.Second),
 					},
@@ -702,7 +704,7 @@ func TestSessionPage(t *testing.T) {
 		t.Parallel()
 		running, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
 		if _, err := running.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
-			Ticket: sessionTicket, Verb: plan.VerbFollowUp, Payload: "use sqlite instead", At: testNow,
+			Ticket: sessionTicket, Verb: derive.VerbFollowUp, Payload: "use sqlite instead", At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent(follow-up): %v", err)
 		}
@@ -715,14 +717,14 @@ func TestSessionPage(t *testing.T) {
 
 	t.Run("a pending kill is disabled and keeps its confirmation", func(t *testing.T) {
 		t.Parallel()
-		st, _ := sessionStore(t, sessionRunOpts{Kind: plan.RunKindAgent, Prompt: "p", KeepPrompt: true, Alive: true})
+		st, _ := sessionStore(t, sessionRunOpts{Kind: derive.RunKindAgent, Prompt: "p", KeepPrompt: true, Alive: true})
 		if _, err := st.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
-			Ticket: sessionTicket, Verb: plan.VerbKill, At: testNow,
+			Ticket: sessionTicket, Verb: derive.VerbKill, At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent(kill): %v", err)
 		}
 		page, _ := getSession(t, st, "/s/acme/web/1")
-		kill, ok := verbOf(page, plan.VerbKill)
+		kill, ok := verbOf(page, derive.VerbKill)
 		if !ok || !kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want a pending verb that names its target", kill)
 		}
@@ -731,14 +733,14 @@ func TestSessionPage(t *testing.T) {
 	t.Run("a merged session offers remove-worktree keyed e and its PR", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomePush,
+			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomePush,
 		})
-		obs := plan.Observation{
+		obs := derive.Observation{
 			ObservedAt: testNow,
-			Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {Alive: false}},
-			PRs: map[plan.BranchRef]plan.PR{
+			Runs:       map[derive.TicketURL]derive.RunObservation{sessionTicket: {Alive: false}},
+			PRs: map[derive.BranchRef]derive.PR{
 				branchRef("acme/web", "cc-1"): {
-					Number: 7, URL: "https://github.com/acme/web/pull/7", HeadRef: "cc-1", State: plan.Merged, MergedAt: testNow,
+					Number: 7, URL: "https://github.com/acme/web/pull/7", HeadRef: "cc-1", State: derive.Merged, MergedAt: testNow,
 				},
 			},
 		}
@@ -747,7 +749,7 @@ func TestSessionPage(t *testing.T) {
 		}
 
 		page, _ := getSession(t, st, "/s/acme/web/1")
-		if remove, ok := verbOf(page, plan.VerbRemoveWorktree); !ok || remove.Key != "e" {
+		if remove, ok := verbOf(page, derive.VerbRemoveWorktree); !ok || remove.Key != "e" {
 			t.Errorf("remove-worktree = %+v, want it keyed e", remove)
 		}
 		if page.PRURL != "https://github.com/acme/web/pull/7" || page.Row.PRNumber != 7 {
@@ -944,7 +946,7 @@ func testVerbFromSession(t *testing.T) {
 			t.Fatalf("POST /verb from session = %d %q, want 200 with an undo id", rec.Code, rec.Body)
 		}
 		page, _ := getSession(t, st, "/s/acme/web/1")
-		if kill, ok := verbOf(page, plan.VerbKill); !ok || !kill.Pending {
+		if kill, ok := verbOf(page, derive.VerbKill); !ok || !kill.Pending {
 			t.Errorf("kill after POST = %+v, want pending", kill)
 		}
 	})
@@ -973,14 +975,14 @@ func testVerbFromSession(t *testing.T) {
 	t.Run("remove-worktree on a merged session offers no undo", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomePush,
+			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomePush,
 		})
-		obs := plan.Observation{
+		obs := derive.Observation{
 			ObservedAt: testNow,
-			Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {Alive: false}},
-			PRs: map[plan.BranchRef]plan.PR{
+			Runs:       map[derive.TicketURL]derive.RunObservation{sessionTicket: {Alive: false}},
+			PRs: map[derive.BranchRef]derive.PR{
 				branchRef("acme/web", "cc-1"): {
-					Number: 7, URL: "https://github.com/acme/web/pull/7", HeadRef: "cc-1", State: plan.Merged, MergedAt: testNow,
+					Number: 7, URL: "https://github.com/acme/web/pull/7", HeadRef: "cc-1", State: derive.Merged, MergedAt: testNow,
 				},
 			},
 		}
@@ -994,7 +996,7 @@ func testVerbFromSession(t *testing.T) {
 		if got := undoID(t, rec); got != 0 {
 			t.Errorf("POST /verb remove-worktree undo id = %d, want none", got)
 		}
-		pending, err := st.PendingVerbIntents(t.Context(), plan.VerbRemoveWorktree)
+		pending, err := st.PendingVerbIntents(t.Context(), derive.VerbRemoveWorktree)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(remove-worktree): %v", err)
 		}
@@ -1006,7 +1008,7 @@ func testVerbFromSession(t *testing.T) {
 	t.Run("a follow-up queues the prompt and refuses a blank one", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
+			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomeFailed,
 		})
 		srv := newServer(st, testNow)
 

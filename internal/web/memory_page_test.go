@@ -12,13 +12,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
-	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -69,16 +69,18 @@ func TestAPIMemory(t *testing.T) {
 	seeded := func(t *testing.T) *storepkg.Store {
 		t.Helper()
 		st := track(t, openStore(t), named("cc-sandbox")...)
-		storetest.Tickets(t, st, storepkg.Ticket{URL: activityTicket, Repo: "cc-sandbox", Branch: "cc-1", Feature: "feat-a"})
+		reconciletest.Tickets(t, st, storepkg.Ticket{
+			URL: activityTicket, Repo: "cc-sandbox", Branch: "cc-1", Feature: "feat-a",
+		})
 		var procs []memory.ProcFact
 		for pid := range 3 {
-			run := storetest.Run(t, st, storetest.RunOpts{
+			run := reconciletest.Run(t, st, reconciletest.RunOpts{
 				TicketURL: activityTicket, Kind: "agent", PromptHash: "h", Session: storepkg.RunSession{StartNew: true},
 				StartedAt: testNow,
 			})
 			procs = append(procs, memory.ProcFact{RunID: run, Pid: pid + 1, Name: "gopls", RSS: gib})
 		}
-		module := memorysvc.New(cctest.Pool(st), nil)
+		module := memory.New(cctest.Pool(st), nil)
 		for _, s := range []memory.Sample{
 			{At: spikeAt, Total: 16 * gib, Used: 15 * gib, Procs: procs},
 			{At: quietAt, Total: 16 * gib, Used: 4 * gib},
@@ -204,9 +206,10 @@ func TestAPIMemory(t *testing.T) {
 			t.Fatalf("pgxpool.New: %v", err)
 		}
 		t.Cleanup(pool.Close)
+		spender := usage.New(pool, nil)
 		server := web.NewServer(web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow),
-			Usage: usage.New(pool, nil), Memory: memorysvc.New(pool, nil),
+			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
+			Usage: spender, Reconcile: reconcile.New(st, spender, nil), Memory: memory.New(pool, nil),
 			Repos: repos.New(pool, nil, nil, nil, nil),
 		})
 

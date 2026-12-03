@@ -13,7 +13,7 @@ description: >
 
 This file says what command-center tests and with which of its own helpers. How a test is
 written is `go-testing`, and where the two disagree `go-testing` wins. Where `go-testing` says
-`pgtest` and `TEST_DATABASE_URL`, this repo uses `internal/store/cctest` and `CC_TEST_DATABASE_URL`;
+`pgtest` and `TEST_DATABASE_URL`, this repo uses `internal/db/cctest` and `CC_TEST_DATABASE_URL`;
 don't install `pgtest`.
 
 ## Core rule
@@ -60,7 +60,7 @@ don't install `pgtest`.
 | `web/src/*.ts` | `<file>.test.ts` | small | injected timers and clocks | return values | key chords, layout, launch selection, `shortAge` |
 | `web/src` components | `<component>.test.tsx` (Vitest) | small | `@solidjs/testing-library`; no network | each interaction wrapped in `captureArtifact` through the shared helper, asserting `toHaveNoDiagnostics()`. Rail, board, diff and log rows also assert `toStayWithinRerunBudget` (a tick touching one ticket re-renders one row), and `toHaveNoWaste` and `toHaveNoSilentHolds` where they apply | no bracketed diagnostic code, and no row re-renders for a tick that did not touch it |
 
-**Never tested directly:** generated `internal/store/ccdb/**` and `web/src/wire/**`; migrations
+**Never tested directly:** generated `internal/services/*/store/sqlc/**` and `web/src/wire/**`; migrations
 (through `store`); `cmd/cc` and its flag wiring (through e2e); `internal/web/assets`; `option`;
 `internal/demo`; plain data types; test utilities; anything whose only behaviour is calling
 something else. A stories file is never tested; the catalogue renders it.

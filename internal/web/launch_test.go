@@ -11,11 +11,13 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -38,7 +40,7 @@ func activeLaunchHashes(t *testing.T, store *storepkg.Store) map[string]string {
 }
 
 func composedHash(ticketURL string) string {
-	return plan.Hash(plan.Compose(plan.Ticket{URL: plan.TicketURL(ticketURL)}))
+	return workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(ticketURL)}))
 }
 
 func TestLaunch(t *testing.T) {
@@ -112,7 +114,7 @@ func TestLaunch(t *testing.T) {
 			storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1"},
 			storepkg.Ticket{URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2"},
 		)
-		previewed := plan.Hash("a prompt sandbox://CC-2 no longer composes to")
+		previewed := workflow.Hash("a prompt sandbox://CC-2 no longer composes to")
 		form := url.Values{
 			"ticket": {"sandbox://CC-1", "sandbox://CC-2"},
 			"hash":   {"sandbox://CC-1 " + composedHash("sandbox://CC-1"), "sandbox://CC-2 " + previewed},
@@ -165,7 +167,8 @@ func TestLaunch(t *testing.T) {
 		if got.Code != http.StatusSeeOther {
 			t.Fatalf("POST /launch = %d, want 303", got.Code)
 		}
-		withContext := plan.Hash(plan.Compose(plan.Ticket{URL: "sandbox://CC-1", LaunchContext: "prefer table tests"}))
+		withContext := workflow.Hash(workflow.Compose(derive.Ticket{URL: "sandbox://CC-1",
+			LaunchContext: "prefer table tests"}))
 		want := map[string]string{"sandbox://CC-1": withContext}
 		if diff := cmp.Diff(want, activeLaunchHashes(t, store)); diff != "" {
 			t.Errorf("active launch hashes mismatch (-want +got):\n%s", diff)
@@ -186,8 +189,9 @@ func TestLaunch(t *testing.T) {
 	t.Run("refuses a workflow other than v0 when agent_command has no {tools}", func(t *testing.T) {
 		t.Parallel()
 		st := seededStore(t, testNow)
+		spender := usage.New(cctest.Pool(st), nil)
 		deps := web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+			Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
 			Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 			Clock: fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
 		}

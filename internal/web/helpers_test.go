@@ -12,17 +12,17 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -41,10 +41,10 @@ func fixedClock(at time.Time) web.Clock { return frozenClock{at} }
 
 func dispositionAsPushed(t *testing.T, st *store.Store, ticketURL string, at time.Time) {
 	t.Helper()
-	storetest.Run(t, st, storetest.RunOpts{
+	reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: ticketURL, Kind: "agent", PromptHash: "hash-1",
 		Pgid: 111, StartedAt: at, LogPath: "/state/runs/1.jsonl",
-		Outcome: option.Some(plan.OutcomePush), ExitCode: option.Some(0), EndedAt: at,
+		Outcome: option.Some(derive.OutcomePush), ExitCode: option.Some(0), EndedAt: at,
 	})
 }
 
@@ -58,7 +58,9 @@ func openTrackedServer(
 	st *store.Store, clock web.Clock, dataDir string, resolve tracker.Resolver, opts ...web.Option,
 ) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
-	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir, Hub: stream.NewHub()}
+	deps := web.Deps{
+		Logger: logger, Reconcile: reconcile.New(st, nil, nil), Clock: clock, DataDir: dataDir, Hub: stream.NewHub(),
+	}
 	if pool := cctest.Pool(st); pool != nil {
 		if resolve == nil {
 			resolve = func(tracker.Kind, string) (tracker.Source, error) { return &trackertest.Source{}, nil }
@@ -69,7 +71,7 @@ func openTrackedServer(
 		deps.Reconcile = reconcile.New(st, module, nil)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
-		reader := view.NewReader(st, deps.Reconcile, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(deps.Reconcile, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)
@@ -80,8 +82,9 @@ type nudgeFunc func()
 func (f nudgeFunc) Nudge() { f() }
 
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
+	spender := usage.New(cctest.Pool(st), nil)
 	return web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }
@@ -143,8 +146,8 @@ func renderPath(t *testing.T, server *web.Server, path string) string {
 func observedTickets(t *testing.T, tickets ...store.Ticket) *store.Store {
 	t.Helper()
 	st := openStore(t)
-	storetest.Tickets(t, st, tickets...)
-	if err := st.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow}); err != nil {
+	reconciletest.Tickets(t, st, tickets...)
+	if err := st.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	return st
@@ -154,7 +157,7 @@ func track(t *testing.T, st *store.Store, tracked ...repos.Repo) *store.Store {
 	t.Helper()
 	module := repos.New(cctest.Pool(st), nil, nil, nil, nil)
 	for _, repo := range tracked {
-		repo.Phase, repo.TrackedAt = plan.RepoReady, testNow
+		repo.Phase, repo.TrackedAt = derive.RepoReady, testNow
 		if err := module.UpsertRepo(t.Context(), repo); err != nil {
 			t.Fatalf("UpsertRepo(%s): %v", repo.Name, err)
 		}

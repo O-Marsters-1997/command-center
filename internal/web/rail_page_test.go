@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -28,21 +28,21 @@ func railStore(t *testing.T, withWorktree bool) *storepkg.Store {
 		},
 		{URL: "sandbox://CC-3", Repo: "repo", Branch: "three", Feature: "project:billing"},
 	}
-	storetest.Tickets(t, st, tickets...)
+	reconciletest.Tickets(t, st, tickets...)
 	dispositionAsPushed(t, st, "sandbox://CC-1", testNow)
-	storetest.Run(t, st, storetest.RunOpts{
+	reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: "sandbox://CC-3", Kind: "agent", PromptHash: "hash-3",
 		Pgid: 222, StartedAt: testNow, LogPath: "/state/runs/3.jsonl",
 	})
-	obs := plan.Observation{
+	obs := derive.Observation{
 		ObservedAt: testNow,
-		Runs:       map[plan.TicketURL]plan.RunObservation{"sandbox://CC-3": {Alive: true}},
-		PRs: map[plan.BranchRef]plan.PR{branchRef("repo", "one"): {
-			Number: 1, State: plan.Merged, Title: "Billing export", URL: "https://github.com/acme/web/pull/1",
+		Runs:       map[derive.TicketURL]derive.RunObservation{"sandbox://CC-3": {Alive: true}},
+		PRs: map[derive.BranchRef]derive.PR{branchRef("repo", "one"): {
+			Number: 1, State: derive.Merged, Title: "Billing export", URL: "https://github.com/acme/web/pull/1",
 		}},
 	}
 	if withWorktree {
-		obs.Worktrees = map[plan.BranchRef]string{branchRef("repo", "one"): "/wt/one"}
+		obs.Worktrees = map[derive.BranchRef]string{branchRef("repo", "one"): "/wt/one"}
 	}
 	if err := st.SaveObservation(t.Context(), obs); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
@@ -89,7 +89,7 @@ func TestRail(t *testing.T) {
 		if len(with) != 1 {
 			t.Fatalf("settled items = %d, want 1", len(with))
 		}
-		if got := with[0]; got.Verb != plan.VerbRemoveWorktree || got.Title != "Billing export" ||
+		if got := with[0]; got.Verb != derive.VerbRemoveWorktree || got.Title != "Billing export" ||
 			got.PRURL != "https://github.com/acme/web/pull/1" {
 			t.Errorf("settled item = {verb %q title %q pr %q}, want remove-worktree on the merged PR",
 				got.Verb, got.Title, got.PRURL)
@@ -163,7 +163,7 @@ func TestRail(t *testing.T) {
 	t.Run("a needs-you card carries the reason before the last line", func(t *testing.T) {
 		t.Parallel()
 		failed, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: plan.OutcomeFailed,
+			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomeFailed,
 			LastMessage: option.Some("Tests are red."),
 		})
 		if err := failed.AppendEvent(t.Context(), storepkg.Event{

@@ -5,35 +5,35 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func TestRow_ShowQueuedSpawn(t *testing.T) {
 	t.Parallel()
 
-	queued := func(verb plan.Verb) option.Option[plan.IntentStatus] {
-		rec := plan.IntentRecord{ID: 1, Verb: verb, At: testNow}
-		return option.Some(plan.StatusOf(rec, option.None[plan.RunSummary](), testNow))
+	queued := func(verb derive.Verb) option.Option[derive.IntentStatus] {
+		rec := derive.IntentRecord{ID: 1, Verb: verb, At: testNow}
+		return option.Some(derive.StatusOf(rec, option.None[derive.RunSummary](), testNow))
 	}
 	tests := []struct {
 		name       string
-		verb       plan.Verb
-		wantGlyph  plan.GlyphWord
+		verb       derive.Verb
+		wantGlyph  derive.GlyphWord
 		wantLabel  string
 		wantGroup  string
 		wantQueued bool
 	}{
-		{"re-run leaves needs you", plan.VerbReRun, plan.GlyphPending, "Re-run queued", plan.GroupInFlight, true},
-		{"other verbs keep the state", plan.VerbRetryPush, plan.GlyphFailed, "Failed", plan.GroupNeedsYou, false},
+		{"re-run leaves needs you", derive.VerbReRun, derive.GlyphPending, "Re-run queued", derive.GroupInFlight, true},
+		{"other verbs keep the state", derive.VerbRetryPush, derive.GlyphFailed, "Failed", derive.GroupNeedsYou, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			row := view.Row{Glyph: plan.GlyphFailed, Label: "Failed", Detail: "no commits", Intent: queued(tt.verb)}
+			row := view.Row{Glyph: derive.GlyphFailed, Label: "Failed", Detail: "no commits", Intent: queued(tt.verb)}
 			row.ShowQueuedSpawn()
-			group, _ := plan.RailGroup(row.Glyph)
+			group, _ := derive.RailGroup(row.Glyph)
 			if row.Glyph != tt.wantGlyph || row.Label != tt.wantLabel || group != tt.wantGroup {
 				t.Errorf("row = glyph %q label %q group %q, want %q %q %q",
 					row.Glyph, row.Label, group, tt.wantGlyph, tt.wantLabel, tt.wantGroup)

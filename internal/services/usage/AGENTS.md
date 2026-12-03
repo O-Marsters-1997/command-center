@@ -20,10 +20,7 @@ for gauges, the pause check and the weekly fit.
 ## Owned tables
 
 `utilization_readings` and `utilization_intervals`. The service also read-joins `runs`
-(`CCCostSince`); the writer of `runs` stays in `internal/store`.
-
-Core `PlanInput` still reads `utilization_readings` until phase 4, and the core copies of the
-remaining queries stay until the tickets that move their callers delete them.
+(`CCCostSince`); the writer of `runs` stays in `reconcile/store`.
 
 ## Invariants
 
@@ -32,8 +29,8 @@ remaining queries stay until the tickets that move their callers delete them.
 - The service never imports `internal/loop`, `internal/web`, `internal/app` or `internal/demo`
   (`services-no-shells`). Shells import it.
 - `derive/` holds the fit, interval and weight rules and stays pure (`usage-pure`: standard library,
-  `plan/spend` and `plan/agentlog` only, no SQL, exec or HTTP). `spend.Result` and `spend.MinSamples`
-  stay in `plan/spend`; this package records, fetches and calls `derive`.
+  `spend` and `agentlog` only, no SQL, exec or HTTP). `spend.Result` and `spend.MinSamples`
+  stay in `spend`; this package records, fetches and calls `derive`.
 
 ## Verify
 

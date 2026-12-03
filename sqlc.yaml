@@ -1,12 +1,12 @@
 version: "2"
 sql:
   - engine: "postgresql"
-    schema: "internal/store/migrations"
-    queries: "internal/store/queries"
+    schema: "internal/db/migrations"
+    queries: "internal/services/reconcile/store/queries"
     gen:
       go:
-        package: "ccdb"
-        out: "internal/store/ccdb"
+        package: "sqlc"
+        out: "internal/services/reconcile/store/sqlc"
         rename:
           url: "URL"
           baseline_sha: "BaselineSHA"
@@ -22,7 +22,7 @@ sql:
             nullable: true
             go_type: "encoding/json.RawMessage"
   - engine: "postgresql"
-    schema: "internal/store/migrations"
+    schema: "internal/db/migrations"
     queries: "internal/services/insights/store/queries"
     gen:
       go:
@@ -38,7 +38,7 @@ sql:
             nullable: true
             go_type: "encoding/json.RawMessage"
   - engine: "postgresql"
-    schema: "internal/store/migrations"
+    schema: "internal/db/migrations"
     queries: "internal/services/usage/store/queries"
     gen:
       go:
@@ -49,7 +49,7 @@ sql:
           - db_type: "jsonb"
             go_type: "encoding/json.RawMessage"
   - engine: "postgresql"
-    schema: "internal/store/migrations"
+    schema: "internal/db/migrations"
     queries: "internal/services/repos/store/queries"
     gen:
       go:
@@ -60,7 +60,7 @@ sql:
           - db_type: "jsonb"
             go_type: "encoding/json.RawMessage"
   - engine: "postgresql"
-    schema: "internal/store/migrations"
+    schema: "internal/db/migrations"
     queries: "internal/services/memory/store/queries"
     gen:
       go:
@@ -71,7 +71,7 @@ sql:
           - db_type: "jsonb"
             go_type: "encoding/json.RawMessage"
   - engine: "postgresql"
-    schema: "internal/store/migrations"
+    schema: "internal/db/migrations"
     queries: "internal/services/review/store/queries"
     gen:
       go:

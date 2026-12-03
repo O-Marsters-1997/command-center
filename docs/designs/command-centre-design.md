@@ -510,7 +510,7 @@ The run logs are **not** under the workspace directory because the worktrees are
 siblings: from any worktree, `../.claude/` is a same-uid writable path to every composed
 prompt and every other agent's tree.
 
-`internal/plan` and `internal/plan/verdict` import no `os/exec`, no `database/sql`, no
+`internal/plan` and `internal/verdict` import no `os/exec`, no `database/sql`, no
 `net/http` — guarded the way treepad guards `batch/`: an `api_test.go` that fails the build
 on a forbidden import. In Go a package is the unit of dependency; a pure *file* in an impure
 package stays pure only by convention.

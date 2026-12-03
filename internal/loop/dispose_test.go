@@ -8,11 +8,11 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 const (
@@ -31,7 +31,7 @@ func TestDispose(t *testing.T) {
 		fake := &runnertest.Runner{}
 		fake.Exit(999, 0)
 		f.tick(t, f.worktreeObs(), fake)
-		if got := f.latest(t); got.Outcome != option.Some(plan.OutcomeFailed) || got.ExitCode != option.Some(0) {
+		if got := f.latest(t); got.Outcome != option.Some(derive.OutcomeFailed) || got.ExitCode != option.Some(0) {
 			t.Fatalf("first run = outcome %v, exit %v, want failed with exit 0", got.Outcome, got.ExitCode)
 		}
 
@@ -42,7 +42,7 @@ func TestDispose(t *testing.T) {
 		fake.Exit(1000, 0)
 		f.tick(t, f.worktreeObs(), fake)
 
-		if got := f.latest(t).Outcome; got != option.Some(plan.OutcomePush) {
+		if got := f.latest(t).Outcome; got != option.Some(derive.OutcomePush) {
 			t.Errorf("second run outcome = %v, want push", got)
 		}
 	})
@@ -58,10 +58,11 @@ func TestDispose(t *testing.T) {
 		fake := &runnertest.Runner{}
 		fake.Exit(999, 0)
 
-		obs := plan.Observation{BranchTips: map[plan.BranchRef]plan.SHA{branchRef("repo", "cc-1"): plan.SHA(originTip)}}
+		obs := derive.Observation{BranchTips: map[derive.BranchRef]derive.SHA{branchRef("repo",
+			"cc-1"): derive.SHA(originTip)}}
 		f.tick(t, obs, fake)
 
-		if got := f.latest(t).Outcome; got != option.Some(plan.OutcomePush) {
+		if got := f.latest(t).Outcome; got != option.Some(derive.OutcomePush) {
 			t.Errorf("outcome = %v, want push", got)
 		}
 	})
@@ -75,9 +76,9 @@ func TestDispose(t *testing.T) {
 		fake := &runnertest.Runner{}
 		fake.Exit(999, 0)
 
-		f.tick(t, plan.Observation{}, fake)
+		f.tick(t, derive.Observation{}, fake)
 
-		if got := f.latest(t).Outcome; got != option.Some(plan.OutcomePush) {
+		if got := f.latest(t).Outcome; got != option.Some(derive.OutcomePush) {
 			t.Errorf("outcome = %v, want push", got)
 		}
 	})
@@ -138,7 +139,7 @@ func TestDispose(t *testing.T) {
 		fake.Exit(999, 137)
 		f.tick(t, f.worktreeObs(), fake)
 
-		if got := f.latest(t).Outcome; got != option.Some(plan.OutcomeFailed) {
+		if got := f.latest(t).Outcome; got != option.Some(derive.OutcomeFailed) {
 			t.Errorf("outcome = %v, want failed", got)
 		}
 		spent, err := usage.New(cctest.Pool(f.store), nil).Spend(t.Context(), testAt.Add(time.Hour))

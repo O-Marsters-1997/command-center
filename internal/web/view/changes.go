@@ -16,26 +16,27 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 var ErrNoLocalTip = apperr.NotFound("ticket has no local tip")
 
 type ChangedFile struct {
 	git.FileDiff `tstype:",extends"`
-	ID           string                        `json:"id"` // "f-<index>"
-	Protected    option.Option[plan.PathMatch] `json:"protected"`
-	Gaps         []GapRow                      `json:"gaps"` // hidden lines before each hunk; len(Gaps) == len(Hunks)
-	DiffHash     string                        `json:"diff_hash"`
-	Bar          [5]string                     `json:"bar"`
+	ID           string                             `json:"id"` // "f-<index>"
+	Protected    option.Option[reconcile.PathMatch] `json:"protected"`
+	Gaps         []GapRow                           `json:"gaps"` // hidden lines before each hunk; len(Gaps) == len(Hunks)
+	DiffHash     string                             `json:"diff_hash"`
+	Bar          [5]string                          `json:"bar"`
 }
 
 type Changes struct {
-	Ticket  plan.TicketURL        `json:"ticket"`
+	Ticket  derive.TicketURL      `json:"ticket"`
 	Base    string                `json:"base"`
-	Tip     plan.SHA              `json:"tip"`
-	State   plan.State            `json:"state"`
+	Tip     derive.SHA            `json:"tip"`
+	State   derive.State          `json:"state"`
 	PR      option.Option[string] `json:"pr"` // the PR's URL once one is open
 	Files   []ChangedFile         `json:"files"`
 	Added   int                   `json:"added"`
@@ -55,20 +56,19 @@ type TreeDir struct {
 }
 
 type ChangesPage struct {
-	Chrome      `tstype:",extends"`
 	Changes     `tstype:",extends"`
 	SessionPath string         `json:"session_path"`
 	Tree        TreeDir        `json:"tree"`
-	Reason      plan.Reason    `json:"reason"`
+	Reason      derive.Reason  `json:"reason"`
 	Request     RequestChanges `json:"request"`
 }
 
 type changeSet struct {
 	board Board
 	row   Row
-	in    plan.Input
-	entry plan.Entry
-	tip   plan.SHA
+	in    derive.Input
+	entry derive.Entry
+	tip   derive.SHA
 	base  string
 	diffs []git.FileDiff
 }
@@ -79,7 +79,7 @@ func (r *Reader) loadChanges(ctx context.Context, now time.Time, ref SessionRef)
 		return changeSet{}, err
 	}
 	in := board.in
-	entry, ok := board.snap.Entry(plan.TicketURL(row.URL))
+	entry, ok := board.snap.Entry(derive.TicketURL(row.URL))
 	if !ok {
 		return changeSet{}, ErrSessionNotFound
 	}
@@ -100,7 +100,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	if err != nil {
 		return ChangesPage{}, err
 	}
-	board, row, in, entry, tip, base, diffs := cs.board, cs.row, cs.in, cs.entry, cs.tip, cs.base, cs.diffs
+	row, in, entry, tip, base, diffs := cs.row, cs.in, cs.entry, cs.tip, cs.base, cs.diffs
 	pending, err := r.review.Comments(ctx, row.URL)
 	if err != nil {
 		return ChangesPage{}, fmt.Errorf("load review comments: %w", err)
@@ -111,12 +111,12 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 		paths[i] = d.Path
 	}
 	settings := in.Obs.Settings[row.Repo]
-	matches := plan.Classify(paths, plan.Policy{Deny: settings.Deny, Protect: settings.Protect})
+	matches := reconcile.ClassifyPaths(paths, reconcile.DeliveryPolicy{Deny: settings.Deny, Protect: settings.Protect})
 	changes := Changes{
-		Ticket: plan.TicketURL(row.URL), Base: base, Tip: tip, State: entry.State, PR: option.None[string](),
+		Ticket: derive.TicketURL(row.URL), Base: base, Tip: tip, State: entry.State, PR: option.None[string](),
 		Comments:    map[string][]PendingComment{},
-		CanFollowUp: slices.Contains(plan.Verbs(entry.State), plan.VerbFollowUp),
-		CanRaise:    slices.Contains(plan.Verbs(entry.State), plan.VerbRaise),
+		CanFollowUp: slices.Contains(derive.Verbs(entry.State), derive.VerbFollowUp),
+		CanRaise:    slices.Contains(derive.Verbs(entry.State), derive.VerbRaise),
 	}
 	for _, c := range pending {
 		changes.Comments[c.Path] = append(changes.Comments[c.Path], PendingComment{ID: c.ID, ReviewComment: c})
@@ -126,10 +126,10 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	}
 	for i, d := range diffs {
 		file := ChangedFile{
-			FileDiff: d, ID: "f-" + strconv.Itoa(i), Protected: option.None[plan.PathMatch](), Gaps: gapRows(d.Hunks),
+			FileDiff: d, ID: "f-" + strconv.Itoa(i), Protected: option.None[reconcile.PathMatch](), Gaps: gapRows(d.Hunks),
 		}
 		file.DiffHash, file.Bar = file.diffHash(), file.bar()
-		if i := slices.IndexFunc(matches, func(m plan.PathMatch) bool { return m.Path == d.Path }); i >= 0 {
+		if i := slices.IndexFunc(matches, func(m reconcile.PathMatch) bool { return m.Path == d.Path }); i >= 0 {
 			file.Protected = option.Some(matches[i])
 		}
 		changes.Files = append(changes.Files, file)
@@ -138,14 +138,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	}
 
 	self := ref.Path()
-	chrome := board.Chrome
-	chrome.Home = false
-	chrome.titled("Changes · " + row.Ticket())
-	crumbs := sessionCrumbs(row)
-	crumbs[len(crumbs)-1].Path = self
-	chrome.Crumbs = append(crumbs, Crumb{Label: "Changes"})
 	return ChangesPage{
-		Chrome:      chrome,
 		Changes:     changes,
 		SessionPath: self,
 		Tree:        buildTree(changes.Files),
@@ -154,25 +147,25 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	}, nil
 }
 
-func lineSide(l git.DiffLine) (plan.Side, int) {
+func lineSide(l git.DiffLine) (derive.Side, int) {
 	if l.Kind == git.LineDeleted {
-		return plan.SideOld, l.OldLine
+		return derive.SideOld, l.OldLine
 	}
-	return plan.SideNew, l.NewLine
+	return derive.SideNew, l.NewLine
 }
 
 var ErrNoSuchLine = apperr.Invalid("no such diff line")
 
 type CommentAnchor struct {
-	Ticket plan.TicketURL `json:"ticket"`
-	Tip    plan.SHA       `json:"tip"`
-	Hunk   string         `json:"hunk"`
+	Ticket derive.TicketURL `json:"ticket"`
+	Tip    derive.SHA       `json:"tip"`
+	Hunk   string           `json:"hunk"`
 }
 
 type DiffLine struct {
-	Path string    `json:"path"`
-	Side plan.Side `json:"side"`
-	Line int       `json:"line"`
+	Path string      `json:"path"`
+	Side derive.Side `json:"side"`
+	Line int         `json:"line"`
 }
 
 func (r *Reader) CommentAnchor(
@@ -182,7 +175,7 @@ func (r *Reader) CommentAnchor(
 	if err != nil {
 		return CommentAnchor{}, err
 	}
-	anchor := CommentAnchor{Ticket: plan.TicketURL(cs.row.URL), Tip: cs.tip}
+	anchor := CommentAnchor{Ticket: derive.TicketURL(cs.row.URL), Tip: cs.tip}
 	for _, f := range cs.diffs {
 		if f.Path != target.Path {
 			continue
@@ -200,7 +193,7 @@ func (r *Reader) CommentAnchor(
 		}
 	}
 	inDiff := slices.ContainsFunc(cs.diffs, func(f git.FileDiff) bool { return f.Path == target.Path })
-	if !inDiff || target.Side != plan.SideNew {
+	if !inDiff || target.Side != derive.SideNew {
 		return CommentAnchor{}, ErrNoSuchLine
 	}
 	text, err := git.FileLines(
@@ -227,27 +220,27 @@ func linePrefix(k git.LineKind) string {
 	return " "
 }
 
-func (r *Reader) SessionTicket(ctx context.Context, now time.Time, ref SessionRef) (plan.TicketURL, error) {
+func (r *Reader) SessionTicket(ctx context.Context, now time.Time, ref SessionRef) (derive.TicketURL, error) {
 	_, row, err := r.sessionRow(ctx, now, ref)
 	if err != nil {
 		return "", err
 	}
-	return plan.TicketURL(row.URL), nil
+	return derive.TicketURL(row.URL), nil
 }
 
 func (r *Reader) SessionSnapshot(
 	ctx context.Context, now time.Time, ref SessionRef,
-) (plan.TicketURL, plan.Snapshot, error) {
+) (derive.TicketURL, derive.Snapshot, error) {
 	board, row, err := r.sessionRow(ctx, now, ref)
 	if err != nil {
-		return "", plan.Snapshot{}, err
+		return "", derive.Snapshot{}, err
 	}
-	return plan.TicketURL(row.URL), board.snap, nil
+	return derive.TicketURL(row.URL), board.snap, nil
 }
 
 type RaiseResult struct {
-	PRURL   string      `json:"prurl"`
-	Problem plan.Reason `json:"problem"`
+	PRURL   string        `json:"prurl"`
+	Problem derive.Reason `json:"problem"`
 }
 
 func (r *Reader) RaiseResult(ctx context.Context, now time.Time, ref SessionRef) (RaiseResult, error) {
@@ -255,14 +248,14 @@ func (r *Reader) RaiseResult(ctx context.Context, now time.Time, ref SessionRef)
 	if err != nil {
 		return RaiseResult{}, err
 	}
-	entry, ok := board.snap.Entry(plan.TicketURL(row.URL))
+	entry, ok := board.snap.Entry(derive.TicketURL(row.URL))
 	if !ok {
 		return RaiseResult{}, ErrSessionNotFound
 	}
-	if entry.State == plan.AwaitingPR {
+	if entry.State == derive.AwaitingPR {
 		return RaiseResult{Problem: "the tip has moved since you loaded this page; reload to see the new diff"}, nil
 	}
-	if entry.State == plan.PushFailed || entry.State == plan.PushRefused {
+	if entry.State == derive.PushFailed || entry.State == derive.PushRefused {
 		return RaiseResult{Problem: entry.Reason}, nil
 	}
 	if row.PRURL != "" {

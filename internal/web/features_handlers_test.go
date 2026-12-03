@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func imported(t tracker.Ticket, repo string) storepkg.ImportedTicket {

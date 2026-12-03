@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	memory "github.com/O-Marsters-1997/command-center/internal/services/memory/derive"
 )
 
 type Recorder struct {

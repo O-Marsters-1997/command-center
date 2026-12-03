@@ -7,11 +7,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 var now = time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC)
@@ -19,7 +19,7 @@ var now = time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC)
 func fixture(t *testing.T) (*review.Module, review.Comment) {
 	t.Helper()
 	st := cctest.Store(t)
-	storetest.Tickets(t, st,
+	reconciletest.Tickets(t, st,
 		store.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1"},
 		store.Ticket{URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2"},
 	)
@@ -95,6 +95,23 @@ func TestModule_Comments(t *testing.T) {
 		}
 		if got, err := m.Comments(t.Context(), "sandbox://CC-1"); err != nil || len(got) != 0 {
 			t.Errorf("comments after delete = %d, %v, want 0", len(got), err)
+		}
+	})
+
+	t.Run("clearing a ticket leaves no comments and spares other tickets", func(t *testing.T) {
+		t.Parallel()
+		m, comment := fixture(t)
+		if _, err := m.Add(t.Context(), "sandbox://CC-2", comment, now); err != nil {
+			t.Fatalf("Add(CC-2): %v", err)
+		}
+		if err := m.ClearTicket(t.Context(), "sandbox://CC-1"); err != nil {
+			t.Fatalf("ClearTicket(CC-1): %v", err)
+		}
+		if got, err := m.Comments(t.Context(), "sandbox://CC-1"); err != nil || len(got) != 0 {
+			t.Errorf("CC-1 comments after clear = %d, %v, want 0", len(got), err)
+		}
+		if got, err := m.Comments(t.Context(), "sandbox://CC-2"); err != nil || len(got) != 1 {
+			t.Errorf("CC-2 comments after clear = %d, %v, want 1", len(got), err)
 		}
 	})
 }
