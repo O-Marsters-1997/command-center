@@ -12,7 +12,7 @@ exec cc import project:teardown
 
 # CC-7 fails with the empty-commit fake agent: no commits, no push, a plain failed row.
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/teardown/issues/CC-7'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/teardown/issues/CC-7'
 exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent-done.log 'empty.sh repo-cc-7-x'
@@ -28,8 +28,8 @@ cc-config teardown-commits
 # left alone.
 exec cc import project:teardown-more
 exec cc tick --count 1
-exec cc request POST '/verb?verb=re-run&ticket=https://github.com/sandbox-org/teardown/issues/CC-7'
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/teardown/issues/CC-1&ticket=https://github.com/sandbox-org/teardown/issues/CC-3&ticket=https://github.com/sandbox-org/teardown/issues/CC-4'
+exec cc request POST '/api/verb?verb=re-run&ticket=https://github.com/sandbox-org/teardown/issues/CC-7'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/teardown/issues/CC-1&ticket=https://github.com/sandbox-org/teardown/issues/CC-3&ticket=https://github.com/sandbox-org/teardown/issues/CC-4'
 exec cc tick --count 1
 exec cc tick --count 1
 grep -count=1 'cut cc-7-x' $WORK/cut.log
@@ -41,7 +41,7 @@ exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-7-x
 cp scratch.txt $WORK/repo-cc-1-x/scratch.txt
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-1-x
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-3-x
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=2 '"TicketURL":"https://github.com/sandbox-org/teardown/issues/CC-7","Kind":"run_launched"'
 stdout '"TicketURL":"https://github.com/sandbox-org/teardown/issues/CC-7","Kind":"pushed"'
 
@@ -58,19 +58,19 @@ stdout '"ref":"#CC-1"[\s\S]*?"label":"Merged"'
 # (docs/adr/0007-cc-proves-what-tp-cannot.md) leaves the file, nothing is removed.
 exec cc tick --count 1
 exists $WORK/repo-cc-1-x
-exec cc request GET /events
+exec cc request GET /api/events
 stdout '"Kind":"remove_worktree_refused","Detail":"worktree is dirty"'
 exec rm $WORK/repo-cc-1-x/scratch.txt
 
 # Cleaned up, the same verb now succeeds: the library tears the worktree down, the issue
 # closes, and the ticket's row drops off the board entirely.
-exec cc request POST '/verb?verb=remove-worktree&ticket=https://github.com/sandbox-org/teardown/issues/CC-1'
+exec cc request POST '/api/verb?verb=remove-worktree&ticket=https://github.com/sandbox-org/teardown/issues/CC-1'
 exec cc tick --count 1
 ! exists $WORK/repo-cc-1-x
 # Once: teardown runs before the issue closes, so the dirty attempt above -- refused before
 # either step ran -- never reached gh issue close.
 grep -count=1 'issue close https://github.com/sandbox-org/teardown/issues/CC-1' $WORK/gh.log
-exec cc request GET /events
+exec cc request GET /api/events
 # CC-1's row is withdrawn, not deleted, so this event keeps its real ticket_id FK.
 stdout '"TicketURL":"https://github.com/sandbox-org/teardown/issues/CC-1","Kind":"worktree_removed"'
 exec cc request GET /api/tickets

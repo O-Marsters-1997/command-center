@@ -35,14 +35,14 @@ var (
 )
 
 func logStreamPath(from int64) string {
-	return fmt.Sprintf("/ticket/%s/log?from=%d", url.PathEscape(logTicket), from)
+	return fmt.Sprintf("/api/ticket/%s/log?from=%d", url.PathEscape(logTicket), from)
 }
 
 func newHandler(st *storepkg.Store) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
 	module := transcripts.New(reconcile.New(st, nil, nil), logger)
 	mux := http.NewServeMux()
-	mux.Handle("GET /ticket/{ticket}/log", handlers.Handle(logger, module.ServeLog))
+	mux.Handle("GET /api/ticket/{ticket}/log", handlers.Handle(logger, module.ServeLog))
 	return mux
 }
 
@@ -348,7 +348,7 @@ func TestModule_ServeLog(t *testing.T) {
 
 	t.Run("refuses a malformed offset", func(t *testing.T) {
 		t.Parallel()
-		target := fmt.Sprintf("/ticket/%s/log?from=abc", url.PathEscape(logTicket))
+		target := fmt.Sprintf("/api/ticket/%s/log?from=abc", url.PathEscape(logTicket))
 		if rec := get(newHandler(openTicketStore(t)), target, eventStream); rec.Code != http.StatusBadRequest {
 			t.Errorf("status = %d, want 400", rec.Code)
 		}

@@ -11,12 +11,12 @@ cc-fake-gh no-prs
 
 exec cc import project:fan-out
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/fan-out/issues/CC-1&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/fan-out/issues/CC-1&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
 exec cc tick --count 1
 
 # Tick: only the root is unlocked yet, so the cap never even comes into play here.
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=1 'run_launched'
 
 cc-wait agent-done.log 'commits.sh repo-cc-1-x'
@@ -33,7 +33,7 @@ cc-config fan-out-stacked-capped-sleeps
 # Tick: all four dependents are now unlocked, but max_agents = 2 and nothing is currently
 # running, so only two cut and spawn off origin/cc-1-x.
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=3 'run_launched'
 grep -count=3 '^cut cc-' $WORK/cut.log
 
@@ -48,9 +48,9 @@ stdout -count=8 'waiting for a slot'
 # Kill one running dependent: its process group empties, the same tick's liveness pass disposes
 # it (failed, no commits from sleeps.sh), and job 3 -- run after disposition in the same tick --
 # starts the next queued dependent with the slot that just freed.
-exec cc request POST '/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2'
+exec cc request POST '/api/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2'
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=4 'run_launched'
 grep -count=4 '^cut cc-' $WORK/cut.log
 
@@ -61,15 +61,15 @@ stdout -count=4 'waiting for a slot'
 
 # Kill the last two: the second kill's freed slot starts the last dependent, and nothing is ever
 # left "capped" once every task has had its turn.
-exec cc request POST '/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3'
+exec cc request POST '/api/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3'
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=5 'run_launched'
 grep -count=5 '^cut cc-' $WORK/cut.log
 
 exec cc tick --count 1
-exec cc request POST '/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4'
-exec cc request POST '/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
+exec cc request POST '/api/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4'
+exec cc request POST '/api/verb?verb=kill&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
 exec cc tick --count 1
 exec cc request GET /api/tickets
 ! stdout 'waiting for a slot'

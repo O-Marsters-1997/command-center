@@ -111,7 +111,7 @@ func TestService_Page(t *testing.T) {
 		if want := "1 merged ticket in the last 30 days in alpha"; page.Scope != want {
 			t.Errorf("Page scope line = %q, want %q", page.Scope, want)
 		}
-		if want := "/insights/chart?feature=feat-a&repo=alpha"; page.ChartSrc != want {
+		if want := "/api/insights/chart?feature=feat-a&repo=alpha"; page.ChartSrc != want {
 			t.Errorf("Page chart src = %q, want %q", page.ChartSrc, want)
 		}
 		if got := page.Limits[0].ResetsIn; got != "in 1d 2h" {

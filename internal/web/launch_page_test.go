@@ -23,12 +23,12 @@ func TestLaunchOpen(t *testing.T) {
 		var nudged atomic.Bool
 		server := openNudgingServer(store, func() { nudged.Store(true) })
 
-		response := do(t, server, http.MethodPost, "/launch/open", req{Form: url.Values{"feature": {"project:x"}}})
+		response := do(t, server, http.MethodPost, "/api/launch/open", req{Form: url.Values{"feature": {"project:x"}}})
 		if response.Code != http.StatusSeeOther || response.Location != "/f/project:x/launch" {
-			t.Fatalf("POST /launch/open = %d %q, want 303 /f/project:x/launch", response.Code, response.Location)
+			t.Fatalf("POST /api/launch/open = %d %q, want 303 /f/project:x/launch", response.Code, response.Location)
 		}
 		if !nudged.Load() {
-			t.Error("POST /launch/open did not nudge the loop")
+			t.Error("POST /api/launch/open did not nudge the loop")
 		}
 		pending, err := store.PendingVerbIntents(t.Context(), "import")
 		if err != nil {
@@ -48,21 +48,21 @@ func TestLaunchOpen(t *testing.T) {
 		var nudged atomic.Bool
 		server := openNudgingServer(store, func() { nudged.Store(true) })
 
-		response := do(t, server, http.MethodPost, "/launch/open", req{Form: url.Values{"ticket": {"sandbox://CC-1"}}})
+		response := do(t, server, http.MethodPost, "/api/launch/open", req{Form: url.Values{"ticket": {"sandbox://CC-1"}}})
 		if want := "/launch?ticket=sandbox%3A%2F%2FCC-1"; response.Code != http.StatusSeeOther || response.Location != want {
-			t.Fatalf("POST /launch/open ticket=CC-1 = %d %q, want 303 %q", response.Code, response.Location, want)
+			t.Fatalf("POST /api/launch/open ticket=CC-1 = %d %q, want 303 %q", response.Code, response.Location, want)
 		}
 		if nudged.Load() {
-			t.Error("POST /launch/open with tickets nudged the loop, want no nudge")
+			t.Error("POST /api/launch/open with tickets nudged the loop, want no nudge")
 		}
 	})
 
 	t.Run("an unknown ticket is a bad request", func(t *testing.T) {
 		t.Parallel()
-		response := do(t, newServer(openStore(t), testNow), http.MethodPost, "/launch/open",
+		response := do(t, newServer(openStore(t), testNow), http.MethodPost, "/api/launch/open",
 			req{Form: url.Values{"ticket": {"sandbox://GHOST"}}})
 		if response.Code != http.StatusBadRequest {
-			t.Errorf("POST /launch/open ticket=GHOST status = %d, want 400", response.Code)
+			t.Errorf("POST /api/launch/open ticket=GHOST status = %d, want 400", response.Code)
 		}
 	})
 }

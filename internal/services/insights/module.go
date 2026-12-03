@@ -63,9 +63,9 @@ func (m *Module) TicketChart(ctx context.Context, ticketURL string) (TicketChart
 func (m *Module) Routes(mux *http.ServeMux) {
 	log := m.deps.Logger
 	mux.Handle("GET /api/insights", handlers.Serve(log, decodeParams, m.page, writeView))
-	mux.Handle("GET /insights/chart", handlers.Serve(log, decodeParams, m.costChart, writeJSON))
-	mux.Handle("GET /insights/rework", handlers.Serve(log, decodeParams, m.reworkChart, writeJSON))
-	mux.Handle("GET /s/{owner}/{name}/{n}/insights/chart", handlers.Serve(log, decodeTicket, m.TicketChart, writeJSON))
+	mux.Handle("GET /api/insights/chart", handlers.Serve(log, decodeParams, m.costChart, writeJSON))
+	mux.Handle("GET /api/insights/rework", handlers.Serve(log, decodeParams, m.reworkChart, writeJSON))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/insights/chart", handlers.Serve(log, decodeTicket, m.TicketChart, writeJSON))
 }
 
 func decodeParams(r *http.Request) (Params, error) { return ParseParams(r.URL.Query()), nil }

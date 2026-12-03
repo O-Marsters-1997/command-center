@@ -15,17 +15,7 @@ export default defineConfig(({ command, mode }) => {
       proxy: {
         "/api": api,
         "/stream": api,
-        "/graph.json": api,
         "/assets": api,
-        "^(/s/[^/]+/[^/]+/[^/]+)?/insights/(chart|rework)(\\?.*)?$": api,
-        "^/(projects(/[^/]+(/delete)?)?|repos/[^/]+/[^/]+/project)$": {
-          target: api,
-          bypass: (req) => (req.method === "POST" ? undefined : req.url),
-        },
-        "/ticket": {
-          target: api,
-          bypass: (req) => (req.headers.accept?.includes("text/event-stream") ? undefined : req.url),
-        },
       },
     },
     build: {

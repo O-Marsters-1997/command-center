@@ -11,8 +11,8 @@ import (
 
 const (
 	pagePath   = "/insights"
-	chartPath  = "/insights/chart"
-	reworkPath = "/insights/rework"
+	chartPath  = "/api/insights/chart"
+	reworkPath = "/api/insights/rework"
 )
 
 var (

@@ -78,25 +78,25 @@ func TestModule_Routes(t *testing.T) {
 	t.Run("the cost chart route answers dots and buckets", func(t *testing.T) {
 		t.Parallel()
 		var chart insights.ChartWire
-		get(t, mux, "/insights/chart?metric=tools", &chart)
+		get(t, mux, "/api/insights/chart?metric=tools", &chart)
 		if chart.Unit != "calls" || len(chart.Dots) != 1 || chart.Dots[0].Value != 7 {
-			t.Errorf("GET /insights/chart = %+v, want one calls dot of value 7", chart)
+			t.Errorf("GET /api/insights/chart = %+v, want one calls dot of value 7", chart)
 		}
 	})
 
 	t.Run("the rework route answers weeks and a histogram", func(t *testing.T) {
 		t.Parallel()
 		var chart insights.ReworkWire
-		get(t, mux, "/insights/rework?rework=conflicted", &chart)
+		get(t, mux, "/api/insights/rework?rework=conflicted", &chart)
 		if chart.Metric != derive.ReworkConflicted || len(chart.Weeks) == 0 {
-			t.Errorf("GET /insights/rework = %+v, want the conflicted metric with weeks", chart)
+			t.Errorf("GET /api/insights/rework = %+v, want the conflicted metric with weeks", chart)
 		}
 	})
 
 	t.Run("the ticket chart route answers the ticket's cumulative spend", func(t *testing.T) {
 		t.Parallel()
 		var chart insights.TicketChartWire
-		get(t, mux, "/s/acme/alpha/7/insights/chart", &chart)
+		get(t, mux, "/api/s/acme/alpha/7/insights/chart", &chart)
 		if len(chart.Steps) != 1 || chart.Steps[0].Tokens != 1500 {
 			t.Errorf("GET ticket chart steps = %+v, want one step of 1500 tokens", chart.Steps)
 		}
@@ -109,7 +109,7 @@ func TestModule_Routes_scope(t *testing.T) {
 	mux, scoper := routedModule(&cannedStore{})
 
 	var chart insights.ChartWire
-	get(t, mux, "/insights/chart?repo=zed&feature=f", &chart)
+	get(t, mux, "/api/insights/chart?repo=zed&feature=f", &chart)
 	if diff := cmp.Diff([]string{"zed/f"}, scoper.asked); diff != "" {
 		t.Errorf("scoper asked mismatch (-want +got):\n%s", diff)
 	}

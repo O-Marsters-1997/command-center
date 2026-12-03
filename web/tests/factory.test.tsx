@@ -111,5 +111,5 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
 
   const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Confirm")!;
   await interact("confirm kill", async () => confirm.click());
-  await vi.waitFor(() => expect(posts).toEqual(["/verb ticket=sandbox%3A%2F%2FCC-1&verb=kill"]));
+  await vi.waitFor(() => expect(posts).toEqual(["/api/verb ticket=sandbox%3A%2F%2FCC-1&verb=kill"]));
 });

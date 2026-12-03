@@ -4,7 +4,7 @@ cc-fake-gh no-prs
 
 exec cc import project:single-task
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
 exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent.log 'steers.sh session-id'
@@ -15,7 +15,7 @@ stdout -count=2 '"label":"Agent running"'
 grep -count=1 '(?m)^steers.sh session-id [0-9a-f-]{36}$' $WORK/agent.log
 ! grep 'resume' $WORK/agent.log
 
-exec cc request -form 'verb=follow-up&ticket=https://github.com/sandbox-org/single-task/issues/CC-1&prompt=use+sqlite' POST /verb
+exec cc request -form 'verb=follow-up&ticket=https://github.com/sandbox-org/single-task/issues/CC-1&prompt=use+sqlite' POST /api/verb
 exec cc tick --count 1
 cc-wait agent-done.log 'steers.sh resume'
 

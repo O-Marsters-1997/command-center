@@ -324,7 +324,7 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 		return SessionInsights{}, fmt.Errorf("load ticket insights: %w", err)
 	}
 	tab := SessionInsights{
-		Report: report, Figures: ticketFigures(report), ChartSrc: ref.Path() + "/insights/chart",
+		Report: report, Figures: ticketFigures(report), ChartSrc: "/api" + ref.Path() + "/insights/chart",
 		Spent: len(report.Cumulative) > 0,
 	}
 	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows()

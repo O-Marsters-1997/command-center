@@ -50,9 +50,9 @@ func TestLaunch(t *testing.T) {
 		t.Parallel()
 		store := candidateStore(t, storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1"})
 
-		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/launch?ticket=sandbox://CC-1", req{})
+		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch?ticket=sandbox://CC-1", req{})
 		if got.Code != http.StatusSeeOther || got.Location != "/" {
-			t.Fatalf("POST /launch = %d %q, want 303 /", got.Code, got.Location)
+			t.Fatalf("POST /api/launch = %d %q, want 303 /", got.Code, got.Location)
 		}
 		want := map[string]string{"sandbox://CC-1": composedHash("sandbox://CC-1")}
 		if diff := cmp.Diff(want, activeLaunchHashes(t, store)); diff != "" {
@@ -64,11 +64,11 @@ func TestLaunch(t *testing.T) {
 		t.Parallel()
 		store := seededStore(t, testNow)
 
-		response := do(t, newServer(store, testNow), http.MethodPost, "/launch", req{
+		response := do(t, newServer(store, testNow), http.MethodPost, "/api/launch", req{
 			Form: url.Values{"ticket": {"sandbox://CC-1", "sandbox://CC-2"}},
 		})
 		if response.Code != http.StatusSeeOther || response.Location != "/" {
-			t.Fatalf("POST /launch = %d %q, want 303 /", response.Code, response.Location)
+			t.Fatalf("POST /api/launch = %d %q, want 303 /", response.Code, response.Location)
 		}
 		hashes := activeLaunchHashes(t, store)
 		if _, ok := hashes["sandbox://CC-1"]; !ok || len(hashes) != 2 {
@@ -92,19 +92,19 @@ func TestLaunch(t *testing.T) {
 		store := candidateStore(t, tickets...)
 		server := openServer(store, fixedClock(testNow), "")
 
-		candidates := do(t, server, http.MethodGet, "/launch/candidates.json?"+query, req{})
+		candidates := do(t, server, http.MethodGet, "/api/launch/candidates.json?"+query, req{})
 		var decoded []jsonCandidate
 		if err := json.Unmarshal([]byte(candidates.Body), &decoded); err != nil {
 			t.Fatalf("decode /launch/candidates.json: %v", err)
 		}
 		if len(decoded) != fanOut+1 {
-			t.Errorf("GET /launch/candidates.json returned %d candidates, want %d", len(decoded), fanOut+1)
+			t.Errorf("GET /api/launch/candidates.json returned %d candidates, want %d", len(decoded), fanOut+1)
 		}
-		if got := do(t, server, http.MethodPost, "/launch?"+query, req{}); got.Code != http.StatusSeeOther {
-			t.Fatalf("POST /launch status = %d, want 303", got.Code)
+		if got := do(t, server, http.MethodPost, "/api/launch?"+query, req{}); got.Code != http.StatusSeeOther {
+			t.Fatalf("POST /api/launch status = %d, want 303", got.Code)
 		}
 		if got := len(activeLaunchHashes(t, store)); got != fanOut+1 {
-			t.Errorf("POST /launch authorised %d tickets, want %d", got, fanOut+1)
+			t.Errorf("POST /api/launch authorised %d tickets, want %d", got, fanOut+1)
 		}
 	})
 
@@ -120,13 +120,13 @@ func TestLaunch(t *testing.T) {
 			"hash":   {"sandbox://CC-1 " + composedHash("sandbox://CC-1"), "sandbox://CC-2 " + previewed},
 		}
 
-		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/launch", req{Form: form})
+		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch", req{Form: form})
 		if got.Code != http.StatusConflict {
-			t.Fatalf("POST /launch status = %d, want 409", got.Code)
+			t.Fatalf("POST /api/launch status = %d, want 409", got.Code)
 		}
 		for _, want := range []string{"sandbox://CC-2", previewed, composedHash("sandbox://CC-2")} {
 			if !strings.Contains(got.Body, want) {
-				t.Errorf("POST /launch 409 body does not name %q", want)
+				t.Errorf("POST /api/launch 409 body does not name %q", want)
 			}
 		}
 		if hashes := activeLaunchHashes(t, store); len(hashes) != 0 {
@@ -142,9 +142,9 @@ func TestLaunch(t *testing.T) {
 			"hash":   {"sandbox://CC-1 " + composedHash("sandbox://CC-1"), "sandbox://CC-2 " + composedHash("sandbox://CC-2")},
 		}
 
-		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/launch", req{Form: form})
+		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch", req{Form: form})
 		if got.Code != http.StatusSeeOther || got.Location != "/" {
-			t.Fatalf("POST /launch = %d %q, want 303 /", got.Code, got.Location)
+			t.Fatalf("POST /api/launch = %d %q, want 303 /", got.Code, got.Location)
 		}
 		want := map[string]string{"sandbox://CC-1": composedHash("sandbox://CC-1")}
 		if diff := cmp.Diff(want, activeLaunchHashes(t, store)); diff != "" {
@@ -163,9 +163,9 @@ func TestLaunch(t *testing.T) {
 			"effort":  {"high"},
 		}
 
-		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/launch", req{Form: form})
+		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch", req{Form: form})
 		if got.Code != http.StatusSeeOther {
-			t.Fatalf("POST /launch = %d, want 303", got.Code)
+			t.Fatalf("POST /api/launch = %d, want 303", got.Code)
 		}
 		withContext := workflow.Hash(workflow.Compose(derive.Ticket{URL: "sandbox://CC-1",
 			LaunchContext: "prefer table tests"}))
@@ -180,8 +180,8 @@ func TestLaunch(t *testing.T) {
 		for _, field := range []url.Values{{"model": {"gpt-9"}}, {"effort": {"extreme"}}, {"workflow": {"v9"}}} {
 			field.Set("ticket", "sandbox://CC-1")
 			server := openServer(seededStore(t, testNow), fixedClock(testNow), "")
-			if got := do(t, server, http.MethodPost, "/launch", req{Form: field}); got.Code != http.StatusBadRequest {
-				t.Errorf("POST /launch %v status = %d, want 400", field, got.Code)
+			if got := do(t, server, http.MethodPost, "/api/launch", req{Form: field}); got.Code != http.StatusBadRequest {
+				t.Errorf("POST /api/launch %v status = %d, want 400", field, got.Code)
 			}
 		}
 	})
@@ -198,8 +198,8 @@ func TestLaunch(t *testing.T) {
 		server := web.NewServer(deps)
 		for workflow, want := range map[string]int{"v1": http.StatusBadRequest, "v0": http.StatusSeeOther} {
 			form := url.Values{"ticket": {"sandbox://CC-1"}, "workflow": {workflow}}
-			if got := do(t, server, http.MethodPost, "/launch", req{Form: form}); got.Code != want {
-				t.Errorf("POST /launch workflow=%s status = %d, want %d", workflow, got.Code, want)
+			if got := do(t, server, http.MethodPost, "/api/launch", req{Form: form}); got.Code != want {
+				t.Errorf("POST /api/launch workflow=%s status = %d, want %d", workflow, got.Code, want)
 			}
 		}
 	})
@@ -208,9 +208,9 @@ func TestLaunch(t *testing.T) {
 		t.Parallel()
 		form := url.Values{"ticket": {"sandbox://CC-1"}, "hash": {"deadbeef"}}
 		server := openServer(seededStore(t, testNow), fixedClock(testNow), "")
-		got := do(t, server, http.MethodPost, "/launch", req{Form: form})
+		got := do(t, server, http.MethodPost, "/api/launch", req{Form: form})
 		if got.Code != http.StatusBadRequest {
-			t.Errorf("POST /launch hash=deadbeef status = %d, want 400", got.Code)
+			t.Errorf("POST /api/launch hash=deadbeef status = %d, want 400", got.Code)
 		}
 	})
 }

@@ -96,7 +96,7 @@ func (v Params) withScope(path string) string {
 }
 
 func (v Params) BoardPath() string { return withQuery("/board", v.Query()) }
-func (v Params) verbPath() string  { return withQuery("/verb", v.Query()) }
+func (v Params) verbPath() string  { return withQuery("/api/verb", v.Query()) }
 
 func (v Params) PagePath() string {
 	rest := v

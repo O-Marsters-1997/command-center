@@ -285,7 +285,7 @@ func TestRail(t *testing.T) {
 			t.Fatalf("settled before the verb = %+v, want one row carrying the refusal", before)
 		}
 
-		do(t, server, http.MethodPost, "/verb", req{Form: removeWorktreeForm()})
+		do(t, server, http.MethodPost, "/api/verb", req{Form: removeWorktreeForm()})
 		if after := railJSON(t, server, "/api/rail").Settled.Items; len(after) != 0 {
 			t.Errorf("settled after POST /verb = %+v, want the row gone", after)
 		}
@@ -296,10 +296,10 @@ func TestRail(t *testing.T) {
 		var nudged atomic.Bool
 		server := openNudgingServer(railStore(t, true), func() { nudged.Store(true) })
 
-		do(t, server, http.MethodPost, "/verb", req{Form: removeWorktreeForm()})
+		do(t, server, http.MethodPost, "/api/verb", req{Form: removeWorktreeForm()})
 
 		if !nudged.Load() {
-			t.Error("POST /verb did not nudge the loop")
+			t.Error("POST /api/verb did not nudge the loop")
 		}
 	})
 }

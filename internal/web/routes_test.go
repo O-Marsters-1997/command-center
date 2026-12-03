@@ -12,7 +12,7 @@ func TestRoutes(t *testing.T) {
 
 	t.Run("malformed form", func(t *testing.T) {
 		t.Parallel()
-		handlerstest.RejectsMalformedForm(t, server, "POST /verb", "POST /verb/undo", "POST /launch", "POST /projects")
+		handlerstest.RejectsMalformedForm(t, server, "POST /api/verb", "POST /api/verb/undo", "POST /api/launch", "POST /api/projects")
 	})
 	t.Run("unknown ticket", func(t *testing.T) {
 		t.Parallel()

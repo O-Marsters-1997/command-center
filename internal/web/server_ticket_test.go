@@ -21,9 +21,9 @@ func TestPostTicket(t *testing.T) {
 			"ticket": {"sandbox://CC-2"}, "branch": {"cc-2-renamed"}, "blocked_by": {"sandbox://CC-1", "sandbox://CC-3"},
 		}
 
-		response := do(t, newServer(store, testNow), http.MethodPost, "/ticket", req{Form: form})
+		response := do(t, newServer(store, testNow), http.MethodPost, "/api/ticket", req{Form: form})
 		if response.Code != http.StatusSeeOther || response.Location != "/" {
-			t.Errorf("POST /ticket = %d %q, want 303 /", response.Code, response.Location)
+			t.Errorf("POST /api/ticket = %d %q, want 303 /", response.Code, response.Location)
 		}
 		pending, err := store.PendingEditTicketIntents(t.Context())
 		if err != nil {
@@ -49,7 +49,7 @@ func TestPostTicket(t *testing.T) {
 		}
 		for _, ticket := range tickets {
 			if ticket.URL == "sandbox://CC-2" && ticket.Branch != "cc-2-second" {
-				t.Errorf("POST /ticket changed CC-2's branch to %q itself, want the loop to apply it", ticket.Branch)
+				t.Errorf("POST /api/ticket changed CC-2's branch to %q itself, want the loop to apply it", ticket.Branch)
 			}
 		}
 	})
@@ -59,12 +59,12 @@ func TestPostTicket(t *testing.T) {
 		store := seededStore(t, testNow)
 		form := url.Values{"ticket": {"sandbox://CC-1"}, "branch": {"cc-1-renamed"}}
 
-		response := do(t, newServer(store, testNow), http.MethodPost, "/ticket", req{Form: form})
+		response := do(t, newServer(store, testNow), http.MethodPost, "/api/ticket", req{Form: form})
 		if response.Code != http.StatusConflict {
-			t.Fatalf("POST /ticket branch change status = %d, want 409", response.Code)
+			t.Fatalf("POST /api/ticket branch change status = %d, want 409", response.Code)
 		}
 		if !strings.Contains(response.Body, "/repos/cc-sandbox-cc-1-first") {
-			t.Errorf("POST /ticket 409 body = %q, want it to name the worktree", response.Body)
+			t.Errorf("POST /api/ticket 409 body = %q, want it to name the worktree", response.Body)
 		}
 		pending, err := store.PendingEditTicketIntents(t.Context())
 		if err != nil {
@@ -80,9 +80,9 @@ func TestPostTicket(t *testing.T) {
 		store := seededStore(t, testNow)
 		form := url.Values{"ticket": {"sandbox://CC-1"}, "branch": {"cc-1-first"}, "blocked_by": {"sandbox://CC-2"}}
 
-		response := do(t, newServer(store, testNow), http.MethodPost, "/ticket", req{Form: form})
+		response := do(t, newServer(store, testNow), http.MethodPost, "/api/ticket", req{Form: form})
 		if response.Code != http.StatusSeeOther || response.Location != "/" {
-			t.Errorf("POST /ticket = %d %q, want 303 /", response.Code, response.Location)
+			t.Errorf("POST /api/ticket = %d %q, want 303 /", response.Code, response.Location)
 		}
 		pending, err := store.PendingEditTicketIntents(t.Context())
 		if err != nil {
@@ -103,8 +103,8 @@ func TestPostTicket(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				if response := do(t, server, http.MethodPost, "/ticket?"+tt.query, req{}); response.Code != http.StatusBadRequest {
-					t.Errorf("POST /ticket?%s status = %d, want 400", tt.query, response.Code)
+				if response := do(t, server, http.MethodPost, "/api/ticket?"+tt.query, req{}); response.Code != http.StatusBadRequest {
+					t.Errorf("POST /api/ticket?%s status = %d, want 400", tt.query, response.Code)
 				}
 			})
 		}

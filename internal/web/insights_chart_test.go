@@ -35,8 +35,8 @@ func TestInsightsChart(t *testing.T) {
 	server := newServer(store, now)
 
 	for _, path := range []string{
-		"/insights/chart", "/insights/chart?metric=pct", "/insights/chart?metric=tools",
-		"/insights/chart?metric=wall&view=week&range=7d",
+		"/api/insights/chart", "/api/insights/chart?metric=pct", "/api/insights/chart?metric=tools",
+		"/api/insights/chart?metric=wall&view=week&range=7d",
 	} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
@@ -56,11 +56,11 @@ func TestInsightsChart(t *testing.T) {
 	t.Run("rework mode answers weeks and a histogram for the chosen metric", func(t *testing.T) {
 		t.Parallel()
 		var got insights.ReworkWire
-		if err := json.Unmarshal([]byte(renderPath(t, server, "/insights/rework?rework=pushes")), &got); err != nil {
+		if err := json.Unmarshal([]byte(renderPath(t, server, "/api/insights/rework?rework=pushes")), &got); err != nil {
 			t.Fatalf("GET /insights/rework: decode: %v", err)
 		}
 		if got.Metric != "pushes" || len(got.Weeks) == 0 || len(got.Histogram) == 0 {
-			t.Errorf("GET /insights/rework?rework=pushes = %+v, want the pushes metric with weeks and a histogram", got)
+			t.Errorf("GET /api/insights/rework?rework=pushes = %+v, want the pushes metric with weeks and a histogram", got)
 		}
 	})
 }

@@ -244,7 +244,7 @@ func firstFailureIndex(phases []agentlog.Phase) int {
 }
 
 func logStreamPath(ticketURL string, from, afterRecord int64, mode LogFilter) string {
-	path := fmt.Sprintf("/ticket/%s/log?from=%d&records=%d", url.PathEscape(ticketURL), from, afterRecord)
+	path := fmt.Sprintf("/api/ticket/%s/log?from=%d&records=%d", url.PathEscape(ticketURL), from, afterRecord)
 	if mode != LogFilterUnknown && mode != LogAll {
 		path += "&log=" + url.QueryEscape(string(mode))
 	}

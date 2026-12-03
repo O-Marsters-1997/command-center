@@ -31,9 +31,9 @@ type jsonCandidate struct {
 func fetchCandidates(t *testing.T, server http.Handler, query string) []jsonCandidate {
 	t.Helper()
 
-	response := do(t, server, http.MethodGet, "/launch/candidates.json?"+query, req{})
+	response := do(t, server, http.MethodGet, "/api/launch/candidates.json?"+query, req{})
 	if response.Code != http.StatusOK {
-		t.Fatalf("GET /launch/candidates.json?%s status = %d, want 200", query, response.Code)
+		t.Fatalf("GET /api/launch/candidates.json?%s status = %d, want 200", query, response.Code)
 	}
 	var candidates []jsonCandidate
 	if err := json.Unmarshal([]byte(response.Body), &candidates); err != nil {
@@ -73,9 +73,9 @@ func TestCandidatesJSON(t *testing.T) {
 			URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 		}), testNow)
 
-		response := do(t, srv, http.MethodGet, "/launch/candidates.json?feature=project%3Ax", req{})
+		response := do(t, srv, http.MethodGet, "/api/launch/candidates.json?feature=project%3Ax", req{})
 		if ct := response.Header.Get("Content-Type"); ct != "application/json" {
-			t.Errorf("GET /launch/candidates.json Content-Type = %q, want application/json", ct)
+			t.Errorf("GET /api/launch/candidates.json Content-Type = %q, want application/json", ct)
 		}
 	})
 
@@ -235,7 +235,7 @@ func TestCandidatesJSON(t *testing.T) {
 			got = append(got, c.URL)
 		}
 		if diff := cmp.Diff([]string{"sandbox://CC-1", "sandbox://CC-2"}, got); diff != "" {
-			t.Errorf("GET /launch/candidates.json?feature=widgets URLs mismatch (-want +got):\n%s", diff)
+			t.Errorf("GET /api/launch/candidates.json?feature=widgets URLs mismatch (-want +got):\n%s", diff)
 		}
 	})
 }

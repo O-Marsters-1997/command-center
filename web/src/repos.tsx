@@ -50,7 +50,7 @@ function OfferRow(props: { offer: FeatureOffer; submit: Submit; busy: boolean })
             <form
               method="post"
               onSubmit={(e) =>
-                sendForm(e, props.submit, `/features/${encodeURIComponent(props.offer.feature)}/import`, {
+                sendForm(e, props.submit, `/api/features/${encodeURIComponent(props.offer.feature)}/import`, {
                   repo: props.offer.repo,
                   return: "/repos",
                 })
@@ -95,7 +95,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
         method="post"
         class="flex items-center gap-2 px-2 py-1"
         onSubmit={(e) =>
-          sendForm(e, props.submit, `/repos/${props.row.full_name}/project`, { return: "/repos" })
+          sendForm(e, props.submit, `/api/repos/${props.row.full_name}/project`, { return: "/repos" })
         }
       >
         <select name="project" aria-label={`project of ${props.row.full_name}`} class={selectField}>
@@ -144,7 +144,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
             method="post"
             class="mt-2 flex flex-wrap items-center gap-2"
             onSubmit={(e) =>
-              sendForm(e, props.submit, `/projects/${encodeURIComponent(props.group.scope.value)}`)
+              sendForm(e, props.submit, `/api/projects/${encodeURIComponent(props.group.scope.value)}`)
             }
           >
             <input
@@ -165,7 +165,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
             method="post"
             class="mt-2"
             onSubmit={(e) =>
-              sendForm(e, props.submit, `/projects/${encodeURIComponent(props.group.scope.value)}/delete`)
+              sendForm(e, props.submit, `/api/projects/${encodeURIComponent(props.group.scope.value)}/delete`)
             }
           >
             <Button small type="submit" disabled={props.busy}>
@@ -190,7 +190,7 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
       <form
         method="post"
         class="flex flex-col gap-3"
-        onSubmit={(e) => sendForm(e, props.submit, "/projects", { return: "/repos" })}
+        onSubmit={(e) => sendForm(e, props.submit, "/api/projects", { return: "/repos" })}
       >
         <input
           type="text"
@@ -244,7 +244,7 @@ function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
       <Show when={!props.row.tracked && !props.row.refused_branch}>
         <form
           method="post"
-          onSubmit={(e) => sendForm(e, props.submit, "/repos/track", { repo: props.row.full_name })}
+          onSubmit={(e) => sendForm(e, props.submit, "/api/repos/track", { repo: props.row.full_name })}
         >
           <Button small type="submit" disabled={props.busy}>
             Track

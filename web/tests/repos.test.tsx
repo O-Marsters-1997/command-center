@@ -64,7 +64,7 @@ let solo = "";
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (init?.method === "POST") {
     posts.push({ path: url, body: init.body as URLSearchParams });
-    if (url === "/repos/acme/solo/project") solo = String((init.body as URLSearchParams).get("project"));
+    if (url === "/api/repos/acme/solo/project") solo = String((init.body as URLSearchParams).get("project"));
     return new Response(null, { status: 204 });
   }
   if (url.startsWith("/api/repos/search")) {
@@ -119,7 +119,7 @@ test("moving a repo posts the project and the refetched row shows it", async () 
   });
 
   expect(posts).toHaveLength(1);
-  expect(posts[0]?.path).toBe("/repos/acme/solo/project");
+  expect(posts[0]?.path).toBe("/api/repos/acme/solo/project");
   expect(Object.fromEntries(posts[0]!.body)).toEqual({ project: "acme", return: "/repos" });
   const select = container.querySelector<HTMLSelectElement>("select[aria-label='project of acme/solo']")!;
   expect(select.selectedOptions[0]?.value).toBe("acme");
@@ -145,6 +145,6 @@ test("searching lists hits and Track posts the repo", async () => {
     await settle();
   });
   expect(posts).toHaveLength(1);
-  expect(posts[0]?.path).toBe("/repos/track");
+  expect(posts[0]?.path).toBe("/api/repos/track");
   expect(Object.fromEntries(posts[0]!.body)).toEqual({ repo: "acme/api" });
 });

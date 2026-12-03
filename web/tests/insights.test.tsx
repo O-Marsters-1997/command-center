@@ -27,9 +27,9 @@ const page = {
     { label: "5h", pct: 0, no_reading: true, stale: false, resets_in: "", read_ago: "" },
     { label: "7d", pct: 42, no_reading: false, stale: false, resets_in: "in 2h 00m", resets_at: "2026-01-01T00:00:00Z" },
   ],
-  chart_src: "/insights/chart",
+  chart_src: "/api/insights/chart",
   rework: { Selected: "green", Weeks: [] },
-  rework_src: "/insights/rework",
+  rework_src: "/api/insights/rework",
   rework_view: [],
   hotspots: [],
   pairs: [],
@@ -56,7 +56,7 @@ const chart = {
 
 test("the insights page renders its sections, limits and chart from the view model", async () => {
   vi.stubGlobal("fetch", async (url: string) =>
-    Response.json(url.startsWith("/api/insights") ? page : url.startsWith("/insights/chart") ? chart : []),
+    Response.json(url.startsWith("/api/insights/chart") ? chart : url.startsWith("/api/insights") ? page : []),
   );
   const App = createApp(memoryHistory("/insights"));
   const { container } = render(() => <App />);

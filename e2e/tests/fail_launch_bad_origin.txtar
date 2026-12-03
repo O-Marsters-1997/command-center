@@ -9,7 +9,7 @@ cc-fake-gh no-prs
 
 exec cc import project:two-tasks
 exec cc tick --count 1
-! exec cc request -origin http://evil.example POST '/launch?ticket=https://github.com/sandbox-org/two-tasks/issues/CC-1'
+! exec cc request -origin http://evil.example POST '/api/launch?ticket=https://github.com/sandbox-org/two-tasks/issues/CC-1'
 stderr '403'
 
 exec cc tick --count 1
