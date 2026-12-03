@@ -208,8 +208,8 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(
 		loop.Deps{
-			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule, Clock: clock, Runner: agent,
-			Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
+			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule,
+			Clock: clock, Runner: agent, Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
 		},
 		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
@@ -228,7 +228,8 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		reconcile: reconcileModule, loop: lp, server: server,
 		issues: issues,
 		sampler: &loop.Sampler{
-			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: NewMeter(agent), Clock: clock, Publisher: hub,
+			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: NewMeter(agent),
+			Clock: clock, Publisher: hub,
 		},
 		authorised: map[string]bool{},
 	}
