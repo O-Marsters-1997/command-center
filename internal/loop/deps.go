@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
@@ -55,6 +56,7 @@ type Deps struct {
 	Store     *store.Store
 	Usage     Usage
 	Memory    MemorySink
+	Repos     *repos.Module
 	Reconcile *reconcile.Module
 	Clock     Clock
 	Runner    runner.Runner

@@ -10,6 +10,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -36,6 +37,7 @@ type Deps struct {
 	Reconcile        *reconcile.Module
 	Review           *review.Module
 	Memory           *memory.Module
+	Repos            *repos.Module
 	Transcripts      *transcripts.Module
 }
 

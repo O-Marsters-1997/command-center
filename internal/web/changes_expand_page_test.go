@@ -58,7 +58,7 @@ func TestReader_Expanded(t *testing.T) {
 	t.Parallel()
 	st, dataDir := threeGapsFixture(t)
 	spender := usage.New(cctest.Pool(st), nil)
-	reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, dataDir, view.ReaderSettings{})
+	reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, nil, dataDir, view.ReaderSettings{})
 	ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 
 	tests := []struct {

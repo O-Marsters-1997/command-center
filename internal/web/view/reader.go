@@ -17,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -126,6 +127,7 @@ type Reader struct {
 	review           *review.Module
 	usage            Spender
 	memory           *memorysvc.Module
+	repos            *repos.Module
 }
 
 type Spender interface {
@@ -173,14 +175,15 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	st *store.Store, rec *reconcile.Module, spender Spender, mem *memorysvc.Module, dataDir string,
-	settings ReaderSettings,
+	st *store.Store, rec *reconcile.Module, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
+	dataDir string, settings ReaderSettings,
 ) *Reader {
 	return &Reader{
 		store:            st,
 		reconcile:        rec,
 		usage:            spender,
 		memory:           mem,
+		repos:            repoSvc,
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,
 		spendLimit5h:     settings.SpendLimit5h,
