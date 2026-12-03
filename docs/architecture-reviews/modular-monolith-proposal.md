@@ -36,6 +36,13 @@ the kernel that every other package imports. After that, each area can be simpli
 | Churn since 2026-10-01 (files) | web 1610, loop 707, store 564, plan 457 | The presentation tier changes most and is the least modular |
 | `web/src` | ~60 flat files, 13.4k lines | No feature folders; `pages/insights.tsx` alone is 26 KB |
 
+**Measured again (2026-12-03).** Window: PRs merged into `main` or `feat/modular-monolith` after
+#1411 merged (2026-12-02T15:25:18Z), 32 PRs, with #1411 itself and any PR touching only generated
+files (`internal/store/ccdb`, `*/sqlc/`, `web/src/wire`) or docs excluded (no PR was excluded on
+those grounds). Same definition as the baseline: 7 of 32 (22%) touch 3+ of the five tiers, 0 touch
+all five. With each `internal/services/<ctx>` counted as its own tier: 12 of 32 (38%) touch 3+
+tiers, 5 touch 5+. Rerun with `scripts/pr-share.sh [since-timestamp]`.
+
 What already works and should stay:
 
 - **The two-phase tick** (observe, absorb, derive, act) in `loop.RunOnce`, and ADR 9's single writer.
