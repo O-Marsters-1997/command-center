@@ -33,6 +33,7 @@ One binary, `cmd/cc`, wired together in `internal/app`.
   insights page from merged-ticket facts; `services/insights/store` reads those facts.
 - `internal/loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
+- `internal/db`: the embedded migrations, `Migrate`, and the `cctest` test database.
 - `internal/store`: Postgres, and the only importer of the generated `internal/store/ccdb`
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Queries live in
   `internal/store/queries`, migrations in `internal/db/migrations`. Never edit an applied

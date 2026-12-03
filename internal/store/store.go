@@ -8,12 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"strconv"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/db"
@@ -25,11 +22,7 @@ import (
 var ErrNotFound = apperr.NotFound("not found")
 
 const (
-	maxOpenConns     = 10
-	maxIdleConns     = 5
-	connMaxLifetime  = 30 * time.Minute
-	openTimeout      = 2 * time.Minute
-	statementTimeout = 30 * time.Second
+	maxOpenConns = 10
 )
 
 func isUniqueViolation(err error, constraint string) bool {
@@ -64,36 +57,13 @@ func SkipMigrate() OpenOption { return func(c *openConfig) { c.skipMigrate = tru
 
 // OpenStore connects and migrates the database unless opened from a prepared test template.
 func OpenStore(dsn string, opts ...OpenOption) (*Store, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), openTimeout)
-	defer cancel()
-	cfg, err := pgx.ParseConfig(dsn)
-	if err != nil {
-		return nil, fmt.Errorf("parse dsn: %w", err)
-	}
 	oc := openConfig{maxOpenConns: maxOpenConns}
 	for _, opt := range opts {
 		opt(&oc)
 	}
-
-	if !oc.skipMigrate {
-		migrateDB := stdlib.OpenDB(*cfg)
-		if err := db.Migrate(ctx, migrateDB); err != nil {
-			return nil, errors.Join(err, migrateDB.Close())
-		}
-		if err := migrateDB.Close(); err != nil {
-			return nil, fmt.Errorf("close migration connection: %w", err)
-		}
-	}
-
-	if _, ok := cfg.RuntimeParams["statement_timeout"]; !ok {
-		cfg.RuntimeParams["statement_timeout"] = strconv.FormatInt(statementTimeout.Milliseconds(), 10)
-	}
-	pool := stdlib.OpenDB(*cfg)
-	pool.SetMaxOpenConns(oc.maxOpenConns)
-	pool.SetMaxIdleConns(maxIdleConns)
-	pool.SetConnMaxLifetime(connMaxLifetime)
-	if err := pool.PingContext(ctx); err != nil {
-		return nil, errors.Join(fmt.Errorf("ping pool: %w", err), pool.Close())
+	pool, err := db.Open(dsn, oc.maxOpenConns, !oc.skipMigrate)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
 	}
 	return &Store{db: pool, q: ccdb.New(pool)}, nil
 }
