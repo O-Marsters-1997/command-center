@@ -3,6 +3,9 @@ INSERT INTO review_comments (ticket_id, tip, path, line, side, hunk, body, creat
 VALUES (sqlc.arg(ticket_id), sqlc.arg(tip), sqlc.arg(path), sqlc.arg(line), sqlc.arg(side), sqlc.arg(hunk), sqlc.arg(body), sqlc.arg(created_at))
 RETURNING id;
 
+-- name: DeleteTicketReviewComments :exec
+DELETE FROM review_comments WHERE ticket_id = sqlc.arg(ticket_id);
+
 -- name: DeleteReviewComment :execrows
 DELETE FROM review_comments WHERE ticket_id = sqlc.arg(ticket_id) AND id = sqlc.arg(id);
 

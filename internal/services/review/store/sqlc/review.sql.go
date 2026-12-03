@@ -61,6 +61,15 @@ func (q *Queries) DeleteReviewComment(ctx context.Context, arg DeleteReviewComme
 	return result.RowsAffected(), nil
 }
 
+const deleteTicketReviewComments = `-- name: DeleteTicketReviewComments :exec
+DELETE FROM review_comments WHERE ticket_id = $1
+`
+
+func (q *Queries) DeleteTicketReviewComments(ctx context.Context, ticketID string) error {
+	_, err := q.db.Exec(ctx, deleteTicketReviewComments, ticketID)
+	return err
+}
+
 const editReviewComment = `-- name: EditReviewComment :execrows
 UPDATE review_comments SET body = $1 WHERE ticket_id = $2 AND id = $3
 `

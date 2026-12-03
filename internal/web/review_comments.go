@@ -154,6 +154,9 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 	if err := s.reconcile.RequestChanges(ctx, ticket, payload, now); err != nil {
 		return fmt.Errorf("request changes: %w", err)
 	}
+	if err := s.review.ClearTicket(ctx, string(ticket)); err != nil {
+		return fmt.Errorf("clear comments after request: %w", err)
+	}
 	s.nudge()
 	sent := view.NewRequestChanges(ref.Path(), "", true, "", note, comments).
 		Sent(cmp.Or(choice.Model, config.AgentModel), payload.Effort)
@@ -188,6 +191,9 @@ func (s *Server) handleRaise(w http.ResponseWriter, r *http.Request) error {
 	id, err := s.reconcile.Raise(ctx, ticket, tip, now)
 	if err != nil {
 		return fmt.Errorf("raise: %w", err)
+	}
+	if err := s.review.ClearTicket(ctx, string(ticket)); err != nil {
+		return fmt.Errorf("clear comments after raise: %w", err)
 	}
 	s.nudge()
 	if err := s.awaitConsumed(ctx, id); err != nil {
