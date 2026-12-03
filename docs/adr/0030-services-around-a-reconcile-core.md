@@ -10,9 +10,11 @@ one feature's SQL away from another's.
 
 ## Decision
 
-Business logic lives in `internal/services/<ctx>`. Flat `internal/` holds the kernel, the adapters
-and two shells: `internal/loop` runs the tick and `internal/web` serves the app shell, chrome and
-`/stream`. The loop writes reconciled state through service facades, so
+The repo is `cmd/cc`, `apps/server`, `apps/web`, `packages/ui` and `packages/wire`. `cmd/cc` is the
+entrypoint and sees only the exported API of `apps/server`, because Go's `internal` rule hides the
+rest. Business logic lives in `apps/server/internal/services/<ctx>`. The rest of
+`apps/server/internal` holds the kernel, the adapters and two shells: `loop` runs the tick and `web`
+serves `/api`, `/stream` and the app shell. The loop writes reconciled state through service facades, so
 [ADR 9](0009-the-loop-owns-reconciled-state.md) still holds.
 
 - **A service owns its tables.** It holds its queries, its pure rules in `derive/`, its routes and
@@ -24,6 +26,8 @@ and two shells: `internal/loop` runs the tick and `internal/web` serves the app 
   sqlc package ([ADR 4](0004-sql-is-generated-from-the-schema.md)), and no service imports another's
   `store`.
 - **One module, one binary, one database.** Migrations stay in one goose directory.
+- **Moon's `enforceLayerRelationships` is off.** Go `internal` and the workspace package
+  dependencies carry the boundaries, so a layer map would restate them.
 
 Rejected:
 

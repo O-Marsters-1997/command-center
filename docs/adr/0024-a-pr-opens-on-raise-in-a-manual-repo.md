@@ -31,7 +31,7 @@ repo waits for the verb.
   writer ([ADR 9](0009-the-loop-owns-reconciled-state.md)), and the push is Go: v1's `pr` step
   has already written the body by then.
 - The changes tab, `/s/{owner}/{name}/{n}/changes`, renders `git diff origin/<base>...<tip>` in
-  Go templates, with htmx comment forms on each line. `internal/web` runs read-only git per render
+  Solid components, with a comment form on each line. `apps/server/internal/web` runs read-only git per render
   and caches nothing.
 - Draft comments are stored with the tip they were written on. Request changes deletes them and
   queues one follow-up whose payload quotes each comment with its file, line and hunk. The
@@ -43,7 +43,7 @@ local branch was rejected, because base-moved and refresh would then have to com
 and rejecting a blocker would leave every descendant built on withdrawn work. A per-launch toggle
 was rejected because whether a stray PR is a problem depends on who watches the repo, not on the
 launch. Pushing from the handler was rejected because it would race `Pushable` and put git writes
-in `internal/web`. Comments kept across rounds and marked outdated were rejected, because nothing
+in `apps/server/internal/web`. Comments kept across rounds and marked outdated were rejected, because nothing
 reads them after the follow-up has carried them ([ADR 20](0020-history-is-kept-only-where-something-reads-it.md)).
 
 ## Consequences
