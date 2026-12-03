@@ -11,7 +11,7 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
-func TestServer_logOrShell(t *testing.T) {
+func TestServer_logPageIsShell(t *testing.T) {
 	t.Parallel()
 
 	target := "/ticket/" + url.PathEscape("https://github.com/o/r/issues/77") + "/log"

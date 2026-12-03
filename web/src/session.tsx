@@ -695,7 +695,7 @@ function StackDetails(props: { page: SessionPage }) {
         <summary class={stackFoldSummary}>Edit blockers</summary>
         <form
           method="post"
-          action="/ticket"
+          action="/api/ticket"
           class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-[759px]:[&_button]:min-h-(--hit-min) max-[759px]:[&_input]:min-h-(--hit-min) max-[759px]:[&_input]:w-full"
         >
           <input type="hidden" name="ticket" value={props.page.row.url} />

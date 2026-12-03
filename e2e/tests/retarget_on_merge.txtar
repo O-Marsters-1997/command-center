@@ -10,7 +10,7 @@ cc-fake-gh no-prs
 
 exec cc import project:fan-out
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/fan-out/issues/CC-1&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/fan-out/issues/CC-1&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
 exec cc tick --count 1
 
 # The root alone is unlocked: it cuts and spawns, then pushes and opens its own PR against main.
@@ -37,7 +37,7 @@ grep -count=1 'pr edit cc-2-x --base main' $WORK/gh.log
 grep -count=1 'pr edit cc-3-x --base main' $WORK/gh.log
 grep -count=1 'pr edit cc-4-x --base main' $WORK/gh.log
 grep -count=1 'pr edit cc-5-x --base main' $WORK/gh.log
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=4 'retargeted'
 
 # The retarget records a base, never a push: five `pr create` calls, ever -- the root's and the
@@ -47,5 +47,5 @@ grep -count=5 'pr create' $WORK/gh.log
 # A second tick over the same rows re-points nothing: the recorded base is already main.
 exec cc tick --count 1
 grep -count=1 'pr edit cc-2-x --base main' $WORK/gh.log
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=4 'retargeted'

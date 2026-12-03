@@ -14,7 +14,7 @@ exec cc tick --count 1
 # The repo's pre_new hook logs the attempt before it reads CC_CUT_FAIL and exits 1, so a failed
 # cut is still a logged attempt.
 env CC_CUT_FAIL=1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
 exec cc tick --count 1
 exec cc tick --count 1
 
@@ -34,5 +34,5 @@ stdout -count=2 '"label":"Failed"'
 # there was never a process to reap.
 ! exists $WORK/repo-cc-1-x
 ! exists $WORK/agent.log
-exec cc request GET /events
+exec cc request GET /api/events
 ! stdout 'run_launched'

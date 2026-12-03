@@ -22,7 +22,7 @@ async function undo(item: TrayItem): Promise<void> {
     intent: String(item.id),
     from: "tray",
   });
-  const res = await fetch("/verb/undo", { method: "POST", body });
+  const res = await fetch("/api/verb/undo", { method: "POST", body });
   if (!res.ok) throw new Error(`undo ${item.verb}: ${res.status}`);
   invalidate();
 }

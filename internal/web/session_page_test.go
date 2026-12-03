@@ -406,7 +406,7 @@ func TestSessionPage(t *testing.T) {
 			page.ChangesPath != "/s/acme/web/1/changes" || page.InsightsPath != "/s/acme/web/1?log=insights" {
 			t.Errorf("tab paths = %q %q %q %q", page.TranscriptPath, page.RawPath, page.ChangesPath, page.InsightsPath)
 		}
-		if got := page.Turns[len(page.Turns)-1].Log.StreamPath; !strings.HasPrefix(got, "/ticket/") ||
+		if got := page.Turns[len(page.Turns)-1].Log.StreamPath; !strings.HasPrefix(got, "/api/ticket/") ||
 			!strings.Contains(got, "/log?from=") {
 			t.Errorf("stream path = %q, want the ticket's log stream", got)
 		}
@@ -578,7 +578,7 @@ func TestSessionPage(t *testing.T) {
 		ticket := "https://github.com/o/r/issues/76"
 		page, body := getSession(t, detailStore(t, logPath, testNow, testNow), "/s/o/r/76")
 
-		want := fmt.Sprintf("/ticket/%s/log?from=%d&records=0", url.PathEscape(ticket), info.Size())
+		want := fmt.Sprintf("/api/ticket/%s/log?from=%d&records=0", url.PathEscape(ticket), info.Size())
 		if got := page.Turns[0].Log.StreamPath; got != want {
 			t.Errorf("stream path = %q, want %q", got, want)
 		}
@@ -869,7 +869,7 @@ func TestSessionInsightsTab(t *testing.T) {
 		if !page.InsightsOn || !page.Insights.Spent || len(page.Insights.Runs) != 1 || len(page.Insights.Stages) != 0 {
 			t.Errorf("insights = %+v, want one run, spend and no stage share", page.Insights)
 		}
-		if page.Insights.ChartSrc != "/s/acme/alpha/7/insights/chart" {
+		if page.Insights.ChartSrc != "/api/s/acme/alpha/7/insights/chart" {
 			t.Errorf("chart src = %q, want the ticket chart route", page.Insights.ChartSrc)
 		}
 	})
@@ -909,7 +909,7 @@ func TestSessionInsightsTab(t *testing.T) {
 
 	t.Run("the chart route serves the cumulative spend as JSON", func(t *testing.T) {
 		t.Parallel()
-		body := renderPath(t, newServer(insightsTicketStore(t, now, true), now), "/s/acme/alpha/7/insights/chart")
+		body := renderPath(t, newServer(insightsTicketStore(t, now, true), now), "/api/s/acme/alpha/7/insights/chart")
 		var got insights.TicketChartWire
 		if err := json.Unmarshal([]byte(body), &got); err != nil {
 			t.Fatalf("GET ticket chart: decode: %v", err)
@@ -939,11 +939,11 @@ func testVerbFromSession(t *testing.T) {
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
 		srv := newServer(st, testNow)
 
-		rec := do(t, srv, http.MethodPost, "/verb", req{
+		rec := do(t, srv, http.MethodPost, "/api/verb", req{
 			Form: url.Values{"verb": {"kill"}, "ticket": {sessionTicket}, "from": {"session"}},
 		})
 		if rec.Code != http.StatusOK || undoID(t, rec) == 0 {
-			t.Fatalf("POST /verb from session = %d %q, want 200 with an undo id", rec.Code, rec.Body)
+			t.Fatalf("POST /api/verb from session = %d %q, want 200 with an undo id", rec.Code, rec.Body)
 		}
 		page, _ := getSession(t, st, "/s/acme/web/1")
 		if kill, ok := verbOf(page, derive.VerbKill); !ok || !kill.Pending {
@@ -956,18 +956,18 @@ func testVerbFromSession(t *testing.T) {
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
 		srv := newServer(st, testNow)
 
-		queued := do(t, srv, http.MethodPost, "/verb", req{
+		queued := do(t, srv, http.MethodPost, "/api/verb", req{
 			Form: url.Values{"verb": {"kill"}, "ticket": {sessionTicket}, "from": {"session"}},
 		})
 		form := url.Values{"ticket": {sessionTicket}, "verb": {"kill"}, "intent": {fmt.Sprint(undoID(t, queued))}}
 
-		if rec := do(t, srv, http.MethodPost, "/verb/undo", req{Form: form}); rec.Code != http.StatusOK {
-			t.Fatalf("POST /verb/undo = %d %q, want 200", rec.Code, rec.Body)
+		if rec := do(t, srv, http.MethodPost, "/api/verb/undo", req{Form: form}); rec.Code != http.StatusOK {
+			t.Fatalf("POST /api/verb/undo = %d %q, want 200", rec.Code, rec.Body)
 		}
 		if got := pendingVerbs(t, st, "kill"); len(got) != 0 {
 			t.Errorf("pending kill intents after undo = %v, want none", got)
 		}
-		if again := do(t, srv, http.MethodPost, "/verb/undo", req{Form: form}); again.Code != http.StatusConflict {
+		if again := do(t, srv, http.MethodPost, "/api/verb/undo", req{Form: form}); again.Code != http.StatusConflict {
 			t.Errorf("second POST /verb/undo = %d, want 409", again.Code)
 		}
 	})
@@ -990,11 +990,11 @@ func testVerbFromSession(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		rec := do(t, newServer(st, testNow), http.MethodPost, "/verb", req{
+		rec := do(t, newServer(st, testNow), http.MethodPost, "/api/verb", req{
 			Form: url.Values{"verb": {"remove-worktree"}, "ticket": {sessionTicket}, "from": {"session"}},
 		})
 		if got := undoID(t, rec); got != 0 {
-			t.Errorf("POST /verb remove-worktree undo id = %d, want none", got)
+			t.Errorf("POST /api/verb remove-worktree undo id = %d, want none", got)
 		}
 		pending, err := st.PendingVerbIntents(t.Context(), derive.VerbRemoveWorktree)
 		if err != nil {
@@ -1012,20 +1012,20 @@ func testVerbFromSession(t *testing.T) {
 		})
 		srv := newServer(st, testNow)
 
-		rec := do(t, srv, http.MethodPost, "/verb", req{
+		rec := do(t, srv, http.MethodPost, "/api/verb", req{
 			Form: url.Values{
 				"verb": {"follow-up"}, "ticket": {sessionTicket}, "from": {"session"}, "prompt": {"try again"},
 				"model": {"opus"}, "effort": {"high"},
 			},
 		})
 		if rec.Code != http.StatusOK {
-			t.Fatalf("POST /verb follow-up status = %d, want 200: %s", rec.Code, rec.Body)
+			t.Fatalf("POST /api/verb follow-up status = %d, want 200: %s", rec.Code, rec.Body)
 		}
-		rec = do(t, srv, http.MethodPost, "/verb", req{
+		rec = do(t, srv, http.MethodPost, "/api/verb", req{
 			Form: url.Values{"verb": {"follow-up"}, "ticket": {sessionTicket}, "from": {"session"}},
 		})
 		if rec.Code != http.StatusBadRequest {
-			t.Errorf("POST /verb blank follow-up status = %d, want 400", rec.Code)
+			t.Errorf("POST /api/verb blank follow-up status = %d, want 400", rec.Code)
 		}
 	})
 }
@@ -1044,9 +1044,9 @@ func testPostTicketFromSession(t *testing.T) {
 			"blocked_by": {"https://github.com/acme/web/issues/1", ""},
 		}
 
-		rec := do(t, server, http.MethodPost, "/ticket", req{Form: form})
+		rec := do(t, server, http.MethodPost, "/api/ticket", req{Form: form})
 		if rec.Code != http.StatusSeeOther || rec.Location != "/s/acme/web/3" {
-			t.Fatalf("POST /ticket = %d %q, want 303 /s/acme/web/3", rec.Code, rec.Location)
+			t.Fatalf("POST /api/ticket = %d %q, want 303 /s/acme/web/3", rec.Code, rec.Location)
 		}
 		if err := st.EditTicket(t.Context(), "https://github.com/acme/web/issues/3", "cc-3",
 			[]string{"https://github.com/acme/web/issues/1"}); err != nil {
@@ -1071,8 +1071,8 @@ func testPostTicketFromSession(t *testing.T) {
 		form := url.Values{
 			"ticket": {"https://github.com/acme/web/issues/3"}, "branch": {"cc-3"}, "return": {"//evil.example"},
 		}
-		if rec := do(t, newServer(stackStore(t), testNow), http.MethodPost, "/ticket", req{Form: form}); rec.Location != "/" {
-			t.Errorf("POST /ticket return=//evil.example Location = %q, want /", rec.Location)
+		if rec := do(t, newServer(stackStore(t), testNow), http.MethodPost, "/api/ticket", req{Form: form}); rec.Location != "/" {
+			t.Errorf("POST /api/ticket return=//evil.example Location = %q, want /", rec.Location)
 		}
 	})
 }

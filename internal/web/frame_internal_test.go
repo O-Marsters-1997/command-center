@@ -36,12 +36,12 @@ func TestWriteJSON(t *testing.T) {
 			return writeJSON(w, unencodable)
 		})
 		w := httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/insights/chart", nil))
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/insights/chart", nil))
 		if got := w.Code; got != http.StatusInternalServerError {
-			t.Errorf("GET /insights/chart on encode error = %d, want 500", got)
+			t.Errorf("GET /api/insights/chart on encode error = %d, want 500", got)
 		}
 		if got := w.Body.String(); got != "internal error\n" {
-			t.Errorf("GET /insights/chart on encode error body = %q, want only internal error", got)
+			t.Errorf("GET /api/insights/chart on encode error body = %q, want only internal error", got)
 		}
 	})
 }

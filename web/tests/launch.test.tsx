@@ -98,7 +98,7 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.click();
   await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
   const [url, init] = fetchMock.mock.calls[0] ?? [];
-  expect(url).toBe("/launch");
+  expect(url).toBe("/api/launch");
   const body = init?.body as URLSearchParams;
   expect(body.getAll("ticket")).toEqual(["a"]);
   expect(body.getAll("hash")).toEqual(["a hash-a"]);

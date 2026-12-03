@@ -102,16 +102,16 @@ func TestModule_Routes(t *testing.T) {
 		m, mux, topics := routedModule(t)
 
 		create := url.Values{"name": {"acme"}, "hue": {"1"}, "repo": {"acme/alpha"}}
-		rec := post(mux, "/projects", create)
+		rec := post(mux, "/api/projects", create)
 		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/repos" {
 			t.Fatalf("create = %d %q, want 303 /repos", rec.Code, rec.Header().Get("Location"))
 		}
 		edit := url.Values{"name": {"acme-co"}, "hue": {"2"}}
-		if rec := post(mux, "/projects/acme", edit); rec.Code != http.StatusSeeOther {
+		if rec := post(mux, "/api/projects/acme", edit); rec.Code != http.StatusSeeOther {
 			t.Fatalf("edit = %d, want 303", rec.Code)
 		}
 		move := url.Values{"project": {"acme-co"}, "return": {"/repos/acme/solo"}}
-		rec = post(mux, "/repos/acme/solo/project", move)
+		rec = post(mux, "/api/repos/acme/solo/project", move)
 		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/repos/acme/solo" {
 			t.Fatalf("move = %d %q, want 303 /repos/acme/solo", rec.Code, rec.Header().Get("Location"))
 		}
@@ -126,7 +126,7 @@ func TestModule_Routes(t *testing.T) {
 			t.Errorf("Projects() mismatch (-want +got):\n%s", diff)
 		}
 
-		if rec := post(mux, "/projects/acme-co/delete", nil); rec.Code != http.StatusSeeOther {
+		if rec := post(mux, "/api/projects/acme-co/delete", nil); rec.Code != http.StatusSeeOther {
 			t.Fatalf("delete = %d, want 303", rec.Code)
 		}
 		if got, _ := m.Projects(t.Context()); len(got) != 0 {
@@ -141,8 +141,8 @@ func TestModule_Routes(t *testing.T) {
 	t.Run("a refused write answers its status and publishes nothing", func(t *testing.T) {
 		t.Parallel()
 		_, mux, topics := routedModule(t)
-		post(mux, "/projects", url.Values{"name": {"acme"}, "hue": {"1"}})
-		post(mux, "/projects", url.Values{"name": {"beta"}, "hue": {"1"}})
+		post(mux, "/api/projects", url.Values{"name": {"acme"}, "hue": {"1"}})
+		post(mux, "/api/projects", url.Values{"name": {"beta"}, "hue": {"1"}})
 		before := len(topics.topics)
 		withRepo := func(repo string) url.Values {
 			return url.Values{"name": {"other"}, "hue": {"1"}, "repo": {repo}}
@@ -154,19 +154,19 @@ func TestModule_Routes(t *testing.T) {
 			form url.Values
 			want int
 		}{
-			{"malformed name", "/projects", url.Values{"name": {"-bad name"}, "hue": {"1"}}, http.StatusBadRequest},
-			{"hue out of range", "/projects", url.Values{"name": {"other"}, "hue": {"4"}}, http.StatusBadRequest},
-			{"missing hue", "/projects", url.Values{"name": {"other"}}, http.StatusBadRequest},
-			{"malformed repo", "/projects", withRepo("nope"), http.StatusBadRequest},
-			{"case-only dupe", "/projects", url.Values{"name": {"ACME"}, "hue": {"1"}}, http.StatusConflict},
-			{"untracked repo", "/projects", withRepo("acme/ghost"), http.StatusNotFound},
-			{"edit onto existing", "/projects/acme", url.Values{"name": {"beta"}, "hue": {"1"}}, http.StatusConflict},
-			{"edit unknown", "/projects/ghost", url.Values{"name": {"x"}, "hue": {"1"}}, http.StatusNotFound},
-			{"edit bad hue", "/projects/acme", url.Values{"name": {"acme"}, "hue": {"9"}}, http.StatusBadRequest},
-			{"delete unknown", "/projects/ghost/delete", nil, http.StatusNotFound},
-			{"move to unknown project", "/repos/acme/alpha/project", url.Values{"project": {"ghost"}}, http.StatusNotFound},
-			{"move unknown repo", "/repos/acme/ghost/project", url.Values{"project": {"acme"}}, http.StatusNotFound},
-			{"dot-dot repo", "/projects", withRepo("acme/.."), http.StatusBadRequest},
+			{"malformed name", "/api/projects", url.Values{"name": {"-bad name"}, "hue": {"1"}}, http.StatusBadRequest},
+			{"hue out of range", "/api/projects", url.Values{"name": {"other"}, "hue": {"4"}}, http.StatusBadRequest},
+			{"missing hue", "/api/projects", url.Values{"name": {"other"}}, http.StatusBadRequest},
+			{"malformed repo", "/api/projects", withRepo("nope"), http.StatusBadRequest},
+			{"case-only dupe", "/api/projects", url.Values{"name": {"ACME"}, "hue": {"1"}}, http.StatusConflict},
+			{"untracked repo", "/api/projects", withRepo("acme/ghost"), http.StatusNotFound},
+			{"edit onto existing", "/api/projects/acme", url.Values{"name": {"beta"}, "hue": {"1"}}, http.StatusConflict},
+			{"edit unknown", "/api/projects/ghost", url.Values{"name": {"x"}, "hue": {"1"}}, http.StatusNotFound},
+			{"edit bad hue", "/api/projects/acme", url.Values{"name": {"acme"}, "hue": {"9"}}, http.StatusBadRequest},
+			{"delete unknown", "/api/projects/ghost/delete", nil, http.StatusNotFound},
+			{"move to unknown project", "/api/repos/acme/alpha/project", url.Values{"project": {"ghost"}}, http.StatusNotFound},
+			{"move unknown repo", "/api/repos/acme/ghost/project", url.Values{"project": {"acme"}}, http.StatusNotFound},
+			{"dot-dot repo", "/api/projects", withRepo("acme/.."), http.StatusBadRequest},
 		} {
 			if rec := post(mux, c.path, c.form); rec.Code != c.want {
 				t.Errorf("%s: POST %s = %d, want %d", c.name, c.path, rec.Code, c.want)
@@ -181,7 +181,7 @@ func TestModule_Routes(t *testing.T) {
 		t.Parallel()
 		_, mux, _ := routedModule(t)
 		form := url.Values{"name": {"acme"}, "hue": {"1"}, "return": {"//evil.example/repos"}}
-		if rec := post(mux, "/projects", form); rec.Header().Get("Location") != "/repos" {
+		if rec := post(mux, "/api/projects", form); rec.Header().Get("Location") != "/repos" {
 			t.Errorf("Location = %q, want /repos", rec.Header().Get("Location"))
 		}
 	})

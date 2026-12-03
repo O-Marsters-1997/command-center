@@ -9,7 +9,7 @@ cc-fake-gh no-prs
 
 exec cc import project:single-task
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
 exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent-done.log 'commits.sh repo-cc-1-x'
@@ -20,12 +20,12 @@ exec git -C $WORK/repo push -q origin --delete cc-1-x
 cc-fake-gh single-task-merged
 exec cc tick --count 1
 
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=1 '"Kind":"pr_merged"'
 stdout '"TicketURL":"https://github.com/sandbox-org/single-task/issues/CC-1","Kind":"pr_merged"'
 stdout '"At":"2020-01-01T00:00:00Z"'
 
 # A second tick over the same merged PR appends nothing.
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=1 '"Kind":"pr_merged"'

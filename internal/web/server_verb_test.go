@@ -46,14 +46,14 @@ func TestVerb(t *testing.T) {
 		t.Run(tt.name+" queues exactly one intent", func(t *testing.T) {
 			t.Parallel()
 			store := tt.seed(t)
-			target, r := "/verb?verb="+string(tt.verb)+"&ticket=sandbox://CC-1", req{}
+			target, r := "/api/verb?verb="+string(tt.verb)+"&ticket=sandbox://CC-1", req{}
 			if tt.form {
-				target, r = "/verb", req{Form: url.Values{"verb": {string(tt.verb)}, "ticket": {"sandbox://CC-1"}}}
+				target, r = "/api/verb", req{Form: url.Values{"verb": {string(tt.verb)}, "ticket": {"sandbox://CC-1"}}}
 			}
 
 			got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, target, r)
 			if got.Code != http.StatusSeeOther || got.Location != "/" {
-				t.Fatalf("POST /verb %s = %d %q, want 303 /", tt.verb, got.Code, got.Location)
+				t.Fatalf("POST /api/verb %s = %d %q, want 303 /", tt.verb, got.Code, got.Location)
 			}
 			if diff := cmp.Diff([]string{"sandbox://CC-1 "}, pendingVerbs(t, store, tt.verb)); diff != "" {
 				t.Errorf("pending %s intents mismatch (-want +got):\n%s", tt.verb, diff)
@@ -72,8 +72,8 @@ func TestVerb(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				if got := do(t, server, http.MethodPost, "/verb?"+tt.query, req{}); got.Code != http.StatusBadRequest {
-					t.Errorf("POST /verb?%s status = %d, want 400", tt.query, got.Code)
+				if got := do(t, server, http.MethodPost, "/api/verb?"+tt.query, req{}); got.Code != http.StatusBadRequest {
+					t.Errorf("POST /api/verb?%s status = %d, want 400", tt.query, got.Code)
 				}
 			})
 		}
@@ -83,7 +83,7 @@ func TestVerb(t *testing.T) {
 		t.Parallel()
 		srv := httptest.NewServer(openServer(seededRunning(t), fixedClock(testNow), ""))
 		t.Cleanup(srv.Close)
-		request, err := http.NewRequest(http.MethodPost, srv.URL+"/verb?verb=kill&ticket=sandbox://CC-1", nil)
+		request, err := http.NewRequest(http.MethodPost, srv.URL+"/api/verb?verb=kill&ticket=sandbox://CC-1", nil)
 		if err != nil {
 			t.Fatalf("NewRequest(POST /verb): %v", err)
 		}
@@ -99,7 +99,7 @@ func TestVerb(t *testing.T) {
 			}
 		})
 		if resp.StatusCode != http.StatusOK || resp.Request.Method != http.MethodGet || resp.Request.URL.Path != "/" {
-			t.Fatalf("POST /verb followed to %s %s = %d, want GET / = 200",
+			t.Fatalf("POST /api/verb followed to %s %s = %d, want GET / = 200",
 				resp.Request.Method, resp.Request.URL.Path, resp.StatusCode)
 		}
 		body, err := io.ReadAll(resp.Body)
@@ -115,9 +115,9 @@ func TestVerb(t *testing.T) {
 		form := url.Values{"verb": {"follow-up"}, "ticket": {"sandbox://CC-1"}, "prompt": {"fix the flaky test"},
 			"model": {"opus"}, "effort": {"high"}}
 
-		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/verb", req{Form: form})
+		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/verb", req{Form: form})
 		if got.Code != http.StatusSeeOther || got.Location != "/" {
-			t.Fatalf("POST /verb follow-up = %d %q, want 303 /", got.Code, got.Location)
+			t.Fatalf("POST /api/verb follow-up = %d %q, want 303 /", got.Code, got.Location)
 		}
 		want := []string{`sandbox://CC-1 {"message":"fix the flaky test","model":"opus","effort":"high"}`}
 		if diff := cmp.Diff(want, pendingVerbs(t, store, "follow-up")); diff != "" {
@@ -139,9 +139,9 @@ func TestVerb(t *testing.T) {
 					form.Set("prompt", tt.prompt)
 				}
 
-				got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/verb", req{Form: form})
+				got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/verb", req{Form: form})
 				if got.Code != http.StatusBadRequest {
-					t.Errorf("POST /verb follow-up prompt %q status = %d, want 400", tt.prompt, got.Code)
+					t.Errorf("POST /api/verb follow-up prompt %q status = %d, want 400", tt.prompt, got.Code)
 				}
 				if pending := pendingVerbs(t, store, "follow-up"); len(pending) != 0 {
 					t.Errorf("pending follow-up intents = %v, want none", pending)
@@ -155,12 +155,12 @@ func TestVerb(t *testing.T) {
 		store := seededStore(t, testNow)
 
 		server := openServer(store, fixedClock(testNow), "")
-		got := do(t, server, http.MethodPost, "/verb?verb=kill&ticket=sandbox://CC-1", req{})
+		got := do(t, server, http.MethodPost, "/api/verb?verb=kill&ticket=sandbox://CC-1", req{})
 		if got.Code != http.StatusConflict {
-			t.Fatalf("POST /verb kill on a ready row status = %d, want 409", got.Code)
+			t.Fatalf("POST /api/verb kill on a ready row status = %d, want 409", got.Code)
 		}
 		if !strings.Contains(got.Body, "ready") || !strings.Contains(got.Body, "kill") {
-			t.Errorf("POST /verb kill 409 body = %q, want it to name ready and kill", got.Body)
+			t.Errorf("POST /api/verb kill 409 body = %q, want it to name ready and kill", got.Body)
 		}
 		if pending := pendingVerbs(t, store, "kill"); len(pending) != 0 {
 			t.Errorf("pending kill intents = %v, want none", pending)

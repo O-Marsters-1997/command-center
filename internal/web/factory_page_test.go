@@ -216,11 +216,11 @@ func TestFactoryPage(t *testing.T) {
 		if !strings.Contains(kill, "kill on "+card.URL) {
 			t.Fatalf("working card kill confirmation = %q, want it to name kill on %s", kill, card.URL)
 		}
-		got := do(t, server, http.MethodPost, "/verb", req{
+		got := do(t, server, http.MethodPost, "/api/verb", req{
 			Form: url.Values{"ticket": {card.URL}, "verb": {"kill"}, "return": {"/factory"}},
 		})
 		if got.Code != http.StatusSeeOther || got.Location != "/factory" {
-			t.Fatalf("POST /verb from the floor = %d %q, want 303 /factory", got.Code, got.Location)
+			t.Fatalf("POST /api/verb from the floor = %d %q, want 303 /factory", got.Code, got.Location)
 		}
 		if diff := cmp.Diff([]string{"sandbox://CC-1 "}, pendingVerbs(t, st, "kill")); diff != "" {
 			t.Errorf("pending kill intents mismatch (-want +got):\n%s", diff)
@@ -241,11 +241,11 @@ func TestFactoryPage(t *testing.T) {
 
 	t.Run("a launch from the floor returns to the floor", func(t *testing.T) {
 		t.Parallel()
-		got := do(t, newServer(seededStore(t, testNow), testNow), http.MethodPost, "/launch", req{
+		got := do(t, newServer(seededStore(t, testNow), testNow), http.MethodPost, "/api/launch", req{
 			Form: url.Values{"ticket": {"sandbox://CC-1"}, "return": {"/factory?feature=project%3Aalpha"}},
 		})
 		if got.Code != http.StatusSeeOther || got.Location != "/factory?feature=project%3Aalpha" {
-			t.Errorf("POST /launch = %d %q, want 303 back to the floor", got.Code, got.Location)
+			t.Errorf("POST /api/launch = %d %q, want 303 back to the floor", got.Code, got.Location)
 		}
 	})
 }

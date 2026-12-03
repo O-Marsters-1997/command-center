@@ -35,12 +35,12 @@ func testTrackQueuesOneIntent(t *testing.T) {
 	server := openTrackedServer(st, fixedClock(testNow), "", source)
 
 	request := req{Form: url.Values{"repo": {"acme/new"}}}
-	first := do(t, server, http.MethodPost, "/repos/track", request)
-	second := do(t, server, http.MethodPost, "/repos/track", request)
+	first := do(t, server, http.MethodPost, "/api/repos/track", request)
+	second := do(t, server, http.MethodPost, "/api/repos/track", request)
 
 	for _, rec := range []resp{first, second} {
 		if rec.Code != http.StatusSeeOther {
-			t.Errorf("POST /repos/track = %d, want 303", rec.Code)
+			t.Errorf("POST /api/repos/track = %d, want 303", rec.Code)
 		}
 	}
 	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
@@ -59,12 +59,12 @@ func testTrackSeedPath(t *testing.T) {
 	st := openStore(t)
 	server := openServer(st, fixedClock(testNow), "")
 
-	relative := do(t, server, http.MethodPost, "/repos/track",
+	relative := do(t, server, http.MethodPost, "/api/repos/track",
 		req{Form: url.Values{"repo": {"acme/new"}, "seed_path": {"relative/clone"}}})
 	if relative.Code != http.StatusBadRequest {
 		t.Errorf("Track with a relative seed path = %d, want 400", relative.Code)
 	}
-	do(t, server, http.MethodPost, "/repos/track",
+	do(t, server, http.MethodPost, "/api/repos/track",
 		req{Form: url.Values{"repo": {"acme/new"}, "seed_path": {" /home/me/new "}}})
 
 	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
@@ -78,7 +78,7 @@ func testTrackRedirects(t *testing.T) {
 	t.Parallel()
 	server := openServer(openStore(t), fixedClock(testNow), "")
 
-	rec := do(t, server, http.MethodPost, "/repos/track", req{Form: url.Values{"repo": {"acme/new"}}})
+	rec := do(t, server, http.MethodPost, "/api/repos/track", req{Form: url.Values{"repo": {"acme/new"}}})
 
 	if rec.Code != http.StatusSeeOther || rec.Location != "/repos/acme/new" {
 		t.Errorf("status = %d, Location = %q", rec.Code, rec.Location)
@@ -99,7 +99,7 @@ func testTrackRejectsBadName(t *testing.T) {
 		{name: "dot segments", repo: "./."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			rec := do(t, server, http.MethodPost, "/repos/track", req{Form: url.Values{"repo": {tt.repo}}})
+			rec := do(t, server, http.MethodPost, "/api/repos/track", req{Form: url.Values{"repo": {tt.repo}}})
 			if rec.Code != http.StatusBadRequest {
 				t.Errorf("Track %q = %d, want 400", tt.repo, rec.Code)
 			}

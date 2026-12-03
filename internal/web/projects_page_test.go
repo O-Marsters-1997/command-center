@@ -66,10 +66,10 @@ func testCreateProjectGroups(t *testing.T) {
 	server := projectsServer(t)
 
 	form := url.Values{"name": {"acme"}, "hue": {"1"}, "repo": {"acme/alpha", "acme/beta"}}
-	rec := do(t, server, http.MethodPost, "/projects", req{Form: form})
+	rec := do(t, server, http.MethodPost, "/api/projects", req{Form: form})
 
 	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("POST /projects = %d, want 303", rec.Code)
+		t.Fatalf("POST /api/projects = %d, want 303", rec.Code)
 	}
 	page := apiRepos(t, server)
 	group, ok := groupNamed(t, page, view.ScopeProject, "acme")
@@ -117,7 +117,7 @@ func testNewProjectFormHue(t *testing.T) {
 		{name: "second hue", form: url.Values{"name": {"two"}, "hue": {"2"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if rec := do(t, server, http.MethodPost, "/projects", req{Form: tt.form}); rec.Code != http.StatusSeeOther {
+			if rec := do(t, server, http.MethodPost, "/api/projects", req{Form: tt.form}); rec.Code != http.StatusSeeOther {
 				t.Fatalf("create %v = %d", tt.form, rec.Code)
 			}
 		})
@@ -137,12 +137,12 @@ func testEditProjectRenames(t *testing.T) {
 	t.Parallel()
 	server := projectsServer(t)
 	form := url.Values{"name": {"acme"}, "hue": {"2"}, "repo": {"acme/alpha"}}
-	do(t, server, http.MethodPost, "/projects", req{Form: form})
+	do(t, server, http.MethodPost, "/api/projects", req{Form: form})
 
-	rec := do(t, server, http.MethodPost, "/projects/acme", req{Form: url.Values{"name": {"acme-co"}, "hue": {"2"}}})
+	rec := do(t, server, http.MethodPost, "/api/projects/acme", req{Form: url.Values{"name": {"acme-co"}, "hue": {"2"}}})
 
 	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("POST /projects/acme = %d, want 303", rec.Code)
+		t.Fatalf("POST /api/projects/acme = %d, want 303", rec.Code)
 	}
 	page := apiRepos(t, server)
 	if _, ok := groupNamed(t, page, view.ScopeProject, "acme"); ok {
@@ -162,9 +162,9 @@ func testDeleteProject(t *testing.T) {
 	t.Parallel()
 	server := projectsServer(t)
 	form := url.Values{"name": {"acme"}, "hue": {"1"}, "repo": {"acme/alpha"}}
-	do(t, server, http.MethodPost, "/projects", req{Form: form})
+	do(t, server, http.MethodPost, "/api/projects", req{Form: form})
 
-	if rec := do(t, server, http.MethodPost, "/projects/acme/delete", req{}); rec.Code != http.StatusSeeOther {
+	if rec := do(t, server, http.MethodPost, "/api/projects/acme/delete", req{}); rec.Code != http.StatusSeeOther {
 		t.Fatalf("delete = %d, want 303", rec.Code)
 	}
 
@@ -181,10 +181,10 @@ func testRepoSelectMoves(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 	server := projectsServer(t)
-	do(t, server, http.MethodPost, "/projects", req{Form: url.Values{"name": {"acme"}, "hue": {"1"}}})
+	do(t, server, http.MethodPost, "/api/projects", req{Form: url.Values{"name": {"acme"}, "hue": {"1"}}})
 
 	move := url.Values{"project": {"acme"}, "return": {"/repos/acme/solo"}}
-	moveRec := do(t, server, http.MethodPost, "/repos/acme/solo/project", req{Form: move})
+	moveRec := do(t, server, http.MethodPost, "/api/repos/acme/solo/project", req{Form: move})
 	if moveRec.Code != http.StatusSeeOther {
 		t.Fatalf("move = %d, want 303", moveRec.Code)
 	}
@@ -200,7 +200,7 @@ func testRepoSelectMoves(t *testing.T) {
 		t.Errorf("moved repo project = %q, want acme", got)
 	}
 
-	loosenRec := do(t, server, http.MethodPost, "/repos/acme/solo/project", req{Form: url.Values{"project": {""}}})
+	loosenRec := do(t, server, http.MethodPost, "/api/repos/acme/solo/project", req{Form: url.Values{"project": {""}}})
 	if loosenRec.Code != http.StatusSeeOther {
 		t.Fatalf("loosen = %d, want 303", loosenRec.Code)
 	}

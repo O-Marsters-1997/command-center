@@ -122,33 +122,26 @@ var mutationRoutes = []struct {
 	form   url.Values
 	seed   func(*testing.T) *storepkg.Store
 }{
-	{name: "launch", target: "/launch?ticket=sandbox://CC-1", seed: seededStoreAtTestNow},
-	{name: "verb", target: "/verb?verb=kill&ticket=sandbox://CC-1", seed: seededRunning},
-	{name: "ticket", target: "/ticket", form: url.Values{
+	{name: "launch", target: "/api/launch?ticket=sandbox://CC-1", seed: seededStoreAtTestNow},
+	{name: "verb", target: "/api/verb?verb=kill&ticket=sandbox://CC-1", seed: seededRunning},
+	{name: "ticket", target: "/api/ticket", form: url.Values{
 		"ticket": {"sandbox://CC-2"}, "branch": {"cc-2-second"},
 	}, seed: seededStoreAtTestNow},
-	{name: "launch/open", target: "/launch/open", form: url.Values{"feature": {"x"}}, seed: openStore},
-	{name: "feature import", target: "/features/project:x/import", seed: openStore},
+	{name: "launch/open", target: "/api/launch/open", form: url.Values{"feature": {"x"}}, seed: openStore},
+	{name: "feature import", target: "/api/features/project:x/import", seed: openStore},
 }
 
 func TestServer(t *testing.T) {
 	t.Parallel()
 
-	t.Run("unknown and retired paths are 404", func(t *testing.T) {
+	t.Run("unknown api paths are 404", func(t *testing.T) {
 		t.Parallel()
 		server := newServer(seededStore(t, testNow), testNow)
 		for _, tt := range []struct{ method, path string }{
-			{http.MethodGet, "/nope"},
-			{http.MethodGet, "/confirm?verb=kill&ticket=sandbox://CC-1"},
-			{http.MethodGet, "/preview?ticket=sandbox://CC-1"},
-			{http.MethodGet, "/ticket/" + url.PathEscape("sandbox://CC-1") + "/detail"},
-			{http.MethodGet, "/task/" + url.PathEscape("sandbox://CC-1") + "/detail"},
-			{http.MethodGet, "/page.css"},
-			{http.MethodGet, "/import"},
-			{http.MethodPost, "/import"},
-			{http.MethodGet, "/login"},
-			{http.MethodPost, "/login"},
-			{http.MethodPost, "/logout"},
+			{http.MethodGet, "/api/nope"},
+			{http.MethodGet, "/api/confirm?verb=kill&ticket=sandbox://CC-1"},
+			{http.MethodGet, "/api/ticket/" + url.PathEscape("sandbox://CC-1") + "/detail"},
+			{http.MethodGet, "/api/import"},
 		} {
 			t.Run(tt.method+" "+tt.path, func(t *testing.T) {
 				t.Parallel()
@@ -199,9 +192,9 @@ func TestServer(t *testing.T) {
 			t.Fatalf("Close: %v", err)
 		}
 
-		rec := do(t, server, http.MethodPost, "/repos/track", req{Form: url.Values{"repo": {"acme/alpha"}}})
+		rec := do(t, server, http.MethodPost, "/api/repos/track", req{Form: url.Values{"repo": {"acme/alpha"}}})
 		if rec.Code != http.StatusInternalServerError || strings.TrimSpace(rec.Body) != "internal error" {
-			t.Errorf("POST /repos/track on a closed store = %d %q, want 500 \"internal error\"", rec.Code, rec.Body)
+			t.Errorf("POST /api/repos/track on a closed store = %d %q, want 500 \"internal error\"", rec.Code, rec.Body)
 		}
 	})
 
@@ -209,8 +202,8 @@ func TestServer(t *testing.T) {
 		t.Parallel()
 		server := newServer(openStore(t), testNow)
 		for path, want := range map[string]string{
-			"/launch/candidates.json?ticket=sandbox://GHOST": "unknown ticket",
-			"/launch/candidates.json":                        "invalid request",
+			"/api/launch/candidates.json?ticket=sandbox://GHOST": "unknown ticket",
+			"/api/launch/candidates.json":                        "invalid request",
 		} {
 			rec := do(t, server, http.MethodGet, path, req{})
 			if rec.Code != http.StatusBadRequest || strings.TrimSpace(rec.Body) != want {

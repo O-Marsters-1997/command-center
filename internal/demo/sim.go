@@ -347,7 +347,7 @@ func (s *Sim) launchReady(states map[derive.TicketURL]derive.State) error {
 	if len(form) == 0 {
 		return nil
 	}
-	req := httptest.NewRequest(http.MethodPost, "/launch", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/api/launch", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
 	s.app.Handler().ServeHTTP(rec, req)

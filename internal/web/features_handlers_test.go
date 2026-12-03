@@ -55,7 +55,7 @@ func TestFeatures(t *testing.T) {
 		store := openStore(t)
 		var nudged atomic.Bool
 		server := openNudgingServer(store, func() { nudged.Store(true) })
-		result := do(t, server, http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import", req{})
+		result := do(t, server, http.MethodPost, "/api/features/"+url.PathEscape("project:x")+"/import", req{})
 		if result.Code != http.StatusSeeOther {
 			t.Fatalf("status = %d, want 303", result.Code)
 		}
@@ -77,7 +77,7 @@ func TestFeatures(t *testing.T) {
 
 		store := openStore(t)
 		form := url.Values{"repo": {"acme/alpha"}, "return": {"/repos"}}
-		result := do(t, newServer(store, testNow), http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import",
+		result := do(t, newServer(store, testNow), http.MethodPost, "/api/features/"+url.PathEscape("project:x")+"/import",
 			req{Form: form})
 		if result.Code != http.StatusSeeOther || result.Location != "/repos" {
 			t.Errorf("POST import = %d %q, want 303 to /repos", result.Code, result.Location)
@@ -90,7 +90,7 @@ func TestFeatures(t *testing.T) {
 			t.Errorf("pending import intents = %+v, want one scoped to acme/alpha", pending)
 		}
 		malformed := req{Form: url.Values{"repo": {"nope"}}}
-		bad := do(t, newServer(store, testNow), http.MethodPost, "/features/x/import", malformed)
+		bad := do(t, newServer(store, testNow), http.MethodPost, "/api/features/x/import", malformed)
 		if bad.Code != http.StatusBadRequest {
 			t.Errorf("POST import with a malformed repo = %d, want 400", bad.Code)
 		}
@@ -100,7 +100,7 @@ func TestFeatures(t *testing.T) {
 		t.Parallel()
 
 		result := do(t, newServer(openStore(t), testNow), http.MethodPost,
-			"/features/"+url.PathEscape("project:x")+"/import", req{})
+			"/api/features/"+url.PathEscape("project:x")+"/import", req{})
 		if result.Code != http.StatusSeeOther || result.Location != "/" {
 			t.Errorf("POST import = %d %q, want 303 to /", result.Code, result.Location)
 		}

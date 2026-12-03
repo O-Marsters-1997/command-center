@@ -587,7 +587,7 @@ func TestLoop_Run(t *testing.T) {
 		t.Cleanup(stop)
 		<-ticks
 
-		req := httptest.NewRequest(http.MethodPost, "/features/"+url.PathEscape("project:x")+"/import", nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/features/"+url.PathEscape("project:x")+"/import", nil)
 		rec := httptest.NewRecorder()
 		server.ServeHTTP(rec, req)
 		if rec.Code != http.StatusSeeOther {

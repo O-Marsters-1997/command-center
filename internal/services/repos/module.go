@@ -56,11 +56,11 @@ func New(
 
 func (m *Module) Routes(mux *http.ServeMux) {
 	log := m.deps.Logger
-	mux.Handle("POST /projects", handlers.Serve(log, handlers.DecodeForm[projectForm], m.createProject, m.redirect))
-	mux.Handle("POST /projects/{name}", handlers.Serve(log, handlers.DecodeForm[projectForm], m.editProject, m.redirect))
-	mux.Handle("POST /projects/{name}/delete",
+	mux.Handle("POST /api/projects", handlers.Serve(log, handlers.DecodeForm[projectForm], m.createProject, m.redirect))
+	mux.Handle("POST /api/projects/{name}", handlers.Serve(log, handlers.DecodeForm[projectForm], m.editProject, m.redirect))
+	mux.Handle("POST /api/projects/{name}/delete",
 		handlers.Serve(log, handlers.DecodeForm[projectForm], m.deleteProject, m.redirect))
-	mux.Handle("POST /repos/{owner}/{name}/project",
+	mux.Handle("POST /api/repos/{owner}/{name}/project",
 		handlers.Serve(log, handlers.DecodeForm[projectForm], m.setRepoProject, m.redirect))
 }
 

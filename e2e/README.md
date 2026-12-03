@@ -128,6 +128,6 @@ Every script, and everything it starts, runs with:
 4. Drive the app with `exec cc tick --count 1` and read it with
    `exec cc request GET /`. One tick per assertion beats one tick doing several
    things, because a failure then names the step.
-5. Assert on the page's HTML, on `GET /events`, and on the fake logs. The three
+5. Assert on the page's HTML, on `GET /api/events`, and on the fake logs. The three
    together are how a script distinguishes "the app decided this" from "the app
    actually did this".
