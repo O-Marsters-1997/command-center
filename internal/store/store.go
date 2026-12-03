@@ -21,9 +21,7 @@ import (
 
 var ErrNotFound = apperr.NotFound("not found")
 
-const (
-	maxOpenConns = 10
-)
+const maxOpenConns = 10
 
 func isUniqueViolation(err error, constraint string) bool {
 	pgErr, ok := errors.AsType[*pgconn.PgError](err)
