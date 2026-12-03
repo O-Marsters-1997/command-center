@@ -123,6 +123,46 @@ route-check route="/":
 design-shots:
     cd web && bun scripts/design-shots.ts
 
+prototype_source := env("CC_PROTOTYPE_SOURCE", home_directory() / "Documents/coding/designs/command-center")
+
+prototype-link:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src="{{prototype_source}}"
+    if [ ! -d "$src" ]; then
+        echo "prototype-link: $src is missing; set CC_PROTOTYPE_SOURCE" >&2
+        exit 1
+    fi
+    if [ -e design/prototype ] && [ ! -L design/prototype ]; then
+        echo "prototype-link: design/prototype is a real path, not a link; move it aside" >&2
+        exit 1
+    fi
+    ln -sfn "$src" design/prototype
+    echo "design/prototype -> $src"
+
+prototype-diff *args: _prototype-clean
+    git -C design/prototype --no-pager log --oneline "$(cat design/prototype-ref)..HEAD" -- .
+    git -C design/prototype --no-pager diff {{args}} "$(cat design/prototype-ref)" HEAD -- .
+
+prototype-done: _prototype-clean
+    git -C design/prototype rev-parse HEAD > design/prototype-ref
+    @echo "design/prototype-ref -> $(cat design/prototype-ref)"
+
+prototype-capture:
+    cd web && bun scripts/prototype-capture.ts
+
+_prototype-clean:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ ! -L design/prototype ]; then
+        echo "design/prototype is not linked; run just prototype-link" >&2
+        exit 1
+    fi
+    if [ -n "$(git -C design/prototype status --porcelain -- .)" ]; then
+        echo "the prototype has uncommitted changes; commit them in $(readlink design/prototype) first" >&2
+        exit 1
+    fi
+
 tokens:
     cd web && bun scripts/tokens.ts
 
