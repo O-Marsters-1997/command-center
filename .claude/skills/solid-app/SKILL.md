@@ -69,6 +69,11 @@ it. `design/manifest` maps each route or story to a prototype screen.
   `just prototype-capture`. It writes a static snapshot of each manifest route into the prototype's
   `snapshots/`. Port that into the prototype in Open Design, commit it in the prototype repo, then
   `just prototype-done` so the diff does not hand the same change back.
+- Components: with `just storybook` running, `just prototype-capture` also writes every story to
+  the prototype's `snapshots/components.html` (one page, each story labelled with its `why()`) and
+  `snapshots/components/<story-id>.html`. Prototype screens build from that markup, so a designed
+  element maps to a `ui/` component and story id. Recapture after any `ui/` change. Something in a
+  design with no matching story is a new component, and gets a story when it is built.
 
 ## Definition of done
 
