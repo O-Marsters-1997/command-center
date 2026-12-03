@@ -273,7 +273,6 @@ linters:
             - "$all"
             - "!$test"
             - "!**/internal/services/insights/**"
-            - "!**/internal/web/view/session.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/derive
               desc: callers import the service root, never a subpackage (ADR 0030)
@@ -320,8 +319,6 @@ linters:
             - "!**/internal/adapter/runner/*.go" # phase 7
             - "!**/internal/config/*.go" # phase 7
             - "!**/internal/loop/*.go" # phase 7
-            - "!**/internal/web/*.go" # phase 7
-            - "!**/internal/web/view/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery
               desc: callers import the service root or reconcile/derive, never delivery (ADR 0030)
@@ -336,8 +333,6 @@ linters:
             - "!**/internal/app/*.go" # phase 7
             - "!**/internal/demo/*.go" # phase 7
             - "!**/internal/loop/*.go" # phase 7
-            - "!**/internal/web/*.go" # phase 7
-            - "!**/internal/web/view/*.go" # phase 7
             - "!**/e2e/register/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store$

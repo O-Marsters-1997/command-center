@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -77,8 +78,9 @@ func (c *sseClient) nextData(t *testing.T) string {
 func TestServer_Stream(t *testing.T) {
 	hub := stream.NewHub()
 	st := track(t, openStore(t), alphaRepo)
+	spender := usage.New(cctest.Pool(st), nil)
 	server := web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 		Clock: fixedClock(testNow), Hub: hub,
 	}, web.WithStreamHeartbeat(10*time.Millisecond))

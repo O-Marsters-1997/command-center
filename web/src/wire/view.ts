@@ -222,7 +222,7 @@ export interface LaunchModal {
   workflow: string;
   candidates: Candidate[];
 }
-export interface LaunchPicker extends Chrome {
+export interface LaunchPicker {
   features: LaunchFeature[];
 }
 export interface LaunchFeature {
@@ -262,7 +262,7 @@ export interface TreeDir {
   dirs: TreeDir[];
   files: number /* int */[]; // indexes into Changes.Files
 }
-export interface ChangesPage extends Chrome, Changes {
+export interface ChangesPage extends Changes {
   session_path: string;
   tree: TreeDir;
   reason: string;
@@ -381,7 +381,7 @@ export interface FactoryParams extends Params {
   by: LaneBy;
   closed: string[];
 }
-export interface Factory extends Chrome {
+export interface Factory {
   scope: ScopeBar;
   counts: FactoryCounts;
   lanes: Lane[];
@@ -672,7 +672,7 @@ export interface RepoRow {
   steps: CheckStep[];
   offers: FeatureOffer[];
 }
-export interface ReposPage extends Chrome, ProjectsPane {
+export interface ReposPage extends ProjectsPane {
   last_import_error: Option<ImportError>;
 }
 export interface RepoGroup {
@@ -696,7 +696,7 @@ export interface RepoSearch {
   rows: RepoRow[];
   search_error: string;
 }
-export interface RepoPage extends Chrome {
+export interface RepoPage {
   title: string;
   remote: string;
   known: boolean;
@@ -785,7 +785,7 @@ export interface FilterTab {
 //////////
 // source: session.go
 
-export interface SessionPage extends Chrome {
+export interface SessionPage {
   row: Row;
   stack: Stack;
   ref: string;

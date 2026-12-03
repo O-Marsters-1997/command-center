@@ -36,7 +36,7 @@ func TestReader_ObserveStale(t *testing.T) {
 			}
 			spender := usage.New(cctest.Pool(st), nil)
 			reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-			reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+			reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 			chrome, err := reader.Chrome(t.Context(), testNow, view.Params{})
 			if err != nil {
 				t.Fatalf("Chrome: %v", err)

@@ -7,8 +7,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
@@ -17,13 +17,13 @@ import (
 type frame struct {
 	now      time.Time
 	params   Params
-	tickets  []store.Ticket
+	tickets  []reconcile.Ticket
 	in       derive.Input
 	snap     derive.Snapshot
 	repos    []repos.Repo
 	projects map[string]viewkit.ProjectMark
 	rows     []Row
-	lastErr  option.Option[store.TickError]
+	lastErr  option.Option[reconcile.TickError]
 	spent    usage.Spend
 	chrome   Chrome
 

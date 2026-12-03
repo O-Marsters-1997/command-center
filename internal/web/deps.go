@@ -9,7 +9,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
@@ -23,7 +22,6 @@ type Clock interface{ Now() time.Time }
 
 type Deps struct {
 	Logger           *slog.Logger
-	Store            *store.Store
 	Clock            Clock
 	DataDir          string
 	Nudger           Nudger

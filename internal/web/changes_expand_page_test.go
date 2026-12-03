@@ -61,7 +61,7 @@ func TestReader_Expanded(t *testing.T) {
 	spender := usage.New(cctest.Pool(st), nil)
 	reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
 	rec := reconcile.New(st, spender, nil)
-	reader := view.NewReader(st, rec, spender, nil, reposModule, dataDir, view.ReaderSettings{})
+	reader := view.NewReader(rec, spender, nil, reposModule, dataDir, view.ReaderSettings{})
 	ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 
 	tests := []struct {

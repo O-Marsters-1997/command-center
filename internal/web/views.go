@@ -9,8 +9,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -28,7 +28,7 @@ func kinded(err error) error {
 		return nil
 	case errors.Is(err, derive.ErrUnknownTicket):
 		return fmt.Errorf("%w: %w", apperr.Invalid("unknown ticket"), err)
-	case store.Unreachable(err):
+	case reconcile.Unreachable(err):
 		return fmt.Errorf("%w: %w", apperr.Unavailable("database unreachable"), err)
 	}
 	return err

@@ -579,8 +579,9 @@ func TestLoop_Run(t *testing.T) {
 			Store: store, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
 			Repos: repos.New(cctest.Pool(store), nil, nil, nil, nil),
 		})
+		spender := usage.New(cctest.Pool(store), nil)
 		server := web.NewServer(web.Deps{
-			Logger: discardLog, Store: store, Usage: usage.New(cctest.Pool(store), nil), Clock: clock, Nudger: lp.Nudger(),
+			Logger: discardLog, Usage: spender, Reconcile: reconcile.New(store, spender, nil), Clock: clock, Nudger: lp.Nudger(),
 		})
 		stop := runLoop(t.Context(), t, lp)
 		t.Cleanup(stop)

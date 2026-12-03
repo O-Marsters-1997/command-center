@@ -39,7 +39,6 @@ type FactoryParams struct {
 }
 
 type Factory struct {
-	Chrome      `tstype:",extends"`
 	Scope       ScopeBar           `json:"scope"`
 	Counts      FactoryCounts      `json:"counts"`
 	Lanes       []Lane             `json:"lanes"`
@@ -164,12 +163,7 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		fp.By = LaneByNone
 	}
 	lanes, counts := buildFloor(rowsIn(scopeGroups(rows, fp.Params, f.project)), fp)
-	chrome := f.chrome
-	chrome.titled("Factory")
-	chrome.Crumbs = []Crumb{{Label: "Factory"}}
-	chrome.setCurrent(keyFactory)
 	page := Factory{
-		Chrome:      chrome,
 		Scope:       BuildScopeBar(rows, fp.query(false, fp.Closed)),
 		Counts:      counts,
 		Lanes:       lanes,

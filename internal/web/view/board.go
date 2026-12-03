@@ -13,10 +13,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -32,7 +30,7 @@ type Row struct {
 	Title          string                             `json:"title"`
 	State          derive.State                       `json:"state"`
 	Stage          derive.Stage                       `json:"stage"`
-	Step           workflow.StepName                  `json:"step"`
+	Step           reconcile.StepName                 `json:"step"`
 	Reason         string                             `json:"reason"`
 	Label          string                             `json:"label"`
 	Detail         string                             `json:"detail"`
@@ -68,9 +66,9 @@ type Row struct {
 	ChecksPassed   int                                `json:"checks_passed"`
 	ChecksTotal    int                                `json:"checks_total"`
 	Checks         []transcripts.Check                `json:"checks"`
-	RedChecks      []workflow.RedCheck                `json:"red_checks"`
+	RedChecks      []reconcile.RedCheck               `json:"red_checks"`
 	SpendPctWeek   float64                            `json:"spend_pct_week"`
-	Protected      []delivery.PathMatch               `json:"protected"`
+	Protected      []reconcile.PathMatch              `json:"protected"`
 
 	Launchable   bool                  `json:"launchable"`
 	Pickable     bool                  `json:"selectable"`
@@ -103,8 +101,8 @@ func detailOf(reason string) string {
 }
 
 type ProtectedLink struct {
-	delivery.PathMatch `tstype:",extends"`
-	Href               string `json:"href"`
+	reconcile.PathMatch `tstype:",extends"`
+	Href                string `json:"href"`
 }
 
 func (r Row) ProtectedLinks() []ProtectedLink {
@@ -125,7 +123,7 @@ func (r Row) FixCI() bool {
 	return r.State.FailingChecks() && r.FollowUpAvailable() && len(r.RedChecks) > 0
 }
 
-func (r Row) FixCIPrompt() string { return workflow.ComposeFixCI(r.RedChecks) }
+func (r Row) FixCIPrompt() string { return reconcile.ComposeFixCI(r.RedChecks) }
 
 func (r Row) AwaitingInput() bool { return r.State == derive.AwaitingInput }
 
@@ -154,7 +152,7 @@ func applyViewState(rows []Row, params Params) {
 }
 
 func deriveRows(
-	tickets []store.Ticket, in derive.Input, snap derive.Snapshot, projects map[string]viewkit.ProjectMark,
+	tickets []reconcile.Ticket, in derive.Input, snap derive.Snapshot, projects map[string]viewkit.ProjectMark,
 ) []Row {
 	rows := make([]Row, 0, len(tickets))
 	baseByBranch := make(map[string]string, len(tickets))
@@ -399,7 +397,7 @@ func rowsIn(groups []Group) []Row {
 	return rows
 }
 
-func distinctFeatures(tickets []store.Ticket) []string {
+func distinctFeatures(tickets []reconcile.Ticket) []string {
 	seen := make(map[string]bool)
 	for _, t := range tickets {
 		if t.Feature != "" {

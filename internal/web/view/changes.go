@@ -17,7 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
@@ -25,11 +25,11 @@ var ErrNoLocalTip = apperr.NotFound("ticket has no local tip")
 
 type ChangedFile struct {
 	git.FileDiff `tstype:",extends"`
-	ID           string                            `json:"id"` // "f-<index>"
-	Protected    option.Option[delivery.PathMatch] `json:"protected"`
-	Gaps         []GapRow                          `json:"gaps"` // hidden lines before each hunk; len(Gaps) == len(Hunks)
-	DiffHash     string                            `json:"diff_hash"`
-	Bar          [5]string                         `json:"bar"`
+	ID           string                             `json:"id"` // "f-<index>"
+	Protected    option.Option[reconcile.PathMatch] `json:"protected"`
+	Gaps         []GapRow                           `json:"gaps"` // hidden lines before each hunk; len(Gaps) == len(Hunks)
+	DiffHash     string                             `json:"diff_hash"`
+	Bar          [5]string                          `json:"bar"`
 }
 
 type Changes struct {
@@ -56,7 +56,6 @@ type TreeDir struct {
 }
 
 type ChangesPage struct {
-	Chrome      `tstype:",extends"`
 	Changes     `tstype:",extends"`
 	SessionPath string         `json:"session_path"`
 	Tree        TreeDir        `json:"tree"`
@@ -101,7 +100,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	if err != nil {
 		return ChangesPage{}, err
 	}
-	board, row, in, entry, tip, base, diffs := cs.board, cs.row, cs.in, cs.entry, cs.tip, cs.base, cs.diffs
+	row, in, entry, tip, base, diffs := cs.row, cs.in, cs.entry, cs.tip, cs.base, cs.diffs
 	pending, err := r.review.Comments(ctx, row.URL)
 	if err != nil {
 		return ChangesPage{}, fmt.Errorf("load review comments: %w", err)
@@ -112,7 +111,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 		paths[i] = d.Path
 	}
 	settings := in.Obs.Settings[row.Repo]
-	matches := delivery.Classify(paths, delivery.Policy{Deny: settings.Deny, Protect: settings.Protect})
+	matches := reconcile.ClassifyPaths(paths, reconcile.DeliveryPolicy{Deny: settings.Deny, Protect: settings.Protect})
 	changes := Changes{
 		Ticket: derive.TicketURL(row.URL), Base: base, Tip: tip, State: entry.State, PR: option.None[string](),
 		Comments:    map[string][]PendingComment{},
@@ -127,10 +126,10 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	}
 	for i, d := range diffs {
 		file := ChangedFile{
-			FileDiff: d, ID: "f-" + strconv.Itoa(i), Protected: option.None[delivery.PathMatch](), Gaps: gapRows(d.Hunks),
+			FileDiff: d, ID: "f-" + strconv.Itoa(i), Protected: option.None[reconcile.PathMatch](), Gaps: gapRows(d.Hunks),
 		}
 		file.DiffHash, file.Bar = file.diffHash(), file.bar()
-		if i := slices.IndexFunc(matches, func(m delivery.PathMatch) bool { return m.Path == d.Path }); i >= 0 {
+		if i := slices.IndexFunc(matches, func(m reconcile.PathMatch) bool { return m.Path == d.Path }); i >= 0 {
 			file.Protected = option.Some(matches[i])
 		}
 		changes.Files = append(changes.Files, file)
@@ -139,14 +138,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	}
 
 	self := ref.Path()
-	chrome := board.Chrome
-	chrome.Home = false
-	chrome.titled("Changes · " + row.Ticket())
-	crumbs := sessionCrumbs(row)
-	crumbs[len(crumbs)-1].Path = self
-	chrome.Crumbs = append(crumbs, Crumb{Label: "Changes"})
 	return ChangesPage{
-		Chrome:      chrome,
 		Changes:     changes,
 		SessionPath: self,
 		Tree:        buildTree(changes.Files),

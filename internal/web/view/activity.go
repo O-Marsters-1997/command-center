@@ -13,8 +13,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
@@ -538,8 +538,8 @@ func (r *Reader) Tray(ctx context.Context, now time.Time) (Tray, error) {
 	return buildTray(history, runs, now), nil
 }
 
-func applyActivities(rows []Row, activities []store.Activity, now time.Time) {
-	byTicket := make(map[string]store.Activity, len(activities))
+func applyActivities(rows []Row, activities []reconcile.Activity, now time.Time) {
+	byTicket := make(map[string]reconcile.Activity, len(activities))
 	for _, a := range activities {
 		byTicket[a.TicketURL] = a
 	}

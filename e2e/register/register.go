@@ -18,6 +18,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
@@ -127,8 +128,9 @@ func send(
 		return fmt.Errorf("open usage pool: %w", err)
 	}
 	defer pool.Close()
+	spender := usage.New(pool, logger)
 	server := httptest.NewServer(web.NewServer(web.Deps{
-		Logger: logger, Store: st, Usage: usage.New(pool, logger),
+		Logger: logger, Usage: spender, Reconcile: reconcile.New(st, spender, nil),
 		Clock: loop.RealClock{}, DataDir: ws.DataDir,
 	}))
 	defer server.Close()

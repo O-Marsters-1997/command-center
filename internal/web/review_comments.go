@@ -12,8 +12,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -148,7 +148,7 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "%v", err)
 	}
-	payload := store.FollowUpPayload{
+	payload := reconcile.FollowUpPayload{
 		Message: note, Model: choice.Model, Effort: choice.Effort.UnwrapOr(""), Comments: comments,
 	}
 	if err := s.reconcile.RequestChanges(ctx, ticket, payload, now); err != nil {
@@ -207,7 +207,7 @@ func (s *Server) handleRaise(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) awaitConsumed(ctx context.Context, id int64) error {
-	ctx, cancel := context.WithTimeout(ctx, 3*store.TickPeriod)
+	ctx, cancel := context.WithTimeout(ctx, 3*reconcile.TickPeriod)
 	defer cancel()
 	tick := time.NewTicker(raisePollEvery)
 	defer tick.Stop()

@@ -12,6 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
@@ -188,8 +189,9 @@ func TestLaunch(t *testing.T) {
 	t.Run("refuses a workflow other than v0 when agent_command has no {tools}", func(t *testing.T) {
 		t.Parallel()
 		st := seededStore(t, testNow)
+		spender := usage.New(cctest.Pool(st), nil)
 		deps := web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+			Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
 			Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 			Clock: fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
 		}

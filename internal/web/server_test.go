@@ -15,6 +15,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
@@ -171,7 +172,8 @@ func TestServer(t *testing.T) {
 		st := openStore(t)
 		var logs bytes.Buffer
 		server := web.NewServer(web.Deps{
-			Logger: slog.New(slog.NewTextHandler(&logs, nil)), Store: st, Clock: fixedClock(testNow),
+			Logger:    slog.New(slog.NewTextHandler(&logs, nil)),
+			Reconcile: reconcile.New(st, nil, nil), Clock: fixedClock(testNow),
 		})
 		if err := st.Close(); err != nil {
 			t.Fatalf("Close: %v", err)

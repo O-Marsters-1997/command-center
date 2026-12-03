@@ -9,7 +9,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/spend"
 )
 
@@ -81,7 +81,7 @@ func applySpend(rows []Row, cache *SpendCache) error {
 	return nil
 }
 
-func ApplyTicketSpend(rows []Row, byURL map[string]store.BoardTicketSpend, factor float64) {
+func ApplyTicketSpend(rows []Row, byURL map[string]reconcile.BoardTicketSpend, factor float64) {
 	for i := range rows {
 		ts, ok := byURL[rows[i].URL]
 		if !ok {
