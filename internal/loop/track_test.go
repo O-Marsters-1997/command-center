@@ -54,8 +54,8 @@ func validatingLoop(t *testing.T, st *storepkg.Store, validate loop.ValidateFunc
 		}
 		return "git@github.com:" + name + ".git", nil
 	}
-	return newLoopWithDeps(loop.Deps{
-		Store: st, Observe: noOpObserve, Clock: fixedClock(testAt), Config: cfg, Workspace: ws,
+	return newLoopWithDeps(st, loop.Deps{
+		Observe: noOpObserve, Clock: fixedClock(testAt), Config: cfg, Workspace: ws,
 		Runner: runner.ProcessRunner{},
 	}, append([]loop.Option{loop.WithValidator(validate), loop.WithRemoteOf(remoteOf)}, opts...)...)
 }
@@ -205,7 +205,7 @@ func TestTrack(t *testing.T) {
 		st := openStore(t)
 		upsertRepoAs(t, st, "repo", derive.RepoRefused)
 		forge := &ghtest.Forge{}
-		observe := loop.NewObserver(st, reposOf(st), forge, cfg)
+		observe := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)
 		runOnce(t, newLoop(st, observe, fixedClock(testAt), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge)))
 
 		if got := repoByName(t, st,
@@ -225,7 +225,8 @@ func TestTrack(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		forge := &ghtest.Forge{}
-		lp := newLoop(st, loop.NewObserver(st, reposOf(st), forge, cfg), fixedClock(testAt), cfg, ws, runner.ProcessRunner{},
+		observe := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)
+		lp := newLoop(st, observe, fixedClock(testAt), cfg, ws, runner.ProcessRunner{},
 			loop.WithForge(forge))
 		tick := func() repos.Repo {
 			t.Helper()

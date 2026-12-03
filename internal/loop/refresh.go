@@ -8,7 +8,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func (l *Loop) applyRefreshIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
@@ -60,7 +59,7 @@ func (l *Loop) refreshOne(
 		if !requested || snap.Conflict(ticket.URL).IsSome() {
 			return failedWith(detail), nil
 		}
-		return l.refuse(ctx, url, store.EventRefreshRefused, detail)
+		return l.refuse(ctx, url, reconcile.EventRefreshRefused, detail)
 	}
 
 	entry, _ := snap.Entry(ticket.URL)
@@ -76,7 +75,7 @@ func (l *Loop) refreshOne(
 	}
 
 	if err := git.MergeFFOnly(ctx, worktreePath, "origin/"+branch); err != nil {
-		return l.refuse(ctx, url, store.EventRefreshRefused, err.Error())
+		return l.refuse(ctx, url, reconcile.EventRefreshRefused, err.Error())
 	}
 
 	unlock := entry.Unlock
@@ -96,7 +95,7 @@ func (l *Loop) refreshOne(
 			return handled{}, fmt.Errorf("advance %s: %w", url, err)
 		}
 		if restacked {
-			if err := l.event(ctx, url, store.EventRestacked, detail+", conflicted"); err != nil {
+			if err := l.event(ctx, url, reconcile.EventRestacked, detail+", conflicted"); err != nil {
 				return handled{}, fmt.Errorf("record restack of %s: %w", url, err)
 			}
 		}
@@ -115,9 +114,9 @@ func (l *Loop) refreshOne(
 		return failedWith("merge conflict with origin/" + unlock.BaseBranch), nil
 	}
 
-	kind := store.EventRefreshed
+	kind := reconcile.EventRefreshed
 	if restacked {
-		kind = store.EventRestacked
+		kind = reconcile.EventRestacked
 	}
 	if err := l.event(ctx, url, kind, fmt.Sprintf("merged origin/%s then %s", branch, detail)); err != nil {
 		return handled{}, fmt.Errorf("record %s of %s: %w", kind, url, err)
@@ -186,7 +185,7 @@ func (l *Loop) refreshForReRun(
 	return "merge conflict with " + ref, nil
 }
 
-func conflictPaths(ctx context.Context, worktreePath string) ([]store.ConflictPath, error) {
+func conflictPaths(ctx context.Context, worktreePath string) ([]reconcile.ConflictPath, error) {
 	paths, err := git.ConflictedPaths(ctx, worktreePath)
 	if err != nil {
 		return nil, fmt.Errorf("list conflicts: %w", err)
@@ -195,9 +194,9 @@ func conflictPaths(ctx context.Context, worktreePath string) ([]store.ConflictPa
 	if err != nil {
 		return nil, fmt.Errorf("tag generated conflicts: %w", err)
 	}
-	conflicts := make([]store.ConflictPath, len(paths))
+	conflicts := make([]reconcile.ConflictPath, len(paths))
 	for i, path := range paths {
-		conflicts[i] = store.ConflictPath{Path: path, Generated: generated[path]}
+		conflicts[i] = reconcile.ConflictPath{Path: path, Generated: generated[path]}
 	}
 	return conflicts, nil
 }

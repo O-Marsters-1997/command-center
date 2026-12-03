@@ -5,13 +5,12 @@ import (
 	"fmt"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func (l *Loop) applyResolveIntents(
-	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]reconcile.Ticket,
 ) error {
 	return l.eachIntentEntry(ctx, snap, derive.VerbResolve, func(_ derive.Intent, e derive.Entry) (handled, error) {
 		ticket, ok := byURL[e.Ticket.URL]
@@ -23,11 +22,12 @@ func (l *Loop) applyResolveIntents(
 }
 
 func (l *Loop) resolveOne(
-	ctx context.Context, snap derive.Snapshot, t *tick, ticket store.Ticket, byURL map[derive.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
+	byURL map[derive.TicketURL]reconcile.Ticket,
 ) (handled, error) {
 	url := derive.TicketURL(ticket.URL)
 	refuse := func(reason string) (handled, error) {
-		return l.refuse(ctx, ticket.URL, store.EventResolveRefused, reason)
+		return l.refuse(ctx, ticket.URL, reconcile.EventResolveRefused, reason)
 	}
 
 	if !snap.Offers(url, derive.VerbResolve) {
@@ -53,7 +53,7 @@ func (l *Loop) resolveOne(
 
 	entry, _ := snap.Entry(url)
 	base := entry.Unlock.BaseBranch
-	brief := workflow.ResolveBrief{
+	brief := reconcile.ResolveBrief{
 		Title: ticket.Title, BaseTitle: base, BaseBranch: base, At: at, Paths: paths,
 	}
 	for _, peer := range byURL {
@@ -70,12 +70,12 @@ func (l *Loop) resolveOne(
 	if err != nil {
 		return handled{}, err
 	}
-	if err := l.event(ctx, ticket.URL, store.EventResolveStarted, pair); err != nil {
+	if err := l.event(ctx, ticket.URL, reconcile.EventResolveStarted, pair); err != nil {
 		return handled{}, err
 	}
 	runID, err := l.spawnRun(ctx, t, spawnSpec{
 		ticket: ticket, worktree: worktreePath, baseline: baseline,
-		kind: derive.RunKindResolve, prompt: workflow.ComposeResolve(brief), choice: entry.Ticket.Choice,
+		kind: derive.RunKindResolve, prompt: reconcile.ComposeResolve(brief), choice: entry.Ticket.Choice,
 	})
 	if err != nil {
 		return handled{}, fmt.Errorf("spawn resolve in %s: %w", worktreePath, err)

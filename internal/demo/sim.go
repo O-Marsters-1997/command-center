@@ -18,7 +18,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	ccgit "github.com/O-Marsters-1997/command-center/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/internal/adapter/notify"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
@@ -211,11 +213,13 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	reconcileModule := reconcile.New(st, usageModule, reconcile.Workflows(config.Workflows()))
 	lp := loop.New(
 		loop.Deps{
-			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule,
-			Reconcile: reconcileModule, Clock: clock, Runner: agent, Observe: loop.NewObserver(st, reposModule, forge, cfg),
-			Config: cfg, Workspace: ws,
+			Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule,
+			Reconcile: reconcileModule, Clock: clock, Runner: agent,
+			Observe: loop.NewObserver(reconcileModule, reposModule, forge, cfg),
+			Forge:   forge, Worktrees: ccgit.Library{}, Notifier: notify.Log{Logger: logger},
+			Validate: repos.Validate, RemoteOf: gh.CLI{}.RepoRemote, Publisher: hub,
+			Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
 		},
-		loop.WithForge(forge), loop.WithPublisher(hub),
 	)
 	reader := view.NewReader(
 		st, reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1},

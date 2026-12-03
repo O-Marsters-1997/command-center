@@ -3,17 +3,17 @@ package loop
 import (
 	"context"
 	"log/slog"
+	"reflect"
+	"slices"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
-	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
@@ -52,47 +52,41 @@ type MemorySink interface {
 
 type Deps struct {
 	Logger    *slog.Logger
-	Store     *store.Store
+	Reconcile *reconcile.Module
 	Usage     Usage
 	Memory    MemorySink
 	Repos     *repos.Module
-	Reconcile *reconcile.Module
 	Clock     Clock
 	Runner    runner.Runner
 	Observe   ObserveFunc
+	Forge     forge
+	Worktrees worktrees
+	Notifier  notifier
+	Validate  ValidateFunc
+	RemoteOf  RemoteFunc
+	Publisher stream.Publisher
+	Workflows map[string]reconcile.Workflow
 	Config    config.Config
 	Workspace config.Workspace
 }
 
-type Option func(*Loop)
-
-func WithForge(f forge) Option { return func(l *Loop) { l.forge = f } }
-
-func WithWorktrees(w worktrees) Option { return func(l *Loop) { l.worktrees = w } }
-
-func WithNotifier(n notifier) Option { return func(l *Loop) { l.notifier = n } }
-
-func WithValidator(v ValidateFunc) Option { return func(l *Loop) { l.validate = v } }
-
-func WithRemoteOf(r RemoteFunc) Option { return func(l *Loop) { l.remoteOf = r } }
-
-func WithPublisher(p stream.Publisher) Option { return func(l *Loop) { l.publisher = p } }
-
-func New(d Deps, opts ...Option) *Loop {
-	l := &Loop{
-		logger: d.Logger, store: d.Store, usage: d.Usage, memory: d.Memory, repos: d.Repos,
+func New(d Deps) *Loop {
+	v := reflect.ValueOf(d)
+	for i := range v.NumField() {
+		f := v.Field(i)
+		nilable := slices.Contains([]reflect.Kind{reflect.Pointer, reflect.Interface, reflect.Func, reflect.Map}, f.Kind())
+		if nilable && f.IsNil() {
+			panic("loop.New: Deps." + v.Type().Field(i).Name + " is required")
+		}
+	}
+	return &Loop{
+		logger: d.Logger, usage: d.Usage, memory: d.Memory, repos: d.Repos,
 		reconcile: d.Reconcile, observe: d.Observe, clock: d.Clock, runner: d.Runner,
-		cfg: d.Config, ws: d.Workspace,
-		worktrees: git.Library{},
-		validate:  repos.Validate,
-		nudgeCh:   make(chan struct{}, 1),
-		workflows: reconcile.Workflows(config.Workflows()),
-		publisher: stream.Discard{},
+		forge: d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
+		validate: d.Validate, remoteOf: d.RemoteOf, publisher: d.Publisher,
+		workflows: d.Workflows, cfg: d.Config, ws: d.Workspace,
+		nudgeCh: make(chan struct{}, 1),
 	}
-	for _, opt := range opts {
-		opt(l)
-	}
-	return l
 }
 
 type Nudger struct{ ch chan<- struct{} }
