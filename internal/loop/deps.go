@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -44,10 +45,16 @@ type Usage interface {
 	Prune(ctx context.Context, now time.Time) error
 }
 
+type MemorySink interface {
+	RecordSample(ctx context.Context, s memory.Sample) error
+	Prune(ctx context.Context, now time.Time) error
+}
+
 type Deps struct {
 	Logger    *slog.Logger
 	Store     *store.Store
 	Usage     Usage
+	Memory    MemorySink
 	Reconcile *reconcile.Module
 	Clock     Clock
 	Runner    runner.Runner
@@ -74,7 +81,7 @@ func WithTracker(t tracker.Resolver) Option { return func(l *Loop) { l.trackerFo
 
 func New(d Deps, opts ...Option) *Loop {
 	l := &Loop{
-		logger: d.Logger, store: d.Store, usage: d.Usage, reconcile: d.Reconcile, observe: d.Observe,
+		logger: d.Logger, store: d.Store, usage: d.Usage, memory: d.Memory, reconcile: d.Reconcile, observe: d.Observe,
 		clock: d.Clock, runner: d.Runner,
 		cfg: d.Config, ws: d.Workspace,
 		worktrees: git.Library{},

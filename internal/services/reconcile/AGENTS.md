@@ -59,8 +59,8 @@ that reads it. Tests pass a nil `*Module` to `view.NewReader` until a ticket cal
 - `PendingIntents(verb)` is the per-verb read; the all-verbs map stays inside `Load`.
 - `Withdraw` takes `now` and `merged`, and returns the runs it ended, as `store.WithdrawTicket` does.
 - `PruneHistory` is added. **Decision:** reconcile owns it, and `RecordDisposition`. The first
-  prunes consumed intents and tick errors (reconcile) plus memory samples, which the memory
-  service takes over with its own `Prune` when it lands. The second writes a run and its intent
+  prunes consumed intents and tick errors (reconcile); memory samples are pruned by
+  `memory.Prune` now. The second writes a run and its intent
   outcome, both reconcile tables.
 - Not on the facade, staying on `store` for later services: `repos` (`Repos`, `UpsertRepo`,
   `SetRepoState`, `ImportRepoTickets`, `RecordImportRefusal`, `Projects`, `LastImportError`),

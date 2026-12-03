@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
@@ -69,6 +70,9 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 	}
 	if deps.Usage == nil {
 		deps.Usage = &usagetest.Recorder{}
+	}
+	if deps.Memory == nil {
+		deps.Memory = &memorytest.Recorder{}
 	}
 	if deps.Reconcile == nil {
 		deps.Reconcile = reconcile.New(deps.Store, usage.New(cctest.Pool(deps.Store), nil), nil)
