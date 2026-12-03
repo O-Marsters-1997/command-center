@@ -9,8 +9,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type recordingNotifier struct{ titles []string }
@@ -31,7 +31,7 @@ func (f *pushFixture) seedAutoCIFailed(t *testing.T, autoRounds int) {
 		}
 	}
 	dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
-	storetest.Pushed(t, f.Store, storetest.PushedOpts{
+	reconciletest.Pushed(t, f.Store, reconciletest.PushedOpts{
 		URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 	})
 	checks := map[string]plan.CheckState{
@@ -85,7 +85,7 @@ func TestAutoFollowUp_CIFailed(t *testing.T) {
 		if len(notes.titles) != 1 {
 			t.Errorf("notifications = %v, want exactly one", notes.titles)
 		}
-		if got := len(storetest.Events(t, f.Store, storepkg.EventParked)); got != 1 {
+		if got := len(reconciletest.Events(t, f.Store, storepkg.EventParked)); got != 1 {
 			t.Errorf("parked events = %d, want 1", got)
 		}
 	})

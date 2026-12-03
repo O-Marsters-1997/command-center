@@ -9,9 +9,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
-	"github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 var now = time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC)
@@ -19,7 +19,7 @@ var now = time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC)
 func fixture(t *testing.T) (*review.Module, review.Comment) {
 	t.Helper()
 	st := cctest.Store(t)
-	storetest.Tickets(t, st,
+	reconciletest.Tickets(t, st,
 		store.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1"},
 		store.Ticket{URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2"},
 	)

@@ -1,7 +1,7 @@
 # Reconcile service
 
 The facade over the reconciled state the loop owns: tickets, intents, runs and the facts `plan`
-derives from. This is a strangler: the module wraps `internal/store` and `internal/plan` today
+derives from. This is a strangler: the module wraps `reconcile/store` and `internal/plan` today
 (`derive.*` are aliases of `plan` types) and takes the SQL over ticket by ticket
 (phase 4 of the migration). `Derive` stays a pure function the loop calls against in-memory tick
 state; `Load` replaces `store.PlanInput`.
@@ -73,8 +73,8 @@ that reads it. Tests pass a nil `*Module` to `view.NewReader` until a ticket cal
 ## Owned tables
 
 `tickets`, `intents`, `runs`, `sessions`, `events`, `pushes`, `conflict_paths`, `launches`,
-`launch_members`, `run_requests` and `meta`. Until their tickets land the SQL lives in
-`internal/store`.
+`launch_members`, `run_requests` and `meta`. The SQL lives in
+`internal/services/reconcile/store`.
 
 `Raise` and `RequestChanges` no longer touch `review_comments`. The web handlers call
 `review.ClearTicket` after the intent is queued, so the clear is a second transaction: the core

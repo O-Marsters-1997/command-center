@@ -47,7 +47,7 @@ tasks:
       cache: false
 
   codegen-check:
-    command: 'git diff --exit-code -- internal/store/ccdb internal/services web/src/wire'
+    command: 'git diff --exit-code -- internal/services web/src/wire'
     deps: ['~:sqlc', '~:wire']
     options:
       cache: false

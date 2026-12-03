@@ -17,8 +17,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type removeWorktreeFixture struct {
@@ -101,7 +101,7 @@ func runLogFilesExist(runsDir string, runID int64) bool {
 func (f removeWorktreeFixture) requestRemoveWorktree(t *testing.T, obs plan.Observation) error {
 	t.Helper()
 	at := f.at.Add(time.Second)
-	storetest.Verb(t, f.store, storepkg.VerbRequest{Ticket: f.ticket.URL, Verb: "remove-worktree", At: at})
+	reconciletest.Verb(t, f.store, storepkg.VerbRequest{Ticket: f.ticket.URL, Verb: "remove-worktree", At: at})
 	return f.tick(t, obs, at)
 }
 
@@ -144,7 +144,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if runLogFilesExist(f.ws.RunsDir, f.runID) {
 			t.Error("run log files were not pruned")
 		}
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if !hasEvent(events, "worktree_removed", "") {
 			t.Error("no worktree_removed event")
 		}
@@ -187,7 +187,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if _, err := os.Stat(f.worktreePath); !os.IsNotExist(err) {
 			t.Errorf("worktree still exists at %s", f.worktreePath)
 		}
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if !hasEvent(events, "worktree_removed", "") {
 			t.Error("no worktree_removed event")
 		}
@@ -207,7 +207,7 @@ func TestRemoveWorktree(t *testing.T) {
 		}
 		at := f.at.Add(time.Second)
 		for range 2 {
-			storetest.Verb(t, f.store, storepkg.VerbRequest{Ticket: f.ticket.URL, Verb: plan.VerbRemoveWorktree, At: at})
+			reconciletest.Verb(t, f.store, storepkg.VerbRequest{Ticket: f.ticket.URL, Verb: plan.VerbRemoveWorktree, At: at})
 		}
 
 		if err := f.tick(t, obs, at); err != nil {
@@ -217,7 +217,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if _, err := os.Stat(f.worktreePath); !os.IsNotExist(err) {
 			t.Errorf("worktree still exists at %s", f.worktreePath)
 		}
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if hasEvent(events, storepkg.EventRemoveWorktreeRefused, "") {
 			t.Error("the duplicate intent recorded a refusal")
 		}
@@ -238,7 +238,7 @@ func TestRemoveWorktree(t *testing.T) {
 			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
 		}
 		at := f.at.Add(time.Second)
-		storetest.Verb(t, f.store, storepkg.VerbRequest{
+		reconciletest.Verb(t, f.store, storepkg.VerbRequest{
 			Ticket: f.ticket.URL, Verb: plan.VerbRemoveWorktree, At: at, HoldUntil: at.Add(time.Minute),
 		})
 
@@ -283,7 +283,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if got := pending[plan.TicketURL(f.ticket.URL)]; len(got) != 0 {
 			t.Errorf("pending intents after a refusal = %+v, want none requeued", got)
 		}
-		if refusals := len(storetest.Events(t, f.store, storepkg.EventRemoveWorktreeRefused)); refusals != 1 {
+		if refusals := len(reconciletest.Events(t, f.store, storepkg.EventRemoveWorktreeRefused)); refusals != 1 {
 			t.Errorf("remove_worktree_refused events = %d, want 1", refusals)
 		}
 		rec := intentOf(t, f.store, plan.VerbRemoveWorktree)
@@ -305,7 +305,7 @@ func TestRemoveWorktree(t *testing.T) {
 			t.Fatalf("RunOnce: %v", err)
 		}
 
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if !hasEvent(events, "worktree_removed", "") || hasEvent(events, "remove_worktree_refused", "") {
 			t.Errorf("events = %+v, want worktree_removed and no refusal", events)
 		}
@@ -351,7 +351,7 @@ func TestRemoveWorktree(t *testing.T) {
 			t.Fatalf("RunOnce: %v", err)
 		}
 
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if hasEvent(events, "remove_worktree_refused", "no worktree for cc-1") {
 			t.Error("a merged ticket with no observed worktree must not refuse")
 		}
@@ -444,7 +444,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if _, err := os.Stat(f.worktreePath); !os.IsNotExist(err) {
 			t.Error("the worktree should already be torn down before the issue close is even attempted")
 		}
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if !hasEvent(events, "remove_worktree_refused", "forge refused") {
 			t.Error("no remove_worktree_refused event naming the issue close failure")
 		}
@@ -471,7 +471,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if _, err := os.Stat(f.worktreePath); err != nil {
 			t.Errorf("worktree after failed remove: %v, want it preserved", err)
 		}
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if !hasEvent(events, "remove_worktree_refused", "forge refused") {
 			t.Errorf("events = %+v, want a refused remove", events)
 		}
@@ -510,7 +510,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if _, err := os.Stat(f.worktreePath); !os.IsNotExist(err) {
 			t.Error("a branch at its last pushed tip, with the remote ref pruned, must still be removable")
 		}
-		events := storetest.Events(t, f.store, "")
+		events := reconciletest.Events(t, f.store, "")
 		if !hasEvent(events, "worktree_removed", "forced") {
 			t.Error("no worktree_removed event recording that removal was forced")
 		}
@@ -549,7 +549,7 @@ func TestRemoveWorktree(t *testing.T) {
 			}
 
 			_, err := os.Stat(f.worktreePath)
-			return err == nil, hasEvent(storetest.Events(t, f.store, ""), "remove_worktree_refused", "unpushed")
+			return err == nil, hasEvent(reconciletest.Events(t, f.store, ""), "remove_worktree_refused", "unpushed")
 		}
 
 		t.Run("tip equals the merged head", func(t *testing.T) {
@@ -637,7 +637,7 @@ func TestRemoveWorktree(t *testing.T) {
 				if _, err := os.Stat(f.worktreePath); err != nil {
 					t.Fatalf("a refused worktree must never be removed: %v", err)
 				}
-				events := storetest.Events(t, f.store, "")
+				events := reconciletest.Events(t, f.store, "")
 				if !hasEvent(events, "remove_worktree_refused", tt.reason) {
 					t.Errorf("no remove_worktree_refused event naming %q", tt.reason)
 				}

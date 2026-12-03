@@ -13,8 +13,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type followUpCase struct {
@@ -65,7 +65,7 @@ func followUpAfterAgentRun(t *testing.T, tc followUpCase) followUpResult {
 			t.Fatalf("WriteFile(transcript): %v", err)
 		}
 	}
-	storetest.Verb(t, store, storepkg.VerbRequest{
+	reconciletest.Verb(t, store, storepkg.VerbRequest{
 		Ticket: ticket.URL, Verb: plan.VerbFollowUp, Payload: "now fix the other test", At: testAt,
 	})
 	obs := plan.Observation{
@@ -102,7 +102,7 @@ func TestFollowUp(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Encode: %v", err)
 		}
-		storetest.Verb(t, f.Store, storepkg.VerbRequest{
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: payload, At: testAt,
 		})
 		fake := &runnertest.Runner{}
@@ -135,7 +135,7 @@ func TestFollowUp(t *testing.T) {
 	t.Run("spawns a fresh run in the existing worktree with the typed prompt", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		storetest.Verb(t, f.Store, storepkg.VerbRequest{
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: "now fix the other test", At: testAt,
 		})
 		fake := &runnertest.Runner{}
@@ -185,7 +185,7 @@ func TestFollowUp(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Encode: %v", err)
 		}
-		storetest.Verb(t, f.Store, storepkg.VerbRequest{
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: payload, At: testAt,
 		})
 		fake := &runnertest.Runner{}
@@ -205,7 +205,7 @@ func TestFollowUp(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		delete(f.Obs.Worktrees, branchRef("repo", "cc-1"))
-		storetest.Verb(t, f.Store, storepkg.VerbRequest{
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: "do the thing", At: testAt,
 		})
 		fake := &runnertest.Runner{}
@@ -215,7 +215,7 @@ func TestFollowUp(t *testing.T) {
 		if got := len(fake.Spawns()); got != 0 {
 			t.Fatalf("spawns = %d, want 0", got)
 		}
-		events := storetest.Events(t, f.Store, "follow_up_refused")
+		events := reconciletest.Events(t, f.Store, "follow_up_refused")
 		if len(events) != 1 || events[0].TicketURL != f.Ticket.URL || !strings.Contains(events[0].Detail, "no worktree") {
 			t.Errorf("follow_up_refused events = %+v, want one naming the missing worktree", events)
 		}

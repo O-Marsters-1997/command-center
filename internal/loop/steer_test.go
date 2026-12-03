@@ -15,8 +15,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type stubbornRunner struct{ *runnertest.Runner }
@@ -82,7 +82,7 @@ func newSteerFixture(t *testing.T, wrap func(*runnertest.Runner) runner.Runner) 
 
 func (f *steerFixture) send(t *testing.T, text string) {
 	t.Helper()
-	storetest.Verb(t, f.store, storepkg.VerbRequest{
+	reconciletest.Verb(t, f.store, storepkg.VerbRequest{
 		Ticket: f.ticket.URL, Verb: plan.VerbFollowUp, Payload: text, At: testAt,
 	})
 }

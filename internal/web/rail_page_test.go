@@ -12,8 +12,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
@@ -28,9 +28,9 @@ func railStore(t *testing.T, withWorktree bool) *storepkg.Store {
 		},
 		{URL: "sandbox://CC-3", Repo: "repo", Branch: "three", Feature: "project:billing"},
 	}
-	storetest.Tickets(t, st, tickets...)
+	reconciletest.Tickets(t, st, tickets...)
 	dispositionAsPushed(t, st, "sandbox://CC-1", testNow)
-	storetest.Run(t, st, storetest.RunOpts{
+	reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: "sandbox://CC-3", Kind: "agent", PromptHash: "hash-3",
 		Pgid: 222, StartedAt: testNow, LogPath: "/state/runs/3.jsonl",
 	})

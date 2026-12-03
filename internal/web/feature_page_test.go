@@ -9,8 +9,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
@@ -62,7 +62,7 @@ func threeFeatureServer(t *testing.T) *web.Server {
 func threeFeatureStore(t *testing.T) *storepkg.Store {
 	t.Helper()
 	store := openStore(t)
-	storetest.Tickets(t, store,
+	reconciletest.Tickets(t, store,
 		storepkg.Ticket{URL: "sandbox://ROOT", Feature: "board-scope", Branch: "root"},
 		storepkg.Ticket{
 			URL: "sandbox://CHILD", Feature: "board-scope", Branch: "child", BlockedBy: []string{"sandbox://ROOT"},

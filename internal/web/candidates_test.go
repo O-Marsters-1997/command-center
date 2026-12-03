@@ -10,8 +10,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
@@ -58,7 +58,7 @@ func candidateFor(t *testing.T, candidates []jsonCandidate, ticketURL string) js
 func candidateStore(t *testing.T, tickets ...storepkg.Ticket) *storepkg.Store {
 	t.Helper()
 	store := openStore(t)
-	storetest.Tickets(t, store, tickets...)
+	reconciletest.Tickets(t, store, tickets...)
 	if err := store.SaveObservation(t.Context(), plan.Observation{PRs: map[plan.BranchRef]plan.PR{}}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
@@ -115,12 +115,12 @@ func TestCandidatesJSON(t *testing.T) {
 	t.Run("shows the base's verdict for a stacked row", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		storetest.Tickets(t, store,
+		reconciletest.Tickets(t, store,
 			storepkg.Ticket{URL: "sandbox://PARENT", Repo: "repo", Branch: "parent"},
 			storepkg.Ticket{URL: "sandbox://CHILD", Repo: "repo", Branch: "child", BlockedBy: []string{"sandbox://PARENT"}},
 		)
 		dispositionAsPushed(t, store, "sandbox://PARENT", testNow)
-		storetest.Pushed(t, store, storetest.PushedOpts{
+		reconciletest.Pushed(t, store, reconciletest.PushedOpts{
 			URL: "sandbox://PARENT", Tip: "parent-tip", Base: "main", BaseTip: "main-tip", At: testNow,
 		})
 		obs := plan.Observation{
@@ -148,7 +148,7 @@ func TestCandidatesJSON(t *testing.T) {
 		t.Parallel()
 		ctx := t.Context()
 		store := openStore(t)
-		storetest.Tickets(t, store, storepkg.Ticket{
+		reconciletest.Tickets(t, store, storepkg.Ticket{
 			URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 		})
 		if err := store.QueueLaunchIntent(ctx, storepkg.LaunchRequest{

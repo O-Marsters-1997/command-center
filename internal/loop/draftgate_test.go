@@ -12,8 +12,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
@@ -22,9 +22,9 @@ func (f *pushFixture) seedDraftGate(t *testing.T) {
 	f.Forge.Seed(ghtest.Seed{PRs: []gh.PR{{Number: 1, HeadRef: "cc-1", State: gh.Open, IsDraft: true}}})
 	f.Ticket.BlockedBy = []string{"sandbox://PLA-40"}
 	blocker := storepkg.Ticket{URL: "sandbox://PLA-40", Repo: "services", Branch: "pla-40"}
-	storetest.Tickets(t, f.Store, f.Ticket, blocker)
+	reconciletest.Tickets(t, f.Store, f.Ticket, blocker)
 	dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
-	storetest.Pushed(t, f.Store, storetest.PushedOpts{
+	reconciletest.Pushed(t, f.Store, reconciletest.PushedOpts{
 		URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 	})
 }
@@ -80,7 +80,7 @@ func TestDraftGate(t *testing.T) {
 		*f.Obs = draftConsumerPR(plan.Merged, ciCheck("SUCCESS"), "cc-1-tip")
 		f.tick(t)
 
-		failed := storetest.Events(t, f.Store, "draft_ready_failed")
+		failed := reconciletest.Events(t, f.Store, "draft_ready_failed")
 		if len(failed) != 1 || failed[0].TicketURL != f.Ticket.URL ||
 			!strings.Contains(failed[0].Detail, fmt.Sprint(errForge)) {
 			t.Errorf("draft_ready_failed events = %+v, want one naming %q", failed, errForge)
@@ -92,7 +92,7 @@ func TestDraftGate(t *testing.T) {
 		if got := len(f.Forge.Calls("Ready")); got != 2 {
 			t.Errorf("Ready calls after the retry = %d, want 2", got)
 		}
-		if ready := storetest.Events(t, f.Store, "draft_ready"); len(ready) != 1 || ready[0].TicketURL != f.Ticket.URL {
+		if ready := reconciletest.Events(t, f.Store, "draft_ready"); len(ready) != 1 || ready[0].TicketURL != f.Ticket.URL {
 			t.Errorf("draft_ready events = %+v, want one for the retry", ready)
 		}
 	})
@@ -103,7 +103,7 @@ func TestDraftGate(t *testing.T) {
 		gittest.Commit(t, f.Worktree, "agent.txt", "agent was here\n")
 		f.Ticket.BlockedBy = []string{"sandbox://PLA-40"}
 		blocker := storepkg.Ticket{URL: "sandbox://PLA-40", Repo: "services", Branch: "pla-40"}
-		storetest.Tickets(t, f.Store, f.Ticket, blocker)
+		reconciletest.Tickets(t, f.Store, f.Ticket, blocker)
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.tick(t)
 

@@ -10,8 +10,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestKill(t *testing.T) {
@@ -23,7 +23,7 @@ func TestKill(t *testing.T) {
 		f.spawn(t, 4242, f.baseline, "/state/runs/1.jsonl")
 		v.Ticket = f.ticket.URL
 		v.Verb = "kill"
-		storetest.Verb(t, f.store, v)
+		reconciletest.Verb(t, f.store, v)
 		fake := &runnertest.Runner{}
 		fake.Run(4242)
 		f.tick(t, f.worktreeObs(), fake)

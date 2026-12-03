@@ -12,20 +12,20 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func (c conflictFixture) queueResolve(t *testing.T) {
 	t.Helper()
-	storetest.Verb(t, c.store, storepkg.VerbRequest{
+	reconciletest.Verb(t, c.store, storepkg.VerbRequest{
 		Ticket: c.f.child.URL, Verb: plan.VerbResolve, At: testAt.Add(time.Hour),
 	})
 }
 
 func conflictedPair(t *testing.T, store *storepkg.Store) string {
 	t.Helper()
-	conflicts := storetest.Events(t, store, storepkg.EventRefreshConflicted)
+	conflicts := reconciletest.Events(t, store, storepkg.EventRefreshConflicted)
 	if len(conflicts) == 0 {
 		t.Fatal("Events() has no refresh_conflicted event")
 	}
@@ -65,7 +65,7 @@ func TestResolve(t *testing.T) {
 		if kind := latest[plan.TicketURL(c.f.child.URL)].Kind; kind != plan.RunKindResolve {
 			t.Errorf("run kind = %q, want %q", kind, plan.RunKindResolve)
 		}
-		if !hasEvent(storetest.Events(t, c.store, ""), storepkg.EventResolveStarted, pair) {
+		if !hasEvent(reconciletest.Events(t, c.store, ""), storepkg.EventResolveStarted, pair) {
 			t.Errorf("Events() has no resolve_started for %q", pair)
 		}
 		run := latest[plan.TicketURL(c.f.child.URL)].ID

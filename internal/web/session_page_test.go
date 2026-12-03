@@ -20,9 +20,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -61,7 +61,7 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 	ctx := t.Context()
 	st := openStore(t)
 	ticket := storepkg.Ticket{URL: sessionTicket, Repo: "acme/web", Branch: "cc-1", Feature: opts.Feature}
-	storetest.Tickets(t, st, ticket)
+	reconciletest.Tickets(t, st, ticket)
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, "1.jsonl")
 	line := `{"type":"assistant","timestamp":"2026-08-20T12:00:01Z",` +
@@ -124,8 +124,8 @@ func detailStore(t *testing.T, logPath string, startedAt, now time.Time) *storep
 	ctx := t.Context()
 	store := openStore(t)
 	ticket := storepkg.Ticket{URL: "https://github.com/o/r/issues/76", Repo: "repo", Branch: "cc-76"}
-	storetest.Tickets(t, store, ticket)
-	storetest.Run(t, store, storetest.RunOpts{
+	reconciletest.Tickets(t, store, ticket)
+	reconciletest.Run(t, store, reconciletest.RunOpts{
 		TicketURL: ticket.URL, Kind: "agent", BaselineSHA: "basesha1234", PromptHash: "hash-1",
 		Pgid: 4242, StartedAt: startedAt, LogPath: logPath,
 	})
@@ -213,8 +213,8 @@ func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Sto
 	t.Helper()
 	const url = "https://github.com/acme/alpha/issues/7"
 	st := openStore(t)
-	storetest.FeatureTicket(t, st, url, "alpha", "feat-a")
-	id := storetest.Run(t, st, storetest.RunOpts{
+	reconciletest.FeatureTicket(t, st, url, "alpha", "feat-a")
+	id := reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: url, Kind: "agent", BaselineSHA: "deadbeef", PromptHash: "h", StartedAt: now.Add(-3 * time.Hour),
 	})
 	err := st.RecordDisposition(t.Context(), storepkg.Disposition{
@@ -226,7 +226,7 @@ func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Sto
 		t.Fatalf("RecordDisposition: %v", err)
 	}
 	if merged {
-		storetest.Merged(t, st, url, now.Add(-time.Hour))
+		reconciletest.Merged(t, st, url, now.Add(-time.Hour))
 	}
 	return st
 }
@@ -236,7 +236,7 @@ func transcriptStore(t *testing.T, messages ...string) *storepkg.Store {
 	ctx := t.Context()
 	st := openStore(t)
 	ticket := storepkg.Ticket{URL: sessionTicket, Repo: "acme/web", Branch: "cc-1", Feature: "checkout"}
-	storetest.Tickets(t, st, ticket)
+	reconciletest.Tickets(t, st, ticket)
 	dir := t.TempDir()
 	session := storepkg.RunSession{StartNew: true}
 	for i, message := range messages {
@@ -256,7 +256,7 @@ func transcriptStore(t *testing.T, messages ...string) *storepkg.Store {
 				t.Fatalf("WriteFile(1.prompt): %v", err)
 			}
 		}
-		runID := storetest.Run(t, st, storetest.RunOpts{
+		runID := reconciletest.Run(t, st, reconciletest.RunOpts{
 			TicketURL: sessionTicket, Kind: kind, PromptHash: "hash", Session: session,
 			Pgid: 99, StartedAt: testNow, LogPath: logPath,
 			Outcome: option.Some(plan.OutcomePush), ExitCode: option.Some(0), EndedAt: testNow,
@@ -285,7 +285,7 @@ func stackStore(t *testing.T) *storepkg.Store {
 		{URL: base + "3", Repo: "acme/web", Branch: "cc-3", Feature: "checkout", BlockedBy: []string{base + "2"}},
 		{URL: base + "4", Repo: "acme/web", Branch: "cc-4", Feature: "checkout", BlockedBy: []string{base + "2"}},
 	}
-	storetest.Tickets(t, st, tickets...)
+	reconciletest.Tickets(t, st, tickets...)
 	if err := st.SaveObservation(ctx, plan.Observation{ObservedAt: testNow}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
@@ -588,7 +588,7 @@ func TestSessionPage(t *testing.T) {
 	t.Run("an edit form has the blockers to prefill", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		storetest.Tickets(t, st,
+		reconciletest.Tickets(t, st,
 			storepkg.Ticket{URL: "https://github.com/o/r/issues/1", Repo: "o/r", Branch: "cc-1-first"},
 			storepkg.Ticket{
 				URL: "https://github.com/o/r/issues/2", Repo: "o/r", Branch: "cc-2-second",

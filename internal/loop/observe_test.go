@@ -14,8 +14,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 type observerFixture struct {
@@ -176,14 +176,14 @@ func TestNewObserver(t *testing.T) {
 		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
-		storetest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"})
+		reconciletest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"})
 		forge := &ghtest.Forge{}
 		f := &observerFixture{repoPath: repoPath, store: st, observe: loop.NewObserver(st, reposOf(st), forge, cfg)}
 		a := branchRef("repo", "a")
 
 		f.pushBranch(t, "a", "a.txt", "agent\n")
 		pushedTip := gittest.Run(t, repoPath, "rev-parse", "origin/a")
-		storetest.Pushed(t, st, storetest.PushedOpts{
+		reconciletest.Pushed(t, st, reconciletest.PushedOpts{
 			URL: "sandbox://A", Tip: pushedTip, Base: "main", BaseTip: "m", At: testAt,
 		})
 		observeHead := func() bool {
@@ -211,7 +211,7 @@ func TestNewObserver(t *testing.T) {
 	t.Run("reads peer conflicts, reusing the last read while both tips are unmoved", func(t *testing.T) {
 		t.Parallel()
 		f := newObserverFixture(t)
-		storetest.Tickets(t, f.store,
+		reconciletest.Tickets(t, f.store,
 			storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"},
 			storepkg.Ticket{URL: "sandbox://B", Repo: "repo", Branch: "b"},
 		)

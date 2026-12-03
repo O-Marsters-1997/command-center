@@ -2,11 +2,11 @@ version: "2"
 sql:
   - engine: "postgresql"
     schema: "internal/db/migrations"
-    queries: "internal/store/queries"
+    queries: "internal/services/reconcile/store/queries"
     gen:
       go:
-        package: "ccdb"
-        out: "internal/store/ccdb"
+        package: "sqlc"
+        out: "internal/services/reconcile/store/sqlc"
         rename:
           url: "URL"
           baseline_sha: "BaselineSHA"

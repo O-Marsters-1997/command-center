@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
@@ -58,7 +58,7 @@ func TestReRun(t *testing.T) {
 			}); err != nil {
 				t.Fatalf("RecordDisposition: %v", err)
 			}
-			storetest.Verb(t, f.Store, storepkg.VerbRequest{
+			reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 				Ticket: f.Ticket.URL, Verb: "re-run", At: testAt.Add(time.Second),
 			})
 			tt.prepare(t, f)
@@ -104,7 +104,7 @@ func TestReRun(t *testing.T) {
 				t.Errorf("re-run record = run %v, outcome %q, want the spawned run %d and no outcome",
 					rec.Run, rec.Outcome, summary.ID)
 			}
-			if events := storetest.Events(t, f.Store, "re_run_refused"); len(events) != 0 {
+			if events := reconciletest.Events(t, f.Store, "re_run_refused"); len(events) != 0 {
 				t.Errorf("re-run refusals = %+v, want none", events)
 			}
 			pending, err := f.Store.PendingVerbIntents(t.Context(), "re-run")
@@ -140,7 +140,7 @@ func TestReRun(t *testing.T) {
 			}); err != nil {
 				t.Fatalf("RecordDisposition(%d): %v", runID, err)
 			}
-			storetest.Verb(t, f.Store, storepkg.VerbRequest{Ticket: ticket.URL, Verb: "re-run", At: testAt})
+			reconciletest.Verb(t, f.Store, storepkg.VerbRequest{Ticket: ticket.URL, Verb: "re-run", At: testAt})
 		}
 		pending := func() int {
 			intents, err := f.Store.PendingVerbIntents(t.Context(), "re-run")

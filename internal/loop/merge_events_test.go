@@ -10,8 +10,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func TestRecordMergedEvents(t *testing.T) {
@@ -47,7 +47,7 @@ func TestRecordMergedEvents(t *testing.T) {
 					t.Fatalf("RunOnce tick %d: %v", tick, err)
 				}
 				var got []mergedEvent
-				for _, event := range storetest.Events(t, store, "pr_merged") {
+				for _, event := range reconciletest.Events(t, store, "pr_merged") {
 					got = append(got, mergedEvent{URL: event.TicketURL, At: event.At})
 				}
 				if diff := cmp.Diff(tt.want, got); diff != "" {

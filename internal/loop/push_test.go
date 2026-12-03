@@ -12,8 +12,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func planInput(t *testing.T, store *storepkg.Store) plan.Input {
@@ -105,7 +105,7 @@ func TestPush(t *testing.T) {
 			t.Errorf("PushFacts() = %+v, want refused at .mergify.yml", fact)
 		}
 		f.tick(t)
-		if got := storetest.Events(t, f.Store, "push_refused"); len(got) != 1 || got[0].TicketURL != f.Ticket.URL {
+		if got := reconciletest.Events(t, f.Store, "push_refused"); len(got) != 1 || got[0].TicketURL != f.Ticket.URL {
 			t.Errorf("push_refused events after two ticks = %+v, want one for %s", got, f.Ticket.URL)
 		}
 	})
@@ -243,7 +243,7 @@ func TestPush(t *testing.T) {
 		}
 
 		f.reset(testAt, runner.ProcessRunner{})
-		storetest.Verb(t, f.Store, storepkg.VerbRequest{
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: "retry-push", At: testAt.Add(time.Second),
 		})
 		f.tick(t)

@@ -19,11 +19,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
@@ -231,7 +231,7 @@ func newPushFixture(t *testing.T, opts ...loop.Option) *pushFixture {
 	worktree := cutWorktree(t, repo, "cc-1")
 	st := openStore(t)
 	ticket := sandboxTicket("1")
-	storetest.Tickets(t, st, ticket)
+	reconciletest.Tickets(t, st, ticket)
 	cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
 	forge := &ghtest.Forge{}
 	forge.Seed(ghtest.Seed{Checkouts: map[string]string{worktree: "cc-1"}})
