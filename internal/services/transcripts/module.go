@@ -2,7 +2,9 @@ package transcripts
 
 import (
 	"log/slog"
+	"net/http"
 
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 )
 
@@ -22,4 +24,8 @@ func Build(deps Deps) *Module {
 
 func New(rec *reconcile.Module, logger *slog.Logger) *Module {
 	return Build(Deps{Reconcile: rec, Logger: logger})
+}
+
+func (m *Module) Routes(mux *http.ServeMux) {
+	mux.Handle("GET /api/ticket/{ticket}/log", handlers.Handle(m.logger, m.serveLog))
 }

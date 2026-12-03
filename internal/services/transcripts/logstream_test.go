@@ -16,9 +16,9 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
@@ -42,7 +42,7 @@ func newHandler(st *storepkg.Store) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
 	module := transcripts.New(reconcile.New(st, nil, nil), logger)
 	mux := http.NewServeMux()
-	mux.Handle("GET /api/ticket/{ticket}/log", handlers.Handle(logger, module.ServeLog))
+	module.Routes(mux)
 	return mux
 }
 
@@ -242,6 +242,26 @@ func endRun(t *testing.T, store *storepkg.Store, runID int64, at time.Time) {
 		Cost: option.None[float64](), EndedAt: at,
 	}); err != nil {
 		t.Fatalf("RecordDisposition(%d): %v", runID, err)
+	}
+}
+
+type unreachableStore struct{ reconcile.Store }
+
+func (unreachableStore) LatestRunLog(context.Context, string) (string, bool, error) {
+	return "", false, &pgconn.ConnectError{}
+}
+
+func TestModule_Routes_unreachableDatabase(t *testing.T) {
+	t.Parallel()
+	module := transcripts.New(reconcile.Build(reconcile.Deps{Store: unreachableStore{}}), slog.New(slog.DiscardHandler))
+	mux := http.NewServeMux()
+	module.Routes(mux)
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, logStreamPath(0), nil))
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("GET %s = %d, want %d", logStreamPath(0), rec.Code, http.StatusServiceUnavailable)
 	}
 }
 

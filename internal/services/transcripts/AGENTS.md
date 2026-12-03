@@ -5,9 +5,8 @@ and the stream share.
 
 ## Interface
 
-- `Module`, built with `New(rec, logger)` or `Build(Deps)`. `ServeLog` answers the event-stream
-  form of `GET /ticket/{ticket}/log`; the web shell calls it because the same path serves the app
-  shell otherwise.
+- `Module`, built with `New(rec, logger)` or `Build(Deps)`. `Routes(mux)` registers the event-stream
+  `GET /api/ticket/{ticket}/log`; an unreachable database answers 503 through `apperr`.
 - `BuildLogDetail(LogSource, LogFilter)` builds a session's log detail (`LogDetail`) from a log
   file and the ticket's records; `StoredWorked` and `FormatShort` supply the worked line.
 - `ReadRaw(path, RawFilter)` reads the raw tab (`RawLog`).
