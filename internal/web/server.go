@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"crypto/rand"
-	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -30,9 +29,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
-
-//go:embed assets all:assets/dist
-var assetsDir embed.FS
 
 type Server struct {
 	logger     *slog.Logger
@@ -125,10 +121,11 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
-	mux.Handle("GET /assets/", http.FileServerFS(assetsDir))
+	if d.Assets != nil {
+		mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(d.Assets)))
+	}
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.HandleFunc("GET /", serveShell)
-	mux.HandleFunc("GET /assets/app.css", s.handleStylesheet)
 	mux.Handle("GET /api/repos/search", s.handle(s.handleRepoSearch))
 	mux.Handle("POST /api/repos/track", s.handle(s.handleTrack))
 	mux.Handle("POST /api/features/{feature}/import", s.handle(s.handleImportFeature))
@@ -196,10 +193,6 @@ func repoParam(repo string) error {
 		return handlers.Errorf(http.StatusBadRequest, "repo %q is not owner/name", repo)
 	}
 	return nil
-}
-
-func (s *Server) handleStylesheet(w http.ResponseWriter, r *http.Request) {
-	http.ServeFileFS(w, r, assetsDir, "assets/dist/app.css")
 }
 
 func (s *Server) handleFeature(w http.ResponseWriter, r *http.Request) error {

@@ -185,7 +185,7 @@ Tooling:
 
 - `internal/services/*/store/sqlc/**` → `just sqlc`, committed with the query or migration change
 - `web/src/wire/**` → `just wire`, committed with the `internal/web/view` change
-- `internal/web/assets/dist/**` → `just assets`, gitignored; a binary built without it is unstyled
+- `cmd/cc/dist/**` → `just assets` (builds `web/dist`, copies it), gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md))
 - `.github/**`, `go.mod`, `go.sum` are deny-listed for agent pushes. Work that needs a CI change

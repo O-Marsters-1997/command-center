@@ -8,7 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig(({ command, mode }) => {
   const api = `http://127.0.0.1:${loadEnv(mode, ".", "CC_").CC_API_PORT ?? 7777}`;
   return {
-    base: command === "build" ? "/assets/dist/" : "/",
+    base: command === "build" ? "/assets/" : "/",
     plugins: [tailwindcss(), solid()],
     define: command === "build" ? { "process.env.NODE_ENV": JSON.stringify(mode) } : {},
     server: {
@@ -19,8 +19,8 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
-      outDir: "../internal/web/assets/dist",
-      emptyOutDir: false,
+      outDir: "dist",
+      copyPublicDir: true,
       lib: {
         entry: { app: "src/main.tsx" },
         formats: ["es"],

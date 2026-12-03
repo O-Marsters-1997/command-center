@@ -25,7 +25,7 @@ func TestAppShell(t *testing.T) {
 			}
 			page := htmltest.Parse(t, rec.Body.String())
 			page.One(t, `div#app`)
-			page.One(t, `script[type="module"][src="/assets/dist/app.js"]`)
+			page.One(t, `script[type="module"][src="/assets/app.js"]`)
 		})
 	}
 }
