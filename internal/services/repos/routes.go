@@ -21,7 +21,6 @@ type projectForm struct {
 	Hue     int      `form:"hue"`
 	Repos   []string `form:"repo"`
 	Project string   `form:"project"`
-	Return  string   `form:"return"`
 }
 
 func (m *Module) createProject(ctx context.Context, f projectForm) (struct{}, error) {
