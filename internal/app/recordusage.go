@@ -18,12 +18,12 @@ func RecordUsage(
 ) {
 	ctx, cancel := context.WithTimeout(ctx, recordUsageTimeout)
 	defer cancel()
-	if err := recordUsage(ctx, logger, configPath, env, statusline, now); err != nil {
+	if err := recordReadings(ctx, logger, configPath, env, statusline, now); err != nil {
 		logger.Warn("record usage", "err", err)
 	}
 }
 
-func recordUsage(
+func recordReadings(
 	ctx context.Context, logger *slog.Logger, configPath string, env Env, statusline io.Reader, now time.Time,
 ) error {
 	readings, err := agentlog.ParseStatusline(statusline, now)
