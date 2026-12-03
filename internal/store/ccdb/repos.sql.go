@@ -8,27 +8,17 @@ package ccdb
 import (
 	"context"
 	"database/sql"
-	"time"
 )
 
 const listRepos = `-- name: ListRepos :many
-SELECT r.name, r.remote, r.state, r.refusal_kind, r.refusal, r.settings_source, r.settings_read_at, r.tracked_at, r.seed_path,
-    p.name AS project, p.hue AS project_hue
-FROM repos r LEFT JOIN projects p ON p.id = r.project_id ORDER BY r.name
+SELECT name, state, refusal_kind, refusal FROM repos ORDER BY name
 `
 
 type ListReposRow struct {
-	Name           string
-	Remote         string
-	State          string
-	RefusalKind    sql.NullString
-	Refusal        sql.NullString
-	SettingsSource sql.NullString
-	SettingsReadAt sql.NullTime
-	TrackedAt      time.Time
-	SeedPath       sql.NullString
-	Project        sql.NullString
-	ProjectHue     sql.NullInt16
+	Name        string
+	State       string
+	RefusalKind sql.NullString
+	Refusal     sql.NullString
 }
 
 func (q *Queries) ListRepos(ctx context.Context) ([]ListReposRow, error) {
@@ -42,16 +32,9 @@ func (q *Queries) ListRepos(ctx context.Context) ([]ListReposRow, error) {
 		var i ListReposRow
 		if err := rows.Scan(
 			&i.Name,
-			&i.Remote,
 			&i.State,
 			&i.RefusalKind,
 			&i.Refusal,
-			&i.SettingsSource,
-			&i.SettingsReadAt,
-			&i.TrackedAt,
-			&i.SeedPath,
-			&i.Project,
-			&i.ProjectHue,
 		); err != nil {
 			return nil, err
 		}
@@ -64,66 +47,4 @@ func (q *Queries) ListRepos(ctx context.Context) ([]ListReposRow, error) {
 		return nil, err
 	}
 	return items, nil
-}
-
-const setRepoState = `-- name: SetRepoState :execrows
-UPDATE repos SET state = $1, refusal_kind = $2, refusal = $3,
-    settings_source = $4, settings_read_at = $5
-WHERE name = $6
-`
-
-type SetRepoStateParams struct {
-	State          string
-	RefusalKind    sql.NullString
-	Refusal        sql.NullString
-	SettingsSource sql.NullString
-	SettingsReadAt sql.NullTime
-	Name           string
-}
-
-func (q *Queries) SetRepoState(ctx context.Context, arg SetRepoStateParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, setRepoState,
-		arg.State,
-		arg.RefusalKind,
-		arg.Refusal,
-		arg.SettingsSource,
-		arg.SettingsReadAt,
-		arg.Name,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const upsertRepo = `-- name: UpsertRepo :exec
-INSERT INTO repos (name, remote, state, refusal_kind, refusal, tracked_at, seed_path)
-VALUES ($1, $2, $3, $4, $5, $6,
-    $7)
-ON CONFLICT (name) DO UPDATE SET
-    remote = EXCLUDED.remote, state = EXCLUDED.state,
-    refusal_kind = EXCLUDED.refusal_kind, refusal = EXCLUDED.refusal, seed_path = EXCLUDED.seed_path
-`
-
-type UpsertRepoParams struct {
-	Name        string
-	Remote      string
-	State       string
-	RefusalKind sql.NullString
-	Refusal     sql.NullString
-	TrackedAt   time.Time
-	SeedPath    sql.NullString
-}
-
-func (q *Queries) UpsertRepo(ctx context.Context, arg UpsertRepoParams) error {
-	_, err := q.db.ExecContext(ctx, upsertRepo,
-		arg.Name,
-		arg.Remote,
-		arg.State,
-		arg.RefusalKind,
-		arg.Refusal,
-		arg.TrackedAt,
-		arg.SeedPath,
-	)
-	return err
 }

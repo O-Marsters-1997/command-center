@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -14,10 +13,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	reposvc "github.com/O-Marsters-1997/command-center/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 func openSubcmd(ctx context.Context, _ *slog.Logger, configPath string, env config.Env, _ []string) error {
@@ -33,7 +33,7 @@ func open(ctx context.Context, configPath string, env config.Env, stdout, stderr
 	if err != nil {
 		return fmt.Errorf("get working directory: %w", err)
 	}
-	repos, err := trackedRepos(ctx, cfg.DatabaseURL)
+	known, err := trackedRepos(ctx, cfg.DatabaseURL)
 	if err != nil {
 		if _, werr := fmt.Fprintf(stderr, "cc open: cannot read tracked repos: %v\n", err); werr != nil {
 			return fmt.Errorf("print warning: %w", werr)
@@ -41,10 +41,6 @@ func open(ctx context.Context, configPath string, env config.Env, stdout, stderr
 	}
 
 	target := fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port)
-	known := make([]reposvc.Repo, len(repos))
-	for i, r := range repos {
-		known[i] = reposvc.Repo{Name: r.Name, Remote: r.Remote}
-	}
 	if name, ok := loop.RepoNameForDir(ctx, dir, known); ok {
 		owner, repo, _ := strings.Cut(name, "/")
 		target += "repos/" + url.PathEscape(owner) + "/" + url.PathEscape(repo)
@@ -79,13 +75,13 @@ func open(ctx context.Context, configPath string, env config.Env, stdout, stderr
 	return nil
 }
 
-func trackedRepos(ctx context.Context, databaseURL string) (_ []store.Repo, err error) {
-	st, err := store.OpenStore(databaseURL)
+func trackedRepos(ctx context.Context, databaseURL string) ([]reposvc.Repo, error) {
+	pool, err := pgxpool.New(ctx, databaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("open store: %w", err)
+		return nil, fmt.Errorf("open pool: %w", err)
 	}
-	defer func() { err = errors.Join(err, st.Close()) }()
-	repos, err := st.Repos(ctx)
+	defer pool.Close()
+	repos, err := reposvc.New(pool, nil, nil, nil, nil).Repos(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list tracked repos: %w", err)
 	}

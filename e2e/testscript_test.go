@@ -18,10 +18,12 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rogpeppe/go-internal/testscript"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
@@ -267,6 +269,10 @@ func trackRepos(ts *testscript.TestScript, blocks []map[string]any) {
 	st, err := store.OpenStore(ts.Getenv("CC_DATABASE_URL"))
 	ts.Check(err)
 	defer func() { ts.Check(st.Close()) }()
+	pool, err := pgxpool.New(context.Background(), ts.Getenv("CC_DATABASE_URL"))
+	ts.Check(err)
+	defer pool.Close()
+	reposModule := repos.New(pool, nil, nil, nil, nil)
 	for _, block := range blocks {
 		name, _ := block["name"].(string)
 		remote, _ := block["remote"].(string)
@@ -277,7 +283,7 @@ func trackRepos(ts *testscript.TestScript, blocks []map[string]any) {
 			ts.Check(os.MkdirAll(filepath.Dir(checkout), 0o700))
 			ts.Check(os.Symlink(filepath.Join(ts.Getenv("WORK"), name), checkout))
 		}
-		ts.Check(st.UpsertRepo(context.Background(), store.Repo{
+		ts.Check(reposModule.UpsertRepo(context.Background(), repos.Repo{
 			Name: fullName, Remote: remote, Phase: plan.RepoCloning, TrackedAt: time.Now(),
 		}))
 	}

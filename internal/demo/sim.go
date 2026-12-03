@@ -178,6 +178,18 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}()
 
+	hub := stream.NewHub()
+	pool, err := pgxpool.New(ctx, sb.DSN)
+	if err != nil {
+		return nil, fmt.Errorf("open insights pool: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			pool.Close()
+		}
+	}()
+	reposModule := repos.New(pool, resolve, clock, hub, logger)
+
 	cfg := config.Config{DataDir: ws.DataDir, MaxAgents: maxAgents, MaxVerifies: 1, AgentCommand: []string{"demo-agent"}}
 	for _, repo := range sb.Repos(clock.Now()) {
 		checkout := config.CheckoutPath(cfg.DataDir, repo.Name)
@@ -189,24 +201,13 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 				return nil, fmt.Errorf("set %s in %s: %w", kv[0], repo.Name, err)
 			}
 		}
-		if err := st.UpsertRepo(ctx, repo); err != nil {
+		if err := reposModule.UpsertRepo(ctx, repo); err != nil {
 			return nil, fmt.Errorf("track repo %s: %w", repo.Name, err)
 		}
 	}
 
-	hub := stream.NewHub()
-	pool, err := pgxpool.New(ctx, sb.DSN)
-	if err != nil {
-		return nil, fmt.Errorf("open insights pool: %w", err)
-	}
-	defer func() {
-		if err != nil {
-			pool.Close()
-		}
-	}()
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
-	reposModule := repos.New(pool, resolve, clock, hub, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(
 		loop.Deps{

@@ -16,7 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/command"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
@@ -162,10 +162,10 @@ func (s *Sandbox) LandOnMain(ctx context.Context, repoName string, files map[str
 	return nil
 }
 
-func (s *Sandbox) Repos(trackedAt time.Time) []store.Repo {
-	out := make([]store.Repo, 0, len(s.repos))
+func (s *Sandbox) Repos(trackedAt time.Time) []repos.Repo {
+	out := make([]repos.Repo, 0, len(s.repos))
 	for _, r := range s.repos {
-		out = append(out, store.Repo{Name: r.scenarioName, Remote: r.origin, Phase: plan.RepoReady, TrackedAt: trackedAt})
+		out = append(out, repos.Repo{Name: r.scenarioName, Remote: r.origin, Phase: plan.RepoReady, TrackedAt: trackedAt})
 	}
 	return out
 }

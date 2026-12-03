@@ -19,9 +19,9 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 )
 
-func repoByName(t *testing.T, st *storepkg.Store, name string) storepkg.Repo {
+func repoByName(t *testing.T, st *storepkg.Store, name string) repos.Repo {
 	t.Helper()
-	all, err := st.Repos(t.Context())
+	all, err := reposOf(st).Repos(t.Context())
 	if err != nil {
 		t.Fatalf("Repos(): %v", err)
 	}
@@ -31,16 +31,16 @@ func repoByName(t *testing.T, st *storepkg.Store, name string) storepkg.Repo {
 		}
 	}
 	t.Fatalf("Repos() has no %s: %+v", name, all)
-	return storepkg.Repo{}
+	return repos.Repo{}
 }
 
 func upsertRepoAs(t *testing.T, st *storepkg.Store, name string, state plan.RepoPhase) {
 	t.Helper()
-	repo := storepkg.Repo{Name: name, Remote: "git@github.com:" + name + ".git", Phase: state, TrackedAt: testAt}
+	repo := repos.Repo{Name: name, Remote: "git@github.com:" + name + ".git", Phase: state, TrackedAt: testAt}
 	if state == plan.RepoRefused {
 		repo.RefusalKind, repo.Refusal = plan.RefusalMergeSettings, "allows merge commits"
 	}
-	if err := st.UpsertRepo(t.Context(), repo); err != nil {
+	if err := reposOf(st).UpsertRepo(t.Context(), repo); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", name, err)
 	}
 }
@@ -226,7 +226,7 @@ func TestTrack(t *testing.T) {
 		forge := &ghtest.Forge{}
 		lp := newLoop(st, loop.NewObserver(st, reposOf(st), forge, cfg), fixedClock(testAt), cfg, ws, runner.ProcessRunner{},
 			loop.WithForge(forge))
-		tick := func() storepkg.Repo {
+		tick := func() repos.Repo {
 			t.Helper()
 			runOnce(t, lp)
 			return repoByName(t, st, "repo")

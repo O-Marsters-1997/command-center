@@ -10,12 +10,12 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
-var soloRepo = storepkg.Repo{Name: "acme/solo", Remote: "git@github.com:acme/solo.git"}
+var soloRepo = repos.Repo{Name: "acme/solo", Remote: "git@github.com:acme/solo.git"}
 
 func projectsServer(t *testing.T) *web.Server {
 	t.Helper()

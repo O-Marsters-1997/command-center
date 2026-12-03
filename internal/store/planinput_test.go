@@ -10,6 +10,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
@@ -50,8 +51,20 @@ func TestStore_PlanInput(t *testing.T) {
 	t.Run("Repos carry each repo's phase and refusal", func(t *testing.T) {
 		t.Parallel()
 		st := newStore(t)
-		repo := cloningRepo(t, st)
-		want := []plan.RepoStatus{{Name: repo.Name, Phase: plan.RepoCloning}}
+		_, err := cctest.Pool(st).Exec(t.Context(), `
+			INSERT INTO repos (name, remote, state, refusal_kind, refusal, tracked_at) VALUES
+			('acme/cc', 'git@github.com:acme/cc.git', 'cloning', NULL, NULL, $1),
+			('acme/old', 'git@github.com:acme/old.git', 'refused', 'merge_settings', 'merge commits allowed', $1)`, testNow)
+		if err != nil {
+			t.Fatalf("insert repos: %v", err)
+		}
+		want := []plan.RepoStatus{
+			{Name: "acme/cc", Phase: plan.RepoCloning, RefusalKind: plan.RefusalUnknown},
+			{
+				Name: "acme/old", Phase: plan.RepoRefused,
+				RefusalKind: plan.RefusalMergeSettings, Refusal: "merge commits allowed",
+			},
+		}
 		if diff := cmp.Diff(want, read(t, st).Repos); diff != "" {
 			t.Errorf("PlanInput().Repos mismatch (-want +got):\n%s", diff)
 		}
