@@ -16,8 +16,10 @@ and the project rules (name pattern, hue range, membership).
 | `DeleteProject(ctx, name)`              | any       |
 | `SetRepoProject(ctx, repo, project)`    | any       |
 
-- `Module`, built with `New(pool, resolve, publisher, logger)` or `Build(Deps)`. `Routes` mounts
-  nothing yet.
+- `Module`, built with `New(pool, resolve, clock, publisher, logger)` or `Build(Deps)`. `Routes`
+  mounts `POST /projects`, `POST /projects/{name}`, `POST /projects/{name}/delete` and
+  `POST /repos/{owner}/{name}/project`. Each publishes `stream.Projects`, then answers 303 to the
+  `return` form value under `/repos`, else `/repos`.
 - `UpsertRepo` and `SetRepoState` are reconciled state: the loop is the only writer
   ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
 - Project writes validate in `derive` and map unique violations to `ErrProjectExists`; a missing

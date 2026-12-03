@@ -206,7 +206,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	}()
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
-	reposModule := repos.New(pool, resolve, hub, logger)
+	reposModule := repos.New(pool, resolve, clock, hub, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(
 		loop.Deps{
