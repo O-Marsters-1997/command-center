@@ -30,7 +30,7 @@ deletes them.
 - `store/` is private to this service, and only `store/*.go` imports `store/sqlc`
   (`review-store-private`, `review-sqlc-in-store`).
 - Callers import the service root, never a subpackage (`review-via-root`).
-- The service reaches the core only through `reconcile`, never `internal/plan` or `internal/store`.
+- The service reaches the core only through `reconcile`, never `reconcile/derive` or `reconcile/store`.
 - The service never imports `internal/loop`, `internal/web`, `internal/app` or `internal/demo`
   (`services-no-shells`).
 

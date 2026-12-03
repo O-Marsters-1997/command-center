@@ -51,11 +51,11 @@ _Avoid_: Sibling (implies shared blockers, which peership does not require), nei
 ### State
 
 **State**:
-The one label derived for a ticket each tick, from `plan.Status`.
-_Avoid_: Status (reserved for `plan.Status`, the function that derives it), phase
+The one label derived for a ticket each tick, from `derive.Status`.
+_Avoid_: Status (reserved for `derive.Status`, the function that derives it), phase
 
 **Reason**:
-The sentence `plan.Status` returns beside a state, naming the blocker where there is one.
+The sentence `derive.Status` returns beside a state, naming the blocker where there is one.
 _Avoid_: Why, message, description
 
 **Verb**:
@@ -77,8 +77,8 @@ One pass of the reconcile loop: observe, derive, act.
 **Rules**:
 Everything configured that a decision reads: stacking per repo, check predicates, mergify SHA,
 compat check, deny lists, `max_agents`, `spend_limit_5h`. Built once from Config by
-`cfg.PlanRules()` into a `plan.Rules`; Config stays the only source.
-_Avoid_: Policy (reserved for `plan.Policy`, push refusal), settings
+a `derive.Rules`; Config stays the only source.
+_Avoid_: Policy (reserved for `delivery.Policy`, push refusal), settings
 
 **Protected path**:
 A path the push policy lets through but records on the push and flags loudly on the board, session
@@ -86,7 +86,7 @@ page and PR; a **denied** path refuses the push instead.
 _Avoid_: held, gated, restricted
 
 **Snapshot**:
-What `plan` derives for every ticket in one pass from the Observation and the Rules: its state,
+What `reconcile/derive` derives for every ticket in one pass from the Observation and the Rules: its state,
 reason, verbs and base, plus the tick's launch, push and draft decisions. Never stored.
 _Avoid_: Observation (the raw facts a tick read, which a Snapshot is derived from), view model
 
@@ -178,7 +178,7 @@ One `rate_limit_event`'s account-wide utilization of a window, stored with its t
 _Avoid_: Quota, limit (the limit is what utilization is a fraction of)
 
 **Glyph**:
-The status mark drawn beside a ticket, one of eight words derived from its state by `plan.Glyph`:
+The status mark drawn beside a ticket, one of eight words derived from its state by `State.Glyph`:
 blocked, ready, running, pending, checking, attention, done, failed. The surface colours by glyph,
 never by state, and the rail's group is a function of it (ADR 14).
 _Avoid_: Pill, tone, badge, icon, status

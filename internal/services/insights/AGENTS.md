@@ -14,17 +14,17 @@ Serves the insights page, its charts and a ticket's cost chart from facts about 
 ## Owned tables
 
 None. The service only SELECT-joins core tables: `runs`, `events`, `pushes`, `conflict_paths`,
-`tickets`, `spans` and `merges`. Their writers stay in `internal/store`.
+`tickets`, `spans` and `merges`. Their writers stay in `reconcile/store`.
 
 ## Invariants
 
-- `derive/` is pure: it imports only the standard library, `spend` and `plan/option`
+- `derive/` is pure: it imports only the standard library, `spend` and `kernel/option`
   (`insight-pure` in `.golangci.yml`).
 - `store/` is private to this service, and only `store/*.go` imports `store/sqlc`
   (`services-store-private`, `insights-sqlc-in-store`).
 - The service never imports `internal/loop`, `internal/web`, `internal/app` or `internal/demo`
   (`services-no-shells`). Shells import it.
-- Outside this directory only the shells, `web/view` and `tygo` import `derive`. `internal/store`
+- Outside this directory only the shells, `web/view` and `tygo` import `derive`. `reconcile/store`
   does not (`kernel-no-services`).
 - All derivation lives in `derive/`; `module.go` and `service.go` shape and serve.
 
