@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func TestKinded(t *testing.T) {
@@ -35,7 +35,7 @@ func TestKinded(t *testing.T) {
 		},
 		{
 			name:       "unknown ticket",
-			err:        fmt.Errorf("%w %q", plan.ErrUnknownTicket, "t9"),
+			err:        fmt.Errorf("%w %q", derive.ErrUnknownTicket, "t9"),
 			wantStatus: http.StatusBadRequest,
 			wantMsg:    "unknown ticket",
 		},

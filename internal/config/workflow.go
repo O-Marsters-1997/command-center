@@ -8,7 +8,7 @@ import (
 	"maps"
 	"sync"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 const DefaultWorkflow = "v0"
@@ -24,11 +24,11 @@ func v1Prompt(step string) string {
 	return string(b)
 }
 
-func v1() plan.Workflow {
-	return plan.Workflow{
+func v1() workflow.Workflow {
+	return workflow.Workflow{
 		Name:         "v1",
 		MaxFixRounds: 2,
-		Steps: []plan.Step{
+		Steps: []workflow.Step{
 			{Name: "setup", Command: true},
 			{Name: "read", Model: "haiku", Tools: []string{"Read", "Grep", "Glob"}, Writes: true, Prompt: v1Prompt("read")},
 			{
@@ -50,16 +50,16 @@ func v1() plan.Workflow {
 }
 
 // Workflows returns every built-in workflow, each with its hash set.
-func Workflows() map[string]plan.Workflow {
+func Workflows() map[string]workflow.Workflow {
 	return maps.Clone(builtinWorkflows())
 }
 
-var builtinWorkflows = sync.OnceValue(func() map[string]plan.Workflow {
-	builtin := []plan.Workflow{
-		{Name: DefaultWorkflow, Steps: []plan.Step{{Name: "implement"}}},
+var builtinWorkflows = sync.OnceValue(func() map[string]workflow.Workflow {
+	builtin := []workflow.Workflow{
+		{Name: DefaultWorkflow, Steps: []workflow.Step{{Name: "implement"}}},
 		v1(),
 	}
-	out := make(map[string]plan.Workflow, len(builtin))
+	out := make(map[string]workflow.Workflow, len(builtin))
 	for _, w := range builtin {
 		w.Hash = hashWorkflow(w)
 		out[w.Name] = w
@@ -67,7 +67,7 @@ var builtinWorkflows = sync.OnceValue(func() map[string]plan.Workflow {
 	return out
 })
 
-func hashWorkflow(w plan.Workflow) string {
+func hashWorkflow(w workflow.Workflow) string {
 	w.Hash = ""
 	b, err := json.Marshal(w)
 	if err != nil {

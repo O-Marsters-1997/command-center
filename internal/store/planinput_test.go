@@ -9,14 +9,14 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
 func TestStore_PlanInput(t *testing.T) {
 	t.Parallel()
-	const url = plan.TicketURL("sandbox://CC-1")
+	const url = derive.TicketURL("sandbox://CC-1")
 	ticket := storepkg.Ticket{URL: string(url), Repo: "cc-sandbox", Branch: "cc-1"}
 
 	newStore := func(t *testing.T) *storepkg.Store {
@@ -25,7 +25,7 @@ func TestStore_PlanInput(t *testing.T) {
 		storetest.Tickets(t, st, ticket)
 		return st
 	}
-	read := func(t *testing.T, st *storepkg.Store) plan.Input {
+	read := func(t *testing.T, st *storepkg.Store) derive.Input {
 		t.Helper()
 		in, err := st.PlanInput(t.Context())
 		if err != nil {
@@ -38,12 +38,12 @@ func TestStore_PlanInput(t *testing.T) {
 		t.Parallel()
 		st := newStore(t)
 		if _, err := st.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
-			Ticket: ticket.URL, Verb: plan.VerbFollowUp, Payload: "go on", At: testNow,
+			Ticket: ticket.URL, Verb: derive.VerbFollowUp, Payload: "go on", At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent: %v", err)
 		}
-		want := map[plan.TicketURL][]plan.Intent{url: {{Ticket: url, Verb: plan.VerbFollowUp, Payload: "go on"}}}
-		if diff := cmp.Diff(want, read(t, st).Intents, cmpopts.IgnoreFields(plan.Intent{}, "ID")); diff != "" {
+		want := map[derive.TicketURL][]derive.Intent{url: {{Ticket: url, Verb: derive.VerbFollowUp, Payload: "go on"}}}
+		if diff := cmp.Diff(want, read(t, st).Intents, cmpopts.IgnoreFields(derive.Intent{}, "ID")); diff != "" {
 			t.Errorf("PlanInput().Intents mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -58,11 +58,11 @@ func TestStore_PlanInput(t *testing.T) {
 		if err != nil {
 			t.Fatalf("insert repos: %v", err)
 		}
-		want := []plan.RepoStatus{
-			{Name: "acme/cc", Phase: plan.RepoCloning, RefusalKind: plan.RefusalUnknown},
+		want := []derive.RepoStatus{
+			{Name: "acme/cc", Phase: derive.RepoCloning, RefusalKind: derive.RefusalUnknown},
 			{
-				Name: "acme/old", Phase: plan.RepoRefused,
-				RefusalKind: plan.RefusalMergeSettings, Refusal: "merge commits allowed",
+				Name: "acme/old", Phase: derive.RepoRefused,
+				RefusalKind: derive.RefusalMergeSettings, Refusal: "merge commits allowed",
 			},
 		}
 		if diff := cmp.Diff(want, read(t, st).Repos); diff != "" {
@@ -74,7 +74,7 @@ func TestStore_PlanInput(t *testing.T) {
 		t.Parallel()
 		st := newStore(t)
 		appendEvents(t, st, storepkg.Event{At: testNow, TicketURL: ticket.URL, Kind: storepkg.EventRestacked})
-		if diff := cmp.Diff(map[plan.TicketURL]bool{url: true}, read(t, st).Restacked); diff != "" {
+		if diff := cmp.Diff(map[derive.TicketURL]bool{url: true}, read(t, st).Restacked); diff != "" {
 			t.Errorf("PlanInput().Restacked mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -86,7 +86,7 @@ func TestStore_PlanInput(t *testing.T) {
 			t.Fatalf("PlanInput().Passes with no runs = %v, want none", got)
 		}
 		_, session, err := st.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-			Ticket: ticket.URL, Kind: plan.RunKindAgent, Session: storepkg.RunSession{StartNew: true},
+			Ticket: ticket.URL, Kind: derive.RunKindAgent, Session: storepkg.RunSession{StartNew: true},
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)
@@ -119,11 +119,11 @@ func TestStore_PlanInput(t *testing.T) {
 				Kind: storepkg.EventStageEntered, Detail: "working",
 			},
 		)
-		want := map[plan.TicketURL]plan.Recorded{
+		want := map[derive.TicketURL]derive.Recorded{
 			"sandbox://CC-1": {Opened: true, Merged: true},
 			"sandbox://CC-2": {Parked: true},
 			"sandbox://CC-3": {},
-			"sandbox://CC-4": {Stage: plan.StageWorking, StageSince: option.Some(testNow.Add(time.Hour))},
+			"sandbox://CC-4": {Stage: derive.StageWorking, StageSince: option.Some(testNow.Add(time.Hour))},
 		}
 		equalTimes := cmp.Comparer(func(a, b option.Option[time.Time]) bool {
 			return a.IsSome() == b.IsSome() && (a.IsNone() || a.Unwrap().Equal(b.Unwrap()))
@@ -139,7 +139,7 @@ func TestStore_PlanInput(t *testing.T) {
 		if err := st.SaveLastVerdicts(t.Context(), map[string]string{ticket.URL: "review_me"}); err != nil {
 			t.Fatalf("SaveLastVerdicts: %v", err)
 		}
-		if diff := cmp.Diff(map[plan.TicketURL]string{url: "review_me"}, read(t, st).LastVerdicts); diff != "" {
+		if diff := cmp.Diff(map[derive.TicketURL]string{url: "review_me"}, read(t, st).LastVerdicts); diff != "" {
 			t.Errorf("PlanInput().LastVerdicts mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -151,11 +151,11 @@ func TestStore_PlanInput(t *testing.T) {
 			At: testNow, TicketURL: ticket.URL, Kind: storepkg.EventRefreshConflicted,
 			Detail: "branchtip basetip CONFLICT in a.go",
 		})
-		want := map[plan.TicketURL]plan.RefreshFact{url: {
+		want := map[derive.TicketURL]derive.RefreshFact{url: {
 			Tried:    true,
-			Conflict: option.Some(plan.ConflictAt{BranchTip: "branchtip", BaseTip: "basetip"}),
+			Conflict: option.Some(derive.ConflictAt{BranchTip: "branchtip", BaseTip: "basetip"}),
 		}}
-		allow := cmp.AllowUnexported(option.Option[plan.ConflictAt]{})
+		allow := cmp.AllowUnexported(option.Option[derive.ConflictAt]{})
 		if diff := cmp.Diff(want, read(t, st).Refreshes, allow); diff != "" {
 			t.Errorf("PlanInput().Refreshes mismatch (-want +got):\n%s", diff)
 		}

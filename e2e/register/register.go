@@ -18,7 +18,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
@@ -72,7 +72,7 @@ func importFeature(ctx context.Context, configPath string, env config.Env, args 
 
 	err := app.WithStore(configPath, env, func(_ config.Config, st *store.Store) error {
 		if _, err := st.QueueVerbIntent(ctx, store.VerbRequest{
-			Ticket: args[0], Verb: plan.VerbImport, Payload: repo, At: time.Now(),
+			Ticket: args[0], Verb: derive.VerbImport, Payload: repo, At: time.Now(),
 		}); err != nil {
 			return fmt.Errorf("queue import for %s: %w", args[0], err)
 		}

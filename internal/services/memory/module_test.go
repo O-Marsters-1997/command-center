@@ -7,9 +7,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	mem "github.com/O-Marsters-1997/command-center/internal/services/memory/derive"
+	rderive "github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -28,7 +28,7 @@ func insertRun(t *testing.T, st *store.Store) int64 {
 		t.Fatalf("UpsertTickets: %v", err)
 	}
 	id, _, err := st.InsertSessionRunSkeleton(t.Context(), store.RunSkeleton{
-		Ticket: ticket.URL, Kind: plan.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "hash-1",
+		Ticket: ticket.URL, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "hash-1",
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)

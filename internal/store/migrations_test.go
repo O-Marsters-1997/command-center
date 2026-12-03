@@ -17,7 +17,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -63,7 +64,7 @@ func toStrings[T ~string](set []T) []string {
 
 func outcomeNames() []string {
 	var out []string
-	for _, o := range plan.AllOutcomes() {
+	for _, o := range derive.AllOutcomes() {
 		out = append(out, o.String())
 	}
 	return out
@@ -97,7 +98,7 @@ func TestMigrations(t *testing.T) {
 		if got := byURL["https://x/2"].SyncedAt; !got.Equal(at) {
 			t.Errorf("Tickets()[x/2].SyncedAt = %v, want %v", got, at)
 		}
-		followUps, err := store.PendingVerbIntents(ctx, plan.VerbFollowUp)
+		followUps, err := store.PendingVerbIntents(ctx, derive.VerbFollowUp)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(follow_up): %v", err)
 		}
@@ -249,14 +250,14 @@ func TestMigrations(t *testing.T) {
 			constraint string
 			want       []string
 		}{
-			{"runs_kind_check", toStrings(plan.AllRunKinds())},
+			{"runs_kind_check", toStrings(derive.AllRunKinds())},
 			{"runs_outcome_check", outcomeNames()},
-			{"runs_cause_check", toStrings(plan.AllFollowUpCauses())},
-			{"intents_verb_check", append(toStrings(plan.AllVerbs()), "edit_ticket")},
-			{"repos_refusal_kind_check", toStrings(plan.AllRefusalKinds())},
+			{"runs_cause_check", toStrings(derive.AllFollowUpCauses())},
+			{"intents_verb_check", append(toStrings(derive.AllVerbs()), "edit_ticket")},
+			{"repos_refusal_kind_check", toStrings(derive.AllRefusalKinds())},
 			{"events_kind_check", toStrings(storepkg.AllEventKinds())},
-			{"launches_effort_check", toStrings(plan.AllEfforts())},
-			{"runs_effort_check", toStrings(plan.AllEfforts())},
+			{"launches_effort_check", toStrings(workflow.AllEfforts())},
+			{"runs_effort_check", toStrings(workflow.AllEfforts())},
 			{"utilization_readings_window_check", windows},
 			{"utilization_intervals_window_check", windows},
 		}
@@ -302,13 +303,13 @@ func TestMigrations(t *testing.T) {
 		}{
 			{"run kind", "runs_kind_check", func(ctx context.Context, s *storepkg.Store, _ *sql.DB) error {
 				_, _, err := s.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
-					Ticket: "sandbox://CC-1", Kind: plan.RunKind("bogus"), BaselineSHA: "base", PromptHash: "hash",
+					Ticket: "sandbox://CC-1", Kind: derive.RunKind("bogus"), BaselineSHA: "base", PromptHash: "hash",
 				})
 				return err
 			}},
 			{"run outcome", "runs_outcome_check", func(ctx context.Context, s *storepkg.Store, db *sql.DB) error {
 				runID, _, err := s.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
-					Ticket: "sandbox://CC-1", Kind: plan.RunKindAgent, BaselineSHA: "base", PromptHash: "hash",
+					Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, BaselineSHA: "base", PromptHash: "hash",
 				})
 				if err != nil {
 					return err
@@ -318,7 +319,7 @@ func TestMigrations(t *testing.T) {
 			}},
 			{"intent verb", "intents_verb_check", func(ctx context.Context, s *storepkg.Store, _ *sql.DB) error {
 				_, err := s.QueueVerbIntent(ctx, storepkg.VerbRequest{
-					Ticket: "sandbox://CC-1", Verb: plan.Verb("bogus"), At: testNow,
+					Ticket: "sandbox://CC-1", Verb: derive.Verb("bogus"), At: testNow,
 				})
 				return err
 			}},

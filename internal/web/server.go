@@ -22,8 +22,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
@@ -192,10 +193,10 @@ func (s *Server) handle(h func(http.ResponseWriter, *http.Request) error) http.H
 	})
 }
 
-func requireOffer(snap plan.Snapshot, ticket plan.TicketURL, verb plan.Verb) error {
+func requireOffer(snap derive.Snapshot, ticket derive.TicketURL, verb derive.Verb) error {
 	entry, ok := snap.Entry(ticket)
 	if !ok {
-		return fmt.Errorf("%w %q", plan.ErrUnknownTicket, ticket)
+		return fmt.Errorf("%w %q", derive.ErrUnknownTicket, ticket)
 	}
 	if !snap.Offers(ticket, verb) {
 		return handlers.Errorf(http.StatusConflict, "%s is %s and does not offer %s: %s",
@@ -266,7 +267,7 @@ func (s *Server) handleLaunchOpen(w http.ResponseWriter, r *http.Request) error 
 	feature := r.FormValue("feature")
 	if feature != "" {
 		if _, err := s.reconcile.Queue(r.Context(), reconcile.VerbRequest{
-			Ticket: feature, Verb: plan.VerbImport, At: s.clock.Now(),
+			Ticket: feature, Verb: derive.VerbImport, At: s.clock.Now(),
 		}); err != nil {
 			return fmt.Errorf("queue verb intent: %w", err)
 		}
@@ -348,7 +349,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
-	base, err := snap.Preview(plan.TicketURLs(requested), "")
+	base, err := snap.Preview(derive.TicketURLs(requested), "")
 	if err != nil {
 		return fmt.Errorf("preview launch: %w", err)
 	}
@@ -359,7 +360,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 				ticketURL, want, row.PromptHash)
 		}
 	}
-	rows, err := snap.Preview(plan.TicketURLs(requested), launchContext)
+	rows, err := snap.Preview(derive.TicketURLs(requested), launchContext)
 	if err != nil {
 		return fmt.Errorf("preview launch with context: %w", err)
 	}
@@ -387,18 +388,18 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func parseAgentChoice(model, effort string) (plan.AgentChoice, error) {
-	choice := plan.AgentChoice{Effort: option.None[plan.Effort]()}
+func parseAgentChoice(model, effort string) (workflow.AgentChoice, error) {
+	choice := workflow.AgentChoice{Effort: option.None[workflow.Effort]()}
 	if model != "" {
 		if !slices.Contains(config.AgentModels(), model) {
-			return plan.AgentChoice{}, fmt.Errorf("unknown model %q", model)
+			return workflow.AgentChoice{}, fmt.Errorf("unknown model %q", model)
 		}
 		choice.Model = model
 	}
 	if effort != "" {
-		parsed, err := plan.ParseEffort(effort)
+		parsed, err := workflow.ParseEffort(effort)
 		if err != nil {
-			return plan.AgentChoice{}, fmt.Errorf("parse effort: %w", err)
+			return workflow.AgentChoice{}, fmt.Errorf("parse effort: %w", err)
 		}
 		choice.Effort = option.Some(parsed)
 	}
@@ -427,13 +428,13 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 	if in.Verb == "" || in.Ticket == "" {
 		return verbDone{}, handlers.Errorf(http.StatusBadRequest, "verb and ticket are both required")
 	}
-	verb, err := plan.ParseVerb(in.Verb)
+	verb, err := derive.ParseVerb(in.Verb)
 	if err != nil || !verb.IsRowVerb() {
 		return verbDone{}, handlers.Errorf(http.StatusBadRequest, "unsupported verb %q", in.Verb)
 	}
 
 	var payload string
-	if verb == plan.VerbFollowUp {
+	if verb == derive.VerbFollowUp {
 		message := strings.TrimSpace(in.Prompt)
 		if message == "" {
 			return verbDone{}, handlers.Errorf(http.StatusBadRequest, "prompt is required for follow-up")
@@ -454,12 +455,12 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 	if err != nil {
 		return verbDone{}, fmt.Errorf("load snapshot: %w", err)
 	}
-	if err := requireOffer(snap, plan.TicketURL(in.Ticket), verb); err != nil {
+	if err := requireOffer(snap, derive.TicketURL(in.Ticket), verb); err != nil {
 		return verbDone{}, err
 	}
 
 	fromSession := in.From == "session"
-	undoable := fromSession && snap.Undoable(plan.TicketURL(in.Ticket))
+	undoable := fromSession && snap.Undoable(derive.TicketURL(in.Ticket))
 	now := s.clock.Now()
 	request := store.VerbRequest{Ticket: in.Ticket, Verb: verb, Payload: payload, At: now}
 	if undoable {
@@ -493,7 +494,7 @@ type verbUndoForm struct {
 }
 
 func (s *Server) verbUndo(ctx context.Context, in verbUndoForm) (verbResult, error) {
-	verb, err := plan.ParseVerb(in.Verb)
+	verb, err := derive.ParseVerb(in.Verb)
 	id, idErr := strconv.ParseInt(in.Intent, 10, 64)
 	if err != nil || idErr != nil || in.Ticket == "" {
 		return verbResult{}, handlers.Errorf(http.StatusBadRequest, "ticket, verb and intent are required")
@@ -636,7 +637,7 @@ func (s *Server) handleImportFeature(w http.ResponseWriter, r *http.Request) err
 		}
 	}
 	if _, err := s.reconcile.Queue(r.Context(), reconcile.VerbRequest{
-		Ticket: feature, Verb: plan.VerbImport, Payload: repo, At: s.clock.Now(),
+		Ticket: feature, Verb: derive.VerbImport, Payload: repo, At: s.clock.Now(),
 	}); err != nil {
 		return fmt.Errorf("queue verb intent: %w", err)
 	}

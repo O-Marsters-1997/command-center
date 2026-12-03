@@ -11,7 +11,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func TestReRun(t *testing.T) {
@@ -48,12 +48,13 @@ func TestReRun(t *testing.T) {
 			if err != nil {
 				t.Fatalf("InsertRunSkeleton: %v", err)
 			}
-			spawn := storepkg.Spawn{RunID: plan.RunID(firstRunID), Pgid: 111, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+			spawn := storepkg.Spawn{RunID: derive.RunID(firstRunID), Pgid: 111, StartedAt: testAt,
+				LogPath: "/state/runs/1.jsonl"}
 			if err := f.Store.RecordSpawn(t.Context(), spawn); err != nil {
 				t.Fatalf("RecordSpawn: %v", err)
 			}
 			if err := f.Store.RecordDisposition(t.Context(), storepkg.Disposition{
-				RunID: plan.RunID(firstRunID), Outcome: plan.OutcomeFailed, ExitCode: option.Some(1),
+				RunID: derive.RunID(firstRunID), Outcome: derive.OutcomeFailed, ExitCode: option.Some(1),
 				Cost: option.None[float64](), EndedAt: testAt,
 			}); err != nil {
 				t.Fatalf("RecordDisposition: %v", err)
@@ -89,7 +90,7 @@ func TestReRun(t *testing.T) {
 			if err != nil {
 				t.Fatalf("LatestRunsByTicket: %v", err)
 			}
-			summary, ok := latest[plan.TicketURL(f.Ticket.URL)]
+			summary, ok := latest[derive.TicketURL(f.Ticket.URL)]
 			if !ok {
 				t.Fatal("no run recorded after re-run")
 			}
@@ -99,8 +100,8 @@ func TestReRun(t *testing.T) {
 			if summary.Outcome.IsSome() {
 				t.Error("the freshly spawned re-run must not already have an outcome")
 			}
-			rec := intentOf(t, f.Store, plan.VerbReRun)
-			if rec.Run != option.Some(summary.ID) || rec.Outcome != plan.IntentInProgress {
+			rec := intentOf(t, f.Store, derive.VerbReRun)
+			if rec.Run != option.Some(summary.ID) || rec.Outcome != derive.IntentInProgress {
 				t.Errorf("re-run record = run %v, outcome %q, want the spawned run %d and no outcome",
 					rec.Run, rec.Outcome, summary.ID)
 			}
@@ -130,12 +131,13 @@ func TestReRun(t *testing.T) {
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)
 			}
-			spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: 100 + i, StartedAt: testAt, LogPath: "/state/runs/old.jsonl"}
+			spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: 100 + i, StartedAt: testAt,
+				LogPath: "/state/runs/old.jsonl"}
 			if err := f.Store.RecordSpawn(t.Context(), spawn); err != nil {
 				t.Fatalf("RecordSpawn(%d): %v", runID, err)
 			}
 			if err := f.Store.RecordDisposition(t.Context(), storepkg.Disposition{
-				RunID: plan.RunID(runID), Outcome: plan.OutcomeFailed, ExitCode: option.Some(1),
+				RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed, ExitCode: option.Some(1),
 				Cost: option.None[float64](), EndedAt: testAt,
 			}); err != nil {
 				t.Fatalf("RecordDisposition(%d): %v", runID, err)

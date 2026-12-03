@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func notNull(s string) sql.NullString {
@@ -58,13 +58,13 @@ func optTime(t sql.NullTime) option.Option[time.Time] {
 	return option.Some(t.Time)
 }
 
-func parseOutcome(s sql.NullString) (option.Option[plan.Outcome], error) {
+func parseOutcome(s sql.NullString) (option.Option[derive.Outcome], error) {
 	if !s.Valid {
-		return option.None[plan.Outcome](), nil
+		return option.None[derive.Outcome](), nil
 	}
-	outcome, err := plan.ParseOutcome(s.String)
+	outcome, err := derive.ParseOutcome(s.String)
 	if err != nil {
-		return option.None[plan.Outcome](), fmt.Errorf("runs.outcome: %w", err)
+		return option.None[derive.Outcome](), fmt.Errorf("runs.outcome: %w", err)
 	}
 	return option.Some(outcome), nil
 }

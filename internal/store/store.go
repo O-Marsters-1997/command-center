@@ -15,7 +15,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/db"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
@@ -303,7 +303,7 @@ func (s *Store) ImportRepoTickets(
 		}
 		mergedWithdrawn := make(map[string]bool)
 		for _, row := range withdrawnRows {
-			if obs.PRs[plan.BranchRef{Repo: row.Repo, Branch: row.Branch}].State == plan.Merged {
+			if obs.PRs[derive.BranchRef{Repo: row.Repo, Branch: row.Branch}].State == derive.Merged {
 				mergedWithdrawn[row.URL] = true
 			}
 		}
@@ -362,8 +362,8 @@ func (s *Store) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, 
 }
 
 // WithdrawTicket retains historical references and prunes merged blockers from other tickets.
-func (s *Store) WithdrawTicket(ctx context.Context, url string, now time.Time, merged bool) ([]plan.RunID, error) {
-	var runs []plan.RunID
+func (s *Store) WithdrawTicket(ctx context.Context, url string, now time.Time, merged bool) ([]derive.RunID, error) {
+	var runs []derive.RunID
 	err := s.inTx(ctx, func(q *ccdb.Queries) error {
 		n, err := q.WithdrawTicket(ctx, ccdb.WithdrawTicketParams{WithdrawnAt: notNullTime(now), URL: url})
 		if err := matchedRow(n, err, "withdraw ticket "+url); err != nil {
@@ -373,9 +373,9 @@ func (s *Store) WithdrawTicket(ctx context.Context, url string, now time.Time, m
 		if err != nil {
 			return fmt.Errorf("select run ids for %s: %w", url, err)
 		}
-		runs = make([]plan.RunID, len(ids))
+		runs = make([]derive.RunID, len(ids))
 		for i, id := range ids {
-			runs[i] = plan.RunID(id)
+			runs[i] = derive.RunID(id)
 		}
 		if merged {
 			return repairBlockedBy(ctx, q, map[string]bool{url: true})
@@ -429,15 +429,15 @@ const (
 	metaLastVerdicts  = "last_verdicts"
 )
 
-func (s *Store) checkingTicks(ctx context.Context) (map[plan.TicketURL]int, error) {
-	ticks := map[plan.TicketURL]int{}
+func (s *Store) checkingTicks(ctx context.Context) (map[derive.TicketURL]int, error) {
+	ticks := map[derive.TicketURL]int{}
 	if _, err := s.getMeta(ctx, metaCheckingTicks, &ticks); err != nil {
 		return nil, err
 	}
 	return ticks, nil
 }
 
-func (s *Store) IncrementCheckingTicks(ctx context.Context, ticketURLs []plan.TicketURL) error {
+func (s *Store) IncrementCheckingTicks(ctx context.Context, ticketURLs []derive.TicketURL) error {
 	ticks, err := s.checkingTicks(ctx)
 	if err != nil {
 		return err
@@ -448,7 +448,7 @@ func (s *Store) IncrementCheckingTicks(ctx context.Context, ticketURLs []plan.Ti
 	return s.putMeta(ctx, metaCheckingTicks, ticks)
 }
 
-func (s *Store) ResetCheckingTicks(ctx context.Context, ticketID plan.TicketURL) error {
+func (s *Store) ResetCheckingTicks(ctx context.Context, ticketID derive.TicketURL) error {
 	ticks, err := s.checkingTicks(ctx)
 	if err != nil {
 		return err
@@ -473,16 +473,16 @@ func (s *Store) SaveLastVerdicts(ctx context.Context, verdicts map[string]string
 }
 
 // SaveObservation replaces the persisted observation after a successful tick.
-func (s *Store) SaveObservation(ctx context.Context, obs plan.Observation) error {
+func (s *Store) SaveObservation(ctx context.Context, obs derive.Observation) error {
 	return s.putMeta(ctx, metaObservation, obs)
 }
 
-func (s *Store) LastObservation(ctx context.Context) (plan.Observation, bool, error) {
+func (s *Store) LastObservation(ctx context.Context) (derive.Observation, bool, error) {
 	return lastObservation(ctx, s.q)
 }
 
-func lastObservation(ctx context.Context, q *ccdb.Queries) (plan.Observation, bool, error) {
-	var obs plan.Observation
+func lastObservation(ctx context.Context, q *ccdb.Queries) (derive.Observation, bool, error) {
+	var obs derive.Observation
 	found, err := getMeta(ctx, q, metaObservation, &obs)
 	return obs, found, err
 }

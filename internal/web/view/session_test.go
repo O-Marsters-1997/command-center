@@ -12,8 +12,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
@@ -33,7 +34,7 @@ func TestParseSessionRef_AgreesWithSessionPath(t *testing.T) {
 		"",
 	} {
 		want := ""
-		if ref, err := view.ParseSessionRef(plan.TicketURL(url)); err == nil {
+		if ref, err := view.ParseSessionRef(derive.TicketURL(url)); err == nil {
 			want = ref.Path()
 		}
 		if got := viewkit.SessionPath(url); got != want {
@@ -53,17 +54,17 @@ func TestReader_Session(t *testing.T) {
 		storetest.Tickets(t, st, store.Ticket{URL: ticketURL, Repo: "acme/web", Branch: "cc-1"})
 
 		session := store.RunSession{StartNew: true}
-		outcomes := []plan.Outcome{plan.OutcomePush, plan.OutcomeFailed}
-		var runIDs []plan.RunID
-		for i, step := range []plan.StepName{"implement", "fix"} {
+		outcomes := []derive.Outcome{derive.OutcomePush, derive.OutcomeFailed}
+		var runIDs []derive.RunID
+		for i, step := range []workflow.StepName{"implement", "fix"} {
 			id, sessionID, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-				Ticket: ticketURL, Kind: plan.RunKindAgent, PromptHash: "hash", Session: session, Step: step,
+				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session, Step: step,
 			})
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", step, err)
 			}
 			session = store.RunSession{JoinID: sessionID}
-			runID := plan.RunID(id)
+			runID := derive.RunID(id)
 			runIDs = append(runIDs, runID)
 			spawn := store.Spawn{RunID: runID, Pgid: 99, StartedAt: testNow, LogPath: "/missing.jsonl"}
 			if err := st.RecordSpawn(ctx, spawn); err != nil {
@@ -77,7 +78,7 @@ func TestReader_Session(t *testing.T) {
 				t.Fatalf("RecordDisposition(%d): %v", runID, err)
 			}
 		}
-		obs := plan.Observation{ObservedAt: testNow, Runs: map[plan.TicketURL]plan.RunObservation{ticketURL: {}}}
+		obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{ticketURL: {}}}
 		if err := st.SaveObservation(ctx, obs); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
@@ -91,8 +92,8 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("Session(acme/web/1): %v", err)
 		}
 		want := []view.StepCell{
-			{Step: "implement", Glyph: plan.GlyphDone, Wall: "1m 30s", Turns: 12, RunID: runIDs[0]},
-			{Step: "fix", Round: 1, Glyph: plan.GlyphFailed, Wall: "1m 30s", Turns: 12, RunID: runIDs[1]},
+			{Step: "implement", Glyph: derive.GlyphDone, Wall: "1m 30s", Turns: 12, RunID: runIDs[0]},
+			{Step: "fix", Round: 1, Glyph: derive.GlyphFailed, Wall: "1m 30s", Turns: 12, RunID: runIDs[1]},
 		}
 		if diff := cmp.Diff(want, page.Steps); diff != "" {
 			t.Errorf("Session(acme/web/1) steps mismatch (-want +got):\n%s", diff)
@@ -136,25 +137,25 @@ func TestReader_Session(t *testing.T) {
 			logPaths = append(logPaths, path)
 
 			runID, sessionID, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-				Ticket: ticketURL, Kind: plan.RunKindAgent, PromptHash: "hash", Session: session,
+				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session,
 			})
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticketURL, err)
 			}
 			session = store.RunSession{JoinID: sessionID}
 			if err := st.RecordSpawn(ctx, store.Spawn{
-				RunID: plan.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: path,
+				RunID: derive.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: path,
 			}); err != nil {
 				t.Fatalf("RecordSpawn(%d): %v", runID, err)
 			}
 			if err := st.RecordDisposition(ctx, store.Disposition{
-				RunID: plan.RunID(runID), Outcome: plan.OutcomePush, ExitCode: option.Some(0),
+				RunID: derive.RunID(runID), Outcome: derive.OutcomePush, ExitCode: option.Some(0),
 				Cost: option.None[float64](), EndedAt: testNow,
 			}); err != nil {
 				t.Fatalf("RecordDisposition(%d): %v", runID, err)
 			}
 		}
-		obs := plan.Observation{ObservedAt: testNow, Runs: map[plan.TicketURL]plan.RunObservation{ticketURL: {}}}
+		obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{ticketURL: {}}}
 		if err := st.SaveObservation(ctx, obs); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
@@ -192,17 +193,17 @@ func TestReader_Session(t *testing.T) {
 			t.Fatalf("WriteFile(1.prompt): %v", err)
 		}
 		runID, _, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-			Ticket: ticketURL, Kind: plan.RunKindAgent, PromptHash: "hash", Session: store.RunSession{StartNew: true},
+			Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: store.RunSession{StartNew: true},
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticketURL, err)
 		}
 		if err := st.RecordSpawn(ctx, store.Spawn{
-			RunID: plan.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: logPath,
+			RunID: derive.RunID(runID), Pgid: 99, StartedAt: testNow, LogPath: logPath,
 		}); err != nil {
 			t.Fatalf("RecordSpawn(%d): %v", runID, err)
 		}
-		obs := plan.Observation{ObservedAt: testNow, Runs: map[plan.TicketURL]plan.RunObservation{ticketURL: {}}}
+		obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{ticketURL: {}}}
 		if err := st.SaveObservation(ctx, obs); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
@@ -42,13 +42,13 @@ func TestValidate(t *testing.T) {
 	t.Run("refuses a master default before cloning it", func(t *testing.T) {
 		pathWithFakeGh(t, `{"allow_merge_commit":false,"allow_rebase_merge":false,"default_branch":"master"}`)
 		dataDir := t.TempDir()
-		repo := repos.Repo{Name: "acme/old", Remote: "/nowhere/remote.git", Phase: plan.RepoCloning}
+		repo := repos.Repo{Name: "acme/old", Remote: "/nowhere/remote.git", Phase: derive.RepoCloning}
 
 		got, err := repos.Validate(t.Context(), dataDir, repo, validatedAt)
 		if err != nil {
 			t.Fatalf("Validate() error = %v", err)
 		}
-		if got.Phase != plan.RepoRefused || got.RefusalKind != plan.RefusalDefaultBranch {
+		if got.Phase != derive.RepoRefused || got.RefusalKind != derive.RefusalDefaultBranch {
 			t.Errorf("Validate(acme/old) = %+v, want refused(default_branch)", got)
 		}
 		if _, err := os.Stat(config.CheckoutPath(dataDir, repo.Name)); !os.IsNotExist(err) {
@@ -60,13 +60,13 @@ func TestValidate(t *testing.T) {
 		_, origin := gittest.WithOrigin(t)
 		pathWithFakeGh(t, squashOnlyMain)
 		dataDir := t.TempDir()
-		repo := repos.Repo{Name: "acme/cc", Remote: origin, Phase: plan.RepoCloning}
+		repo := repos.Repo{Name: "acme/cc", Remote: origin, Phase: derive.RepoCloning}
 
 		got, err := repos.Validate(t.Context(), dataDir, repo, validatedAt)
 		if err != nil {
 			t.Fatalf("Validate() error = %v", err)
 		}
-		if got.Phase != plan.RepoReady || got.SettingsSource != string(config.SourceDefaults) ||
+		if got.Phase != derive.RepoReady || got.SettingsSource != string(config.SourceDefaults) ||
 			!got.SettingsReadAt.Equal(validatedAt) {
 			t.Errorf("Validate(acme/cc) = %+v, want ready from defaults at %v", got, validatedAt)
 		}
@@ -80,13 +80,13 @@ func TestValidate(t *testing.T) {
 		gittest.Commit(t, checkout, config.SettingsFile, "stackin = true\n")
 		gittest.Run(t, checkout, "push", "-q", "origin", "main")
 		pathWithFakeGh(t, squashOnlyMain)
-		repo := repos.Repo{Name: "acme/cc", Remote: origin, Phase: plan.RepoCloning}
+		repo := repos.Repo{Name: "acme/cc", Remote: origin, Phase: derive.RepoCloning}
 
 		got, err := repos.Validate(t.Context(), t.TempDir(), repo, validatedAt)
 		if err != nil {
 			t.Fatalf("Validate() error = %v", err)
 		}
-		if got.Phase != plan.RepoRefused || got.RefusalKind != plan.RefusalSettingsParse {
+		if got.Phase != derive.RepoRefused || got.RefusalKind != derive.RefusalSettingsParse {
 			t.Errorf("Validate(acme/cc) = %+v, want refused(settings_parse)", got)
 		}
 	})

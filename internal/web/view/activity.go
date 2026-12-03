@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -60,25 +60,25 @@ func (r ActivityRange) phrase() string {
 }
 
 type ActivityParams struct {
-	Query   string             `json:"query"`
-	Outcome plan.IntentOutcome `json:"outcome"`
-	Verb    plan.Verb          `json:"verb"`
-	Project string             `json:"project"`
-	Feature string             `json:"feature"`
-	Range   ActivityRange      `json:"range"`
-	Page    int                `json:"page"`
+	Query   string               `json:"query"`
+	Outcome derive.IntentOutcome `json:"outcome"`
+	Verb    derive.Verb          `json:"verb"`
+	Project string               `json:"project"`
+	Feature string               `json:"feature"`
+	Range   ActivityRange        `json:"range"`
+	Page    int                  `json:"page"`
 }
 
 func ParseActivityParams(q url.Values, rail Params) ActivityParams {
 	p := ActivityParams{
 		Query: strings.TrimSpace(q.Get("q")), Project: rail.Project, Feature: rail.Feature, Page: 1,
 	}
-	switch o := plan.IntentOutcome(q.Get("outcome")); o {
-	case plan.IntentDone, plan.IntentFailed, plan.IntentWithdrawn:
+	switch o := derive.IntentOutcome(q.Get("outcome")); o {
+	case derive.IntentDone, derive.IntentFailed, derive.IntentWithdrawn:
 		p.Outcome = o
-	case plan.IntentInProgress:
+	case derive.IntentInProgress:
 	}
-	if verb, err := plan.ParseVerb(q.Get("verb")); err == nil {
+	if verb, err := derive.ParseVerb(q.Get("verb")); err == nil {
 		p.Verb = verb
 	}
 	if q.Has("project") {
@@ -99,7 +99,7 @@ func ParseActivityParams(q url.Values, rail Params) ActivityParams {
 }
 
 func (p ActivityParams) Filtered() bool {
-	return p.Query != "" || p.Outcome != plan.IntentInProgress || p.Verb != plan.VerbUnknown ||
+	return p.Query != "" || p.Outcome != derive.IntentInProgress || p.Verb != derive.VerbUnknown ||
 		p.Project != "" || p.Feature != "" || p.Range != RangeAny
 }
 
@@ -126,27 +126,27 @@ func (p ActivityParams) pagePath(page int) string {
 
 type ActivityPage struct {
 	Chrome    `tstype:",extends"`
-	Params    ActivityParams             `json:"params"`
-	Counts    map[plan.IntentOutcome]int `json:"counts"`
-	Days      []ActivityDay              `json:"days"`
-	Total     int                        `json:"total"`
-	Page      int                        `json:"page"`
-	Pages     int                        `json:"pages"`
-	Verbs     []plan.Verb                `json:"verbs"`
-	Empty     string                     `json:"empty"`
-	Tabs      []ActivityTab              `json:"tabs"`
-	Features  []string                   `json:"features"`
-	ReadError string                     `json:"read_error"`
-	First     int                        `json:"first"`
-	Last      int                        `json:"last"`
-	NewerPath string                     `json:"newer_path"`
-	OlderPath string                     `json:"older_path"`
-	ClearPath string                     `json:"clear_path"`
-	Filtered  bool                       `json:"filtered"`
+	Params    ActivityParams               `json:"params"`
+	Counts    map[derive.IntentOutcome]int `json:"counts"`
+	Days      []ActivityDay                `json:"days"`
+	Total     int                          `json:"total"`
+	Page      int                          `json:"page"`
+	Pages     int                          `json:"pages"`
+	Verbs     []derive.Verb                `json:"verbs"`
+	Empty     string                       `json:"empty"`
+	Tabs      []ActivityTab                `json:"tabs"`
+	Features  []string                     `json:"features"`
+	ReadError string                       `json:"read_error"`
+	First     int                          `json:"first"`
+	Last      int                          `json:"last"`
+	NewerPath string                       `json:"newer_path"`
+	OlderPath string                       `json:"older_path"`
+	ClearPath string                       `json:"clear_path"`
+	Filtered  bool                         `json:"filtered"`
 }
 
 func (p ActivityPage) all() int {
-	return p.Counts[plan.IntentDone] + p.Counts[plan.IntentFailed] + p.Counts[plan.IntentWithdrawn]
+	return p.Counts[derive.IntentDone] + p.Counts[derive.IntentFailed] + p.Counts[derive.IntentWithdrawn]
 }
 
 func (p ActivityPage) newerPath() string {
@@ -164,20 +164,20 @@ func (p ActivityPage) olderPath() string {
 }
 
 type ActivityTab struct {
-	Label   string             `json:"label"`
-	Value   plan.IntentOutcome `json:"value"`
-	Glyph   plan.GlyphWord     `json:"glyph"`
-	Count   int                `json:"count"`
-	Current bool               `json:"current"`
+	Label   string               `json:"label"`
+	Value   derive.IntentOutcome `json:"value"`
+	Glyph   derive.GlyphWord     `json:"glyph"`
+	Count   int                  `json:"count"`
+	Current bool                 `json:"current"`
 }
 
 var activityOutcomes = []ActivityTab{
-	{Label: "Done", Value: plan.IntentDone, Glyph: plan.GlyphDone},
-	{Label: "Failed", Value: plan.IntentFailed, Glyph: plan.GlyphFailed},
-	{Label: "Withdrawn", Value: plan.IntentWithdrawn, Glyph: plan.GlyphPending},
+	{Label: "Done", Value: derive.IntentDone, Glyph: derive.GlyphDone},
+	{Label: "Failed", Value: derive.IntentFailed, Glyph: derive.GlyphFailed},
+	{Label: "Withdrawn", Value: derive.IntentWithdrawn, Glyph: derive.GlyphPending},
 }
 
-func tallies(counts map[plan.IntentOutcome]int) []ActivityTab {
+func tallies(counts map[derive.IntentOutcome]int) []ActivityTab {
 	tabs := slices.Clone(activityOutcomes)
 	for i := range tabs {
 		tabs[i].Count = counts[tabs[i].Value]
@@ -186,7 +186,7 @@ func tallies(counts map[plan.IntentOutcome]int) []ActivityTab {
 }
 
 func (p ActivityPage) tabs() []ActivityTab {
-	all := ActivityTab{Label: "All", Count: p.all(), Glyph: plan.GlyphPending}
+	all := ActivityTab{Label: "All", Count: p.all(), Glyph: derive.GlyphPending}
 	tabs := append([]ActivityTab{all}, tallies(p.Counts)...)
 	for i := range tabs {
 		tabs[i].Current = tabs[i].Value == p.Params.Outcome
@@ -195,35 +195,35 @@ func (p ActivityPage) tabs() []ActivityTab {
 }
 
 type ActivityDay struct {
-	Key     string                     `json:"key"`
-	Label   string                     `json:"label"`
-	Counts  map[plan.IntentOutcome]int `json:"counts"`
-	Tallies []ActivityTab              `json:"tallies"`
-	Rows    []ActivityRow              `json:"rows"`
+	Key     string                       `json:"key"`
+	Label   string                       `json:"label"`
+	Counts  map[derive.IntentOutcome]int `json:"counts"`
+	Tallies []ActivityTab                `json:"tallies"`
+	Rows    []ActivityRow                `json:"rows"`
 }
 
 type ActivityRow struct {
-	ID        int64              `json:"id"`
-	Queued    time.Time          `json:"queued"`
-	Glyph     plan.GlyphWord     `json:"glyph"`
-	Action    string             `json:"action"`
-	Auto      bool               `json:"auto"`
-	Ref       string             `json:"ref"`
-	Title     string             `json:"title"`
-	Feature   string             `json:"feature"`
-	Outcome   plan.IntentOutcome `json:"outcome"`
-	Detail    string             `json:"detail"`
-	Duration  string             `json:"duration"`
-	Trail     []ActivityStep     `json:"trail"`
-	Session   string             `json:"session"`
-	PeakNote  string             `json:"peak_note"`
-	PeakHeavy bool               `json:"peak_heavy"`
+	ID        int64                `json:"id"`
+	Queued    time.Time            `json:"queued"`
+	Glyph     derive.GlyphWord     `json:"glyph"`
+	Action    string               `json:"action"`
+	Auto      bool                 `json:"auto"`
+	Ref       string               `json:"ref"`
+	Title     string               `json:"title"`
+	Feature   string               `json:"feature"`
+	Outcome   derive.IntentOutcome `json:"outcome"`
+	Detail    string               `json:"detail"`
+	Duration  string               `json:"duration"`
+	Trail     []ActivityStep       `json:"trail"`
+	Session   string               `json:"session"`
+	PeakNote  string               `json:"peak_note"`
+	PeakHeavy bool                 `json:"peak_heavy"`
 }
 
 type ActivityStep struct {
-	Phase   plan.IntentPhase   `json:"phase"`
-	Outcome plan.IntentOutcome `json:"outcome"`
-	Offset  string             `json:"offset"`
+	Phase   derive.IntentPhase   `json:"phase"`
+	Outcome derive.IntentOutcome `json:"outcome"`
+	Offset  string               `json:"offset"`
 }
 
 func (r ActivityRow) WithPeak(peak option.Option[memory.RunPeak]) ActivityRow {
@@ -236,7 +236,7 @@ func (r ActivityRow) WithPeak(peak option.Option[memory.RunPeak]) ActivityRow {
 	return r
 }
 
-func trailOf(queued time.Time, steps []plan.IntentStep) []ActivityStep {
+func trailOf(queued time.Time, steps []derive.IntentStep) []ActivityStep {
 	trail := make([]ActivityStep, len(steps))
 	for i, s := range steps {
 		trail[i] = ActivityStep{
@@ -247,7 +247,7 @@ func trailOf(queued time.Time, steps []plan.IntentStep) []ActivityStep {
 }
 
 func (r ActivityRow) matches(p ActivityParams, now time.Time) bool {
-	if r.Queued.Before(p.Range.since(now)) || (p.Verb != plan.VerbUnknown && r.Action != string(p.Verb)) {
+	if r.Queued.Before(p.Range.since(now)) || (p.Verb != derive.VerbUnknown && r.Action != string(p.Verb)) {
 		return false
 	}
 	if p.Query == "" {
@@ -265,18 +265,18 @@ func (r ActivityRow) matches(p ActivityParams, now time.Time) bool {
 func NewActivityPage(
 	chrome Chrome, p ActivityParams, rows []ActivityRow, features []string, now time.Time,
 ) ActivityPage {
-	page := ActivityPage{Chrome: chrome, Params: p, Counts: map[plan.IntentOutcome]int{},
-		Features: slices.Concat([]string{}, features), Verbs: []plan.Verb{}}
+	page := ActivityPage{Chrome: chrome, Params: p, Counts: map[derive.IntentOutcome]int{},
+		Features: slices.Concat([]string{}, features), Verbs: []derive.Verb{}}
 	var matched []ActivityRow
 	for _, r := range rows {
-		if !slices.Contains(page.Verbs, plan.Verb(r.Action)) {
-			page.Verbs = append(page.Verbs, plan.Verb(r.Action))
+		if !slices.Contains(page.Verbs, derive.Verb(r.Action)) {
+			page.Verbs = append(page.Verbs, derive.Verb(r.Action))
 		}
 		if !r.matches(p, now) {
 			continue
 		}
 		page.Counts[r.Outcome]++
-		if p.Outcome == plan.IntentInProgress || r.Outcome == p.Outcome {
+		if p.Outcome == derive.IntentInProgress || r.Outcome == p.Outcome {
 			matched = append(matched, r)
 		}
 	}
@@ -303,7 +303,7 @@ func groupDays(rows []ActivityRow, now time.Time) []ActivityDay {
 		local := r.Queued.In(now.Location())
 		key := local.Format(time.DateOnly)
 		if len(days) == 0 || days[len(days)-1].Key != key {
-			days = append(days, ActivityDay{Key: key, Label: dayLabel(local, now), Counts: map[plan.IntentOutcome]int{}})
+			days = append(days, ActivityDay{Key: key, Label: dayLabel(local, now), Counts: map[derive.IntentOutcome]int{}})
 		}
 		day := &days[len(days)-1]
 		day.Rows = append(day.Rows, r)
@@ -331,11 +331,11 @@ func emptyActivity(p ActivityParams, history int) string {
 	}
 	var b strings.Builder
 	b.WriteString("No ")
-	if p.Outcome != plan.IntentInProgress {
+	if p.Outcome != derive.IntentInProgress {
 		b.WriteString(string(p.Outcome) + " ")
 	}
 	b.WriteString("actions")
-	if p.Verb != plan.VerbUnknown {
+	if p.Verb != derive.VerbUnknown {
 		b.WriteString(" of " + string(p.Verb))
 	}
 	if p.Project != "" {
@@ -368,9 +368,9 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		page.ReadError = fmt.Sprintf("Could not load activity: %v", err)
 		return page, nil
 	}
-	tickets := make(map[plan.TicketURL]Row, len(f.rows))
+	tickets := make(map[derive.TicketURL]Row, len(f.rows))
 	for _, row := range f.rows {
-		tickets[plan.TicketURL(row.URL)] = row
+		tickets[derive.TicketURL(row.URL)] = row
 	}
 	var rows []ActivityRow
 	var runIDs []int64
@@ -386,13 +386,13 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		if err != nil {
 			return ActivityPage{}, err
 		}
-		st := plan.StatusOf(rec, run, now)
-		if st.Phase != plan.PhaseFinished || st.Outcome == plan.IntentInProgress {
+		st := derive.StatusOf(rec, run, now)
+		if st.Phase != derive.PhaseFinished || st.Outcome == derive.IntentInProgress {
 			continue
 		}
 		row := ActivityRow{
-			ID: rec.ID, Queued: rec.At, Glyph: st.Glyph, Action: string(rec.Verb), Auto: rec.QueuedBy == plan.QueuedByLoop,
-			Ref: ticketRef(string(rec.Ticket)), Outcome: st.Outcome, Detail: st.Detail, Trail: trailOf(rec.At, plan.Trail(st)),
+			ID: rec.ID, Queued: rec.At, Glyph: st.Glyph, Action: string(rec.Verb), Auto: rec.QueuedBy == derive.QueuedByLoop,
+			Ref: ticketRef(string(rec.Ticket)), Outcome: st.Outcome, Detail: st.Detail, Trail: trailOf(rec.At, derive.Trail(st)),
 			Duration: "0s",
 		}
 		if known {
@@ -425,10 +425,10 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 }
 
 func (r *Reader) intentRun(
-	ctx context.Context, rec plan.IntentRecord, latest map[plan.TicketURL]plan.RunSummary,
-) (option.Option[plan.RunSummary], error) {
+	ctx context.Context, rec derive.IntentRecord, latest map[derive.TicketURL]derive.RunSummary,
+) (option.Option[derive.RunSummary], error) {
 	if rec.Run.IsNone() {
-		return option.None[plan.RunSummary](), nil
+		return option.None[derive.RunSummary](), nil
 	}
 	id := rec.Run.Unwrap()
 	if s, ok := latest[rec.Ticket]; ok && s.ID == id {
@@ -436,9 +436,9 @@ func (r *Reader) intentRun(
 	}
 	d, err := r.reconcile.RunDetails(ctx, id)
 	if err != nil {
-		return option.None[plan.RunSummary](), fmt.Errorf("load run of intent %d: %w", rec.ID, err)
+		return option.None[derive.RunSummary](), fmt.Errorf("load run of intent %d: %w", rec.ID, err)
 	}
-	return option.Some(plan.RunSummary{ID: id, Outcome: d.Outcome, EndedAt: rec.FinishedAt}), nil
+	return option.Some(derive.RunSummary{ID: id, Outcome: d.Outcome, EndedAt: rec.FinishedAt}), nil
 }
 
 const (
@@ -447,19 +447,19 @@ const (
 )
 
 type Tray struct {
-	Glyph      plan.GlyphWord `json:"glyph"`
-	InProgress []TrayItem     `json:"in_progress"`
-	Recent     []TrayLine     `json:"recent"`
+	Glyph      derive.GlyphWord `json:"glyph"`
+	InProgress []TrayItem       `json:"in_progress"`
+	Recent     []TrayLine       `json:"recent"`
 }
 
 type TrayItem struct {
 	ID        int64                    `json:"id"`
 	Ticket    string                   `json:"ticket"`
-	Verb      plan.Verb                `json:"verb"`
+	Verb      derive.Verb              `json:"verb"`
 	Action    string                   `json:"action"`
 	Ref       string                   `json:"ref"`
 	Phase     string                   `json:"phase"`
-	Glyph     plan.GlyphWord           `json:"glyph"`
+	Glyph     derive.GlyphWord         `json:"glyph"`
 	Since     Age                      `json:"since"`
 	UndoUntil option.Option[time.Time] `json:"undo_until"`
 	Auto      bool                     `json:"auto"`
@@ -473,34 +473,34 @@ type TrayLine struct {
 	Phase  string    `json:"phase"`
 }
 
-func buildTray(records []plan.IntentRecord, runs map[plan.TicketURL]plan.RunSummary, now time.Time) Tray {
+func buildTray(records []derive.IntentRecord, runs map[derive.TicketURL]derive.RunSummary, now time.Time) Tray {
 	tray := Tray{InProgress: []TrayItem{}}
 	lines := []TrayLine{}
 	for _, rec := range records {
-		run := option.None[plan.RunSummary]()
+		run := option.None[derive.RunSummary]()
 		if s, ok := runs[rec.Ticket]; ok && rec.Run.IsSome() && s.ID == rec.Run.Unwrap() {
 			run = option.Some(s)
 		}
-		st := plan.StatusOf(rec, run, now)
+		st := derive.StatusOf(rec, run, now)
 		ticket := string(rec.Ticket)
 		ref := trayRef(ticket)
-		for _, step := range plan.Trail(st) {
+		for _, step := range derive.Trail(st) {
 			lines = append(lines, TrayLine{At: step.At, Action: string(rec.Verb), Ref: ref, Phase: stepPhase(step)})
 		}
-		if st.Phase != plan.PhaseQueued && st.Phase != plan.PhaseHeld && st.Phase != plan.PhaseRunning {
+		if st.Phase != derive.PhaseQueued && st.Phase != derive.PhaseHeld && st.Phase != derive.PhaseRunning {
 			continue
 		}
 		item := TrayItem{
 			ID: rec.ID, Ticket: ticket, Verb: rec.Verb, Action: string(rec.Verb), Ref: ref,
-			Phase: phaseLabel(st.Phase), Glyph: st.Glyph, Auto: rec.QueuedBy == plan.QueuedByLoop,
+			Phase: phaseLabel(st.Phase), Glyph: st.Glyph, Auto: rec.QueuedBy == derive.QueuedByLoop,
 			Since: Age{Age: shortAge(now.Sub(rec.At)), Stamp: rec.At.UTC().Format(time.RFC3339)},
 			Path:  viewkit.SessionPath(ticket),
 		}
-		if st.Phase == plan.PhaseHeld {
+		if st.Phase == derive.PhaseHeld {
 			item.UndoUntil = option.Some(rec.HoldUntil)
 		}
 		tray.InProgress = append(tray.InProgress, item)
-		if tray.Glyph != plan.GlyphRunning {
+		if tray.Glyph != derive.GlyphRunning {
 			tray.Glyph = st.Glyph
 		}
 	}
@@ -510,17 +510,17 @@ func buildTray(records []plan.IntentRecord, runs map[plan.TicketURL]plan.RunSumm
 }
 
 func trayRef(ticketURL string) string {
-	ref, err := ParseSessionRef(plan.TicketURL(ticketURL))
+	ref, err := ParseSessionRef(derive.TicketURL(ticketURL))
 	if err != nil {
 		return path.Base(ticketURL)
 	}
 	return ref.Name + "#" + ref.N
 }
 
-func phaseLabel(p plan.IntentPhase) string { return strings.ReplaceAll(string(p), "_", " ") }
+func phaseLabel(p derive.IntentPhase) string { return strings.ReplaceAll(string(p), "_", " ") }
 
-func stepPhase(s plan.IntentStep) string {
-	if s.Outcome != plan.IntentInProgress {
+func stepPhase(s derive.IntentStep) string {
+	if s.Outcome != derive.IntentInProgress {
 		return string(s.Outcome)
 	}
 	return phaseLabel(s.Phase)

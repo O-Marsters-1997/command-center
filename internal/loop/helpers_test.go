@@ -26,7 +26,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
@@ -35,9 +35,11 @@ import (
 
 var discardLog = slog.New(slog.DiscardHandler)
 
-func branchRef(repo, branch string) plan.BranchRef { return plan.BranchRef{Repo: repo, Branch: branch} }
+func branchRef(repo, branch string) derive.BranchRef {
+	return derive.BranchRef{Repo: repo, Branch: branch}
+}
 
-func intentOf(t *testing.T, store *storepkg.Store, verb plan.Verb) plan.IntentRecord {
+func intentOf(t *testing.T, store *storepkg.Store, verb derive.Verb) derive.IntentRecord {
 	t.Helper()
 	records, err := store.IntentHistory(t.Context(), time.Unix(0, 0))
 	if err != nil {
@@ -49,7 +51,7 @@ func intentOf(t *testing.T, store *storepkg.Store, verb plan.Verb) plan.IntentRe
 		}
 	}
 	t.Fatalf("IntentHistory() = %+v, want a %s intent", records, verb)
-	return plan.IntentRecord{}
+	return derive.IntentRecord{}
 }
 
 func openStore(t *testing.T) *storepkg.Store {
@@ -158,7 +160,7 @@ func pushSettingsFile(t *testing.T, repoPath, body string) {
 
 func trackRepo(t *testing.T, store *storepkg.Store, name, remote string) {
 	t.Helper()
-	repo := repos.Repo{Name: name, Remote: remote, Phase: plan.RepoReady, TrackedAt: testAt}
+	repo := repos.Repo{Name: name, Remote: remote, Phase: derive.RepoReady, TrackedAt: testAt}
 	if err := reposOf(store).UpsertRepo(t.Context(), repo); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", name, err)
 	}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -35,7 +35,7 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) error {
 func sessionRef(r *http.Request) view.SessionRef {
 	run, _ := strconv.ParseInt(r.URL.Query().Get("run"), 10, 64)
 	return view.SessionRef{
-		Owner: r.PathValue("owner"), Name: r.PathValue("name"), N: r.PathValue("n"), Run: plan.RunID(run),
+		Owner: r.PathValue("owner"), Name: r.PathValue("name"), N: r.PathValue("n"), Run: derive.RunID(run),
 	}
 }
 

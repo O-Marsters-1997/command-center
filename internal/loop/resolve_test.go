@@ -11,7 +11,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -19,7 +20,7 @@ import (
 func (c conflictFixture) queueResolve(t *testing.T) {
 	t.Helper()
 	storetest.Verb(t, c.store, storepkg.VerbRequest{
-		Ticket: c.f.child.URL, Verb: plan.VerbResolve, At: testAt.Add(time.Hour),
+		Ticket: c.f.child.URL, Verb: derive.VerbResolve, At: testAt.Add(time.Hour),
 	})
 }
 
@@ -62,15 +63,15 @@ func TestResolve(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LatestRunsByTicket(): %v", err)
 		}
-		if kind := latest[plan.TicketURL(c.f.child.URL)].Kind; kind != plan.RunKindResolve {
-			t.Errorf("run kind = %q, want %q", kind, plan.RunKindResolve)
+		if kind := latest[derive.TicketURL(c.f.child.URL)].Kind; kind != derive.RunKindResolve {
+			t.Errorf("run kind = %q, want %q", kind, derive.RunKindResolve)
 		}
 		if !hasEvent(storetest.Events(t, c.store, ""), storepkg.EventResolveStarted, pair) {
 			t.Errorf("Events() has no resolve_started for %q", pair)
 		}
-		run := latest[plan.TicketURL(c.f.child.URL)].ID
-		rec := intentOf(t, c.store, plan.VerbResolve)
-		if rec.Run != option.Some(run) || rec.Outcome != plan.IntentInProgress {
+		run := latest[derive.TicketURL(c.f.child.URL)].ID
+		rec := intentOf(t, c.store, derive.VerbResolve)
+		if rec.Run != option.Some(run) || rec.Outcome != derive.IntentInProgress {
 			t.Errorf("resolve record = run %v, outcome %q, want the spawned run %d and no outcome", rec.Run, rec.Outcome, run)
 		}
 	})
@@ -110,7 +111,7 @@ func TestResolve(t *testing.T) {
 			t.Fatalf("WriteFile(shared.txt): %v", err)
 		}
 		gittest.Run(t, c.f.childWorktree, "add", "shared.txt")
-		gittest.Run(t, c.f.childWorktree, "commit", "-q", "-m", plan.ResolveCommitPrefix+" keep both lines")
+		gittest.Run(t, c.f.childWorktree, "commit", "-q", "-m", workflow.ResolveCommitPrefix+" keep both lines")
 		fake.Exit(1, 0)
 		c.tick(t)
 
@@ -124,7 +125,7 @@ func TestResolve(t *testing.T) {
 		fake.Exit(2, 1)
 		c.tick(t)
 		verifies := planInput(t, c.store).Verifies
-		if got := verifies[plan.TicketURL(c.f.child.URL)].Outcome; got != option.Some(plan.OutcomeFailed) {
+		if got := verifies[derive.TicketURL(c.f.child.URL)].Outcome; got != option.Some(derive.OutcomeFailed) {
 			t.Errorf("verify outcome = %v, want failed", got)
 		}
 	})

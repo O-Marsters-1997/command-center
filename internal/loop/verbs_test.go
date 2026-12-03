@@ -16,7 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -57,13 +57,13 @@ func newRemoveWorktreeFixture(t *testing.T, branch string) removeWorktreeFixture
 		t.Fatalf("InsertRunSkeleton(%q): %v", ticket.URL, err)
 	}
 	logPath := filepath.Join("runs", fmt.Sprintf("%d.jsonl", runID))
-	spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: 111, StartedAt: at, LogPath: logPath}
+	spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: 111, StartedAt: at, LogPath: logPath}
 	if err := store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn(%d): %v", runID, err)
 	}
 	exitCode := 0
 	if err := store.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(runID), Outcome: plan.OutcomeFailed, ExitCode: option.Some(exitCode),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed, ExitCode: option.Some(exitCode),
 		Cost: option.None[float64](), EndedAt: at,
 	}); err != nil {
 		t.Fatalf("RecordDisposition(%d): %v", runID, err)
@@ -98,16 +98,16 @@ func runLogFilesExist(runsDir string, runID int64) bool {
 	return false
 }
 
-func (f removeWorktreeFixture) requestRemoveWorktree(t *testing.T, obs plan.Observation) error {
+func (f removeWorktreeFixture) requestRemoveWorktree(t *testing.T, obs derive.Observation) error {
 	t.Helper()
 	at := f.at.Add(time.Second)
 	storetest.Verb(t, f.store, storepkg.VerbRequest{Ticket: f.ticket.URL, Verb: "remove-worktree", At: at})
 	return f.tick(t, obs, at)
 }
 
-func (f removeWorktreeFixture) tick(t *testing.T, obs plan.Observation, at time.Time) error {
+func (f removeWorktreeFixture) tick(t *testing.T, obs derive.Observation, at time.Time) error {
 	t.Helper()
-	observe := func(context.Context) (plan.Observation, error) { return obs, nil }
+	observe := func(context.Context) (derive.Observation, error) { return obs, nil }
 	worktreeOption := loop.WithWorktrees(git.Library{})
 	switch {
 	case f.failRemove:
@@ -126,9 +126,9 @@ func TestRemoveWorktree(t *testing.T) {
 	t.Run("succeeds for a merged row and prunes its logs", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
@@ -165,9 +165,9 @@ func TestRemoveWorktree(t *testing.T) {
 	t.Run("queues and removes a merged worktree without a verb", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 
 		if err := f.tick(t, obs, f.at.Add(time.Second)); err != nil {
@@ -177,7 +177,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}
-		if got := pending[plan.TicketURL(f.ticket.URL)]; len(got) != 1 || got[0].Verb != plan.VerbRemoveWorktree {
+		if got := pending[derive.TicketURL(f.ticket.URL)]; len(got) != 1 || got[0].Verb != derive.VerbRemoveWorktree {
 			t.Fatalf("pending intents = %+v, want one remove-worktree", got)
 		}
 
@@ -191,23 +191,23 @@ func TestRemoveWorktree(t *testing.T) {
 		if !hasEvent(events, "worktree_removed", "") {
 			t.Error("no worktree_removed event")
 		}
-		rec := intentOf(t, f.store, plan.VerbRemoveWorktree)
-		if rec.QueuedBy != plan.QueuedByLoop || rec.Outcome != plan.IntentDone {
+		rec := intentOf(t, f.store, derive.VerbRemoveWorktree)
+		if rec.QueuedBy != derive.QueuedByLoop || rec.Outcome != derive.IntentDone {
 			t.Errorf("auto removal record = queued by %q, outcome %q, want %q and %q",
-				rec.QueuedBy, rec.Outcome, plan.QueuedByLoop, plan.IntentDone)
+				rec.QueuedBy, rec.Outcome, derive.QueuedByLoop, derive.IntentDone)
 		}
 	})
 
 	t.Run("removes once when the verb and the loop both queued it", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 		at := f.at.Add(time.Second)
 		for range 2 {
-			storetest.Verb(t, f.store, storepkg.VerbRequest{Ticket: f.ticket.URL, Verb: plan.VerbRemoveWorktree, At: at})
+			storetest.Verb(t, f.store, storepkg.VerbRequest{Ticket: f.ticket.URL, Verb: derive.VerbRemoveWorktree, At: at})
 		}
 
 		if err := f.tick(t, obs, at); err != nil {
@@ -225,7 +225,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}
-		if got := pending[plan.TicketURL(f.ticket.URL)]; len(got) != 0 {
+		if got := pending[derive.TicketURL(f.ticket.URL)]; len(got) != 0 {
 			t.Errorf("pending intents = %+v, want both consumed", got)
 		}
 	})
@@ -233,13 +233,13 @@ func TestRemoveWorktree(t *testing.T) {
 	t.Run("leaves a removal held for undo alone", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 		at := f.at.Add(time.Second)
 		storetest.Verb(t, f.store, storepkg.VerbRequest{
-			Ticket: f.ticket.URL, Verb: plan.VerbRemoveWorktree, At: at, HoldUntil: at.Add(time.Minute),
+			Ticket: f.ticket.URL, Verb: derive.VerbRemoveWorktree, At: at, HoldUntil: at.Add(time.Minute),
 		})
 
 		if err := f.tick(t, obs, at); err != nil {
@@ -253,7 +253,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}
-		if got := pending[plan.TicketURL(f.ticket.URL)]; len(got) != 1 {
+		if got := pending[derive.TicketURL(f.ticket.URL)]; len(got) != 1 {
 			t.Errorf("pending intents = %+v, want only the held one", got)
 		}
 	})
@@ -262,9 +262,9 @@ func TestRemoveWorktree(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
 		f.failRemove = true
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 
 		for i := range 3 {
@@ -280,14 +280,14 @@ func TestRemoveWorktree(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}
-		if got := pending[plan.TicketURL(f.ticket.URL)]; len(got) != 0 {
+		if got := pending[derive.TicketURL(f.ticket.URL)]; len(got) != 0 {
 			t.Errorf("pending intents after a refusal = %+v, want none requeued", got)
 		}
 		if refusals := len(storetest.Events(t, f.store, storepkg.EventRemoveWorktreeRefused)); refusals != 1 {
 			t.Errorf("remove_worktree_refused events = %d, want 1", refusals)
 		}
-		rec := intentOf(t, f.store, plan.VerbRemoveWorktree)
-		if rec.Outcome != plan.IntentFailed || !strings.Contains(rec.Detail, "forge refused") {
+		rec := intentOf(t, f.store, derive.VerbRemoveWorktree)
+		if rec.Outcome != derive.IntentFailed || !strings.Contains(rec.Detail, "forge refused") {
 			t.Errorf("refused removal record = outcome %q, detail %q, want failed with the forge error", rec.Outcome, rec.Detail)
 		}
 	})
@@ -296,9 +296,9 @@ func TestRemoveWorktree(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
 		f.postHook = true
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
@@ -319,9 +319,9 @@ func TestRemoveWorktree(t *testing.T) {
 			t.Fatalf("UpsertTickets(%q): %v", dependent.URL, err)
 		}
 
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
 			t.Fatalf("RunOnce: %v", err)
@@ -342,9 +342,9 @@ func TestRemoveWorktree(t *testing.T) {
 	t.Run("succeeds when the worktree is already gone", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
@@ -381,9 +381,9 @@ func TestRemoveWorktree(t *testing.T) {
 			t.Fatalf("UpsertTickets(blocker, dependent): %v", err)
 		}
 
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-2"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Closed}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-2"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Closed}},
 		}
 
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
@@ -405,9 +405,9 @@ func TestRemoveWorktree(t *testing.T) {
 	t.Run("clears a failed no-commit row whose issue is already closed without closing it again", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
-		obs := plan.Observation{
-			Worktrees:    map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			ClosedIssues: map[plan.TicketURL]bool{plan.TicketURL(f.ticket.URL): true},
+		obs := derive.Observation{
+			Worktrees:    map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			ClosedIssues: map[derive.TicketURL]bool{derive.TicketURL(f.ticket.URL): true},
 		}
 
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
@@ -432,9 +432,9 @@ func TestRemoveWorktree(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
 		f.forgeOption = loop.WithForge(failingCloseIssue{f.forge})
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
@@ -461,9 +461,9 @@ func TestRemoveWorktree(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
 		f.failRemove = true
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
 			t.Fatalf("RunOnce: %v", err)
@@ -492,16 +492,16 @@ func TestRemoveWorktree(t *testing.T) {
 		f := newRemoveWorktreeFixture(t, "cc-1")
 		tip := gittest.Run(t, f.worktreePath, "rev-parse", "HEAD")
 		push := storepkg.Push{
-			Ticket: plan.TicketURL(f.ticket.URL), Tip: plan.SHA(tip), BaseSHA: "basesha", BaseBranch: "main", At: f.at,
+			Ticket: derive.TicketURL(f.ticket.URL), Tip: derive.SHA(tip), BaseSHA: "basesha", BaseBranch: "main", At: f.at,
 		}
 		if err := f.store.RecordPush(t.Context(), push); err != nil {
 			t.Fatalf("RecordPush(%q): %v", f.ticket.URL, err)
 		}
 		gittest.Run(t, f.repoPath, "update-ref", "-d", "refs/remotes/origin/cc-1")
 
-		obs := plan.Observation{
-			Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged}},
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
 		}
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
 			t.Fatalf("RunOnce: %v", err)
@@ -530,7 +530,7 @@ func TestRemoveWorktree(t *testing.T) {
 			f := newRemoveWorktreeFixture(t, "cc-1")
 			head := gittest.Run(t, f.worktreePath, "rev-parse", "HEAD")
 			stale := storepkg.Push{
-				Ticket: plan.TicketURL(f.ticket.URL), Tip: "stale", BaseSHA: "basesha", BaseBranch: "main", At: f.at,
+				Ticket: derive.TicketURL(f.ticket.URL), Tip: "stale", BaseSHA: "basesha", BaseBranch: "main", At: f.at,
 			}
 			if err := f.store.RecordPush(t.Context(), stale); err != nil {
 				t.Fatalf("RecordPush(%q): %v", f.ticket.URL, err)
@@ -540,9 +540,10 @@ func TestRemoveWorktree(t *testing.T) {
 				gittest.Run(t, f.worktreePath, "commit", "-q", "--allow-empty", "-m", "after the merged head")
 			}
 
-			obs := plan.Observation{
-				Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-				PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: plan.Merged, HeadOid: plan.SHA(head)}},
+			obs := derive.Observation{
+				Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+				PRs: map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged,
+					HeadOid: derive.SHA(head)}},
 			}
 			if err := f.requestRemoveWorktree(t, obs); err != nil {
 				t.Fatalf("RunOnce: %v", err)
@@ -573,12 +574,12 @@ func TestRemoveWorktree(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
 			name   string
-			pr     plan.PRState
+			pr     derive.PRState
 			setup  func(t *testing.T, f removeWorktreeFixture)
 			reason string
 		}{
 			{
-				name: "dirty worktree", pr: plan.Merged, reason: "dirty",
+				name: "dirty worktree", pr: derive.Merged, reason: "dirty",
 				setup: func(t *testing.T, f removeWorktreeFixture) {
 					t.Helper()
 					if err := os.WriteFile(filepath.Join(f.worktreePath, "scratch.txt"), []byte("oops\n"), 0o600); err != nil {
@@ -587,19 +588,19 @@ func TestRemoveWorktree(t *testing.T) {
 				},
 			},
 			{
-				name: "unpushed commits", pr: plan.Merged, reason: "unpushed",
+				name: "unpushed commits", pr: derive.Merged, reason: "unpushed",
 				setup: func(t *testing.T, f removeWorktreeFixture) {
 					t.Helper()
 					gittest.Run(t, f.worktreePath, "commit", "-q", "--allow-empty", "-m", "not pushed")
 				},
 			},
 			{
-				name: "pruned ref and a tip that moved past the last push", pr: plan.Merged, reason: "unpushed",
+				name: "pruned ref and a tip that moved past the last push", pr: derive.Merged, reason: "unpushed",
 				setup: func(t *testing.T, f removeWorktreeFixture) {
 					t.Helper()
 					tip := gittest.Run(t, f.worktreePath, "rev-parse", "HEAD")
 					push := storepkg.Push{
-						Ticket: plan.TicketURL(f.ticket.URL), Tip: plan.SHA(tip), BaseSHA: "basesha", BaseBranch: "main",
+						Ticket: derive.TicketURL(f.ticket.URL), Tip: derive.SHA(tip), BaseSHA: "basesha", BaseBranch: "main",
 						At: f.at,
 					}
 					if err := f.store.RecordPush(t.Context(), push); err != nil {
@@ -610,14 +611,14 @@ func TestRemoveWorktree(t *testing.T) {
 				},
 			},
 			{
-				name: "open row, neither merged nor withdrawn", pr: plan.Open, reason: "neither merged nor withdrawn",
+				name: "open row, neither merged nor withdrawn", pr: derive.Open, reason: "neither merged nor withdrawn",
 				setup: func(*testing.T, removeWorktreeFixture) {},
 			},
 			{
-				name: "a ticket awaiting input", pr: plan.Merged, reason: "awaiting an answer",
+				name: "a ticket awaiting input", pr: derive.Merged, reason: "awaiting an answer",
 				setup: func(t *testing.T, f removeWorktreeFixture) {
 					t.Helper()
-					dispositionAs(t, f.store, f.ticket.URL, plan.OutcomeAsked, f.at.Add(time.Second))
+					dispositionAs(t, f.store, f.ticket.URL, derive.OutcomeAsked, f.at.Add(time.Second))
 				},
 			},
 		}
@@ -626,9 +627,9 @@ func TestRemoveWorktree(t *testing.T) {
 				t.Parallel()
 				f := newRemoveWorktreeFixture(t, "cc-1")
 				tt.setup(t, f)
-				obs := plan.Observation{
-					Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-					PRs:       map[plan.BranchRef]plan.PR{branchRef("repo", "cc-1"): {State: tt.pr}},
+				obs := derive.Observation{
+					Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+					PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: tt.pr}},
 				}
 
 				if err := f.requestRemoveWorktree(t, obs); err != nil {

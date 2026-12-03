@@ -12,15 +12,15 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func commentTarget(r *http.Request) (view.DiffLine, error) {
-	target := view.DiffLine{Path: r.FormValue("path"), Side: plan.Side(r.FormValue("side"))}
+	target := view.DiffLine{Path: r.FormValue("path"), Side: derive.Side(r.FormValue("side"))}
 	target.Line, _ = strconv.Atoi(r.FormValue("line"))
-	if target.Path == "" || target.Line < 1 || (target.Side != plan.SideOld && target.Side != plan.SideNew) {
+	if target.Path == "" || target.Line < 1 || (target.Side != derive.SideOld && target.Side != derive.SideNew) {
 		return view.DiffLine{}, handlers.Errorf(http.StatusBadRequest,
 			"comment target %q %q %q is not a diff line", target.Path, target.Side, r.FormValue("line"))
 	}
@@ -41,7 +41,7 @@ func (s *Server) handleAddComment(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return fmt.Errorf("anchor comment: %w", err)
 	}
-	c := plan.ReviewComment{
+	c := derive.ReviewComment{
 		Tip: anchor.Tip, Path: target.Path, Line: target.Line, Side: target.Side, Hunk: anchor.Hunk, Body: body,
 	}
 	c.ID, err = s.review.Add(r.Context(), string(anchor.Ticket), c, now)
@@ -51,23 +51,23 @@ func (s *Server) handleAddComment(w http.ResponseWriter, r *http.Request) error 
 	return writeView(w, r, view.PendingComment{ID: c.ID, ReviewComment: c})
 }
 
-func (s *Server) pendingComment(r *http.Request) (plan.TicketURL, plan.ReviewComment, error) {
+func (s *Server) pendingComment(r *http.Request) (derive.TicketURL, derive.ReviewComment, error) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return "", plan.ReviewComment{}, handlers.Errorf(http.StatusBadRequest,
+		return "", derive.ReviewComment{}, handlers.Errorf(http.StatusBadRequest,
 			"comment id %q is not a number", r.PathValue("id"))
 	}
 	ticket, err := s.view.SessionTicket(r.Context(), s.clock.Now(), sessionRef(r))
 	if err != nil {
-		return "", plan.ReviewComment{}, fmt.Errorf("resolve ticket: %w", err)
+		return "", derive.ReviewComment{}, fmt.Errorf("resolve ticket: %w", err)
 	}
 	comments, err := s.review.Comments(r.Context(), string(ticket))
 	if err != nil {
-		return "", plan.ReviewComment{}, fmt.Errorf("load comments: %w", err)
+		return "", derive.ReviewComment{}, fmt.Errorf("load comments: %w", err)
 	}
-	i := slices.IndexFunc(comments, func(c plan.ReviewComment) bool { return c.ID == id })
+	i := slices.IndexFunc(comments, func(c derive.ReviewComment) bool { return c.ID == id })
 	if i < 0 {
-		return "", plan.ReviewComment{}, handlers.Errorf(http.StatusNotFound, "no pending comment %d", id)
+		return "", derive.ReviewComment{}, handlers.Errorf(http.StatusNotFound, "no pending comment %d", id)
 	}
 	return ticket, comments[i], nil
 }
@@ -106,7 +106,7 @@ func (s *Server) handleRestoreComment(w http.ResponseWriter, r *http.Request) er
 		return err
 	}
 	body := strings.TrimSpace(r.FormValue("body"))
-	tip := plan.SHA(r.FormValue("tip"))
+	tip := derive.SHA(r.FormValue("tip"))
 	if body == "" || tip == "" {
 		return handlers.Errorf(http.StatusBadRequest, "a restored comment needs its tip and body")
 	}
@@ -115,7 +115,7 @@ func (s *Server) handleRestoreComment(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return fmt.Errorf("resolve ticket: %w", err)
 	}
-	c := plan.ReviewComment{
+	c := derive.ReviewComment{
 		Tip: tip, Path: target.Path, Line: target.Line, Side: target.Side, Hunk: r.FormValue("hunk"), Body: body,
 	}
 	c.ID, err = s.review.Add(r.Context(), string(ticket), c, now)
@@ -133,7 +133,7 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return fmt.Errorf("resolve ticket: %w", err)
 	}
-	if err := requireOffer(snap, ticket, plan.VerbFollowUp); err != nil {
+	if err := requireOffer(snap, ticket, derive.VerbFollowUp); err != nil {
 		return err
 	}
 	comments, err := s.review.Comments(ctx, string(ticket))
@@ -177,7 +177,7 @@ func (s *Server) handleRaise(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	ref := sessionRef(r)
 	now := s.clock.Now()
-	tip := plan.SHA(strings.TrimSpace(r.FormValue("sha")))
+	tip := derive.SHA(strings.TrimSpace(r.FormValue("sha")))
 	if tip == "" {
 		return handlers.Errorf(http.StatusBadRequest, "sha is required to raise")
 	}
@@ -185,7 +185,7 @@ func (s *Server) handleRaise(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("resolve ticket: %w", err)
 	}
-	if err := requireOffer(snap, ticket, plan.VerbRaise); err != nil {
+	if err := requireOffer(snap, ticket, derive.VerbRaise); err != nil {
 		return err
 	}
 	id, err := s.reconcile.Raise(ctx, ticket, tip, now)

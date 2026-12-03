@@ -1,6 +1,8 @@
 package view
 
-import "github.com/O-Marsters-1997/command-center/internal/plan"
+import (
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+)
 
 type KeyRow struct {
 	Keys string `json:"keys"`
@@ -26,8 +28,8 @@ var Keymap = []KeyGroup{
 	}},
 	{"In a session", []KeyRow{
 		{"F", "Open the feature graph"},
-		verbKeyRow(plan.VerbRemoveWorktree, "Settle a merged session (removes its worktree)"),
-		verbKeyRow(plan.VerbReRun, "Re-run"),
+		verbKeyRow(derive.VerbRemoveWorktree, "Settle a merged session (removes its worktree)"),
+		verbKeyRow(derive.VerbReRun, "Re-run"),
 		{"I", "Fix CI: edit the prompt and send it"},
 		{"O", "Open the PR"},
 		{"Enter", "Focus the composer"},

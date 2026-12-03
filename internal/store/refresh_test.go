@@ -3,7 +3,7 @@ package store_test
 import (
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -25,7 +25,7 @@ func TestStore_RefreshFacts(t *testing.T) {
 	if _, ok := facts[""]; ok {
 		t.Errorf("RefreshFacts() = %+v, want no ticketless entry", facts)
 	}
-	if got := facts[plan.TicketURL(ticket.URL)]; !got.Refused || got.Reason != "conflict" {
+	if got := facts[derive.TicketURL(ticket.URL)]; !got.Refused || got.Reason != "conflict" {
 		t.Errorf("RefreshFacts()[CC-1] = %+v, want refused with reason %q", got, "conflict")
 	}
 
@@ -36,8 +36,8 @@ func TestStore_RefreshFacts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RefreshFacts after abort: %v", err)
 	}
-	held, ok := facts[plan.TicketURL(ticket.URL)].Held.Get()
-	if want := (plan.ConflictAt{BranchTip: "c1", BaseTip: "b1"}); !ok || held != want {
+	held, ok := facts[derive.TicketURL(ticket.URL)].Held.Get()
+	if want := (derive.ConflictAt{BranchTip: "c1", BaseTip: "b1"}); !ok || held != want {
 		t.Errorf("RefreshFacts()[CC-1].Held = %+v, %v, want %+v", held, ok, want)
 	}
 }

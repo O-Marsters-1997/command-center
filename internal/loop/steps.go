@@ -13,23 +13,24 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 const maxCommandHandoffBytes = 4000
 
 type start struct {
-	workflow plan.Workflow
-	step     plan.Step
+	workflow workflow.Workflow
+	step     workflow.Step
 	verify   []string
 }
 
-func (l *Loop) handoffPath(id plan.RunID) string {
+func (l *Loop) handoffPath(id derive.RunID) string {
 	return filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.handoff.md", id))
 }
 
-func (l *Loop) readHandoff(id plan.RunID) option.Option[string] {
+func (l *Loop) readHandoff(id derive.RunID) option.Option[string] {
 	data, err := os.ReadFile(l.handoffPath(id))
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
@@ -51,33 +52,35 @@ func (l *Loop) systemPromptFor(runID int64, spec spawnSpec) (string, error) {
 	return path, nil
 }
 
-func (l *Loop) workflowByHash(hash string) (plan.Workflow, bool) {
+func (l *Loop) workflowByHash(hash string) (workflow.Workflow, bool) {
 	if hash == "" {
-		return plan.Workflow{}, false
+		return workflow.Workflow{}, false
 	}
 	for _, w := range l.workflows {
 		if w.Hash == hash {
 			return w, true
 		}
 	}
-	return plan.Workflow{}, false
+	return workflow.Workflow{}, false
 }
 
-func (l *Loop) stepOf(run store.PendingRun) (plan.Workflow, plan.Step, bool) {
+func (l *Loop) stepOf(run store.PendingRun) (workflow.Workflow, workflow.Step, bool) {
 	w, ok := l.workflowByHash(run.WorkflowHash)
 	if !ok {
-		return plan.Workflow{}, plan.Step{}, false
+		return workflow.Workflow{}, workflow.Step{}, false
 	}
-	i := slices.IndexFunc(w.Steps, func(s plan.Step) bool { return s.Name == run.Step })
+	i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == run.Step })
 	if i < 0 {
-		return plan.Workflow{}, plan.Step{}, false
+		return workflow.Workflow{}, workflow.Step{}, false
 	}
 	return w, w.Steps[i], true
 }
 
-func finalStep(w plan.Workflow, s plan.Step) bool { return w.Steps[len(w.Steps)-1].Name == s.Name }
+func finalStep(w workflow.Workflow, s workflow.Step) bool {
+	return w.Steps[len(w.Steps)-1].Name == s.Name
+}
 
-func (l *Loop) startOf(entry plan.Entry, obs plan.Observation) start {
+func (l *Loop) startOf(entry derive.Entry, obs derive.Observation) start {
 	w, ok := l.workflows[entry.Workflow]
 	if !ok {
 		w = l.workflows[config.DefaultWorkflow]
@@ -86,12 +89,12 @@ func (l *Loop) startOf(entry plan.Entry, obs plan.Observation) start {
 	return start{workflow: w, step: w.First(len(verify) > 0).UnwrapOr(w.Steps[0]), verify: verify}
 }
 
-func stepPrompt(ticket store.Ticket, launched plan.Ticket, step plan.Step, pass []plan.StepRun) string {
+func stepPrompt(ticket store.Ticket, launched derive.Ticket, step workflow.Step, pass []workflow.StepRun) string {
 	if step.Prompt == "" {
 		return agentPrompt(ticket, launched)
 	}
 	step.Prompt = ""
-	prompt := strings.TrimSpace(plan.ComposeStep(launched, step, pass))
+	prompt := strings.TrimSpace(workflow.ComposeStep(launched, step, pass))
 	if ticket.Body != "" {
 		prompt += "\n\n## Ticket body\n\n" + ticket.Body
 	}
@@ -99,9 +102,9 @@ func stepPrompt(ticket store.Ticket, launched plan.Ticket, step plan.Step, pass 
 }
 
 func (l *Loop) advancePass(
-	ctx context.Context, t *tick, ticket store.Ticket, entry plan.Entry,
+	ctx context.Context, t *tick, ticket store.Ticket, entry derive.Entry,
 ) error {
-	url := plan.TicketURL(ticket.URL)
+	url := derive.TicketURL(ticket.URL)
 	latest, err := l.reconcile.LatestRunsByTicket(ctx)
 	if err != nil {
 		return fmt.Errorf("latest runs: %w", err)
@@ -134,13 +137,13 @@ func (l *Loop) advancePass(
 }
 
 func (l *Loop) passBaseline(
-	ctx context.Context, w plan.Workflow, run store.PendingRun, hasVerify bool,
+	ctx context.Context, w workflow.Workflow, run store.PendingRun, hasVerify bool,
 ) (string, error) {
 	passes, err := l.reconcile.PassRuns(ctx)
 	if err != nil {
 		return "", fmt.Errorf("pass runs: %w", err)
 	}
-	pass := w.Pass(passes[plan.TicketURL(run.TicketID)], hasVerify)
+	pass := w.Pass(passes[derive.TicketURL(run.TicketID)], hasVerify)
 	if len(pass) == 0 {
 		return run.BaselineSHA, nil
 	}
@@ -151,7 +154,7 @@ func (l *Loop) passBaseline(
 	return baseline, nil
 }
 
-func (l *Loop) writeHandoff(run store.PendingRun, step plan.Step, lastMessage option.Option[string], failed bool) {
+func (l *Loop) writeHandoff(run store.PendingRun, step workflow.Step, lastMessage option.Option[string], failed bool) {
 	var body string
 	switch {
 	case step.Writes:
@@ -162,7 +165,7 @@ func (l *Loop) writeHandoff(run store.PendingRun, step plan.Step, lastMessage op
 	if strings.TrimSpace(body) == "" {
 		return
 	}
-	if err := os.WriteFile(l.handoffPath(plan.RunID(run.ID)), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(l.handoffPath(derive.RunID(run.ID)), []byte(body), 0o600); err != nil {
 		l.logger.Warn("write handoff", "run", run.ID, "err", err)
 	}
 }
@@ -187,7 +190,7 @@ func (l *Loop) tailOf(path string) string {
 	return strings.ToValidUTF8(string(buf[:n]), "")
 }
 
-func (l *Loop) prBody(ctx context.Context, url plan.TicketURL, stacked string) string {
+func (l *Loop) prBody(ctx context.Context, url derive.TicketURL, stacked string) string {
 	latest, err := l.reconcile.LatestRunsByTicket(ctx)
 	if err != nil {
 		l.logger.Warn("read latest run for pr body", "ticket", url, "err", err)

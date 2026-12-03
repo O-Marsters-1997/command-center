@@ -7,14 +7,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func TestKeymap_SessionVerbKeysMatchButtons(t *testing.T) {
 	t.Parallel()
 
-	row := view.Row{Verbs: []plan.Verb{plan.VerbReRun, plan.VerbRemoveWorktree}}
+	row := view.Row{Verbs: []derive.Verb{derive.VerbReRun, derive.VerbRemoveWorktree}}
 	var session []string
 	for _, group := range view.Keymap {
 		if group.Title != "In a session" {
@@ -36,18 +36,18 @@ func TestRow_VerbButtons(t *testing.T) {
 
 	row := view.Row{
 		URL: "sandbox://CC-1", Pgid: "123", Worktree: "/repos/cc-1",
-		Verbs: []plan.Verb{
-			plan.VerbLaunch, plan.VerbFollowUp, plan.VerbCancel,
-			plan.VerbKill, plan.VerbReRun, plan.VerbRemoveWorktree,
+		Verbs: []derive.Verb{
+			derive.VerbLaunch, derive.VerbFollowUp, derive.VerbCancel,
+			derive.VerbKill, derive.VerbReRun, derive.VerbRemoveWorktree,
 		},
-		PendingVerbs: []plan.Verb{plan.VerbReRun},
+		PendingVerbs: []derive.Verb{derive.VerbReRun},
 	}
 	want := []view.VerbButton{
-		{Verb: plan.VerbCancel, Label: "disarm"},
-		{Verb: plan.VerbKill, Label: "kill", Confirm: "kill on sandbox://CC-1 signals the process group of " +
+		{Verb: derive.VerbCancel, Label: "disarm"},
+		{Verb: derive.VerbKill, Label: "kill", Confirm: "kill on sandbox://CC-1 signals the process group of " +
 			"its live agent run, stopping it where it is. It cannot be undone. pgid at risk: 123"},
-		{Verb: plan.VerbReRun, Label: "re-run", Key: "r", Pending: true},
-		{Verb: plan.VerbRemoveWorktree, Label: "remove-worktree", Key: "e", Confirm: "remove-worktree on sandbox://CC-1 " +
+		{Verb: derive.VerbReRun, Label: "re-run", Key: "r", Pending: true},
+		{Verb: derive.VerbRemoveWorktree, Label: "remove-worktree", Key: "e", Confirm: "remove-worktree on sandbox://CC-1 " +
 			"closes its GitHub issue, deletes its worktree from disk, and drops it from the board. " +
 			"It cannot be undone. worktree at risk: /repos/cc-1"},
 	}

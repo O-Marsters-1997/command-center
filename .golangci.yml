@@ -22,7 +22,7 @@ linters:
     - usetesting # t.Context(), t.TempDir(), t.Setenv() over manual equivalents
     - forbidigo # bans reflect.DeepEqual and time.Sleep in tests
     - wrapcheck # errors from other packages are wrapped with context
-    - depguard # plan stays pure, only store reaches ccdb, no testify
+    - depguard # reconcile derive stays pure, only store reaches ccdb, no testify
   settings:
     lll:
       line-length: 120
@@ -128,12 +128,18 @@ linters:
             - $gostd
             - github.com/O-Marsters-1997/command-center/internal/services/memory/derive
             - github.com/O-Marsters-1997/command-center/internal/kernel/option
-        plan-pure:
-          files: ["**/internal/plan/*.go", "!$test"]
+        reconcile-derive-pure:
+          files:
+            - "**/internal/services/reconcile/derive/*.go"
+            - "**/internal/services/reconcile/delivery/*.go"
+            - "**/internal/services/reconcile/workflow/*.go"
+            - "!$test"
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/plan$
+            - github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive$
+            - github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery$
+            - github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow$
             - github.com/O-Marsters-1997/command-center/internal/spend
             - github.com/O-Marsters-1997/command-center/internal/verdict
             - github.com/O-Marsters-1997/command-center/internal/kernel$
@@ -141,11 +147,19 @@ linters:
             - github.com/O-Marsters-1997/command-center/internal/kernel/repo
           deny:
             - pkg: database/sql
-              desc: plan imports nothing impure; the store hands it a plan.Input (ADR 0013)
+              desc: reconcile derive imports nothing impure; the store hands it a derive.Input (ADR 0013)
             - pkg: os/exec
-              desc: plan imports nothing impure; the loop observes and passes facts in (ADR 0013)
+              desc: reconcile derive imports nothing impure; the loop observes and passes facts in (ADR 0013)
             - pkg: net/http
-              desc: plan imports nothing impure; the loop observes and passes facts in (ADR 0013)
+              desc: reconcile derive imports nothing impure; the loop observes and passes facts in (ADR 0013)
+        reconcile-leaves-below-derive:
+          files:
+            - "**/internal/services/reconcile/delivery/*.go"
+            - "**/internal/services/reconcile/workflow/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive
+              desc: derive imports delivery and workflow, never the reverse
         tracker-no-git:
           files: ["**/internal/adapter/tracker/**", "!$test"]
           deny:
@@ -215,6 +229,10 @@ linters:
             - "!**/internal/web/**"
             - "!**/internal/loop/**"
             - "!**/internal/demo/**"
+            - "!**/internal/store/**" # phase 7
+            - "!**/internal/adapter/git/*.go" # phase 7
+            - "!**/internal/adapter/runner/*.go" # phase 7
+            - "!**/internal/config/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services
               desc: only the shells import services; the kernel stays context-free
@@ -287,6 +305,23 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store
               desc: callers import the service root, never a subpackage (ADR 0030)
+        reconcile-via-root:
+          files:
+            - "$all"
+            - "!$test"
+            - "!**/internal/services/reconcile/**"
+            - "!**/internal/adapter/runner/*.go" # phase 7
+            - "!**/internal/config/*.go" # phase 7
+            - "!**/internal/loop/*.go" # phase 7
+            - "!**/internal/store/*.go" # phase 7
+            - "!**/internal/store/storetest/*.go" # phase 7
+            - "!**/internal/web/*.go" # phase 7
+            - "!**/internal/web/view/*.go" # phase 7
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery
+              desc: callers import the service root or reconcile/derive, never delivery (ADR 0030)
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow
+              desc: callers import the service root or reconcile/derive, never workflow (ADR 0030)
         core-via-facade:
           files:
             - "$all"
@@ -294,7 +329,6 @@ linters:
             - "!**/internal/services/reconcile/**"
             - "!**/internal/store/**"
             - "!**/internal/db/cctest/*.go"
-            - "!**/internal/plan/**"
             - "!**/cmd/cc/*.go" # phase 7
             - "!**/internal/adapter/git/*.go" # phase 7
             - "!**/internal/adapter/runner/*.go" # phase 7
@@ -306,8 +340,6 @@ linters:
             - "!**/internal/web/view/*.go" # phase 7
             - "!**/e2e/register/*.go" # phase 7
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/plan$
-              desc: reach plan through the reconcile facade (ADR 0030)
             - pkg: github.com/O-Marsters-1997/command-center/internal/store$
               desc: reach the store through the reconcile facade (ADR 0030)
         no-testify:

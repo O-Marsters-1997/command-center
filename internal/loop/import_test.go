@@ -14,7 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -144,7 +144,7 @@ func TestImport(t *testing.T) {
 		store := openStore(t)
 		trackRepo(t, store, "alpha", "git@github.com:acme/alpha.git")
 		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
-		seed := plan.Observation{Settings: map[string]config.RepoSettings{"alpha": {Tracker: "linear"}}}
+		seed := derive.Observation{Settings: map[string]config.RepoSettings{"alpha": {Tracker: "linear"}}}
 		if err := store.SaveObservation(ctx, seed); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}

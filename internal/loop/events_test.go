@@ -12,8 +12,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
@@ -45,8 +45,8 @@ func TestLoop_MergeFactSurvivesClearedMeta(t *testing.T) {
 	ticket := storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1"}
 	storetest.Tickets(t, st, ticket)
 	at := time.Date(2026, 8, 19, 9, 30, 0, 0, time.UTC)
-	obs := plan.NewObservation(at)
-	obs.PRs[ticket.Ref()] = plan.PR{Number: 41, State: plan.Merged, MergedAt: at}
+	obs := derive.NewObservation(at)
+	obs.PRs[ticket.Ref()] = derive.PR{Number: 41, State: derive.Merged, MergedAt: at}
 	pool, err := pgxpool.New(t.Context(), dsn)
 	if err != nil {
 		t.Fatalf("pgxpool.New: %v", err)
@@ -54,7 +54,7 @@ func TestLoop_MergeFactSurvivesClearedMeta(t *testing.T) {
 	t.Cleanup(pool.Close)
 	lp := newLoopWithDeps(loop.Deps{
 		Store: st, Repos: repos.New(pool, nil, nil, nil, nil), Reconcile: reconcile.New(st, usage.New(pool, nil), nil),
-		Observe: func(context.Context) (plan.Observation, error) { return obs, nil },
+		Observe: func(context.Context) (derive.Observation, error) { return obs, nil },
 		Clock:   loop.RealClock{}, Config: config.Config{}, Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
 	})
 	merges := func(t *testing.T) int {

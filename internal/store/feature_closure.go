@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
@@ -47,7 +47,7 @@ func closeUnderBlockedBy(
 }
 
 func checkClosure(
-	ctx context.Context, qtx *ccdb.Queries, feature string, tickets []ticketBlockedBy, obs plan.Observation,
+	ctx context.Context, qtx *ccdb.Queries, feature string, tickets []ticketBlockedBy, obs derive.Observation,
 ) error {
 	featureOf, merged, err := closureLookups(ctx, qtx, tickets, obs)
 	if err != nil {
@@ -60,7 +60,7 @@ func checkClosure(
 }
 
 func closureLookups(
-	ctx context.Context, qtx *ccdb.Queries, tickets []ticketBlockedBy, obs plan.Observation,
+	ctx context.Context, qtx *ccdb.Queries, tickets []ticketBlockedBy, obs derive.Observation,
 ) (map[string]string, map[string]bool, error) {
 	seen := map[string]bool{}
 	blockers := []string{}
@@ -90,7 +90,7 @@ func closureLookups(
 	}
 	merged := make(map[string]bool, len(branchRows))
 	for _, row := range branchRows {
-		merged[row.URL] = obs.PRs[plan.BranchRef{Repo: row.Repo, Branch: row.Branch}].State == plan.Merged
+		merged[row.URL] = obs.PRs[derive.BranchRef{Repo: row.Repo, Branch: row.Branch}].State == derive.Merged
 	}
 	return features, merged, nil
 }

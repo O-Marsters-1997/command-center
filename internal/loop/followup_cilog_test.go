@@ -9,7 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -27,13 +27,13 @@ func (f *pushFixture) seedCIFailed(t *testing.T, detailsURL string) {
 	storetest.Pushed(t, f.Store, storetest.PushedOpts{
 		URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 	})
-	checks := map[string]plan.CheckState{
+	checks := map[string]derive.CheckState{
 		"CI": {Status: "COMPLETED", Conclusion: "FAILURE", DetailsURL: detailsURL},
 	}
-	*f.Obs = draftConsumerPR(plan.Merged, checks, "cc-1-tip")
-	f.Obs.Worktrees = map[plan.BranchRef]string{branchRef("repo", "cc-1"): f.Worktree}
+	*f.Obs = draftConsumerPR(derive.Merged, checks, "cc-1-tip")
+	f.Obs.Worktrees = map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.Worktree}
 	storetest.Verb(t, f.Store, storepkg.VerbRequest{
-		Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: "fix the failing test", At: testAt,
+		Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: "fix the failing test", At: testAt,
 	})
 }
 
@@ -98,7 +98,7 @@ func TestFollowUpCILog(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		storetest.Verb(t, f.Store, storepkg.VerbRequest{
-			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: "tidy up", At: testAt,
+			Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: "tidy up", At: testAt,
 		})
 		f.reset(testAt, &runnertest.Runner{})
 		f.tick(t)

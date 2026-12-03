@@ -11,7 +11,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
@@ -24,10 +25,10 @@ type RunSession struct {
 type RunDetails struct {
 	SessionID string
 	Message   string
-	Outcome   option.Option[plan.Outcome]
+	Outcome   option.Option[derive.Outcome]
 }
 
-func (s *Store) RunDetails(ctx context.Context, id plan.RunID) (RunDetails, error) {
+func (s *Store) RunDetails(ctx context.Context, id derive.RunID) (RunDetails, error) {
 	row, err := s.q.RunDetails(ctx, int64(id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return RunDetails{}, fmt.Errorf("run %d: %w", id, ErrNotFound)
@@ -99,7 +100,7 @@ func (s *Store) RecordDisposition(ctx context.Context, d Disposition) error {
 		CostUsd:       nullFloat(d.Cost),
 		LastMessage:   nullString(d.LastMessage),
 		ID:            int64(d.RunID),
-		IntentOutcome: notNull(string(d.Outcome.IntentOutcome())),
+		IntentOutcome: notNull(string(derive.OutcomeIntent(d.Outcome))),
 	})
 	return matchedRow(n, err, fmt.Sprintf("record disposition for run %d", d.RunID))
 }
@@ -117,7 +118,7 @@ func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.T
 		Step:         string(r.Step),
 		Workflow:     r.Workflow,
 		WorkflowHash: r.WorkflowHash,
-		Outcome:      notNull(plan.OutcomeCutFailed.String()),
+		Outcome:      notNull(derive.OutcomeCutFailed.String()),
 		EndedAt:      notNullTime(at.UTC()),
 	})
 	if err != nil {
@@ -130,35 +131,35 @@ func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.T
 type PendingRun struct {
 	ID            int64
 	TicketID      string
-	Kind          plan.RunKind
+	Kind          derive.RunKind
 	Pgid          int
 	ProcStartedAt time.Time
 	BaselineSHA   string
 	LogPath       string
-	Step          plan.StepName
+	Step          workflow.StepName
 	WorkflowHash  string
 }
 
-func (s *Store) PassRuns(ctx context.Context) (map[plan.TicketURL][]plan.StepRun, error) {
+func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.StepRun, error) {
 	rows, err := s.q.ListPassRuns(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select pass runs: %w", err)
 	}
-	passes := map[plan.TicketURL][]plan.StepRun{}
+	passes := map[derive.TicketURL][]workflow.StepRun{}
 	for _, row := range rows {
 		outcome, err := parseOutcome(row.Outcome)
 		if err != nil {
 			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
 		}
-		run := plan.StepRun{ID: plan.RunID(row.ID), Step: plan.StepName(row.Step), Alive: !row.Outcome.Valid,
+		run := workflow.StepRun{ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step), Alive: !row.Outcome.Valid,
 			Session: row.SessionID, Outcome: outcome}
-		url := plan.TicketURL(row.TicketID)
+		url := derive.TicketURL(row.TicketID)
 		passes[url] = append(passes[url], run)
 	}
 	return passes, nil
 }
 
-func (s *Store) RunBaseline(ctx context.Context, id plan.RunID) (string, error) {
+func (s *Store) RunBaseline(ctx context.Context, id derive.RunID) (string, error) {
 	sha, err := s.q.RunBaseline(ctx, int64(id))
 	if err != nil {
 		return "", fmt.Errorf("select baseline of run %d: %w", id, err)
@@ -175,7 +176,7 @@ func (s *Store) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRu
 
 	var pending []PendingRun
 	for _, row := range rows {
-		kind, err := plan.ParseRunKind(row.Kind)
+		kind, err := derive.ParseRunKind(row.Kind)
 		if err != nil {
 			return nil, fmt.Errorf("read runs.kind of run %d: %w", row.ID, err)
 		}
@@ -184,22 +185,22 @@ func (s *Store) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRu
 			ProcStartedAt: row.ProcStartedAt.Time,
 		}
 		p.BaselineSHA, p.LogPath = row.BaselineSHA.String, row.LogPath.String
-		p.Step, p.WorkflowHash = plan.StepName(row.Step), row.WorkflowHash
+		p.Step, p.WorkflowHash = workflow.StepName(row.Step), row.WorkflowHash
 		pending = append(pending, p)
 	}
 	return pending, nil
 }
 
 // LatestRunsByTicket selects the highest run ID per ticket.
-func (s *Store) LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan.RunSummary, error) {
+func (s *Store) LatestRunsByTicket(ctx context.Context) (map[derive.TicketURL]derive.RunSummary, error) {
 	rows, err := s.q.ListLatestRunsByTicket(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select latest runs: %w", err)
 	}
 
-	summaries := map[plan.TicketURL]plan.RunSummary{}
+	summaries := map[derive.TicketURL]derive.RunSummary{}
 	for _, row := range rows {
-		kind, err := plan.ParseRunKind(row.Kind)
+		kind, err := derive.ParseRunKind(row.Kind)
 		if err != nil {
 			return nil, fmt.Errorf("read runs.kind of run %d: %w", row.ID, err)
 		}
@@ -207,40 +208,40 @@ func (s *Store) LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan
 		if err != nil {
 			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
 		}
-		summary := plan.RunSummary{
-			ID: plan.RunID(row.ID), Kind: kind, Pgid: optInt(row.Pgid),
+		summary := derive.RunSummary{
+			ID: derive.RunID(row.ID), Kind: kind, Pgid: optInt(row.Pgid),
 			ProcStartedAt: optTime(row.ProcStartedAt), EndedAt: optTime(row.EndedAt),
 			ExitCode: optInt(row.ExitCode), Outcome: outcome,
 		}
-		summary.BaselineSHA, summary.LogPath = plan.SHA(row.BaselineSHA.String), row.LogPath.String
+		summary.BaselineSHA, summary.LogPath = derive.SHA(row.BaselineSHA.String), row.LogPath.String
 		summary.PromptHash = row.PromptHash.String
 		summary.Question = row.Question.String
-		summary.Step, summary.WorkflowHash = plan.StepName(row.Step), row.WorkflowHash
-		summary.Cause = plan.FollowUpCause(row.Cause.String)
+		summary.Step, summary.WorkflowHash = workflow.StepName(row.Step), row.WorkflowHash
+		summary.Cause = derive.FollowUpCause(row.Cause.String)
 		if err := json.Unmarshal([]byte(row.InFlight), &summary.InFlight); err != nil {
 			return nil, fmt.Errorf("decode in-flight tasks of run %d: %w", row.ID, err)
 		}
-		summaries[plan.TicketURL(row.TicketID)] = summary
+		summaries[derive.TicketURL(row.TicketID)] = summary
 	}
 	return summaries, nil
 }
 
-func (s *Store) latestVerifyRuns(ctx context.Context) (map[plan.TicketURL]plan.VerifyFact, error) {
+func (s *Store) latestVerifyRuns(ctx context.Context) (map[derive.TicketURL]derive.VerifyFact, error) {
 	rows, err := s.q.ListLatestVerifyRuns(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select latest verify runs: %w", err)
 	}
-	facts := make(map[plan.TicketURL]plan.VerifyFact, len(rows))
+	facts := make(map[derive.TicketURL]derive.VerifyFact, len(rows))
 	for _, row := range rows {
 		outcome, err := parseOutcome(row.Outcome)
 		if err != nil {
 			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
 		}
-		fact := plan.VerifyFact{
-			Run: plan.RunID(row.ID), Tip: plan.SHA(row.BaselineSHA.String), Alive: !row.Outcome.Valid,
+		fact := derive.VerifyFact{
+			Run: derive.RunID(row.ID), Tip: derive.SHA(row.BaselineSHA.String), Alive: !row.Outcome.Valid,
 			StartedAt: row.ProcStartedAt.Time, LogPath: row.LogPath.String, Outcome: outcome,
 		}
-		facts[plan.TicketURL(row.TicketID)] = fact
+		facts[derive.TicketURL(row.TicketID)] = fact
 	}
 	return facts, nil
 }
@@ -272,10 +273,10 @@ func queueVerbIntent(ctx context.Context, q *ccdb.Queries, v VerbRequest) (int64
 
 func queueIntent(
 	ctx context.Context, q *ccdb.Queries, at time.Time, ticket, verb string, raw []byte, hold time.Time,
-	queuedBy plan.QueuedBy,
+	queuedBy derive.QueuedBy,
 ) (int64, error) {
 	if queuedBy == "" {
-		queuedBy = plan.QueuedByOwner
+		queuedBy = derive.QueuedByOwner
 	}
 	id, err := q.QueueVerbIntent(ctx, ccdb.QueueVerbIntentParams{
 		At:        at.UTC(),
@@ -300,7 +301,7 @@ func (s *Store) IntentConsumed(ctx context.Context, id int64) (bool, error) {
 }
 
 // PendingVerbIntents returns unconsumed intents for a verb in creation order.
-func (s *Store) PendingVerbIntents(ctx context.Context, verb plan.Verb) ([]VerbIntent, error) {
+func (s *Store) PendingVerbIntents(ctx context.Context, verb derive.Verb) ([]VerbIntent, error) {
 	rows, err := s.q.PendingVerbIntents(ctx, string(verb))
 	if err != nil {
 		return nil, fmt.Errorf("select %s intents: %w", verb, err)
@@ -319,8 +320,8 @@ func (s *Store) PendingVerbIntents(ctx context.Context, verb plan.Verb) ([]VerbI
 	return intents, nil
 }
 
-func decodeIntentPayload(verb plan.Verb, ticket string, raw []byte) (string, error) {
-	if verb == plan.VerbLaunch {
+func decodeIntentPayload(verb derive.Verb, ticket string, raw []byte) (string, error) {
+	if verb == derive.VerbLaunch {
 		return string(raw), nil
 	}
 	var payload string
@@ -330,20 +331,20 @@ func decodeIntentPayload(verb plan.Verb, ticket string, raw []byte) (string, err
 	return payload, nil
 }
 
-func (s *Store) PendingIntents(ctx context.Context) (map[plan.TicketURL][]plan.Intent, error) {
+func (s *Store) PendingIntents(ctx context.Context) (map[derive.TicketURL][]derive.Intent, error) {
 	rows, err := s.q.PendingIntents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select pending intents: %w", err)
 	}
-	byTicket := map[plan.TicketURL][]plan.Intent{}
+	byTicket := map[derive.TicketURL][]derive.Intent{}
 	for _, row := range rows {
-		verb := plan.Verb(row.Verb)
+		verb := derive.Verb(row.Verb)
 		payload, err := decodeIntentPayload(verb, row.TicketID, row.Payload)
 		if err != nil {
 			return nil, err
 		}
-		url := plan.TicketURL(row.TicketID)
-		byTicket[url] = append(byTicket[url], plan.Intent{
+		url := derive.TicketURL(row.TicketID)
+		byTicket[url] = append(byTicket[url], derive.Intent{
 			ID: row.ID, Ticket: url, Verb: verb, Payload: payload, HoldUntil: row.HoldUntil.Time,
 		})
 	}
@@ -366,7 +367,7 @@ func (s *Store) WithdrawHeldIntent(ctx context.Context, id int64, now time.Time)
 func (s *Store) ConsumeVerbIntent(ctx context.Context, id int64, c Consumption) error {
 	at := notNullTime(c.At.UTC())
 	params := ccdb.ConsumeVerbIntentParams{ConsumedAt: at, ID: id}
-	if c.Outcome != plan.IntentInProgress {
+	if c.Outcome != derive.IntentInProgress {
 		params.Outcome = notNull(string(c.Outcome))
 		params.FinishedAt = at
 	}
@@ -376,21 +377,21 @@ func (s *Store) ConsumeVerbIntent(ctx context.Context, id int64, c Consumption) 
 	if c.Run.IsSome() {
 		params.RunID = sql.NullInt64{Int64: int64(c.Run.Unwrap()), Valid: true}
 	}
-	if c.TicketState != plan.StateUnknown {
+	if c.TicketState != derive.StateUnknown {
 		params.TicketState = notNull(c.TicketState.String())
 	}
 	n, err := s.q.ConsumeVerbIntent(ctx, params)
 	return matchedRow(n, err, fmt.Sprintf("consume intent %d", id))
 }
 
-func (s *Store) IntentHistory(ctx context.Context, since time.Time) ([]plan.IntentRecord, error) {
+func (s *Store) IntentHistory(ctx context.Context, since time.Time) ([]derive.IntentRecord, error) {
 	rows, err := s.q.IntentHistory(ctx, since.UTC())
 	if err != nil {
 		return nil, fmt.Errorf("select intent history: %w", err)
 	}
-	var records []plan.IntentRecord
+	var records []derive.IntentRecord
 	for _, row := range rows {
-		verb, err := plan.ParseVerb(row.Verb)
+		verb, err := derive.ParseVerb(row.Verb)
 		if err != nil {
 			return nil, fmt.Errorf("decode verb of intent %d: %w", row.ID, err)
 		}
@@ -406,9 +407,9 @@ func (s *Store) IntentHistory(ctx context.Context, since time.Time) ([]plan.Inte
 	return records, nil
 }
 
-func (s *Store) LatestRowIntents(ctx context.Context) (map[plan.TicketURL]plan.IntentRecord, error) {
+func (s *Store) LatestRowIntents(ctx context.Context) (map[derive.TicketURL]derive.IntentRecord, error) {
 	var verbs []string
-	for _, verb := range plan.AllVerbs() {
+	for _, verb := range derive.AllVerbs() {
 		if verb.IsRowVerb() {
 			verbs = append(verbs, string(verb))
 		}
@@ -417,9 +418,9 @@ func (s *Store) LatestRowIntents(ctx context.Context) (map[plan.TicketURL]plan.I
 	if err != nil {
 		return nil, fmt.Errorf("select latest row intents: %w", err)
 	}
-	latest := make(map[plan.TicketURL]plan.IntentRecord, len(rows))
+	latest := make(map[derive.TicketURL]derive.IntentRecord, len(rows))
 	for _, row := range rows {
-		verb, err := plan.ParseVerb(row.Verb)
+		verb, err := derive.ParseVerb(row.Verb)
 		if err != nil {
 			return nil, fmt.Errorf("decode verb of intent %d: %w", row.ID, err)
 		}
@@ -432,19 +433,19 @@ func (s *Store) LatestRowIntents(ctx context.Context) (map[plan.TicketURL]plan.I
 	return latest, nil
 }
 
-func intentRecord(row ccdb.IntentHistoryRow, verb plan.Verb) (plan.IntentRecord, error) {
-	rec := plan.IntentRecord{
-		ID: row.ID, Ticket: plan.TicketURL(row.TicketID), Verb: verb, QueuedBy: plan.QueuedBy(row.QueuedBy),
+func intentRecord(row ccdb.IntentHistoryRow, verb derive.Verb) (derive.IntentRecord, error) {
+	rec := derive.IntentRecord{
+		ID: row.ID, Ticket: derive.TicketURL(row.TicketID), Verb: verb, QueuedBy: derive.QueuedBy(row.QueuedBy),
 		At: row.At, HoldUntil: row.HoldUntil.Time, ConsumedAt: optTime(row.ConsumedAt),
-		FinishedAt: optTime(row.FinishedAt), Outcome: plan.IntentOutcome(row.Outcome), Detail: row.Detail,
+		FinishedAt: optTime(row.FinishedAt), Outcome: derive.IntentOutcome(row.Outcome), Detail: row.Detail,
 	}
 	if row.RunID.Valid {
-		rec.Run = option.Some(plan.RunID(row.RunID.Int64))
+		rec.Run = option.Some(derive.RunID(row.RunID.Int64))
 	}
 	if row.TicketState != "" {
 		var err error
-		if rec.TicketState, err = plan.ParseState(row.TicketState); err != nil {
-			return plan.IntentRecord{}, fmt.Errorf("decode state of intent %d: %w", row.ID, err)
+		if rec.TicketState, err = derive.ParseState(row.TicketState); err != nil {
+			return derive.IntentRecord{}, fmt.Errorf("decode state of intent %d: %w", row.ID, err)
 		}
 	}
 	return rec, nil
@@ -456,7 +457,7 @@ type SessionRun struct {
 	Message  string
 	Question string
 	Prompt   string
-	Step     plan.StepName
+	Step     workflow.StepName
 	Model    string
 	Outcome  string
 	Cost     option.Option[float64]
@@ -472,7 +473,7 @@ func (s *Store) SessionRunsForTicket(ctx context.Context, ticketID string) ([]Se
 	for i, row := range rows {
 		run := SessionRun{
 			ID: row.ID, LogPath: row.LogPath, Message: row.Message, Question: row.Question,
-			Prompt: row.Prompt, Step: plan.StepName(row.Step), Model: row.Model, Outcome: row.Outcome,
+			Prompt: row.Prompt, Step: workflow.StepName(row.Step), Model: row.Model, Outcome: row.Outcome,
 			Cost: optFloat(row.CostUsd), Metrics: option.None[agentlog.RunMetrics](),
 		}
 		if string(row.Metrics) != "null" {

@@ -12,7 +12,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -44,12 +45,12 @@ func followUpAfterAgentRun(t *testing.T, tc followUpCase) followUpResult {
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)
 	}
-	spawn := storepkg.Spawn{RunID: plan.RunID(agentRunID), Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+	spawn := storepkg.Spawn{RunID: derive.RunID(agentRunID), Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
 	if err := store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn(%d): %v", agentRunID, err)
 	}
 	if err := store.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(agentRunID), Outcome: plan.OutcomeFailed, ExitCode: option.None[int](),
+		RunID: derive.RunID(agentRunID), Outcome: derive.OutcomeFailed, ExitCode: option.None[int](),
 		Cost: option.None[float64](), EndedAt: testAt,
 	}); err != nil {
 		t.Fatalf("RecordDisposition(%d): %v", agentRunID, err)
@@ -66,10 +67,11 @@ func followUpAfterAgentRun(t *testing.T, tc followUpCase) followUpResult {
 		}
 	}
 	storetest.Verb(t, store, storepkg.VerbRequest{
-		Ticket: ticket.URL, Verb: plan.VerbFollowUp, Payload: "now fix the other test", At: testAt,
+		Ticket: ticket.URL, Verb: derive.VerbFollowUp, Payload: "now fix the other test", At: testAt,
 	})
-	obs := plan.Observation{
-		Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}, PRs: map[plan.BranchRef]plan.PR{},
+	obs := derive.Observation{
+		Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath},
+		PRs:       map[derive.BranchRef]derive.PR{},
 	}
 	fake := &runnertest.Runner{}
 	lp := newLoop(store, observing(obs), fixedClock(testAt), cfg, ws, fake)
@@ -82,7 +84,7 @@ func followUpAfterAgentRun(t *testing.T, tc followUpCase) followUpResult {
 	if err != nil {
 		t.Fatalf("LatestRunsByTicket(): %v", err)
 	}
-	row, err := store.RunDetails(t.Context(), latest[plan.TicketURL(ticket.URL)].ID)
+	row, err := store.RunDetails(t.Context(), latest[derive.TicketURL(ticket.URL)].ID)
 	if err != nil {
 		t.Fatalf("RunDetails(%q): %v", ticket.URL, err)
 	}
@@ -95,15 +97,15 @@ func TestFollowUp(t *testing.T) {
 	t.Run("writes review comments as the run's attachment and names its path", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		payload, err := storepkg.FollowUpPayload{Message: "mind the API", Comments: []plan.ReviewComment{
-			{Path: "a.go", Line: 3, Side: plan.SideNew, Hunk: "@@ -1 +1 @@\n+x", Body: "why"},
-			{Path: "b.go", Line: 9, Side: plan.SideOld, Hunk: "@@ -9 +9 @@\n-y", Body: "keep"},
+		payload, err := storepkg.FollowUpPayload{Message: "mind the API", Comments: []derive.ReviewComment{
+			{Path: "a.go", Line: 3, Side: derive.SideNew, Hunk: "@@ -1 +1 @@\n+x", Body: "why"},
+			{Path: "b.go", Line: 9, Side: derive.SideOld, Hunk: "@@ -9 +9 @@\n-y", Body: "keep"},
 		}}.Encode()
 		if err != nil {
 			t.Fatalf("Encode: %v", err)
 		}
 		storetest.Verb(t, f.Store, storepkg.VerbRequest{
-			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: payload, At: testAt,
+			Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: payload, At: testAt,
 		})
 		fake := &runnertest.Runner{}
 		f.reset(testAt, fake)
@@ -114,20 +116,20 @@ func TestFollowUp(t *testing.T) {
 			t.Fatalf("spawns = %d, want 1", len(spawns))
 		}
 		path := filepath.Join(f.ws.RunsDir, "1.review-comments.json")
-		var got []plan.ReviewComment
+		var got []derive.ReviewComment
 		if err := json.Unmarshal(readFile(t, path), &got); err != nil {
 			t.Fatalf("decode %s: %v", path, err)
 		}
-		want := []plan.ReviewComment{
-			{Path: "a.go", Line: 3, Side: plan.SideNew, Hunk: "@@ -1 +1 @@\n+x", Body: "why"},
-			{Path: "b.go", Line: 9, Side: plan.SideOld, Hunk: "@@ -9 +9 @@\n-y", Body: "keep"},
+		want := []derive.ReviewComment{
+			{Path: "a.go", Line: 3, Side: derive.SideNew, Hunk: "@@ -1 +1 @@\n+x", Body: "why"},
+			{Path: "b.go", Line: 9, Side: derive.SideOld, Hunk: "@@ -9 +9 @@\n-y", Body: "keep"},
 		}
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("attachment mismatch (-want +got):\n%s", diff)
 		}
 		prompt := spawns[0].Prompt
 		if !strings.Contains(prompt, "`"+path+"`") || strings.Contains(prompt, "@@") ||
-			strings.Contains(prompt, plan.RunIDPlaceholder) {
+			strings.Contains(prompt, workflow.RunIDPlaceholder) {
 			t.Errorf("prompt = %q, want the attachment path %q and no hunk or placeholder", prompt, path)
 		}
 	})
@@ -136,7 +138,7 @@ func TestFollowUp(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		storetest.Verb(t, f.Store, storepkg.VerbRequest{
-			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: "now fix the other test", At: testAt,
+			Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: "now fix the other test", At: testAt,
 		})
 		fake := &runnertest.Runner{}
 		f.reset(testAt, fake)
@@ -156,7 +158,7 @@ func TestFollowUp(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LatestRunsByTicket: %v", err)
 		}
-		if kind := latest[plan.TicketURL(f.Ticket.URL)].Kind; kind != "follow_up" {
+		if kind := latest[derive.TicketURL(f.Ticket.URL)].Kind; kind != "follow_up" {
 			t.Errorf("run kind = %q, want follow_up", kind)
 		}
 		if onDisk := readFile(t, filepath.Join(f.ws.RunsDir, "1.prompt")); string(onDisk) != spawned.Prompt {
@@ -169,7 +171,7 @@ func TestFollowUp(t *testing.T) {
 		if len(runs) == 0 || runs[len(runs)-1].Prompt != spawned.Prompt {
 			t.Errorf("SessionRunsForTicket(%q) = %+v, want the last run to keep the spawned prompt", f.Ticket.URL, runs)
 		}
-		pending, err := f.Store.PendingVerbIntents(t.Context(), plan.VerbFollowUp)
+		pending, err := f.Store.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents: %v", err)
 		}
@@ -181,12 +183,12 @@ func TestFollowUp(t *testing.T) {
 	t.Run("spawns with the picked model and effort from a JSON payload", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		payload, err := storepkg.FollowUpPayload{Message: "now fix it", Model: "opus", Effort: plan.EffortHigh}.Encode()
+		payload, err := storepkg.FollowUpPayload{Message: "now fix it", Model: "opus", Effort: workflow.EffortHigh}.Encode()
 		if err != nil {
 			t.Fatalf("Encode: %v", err)
 		}
 		storetest.Verb(t, f.Store, storepkg.VerbRequest{
-			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: payload, At: testAt,
+			Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: payload, At: testAt,
 		})
 		fake := &runnertest.Runner{}
 		f.reset(testAt, fake)
@@ -196,7 +198,7 @@ func TestFollowUp(t *testing.T) {
 		if len(spawns) != 1 {
 			t.Fatalf("spawns = %d, want 1", len(spawns))
 		}
-		if got := spawns[0]; got.Model != "opus" || got.Effort != option.Some(plan.EffortHigh) {
+		if got := spawns[0]; got.Model != "opus" || got.Effort != option.Some(workflow.EffortHigh) {
 			t.Errorf("spawn = model %q effort %v, want opus and high", got.Model, got.Effort)
 		}
 	})
@@ -206,7 +208,7 @@ func TestFollowUp(t *testing.T) {
 		f := newPushFixture(t)
 		delete(f.Obs.Worktrees, branchRef("repo", "cc-1"))
 		storetest.Verb(t, f.Store, storepkg.VerbRequest{
-			Ticket: f.Ticket.URL, Verb: plan.VerbFollowUp, Payload: "do the thing", At: testAt,
+			Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: "do the thing", At: testAt,
 		})
 		fake := &runnertest.Runner{}
 		f.reset(testAt, fake)

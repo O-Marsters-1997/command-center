@@ -10,7 +10,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
@@ -86,7 +86,7 @@ func TestRerunFailedChecks(t *testing.T) {
 	t.Run("never reruns a check failed on attempt 2", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		f.Obs.PRs[branchRef("repo", "cc-1")] = plan.PR{Number: 1, State: plan.Open, Checks: map[string]plan.CheckState{
+		f.Obs.PRs[branchRef("repo", "cc-1")] = derive.PR{Number: 1, State: derive.Open, Checks: map[string]derive.CheckState{
 			"Lint": {Status: "COMPLETED", Conclusion: "FAILURE", DetailsURL: lintRun, Attempt: 2},
 		}}
 		f.tick(t)

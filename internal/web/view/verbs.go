@@ -5,15 +5,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 type VerbButton struct {
-	Verb    plan.Verb `json:"verb"`
-	Label   string    `json:"label"`
-	Key     string    `json:"key"`
-	Confirm string    `json:"confirm"`
-	Pending bool      `json:"pending"`
+	Verb    derive.Verb `json:"verb"`
+	Label   string      `json:"label"`
+	Key     string      `json:"key"`
+	Confirm string      `json:"confirm"`
+	Pending bool        `json:"pending"`
 }
 
 type verbPresentation struct {
@@ -22,24 +22,24 @@ type verbPresentation struct {
 	confirm func(Row) string
 }
 
-var verbTable = map[plan.Verb]verbPresentation{
-	plan.VerbCancel: {
+var verbTable = map[derive.Verb]verbPresentation{
+	derive.VerbCancel: {
 		label: func(Row) string { return "disarm" },
 	},
-	plan.VerbKill: {
+	derive.VerbKill: {
 		confirm: func(r Row) string {
 			return confirmation(
-				plan.VerbKill, r,
+				derive.VerbKill, r,
 				"signals the process group of its live agent run, stopping it where it is",
 				"pgid", r.Pgid,
 			)
 		},
 	},
-	plan.VerbReRun: {key: "r"},
-	plan.VerbRemoveWorktree: {
+	derive.VerbReRun: {key: "r"},
+	derive.VerbRemoveWorktree: {
 		key: "e",
 		confirm: func(r Row) string {
-			return confirmation(plan.VerbRemoveWorktree, r,
+			return confirmation(derive.VerbRemoveWorktree, r,
 				"closes its GitHub issue, deletes its worktree from disk, and drops it from the board", "worktree", r.Worktree)
 		},
 	},
@@ -48,7 +48,7 @@ var verbTable = map[plan.Verb]verbPresentation{
 func (r Row) VerbButtons() []VerbButton {
 	var buttons []VerbButton
 	for _, verb := range r.Verbs {
-		if verb == plan.VerbLaunch || verb == plan.VerbFollowUp {
+		if verb == derive.VerbLaunch || verb == derive.VerbFollowUp {
 			continue
 		}
 		spec := verbTable[verb]
@@ -67,13 +67,13 @@ func (r Row) VerbButtons() []VerbButton {
 	return buttons
 }
 
-func confirmation(verb plan.Verb, row Row, effect, riskLabel, risk string) string {
+func confirmation(verb derive.Verb, row Row, effect, riskLabel, risk string) string {
 	if risk == "" {
 		risk = "none recorded"
 	}
 	return fmt.Sprintf("%s on %s %s. It cannot be undone. %s at risk: %s", verb, row.URL, effect, riskLabel, risk)
 }
 
-func verbKeyRow(verb plan.Verb, does string) KeyRow {
+func verbKeyRow(verb derive.Verb, does string) KeyRow {
 	return KeyRow{Keys: strings.ToUpper(verbTable[verb].key), Does: does}
 }

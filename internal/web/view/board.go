@@ -13,62 +13,64 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type Row struct {
-	URL            string                           `json:"url"`
-	Ref            string                           `json:"ref"`
-	Repo           string                           `json:"repo"`
-	Feature        string                           `json:"feature"`
-	Project        string                           `json:"project"`
-	ProjectHue     int                              `json:"project_hue"`
-	ProjectInitial string                           `json:"project_initial"`
-	Title          string                           `json:"title"`
-	State          plan.State                       `json:"state"`
-	Stage          plan.Stage                       `json:"stage"`
-	Step           plan.StepName                    `json:"step"`
-	Reason         string                           `json:"reason"`
-	Label          string                           `json:"label"`
-	Detail         string                           `json:"detail"`
-	Updated        Age                              `json:"updated"`
-	InStage        option.Option[Age]               `json:"in_stage"`
-	Last           string                           `json:"last"`
-	Question       string                           `json:"question"`
-	Glyph          plan.GlyphWord                   `json:"glyph"`
-	Alive          bool                             `json:"alive"`
-	Verbs          []plan.Verb                      `json:"verbs"`
-	Branch         string                           `json:"branch"`
-	BlockedBy      []string                         `json:"blocked_by"`
-	PendingVerbs   []plan.Verb                      `json:"pending_verbs"`
-	Intent         option.Option[plan.IntentStatus] `json:"intent"`
-	Queued         bool                             `json:"queued"`
-	Base           string                           `json:"base"`
-	StackDepth     int                              `json:"stack_depth"`
-	MergeOrder     int                              `json:"merge_order"`
-	Refusal        string                           `json:"refusal"`
-	Blocking       []string                         `json:"blocking"`
-	LockedBehind   int                              `json:"locked_behind"`
-	After          []string                         `json:"after"`
-	Unlocks        []string                         `json:"unlocks"`
-	Worktree       string                           `json:"worktree"`
-	PRNumber       int                              `json:"pr_number"`
-	PRURL          string                           `json:"pr_url"`
-	Pgid           string                           `json:"pgid"`
-	Elapsed        string                           `json:"elapsed"`
-	ElapsedSeconds int                              `json:"-"`
-	Started        string                           `json:"started"`
-	LogPath        string                           `json:"-"`
-	SpendTokens    int                              `json:"spend_tokens"`
-	ChecksPassed   int                              `json:"checks_passed"`
-	ChecksTotal    int                              `json:"checks_total"`
-	Checks         []transcripts.Check              `json:"checks"`
-	RedChecks      []plan.RedCheck                  `json:"red_checks"`
-	SpendPctWeek   float64                          `json:"spend_pct_week"`
-	Protected      []plan.PathMatch                 `json:"protected"`
+	URL            string                             `json:"url"`
+	Ref            string                             `json:"ref"`
+	Repo           string                             `json:"repo"`
+	Feature        string                             `json:"feature"`
+	Project        string                             `json:"project"`
+	ProjectHue     int                                `json:"project_hue"`
+	ProjectInitial string                             `json:"project_initial"`
+	Title          string                             `json:"title"`
+	State          derive.State                       `json:"state"`
+	Stage          derive.Stage                       `json:"stage"`
+	Step           workflow.StepName                  `json:"step"`
+	Reason         string                             `json:"reason"`
+	Label          string                             `json:"label"`
+	Detail         string                             `json:"detail"`
+	Updated        Age                                `json:"updated"`
+	InStage        option.Option[Age]                 `json:"in_stage"`
+	Last           string                             `json:"last"`
+	Question       string                             `json:"question"`
+	Glyph          derive.GlyphWord                   `json:"glyph"`
+	Alive          bool                               `json:"alive"`
+	Verbs          []derive.Verb                      `json:"verbs"`
+	Branch         string                             `json:"branch"`
+	BlockedBy      []string                           `json:"blocked_by"`
+	PendingVerbs   []derive.Verb                      `json:"pending_verbs"`
+	Intent         option.Option[derive.IntentStatus] `json:"intent"`
+	Queued         bool                               `json:"queued"`
+	Base           string                             `json:"base"`
+	StackDepth     int                                `json:"stack_depth"`
+	MergeOrder     int                                `json:"merge_order"`
+	Refusal        string                             `json:"refusal"`
+	Blocking       []string                           `json:"blocking"`
+	LockedBehind   int                                `json:"locked_behind"`
+	After          []string                           `json:"after"`
+	Unlocks        []string                           `json:"unlocks"`
+	Worktree       string                             `json:"worktree"`
+	PRNumber       int                                `json:"pr_number"`
+	PRURL          string                             `json:"pr_url"`
+	Pgid           string                             `json:"pgid"`
+	Elapsed        string                             `json:"elapsed"`
+	ElapsedSeconds int                                `json:"-"`
+	Started        string                             `json:"started"`
+	LogPath        string                             `json:"-"`
+	SpendTokens    int                                `json:"spend_tokens"`
+	ChecksPassed   int                                `json:"checks_passed"`
+	ChecksTotal    int                                `json:"checks_total"`
+	Checks         []transcripts.Check                `json:"checks"`
+	RedChecks      []workflow.RedCheck                `json:"red_checks"`
+	SpendPctWeek   float64                            `json:"spend_pct_week"`
+	Protected      []delivery.PathMatch               `json:"protected"`
 
 	Launchable   bool                  `json:"launchable"`
 	Pickable     bool                  `json:"selectable"`
@@ -83,10 +85,10 @@ type Row struct {
 func (r Row) Ticket() string { return ticketRef(r.URL) }
 
 func (r Row) Selectable() bool {
-	return r.Launchable && !slices.Contains(r.PendingVerbs, plan.VerbLaunch)
+	return r.Launchable && !slices.Contains(r.PendingVerbs, derive.VerbLaunch)
 }
 
-func (r Row) WillArm() bool { return r.Glyph == plan.GlyphBlocked }
+func (r Row) WillArm() bool { return r.Glyph == derive.GlyphBlocked }
 
 func ticketRef(url string) string { return "#" + path.Base(url) }
 
@@ -101,8 +103,8 @@ func detailOf(reason string) string {
 }
 
 type ProtectedLink struct {
-	plan.PathMatch `tstype:",extends"`
-	Href           string `json:"href"`
+	delivery.PathMatch `tstype:",extends"`
+	Href               string `json:"href"`
 }
 
 func (r Row) ProtectedLinks() []ProtectedLink {
@@ -117,15 +119,15 @@ func (r Row) ProtectedLinks() []ProtectedLink {
 	return links
 }
 
-func (r Row) FollowUpAvailable() bool { return slices.Contains(r.Verbs, plan.VerbFollowUp) }
+func (r Row) FollowUpAvailable() bool { return slices.Contains(r.Verbs, derive.VerbFollowUp) }
 
 func (r Row) FixCI() bool {
 	return r.State.FailingChecks() && r.FollowUpAvailable() && len(r.RedChecks) > 0
 }
 
-func (r Row) FixCIPrompt() string { return plan.ComposeFixCI(r.RedChecks) }
+func (r Row) FixCIPrompt() string { return workflow.ComposeFixCI(r.RedChecks) }
 
-func (r Row) AwaitingInput() bool { return r.State == plan.AwaitingInput }
+func (r Row) AwaitingInput() bool { return r.State == derive.AwaitingInput }
 
 func (r Row) DetailID() string {
 	sum := sha256.Sum256([]byte(r.URL))
@@ -142,7 +144,7 @@ func applyViewState(rows []Row, params Params) {
 		r := &rows[i]
 		r.SessionPath = params.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath))
 		r.VerbPath = params.verbPath()
-		r.Launchable = slices.Contains(r.Verbs, plan.VerbLaunch)
+		r.Launchable = slices.Contains(r.Verbs, derive.VerbLaunch)
 		r.Pickable = r.Selectable()
 		r.Armed = r.WillArm()
 		r.FeatureTitle = featureTitle(*r)
@@ -152,12 +154,12 @@ func applyViewState(rows []Row, params Params) {
 }
 
 func deriveRows(
-	tickets []store.Ticket, in plan.Input, snap plan.Snapshot, projects map[string]viewkit.ProjectMark,
+	tickets []store.Ticket, in derive.Input, snap derive.Snapshot, projects map[string]viewkit.ProjectMark,
 ) []Row {
 	rows := make([]Row, 0, len(tickets))
 	baseByBranch := make(map[string]string, len(tickets))
 	for _, t := range tickets {
-		url := plan.TicketURL(t.URL)
+		url := derive.TicketURL(t.URL)
 		e, ok := snap.Entry(url)
 		if !ok {
 			continue
@@ -166,7 +168,7 @@ func deriveRows(
 		baseByBranch[t.Branch] = e.Unlock.BaseBranch
 		pr := in.Obs.PRs[t.Ref()]
 		question := ""
-		if e.State == plan.AwaitingInput {
+		if e.State == derive.AwaitingInput {
 			question = latestRun.Question
 		}
 		var pgid, elapsed string
@@ -204,7 +206,7 @@ func deriveRows(
 			InStage:        inStage,
 			Glyph:          e.State.Glyph(),
 			Alive:          in.Obs.Runs[url].Alive,
-			Verbs:          plan.Verbs(e.State),
+			Verbs:          derive.Verbs(e.State),
 			PendingVerbs:   pendingVerbs(in.Intents[url]),
 			Intent:         e.Intent,
 			Branch:         t.Branch,
@@ -223,7 +225,7 @@ func deriveRows(
 			RedChecks:      e.RedChecks(pr.Checks),
 			Blocking:       urlStrings(e.Unlock.Blocking),
 			LockedBehind:   e.LockedBehind,
-			Protected:      e.LastPush.UnwrapOr(plan.PushRow{}).Protected,
+			Protected:      e.LastPush.UnwrapOr(derive.PushRow{}).Protected,
 		})
 	}
 
@@ -236,7 +238,7 @@ func deriveRows(
 		rows[i].ChecksTotal = len(rows[i].Checks)
 	}
 	for i := range rows {
-		rows[i].StackDepth = plan.StackDepth(rows[i].Branch, baseByBranch)
+		rows[i].StackDepth = derive.StackDepth(rows[i].Branch, baseByBranch)
 		rows[i].MergeOrder = rows[i].StackDepth + 1
 		rows[i].showQueuedSpawn()
 	}
@@ -246,14 +248,14 @@ func deriveRows(
 
 func (r *Row) showQueuedSpawn() {
 	st, ok := r.Intent.Get()
-	spawns := []plan.Verb{plan.VerbLaunch, plan.VerbReRun, plan.VerbFollowUp}
-	if !ok || st.Outcome != plan.IntentInProgress || !slices.Contains(spawns, st.Record.Verb) {
+	spawns := []derive.Verb{derive.VerbLaunch, derive.VerbReRun, derive.VerbFollowUp}
+	if !ok || st.Outcome != derive.IntentInProgress || !slices.Contains(spawns, st.Record.Verb) {
 		return
 	}
 	r.Glyph, r.Label, r.Detail, r.Queued = st.Glyph, intentLabel(st), "", true
 }
 
-func sortedChecks(checks map[string]plan.CheckState) []transcripts.Check {
+func sortedChecks(checks map[string]derive.CheckState) []transcripts.Check {
 	out := make([]transcripts.Check, 0, len(checks))
 	for _, name := range slices.Sorted(maps.Keys(checks)) {
 		cs := checks[name]
@@ -263,14 +265,14 @@ func sortedChecks(checks map[string]plan.CheckState) []transcripts.Check {
 	return out
 }
 
-func checkElapsed(cs plan.CheckState) string {
+func checkElapsed(cs derive.CheckState) string {
 	if cs.StartedAt.IsZero() || !cs.CompletedAt.After(cs.StartedAt) {
 		return ""
 	}
 	return transcripts.FormatShort(cs.CompletedAt.Sub(cs.StartedAt))
 }
 
-func urlStrings(urls []plan.TicketURL) []string {
+func urlStrings(urls []derive.TicketURL) []string {
 	out := make([]string, len(urls))
 	for i, u := range urls {
 		out[i] = string(u)
@@ -407,22 +409,22 @@ func distinctFeatures(tickets []store.Ticket) []string {
 	return slices.Sorted(maps.Keys(seen))
 }
 
-func pendingVerbs(intents []plan.Intent) []plan.Verb {
-	verbs := make([]plan.Verb, len(intents))
+func pendingVerbs(intents []derive.Intent) []derive.Verb {
+	verbs := make([]derive.Verb, len(intents))
 	for i, intent := range intents {
 		verbs[i] = intent.Verb
 	}
 	return verbs
 }
 
-func removalWarning(s plan.State, detail string) string {
-	if detail == "" || !slices.Contains(plan.Verbs(s), plan.VerbRemoveWorktree) {
+func removalWarning(s derive.State, detail string) string {
+	if detail == "" || !slices.Contains(derive.Verbs(s), derive.VerbRemoveWorktree) {
 		return ""
 	}
 	return "worktree removal refused: " + detail
 }
 
-func runVerdictLabel(run option.Option[plan.RunFact]) string {
+func runVerdictLabel(run option.Option[derive.RunFact]) string {
 	if run.IsNone() || run.Unwrap().Verdict.IsNone() {
 		return ""
 	}

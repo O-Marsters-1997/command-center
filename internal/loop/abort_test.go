@@ -11,7 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
@@ -24,7 +24,7 @@ func conflictingAdvance(t *testing.T, repoPath string, store *storepkg.Store, f 
 	gittest.Run(t, repoPath, "push", "-q", "origin", "child")
 	childTip := gittest.Run(t, repoPath, "rev-parse", "refs/heads/child")
 	push := storepkg.Push{
-		Ticket: plan.TicketURL(f.child.URL), Tip: plan.SHA(childTip), BaseSHA: plan.SHA(f.parentTip0),
+		Ticket: derive.TicketURL(f.child.URL), Tip: derive.SHA(childTip), BaseSHA: derive.SHA(f.parentTip0),
 		BaseBranch: "parent", At: at,
 	}
 	if err := store.RecordPush(t.Context(), push); err != nil {
@@ -57,22 +57,22 @@ func newConflictFixtureWith(
 	parentTip1 := conflictingAdvance(t, repoPath, store, f, at)
 	childTip := gittest.Run(t, repoPath, "rev-parse", "refs/heads/child")
 	aliveRuns := map[string]bool{}
-	observe := func(ctx context.Context) (plan.Observation, error) {
+	observe := func(ctx context.Context) (derive.Observation, error) {
 		obs := baseObservation(f, parentTip1)
 		for ticketURL, alive := range aliveRuns {
-			obs.Runs[plan.TicketURL(ticketURL)] = plan.RunObservation{Alive: alive}
+			obs.Runs[derive.TicketURL(ticketURL)] = derive.RunObservation{Alive: alive}
 		}
-		obs.PRs[branchRef("repo", "child")] = plan.PR{
-			Number: 2, HeadRef: "child", State: plan.Open, HeadOid: plan.SHA(childTip),
-			Checks: map[string]plan.CheckState{"CI": {Status: "COMPLETED", Conclusion: "SUCCESS"}},
+		obs.PRs[branchRef("repo", "child")] = derive.PR{
+			Number: 2, HeadRef: "child", State: derive.Open, HeadOid: derive.SHA(childTip),
+			Checks: map[string]derive.CheckState{"CI": {Status: "COMPLETED", Conclusion: "SUCCESS"}},
 		}
-		obs.BranchTips[branchRef("repo", "child")] = plan.SHA(childTip)
+		obs.BranchTips[branchRef("repo", "child")] = derive.SHA(childTip)
 		obs.Settings["repo"] = config.RepoSettings{
 			Stacking: true, Checks: verdict.Predicate{Success: "CI"}, VerifyCommand: verify,
 		}
 		mid, err := git.MidMerge(ctx, f.childWorktree)
 		if err != nil {
-			return plan.Observation{}, err
+			return derive.Observation{}, err
 		}
 		obs.MidMerge[branchRef("repo", "child")] = mid
 		return obs, nil
@@ -105,14 +105,14 @@ func TestAbort(t *testing.T) {
 
 	tests := []struct {
 		name          string
-		verbs         []plan.Verb
+		verbs         []derive.Verb
 		wantMidMerge  bool
 		wantConflicts int
 		wantState     string
 	}{
-		{name: "abort alone", verbs: []plan.Verb{plan.VerbAbort}, wantState: "Base moved", wantConflicts: 1},
+		{name: "abort alone", verbs: []derive.Verb{derive.VerbAbort}, wantState: "Base moved", wantConflicts: 1},
 		{
-			name: "abort then refresh", verbs: []plan.Verb{plan.VerbAbort, plan.VerbRefresh},
+			name: "abort then refresh", verbs: []derive.Verb{derive.VerbAbort, derive.VerbRefresh},
 			wantMidMerge: true, wantConflicts: 2, wantState: "Refresh conflicted",
 		},
 	}
@@ -137,7 +137,7 @@ func TestAbort(t *testing.T) {
 			if row := rowFor(t, c.server, c.f.child.URL); row.State != tt.wantState {
 				t.Errorf("child state = %q, want %q", row.State, tt.wantState)
 			}
-			pending, err := c.store.PendingVerbIntents(t.Context(), plan.VerbAbort)
+			pending, err := c.store.PendingVerbIntents(t.Context(), derive.VerbAbort)
 			if err != nil {
 				t.Fatalf("PendingVerbIntents(abort): %v", err)
 			}
@@ -150,8 +150,8 @@ func TestAbort(t *testing.T) {
 				t.Errorf("merge_aborted = %v, refresh_conflicted events = %d, want true and %d",
 					hasEvent(events, "merge_aborted", " aborted"), conflicts, tt.wantConflicts)
 			}
-			if rec := intentOf(t, c.store, plan.VerbAbort); rec.Outcome != plan.IntentDone {
-				t.Errorf("abort outcome = %q, want %q", rec.Outcome, plan.IntentDone)
+			if rec := intentOf(t, c.store, derive.VerbAbort); rec.Outcome != derive.IntentDone {
+				t.Errorf("abort outcome = %q, want %q", rec.Outcome, derive.IntentDone)
 			}
 		})
 	}
@@ -164,7 +164,7 @@ func TestAbort(t *testing.T) {
 		c.tick(t)
 		c.aliveRuns[c.f.child.URL] = true
 		storetest.Verb(t, c.store, storepkg.VerbRequest{
-			Ticket: c.f.child.URL, Verb: plan.VerbAbort, At: testAt.Add(time.Hour),
+			Ticket: c.f.child.URL, Verb: derive.VerbAbort, At: testAt.Add(time.Hour),
 		})
 		c.tick(t)
 
@@ -174,8 +174,8 @@ func TestAbort(t *testing.T) {
 		if !hasEvent(storetest.Events(t, c.store, ""), "merge_abort_failed", "a run is alive") {
 			t.Error("Events() has no merge_abort_failed naming the live run")
 		}
-		rec := intentOf(t, c.store, plan.VerbAbort)
-		if rec.Outcome != plan.IntentFailed || !strings.Contains(rec.Detail, "a run is alive") {
+		rec := intentOf(t, c.store, derive.VerbAbort)
+		if rec.Outcome != derive.IntentFailed || !strings.Contains(rec.Detail, "a run is alive") {
 			t.Errorf("abort record = outcome %q, detail %q, want failed naming the live run", rec.Outcome, rec.Detail)
 		}
 	})

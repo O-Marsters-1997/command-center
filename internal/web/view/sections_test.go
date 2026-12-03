@@ -6,8 +6,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -84,12 +84,12 @@ func TestSectioned(t *testing.T) {
 	t.Run("orders by attention and drops empty sections", func(t *testing.T) {
 		t.Parallel()
 		rows := []view.Row{
-			{URL: "done", Glyph: plan.GlyphDone},
-			{URL: "blocked", Glyph: plan.GlyphBlocked},
-			{URL: "running", Glyph: plan.GlyphRunning},
-			{URL: "failed", Glyph: plan.GlyphFailed},
-			{URL: "attention", Glyph: plan.GlyphAttention},
-			{URL: "checking", Glyph: plan.GlyphChecking},
+			{URL: "done", Glyph: derive.GlyphDone},
+			{URL: "blocked", Glyph: derive.GlyphBlocked},
+			{URL: "running", Glyph: derive.GlyphRunning},
+			{URL: "failed", Glyph: derive.GlyphFailed},
+			{URL: "attention", Glyph: derive.GlyphAttention},
+			{URL: "checking", Glyph: derive.GlyphChecking},
 		}
 		type section struct {
 			Key  view.SectionKey
@@ -118,19 +118,19 @@ func TestSectioned(t *testing.T) {
 		t.Parallel()
 		type band struct {
 			Key   view.SectionKey
-			Glyph plan.GlyphWord
+			Glyph derive.GlyphWord
 			Stat  string
 			Title string
 		}
 		tests := []struct {
-			glyph plan.GlyphWord
+			glyph derive.GlyphWord
 			want  band
 		}{
-			{glyph: plan.GlyphAttention, want: band{view.SectionNeedsYou, plan.GlyphAttention, "need you", "Needs you"}},
-			{glyph: plan.GlyphRunning, want: band{view.SectionInProgress, plan.GlyphRunning, "in progress", "In progress"}},
-			{glyph: plan.GlyphReady, want: band{view.SectionReady, plan.GlyphReady, "ready", "Ready to launch"}},
-			{glyph: plan.GlyphBlocked, want: band{view.SectionBlocked, plan.GlyphBlocked, "blocked", "Blocked"}},
-			{glyph: plan.GlyphDone, want: band{view.SectionDone, plan.GlyphDone, "merged", "Done"}},
+			{glyph: derive.GlyphAttention, want: band{view.SectionNeedsYou, derive.GlyphAttention, "need you", "Needs you"}},
+			{glyph: derive.GlyphRunning, want: band{view.SectionInProgress, derive.GlyphRunning, "in progress", "In progress"}},
+			{glyph: derive.GlyphReady, want: band{view.SectionReady, derive.GlyphReady, "ready", "Ready to launch"}},
+			{glyph: derive.GlyphBlocked, want: band{view.SectionBlocked, derive.GlyphBlocked, "blocked", "Blocked"}},
+			{glyph: derive.GlyphDone, want: band{view.SectionDone, derive.GlyphDone, "merged", "Done"}},
 		}
 		for _, tt := range tests {
 			t.Run(string(tt.glyph), func(t *testing.T) {

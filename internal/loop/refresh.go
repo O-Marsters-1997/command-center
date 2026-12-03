@@ -6,12 +6,12 @@ import (
 	"fmt"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
-func (l *Loop) applyRefreshIntents(ctx context.Context, snap plan.Snapshot, obs plan.Observation) error {
+func (l *Loop) applyRefreshIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
 	ctx = withSnapshot(ctx, snap)
 	ticketIntents, orphanIntents := partitionRefreshIntents(snap)
 	for _, r := range snap.Refreshes() {
@@ -29,13 +29,14 @@ func (l *Loop) applyRefreshIntents(ctx context.Context, snap plan.Snapshot, obs 
 	return l.consumeAll(ctx, orphanIntents, failedWith(untrackedTicket))
 }
 
-func (l *Loop) consumeAll(ctx context.Context, intents []plan.Intent, result handled) error {
-	return l.consumeEach(ctx, intents, func(plan.Intent) (handled, error) { return result, nil })
+func (l *Loop) consumeAll(ctx context.Context, intents []derive.Intent, result handled) error {
+	return l.consumeEach(ctx, intents, func(derive.Intent) (handled, error) { return result, nil })
 }
 
-func partitionRefreshIntents(snap plan.Snapshot) (byTicket map[plan.TicketURL][]plan.Intent, orphans []plan.Intent) {
-	byTicket = map[plan.TicketURL][]plan.Intent{}
-	for _, i := range snap.Intents(plan.VerbRefresh) {
+func partitionRefreshIntents(snap derive.Snapshot) (byTicket map[derive.TicketURL][]derive.Intent,
+	orphans []derive.Intent) {
+	byTicket = map[derive.TicketURL][]derive.Intent{}
+	for _, i := range snap.Intents(derive.VerbRefresh) {
 		if _, ok := snap.Entry(i.Ticket); ok {
 			byTicket[i.Ticket] = append(byTicket[i.Ticket], i)
 		} else {
@@ -45,12 +46,13 @@ func partitionRefreshIntents(snap plan.Snapshot) (byTicket map[plan.TicketURL][]
 	return byTicket, orphans
 }
 
-func conflictDetail(branchTip, baseTip plan.SHA, mergeErr error) string {
+func conflictDetail(branchTip, baseTip derive.SHA, mergeErr error) string {
 	return fmt.Sprintf("%s %s %s", branchTip, baseTip, mergeErr)
 }
 
 func (l *Loop) refreshOne(
-	ctx context.Context, snap plan.Snapshot, obs plan.Observation, ticket plan.Ticket, row plan.PushRow, requested bool,
+	ctx context.Context, snap derive.Snapshot, obs derive.Observation, ticket derive.Ticket, row derive.PushRow,
+	requested bool,
 ) (handled, error) {
 	url := string(ticket.URL)
 	branch := ticket.Branch
@@ -63,7 +65,7 @@ func (l *Loop) refreshOne(
 
 	entry, _ := snap.Entry(ticket.URL)
 	if entry.HoldsWorktree() {
-		return refuse(plan.HeldWorktreeRefusal)
+		return refuse(derive.HeldWorktreeRefusal)
 	}
 	worktreePath, refusal := idleWorktreeFor(ticket, obs)
 	if refusal != "" {
@@ -98,13 +100,13 @@ func (l *Loop) refreshOne(
 				return handled{}, fmt.Errorf("record restack of %s: %w", url, err)
 			}
 		}
-		baseTip := obs.BranchTips[plan.BranchRef{Repo: ticket.Repo, Branch: unlock.BaseBranch}]
+		baseTip := obs.BranchTips[derive.BranchRef{Repo: ticket.Repo, Branch: unlock.BaseBranch}]
 		conflicts, pathsErr := conflictPaths(ctx, worktreePath)
 		if pathsErr != nil {
 			l.logger.WarnContext(ctx, "read conflicted paths", "ticket", url, "err", pathsErr)
 		}
 		conflict := reconcile.RefreshConflict{
-			Ticket: plan.TicketURL(url), Detail: conflictDetail(obs.BranchTips[ticket.Ref()], baseTip, err),
+			Ticket: derive.TicketURL(url), Detail: conflictDetail(obs.BranchTips[ticket.Ref()], baseTip, err),
 			Paths: conflicts,
 		}
 		if err := l.reconcile.RecordRefreshConflict(ctx, conflict); err != nil {
@@ -124,7 +126,7 @@ func (l *Loop) refreshOne(
 }
 
 func (l *Loop) refreshForReRun(
-	ctx context.Context, t *tick, entry plan.Entry, worktreePath, base string,
+	ctx context.Context, t *tick, entry derive.Entry, worktreePath, base string,
 ) (conflict string, err error) {
 	ticket := entry.Ticket
 	ref := "origin/" + base
@@ -146,7 +148,7 @@ func (l *Loop) refreshForReRun(
 	switch {
 	case ahead == 0:
 		return "", wrapGit("fast-forward to "+ref, git.MergeFFOnly(ctx, worktreePath, ref))
-	case entry.LastPush.IsSome() || t.obs.PRs[ticket.Ref()].State == plan.Open:
+	case entry.LastPush.IsSome() || t.obs.PRs[ticket.Ref()].State == derive.Open:
 		advance = git.Merge(ctx, worktreePath, ref)
 	default:
 		mergeBase, err := git.MergeBase(ctx, worktreePath, ref, "HEAD")
@@ -170,9 +172,9 @@ func (l *Loop) refreshForReRun(
 	if pathsErr != nil {
 		l.logger.WarnContext(ctx, "read conflicted paths", "ticket", url, "err", pathsErr)
 	}
-	baseTip := t.obs.BranchTips[plan.BranchRef{Repo: ticket.Repo, Branch: base}]
+	baseTip := t.obs.BranchTips[derive.BranchRef{Repo: ticket.Repo, Branch: base}]
 	record := reconcile.RefreshConflict{
-		Ticket: plan.TicketURL(url), Detail: conflictDetail(t.obs.BranchTips[ticket.Ref()], baseTip, advance),
+		Ticket: derive.TicketURL(url), Detail: conflictDetail(t.obs.BranchTips[ticket.Ref()], baseTip, advance),
 		Paths: conflicts,
 	}
 	if err := l.reconcile.RecordRefreshConflict(ctx, record); err != nil {
@@ -201,7 +203,7 @@ func conflictPaths(ctx context.Context, worktreePath string) ([]store.ConflictPa
 }
 
 func advanceOnto(
-	ctx context.Context, worktreePath, repo, base string, row plan.PushRow, obs plan.Observation,
+	ctx context.Context, worktreePath, repo, base string, row derive.PushRow, obs derive.Observation,
 ) (bool, string, error) {
 	ref := "origin/" + base
 	boundary := string(restackBoundary(repo, row, obs))
@@ -226,11 +228,11 @@ func wrapGit(step string, err error) error {
 	return fmt.Errorf("%s: %w", step, err)
 }
 
-func restackBoundary(repo string, row plan.PushRow, obs plan.Observation) plan.SHA {
+func restackBoundary(repo string, row derive.PushRow, obs derive.Observation) derive.SHA {
 	if row.BaseBranch == "" {
 		return ""
 	}
-	if pr := obs.PRs[plan.BranchRef{Repo: repo, Branch: row.BaseBranch}]; pr.State == plan.Merged && pr.HeadOid != "" {
+	if pr := obs.PRs[derive.BranchRef{Repo: repo, Branch: row.BaseBranch}]; pr.State == derive.Merged && pr.HeadOid != "" {
 		return pr.HeadOid
 	}
 	return row.BaseSHAAtPush

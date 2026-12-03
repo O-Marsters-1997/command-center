@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 type Runner interface {
@@ -27,7 +27,7 @@ type SpawnConfig struct {
 	SystemPromptPath string
 	MCPConfigPath    string
 	Model            string
-	Effort           option.Option[plan.Effort]
+	Effort           option.Option[workflow.Effort]
 	Tools            []string
 	Prompt           string
 	PromptPath       string

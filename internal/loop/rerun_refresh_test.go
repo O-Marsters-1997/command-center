@@ -7,7 +7,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -20,12 +20,12 @@ func queueReRunOfFailedRun(t *testing.T, f *pushFixture) {
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)
 	}
-	spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: 111, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+	spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: 111, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
 	if err := f.Store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn: %v", err)
 	}
 	if err := f.Store.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(runID), Outcome: plan.OutcomeFailed, ExitCode: option.Some(1),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed, ExitCode: option.Some(1),
 		Cost: option.None[float64](), EndedAt: testAt,
 	}); err != nil {
 		t.Fatalf("RecordDisposition: %v", err)

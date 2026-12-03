@@ -9,7 +9,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -27,26 +27,26 @@ func TestChecksLanded(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 
-		pending := plan.CheckState{Name: "Build", Status: "IN_PROGRESS"}
-		passed := plan.CheckState{Name: "Build", Status: "COMPLETED", Conclusion: "SUCCESS"}
-		failed := plan.CheckState{Name: "Lint", Status: "COMPLETED", Conclusion: "FAILURE"}
-		observe := func(checks ...plan.CheckState) plan.Observation {
-			byName := map[string]plan.CheckState{}
+		pending := derive.CheckState{Name: "Build", Status: "IN_PROGRESS"}
+		passed := derive.CheckState{Name: "Build", Status: "COMPLETED", Conclusion: "SUCCESS"}
+		failed := derive.CheckState{Name: "Lint", Status: "COMPLETED", Conclusion: "FAILURE"}
+		observe := func(checks ...derive.CheckState) derive.Observation {
+			byName := map[string]derive.CheckState{}
 			for _, c := range checks {
 				byName[c.Name] = c
 			}
-			return plan.Observation{PRs: map[plan.BranchRef]plan.PR{
-				branchRef(ticket.Repo, ticket.Branch): {Number: 41, State: plan.Open, Checks: byName},
+			return derive.Observation{PRs: map[derive.BranchRef]derive.PR{
+				branchRef(ticket.Repo, ticket.Branch): {Number: 41, State: derive.Open, Checks: byName},
 			}}
 		}
 
 		observed := observe(pending)
 		lp := newLoop(store,
-			func(context.Context) (plan.Observation, error) { return observed, nil },
+			func(context.Context) (derive.Observation, error) { return observed, nil },
 			fixedClock(testAt), config.Config{}, config.Workspace{},
 			runner.ProcessRunner{})
 
-		landed := func(obs plan.Observation) []string {
+		landed := func(obs derive.Observation) []string {
 			t.Helper()
 			observed = obs
 			runOnce(t, lp)
@@ -79,8 +79,8 @@ func TestChecksLanded(t *testing.T) {
 		if err := store.UpsertTickets(ctx, []storepkg.Ticket{ticket}); err != nil {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
-		observed := plan.Observation{PRs: map[plan.BranchRef]plan.PR{
-			branchRef(ticket.Repo, ticket.Branch): {Number: 41, State: plan.Open, Checks: map[string]plan.CheckState{
+		observed := derive.Observation{PRs: map[derive.BranchRef]derive.PR{
+			branchRef(ticket.Repo, ticket.Branch): {Number: 41, State: derive.Open, Checks: map[string]derive.CheckState{
 				"Build": {Name: "Build", Status: "COMPLETED", Conclusion: "SUCCESS"},
 			}},
 		}}
@@ -89,7 +89,7 @@ func TestChecksLanded(t *testing.T) {
 		}
 
 		lp := newLoop(store,
-			func(context.Context) (plan.Observation, error) { return observed, nil },
+			func(context.Context) (derive.Observation, error) { return observed, nil },
 			fixedClock(testAt), config.Config{}, config.Workspace{}, runner.ProcessRunner{})
 		runOnce(t, lp)
 

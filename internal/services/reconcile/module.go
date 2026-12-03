@@ -10,6 +10,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
@@ -53,14 +54,14 @@ type Spender interface {
 type Deps struct {
 	Store     Store
 	Usage     Spender
-	Workflows map[string]derive.Workflow
+	Workflows map[string]workflow.Workflow
 }
 
 type Module struct{ deps Deps }
 
 func Build(deps Deps) *Module { return &Module{deps: deps} }
 
-func New(st *store.Store, spender Spender, workflows map[string]derive.Workflow) *Module {
+func New(st *store.Store, spender Spender, workflows map[string]workflow.Workflow) *Module {
 	return Build(Deps{Store: st, Usage: spender, Workflows: workflows})
 }
 
@@ -386,7 +387,7 @@ func (m *Module) RunBaseline(ctx context.Context, id derive.RunID) (string, erro
 	return sha, nil
 }
 
-func (m *Module) PassRuns(ctx context.Context) (map[derive.TicketURL][]derive.StepRun, error) {
+func (m *Module) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.StepRun, error) {
 	passes, err := m.deps.Store.PassRuns(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read pass runs: %w", err)

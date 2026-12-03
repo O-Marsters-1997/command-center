@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
@@ -59,7 +59,7 @@ func candidateStore(t *testing.T, tickets ...storepkg.Ticket) *storepkg.Store {
 	t.Helper()
 	store := openStore(t)
 	storetest.Tickets(t, store, tickets...)
-	if err := store.SaveObservation(t.Context(), plan.Observation{PRs: map[plan.BranchRef]plan.PR{}}); err != nil {
+	if err := store.SaveObservation(t.Context(), derive.Observation{PRs: map[derive.BranchRef]derive.PR{}}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	return store
@@ -123,13 +123,13 @@ func TestCandidatesJSON(t *testing.T) {
 		storetest.Pushed(t, store, storetest.PushedOpts{
 			URL: "sandbox://PARENT", Tip: "parent-tip", Base: "main", BaseTip: "main-tip", At: testNow,
 		})
-		obs := plan.Observation{
-			BranchTips: map[plan.BranchRef]plan.SHA{
-				branchRef("repo", "parent"): "parent-tip", branchRef("repo", plan.DefaultBaseBranch): "main-tip",
+		obs := derive.Observation{
+			BranchTips: map[derive.BranchRef]derive.SHA{
+				branchRef("repo", "parent"): "parent-tip", branchRef("repo", derive.DefaultBaseBranch): "main-tip",
 			},
-			PRs: map[plan.BranchRef]plan.PR{branchRef("repo", "parent"): {
-				Number: 1, State: plan.Open, HeadOid: "parent-tip",
-				Checks: map[string]plan.CheckState{"CI": {Status: "COMPLETED", Conclusion: "FAILURE"}},
+			PRs: map[derive.BranchRef]derive.PR{branchRef("repo", "parent"): {
+				Number: 1, State: derive.Open, HeadOid: "parent-tip",
+				Checks: map[string]derive.CheckState{"CI": {Status: "COMPLETED", Conclusion: "FAILURE"}},
 			}},
 			Settings: map[string]config.RepoSettings{"repo": {Stacking: true, Checks: verdict.Predicate{Success: "CI"}}},
 		}

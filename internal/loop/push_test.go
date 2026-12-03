@@ -11,12 +11,13 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
-func planInput(t *testing.T, store *storepkg.Store) plan.Input {
+func planInput(t *testing.T, store *storepkg.Store) derive.Input {
 	t.Helper()
 	in, err := store.PlanInput(t.Context())
 	if err != nil {
@@ -33,12 +34,12 @@ func dispositionAsPushed(t *testing.T, store *storepkg.Store, ticketURL string, 
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton: %v", err)
 	}
-	spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: 111, StartedAt: at, LogPath: "/state/runs/1.jsonl"}
+	spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: 111, StartedAt: at, LogPath: "/state/runs/1.jsonl"}
 	if err := store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn: %v", err)
 	}
 	if err := store.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(runID), Outcome: plan.OutcomePush, ExitCode: option.Some(0),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomePush, ExitCode: option.Some(0),
 		Cost: option.None[float64](), EndedAt: at,
 	}); err != nil {
 		t.Fatalf("RecordDisposition: %v", err)
@@ -51,13 +52,13 @@ func (f *pushFixture) seedAgentPush(t *testing.T) {
 	dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 }
 
-func (f *pushFixture) pushedTip(t *testing.T) plan.SHA {
+func (f *pushFixture) pushedTip(t *testing.T) derive.SHA {
 	t.Helper()
 	tips, err := f.Store.LastPushedTips(t.Context())
 	if err != nil {
 		t.Fatalf("LastPushedTips: %v", err)
 	}
-	return tips[plan.TicketURL(f.Ticket.URL)]
+	return tips[derive.TicketURL(f.Ticket.URL)]
 }
 
 func TestPush(t *testing.T) {
@@ -100,7 +101,7 @@ func TestPush(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PushFacts: %v", err)
 		}
-		fact := facts[plan.TicketURL(f.Ticket.URL)]
+		fact := facts[derive.TicketURL(f.Ticket.URL)]
 		if !fact.Refused || len(fact.Denied) != 1 || fact.Denied[0].Path != ".mergify.yml" {
 			t.Errorf("PushFacts() = %+v, want refused at .mergify.yml", fact)
 		}
@@ -131,8 +132,8 @@ func TestPush(t *testing.T) {
 		f.tick(t)
 
 		pushes := planInput(t, f.Store).Verdict.PushRows
-		want := []plan.PathMatch{{Path: "package.json", Rule: "**/package.json", Tier: plan.TierProtected, Added: 4}}
-		if diff := cmp.Diff(want, pushes[plan.TicketURL(f.Ticket.URL)].Protected); diff != "" {
+		want := []delivery.PathMatch{{Path: "package.json", Rule: "**/package.json", Tier: delivery.TierProtected, Added: 4}}
+		if diff := cmp.Diff(want, pushes[derive.TicketURL(f.Ticket.URL)].Protected); diff != "" {
 			t.Errorf("LatestPushes().Protected mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -148,7 +149,7 @@ func TestPush(t *testing.T) {
 		if len(calls) != 1 {
 			t.Fatalf("Create calls = %d, want 1", len(calls))
 		}
-		if diff := cmp.Diff([]string{plan.ProtectedLabel}, calls[0].Labels); diff != "" {
+		if diff := cmp.Diff([]string{delivery.ProtectedLabel}, calls[0].Labels); diff != "" {
 			t.Errorf("Create labels mismatch (-want +got):\n%s", diff)
 		}
 		if want := ".github/workflows/ci.yaml` (rule `.github/**`) +1 −0"; !strings.Contains(calls[0].Body, want) {
@@ -171,7 +172,7 @@ func TestPush(t *testing.T) {
 	t.Run("comments the section once when an open PR gains a protected path", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		f.Obs.PRs[branchRef("repo", "cc-1")] = plan.PR{Number: 7, HeadRef: "cc-1", State: plan.Open}
+		f.Obs.PRs[branchRef("repo", "cc-1")] = derive.PR{Number: 7, HeadRef: "cc-1", State: derive.Open}
 		gittest.Commit(t, f.Worktree, ".github/workflows/ci.yaml", "name: x\n")
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.tick(t)
@@ -196,7 +197,7 @@ func TestPush(t *testing.T) {
 		f.tick(t)
 
 		pushes := planInput(t, f.Store).Verdict.PushRows
-		if got := pushes[plan.TicketURL(f.Ticket.URL)].Protected; len(got) != 0 {
+		if got := pushes[derive.TicketURL(f.Ticket.URL)].Protected; len(got) != 0 {
 			t.Errorf("LatestPushes().Protected = %+v, want none", got)
 		}
 	})
@@ -205,7 +206,7 @@ func TestPush(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		f.seedAgentPush(t)
-		f.Obs.PRs[branchRef("repo", "cc-1")] = plan.PR{Number: 7, HeadRef: "cc-1", State: plan.Open}
+		f.Obs.PRs[branchRef("repo", "cc-1")] = derive.PR{Number: 7, HeadRef: "cc-1", State: derive.Open}
 		f.tick(t)
 
 		if !gittest.HasRef(t, f.Origin, "refs/heads/cc-1") {
@@ -233,9 +234,9 @@ func TestPush(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PushFacts: %v", err)
 		}
-		if !facts[plan.TicketURL(f.Ticket.URL)].Failed || f.pushedTip(t) != "" {
+		if !facts[derive.TicketURL(f.Ticket.URL)].Failed || f.pushedTip(t) != "" {
 			t.Fatalf("after a failed create: failed = %v, tip = %q, want failed and no tip",
-				facts[plan.TicketURL(f.Ticket.URL)].Failed, f.pushedTip(t))
+				facts[derive.TicketURL(f.Ticket.URL)].Failed, f.pushedTip(t))
 		}
 		f.tick(t)
 		if got := len(f.Forge.Calls("Create")); got != 1 {
@@ -261,8 +262,8 @@ func TestPush(t *testing.T) {
 		if len(pending) != 0 {
 			t.Errorf("PendingVerbIntents(retry-push) = %+v, want none", pending)
 		}
-		if rec := intentOf(t, f.Store, plan.VerbRetryPush); rec.Outcome != plan.IntentDone {
-			t.Errorf("retry-push outcome = %q, want %q", rec.Outcome, plan.IntentDone)
+		if rec := intentOf(t, f.Store, derive.VerbRetryPush); rec.Outcome != derive.IntentDone {
+			t.Errorf("retry-push outcome = %q, want %q", rec.Outcome, derive.IntentDone)
 		}
 	})
 
@@ -274,14 +275,14 @@ func TestPush(t *testing.T) {
 		f.reset(testAt, runner.ProcessRunner{}, loop.WithForge(failingCreate{f.Forge}))
 		f.tick(t)
 		if _, err := f.Store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
-			Ticket: f.Ticket.URL, Verb: plan.VerbRetryPush, At: testAt.Add(time.Second),
+			Ticket: f.Ticket.URL, Verb: derive.VerbRetryPush, At: testAt.Add(time.Second),
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent(retry-push): %v", err)
 		}
 		f.tick(t)
 
-		rec := intentOf(t, f.Store, plan.VerbRetryPush)
-		if rec.Outcome != plan.IntentFailed || !strings.Contains(rec.Detail, "forge refused") {
+		rec := intentOf(t, f.Store, derive.VerbRetryPush)
+		if rec.Outcome != derive.IntentFailed || !strings.Contains(rec.Detail, "forge refused") {
 			t.Errorf("retry-push record = outcome %q, detail %q, want failed with the forge error", rec.Outcome, rec.Detail)
 		}
 	})
@@ -294,7 +295,8 @@ func TestPush(t *testing.T) {
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		tip := f.head(t, f.Repo, "refs/heads/cc-1")
 		push := storepkg.Push{
-			Ticket: plan.TicketURL(f.Ticket.URL), Tip: plan.SHA(tip), BaseSHA: plan.SHA(tip), BaseBranch: "main", At: testAt,
+			Ticket: derive.TicketURL(f.Ticket.URL), Tip: derive.SHA(tip), BaseSHA: derive.SHA(tip), BaseBranch: "main",
+			At: testAt,
 		}
 		if err := f.Store.RecordPush(t.Context(), push); err != nil {
 			t.Fatalf("RecordPush: %v", err)

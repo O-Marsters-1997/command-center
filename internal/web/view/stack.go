@@ -4,19 +4,19 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
 type StackLink struct {
-	Ref     string         `json:"ref"`
-	Title   string         `json:"title"`
-	Glyph   plan.GlyphWord `json:"glyph"`
-	Label   string         `json:"label"`
-	Path    string         `json:"path"`
-	Metric  string         `json:"metric"`
-	Wave    int            `json:"wave"`
-	Current bool           `json:"current"`
+	Ref     string           `json:"ref"`
+	Title   string           `json:"title"`
+	Glyph   derive.GlyphWord `json:"glyph"`
+	Label   string           `json:"label"`
+	Path    string           `json:"path"`
+	Metric  string           `json:"metric"`
+	Wave    int              `json:"wave"`
+	Current bool             `json:"current"`
 }
 
 type StackFold struct {
@@ -79,15 +79,15 @@ func buildStack(board Board, row Row) Stack {
 	s.GraphPath = FeatureGraphPath(row.Feature)
 	s.Project = row.Mark()
 	var members []Row
-	blocking := make(map[plan.TicketURL][]plan.TicketURL)
+	blocking := make(map[derive.TicketURL][]derive.TicketURL)
 	for _, r := range rows {
 		if r.Feature != row.Feature {
 			continue
 		}
 		members = append(members, r)
-		blocking[plan.TicketURL(r.URL)] = plan.TicketURLs(r.BlockedBy)
+		blocking[derive.TicketURL(r.URL)] = derive.TicketURLs(r.BlockedBy)
 		s.Total++
-		if r.State == plan.PRMerged {
+		if r.State == derive.PRMerged {
 			s.Merged++
 		}
 	}
@@ -95,14 +95,14 @@ func buildStack(board Board, row Row) Stack {
 		s.MergedPercent = s.Merged * 100 / s.Total
 	}
 	s.Folds = []StackFold{{Label: "Ready to launch"}, {Label: "Blocked"}, {Label: "Merged"}}
-	foldOf := map[plan.GlyphWord]*StackFold{
-		plan.GlyphReady: &s.Folds[0], plan.GlyphBlocked: &s.Folds[1], plan.GlyphDone: &s.Folds[2],
+	foldOf := map[derive.GlyphWord]*StackFold{
+		derive.GlyphReady: &s.Folds[0], derive.GlyphBlocked: &s.Folds[1], derive.GlyphDone: &s.Folds[2],
 	}
-	wave := plan.Waves(blocking)
+	wave := derive.Waves(blocking)
 	for _, r := range members {
 		member := link(r.URL)
-		member.Wave = wave[plan.TicketURL(r.URL)]
-		if group, folded := plan.RailGroup(r.Glyph); group == plan.GroupInFlight && !folded {
+		member.Wave = wave[derive.TicketURL(r.URL)]
+		if group, folded := derive.RailGroup(r.Glyph); group == derive.GroupInFlight && !folded {
 			s.InFlight = append(s.InFlight, member)
 		} else if fold, ok := foldOf[r.Glyph]; ok {
 			fold.Links = append(fold.Links, member)

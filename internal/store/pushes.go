@@ -5,7 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
@@ -13,7 +14,7 @@ import (
 func (s *Store) RecordPush(ctx context.Context, p Push) error {
 	matches := p.Protected
 	if matches == nil {
-		matches = []plan.PathMatch{}
+		matches = []delivery.PathMatch{}
 	}
 	protected, err := encodeJSON("push protected paths", matches)
 	if err != nil {
@@ -37,52 +38,52 @@ func (s *Store) RecordPush(ctx context.Context, p Push) error {
 }
 
 // RestackedSinceLastPush authorizes lease-force pushes when a restack is at or after the last push.
-func (s *Store) RestackedSinceLastPush(ctx context.Context) (map[plan.TicketURL]bool, error) {
+func (s *Store) RestackedSinceLastPush(ctx context.Context) (map[derive.TicketURL]bool, error) {
 	rows, err := s.q.RestackedSinceLastPush(ctx, string(EventRestacked))
 	if err != nil {
 		return nil, fmt.Errorf("select restacked tickets: %w", err)
 	}
 
-	restacked := map[plan.TicketURL]bool{}
+	restacked := map[derive.TicketURL]bool{}
 	for _, ticketID := range rows {
 		if !ticketID.Valid {
 			continue
 		}
-		restacked[plan.TicketURL(ticketID.String)] = true
+		restacked[derive.TicketURL(ticketID.String)] = true
 	}
 	return restacked, nil
 }
 
 // LastPushedTips returns the latest recorded pushed tip per ticket.
-func (s *Store) LastPushedTips(ctx context.Context) (map[plan.TicketURL]plan.SHA, error) {
+func (s *Store) LastPushedTips(ctx context.Context) (map[derive.TicketURL]derive.SHA, error) {
 	pushes, err := s.latestPushes(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	tips := make(map[plan.TicketURL]plan.SHA, len(pushes))
+	tips := make(map[derive.TicketURL]derive.SHA, len(pushes))
 	for ticketID, push := range pushes {
 		tips[ticketID] = push.PushedTip
 	}
 	return tips, nil
 }
 
-func (s *Store) latestPushes(ctx context.Context) (map[plan.TicketURL]plan.PushRow, error) {
+func (s *Store) latestPushes(ctx context.Context) (map[derive.TicketURL]derive.PushRow, error) {
 	rows, err := s.q.ListLatestPushes(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select latest pushes: %w", err)
 	}
 
-	pushes := map[plan.TicketURL]plan.PushRow{}
+	pushes := map[derive.TicketURL]derive.PushRow{}
 	for _, r := range rows {
-		var protected []plan.PathMatch
+		var protected []delivery.PathMatch
 		if err := json.Unmarshal(r.Protected, &protected); err != nil {
 			return nil, fmt.Errorf("read pushes.protected for %s: %w", r.TicketID, err)
 		}
-		pushes[plan.TicketURL(r.TicketID)] = plan.PushRow{
-			PushedTip:     plan.SHA(r.PushedTip),
+		pushes[derive.TicketURL(r.TicketID)] = derive.PushRow{
+			PushedTip:     derive.SHA(r.PushedTip),
 			BaseBranch:    r.BaseBranch,
-			BaseSHAAtPush: plan.SHA(r.BaseSHAAtPush),
+			BaseSHAAtPush: derive.SHA(r.BaseSHAAtPush),
 			PushedAt:      r.PushedAt,
 			Protected:     protected,
 		}
@@ -90,16 +91,16 @@ func (s *Store) latestPushes(ctx context.Context) (map[plan.TicketURL]plan.PushR
 	return pushes, nil
 }
 
-func decodeDenied(detail string) []plan.PathMatch {
-	var matches []plan.PathMatch
+func decodeDenied(detail string) []delivery.PathMatch {
+	var matches []delivery.PathMatch
 	if err := json.Unmarshal([]byte(detail), &matches); err != nil || len(matches) == 0 {
-		return []plan.PathMatch{{Path: detail}}
+		return []delivery.PathMatch{{Path: detail}}
 	}
 	return matches
 }
 
 // PushFacts blocks automatic retries after failures but not refusals.
-func (s *Store) PushFacts(ctx context.Context) (map[plan.TicketURL]plan.PushFact, error) {
+func (s *Store) PushFacts(ctx context.Context) (map[derive.TicketURL]derive.PushFact, error) {
 	kinds, err := encodeJSON("push fact kinds", []EventKind{EventPushRefused, EventPushFailed})
 	if err != nil {
 		return nil, err
@@ -109,7 +110,7 @@ func (s *Store) PushFacts(ctx context.Context) (map[plan.TicketURL]plan.PushFact
 		return nil, fmt.Errorf("select push facts: %w", err)
 	}
 
-	facts := map[plan.TicketURL]plan.PushFact{}
+	facts := map[derive.TicketURL]derive.PushFact{}
 	for _, row := range rows {
 		if !row.TicketID.Valid {
 			continue
@@ -119,10 +120,10 @@ func (s *Store) PushFacts(ctx context.Context) (map[plan.TicketURL]plan.PushFact
 			return nil, fmt.Errorf("read events.kind for %s: %w", row.TicketID.String, err)
 		}
 		if kind == EventPushRefused {
-			facts[plan.TicketURL(row.TicketID.String)] = plan.PushFact{Refused: true, Denied: decodeDenied(row.Detail)}
+			facts[derive.TicketURL(row.TicketID.String)] = derive.PushFact{Refused: true, Denied: decodeDenied(row.Detail)}
 		}
 		if kind == EventPushFailed {
-			facts[plan.TicketURL(row.TicketID.String)] = plan.PushFact{Failed: true}
+			facts[derive.TicketURL(row.TicketID.String)] = derive.PushFact{Failed: true}
 		}
 	}
 	return facts, nil

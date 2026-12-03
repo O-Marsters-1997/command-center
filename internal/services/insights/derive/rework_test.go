@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+	rderive "github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func TestParkReason(t *testing.T) {
@@ -80,7 +80,7 @@ func TestJobLedger(t *testing.T) {
 			facts: derive.ReworkFacts{
 				Failed: []derive.FailedCheck{failed("t1", "r", "ci-status-check"), failed("t1", "r", "unit")},
 			},
-			rollups: map[string][]string{"r": plan.DefaultRollupChecks},
+			rollups: map[string][]string{"r": rderive.DefaultRollupChecks},
 			want:    []derive.JobRow{{Name: "unit", Repo: "r", Failures: 1}},
 		},
 		{
@@ -98,7 +98,7 @@ func TestJobLedger(t *testing.T) {
 		},
 		{
 			name:    "fix tokens split evenly over non-rollup checks and sum to the run",
-			rollups: map[string][]string{"r": plan.DefaultRollupChecks},
+			rollups: map[string][]string{"r": rderive.DefaultRollupChecks},
 			facts: derive.ReworkFacts{
 				Failed: []derive.FailedCheck{failed("t1", "r", "a")},
 				Fixes: []derive.FixRun{

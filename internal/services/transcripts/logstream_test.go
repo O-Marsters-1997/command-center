@@ -20,8 +20,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
@@ -238,7 +238,7 @@ func endRun(t *testing.T, store *storepkg.Store, runID int64, at time.Time) {
 	t.Helper()
 
 	if err := store.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(runID), Outcome: plan.OutcomePush, ExitCode: option.None[int](),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomePush, ExitCode: option.None[int](),
 		Cost: option.None[float64](), EndedAt: at,
 	}); err != nil {
 		t.Fatalf("RecordDisposition(%d): %v", runID, err)
@@ -393,7 +393,7 @@ func TestModule_ServeLog(t *testing.T) {
 			appendLines(t, first, jsonToolLine("late first run"))
 			appendLines(t, second, jsonToolLine("reply"))
 			storetest.Run(t, store, storetest.RunOpts{
-				TicketURL: logTicket, Kind: plan.RunKindFollowUp, PromptHash: "hash-2",
+				TicketURL: logTicket, Kind: derive.RunKindFollowUp, PromptHash: "hash-2",
 				Pgid: 4243, StartedAt: testNow.Add(time.Minute), LogPath: second,
 			})
 		})

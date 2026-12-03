@@ -18,9 +18,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
+	rderive "github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/spend"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -52,7 +53,7 @@ type SessionPage struct {
 	PendingMessages []string                `json:"pending_messages"`
 	Model           string                  `json:"model"`
 	Models          []string                `json:"models"`
-	Efforts         []plan.Effort           `json:"efforts"`
+	Efforts         []workflow.Effort       `json:"efforts"`
 	Launched        option.Option[Age]      `json:"launched"`
 	Steps           []StepCell              `json:"steps"`
 	Selected        option.Option[StepCell] `json:"selected"`
@@ -69,38 +70,38 @@ type SessionPage struct {
 }
 
 type StepCell struct {
-	Step    string         `json:"step"`
-	Round   int            `json:"round"`
-	Glyph   plan.GlyphWord `json:"glyph"`
-	Model   string         `json:"model"`
-	Wall    string         `json:"wall"`
-	PctWeek float64        `json:"pct_week"`
-	Turns   int            `json:"turns"`
-	Live    bool           `json:"live"`
-	RunID   plan.RunID     `json:"run_id"`
+	Step    string            `json:"step"`
+	Round   int               `json:"round"`
+	Glyph   rderive.GlyphWord `json:"glyph"`
+	Model   string            `json:"model"`
+	Wall    string            `json:"wall"`
+	PctWeek float64           `json:"pct_week"`
+	Turns   int               `json:"turns"`
+	Live    bool              `json:"live"`
+	RunID   rderive.RunID     `json:"run_id"`
 }
 
-const fixStep plan.StepName = "fix"
+const fixStep workflow.StepName = "fix"
 
 type stepInputs struct {
 	live   option.Option[transcripts.WorkedSummary]
 	alive  bool
 	factor float64
-	pick   plan.RunID
+	pick   rderive.RunID
 }
 
 func buildSteps(runs []store.SessionRun, in stepInputs) ([]StepCell, option.Option[StepCell]) {
 	cells := make([]StepCell, len(runs))
 	fixes := 0
 	for i, r := range runs {
-		cell := StepCell{Step: string(r.Step), Model: r.Model, RunID: plan.RunID(r.ID), Glyph: plan.GlyphPending}
+		cell := StepCell{Step: string(r.Step), Model: r.Model, RunID: rderive.RunID(r.ID), Glyph: rderive.GlyphPending}
 		if r.Step == fixStep {
 			fixes++
 			cell.Round = fixes
 		}
-		switch outcome, err := plan.ParseOutcome(r.Outcome); {
+		switch outcome, err := rderive.ParseOutcome(r.Outcome); {
 		case i == len(runs)-1 && in.alive:
-			cell.Glyph, cell.Live = plan.GlyphRunning, true
+			cell.Glyph, cell.Live = rderive.GlyphRunning, true
 			if in.live.IsSome() {
 				cell.Wall, cell.Turns = in.live.Unwrap().Wall, in.live.Unwrap().Turns
 			}
@@ -142,13 +143,13 @@ type Prompt struct {
 }
 
 type SessionRef struct {
-	Owner string     `json:"owner"`
-	Name  string     `json:"name"`
-	N     string     `json:"n"`
-	Run   plan.RunID `json:"run"`
+	Owner string        `json:"owner"`
+	Name  string        `json:"name"`
+	N     string        `json:"n"`
+	Run   rderive.RunID `json:"run"`
 }
 
-func ParseSessionRef(ticketURL plan.TicketURL) (SessionRef, error) {
+func ParseSessionRef(ticketURL rderive.TicketURL) (SessionRef, error) {
 	parts := strings.Split(strings.TrimSuffix(string(ticketURL), "/"), "/")
 	if len(parts) < 5 || parts[len(parts)-2] != "issues" {
 		return SessionRef{}, fmt.Errorf("parse session ref %q: not an owner/name/issues/n URL", ticketURL)
@@ -180,7 +181,7 @@ func (r *Reader) Session(
 	}
 	ticketURL := row.URL
 
-	intents, err := r.reconcile.PendingIntents(ctx, plan.VerbFollowUp)
+	intents, err := r.reconcile.PendingIntents(ctx, rderive.VerbFollowUp)
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load pending verb intents: %w", err)
 	}
@@ -190,7 +191,7 @@ func (r *Reader) Session(
 			pendingMessages = append(pendingMessages, store.DecodeFollowUpPayload(intent.Payload).Message)
 		}
 	}
-	entry, _ := board.snap.Entry(plan.TicketURL(ticketURL))
+	entry, _ := board.snap.Entry(rderive.TicketURL(ticketURL))
 	model := cmp.Or(entry.Ticket.Choice.Model, config.AgentModel)
 	models := config.AgentModels()
 	if !slices.Contains(models, model) {
@@ -238,7 +239,7 @@ func (r *Reader) Session(
 	steps, selected := buildSteps(runs, stepInputs{
 		live: worked, alive: row.Alive, factor: board.spent.Fits[agentlog.SevenDay].Factor, pick: ref.Run,
 	})
-	picked := slices.IndexFunc(runs, func(run store.SessionRun) bool { return plan.RunID(run.ID) == ref.Run })
+	picked := slices.IndexFunc(runs, func(run store.SessionRun) bool { return rderive.RunID(run.ID) == ref.Run })
 	if picked >= 0 && raw.IsNone() {
 		turns = turns[picked : picked+1]
 	}
@@ -276,7 +277,7 @@ func (r *Reader) Session(
 		Turns:          turns,
 		Actions:        actions,
 		Empty:          !slices.ContainsFunc(turns, func(t Turn) bool { return len(t.Log.Phases) > 0 }),
-		AgentRunning:   row.State == plan.Running,
+		AgentRunning:   row.State == rderive.Running,
 		AwaitingInput:  row.AwaitingInput(),
 		FollowUp:       row.FollowUpAvailable(),
 		FixCI:          row.FixCI(),
@@ -284,7 +285,7 @@ func (r *Reader) Session(
 		HasLog:         row.LogPath != "",
 		Worked:         row.Log.Worked,
 		ProtectedLinks: row.ProtectedLinks(),
-		Callout:        row.Glyph == plan.GlyphFailed || row.Glyph == plan.GlyphAttention,
+		Callout:        row.Glyph == rderive.GlyphFailed || row.Glyph == rderive.GlyphAttention,
 		PRURL:          row.PRURL,
 		Chrome:         chrome,
 		Row:            row,
@@ -301,7 +302,7 @@ func (r *Reader) Session(
 		PendingMessages: pendingMessages,
 		Model:           model,
 		Models:          models,
-		Efforts:         plan.AllEfforts(),
+		Efforts:         workflow.AllEfforts(),
 	}, nil
 }
 

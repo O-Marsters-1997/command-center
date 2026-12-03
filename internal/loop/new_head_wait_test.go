@@ -3,7 +3,7 @@ package loop_test
 import (
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
@@ -18,11 +18,11 @@ func TestNewHeadRestartsTheWait(t *testing.T) {
 	ref := branchRef("repo", "cc-1")
 	ticks := func() int {
 		t.Helper()
-		return int(planInput(t, f.Store).Verdict.CheckingFor[plan.TicketURL(f.Ticket.URL)] / storepkg.TickPeriod)
+		return int(planInput(t, f.Store).Verdict.CheckingFor[derive.TicketURL(f.Ticket.URL)] / storepkg.TickPeriod)
 	}
 	observeHead := func(head string) {
-		*f.Obs = draftConsumerPR(plan.Merged, nil, head)
-		f.Obs.HeadDescends = map[plan.BranchRef]bool{ref: true}
+		*f.Obs = draftConsumerPR(derive.Merged, nil, head)
+		f.Obs.HeadDescends = map[derive.BranchRef]bool{ref: true}
 		f.tick(t)
 	}
 

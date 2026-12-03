@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 
 func (s *Store) RequestChanges(
-	ctx context.Context, ticket plan.TicketURL, payload FollowUpPayload, at time.Time,
+	ctx context.Context, ticket derive.TicketURL, payload FollowUpPayload, at time.Time,
 ) error {
 	encoded, err := payload.Encode()
 	if err != nil {
@@ -18,7 +18,7 @@ func (s *Store) RequestChanges(
 	}
 	err = s.inTx(ctx, func(q *ccdb.Queries) error {
 		_, err := queueVerbIntent(ctx, q, VerbRequest{
-			Ticket: string(ticket), Verb: plan.VerbFollowUp, Payload: encoded, At: at,
+			Ticket: string(ticket), Verb: derive.VerbFollowUp, Payload: encoded, At: at,
 		})
 		return err
 	})
@@ -28,12 +28,12 @@ func (s *Store) RequestChanges(
 	return nil
 }
 
-func (s *Store) Raise(ctx context.Context, ticket plan.TicketURL, tip plan.SHA, at time.Time) (int64, error) {
+func (s *Store) Raise(ctx context.Context, ticket derive.TicketURL, tip derive.SHA, at time.Time) (int64, error) {
 	var id int64
 	err := s.inTx(ctx, func(q *ccdb.Queries) error {
 		var err error
 		id, err = queueVerbIntent(ctx, q, VerbRequest{
-			Ticket: string(ticket), Verb: plan.VerbRaise, Payload: string(tip), At: at,
+			Ticket: string(ticket), Verb: derive.VerbRaise, Payload: string(tip), At: at,
 		})
 		return err
 	})

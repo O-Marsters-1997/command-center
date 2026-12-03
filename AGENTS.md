@@ -27,9 +27,9 @@ One binary, `cmd/cc`, wired together in `internal/app`.
 - `internal/services/<ctx>`: a service owns its tables, queries, pure `derive/`, routes and page
   builders; its interface is its root package. Flat `internal/` is the kernel, the adapters and the
   `loop` and `web` shells ([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)).
-- `internal/plan`: pure decisions. **Only `plan` derives**
-  ([ADR 13](docs/adr/0013-only-plan-derives.md)) and it imports only `spend`, `verdict`
-  and `plan/option`. `agentlog` parses agent transcripts. `services/insights/derive` is a leaf deriving the
+- `internal/services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
+  ([ADR 13](docs/adr/0013-only-plan-derives.md)); it imports `delivery` and `workflow`, never the
+  reverse, and otherwise only `spend`, `verdict` and `kernel`. `agentlog` parses agent transcripts. `services/insights/derive` is a leaf deriving the
   insights page from merged-ticket facts; `services/insights/store` reads those facts.
 - `internal/loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.

@@ -8,12 +8,14 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 type Disposition struct {
-	RunID       plan.RunID
-	Outcome     plan.Outcome
+	RunID       derive.RunID
+	Outcome     derive.Outcome
 	ExitCode    option.Option[int]
 	Cost        option.Option[float64]
 	LastMessage option.Option[string]
@@ -22,30 +24,30 @@ type Disposition struct {
 }
 
 type Push struct {
-	Ticket     plan.TicketURL
-	Tip        plan.SHA
-	BaseSHA    plan.SHA
+	Ticket     derive.TicketURL
+	Tip        derive.SHA
+	BaseSHA    derive.SHA
 	BaseBranch string
 	At         time.Time
-	Protected  []plan.PathMatch
+	Protected  []delivery.PathMatch
 }
 
 type RunSkeleton struct {
 	Ticket      string
-	Kind        plan.RunKind
+	Kind        derive.RunKind
 	BaselineSHA string
 	PromptHash  string
-	Choice      plan.AgentChoice
+	Choice      workflow.AgentChoice
 	Session     RunSession
-	Cause       plan.FollowUpCause
+	Cause       derive.FollowUpCause
 
-	Step         plan.StepName
+	Step         workflow.StepName
 	Workflow     string
 	WorkflowHash string
 }
 
 type Spawn struct {
-	RunID     plan.RunID
+	RunID     derive.RunID
 	Pgid      int
 	StartedAt time.Time
 	LogPath   string
@@ -56,34 +58,34 @@ type LaunchRequest struct {
 	PromptHash string
 	Group      string
 	Context    string
-	Choice     plan.AgentChoice
+	Choice     workflow.AgentChoice
 	Workflow   string
 	At         time.Time
 }
 
 type VerbRequest struct {
 	Ticket   string
-	Verb     plan.Verb
+	Verb     derive.Verb
 	Payload  string
 	At       time.Time
-	QueuedBy plan.QueuedBy
+	QueuedBy derive.QueuedBy
 
 	HoldUntil time.Time
 }
 
 type Consumption struct {
 	At          time.Time
-	Outcome     plan.IntentOutcome
+	Outcome     derive.IntentOutcome
 	Detail      string
-	Run         option.Option[plan.RunID]
-	TicketState plan.State
+	Run         option.Option[derive.RunID]
+	TicketState derive.State
 }
 
 type FollowUpPayload struct {
-	Message  string               `json:"message"`
-	Model    string               `json:"model"`
-	Effort   plan.Effort          `json:"effort,omitempty"`
-	Comments []plan.ReviewComment `json:"comments,omitempty"`
+	Message  string                 `json:"message"`
+	Model    string                 `json:"model"`
+	Effort   workflow.Effort        `json:"effort,omitempty"`
+	Comments []derive.ReviewComment `json:"comments,omitempty"`
 }
 
 func (p FollowUpPayload) Encode() (string, error) {

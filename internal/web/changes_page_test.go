@@ -15,12 +15,13 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 )
 
-var awaitingSettings = map[string]plan.RepoSettings{"acme/web": {Raise: plan.RaiseManual}}
+var awaitingSettings = map[string]derive.RepoSettings{"acme/web": {Raise: derive.RaiseManual}}
 
 const changesAPI = "/api/s/acme/web/1/changes"
 
@@ -90,11 +91,11 @@ func addComment(t *testing.T, server http.Handler, line, body string) commentBod
 
 func changesFixture(t *testing.T, tip func(repo string) string) (*storepkg.Store, string) {
 	t.Helper()
-	return changesFixtureAs(t, plan.OutcomeFailed, nil, tip)
+	return changesFixtureAs(t, derive.OutcomeFailed, nil, tip)
 }
 
 func changesFixtureAs(
-	t *testing.T, outcome plan.Outcome, settings map[string]plan.RepoSettings, tip func(repo string) string,
+	t *testing.T, outcome derive.Outcome, settings map[string]derive.RepoSettings, tip func(repo string) string,
 ) (*storepkg.Store, string) {
 	t.Helper()
 	repo := gittest.Init(t)
@@ -113,14 +114,14 @@ func changesFixtureAs(
 	}
 
 	st, _ := sessionStoreEnding(t, sessionRunOpts{Kind: "agent", Prompt: "p", Outcome: outcome})
-	obs := plan.Observation{
+	obs := derive.Observation{
 		ObservedAt: testNow,
 		Settings:   settings,
-		Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {}},
-		LocalTips:  map[plan.BranchRef]plan.SHA{},
+		Runs:       map[derive.TicketURL]derive.RunObservation{sessionTicket: {}},
+		LocalTips:  map[derive.BranchRef]derive.SHA{},
 	}
 	if sha := tip(repo); sha != "" {
-		obs.LocalTips[branchRef("acme/web", "cc-1")] = plan.SHA(sha)
+		obs.LocalTips[branchRef("acme/web", "cc-1")] = derive.SHA(sha)
 	}
 	if err := st.SaveObservation(t.Context(), obs); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
@@ -240,7 +241,7 @@ func TestChangesPage(t *testing.T) {
 		if err != nil || len(comments) != 0 {
 			t.Errorf("Comments after request = %v, %v, want none", comments, err)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), plan.VerbFollowUp)
+		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil || len(intents) != 1 {
 			t.Fatalf("PendingVerbIntents(follow-up) = %v, %v, want one", intents, err)
 		}
@@ -252,7 +253,7 @@ func TestChangesPage(t *testing.T) {
 			t.Fatalf("follow-up comments = %v, want one", payload.Comments)
 		}
 		got := payload.Comments[0]
-		if got.Path != "src/a.go" || got.Line != 1 || got.Side != plan.SideNew || got.Body != "rename this" ||
+		if got.Path != "src/a.go" || got.Line != 1 || got.Side != derive.SideNew || got.Body != "rename this" ||
 			!strings.Contains(got.Hunk, "+package a") {
 			t.Errorf("follow-up comment = %+v, want src/a.go new line 1 %q on its hunk", got, "rename this")
 		}
@@ -265,11 +266,11 @@ func TestChangesPage(t *testing.T) {
 			sha = gittest.Run(t, repo, "rev-parse", "cc-1")
 			return sha
 		})
-		obs := plan.Observation{
+		obs := derive.Observation{
 			ObservedAt: testNow,
-			Runs:       map[plan.TicketURL]plan.RunObservation{sessionTicket: {}},
-			LocalTips:  map[plan.BranchRef]plan.SHA{branchRef("acme/web", "cc-1"): plan.SHA(sha)},
-			PRs:        map[plan.BranchRef]plan.PR{branchRef("acme/web", "cc-1"): {Number: 7, State: plan.Merged}},
+			Runs:       map[derive.TicketURL]derive.RunObservation{sessionTicket: {}},
+			LocalTips:  map[derive.BranchRef]derive.SHA{branchRef("acme/web", "cc-1"): derive.SHA(sha)},
+			PRs:        map[derive.BranchRef]derive.PR{branchRef("acme/web", "cc-1"): {Number: 7, State: derive.Merged}},
 		}
 		if err := st.SaveObservation(t.Context(), obs); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
@@ -285,7 +286,7 @@ func TestChangesPage(t *testing.T) {
 		if rec.Code != http.StatusConflict {
 			t.Errorf("POST request = %d, want %d", rec.Code, http.StatusConflict)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), plan.VerbFollowUp)
+		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil || len(intents) != 0 {
 			t.Errorf("PendingVerbIntents(follow-up) = %v, %v, want none", intents, err)
 		}
@@ -305,12 +306,12 @@ func TestChangesPage(t *testing.T) {
 		}](t, rec); rec.Code != http.StatusOK || got.Meta != "1 comment · opus · high" || len(got.Comments) != 1 {
 			t.Fatalf("POST request = %d %+v, want the sent state naming comment, model and effort", rec.Code, got)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), plan.VerbFollowUp)
+		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil || len(intents) != 1 {
 			t.Fatalf("PendingVerbIntents(follow-up) = %v, %v, want one", intents, err)
 		}
 		payload := storepkg.DecodeFollowUpPayload(intents[0].Payload)
-		if payload.Model != "opus" || payload.Effort != plan.EffortHigh {
+		if payload.Model != "opus" || payload.Effort != workflow.EffortHigh {
 			t.Errorf("follow-up model, effort = %q, %q, want opus, high", payload.Model, payload.Effort)
 		}
 	})
@@ -355,7 +356,7 @@ func TestChangesPage(t *testing.T) {
 	t.Run("raise queues the posted sha, clears comments and returns the PR link once consumed", func(t *testing.T) {
 		t.Parallel()
 		var sha string
-		st, dataDir := changesFixtureAs(t, plan.OutcomePush, awaitingSettings, func(repo string) string {
+		st, dataDir := changesFixtureAs(t, derive.OutcomePush, awaitingSettings, func(repo string) string {
 			sha = gittest.Run(t, repo, "rev-parse", "cc-1")
 			return sha
 		})
@@ -371,7 +372,7 @@ func TestChangesPage(t *testing.T) {
 			poll := time.NewTicker(10 * time.Millisecond)
 			defer poll.Stop()
 			for ; t.Context().Err() == nil; <-poll.C {
-				intents, err := st.PendingVerbIntents(t.Context(), plan.VerbRaise)
+				intents, err := st.PendingVerbIntents(t.Context(), derive.VerbRaise)
 				if err != nil {
 					consumer <- err
 					return
@@ -382,7 +383,7 @@ func TestChangesPage(t *testing.T) {
 						return
 					}
 					push := storepkg.Push{
-						Ticket: sessionTicket, Tip: plan.SHA(sha), BaseSHA: plan.SHA(sha), BaseBranch: "main", At: testNow,
+						Ticket: sessionTicket, Tip: derive.SHA(sha), BaseSHA: derive.SHA(sha), BaseBranch: "main", At: testNow,
 					}
 					if err := st.RecordPush(t.Context(), push); err != nil {
 						consumer <- err
@@ -420,7 +421,7 @@ func TestChangesPage(t *testing.T) {
 		if rec.Code != http.StatusConflict {
 			t.Errorf("POST raise = %d, want %d", rec.Code, http.StatusConflict)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), plan.VerbRaise)
+		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbRaise)
 		if err != nil || len(intents) != 0 {
 			t.Errorf("PendingVerbIntents(raise) = %v, %v, want none", intents, err)
 		}
