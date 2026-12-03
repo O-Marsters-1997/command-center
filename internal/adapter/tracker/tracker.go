@@ -6,12 +6,11 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 )
 
 type Kind string
 
-const GitHub = Kind(plan.TrackerGitHub)
+const GitHub Kind = "github"
 
 type Feature string
 
@@ -62,7 +61,7 @@ func ForRemote(resolve Resolver, kind Kind, remote string) (src Source, ok bool,
 	if remote == "" {
 		return nil, false, nil
 	}
-	src, err = resolve(kind, plan.NormaliseRemote(remote))
+	src, err = resolve(kind, remote)
 	if err != nil {
 		return nil, false, fmt.Errorf("resolve tracker for %s: %w", remote, err)
 	}

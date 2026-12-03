@@ -11,6 +11,13 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 )
 
+func imported(t tracker.Ticket, repo string) storepkg.ImportedTicket {
+	return storepkg.ImportedTicket{
+		URL: t.URL, Title: t.Title, Body: t.Body, Status: t.Status, BlockedBy: t.BlockedBy,
+		Branch: tracker.BranchSlug(t.Number, t.Title), Repo: repo,
+	}
+}
+
 func TestFeatures(t *testing.T) {
 	t.Parallel()
 
@@ -20,7 +27,7 @@ func TestFeatures(t *testing.T) {
 		ctx := t.Context()
 		store := openStore(t)
 		ticketURL := "https://github.com/acme/alpha/issues/1"
-		seed := []storepkg.ImportedTicket{{Ticket: tracker.Ticket{URL: ticketURL, Number: 1, Title: "Add x"}, Repo: "alpha"}}
+		seed := []storepkg.ImportedTicket{imported(tracker.Ticket{URL: ticketURL, Number: 1, Title: "Add x"}, "alpha")}
 		if err := store.ImportTickets(ctx, "project:x", seed, testNow); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)
 		}

@@ -222,7 +222,7 @@ linters:
             - "$all"
             - "!$test"
             - "!**/internal/services/insights/**"
-            - "!**/internal/web/view/session.go" # phase 6: session.go still names derive.Metric
+            - "!**/internal/web/view/session.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/derive
               desc: callers import the service root, never a subpackage (ADR 0030)
@@ -262,13 +262,12 @@ linters:
             - "!**/cmd/cc/*.go" # phase 7
             - "!**/internal/adapter/git/*.go" # phase 7
             - "!**/internal/adapter/runner/*.go" # phase 7
-            - "!**/internal/adapter/tracker/*.go" # phase 6
             - "!**/internal/app/*.go" # phase 7
             - "!**/internal/config/*.go" # phase 7
             - "!**/internal/demo/*.go" # phase 7
-            - "!**/internal/loop/*.go" # phase 6
-            - "!**/internal/web/*.go" # phase 6
-            - "!**/internal/web/view/*.go" # phase 6
+            - "!**/internal/loop/*.go" # phase 7
+            - "!**/internal/web/*.go" # phase 7
+            - "!**/internal/web/view/*.go" # phase 7
             - "!**/e2e/register/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/plan$

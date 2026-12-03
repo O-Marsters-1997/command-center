@@ -19,7 +19,6 @@ import (
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
 
-	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
@@ -308,7 +307,7 @@ func (s *Store) ImportRepoTickets(
 			}
 			rows = append(rows, ticketRow{
 				URL: t.URL, Repo: t.Repo, Source: t.Source, Feature: feature, Title: t.Title, Body: t.Body,
-				Status: t.Status, SyncedAt: &syncedAt, Branch: tracker.BranchSlug(t.Number, t.Title),
+				Status: t.Status, SyncedAt: &syncedAt, Branch: t.Branch,
 				BlockedBy: blockedBy,
 			})
 		}

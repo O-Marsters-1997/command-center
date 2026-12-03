@@ -56,7 +56,7 @@ func (l *Loop) featureTickets(ctx context.Context, feature, onlyRepo string) ([]
 		if settings, ok := lastObs.Settings[repo.Name]; ok {
 			trackerKind = settings.Tracker
 		}
-		src, ok, err := tracker.ForRemote(l.trackerFor, tracker.Kind(trackerKind), repo.Remote)
+		src, ok, err := tracker.ForRemote(l.trackerFor, tracker.Kind(trackerKind), plan.NormaliseRemote(repo.Remote))
 		if err != nil {
 			return nil, fmt.Errorf("import %s: %w", feature, err)
 		}
@@ -69,7 +69,10 @@ func (l *Loop) featureTickets(ctx context.Context, feature, onlyRepo string) ([]
 			return nil, fmt.Errorf("import %s from %s: %w", feature, repo.Name, err)
 		}
 		for _, t := range tickets {
-			matched = append(matched, store.ImportedTicket{Ticket: t, Repo: repo.Name, Source: trackerKind})
+			matched = append(matched, store.ImportedTicket{
+				URL: t.URL, Title: t.Title, Body: t.Body, Status: t.Status, BlockedBy: t.BlockedBy,
+				Branch: tracker.BranchSlug(t.Number, t.Title), Repo: repo.Name, Source: trackerKind,
+			})
 		}
 	}
 	return matched, nil
