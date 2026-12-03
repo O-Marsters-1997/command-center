@@ -197,7 +197,7 @@ func (r *Reader) Snapshot(ctx context.Context, now time.Time) (derive.Snapshot, 
 		return derive.Snapshot{}, fmt.Errorf("load plan input: %w", err)
 	}
 	in.Now = now
-	return derive.Daemon{Workflows: config.Workflows()}.Derive(in), nil
+	return derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(in), nil
 }
 
 func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board, error) {

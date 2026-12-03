@@ -86,7 +86,7 @@ func New(d Deps, opts ...Option) *Loop {
 		worktrees: git.Library{},
 		validate:  repos.Validate,
 		nudgeCh:   make(chan struct{}, 1),
-		workflows: config.Workflows(),
+		workflows: reconcile.Workflows(config.Workflows()),
 		publisher: stream.Discard{},
 	}
 	for _, opt := range opts {

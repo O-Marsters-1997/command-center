@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
@@ -121,7 +122,7 @@ func TestModule_ImportOffers(t *testing.T) {
 			return &trackertest.Source{}, nil
 		}
 		m := readyModule(t, resolve, map[string]string{"alpha": "git@github.com:acme/alpha.git"})
-		settings := map[string]config.RepoSettings{"alpha": {Tracker: "linear"}}
+		settings := map[string]derive.RepoSettings{"alpha": {Tracker: "linear"}}
 
 		if _, err := m.ImportOffers(t.Context(), settings, nil); err != nil {
 			t.Fatalf("ImportOffers: %v", err)

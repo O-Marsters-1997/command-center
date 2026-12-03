@@ -16,7 +16,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
@@ -120,7 +119,7 @@ func baseObservation(f stackedFixture, parentTip string) rderive.Observation {
 		},
 		Runs:     map[rderive.TicketURL]rderive.RunObservation{},
 		MidMerge: map[rderive.BranchRef]bool{},
-		Settings: map[string]config.RepoSettings{"repo": {Stacking: true}},
+		Settings: map[string]rderive.RepoSettings{"repo": {Stacking: true}},
 	}
 }
 

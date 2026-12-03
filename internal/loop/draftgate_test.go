@@ -9,7 +9,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
@@ -44,7 +43,7 @@ func draftConsumerPR(
 			branchRef("services", "pla-40"): {State: blockerState},
 		},
 		BranchTips: map[derive.BranchRef]derive.SHA{branchRef("repo", derive.DefaultBaseBranch): "main-tip"},
-		Settings:   map[string]config.RepoSettings{"repo": {Checks: verdict.Predicate{Success: "CI"}}},
+		Settings:   map[string]derive.RepoSettings{"repo": {Checks: verdict.Predicate{Success: "CI"}}},
 	}
 }
 
