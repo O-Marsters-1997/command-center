@@ -1,3 +1,5 @@
+import type { ConnectionNotice } from "./ui/connection-banner.tsx";
+
 export function failureText(event: "responseError" | "sendError", status?: number): string {
   if (event === "sendError") return "Could not reach the server.";
   if (status === 503) return "The database is unreachable.";
@@ -13,8 +15,6 @@ export type ConnectionState = {
   streamDown: boolean;
   databaseDown: boolean;
 };
-
-export type ConnectionNotice = { word: "failed" | "attention"; text: string };
 
 export function connectionNotice(
   state: ConnectionState,

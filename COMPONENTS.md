@@ -356,6 +356,8 @@ Source: `web/src/ui/tray-panel.tsx`
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `tray` | `Tray` | yes |  |
+| `age` | `(stamp: string) => string` | yes |  |
+| `onUndo` | `(item: TrayItem) => Promise<void>` | yes |  |
 
 Stories:
 

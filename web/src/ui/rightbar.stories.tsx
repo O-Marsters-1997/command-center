@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../../.storybook/why.ts";
-import { stackProps } from "../page-styles.ts";
+import { stackProps } from "./styles.ts";
 import { Rightbar } from "./rightbar.tsx";
 
 const meta = {

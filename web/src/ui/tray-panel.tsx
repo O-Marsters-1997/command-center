@@ -1,35 +1,25 @@
 import { createSignal, For, Show } from "solid-js";
-import { shortAge } from "../clock.ts";
-import { invalidate } from "../stream.ts";
 import type { Tray, TrayItem } from "../wire/view.ts";
 import { Button } from "./button.tsx";
 import { Flag } from "./flag.tsx";
 import { Glyph } from "./glyph.tsx";
-
-async function undo(item: TrayItem): Promise<void> {
-  const body = new URLSearchParams({
-    ticket: item.ticket,
-    verb: item.verb,
-    intent: String(item.id),
-    from: "tray",
-  });
-  const res = await fetch("/verb/undo", { method: "POST", body });
-  if (!res.ok) throw new Error(`undo ${item.verb}: ${res.status}`);
-  invalidate();
-}
 
 function clock(at: string): string {
   return new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 /** Lists in-progress and recent verbs; in-progress ones can be undone, and an undo failure shows as an alert. */
-export function TrayPanel(props: { tray: Tray }) {
+export function TrayPanel(props: {
+  tray: Tray;
+  age: (stamp: string) => string;
+  onUndo: (item: TrayItem) => Promise<void>;
+}) {
   const [failure, setFailure] = createSignal("");
 
-  const onUndo = async (item: TrayItem) => {
+  const undo = async (item: TrayItem) => {
     setFailure("");
     try {
-      await undo(item);
+      await props.onUndo(item);
     } catch (err) {
       setFailure(err instanceof Error ? err.message : String(err));
     }
@@ -66,11 +56,11 @@ export function TrayPanel(props: { tray: Tray }) {
                       <Flag>auto</Flag>
                     </Show>{" "}
                     <span class="text-muted">
-                      {item().phase} · <time datetime={item().since.stamp}>{shortAge(item().since.stamp)}</time>
+                      {item().phase} · <time datetime={item().since.stamp}>{props.age(item().since.stamp)}</time>
                     </span>
                   </span>
                   <Show when={item().undo_until}>
-                    <Button variant="ghost" small onClick={() => onUndo(item())}>
+                    <Button variant="ghost" small onClick={() => undo(item())}>
                       Undo
                     </Button>
                   </Show>
