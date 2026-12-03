@@ -3,5 +3,7 @@ vcs:
 
 projects:
   cc: '.'
-  web: 'web'
+  web: 'apps/web'
+  ui: 'packages/ui'
+  wire: 'packages/wire'
   e2e: 'e2e'

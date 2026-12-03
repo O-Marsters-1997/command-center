@@ -72,7 +72,7 @@ type_mappings:
 
 packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/web/view
-    output_path: web/src/wire/view.ts
+    output_path: packages/wire/src/view.ts
     enum_style: union
     frontmatter: |
       import type * as plan from "./plan";
@@ -87,17 +87,17 @@ packages:
       import type * as transcripts from "./transcripts";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit
-    output_path: web/src/wire/viewkit.ts
+    output_path: packages/wire/src/viewkit.ts
     enum_style: union
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights
-    output_path: web/src/wire/insights.ts
+    output_path: packages/wire/src/insights.ts
     enum_style: union
     include_files: [page.go, params.go, wire.go]
     frontmatter: |
       import type * as insight from "./insight";
       import type * as viewkit from "./viewkit";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts
-    output_path: web/src/wire/transcripts.ts
+    output_path: packages/wire/src/transcripts.ts
     enum_style: union
     include_files: [logline.go, vocab.go, logview.go, logreadout.go, raw.go]
     frontmatter: |
@@ -106,7 +106,7 @@ packages:
       import type * as agentlog from "./agentlog";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow
-    output_path: web/src/wire/workflow.ts
+    output_path: packages/wire/src/workflow.ts
     enum_style: union
     include_files: [vocab.go, compose.go, workflow.go]
     frontmatter: |
@@ -115,11 +115,11 @@ packages:
       export type Reason = string;
       export type ConflictAt = string;
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery
-    output_path: web/src/wire/delivery.ts
+    output_path: packages/wire/src/delivery.ts
     enum_style: union
     include_files: [push.go]
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive
-    output_path: web/src/wire/plan.ts
+    output_path: packages/wire/src/plan.ts
     enum_style: union
     include_files: [vocab.go, review.go, intent.go, ids.go, disposition.go]
     frontmatter: |
@@ -145,7 +145,7 @@ packages:
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive
-    output_path: web/src/wire/insight.ts
+    output_path: packages/wire/src/insight.ts
     enum_style: union
     frontmatter: |
       import type * as plan from "./plan";
@@ -157,7 +157,7 @@ packages:
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/derive
-    output_path: web/src/wire/memory.ts
+    output_path: packages/wire/src/memory.ts
     enum_style: union
     frontmatter: |
       import type * as plan from "./plan";
@@ -169,7 +169,7 @@ packages:
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
-    output_path: web/src/wire/agentlog.ts
+    output_path: packages/wire/src/agentlog.ts
     enum_style: union
     include_files: [raw.go]
     frontmatter: |
@@ -182,7 +182,7 @@ packages:
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git
-    output_path: web/src/wire/git.ts
+    output_path: packages/wire/src/git.ts
     enum_style: union
     include_files: [diff.go]
     frontmatter: |
@@ -195,7 +195,7 @@ packages:
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store
-    output_path: web/src/wire/store.ts
+    output_path: packages/wire/src/store.ts
     enum_style: union
     include_files: [events.go]
     frontmatter: |
@@ -208,7 +208,7 @@ packages:
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
-    output_path: web/src/wire/verdict.ts
+    output_path: packages/wire/src/verdict.ts
     enum_style: union
     frontmatter: |
       import type * as plan from "./plan";
@@ -220,7 +220,7 @@ packages:
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option
-    output_path: web/src/wire/option.ts
+    output_path: packages/wire/src/option.ts
     exclude_files: [option.go]
     frontmatter: |
       export type Option<T> = T | null;

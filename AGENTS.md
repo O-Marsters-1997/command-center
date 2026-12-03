@@ -10,13 +10,13 @@ Glossary: `CONTEXT.md`. Mechanism: `docs/designs/command-centre-design.md`. Deci
 
 - **Load the `go-idiomatic` skill before editing any `.go` file**, tests included. Existing code
   that breaks it is not licence to match it.
-- **Load the `solid-app` skill before editing anything under `web/src/`.** The `require-solid-skill`
+- **Load the `solid-app` skill before editing anything under `apps/web/src/` or `packages/ui/src/`.** The `require-solid-skill`
   hook refuses Edit and Write there until it has loaded.
 - Comments follow `~/.claude/rules/comments.md`.
 - **Write source files with Edit or Write, never Bash heredocs, `sed -i` or `perl -pi`.** The
   `require-go-skills`, `require-solid-skill` and `check-written-comments` hooks only see Edit and
   Write.
-- Use **bun** in `web/`, never npm, pnpm or yarn.
+- Use **bun** in the root workspace (`apps/web`, `packages/ui`, `packages/wire`), never npm, pnpm or yarn.
 - Open pull requests as drafts. The repo is squash-merge only, so GitHub's PR state is the only
   honest merge test.
 
@@ -54,10 +54,10 @@ The stack is unusual and the wrong assumption is expensive.
 - **The visual target is `DESIGN.md` (Signal)**, and the component index is `COMPONENTS.md`. Read
   both before UI work. `PRODUCT.md` is the product record `/impeccable` reads. Check a changed
   route against `DESIGN.md` at 1440px and 390px with `just design-shots`.
-- **One Solid 2 app** in `web/src` renders every page. Go answers each page path with the shell and
+- **One Solid 2 app** in `apps/web/src` renders every page. Go answers each page path with the shell and
   serves JSON. No React, no app framework.
 - **View models are the wire.** `internal/web/view` structs are the JSON, and `just wire` generates
-  `web/src/wire/*.ts` from them, checked in CI as sqlc output is
+  `packages/wire/src/*.ts` from them, checked in CI as sqlc output is
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Never hand-edit it. Times travel as
   RFC3339 stamps.
 - **Data comes through `useView(path)`** and the pushed `/stream`
@@ -66,15 +66,15 @@ The stack is unusual and the wrong assumption is expensive.
 - **No derivation in TS** ([ADR 13](docs/adr/0013-only-plan-derives.md)). The client maps a glyph
   word to `glyph glyph-{word}` and renders the labels and keys `view` supplies. TS code that
   recomputes a `derive` value is a bug.
-- **Shared components live in `web/src/ui`**, each with a CSF 3 `*.stories.tsx` file shown in
-  Storybook (`just storybook`, which writes `web/.storybook-url`) and tested by
+- **Shared components live in `packages/ui/src`** (`@cc/ui`), each with a CSF 3 `*.stories.tsx` file shown in
+  Storybook (`just storybook`, which writes `packages/ui/.storybook-url`) and tested by
   `just storybook-test` in Chromium with axe. `design/manifest` maps each design prototype screen
   or component to a story or route.
-- Never hand-edit `web/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
+- Never hand-edit `packages/ui/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
 - **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.
   `just route-check /route` and `just design-shots` drive it with `@playwright/test`, a second approved
-  `web/` package; run `bunx playwright install chromium` once.
-- **Tailwind v4, CSS-first.** `web/app.css` holds the `@theme` oklch tokens. The
+  `apps/web` package; run `bunx playwright install chromium` once.
+- **Tailwind v4, CSS-first.** `packages/ui/app.css` holds the `@theme` oklch tokens. The
   theme is light only: no dark block, no toggle
   ([ADR 1](docs/adr/0001-one-global-stylesheet.md)). There is no `tailwind.config.*` and will not be one.
 - **Go never depends on Node.** `test`, `e2e` and `lint` are Go-only; the tests that read the built
@@ -82,7 +82,7 @@ The stack is unusual and the wrong assumption is expensive.
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md)).
 - **Dev loop:** `just web-dev` starts `cc demo` and Vite behind a proxy and prints the Vite URL.
 
-**Package allowlist for `web/`:** Solid and its tooling, `@kobalte/core` (the only headless
+**Package allowlist for the bun workspace:** Solid and its tooling, `@kobalte/core` (the only headless
 primitive library), `tailwind-variants`, Storybook 10 (`storybook`, `storybook-solidjs-vite`,
 `@storybook/addon-vitest`, `@storybook/addon-a11y`, `@storybook/addon-docs` and
 `@vitest/browser-playwright`), `@tanstack/charts` (the only chart package), `@playwright/test` and
@@ -171,7 +171,7 @@ Tooling:
 
 - Before writing or reviewing a test, load the testing-policy skill.
 - `go-idiomatic`'s Testing section is the authority on how a Go test is written.
-- Pure logic in `web/src/*.ts` runs under `bun test`. Components run under Vitest with the
+- Pure logic in `apps/web/src/*.ts` runs under `bun test`. Components run under Vitest with the
   `@solidjs/diagnostics/vitest` matchers. Playwright journeys run against the real `cc` binary in
   demo mode.
 - `internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
@@ -184,8 +184,8 @@ Tooling:
 ## Boundaries: never hand-edit
 
 - `internal/services/*/store/sqlc/**` → `just sqlc`, committed with the query or migration change
-- `web/src/wire/**` → `just wire`, committed with the `internal/web/view` change
-- `cmd/cc/dist/**` → `just assets` (builds `web/dist`, copies it), gitignored; a binary built without it is unstyled
+- `packages/wire/src/**` → `just wire`, committed with the `internal/web/view` change
+- `cmd/cc/dist/**` → `just assets` (builds `apps/web/dist`, copies it), gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md))
 - `.github/**`, `go.mod`, `go.sum` are deny-listed for agent pushes. Work that needs a CI change
