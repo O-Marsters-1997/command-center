@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -141,6 +142,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
+		Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
 	return &App{

@@ -1,12 +1,25 @@
 package web_test
 
 import (
+	"net/http"
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 )
+
+func TestServer_logOrShell(t *testing.T) {
+	t.Parallel()
+
+	target := "/ticket/" + url.PathEscape("https://github.com/o/r/issues/77") + "/log"
+	rec := do(t, newServer(openStore(t), testNow), http.MethodGet, target, req{})
+	if got := rec.Header.Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
+		t.Errorf("Content-Type = %q, want the shell's text/html", got)
+	}
+}
 
 func shellStore(t *testing.T, observedAt *time.Time, tickErr string) *storepkg.Store {
 	t.Helper()

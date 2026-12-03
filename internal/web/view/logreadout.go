@@ -6,6 +6,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 )
 
 type WorkedLine struct {
@@ -46,7 +47,7 @@ func storedStats(m option.Option[agentlog.RunMetrics]) (runStats, bool) {
 func (s runStats) worked() WorkedLine {
 	line := WorkedLine{Label: "Worked for " + formatShort(s.wall)}
 	if s.turns > 0 {
-		line.Stats = "· " + plural(s.turns, "turn", "turns")
+		line.Stats = "· " + transcripts.Plural(s.turns, "turn", "turns")
 	}
 	return line
 }

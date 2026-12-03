@@ -237,6 +237,11 @@ linters:
               desc: callers import the service root, never a subpackage (ADR 0030)
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest
               desc: usagetest is for test files only
+        transcripts-via-root:
+          files: ["$all", "!**/internal/services/transcripts/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/transcripts/
+              desc: callers import the service root, never a subpackage (ADR 0030)
         memory-via-root:
           files: ["$all", "!$test", "!**/internal/services/memory/**"]
           deny:

@@ -20,8 +20,41 @@ type (
 	EditRequest      = store.EditRequest
 	EditTicketIntent = store.EditTicketIntent
 	FollowUpPayload  = store.FollowUpPayload
+	EventKind        = store.EventKind
+	CheckState       = derive.CheckState
 	ReviewComment    = derive.ReviewComment
 )
+
+const (
+	EventPROpened     = store.EventPROpened
+	EventPRMerged     = store.EventPRMerged
+	EventChecksLanded = store.EventChecksLanded
+	EventRunLaunched  = store.EventRunLaunched
+	EventPushed       = store.EventPushed
+	EventRunDisposed  = store.EventRunDisposed
+)
+
+var ErrNotFound = store.ErrNotFound
+
+const eventPageSize = 500
+
+func (m *Module) EachTicketEvent(ctx context.Context, ticket string, afterID int64, fn func(Event) error) error {
+	for {
+		page, err := m.deps.Store.TicketEventsAfter(ctx, ticket, afterID, eventPageSize)
+		if err != nil {
+			return fmt.Errorf("read ticket events for %s: %w", ticket, err)
+		}
+		for _, e := range page {
+			if err := fn(e); err != nil {
+				return err
+			}
+			afterID = e.ID
+		}
+		if len(page) < eventPageSize {
+			return nil
+		}
+	}
+}
 
 func (m *Module) PendingEditTicketIntents(ctx context.Context) ([]EditTicketIntent, error) {
 	intents, err := m.deps.Store.PendingEditTicketIntents(ctx)

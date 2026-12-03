@@ -15,7 +15,8 @@ import { useView } from "./view.ts";
 import { postVerb } from "./verbs.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
 import { hasRightbar, stackProps } from "./page-styles.ts";
-import type { LogLine, SessionPage, StackLink } from "./wire/view.ts";
+import type { LogLine } from "./wire/transcripts.ts";
+import type { SessionPage, StackLink } from "./wire/view.ts";
 
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 const skillPill =
