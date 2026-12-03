@@ -131,7 +131,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
 	reviewModule := review.New(pool, logger)
-	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), hub, logger)
+	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), seams.Clock, hub, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(loop.Deps{
 		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,

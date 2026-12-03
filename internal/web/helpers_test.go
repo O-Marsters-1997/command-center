@@ -15,11 +15,13 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -48,8 +50,9 @@ var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 
 func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Option) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
-	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir}
+	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir, Hub: stream.NewHub()}
 	if pool := cctest.Pool(st); pool != nil {
+		deps.Repos = repos.New(pool, nil, clock, deps.Hub, logger)
 		module := usage.New(pool, logger)
 		deps.Usage = module
 		deps.Reconcile = reconcile.New(st, module, nil)

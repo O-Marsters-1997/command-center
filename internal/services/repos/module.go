@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -32,9 +34,12 @@ var (
 	ErrNotFound        = derive.ErrNotFound
 )
 
+type Clock interface{ Now() time.Time }
+
 type Deps struct {
 	Store     Store
 	Resolve   tracker.Resolver
+	Clock     Clock
 	Publisher stream.Publisher
 	Logger    *slog.Logger
 }
@@ -43,11 +48,21 @@ type Module struct{ deps Deps }
 
 func Build(deps Deps) *Module { return &Module{deps: deps} }
 
-func New(pool *pgxpool.Pool, resolve tracker.Resolver, publisher stream.Publisher, logger *slog.Logger) *Module {
-	return Build(Deps{Store: store.New(pool), Resolve: resolve, Publisher: publisher, Logger: logger})
+func New(
+	pool *pgxpool.Pool, resolve tracker.Resolver, clock Clock, publisher stream.Publisher, logger *slog.Logger,
+) *Module {
+	return Build(Deps{Store: store.New(pool), Resolve: resolve, Clock: clock, Publisher: publisher, Logger: logger})
 }
 
-func (m *Module) Routes(mux *http.ServeMux) {}
+func (m *Module) Routes(mux *http.ServeMux) {
+	log := m.deps.Logger
+	mux.Handle("POST /projects", handlers.Serve(log, handlers.DecodeForm[projectForm], m.createProject, m.redirect))
+	mux.Handle("POST /projects/{name}", handlers.Serve(log, handlers.DecodeForm[projectForm], m.editProject, m.redirect))
+	mux.Handle("POST /projects/{name}/delete",
+		handlers.Serve(log, handlers.DecodeForm[projectForm], m.deleteProject, m.redirect))
+	mux.Handle("POST /repos/{owner}/{name}/project",
+		handlers.Serve(log, handlers.DecodeForm[projectForm], m.setRepoProject, m.redirect))
+}
 
 func (m *Module) Repos(ctx context.Context) ([]Repo, error) {
 	repos, err := m.deps.Store.Repos(ctx)
