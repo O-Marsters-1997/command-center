@@ -30,7 +30,8 @@ func newObserverFixture(t *testing.T) *observerFixture {
 	cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 	store := openStore(t)
 	trackRepo(t, store, "repo", filepath.Join(root, "remote.git"))
-	return &observerFixture{repoPath: repoPath, store: store, observe: loop.NewObserver(store, &ghtest.Forge{}, cfg)}
+	observe := loop.NewObserver(store, reposOf(store), &ghtest.Forge{}, cfg)
+	return &observerFixture{repoPath: repoPath, store: store, observe: observe}
 }
 
 func (f *observerFixture) observation(t *testing.T) plan.Observation {
@@ -92,7 +93,7 @@ func TestNewObserver(t *testing.T) {
 		forge := &ghtest.Forge{}
 		forge.Seed(ghtest.Seed{Titles: map[string]string{string(open): "Open one"}})
 
-		obs, err := loop.NewObserver(st, forge, cfg)(t.Context())
+		obs, err := loop.NewObserver(st, reposOf(st), forge, cfg)(t.Context())
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
@@ -154,7 +155,7 @@ func TestNewObserver(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		obs, err := loop.NewObserver(st, &ghtest.Forge{}, cfg)(t.Context())
+		obs, err := loop.NewObserver(st, reposOf(st), &ghtest.Forge{}, cfg)(t.Context())
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
@@ -177,7 +178,7 @@ func TestNewObserver(t *testing.T) {
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
 		storetest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"})
 		forge := &ghtest.Forge{}
-		f := &observerFixture{repoPath: repoPath, store: st, observe: loop.NewObserver(st, forge, cfg)}
+		f := &observerFixture{repoPath: repoPath, store: st, observe: loop.NewObserver(st, reposOf(st), forge, cfg)}
 		a := branchRef("repo", "a")
 
 		f.pushBranch(t, "a", "a.txt", "agent\n")

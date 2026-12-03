@@ -18,6 +18,10 @@ and the project rules (name pattern, hue range, membership).
 | `FeatureTickets(ctx, feature, onlyRepo, settings)` | loop |
 | `ImportOffers(ctx, settings, tickets)`  | any       |
 
+Package functions: `Validate(ctx, dataDir, repo, now)` checks merge settings, ensures the checkout
+and reads the settings file, returning the repo settled Ready or Refused. It shells out to `gh`
+and `git`, so the loop calls it on the tick. `ReadSettings` and `Refuse` are its helpers.
+
 - `Module`, built with `New(pool, resolve, clock, publisher, logger)` or `Build(Deps)`. `Routes`
   mounts `POST /projects`, `POST /projects/{name}`, `POST /projects/{name}/delete` and
   `POST /repos/{owner}/{name}/project`. Each publishes `stream.Projects`, then answers 303 to the
