@@ -208,7 +208,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
-	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
+	reconcileModule := reconcile.New(st, usageModule, reconcile.Workflows(config.Workflows()))
 	lp := loop.New(
 		loop.Deps{
 			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule,
@@ -370,7 +370,7 @@ func (s *Sim) states(ctx context.Context) (map[derive.TicketURL]derive.State, er
 		return nil, fmt.Errorf("load plan input: %w", err)
 	}
 	in.Now = s.clock.Now()
-	snap := derive.Daemon{Workflows: config.Workflows()}.Derive(in)
+	snap := derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(in)
 	states := make(map[derive.TicketURL]derive.State, len(s.issues))
 	for _, i := range s.issues {
 		ref := derive.TicketURL(i.url)

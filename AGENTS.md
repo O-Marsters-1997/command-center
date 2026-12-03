@@ -29,8 +29,8 @@ One binary, `cmd/cc`, wired together in `internal/app`.
   `loop` and `web` shells ([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)).
 - `internal/services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
   ([ADR 13](docs/adr/0013-only-plan-derives.md)); it imports `delivery` and `workflow`, never the
-  reverse, and otherwise only `spend`, `verdict` and `kernel`. `agentlog` parses agent transcripts. `services/insights/derive` is a leaf deriving the
-  insights page from merged-ticket facts; `services/insights/store` reads those facts.
+  reverse, and otherwise only `spend`, `verdict` and `kernel`. `agentlog` parses agent transcripts.
+  `services/insights/derive` is a leaf deriving the insights page from merged-ticket facts; `services/insights/store` reads those facts.
 - `internal/loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
 - `internal/db`: the embedded migrations, `Migrate`, and the `cctest` test database.
@@ -42,7 +42,7 @@ One binary, `cmd/cc`, wired together in `internal/app`.
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
 - `internal/web`: the app shell, the JSON view-model endpoints and `/stream`. It derives per
-  request through `plan` and caches nothing.
+  request through `reconcile/derive` and caches nothing.
 - `internal/adapter`: the edges to the outside world, `command`, `gh`, `git`, `tracker` and
   `runner`, with each test double beside its adapter (`gh/ghtest`, `git/gittest` and so on).
 - `internal/config` and `internal/demo` sit beside `internal/app`, which composes the tiers.
@@ -65,7 +65,7 @@ The stack is unusual and the wrong assumption is expensive.
   the router's outlet and never remounts.
 - **No derivation in TS** ([ADR 13](docs/adr/0013-only-plan-derives.md)). The client maps a glyph
   word to `glyph glyph-{word}` and renders the labels and keys `view` supplies. TS code that
-  recomputes a `plan` value is a bug.
+  recomputes a `derive` value is a bug.
 - **Shared components live in `web/src/ui`**, each with a CSF 3 `*.stories.tsx` file shown in
   Storybook (`just storybook`, which writes `web/.storybook-url`) and tested by
   `just storybook-test` in Chromium with axe. `design/manifest` maps each design prototype screen

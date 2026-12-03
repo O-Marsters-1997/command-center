@@ -9,7 +9,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
@@ -67,7 +66,7 @@ func newConflictFixtureWith(
 			Checks: map[string]derive.CheckState{"CI": {Status: "COMPLETED", Conclusion: "SUCCESS"}},
 		}
 		obs.BranchTips[branchRef("repo", "child")] = derive.SHA(childTip)
-		obs.Settings["repo"] = config.RepoSettings{
+		obs.Settings["repo"] = derive.RepoSettings{
 			Stacking: true, Checks: verdict.Predicate{Success: "CI"}, VerifyCommand: verify,
 		}
 		mid, err := git.MidMerge(ctx, f.childWorktree)
