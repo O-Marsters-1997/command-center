@@ -23,6 +23,7 @@ type Loop struct {
 	logger     *slog.Logger
 	store      *store.Store
 	usage      Usage
+	memory     MemorySink
 	reconcile  *reconcile.Module
 	observe    ObserveFunc
 	clock      Clock
@@ -126,6 +127,9 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	}
 	if err := l.usage.Prune(ctx, l.clock.Now()); err != nil {
 		l.logger.Warn("prune usage", "err", err)
+	}
+	if err := l.memory.Prune(ctx, l.clock.Now()); err != nil {
+		l.logger.Warn("prune memory", "err", err)
 	}
 	if err := l.applyTrackIntents(ctx); err != nil {
 		return l.failTick(ctx, fmt.Errorf("track: %w", err))

@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
@@ -203,11 +204,12 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}()
 	usageModule := usage.New(pool, logger)
+	memoryModule := memory.New(pool, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(
 		loop.Deps{
-			Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: clock, Runner: agent,
-			Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
+			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule,
+			Clock: clock, Runner: agent, Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
 		},
 		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
@@ -226,7 +228,8 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		reconcile: reconcileModule, loop: lp, server: server,
 		issues: issues,
 		sampler: &loop.Sampler{
-			Logger: logger, Store: st, Reconcile: reconcileModule, Meter: NewMeter(agent), Clock: clock, Publisher: hub,
+			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: NewMeter(agent),
+			Clock: clock, Publisher: hub,
 		},
 		authorised: map[string]bool{},
 	}

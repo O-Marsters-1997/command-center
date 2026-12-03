@@ -128,12 +128,12 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		}
 	}()
 	usageModule := usage.New(pool, logger)
-	_ = memory.New(pool, logger)
+	memoryModule := memory.New(pool, logger)
 	reviewModule := review.New(pool, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(loop.Deps{
-		Logger: logger, Store: st, Usage: usageModule, Reconcile: reconcileModule, Clock: seams.Clock, Runner: seams.Runner,
-		Observe: seams.Observe, Config: cfg, Workspace: ws,
+		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule,
+		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe, Config: cfg, Workspace: ws,
 	}, loopOpts...)
 	reader := view.NewReader(st, reconcileModule, usageModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
@@ -154,7 +154,8 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		pool:   pool,
 		loop:   lp,
 		sampler: &loop.Sampler{
-			Logger: logger, Store: st, Reconcile: reconcileModule, Meter: seams.Meter, Clock: seams.Clock, Publisher: hub,
+			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: seams.Meter,
+			Clock: seams.Clock, Publisher: hub,
 		},
 		server: server,
 		usage:  usageModule,
