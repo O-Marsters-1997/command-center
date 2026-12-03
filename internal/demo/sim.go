@@ -213,7 +213,6 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		},
 		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
-	memoryModule := memory.New(pool, logger)
 	reader := view.NewReader(
 		st, reconcileModule, usageModule, memoryModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1},
 	)
