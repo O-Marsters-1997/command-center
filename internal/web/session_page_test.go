@@ -201,7 +201,7 @@ func ciFailedStore(t *testing.T) *storepkg.Store {
 			},
 		}},
 		BranchTips: map[derive.BranchRef]derive.SHA{branchRef("acme/web", derive.DefaultBaseBranch): "base"},
-		Settings: map[string]config.RepoSettings{"acme/web": {Checks: verdict.Predicate{AllOf: []verdict.Predicate{
+		Settings: map[string]derive.RepoSettings{"acme/web": {Checks: verdict.Predicate{AllOf: []verdict.Predicate{
 			{Success: "unit"}, {Success: "lint"},
 		}}}},
 	}

@@ -10,7 +10,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 )
@@ -26,7 +25,7 @@ func TestVerify(t *testing.T) {
 		originalTip := gittest.Run(t, filepath.Join(p.root, "remote.git"), "rev-parse", "refs/heads/child")
 		*p.Obs = baseObservation(f, parentTip)
 		cfg, ws := testConfigAndWorkspace(t, p.root, 0, nil)
-		p.Obs.Settings["repo"] = config.RepoSettings{Stacking: true, VerifyCommand: verify}
+		p.Obs.Settings["repo"] = derive.RepoSettings{Stacking: true, VerifyCommand: verify}
 		p.cfg, p.ws = cfg, ws
 		fake := &runnertest.Runner{}
 		p.reset(testAt.Add(time.Minute), fake)

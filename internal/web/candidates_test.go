@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
@@ -131,7 +130,7 @@ func TestCandidatesJSON(t *testing.T) {
 				Number: 1, State: derive.Open, HeadOid: "parent-tip",
 				Checks: map[string]derive.CheckState{"CI": {Status: "COMPLETED", Conclusion: "FAILURE"}},
 			}},
-			Settings: map[string]config.RepoSettings{"repo": {Stacking: true, Checks: verdict.Predicate{Success: "CI"}}},
+			Settings: map[string]derive.RepoSettings{"repo": {Stacking: true, Checks: verdict.Predicate{Success: "CI"}}},
 		}
 		if err := store.SaveObservation(t.Context(), obs); err != nil {
 			t.Fatalf("SaveObservation: %v", err)

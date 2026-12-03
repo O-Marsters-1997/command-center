@@ -128,7 +128,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	memoryModule := memory.New(pool, logger)
 	reviewModule := review.New(pool, logger)
 	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), seams.Clock, hub, logger)
-	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
+	reconcileModule := reconcile.New(st, usageModule, reconcile.Workflows(config.Workflows()))
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(st, reposModule, seams.Forge, cfg)
 	}
