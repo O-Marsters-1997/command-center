@@ -362,12 +362,13 @@ func TestInTx(t *testing.T) {
 	defer cancel()
 	boom := errors.New("boom")
 
-	err := s.CreateProjectThenCancel(ctx, cancel, boom)
+	err := s.AppendEventThenCancel(ctx, cancel, boom)
 	if !errors.Is(err, boom) || errors.Is(err, context.Canceled) {
 		t.Errorf("inTx(cancelled mid fn) error = %v, want boom alone", err)
 	}
-	if got := readProjects(t, s); len(got) != 0 {
-		t.Errorf("Projects() after a cancelled transaction = %+v, want the insert rolled back", got)
+	got, err := s.Events(t.Context())
+	if err != nil || len(got) != 0 {
+		t.Errorf("Events() after a cancelled transaction = %+v (err %v), want the insert rolled back", got, err)
 	}
 }
 

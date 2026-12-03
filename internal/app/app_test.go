@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh/ghtest"
@@ -25,6 +26,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
@@ -73,11 +75,16 @@ func appConfig(t *testing.T) string {
 		t.Fatalf("WriteFile(%s): %v", configPath, err)
 	}
 	seed(t, dsn, func(db *store.Store) error {
-		repo := store.Repo{
+		pool, err := pgxpool.New(t.Context(), dsn)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		repo := repos.Repo{
 			Name: sandboxRepo, Remote: origin, Phase: plan.RepoReady,
 			TrackedAt: time.Date(2026, 8, 20, 11, 0, 0, 0, time.UTC),
 		}
-		if err := db.UpsertRepo(t.Context(), repo); err != nil {
+		if err := repos.New(pool, nil, nil, nil, nil).UpsertRepo(t.Context(), repo); err != nil {
 			return err
 		}
 		return db.UpsertTickets(t.Context(), []store.Ticket{

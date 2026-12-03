@@ -170,13 +170,24 @@ func (s *Store) recordedEvents(ctx context.Context, tickets []Ticket) (map[plan.
 }
 
 func (s *Store) repoStatuses(ctx context.Context) ([]plan.RepoStatus, error) {
-	repos, err := s.Repos(ctx)
+	rows, err := s.q.ListRepos(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read repos: %w", err)
+		return nil, fmt.Errorf("select repos: %w", err)
 	}
-	statuses := make([]plan.RepoStatus, len(repos))
-	for i, r := range repos {
-		statuses[i] = plan.RepoStatus{Name: r.Name, Phase: r.Phase, RefusalKind: r.RefusalKind, Refusal: r.Refusal}
+	statuses := make([]plan.RepoStatus, len(rows))
+	for i, row := range rows {
+		phase, err := plan.ParseRepoPhase(row.State)
+		if err != nil {
+			return nil, fmt.Errorf("read repos.state of %s: %w", row.Name, err)
+		}
+		refusalKind := plan.RefusalUnknown
+		if row.RefusalKind.Valid {
+			refusalKind, err = plan.ParseRefusalKind(row.RefusalKind.String)
+			if err != nil {
+				return nil, fmt.Errorf("read repos.refusal_kind of %s: %w", row.Name, err)
+			}
+		}
+		statuses[i] = plan.RepoStatus{Name: row.Name, Phase: phase, RefusalKind: refusalKind, Refusal: row.Refusal.String}
 	}
 	return statuses, nil
 }

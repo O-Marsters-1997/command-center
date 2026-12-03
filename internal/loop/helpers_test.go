@@ -158,8 +158,8 @@ func pushSettingsFile(t *testing.T, repoPath, body string) {
 
 func trackRepo(t *testing.T, store *storepkg.Store, name, remote string) {
 	t.Helper()
-	repo := storepkg.Repo{Name: name, Remote: remote, Phase: plan.RepoReady, TrackedAt: testAt}
-	if err := store.UpsertRepo(t.Context(), repo); err != nil {
+	repo := repos.Repo{Name: name, Remote: remote, Phase: plan.RepoReady, TrackedAt: testAt}
+	if err := reposOf(store).UpsertRepo(t.Context(), repo); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", name, err)
 	}
 }

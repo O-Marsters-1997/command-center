@@ -150,21 +150,22 @@ func observedTickets(t *testing.T, tickets ...store.Ticket) *store.Store {
 	return st
 }
 
-func track(t *testing.T, st *store.Store, repos ...store.Repo) *store.Store {
+func track(t *testing.T, st *store.Store, tracked ...repos.Repo) *store.Store {
 	t.Helper()
-	for _, repo := range repos {
+	module := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+	for _, repo := range tracked {
 		repo.Phase, repo.TrackedAt = plan.RepoReady, testNow
-		if err := st.UpsertRepo(t.Context(), repo); err != nil {
+		if err := module.UpsertRepo(t.Context(), repo); err != nil {
 			t.Fatalf("UpsertRepo(%s): %v", repo.Name, err)
 		}
 	}
 	return st
 }
 
-func named(names ...string) []store.Repo {
-	repos := make([]store.Repo, 0, len(names))
+func named(names ...string) []repos.Repo {
+	out := make([]repos.Repo, 0, len(names))
 	for _, name := range names {
-		repos = append(repos, store.Repo{Name: name})
+		out = append(out, repos.Repo{Name: name})
 	}
-	return repos
+	return out
 }

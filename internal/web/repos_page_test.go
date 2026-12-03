@@ -20,14 +20,16 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 var (
-	alphaRepo = storepkg.Repo{Name: "acme/alpha", Remote: "git@github.com:acme/alpha.git"}
-	betaRepo  = storepkg.Repo{Name: "acme/beta", Remote: "https://github.com/acme/beta.git"}
+	alphaRepo = repos.Repo{Name: "acme/alpha", Remote: "git@github.com:acme/alpha.git"}
+	betaRepo  = repos.Repo{Name: "acme/beta", Remote: "https://github.com/acme/beta.git"}
 )
 
 var pushable = []gh.RepoSummary{
@@ -349,11 +351,11 @@ func testReposPageRowStates(t *testing.T) {
 	t.Parallel()
 
 	st := track(t, openStore(t), alphaRepo)
-	refused := storepkg.Repo{
+	refused := repos.Repo{
 		Name: "acme/beta", Remote: "https://github.com/acme/beta.git", Phase: plan.RepoRefused,
 		RefusalKind: plan.RefusalMergeSettings, Refusal: "merge commits allowed", TrackedAt: testNow,
 	}
-	if err := st.UpsertRepo(t.Context(), refused); err != nil {
+	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).UpsertRepo(t.Context(), refused); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", refused.Name, err)
 	}
 	page := apiRepos(t, openServer(st, fixedClock(testNow), ""))
