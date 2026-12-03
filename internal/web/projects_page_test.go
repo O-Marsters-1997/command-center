@@ -20,10 +20,10 @@ var soloRepo = storepkg.Repo{Name: "acme/solo", Remote: "git@github.com:acme/sol
 func projectsServer(t *testing.T) *web.Server {
 	t.Helper()
 	empty := &trackertest.Source{}
-	return openServer(track(t, openStore(t), alphaRepo, betaRepo, soloRepo), fixedClock(testNow), "",
-		web.WithTrackerSource(trackertest.ByRemote(map[string]tracker.Source{
+	return openTrackedServer(track(t, openStore(t), alphaRepo, betaRepo, soloRepo), fixedClock(testNow), "",
+		trackertest.ByRemote(map[string]tracker.Source{
 			"github.com/acme/alpha": empty, "github.com/acme/beta": empty, "github.com/acme/solo": empty,
-		})))
+		}))
 }
 
 func groupNamed(t *testing.T, page view.ReposPage, kind, value string) (view.RepoGroup, bool) {

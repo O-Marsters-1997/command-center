@@ -7,7 +7,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/web"
 )
 
 func TestTrack(t *testing.T) {
@@ -27,11 +26,11 @@ func testTrackQueuesOneIntent(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 	st := openStore(t)
-	source := web.WithTrackerSource(func(tracker.Kind, string) (tracker.Source, error) {
+	source := func(tracker.Kind, string) (tracker.Source, error) {
 		t.Error("track handler consulted tracker source")
 		return nil, nil
-	})
-	server := openServer(st, fixedClock(testNow), "", source)
+	}
+	server := openTrackedServer(st, fixedClock(testNow), "", source)
 
 	request := req{Form: url.Values{"repo": {"acme/new"}}}
 	first := do(t, server, http.MethodPost, "/repos/track", request)

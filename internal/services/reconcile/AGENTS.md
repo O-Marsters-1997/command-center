@@ -42,6 +42,8 @@ state; `Load` replaces `store.PlanInput`.
 | `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone | #1443 |
 | `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `MergedWithdrawnTicket`, `BoardTicketSpend` | anyone | #1444 |
 | `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone | #1445 |
+| `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop | #1481, wrap `ImportRepoTickets` and `RecordImportRefusal` |
+| `ImportedTicket`, `FeatureConflictError`, `FeatureClosureError` | aliases of the `store` types | #1481 |
 | `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop | #1448 |
 
 Methods whose ticket has not landed return `ErrNotImplemented`. Parameter types that name

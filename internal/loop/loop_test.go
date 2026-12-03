@@ -33,6 +33,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
@@ -440,8 +441,8 @@ func TestLoop_RunOnce(t *testing.T) {
 		fake := &runnertest.Runner{}
 		lp := newLoopWithDeps(loop.Deps{
 			Store: store, Observe: loop.NewObserver(store, forge, cfg), Clock: fixedClock(at), Config: cfg, Workspace: ws,
-			Runner: fake,
-		}, loop.WithForge(forge), loop.WithTracker(resolve))
+			Runner: fake, Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
+		}, loop.WithForge(forge))
 		storetest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: plan.VerbImport, At: at})
 		authoriseTicket(t, store, issue.URL, composeHash(issue.URL), at)
 		tick := func(n int) {
@@ -570,7 +571,10 @@ func TestLoop_Run(t *testing.T) {
 			return plan.Observation{}, nil
 		}
 		clock := newManualClock(testAt)
-		lp := newLoop(store, observe, clock, config.Config{}, config.Workspace{}, runner.ProcessRunner{})
+		lp := newLoopWithDeps(loop.Deps{
+			Store: store, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+			Repos: repos.New(cctest.Pool(store), nil, nil, nil, nil),
+		})
 		server := web.NewServer(web.Deps{
 			Logger: discardLog, Store: store, Usage: usage.New(cctest.Pool(store), nil), Clock: clock, Nudger: lp.Nudger(),
 		})

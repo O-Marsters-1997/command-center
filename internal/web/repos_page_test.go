@@ -314,13 +314,13 @@ func TestProjectsPageImports(t *testing.T) {
 	if err := store.ImportTickets(ctx, "project:y", betaY, testNow); err != nil {
 		t.Fatalf("seed ImportTickets: %v", err)
 	}
-	server := openServer(track(t, store, alphaRepo, betaRepo), fixedClock(testNow), "",
-		web.WithTrackerSource(trackertest.ByRemote(map[string]tracker.Source{
+	server := openTrackedServer(track(t, store, alphaRepo, betaRepo), fixedClock(testNow), "",
+		trackertest.ByRemote(map[string]tracker.Source{
 			"github.com/acme/alpha": &trackertest.Source{
 				ByFeature: map[string][]tracker.Ticket{"project:x": {issue(1)}, "project:y": {issue(4), issue(5)}},
 			},
 			"github.com/acme/beta": &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:y": {issue(3)}}},
-		})))
+		}))
 
 	page := apiRepos(t, server)
 

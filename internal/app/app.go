@@ -112,7 +112,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 
 	loopOpts := []loop.Option{
 		loop.WithForge(seams.Forge), loop.WithNotifier(notify.Log{Logger: logger}),
-		loop.WithRemoteOf(seams.RemoteOf), loop.WithTracker(tracker.Resolve(gh.CLI{})),
+		loop.WithRemoteOf(seams.RemoteOf),
 	}
 	if seams.Validate != nil {
 		loopOpts = append(loopOpts, loop.WithValidator(seams.Validate))

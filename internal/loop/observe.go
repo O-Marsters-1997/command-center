@@ -342,14 +342,6 @@ func observableRepos(ctx context.Context, st *store.Store, dataDir string) ([]st
 	}), nil
 }
 
-func readyRepos(ctx context.Context, st *store.Store) ([]store.Repo, error) {
-	repos, err := st.Repos(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list repos: %w", err)
-	}
-	return slices.DeleteFunc(repos, func(r store.Repo) bool { return r.Phase != plan.RepoReady }), nil
-}
-
 func branchesFor(tickets []store.Ticket, repo string) []string {
 	var branches []string
 	for _, t := range tickets {

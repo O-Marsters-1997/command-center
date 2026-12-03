@@ -8,7 +8,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
@@ -79,12 +78,10 @@ func WithRemoteOf(r RemoteFunc) Option { return func(l *Loop) { l.remoteOf = r }
 
 func WithPublisher(p stream.Publisher) Option { return func(l *Loop) { l.publisher = p } }
 
-func WithTracker(t tracker.Resolver) Option { return func(l *Loop) { l.trackerFor = t } }
-
 func New(d Deps, opts ...Option) *Loop {
 	l := &Loop{
-		logger: d.Logger, store: d.Store, usage: d.Usage, memory: d.Memory, reconcile: d.Reconcile, observe: d.Observe,
-		clock: d.Clock, runner: d.Runner,
+		logger: d.Logger, store: d.Store, usage: d.Usage, memory: d.Memory, repos: d.Repos,
+		reconcile: d.Reconcile, observe: d.Observe, clock: d.Clock, runner: d.Runner,
 		cfg: d.Config, ws: d.Workspace,
 		worktrees: git.Library{},
 		validate:  ValidateRepo,
