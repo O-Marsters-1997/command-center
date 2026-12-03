@@ -35,15 +35,15 @@ check() {
 	fi
 }
 
-SRC=/repo/web/src/board.tsx
+SRC=/repo/apps/web/src/board.tsx
 check "fresh session refused" 2 "$(payload $SRC "$TMP/none.jsonl")"
 check "mention does not count" 2 "$(payload $SRC "$TMP/mention.jsonl")"
 check "other skill does not count" 2 "$(payload $SRC "$TMP/other.jsonl")"
 check "skill call allows" 0 "$(payload $SRC "$TMP/loaded.jsonl")"
 check "slash command allows" 0 "$(payload $SRC "$TMP/slash.jsonl")"
-check "pure ts under web/src refused" 2 "$(payload /repo/web/src/keys.ts "$TMP/none.jsonl")"
-check "outside web/src allowed" 0 "$(payload /repo/internal/web/x.go "$TMP/none.jsonl")"
-check "web/app.css allowed" 0 "$(payload /repo/web/app.css "$TMP/none.jsonl")"
+check "pure ts under apps/web/src refused" 2 "$(payload /repo/apps/web/src/keys.ts "$TMP/none.jsonl")"
+check "outside the app roots allowed" 0 "$(payload /repo/internal/web/x.go "$TMP/none.jsonl")"
+check "app.css allowed" 0 "$(payload /repo/packages/ui/app.css "$TMP/none.jsonl")"
 check "opt-out" 0 "$(payload $SRC "$TMP/none.jsonl")" CC_SOLID_SKILL_OFF=1
 check "subagent without load refused" 2 "$(payload $SRC "$TMP/parent.jsonl" bare)"
 check "subagent with load allowed" 0 "$(payload $SRC "$TMP/parent.jsonl" loaded)"

@@ -1,0 +1,40 @@
+{
+  "name": "@cc/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./app.css": "./app.css",
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "storybook": "bun scripts/storybook.ts",
+    "test": "bun test ./scripts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c ../../.oxlintrc.json ."
+  },
+  "dependencies": {
+    "@cc/wire": "workspace:*",
+    "@kobalte/core": "^2",
+    "@solidjs/web": "2.0.4",
+    "@tanstack/charts": "1.5.0",
+    "solid-js": "2.0.4",
+    "tailwind-variants": "^4.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@storybook/addon-a11y": "^10",
+    "@storybook/addon-docs": "^10",
+    "@storybook/addon-vitest": "^10",
+    "@tailwindcss/vite": "4.3.5",
+    "eslint-plugin-solid": "0.20.1",
+    "oxlint": "1.95.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "storybook": "^10",
+    "storybook-solidjs-vite": "10.7.4",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.7.3",
+    "vite": "^8",
+    "vitest": "5.1.2"
+  }
+}
