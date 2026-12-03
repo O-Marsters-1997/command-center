@@ -17,15 +17,16 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
 type ObserveFunc func(ctx context.Context) (plan.Observation, error)
 
-func NewObserver(st *store.Store, forge gh.Forge, cfg config.Config) ObserveFunc {
+func NewObserver(st *store.Store, rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
 	rec := reconcile.New(st, nil, nil)
 	return func(ctx context.Context) (plan.Observation, error) {
-		repos, err := observableRepos(ctx, st, cfg.DataDir)
+		observable, err := observableRepos(ctx, rm, cfg.DataDir)
 		if err != nil {
 			return plan.Observation{}, fmt.Errorf("list observable repos: %w", err)
 		}
@@ -43,7 +44,7 @@ func NewObserver(st *store.Store, forge gh.Forge, cfg config.Config) ObserveFunc
 		}
 
 		obs := plan.NewObservation(time.Time{})
-		for _, repo := range repos {
+		for _, repo := range observable {
 			path := config.CheckoutPath(cfg.DataDir, repo.Name)
 			read := repoRead{
 				name: repo.Name, path: path, userConfig: cfg.ClaudeUserConfig, branches: branchesFor(tickets, repo.Name),
@@ -98,7 +99,7 @@ func observeRepo(
 		return plan.Observation{}, fmt.Errorf("fetch: %w", err)
 	}
 
-	settings, source, settingsErr := readRepoSettings(ctx, read.path)
+	settings, source, settingsErr := repos.ReadSettings(ctx, read.path)
 	if settingsErr == nil {
 		_, settingsErr = resolveMCP(ctx, read.path, read.userConfig, settings.MCP)
 	}
@@ -328,12 +329,12 @@ func recordConflictsWithPeer(m map[plan.BranchRef]map[plan.BranchRef]bool, pair 
 	m[keyB][keyA] = conflicts
 }
 
-func observableRepos(ctx context.Context, st *store.Store, dataDir string) ([]store.Repo, error) {
-	repos, err := st.Repos(ctx)
+func observableRepos(ctx context.Context, rm *repos.Module, dataDir string) ([]repos.Repo, error) {
+	tracked, err := rm.Repos(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list repos: %w", err)
 	}
-	return slices.DeleteFunc(repos, func(r store.Repo) bool {
+	return slices.DeleteFunc(tracked, func(r repos.Repo) bool {
 		if r.Phase == plan.RepoCloning {
 			return true
 		}

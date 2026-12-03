@@ -211,7 +211,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	lp := loop.New(
 		loop.Deps{
 			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule,
-			Reconcile: reconcileModule, Clock: clock, Runner: agent, Observe: loop.NewObserver(st, forge, cfg),
+			Reconcile: reconcileModule, Clock: clock, Runner: agent, Observe: loop.NewObserver(st, reposModule, forge, cfg),
 			Config: cfg, Workspace: ws,
 		},
 		loop.WithForge(forge), loop.WithPublisher(hub),

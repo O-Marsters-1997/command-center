@@ -16,6 +16,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
+	reposvc "github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 )
 
@@ -40,7 +41,11 @@ func open(ctx context.Context, configPath string, env config.Env, stdout, stderr
 	}
 
 	target := fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port)
-	if name, ok := loop.RepoNameForDir(ctx, dir, repos); ok {
+	known := make([]reposvc.Repo, len(repos))
+	for i, r := range repos {
+		known[i] = reposvc.Repo{Name: r.Name, Remote: r.Remote}
+	}
+	if name, ok := loop.RepoNameForDir(ctx, dir, known); ok {
 		owner, repo, _ := strings.Cut(name, "/")
 		target += "repos/" + url.PathEscape(owner) + "/" + url.PathEscape(repo)
 	} else {

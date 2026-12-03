@@ -27,6 +27,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
+type noRepos struct{ repos.Store }
+
+func (noRepos) Repos(context.Context) ([]repos.Repo, error) { return nil, nil }
+
+func (noRepos) SetRepoState(context.Context, repos.Repo) error { return nil }
+
 type noSpend struct{}
 
 func (noSpend) Spend(context.Context, time.Time) (usage.Spend, error) { return usage.Spend{}, nil }
@@ -75,6 +81,9 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 	if deps.Memory == nil {
 		deps.Memory = &memorytest.Recorder{}
 	}
+	if deps.Repos == nil {
+		deps.Repos = reposOf(deps.Store)
+	}
 	if deps.Reconcile == nil {
 		deps.Reconcile = reconcile.New(deps.Store, usage.New(cctest.Pool(deps.Store), nil), nil)
 	}
@@ -83,6 +92,10 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 	}
 	deps.Observe = completeObserve
 	return loop.New(deps, append([]loop.Option{loop.WithForge(&ghtest.Forge{})}, opts...)...)
+}
+
+func reposOf(st *storepkg.Store) *repos.Module {
+	return repos.New(cctest.Pool(st), nil, nil, nil, nil)
 }
 
 type loopFixture struct {

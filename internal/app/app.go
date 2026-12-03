@@ -106,10 +106,6 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		return nil, fmt.Errorf("write agent files: %w", err)
 	}
 
-	if seams.Observe == nil {
-		seams.Observe = loop.NewObserver(st, seams.Forge, cfg)
-	}
-
 	loopOpts := []loop.Option{
 		loop.WithForge(seams.Forge), loop.WithNotifier(notify.Log{Logger: logger}),
 		loop.WithRemoteOf(seams.RemoteOf),
@@ -133,6 +129,9 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	reviewModule := review.New(pool, logger)
 	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), seams.Clock, hub, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
+	if seams.Observe == nil {
+		seams.Observe = loop.NewObserver(st, reposModule, seams.Forge, cfg)
+	}
 	lp := loop.New(loop.Deps{
 		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
 		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe, Config: cfg, Workspace: ws,

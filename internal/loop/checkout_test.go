@@ -7,7 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
 func TestRepoNameForDir(t *testing.T) {
@@ -75,9 +75,9 @@ func TestRepoNameForDir(t *testing.T) {
 			t.Parallel()
 			root, repoPath := repoWithOrigin(t)
 			dir := tt.dir(t, root, repoPath)
-			repos := []store.Repo{{Name: "r", Remote: tt.remote(root)}}
+			tracked := []repos.Repo{{Name: "r", Remote: tt.remote(root)}}
 
-			name, ok := loop.RepoNameForDir(t.Context(), dir, repos)
+			name, ok := loop.RepoNameForDir(t.Context(), dir, tracked)
 			if name != tt.wantName || ok != tt.wantOK {
 				t.Errorf("RepoNameForDir(%q) = %q, %v, want %q, %v", dir, name, ok, tt.wantName, tt.wantOK)
 			}

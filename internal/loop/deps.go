@@ -84,7 +84,7 @@ func New(d Deps, opts ...Option) *Loop {
 		reconcile: d.Reconcile, observe: d.Observe, clock: d.Clock, runner: d.Runner,
 		cfg: d.Config, ws: d.Workspace,
 		worktrees: git.Library{},
-		validate:  ValidateRepo,
+		validate:  repos.Validate,
 		nudgeCh:   make(chan struct{}, 1),
 		workflows: config.Workflows(),
 		publisher: stream.Discard{},

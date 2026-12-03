@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -52,7 +53,7 @@ func TestLoop_MergeFactSurvivesClearedMeta(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 	lp := newLoopWithDeps(loop.Deps{
-		Store: st, Reconcile: reconcile.New(st, usage.New(pool, nil), nil),
+		Store: st, Repos: repos.New(pool, nil, nil, nil, nil), Reconcile: reconcile.New(st, usage.New(pool, nil), nil),
 		Observe: func(context.Context) (plan.Observation, error) { return obs, nil },
 		Clock:   loop.RealClock{}, Config: config.Config{}, Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
 	})

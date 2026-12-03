@@ -22,6 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -446,8 +447,9 @@ func TestRefresh(t *testing.T) {
 		}
 		t.Cleanup(pool.Close)
 		lp := newLoopWithDeps(loop.Deps{
-			Store: store, Reconcile: reconcile.New(store, usage.New(pool, nil), nil), Observe: observe,
-			Clock: fixedClock(at.Add(time.Minute)), Config: cfg, Workspace: ws, Runner: runner.ProcessRunner{},
+			Store: store, Repos: repos.New(pool, nil, nil, nil, nil), Observe: observe,
+			Reconcile: reconcile.New(store, usage.New(pool, nil), nil),
+			Clock:     fixedClock(at.Add(time.Minute)), Config: cfg, Workspace: ws, Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
 

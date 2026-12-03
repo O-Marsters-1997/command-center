@@ -355,11 +355,11 @@ func (l *Loop) daemon() plan.Daemon {
 }
 
 func (l *Loop) recordRepoStates(ctx context.Context, obs plan.Observation) error {
-	repos, err := l.store.Repos(ctx)
+	tracked, err := l.repos.Repos(ctx)
 	if err != nil {
 		return fmt.Errorf("list repos: %w", err)
 	}
-	for _, repo := range repos {
+	for _, repo := range tracked {
 		current := plan.RepoStatus{
 			Name: repo.Name, Phase: repo.Phase, RefusalKind: repo.RefusalKind, Refusal: repo.Refusal,
 		}
@@ -372,7 +372,7 @@ func (l *Loop) recordRepoStates(ctx context.Context, obs plan.Observation) error
 		if read {
 			repo.SettingsSource, repo.SettingsReadAt = source, l.clock.Now()
 		}
-		if err := l.store.SetRepoState(ctx, repo); err != nil {
+		if err := l.repos.SetRepoState(ctx, repo); err != nil {
 			return fmt.Errorf("set state of %s: %w", repo.Name, err)
 		}
 	}
