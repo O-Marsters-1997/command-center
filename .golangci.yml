@@ -327,6 +327,14 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store$
               desc: a service's store is private to that service
+        cmd-entrypoint-only:
+          files: ["**/cmd/**"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/O-Marsters-1997/command-center/internal/app
+            - github.com/O-Marsters-1997/command-center/internal/demo
+            - github.com/O-Marsters-1997/command-center/e2e/register
         no-testify:
           files: ["**/*_test.go"]
           deny:
