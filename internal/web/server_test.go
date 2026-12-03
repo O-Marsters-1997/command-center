@@ -15,7 +15,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
@@ -40,7 +40,7 @@ func seededFailed(t *testing.T) *storepkg.Store {
 	reconciletest.Run(t, store, reconciletest.RunOpts{
 		TicketURL: "sandbox://CC-1", Kind: "agent", PromptHash: "hash-1",
 		Pgid: 4242, StartedAt: testNow, LogPath: "/state/runs/1.jsonl",
-		Outcome: option.Some(plan.OutcomeFailed), ExitCode: option.Some(1), EndedAt: testNow,
+		Outcome: option.Some(derive.OutcomeFailed), ExitCode: option.Some(1), EndedAt: testNow,
 	})
 	return store
 }
@@ -71,10 +71,10 @@ func seededStore(t *testing.T, observedAt time.Time) *storepkg.Store {
 	}
 	reconciletest.Tickets(t, store, tickets...)
 
-	obs := plan.Observation{
+	obs := derive.Observation{
 		ObservedAt: observedAt,
-		PRs:        map[plan.BranchRef]plan.PR{},
-		Worktrees:  map[plan.BranchRef]string{branchRef("cc-sandbox", "cc-1-first"): "/repos/cc-sandbox-cc-1-first"},
+		PRs:        map[derive.BranchRef]derive.PR{},
+		Worktrees:  map[derive.BranchRef]string{branchRef("cc-sandbox", "cc-1-first"): "/repos/cc-sandbox-cc-1-first"},
 	}
 	if err := store.SaveObservation(ctx, obs); err != nil {
 		t.Fatalf("SaveObservation: %v", err)

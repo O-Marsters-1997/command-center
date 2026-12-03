@@ -7,7 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
@@ -58,8 +58,8 @@ all_of = [{ success = "Lint" }, { any_of = [{ success = "A" }, { author = "bot" 
 			Settings: config.RepoSettings{
 				Tracker: "linear", Stacking: true, CompatCheck: "compat", MergifySHA: "sha256:1",
 				Deny: []string{"go.mod"}, MCP: []string{"twenty", "codegraph"}, VerifyCommand: []string{"go", "vet"},
-				Raise: plan.RaiseManual,
-				Insights: plan.InsightsSettings{
+				Raise: derive.RaiseManual,
+				Insights: derive.InsightsSettings{
 					Stages: []string{"grill", "tdd"}, RollupChecks: []string{"gate", "*-all"},
 				},
 				Checks: verdict.Predicate{AllOf: []verdict.Predicate{

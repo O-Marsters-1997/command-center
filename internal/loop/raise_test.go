@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -13,13 +13,13 @@ import (
 func (f *pushFixture) awaitingPR(t *testing.T) {
 	t.Helper()
 	f.seedAgentPush(t)
-	f.Obs.Settings = map[string]plan.RepoSettings{"repo": {Raise: plan.RaiseManual}}
+	f.Obs.Settings = map[string]derive.RepoSettings{"repo": {Raise: derive.RaiseManual}}
 	f.tick(t)
 }
 
 func (f *pushFixture) raise(t *testing.T, tip string) int64 {
 	t.Helper()
-	id, err := f.Store.Raise(t.Context(), plan.TicketURL(f.Ticket.URL), plan.SHA(tip), testAt.Add(time.Second))
+	id, err := f.Store.Raise(t.Context(), derive.TicketURL(f.Ticket.URL), derive.SHA(tip), testAt.Add(time.Second))
 	if err != nil {
 		t.Fatalf("Raise: %v", err)
 	}

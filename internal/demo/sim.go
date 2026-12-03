@@ -22,10 +22,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
@@ -240,7 +240,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	}
 	for _, feature := range features(issues) {
 		if _, err := st.QueueVerbIntent(ctx, store.VerbRequest{
-			Ticket: feature, Verb: plan.VerbImport, At: clock.Now(),
+			Ticket: feature, Verb: derive.VerbImport, At: clock.Now(),
 		}); err != nil {
 			return nil, fmt.Errorf("queue import of %s: %w", feature, err)
 		}
@@ -364,16 +364,16 @@ func (s *Sim) Close() error {
 	return errors.Join(s.store.Close(), s.sandbox.Close())
 }
 
-func (s *Sim) states(ctx context.Context) (map[plan.TicketURL]plan.State, error) {
+func (s *Sim) states(ctx context.Context) (map[derive.TicketURL]derive.State, error) {
 	in, err := s.reconcile.Load(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load plan input: %w", err)
 	}
 	in.Now = s.clock.Now()
-	snap := plan.Daemon{Workflows: config.Workflows()}.Derive(in)
-	states := make(map[plan.TicketURL]plan.State, len(s.issues))
+	snap := derive.Daemon{Workflows: config.Workflows()}.Derive(in)
+	states := make(map[derive.TicketURL]derive.State, len(s.issues))
 	for _, i := range s.issues {
-		ref := plan.TicketURL(i.url)
+		ref := derive.TicketURL(i.url)
 		if e, ok := snap.Entry(ref); ok {
 			states[ref] = e.State
 		}
@@ -381,9 +381,9 @@ func (s *Sim) states(ctx context.Context) (map[plan.TicketURL]plan.State, error)
 	return states, nil
 }
 
-func (s *Sim) resolveConflicts(ctx context.Context, states map[plan.TicketURL]plan.State) error {
+func (s *Sim) resolveConflicts(ctx context.Context, states map[derive.TicketURL]derive.State) error {
 	for _, i := range s.issues {
-		if states[plan.TicketURL(i.url)] != plan.RefreshConflicted {
+		if states[derive.TicketURL(i.url)] != derive.RefreshConflicted {
 			continue
 		}
 		checkout := config.CheckoutPath(s.sandbox.root, i.Repo)
@@ -408,10 +408,10 @@ func (s *Sim) resolveConflicts(ctx context.Context, states map[plan.TicketURL]pl
 	return nil
 }
 
-func (s *Sim) launchReady(states map[plan.TicketURL]plan.State) error {
+func (s *Sim) launchReady(states map[derive.TicketURL]derive.State) error {
 	form := url.Values{}
 	for _, i := range s.issues {
-		if s.authorised[i.ID] || states[plan.TicketURL(i.url)] != plan.Ready {
+		if s.authorised[i.ID] || states[derive.TicketURL(i.url)] != derive.Ready {
 			continue
 		}
 		s.authorised[i.ID] = true

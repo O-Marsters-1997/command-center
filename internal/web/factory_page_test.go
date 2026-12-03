@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
@@ -112,15 +112,15 @@ func TestFactoryPage(t *testing.T) {
 				BlockedBy: []string{"sandbox://CC-0"},
 			})
 		}
-		prs := map[plan.BranchRef]plan.PR{}
+		prs := map[derive.BranchRef]derive.PR{}
 		for i := 1; i <= 12; i++ {
 			branch := fmt.Sprintf("m-%d", i)
 			url := fmt.Sprintf("sandbox://M-%d", i)
 			reconciletest.Tickets(t, st, store.Ticket{URL: url, Repo: "cc-sandbox", Branch: branch})
-			reconciletest.Disposed(t, st, url, plan.RunKindAgent, testNow, 1)
-			prs[branchRef("cc-sandbox", branch)] = plan.PR{Number: i, HeadRef: branch, State: plan.Merged, MergedAt: testNow}
+			reconciletest.Disposed(t, st, url, derive.RunKindAgent, testNow, 1)
+			prs[branchRef("cc-sandbox", branch)] = derive.PR{Number: i, HeadRef: branch, State: derive.Merged, MergedAt: testNow}
 		}
-		if err := st.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow, PRs: prs}); err != nil {
+		if err := st.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow, PRs: prs}); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 		server := newServer(st, testNow)

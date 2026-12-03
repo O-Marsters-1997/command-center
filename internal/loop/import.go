@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
 func (l *Loop) applyImportIntents(ctx context.Context) error {
-	return l.eachPendingIntent(ctx, plan.VerbImport, func(intent plan.Intent) (handled, error) {
+	return l.eachPendingIntent(ctx, derive.VerbImport, func(intent derive.Intent) (handled, error) {
 		return succeeded, l.importFeature(ctx, string(intent.Ticket), intent.Payload)
 	})
 }
@@ -59,7 +59,7 @@ func (l *Loop) applyEditTicketIntents(ctx context.Context) error {
 		case err != nil:
 			return fmt.Errorf("edit %s: %w", intent.TicketID, err)
 		}
-		consumption := store.Consumption{At: now, Outcome: plan.IntentDone}
+		consumption := store.Consumption{At: now, Outcome: derive.IntentDone}
 		if err := l.reconcile.Consume(ctx, intent.ID, consumption); err != nil {
 			return fmt.Errorf("consume intent %d for %s: %w", intent.ID, intent.TicketID, err)
 		}

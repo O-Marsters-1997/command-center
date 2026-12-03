@@ -6,7 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func TestWorkflows(t *testing.T) {
@@ -25,14 +25,14 @@ func TestWorkflows_v1(t *testing.T) {
 	t.Parallel()
 
 	v1 := config.Workflows()["v1"]
-	var names []plan.StepName
+	var names []workflow.StepName
 	for _, s := range v1.Steps {
 		names = append(names, s.Name)
 		if !s.Command && s.Prompt == "" {
 			t.Errorf("v1 step %s has no embedded prompt", s.Name)
 		}
 	}
-	want := []plan.StepName{"setup", "read", "implement", "check", "review", "fix", "pr"}
+	want := []workflow.StepName{"setup", "read", "implement", "check", "review", "fix", "pr"}
 	if diff := cmp.Diff(want, names); diff != "" {
 		t.Errorf("v1 steps mismatch (-want +got):\n%s", diff)
 	}

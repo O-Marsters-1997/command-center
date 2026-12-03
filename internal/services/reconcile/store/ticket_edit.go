@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store/sqlc"
 )
 
@@ -22,7 +22,7 @@ func (s *Store) QueueEditTicketIntent(ctx context.Context, e EditRequest) error 
 	if err != nil {
 		return fmt.Errorf("encode edit ticket intent payload for %s: %w", e.Ticket, err)
 	}
-	_, err = queueIntent(ctx, s.q, e.At, e.Ticket, "edit_ticket", payload, time.Time{}, plan.QueuedByOwner)
+	_, err = queueIntent(ctx, s.q, e.At, e.Ticket, "edit_ticket", payload, time.Time{}, derive.QueuedByOwner)
 	return err
 }
 

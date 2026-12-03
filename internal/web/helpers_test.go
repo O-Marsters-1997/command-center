@@ -14,10 +14,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
@@ -44,7 +44,7 @@ func dispositionAsPushed(t *testing.T, st *store.Store, ticketURL string, at tim
 	reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: ticketURL, Kind: "agent", PromptHash: "hash-1",
 		Pgid: 111, StartedAt: at, LogPath: "/state/runs/1.jsonl",
-		Outcome: option.Some(plan.OutcomePush), ExitCode: option.Some(0), EndedAt: at,
+		Outcome: option.Some(derive.OutcomePush), ExitCode: option.Some(0), EndedAt: at,
 	})
 }
 
@@ -144,7 +144,7 @@ func observedTickets(t *testing.T, tickets ...store.Ticket) *store.Store {
 	t.Helper()
 	st := openStore(t)
 	reconciletest.Tickets(t, st, tickets...)
-	if err := st.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow}); err != nil {
+	if err := st.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	return st
@@ -154,7 +154,7 @@ func track(t *testing.T, st *store.Store, tracked ...repos.Repo) *store.Store {
 	t.Helper()
 	module := repos.New(cctest.Pool(st), nil, nil, nil, nil)
 	for _, repo := range tracked {
-		repo.Phase, repo.TrackedAt = plan.RepoReady, testNow
+		repo.Phase, repo.TrackedAt = derive.RepoReady, testNow
 		if err := module.UpsertRepo(t.Context(), repo); err != nil {
 			t.Fatalf("UpsertRepo(%s): %v", repo.Name, err)
 		}

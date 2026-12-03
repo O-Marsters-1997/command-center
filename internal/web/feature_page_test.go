@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web"
@@ -69,7 +69,7 @@ func threeFeatureStore(t *testing.T) *storepkg.Store {
 		},
 		storepkg.Ticket{URL: "sandbox://LONE", Feature: "sqlc-migration", Branch: "lone"},
 	)
-	if err := store.SaveObservation(t.Context(), plan.Observation{ObservedAt: testNow}); err != nil {
+	if err := store.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	return store

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -53,7 +53,7 @@ func TestCancel(t *testing.T) {
 	}
 	memberships := planInput(t, f.Store).Memberships
 	for _, ticket := range f.Tickets {
-		got := memberships[plan.TicketURL(ticket.URL)]
+		got := memberships[derive.TicketURL(ticket.URL)]
 		if disarmed := ticket.URL == sibling; disarmed == (got.LaunchID != 0) {
 			t.Errorf("LaunchMemberships()[%s] = %+v, want only %s disarmed", ticket.URL, got, sibling)
 		}

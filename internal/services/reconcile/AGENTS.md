@@ -1,8 +1,8 @@
 # Reconcile service
 
-The facade over the reconciled state the loop owns: tickets, intents, runs and the facts `plan`
-derives from. This is a strangler: the module wraps `reconcile/store` and `internal/plan` today
-(`derive.*` are aliases of `plan` types) and takes the SQL over ticket by ticket
+The facade over the reconciled state the loop owns: tickets, intents, runs and the facts `derive`
+derives from. This is a strangler: the module wraps `reconcile/store` and `derive` today
+and takes the SQL over ticket by ticket
 (phase 4 of the migration). `Derive` stays a pure function the loop calls against in-memory tick
 state; `Load` replaces `store.PlanInput`.
 

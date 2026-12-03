@@ -13,7 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -34,7 +34,7 @@ func newObserverFixture(t *testing.T) *observerFixture {
 	return &observerFixture{repoPath: repoPath, store: store, observe: observe}
 }
 
-func (f *observerFixture) observation(t *testing.T) plan.Observation {
+func (f *observerFixture) observation(t *testing.T) derive.Observation {
 	t.Helper()
 	obs, err := f.observe(t.Context())
 	if err != nil {
@@ -80,9 +80,9 @@ func TestNewObserver(t *testing.T) {
 		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
-		open := plan.TicketURL("https://github.com/o/repo/issues/1")
-		closed := plan.TicketURL("https://github.com/o/repo/issues/2")
-		offTracker := plan.TicketURL("sandbox://PLA-3")
+		open := derive.TicketURL("https://github.com/o/repo/issues/1")
+		closed := derive.TicketURL("https://github.com/o/repo/issues/2")
+		offTracker := derive.TicketURL("sandbox://PLA-3")
 		if err := st.UpsertTickets(t.Context(), []storepkg.Ticket{
 			{URL: string(open), Repo: "repo", Branch: "cc-1"},
 			{URL: string(closed), Repo: "repo", Branch: "cc-2"},
@@ -97,7 +97,7 @@ func TestNewObserver(t *testing.T) {
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
-		if diff := cmp.Diff(map[plan.TicketURL]bool{closed: true}, obs.ClosedIssues); diff != "" {
+		if diff := cmp.Diff(map[derive.TicketURL]bool{closed: true}, obs.ClosedIssues); diff != "" {
 			t.Errorf("ClosedIssues mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -148,9 +148,9 @@ func TestNewObserver(t *testing.T) {
 		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
 		trackRepo(t, st, "repo", root+"/remote.git")
-		upsertRepoAs(t, st, "acme/broken", plan.RepoReady)
+		upsertRepoAs(t, st, "acme/broken", derive.RepoReady)
 		brokenPR := branchRef("acme/broken", "cc-1")
-		previous := plan.Observation{PRs: map[plan.BranchRef]plan.PR{brokenPR: {Number: 7, State: plan.Open}}}
+		previous := derive.Observation{PRs: map[derive.BranchRef]derive.PR{brokenPR: {Number: 7, State: derive.Open}}}
 		if err := st.SaveObservation(t.Context(), previous); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
@@ -225,7 +225,7 @@ func TestNewObserver(t *testing.T) {
 		}
 
 		stale := first
-		stale.ConflictsWithPeer = map[plan.BranchRef]map[plan.BranchRef]bool{a: {b: false}, b: {a: false}}
+		stale.ConflictsWithPeer = map[derive.BranchRef]map[derive.BranchRef]bool{a: {b: false}, b: {a: false}}
 		if err := f.store.SaveObservation(t.Context(), stale); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}

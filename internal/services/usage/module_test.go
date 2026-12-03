@@ -12,7 +12,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/spend"
@@ -228,8 +228,8 @@ func TestModule_Spend(t *testing.T) {
 		m := usage.New(cctest.Pool(st), nil)
 		reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
 		now := start.Add(12 * time.Hour)
-		reconciletest.Disposed(t, st, "sandbox://CC-1", plan.RunKind("agent"), now.Add(-time.Hour), 2)
-		reconciletest.Disposed(t, st, "sandbox://CC-1", plan.RunKind("agent"), now.Add(-6*time.Hour), 3)
+		reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-time.Hour), 2)
+		reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-6*time.Hour), 3)
 
 		got, err := m.Spend(t.Context(), now)
 		if err != nil {

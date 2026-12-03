@@ -6,7 +6,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -19,7 +19,7 @@ func TestRecordStageEvents(t *testing.T) {
 	if err := store.UpsertTickets(ctx, []storepkg.Ticket{ticket}); err != nil {
 		t.Fatalf("UpsertTickets: %v", err)
 	}
-	lp := newLoop(store, func(context.Context) (plan.Observation, error) { return plan.Observation{}, nil },
+	lp := newLoop(store, func(context.Context) (derive.Observation, error) { return derive.Observation{}, nil },
 		fixedClock(testAt), config.Config{}, config.Workspace{}, runner.ProcessRunner{})
 	for tick := range 3 {
 		if err := lp.RunOnce(ctx); err != nil {

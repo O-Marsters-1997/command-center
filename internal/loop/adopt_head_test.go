@@ -3,7 +3,7 @@ package loop_test
 import (
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -18,9 +18,9 @@ func TestAdoptHead(t *testing.T) {
 		reconciletest.Pushed(t, f.Store, reconciletest.PushedOpts{
 			URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 		})
-		*f.Obs = draftConsumerPR(plan.Merged, nil, "forced-head")
+		*f.Obs = draftConsumerPR(derive.Merged, nil, "forced-head")
 		id := reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
-			Ticket: f.Ticket.URL, Verb: plan.VerbAdoptHead, At: testAt,
+			Ticket: f.Ticket.URL, Verb: derive.VerbAdoptHead, At: testAt,
 		})
 		f.tick(t)
 

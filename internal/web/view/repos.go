@@ -12,7 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
@@ -49,18 +49,18 @@ type ImportError struct {
 }
 
 type RepoRow struct {
-	FullName      string         `json:"full_name"`
-	Tracked       bool           `json:"tracked"`
-	Path          string         `json:"path"`
-	RefusedBranch string         `json:"refused_branch"`
-	Project       string         `json:"project"`
-	Glyph         plan.GlyphWord `json:"glyph"`
-	Status        string         `json:"status"`
-	OpenTickets   int            `json:"open_tickets"`
-	Count         string         `json:"count"`
-	Badge         string         `json:"badge"`
-	Steps         []CheckStep    `json:"steps"`
-	Offers        []FeatureOffer `json:"offers"`
+	FullName      string           `json:"full_name"`
+	Tracked       bool             `json:"tracked"`
+	Path          string           `json:"path"`
+	RefusedBranch string           `json:"refused_branch"`
+	Project       string           `json:"project"`
+	Glyph         derive.GlyphWord `json:"glyph"`
+	Status        string           `json:"status"`
+	OpenTickets   int              `json:"open_tickets"`
+	Count         string           `json:"count"`
+	Badge         string           `json:"badge"`
+	Steps         []CheckStep      `json:"steps"`
+	Offers        []FeatureOffer   `json:"offers"`
 }
 
 type ReposPage struct {
@@ -129,13 +129,13 @@ func trackedRow(r repos.Repo, open int) RepoRow {
 	}
 }
 
-func repoCount(glyph plan.GlyphWord, open int) string {
+func repoCount(glyph derive.GlyphWord, open int) string {
 	switch {
-	case glyph == plan.GlyphDone && open > 0:
+	case glyph == derive.GlyphDone && open > 0:
 		return strconv.Itoa(open) + " open"
-	case glyph == plan.GlyphDone:
+	case glyph == derive.GlyphDone:
 		return "No open tickets"
-	case glyph == plan.GlyphFailed:
+	case glyph == derive.GlyphFailed:
 		return "Refused"
 	}
 	return "Checking"
@@ -157,7 +157,7 @@ func repoStatus(state BannerState, steps []CheckStep) string {
 	case BannerReady:
 		return "Checks passed"
 	case BannerRefused:
-		if i := slices.IndexFunc(steps, func(s CheckStep) bool { return s.Glyph == plan.GlyphFailed }); i >= 0 {
+		if i := slices.IndexFunc(steps, func(s CheckStep) bool { return s.Glyph == derive.GlyphFailed }); i >= 0 {
 			return "Failed: " + steps[i].Label
 		}
 		return "Failed: checks"
@@ -169,7 +169,7 @@ func repoStatus(state BannerState, steps []CheckStep) string {
 func openByRepo(rows []Row) map[string]int {
 	open := make(map[string]int)
 	for _, row := range rows {
-		if plan.OpenGlyph(row.Glyph) {
+		if derive.OpenGlyph(row.Glyph) {
 			open[row.Repo]++
 		}
 	}
@@ -206,7 +206,7 @@ func (r *Reader) Repos(ctx context.Context, now time.Time, offers map[string][]I
 }
 
 func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]ImportOffer) (ProjectsPane, error) {
-	intents, err := r.reconcile.PendingIntents(ctx, plan.VerbImport)
+	intents, err := r.reconcile.PendingIntents(ctx, derive.VerbImport)
 	if err != nil {
 		return ProjectsPane{}, fmt.Errorf("load pending imports: %w", err)
 	}
@@ -224,7 +224,7 @@ func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]
 	return pane, nil
 }
 
-func repoGroups(f frame, intents []plan.Intent, offers map[string][]ImportOffer) []RepoGroup {
+func repoGroups(f frame, intents []derive.Intent, offers map[string][]ImportOffer) []RepoGroup {
 	open := openByRepo(f.rows)
 	byName := make(map[string]repos.Repo, len(f.repos))
 	var loose []string
@@ -240,7 +240,7 @@ func repoGroups(f frame, intents []plan.Intent, offers map[string][]ImportOffer)
 		group := RepoGroup{Scope: scope, Anchor: "p-" + scope.Value, Count: len(members)}
 		for _, name := range members {
 			row := trackedRow(byName[name], open[name])
-			if byName[name].Phase == plan.RepoReady {
+			if byName[name].Phase == derive.RepoReady {
 				row.Offers = featureOffers(f, byName[name], offers, intents)
 			}
 			group.Rows = append(group.Rows, row)
@@ -260,7 +260,7 @@ func repoGroups(f frame, intents []plan.Intent, offers map[string][]ImportOffer)
 const maxSearchHits = 6
 
 func featureOffers(
-	f frame, repo repos.Repo, all map[string][]ImportOffer, intents []plan.Intent,
+	f frame, repo repos.Repo, all map[string][]ImportOffer, intents []derive.Intent,
 ) []FeatureOffer {
 	offers := make([]FeatureOffer, 0, len(all[repo.Name]))
 	for _, in := range all[repo.Name] {
@@ -271,13 +271,13 @@ func featureOffers(
 		if in.Imported {
 			offer.State = ImportDone
 		}
-		if slices.ContainsFunc(intents, func(i plan.Intent) bool {
+		if slices.ContainsFunc(intents, func(i derive.Intent) bool {
 			return string(i.Ticket) == in.Feature && (i.Payload == "" || i.Payload == repo.Name)
 		}) {
 			offer.State = ImportRunning
 		}
 		for _, row := range f.rows {
-			if row.Feature == in.Feature && row.Repo == repo.Name && row.Glyph == plan.GlyphReady {
+			if row.Feature == in.Feature && row.Repo == repo.Name && row.Glyph == derive.GlyphReady {
 				offer.Ready++
 			}
 		}
@@ -313,7 +313,7 @@ func (r *Reader) SearchRepos(ctx context.Context, query string, pushable []gh.Re
 			continue
 		}
 		row := RepoRow{FullName: p.FullName, Path: RepoPath(p.FullName)}
-		if p.DefaultBranch != plan.DefaultBaseBranch {
+		if p.DefaultBranch != derive.DefaultBaseBranch {
 			row.RefusedBranch = p.DefaultBranch
 		}
 		untracked = append(untracked, row)
@@ -352,9 +352,9 @@ func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (Rep
 	page.Crumbs = repoCrumbs(page.Title)
 	page.Remote = repo.Remote
 	page.Known = true
-	page.Ready = repo.Phase == plan.RepoReady
+	page.Ready = repo.Phase == derive.RepoReady
 	page.Project = viewkit.ProjectMark{Name: repo.Project, Hue: repo.Hue}
-	page.Base = "origin/" + plan.DefaultBaseBranch
+	page.Base = "origin/" + derive.DefaultBaseBranch
 	page.LastImportError, err = r.importError(ctx, now)
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("import error: %w", err)

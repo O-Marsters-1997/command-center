@@ -12,10 +12,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
@@ -46,8 +46,8 @@ type Board struct {
 	WaveCount        int                `json:"wave_count"`
 	LaunchCount      int                `json:"launch_count"`
 
-	in    plan.Input
-	snap  plan.Snapshot
+	in    derive.Input
+	snap  derive.Snapshot
 	repos []repos.Repo
 	spent usage.Spend
 }
@@ -86,7 +86,7 @@ func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionR
 func mergedRow(t store.Ticket) Row {
 	return Row{
 		URL: t.URL, Ref: ticketRef(t.URL), Repo: t.Repo, Feature: t.Feature, Title: t.Title, Branch: t.Branch,
-		State: plan.PRMerged, Stage: plan.StageMerged, Label: plan.PRMerged.Label(), Glyph: plan.PRMerged.Glyph(),
+		State: derive.PRMerged, Stage: derive.StageMerged, Label: derive.PRMerged.Label(), Glyph: derive.PRMerged.Glyph(),
 		SessionPath: viewkit.SessionPath(t.URL),
 	}
 }
@@ -105,7 +105,7 @@ func (b Board) rowFor(ref SessionRef) (Row, bool) {
 	rows := rowsIn(b.Groups)
 	ref.Run = 0
 	i := slices.IndexFunc(rows, func(r Row) bool {
-		found, err := ParseSessionRef(plan.TicketURL(r.URL))
+		found, err := ParseSessionRef(derive.TicketURL(r.URL))
 		return err == nil && found == ref
 	})
 	if i < 0 {
@@ -158,10 +158,10 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 	}, nil
 }
 
-func rollupChecks(repos []repos.Repo, settings map[string]plan.RepoSettings) map[string][]string {
+func rollupChecks(repos []repos.Repo, settings map[string]derive.RepoSettings) map[string][]string {
 	rollups := make(map[string][]string, len(repos))
 	for _, repo := range repos {
-		rollups[repo.Name] = plan.DefaultRollupChecks
+		rollups[repo.Name] = derive.DefaultRollupChecks
 		if checks := settings[repo.Name].Insights.RollupChecks; len(checks) > 0 {
 			rollups[repo.Name] = checks
 		}
@@ -191,13 +191,13 @@ func NewReader(
 	}
 }
 
-func (r *Reader) Snapshot(ctx context.Context, now time.Time) (plan.Snapshot, error) {
+func (r *Reader) Snapshot(ctx context.Context, now time.Time) (derive.Snapshot, error) {
 	in, err := r.reconcile.Load(ctx)
 	if err != nil {
-		return plan.Snapshot{}, fmt.Errorf("load plan input: %w", err)
+		return derive.Snapshot{}, fmt.Errorf("load plan input: %w", err)
 	}
 	in.Now = now
-	return plan.Daemon{Workflows: config.Workflows()}.Derive(in), nil
+	return derive.Daemon{Workflows: config.Workflows()}.Derive(in), nil
 }
 
 func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board, error) {
@@ -219,9 +219,9 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		chrome.Crumbs = featureCrumbs(scoped, params.Feature)
 	}
 	sections := Sectioned(scoped)
-	blocking := make(map[plan.TicketURL][]plan.TicketURL, len(scoped))
+	blocking := make(map[derive.TicketURL][]derive.TicketURL, len(scoped))
 	for _, row := range scoped {
-		blocking[plan.TicketURL(row.URL)] = plan.TicketURLs(row.BlockedBy)
+		blocking[derive.TicketURL(row.URL)] = derive.TicketURLs(row.BlockedBy)
 	}
 	launched := option.None[Age]()
 	if params.Feature != "" {
@@ -244,7 +244,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		OpenCount:        openCount(scoped),
 		FeatureCount:     distinctCount(scoped, func(r Row) string { return r.Feature }),
 		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
-		WaveCount:        plan.WaveCount(blocking),
+		WaveCount:        derive.WaveCount(blocking),
 		LaunchCount:      len(slices.DeleteFunc(slices.Clone(scoped), func(r Row) bool { return !r.Launchable })),
 		Chrome:           chrome,
 		Groups:           groups,
@@ -301,7 +301,7 @@ func projectMarks(repos []repos.Repo) map[string]viewkit.ProjectMark {
 func refusedRepos(repos []repos.Repo) []RefusedRepo {
 	var refused []RefusedRepo
 	for _, repo := range repos {
-		if repo.Phase == plan.RepoRefused {
+		if repo.Phase == derive.RepoRefused {
 			refused = append(refused, RefusedRepo{Name: repo.Name, Reason: repo.Refusal, Path: RepoPath(repo.Name)})
 		}
 	}

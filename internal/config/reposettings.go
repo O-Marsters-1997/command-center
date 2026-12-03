@@ -7,12 +7,12 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 // SettingsFile is the repo-root file holding one repo's settings, read from origin/main.
-const SettingsFile = plan.SettingsFile
+const SettingsFile = derive.SettingsFile
 
 // SettingsParseError identifies the line of invalid repository settings.
 type SettingsParseError struct {
@@ -30,10 +30,10 @@ const (
 	SourceFile     Source = "origin/main"
 )
 
-type RepoSettings = plan.RepoSettings
+type RepoSettings = derive.RepoSettings
 
 func DefaultRepoSettings() RepoSettings {
-	return RepoSettings{Tracker: plan.TrackerGitHub}
+	return RepoSettings{Tracker: derive.TrackerGitHub}
 }
 
 // SettingsRef is the ref callers read SettingsFile from, never a branch or worktree.
@@ -64,7 +64,7 @@ func ParseRepoSettings(body string) (RepoSettings, error) {
 		return RepoSettings{}, fmt.Errorf("decode repo settings: %w", err)
 	}
 	if settings.Tracker == "" {
-		settings.Tracker = plan.TrackerGitHub
+		settings.Tracker = derive.TrackerGitHub
 	}
 	if undecoded := md.Undecoded(); len(undecoded) > 0 {
 		key := undecoded[0]
@@ -73,7 +73,7 @@ func ParseRepoSettings(body string) (RepoSettings, error) {
 		}
 	}
 	switch settings.Raise {
-	case "", plan.RaiseAuto, plan.RaiseManual:
+	case "", derive.RaiseAuto, derive.RaiseManual:
 	default:
 		return RepoSettings{}, &SettingsParseError{
 			Line: lineOfKey(body, toml.Key{"raise"}), Err: fmt.Errorf("invalid raise %q: want auto or manual", settings.Raise),

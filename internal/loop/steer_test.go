@@ -14,7 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -52,7 +52,7 @@ func newSteerFixture(t *testing.T, wrap func(*runnertest.Runner) runner.Runner) 
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)
 	}
-	spawn := storepkg.Spawn{RunID: plan.RunID(runID), Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+	spawn := storepkg.Spawn{RunID: derive.RunID(runID), Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
 	if err := store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn(%d): %v", runID, err)
 	}
@@ -65,8 +65,9 @@ func newSteerFixture(t *testing.T, wrap func(*runnertest.Runner) runner.Runner) 
 	if err := os.WriteFile(filepath.Join(project, sessionID+".jsonl"), []byte("{}\n"), 0o600); err != nil {
 		t.Fatalf("WriteFile(transcript): %v", err)
 	}
-	obs := plan.Observation{
-		Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}, PRs: map[plan.BranchRef]plan.PR{},
+	obs := derive.Observation{
+		Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath},
+		PRs:       map[derive.BranchRef]derive.PR{},
 	}
 	fake := &runnertest.Runner{}
 	fake.Run(999)
@@ -83,7 +84,7 @@ func newSteerFixture(t *testing.T, wrap func(*runnertest.Runner) runner.Runner) 
 func (f *steerFixture) send(t *testing.T, text string) {
 	t.Helper()
 	reconciletest.Verb(t, f.store, storepkg.VerbRequest{
-		Ticket: f.ticket.URL, Verb: plan.VerbFollowUp, Payload: text, At: testAt,
+		Ticket: f.ticket.URL, Verb: derive.VerbFollowUp, Payload: text, At: testAt,
 	})
 }
 
@@ -94,7 +95,7 @@ func (f *steerFixture) tick(t *testing.T) {
 
 func (f *steerFixture) pendingFollowUps(t *testing.T) int {
 	t.Helper()
-	pending, err := f.store.PendingVerbIntents(t.Context(), plan.VerbFollowUp)
+	pending, err := f.store.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents(follow-up): %v", err)
 	}
@@ -129,12 +130,12 @@ func TestSteer(t *testing.T) {
 		if len(runs) != 2 {
 			t.Fatalf("SessionRunsForTicket() = %+v, want the interrupted run and its resume", runs)
 		}
-		first, err := f.store.RunDetails(t.Context(), plan.RunID(runs[0].ID))
+		first, err := f.store.RunDetails(t.Context(), derive.RunID(runs[0].ID))
 		if err != nil {
 			t.Fatalf("RunDetails(%d): %v", runs[0].ID, err)
 		}
-		if first.Outcome != option.Some(plan.OutcomeContinued) {
-			t.Errorf("interrupted run outcome = %v, want %q", first.Outcome, plan.OutcomeContinued)
+		if first.Outcome != option.Some(derive.OutcomeContinued) {
+			t.Errorf("interrupted run outcome = %v, want %q", first.Outcome, derive.OutcomeContinued)
 		}
 		if got := gittest.Run(t, f.repoPath, "ls-remote", "origin", "refs/heads/cc-1"); got != "" {
 			t.Errorf("ls-remote origin cc-1 = %q, want nothing pushed", got)

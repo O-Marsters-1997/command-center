@@ -14,7 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
@@ -34,11 +34,11 @@ func repoByName(t *testing.T, st *storepkg.Store, name string) repos.Repo {
 	return repos.Repo{}
 }
 
-func upsertRepoAs(t *testing.T, st *storepkg.Store, name string, state plan.RepoPhase) {
+func upsertRepoAs(t *testing.T, st *storepkg.Store, name string, state derive.RepoPhase) {
 	t.Helper()
 	repo := repos.Repo{Name: name, Remote: "git@github.com:" + name + ".git", Phase: state, TrackedAt: testAt}
-	if state == plan.RepoRefused {
-		repo.RefusalKind, repo.Refusal = plan.RefusalMergeSettings, "allows merge commits"
+	if state == derive.RepoRefused {
+		repo.RefusalKind, repo.Refusal = derive.RefusalMergeSettings, "allows merge commits"
 	}
 	if err := reposOf(st).UpsertRepo(t.Context(), repo); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", name, err)
@@ -63,7 +63,7 @@ func validatingLoop(t *testing.T, st *storepkg.Store, validate loop.ValidateFunc
 func readyValidator(validations *[]string) loop.ValidateFunc {
 	return func(_ context.Context, _ string, repo repos.Repo, now time.Time) (repos.Repo, error) {
 		*validations = append(*validations, repo.Name)
-		repo.Phase, repo.RefusalKind, repo.Refusal = plan.RepoReady, "", ""
+		repo.Phase, repo.RefusalKind, repo.Refusal = derive.RepoReady, "", ""
 		repo.SettingsSource, repo.SettingsReadAt = "defaults", now
 		return repo, nil
 	}
@@ -88,7 +88,7 @@ func TestTrack(t *testing.T) {
 		runOnce(t, validatingLoop(t, st, readyValidator(&validations)))
 
 		got := repoByName(t, st, "acme/new")
-		if got.Phase != plan.RepoReady || got.Remote != "git@github.com:acme/new.git" || got.SettingsSource != "defaults" {
+		if got.Phase != derive.RepoReady || got.Remote != "git@github.com:acme/new.git" || got.SettingsSource != "defaults" {
 			t.Errorf("acme/new = %+v, want ready with the remote gh gave", got)
 		}
 		if pending, err := st.TrackPending(t.Context(), "acme/new"); err != nil || pending {
@@ -118,8 +118,8 @@ func TestTrack(t *testing.T) {
 	t.Run("revalidates a refused repo and leaves a ready one alone", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		upsertRepoAs(t, st, "acme/refused", plan.RepoRefused)
-		upsertRepoAs(t, st, "acme/ready", plan.RepoReady)
+		upsertRepoAs(t, st, "acme/refused", derive.RepoRefused)
+		upsertRepoAs(t, st, "acme/ready", derive.RepoReady)
 		var validations []string
 		queueTrack(t, st, "acme/refused")
 		queueTrack(t, st, "acme/ready")
@@ -129,7 +129,7 @@ func TestTrack(t *testing.T) {
 		if diff := cmp.Diff([]string{"acme/refused"}, validations); diff != "" {
 			t.Errorf("validated repos mismatch (-want +got):\n%s", diff)
 		}
-		if got := repoByName(t, st, "acme/refused"); got.Phase != plan.RepoReady || got.RefusalKind != "" {
+		if got := repoByName(t, st, "acme/refused"); got.Phase != derive.RepoReady || got.RefusalKind != "" {
 			t.Errorf("acme/refused = %+v, want ready with the refusal cleared", got)
 		}
 	})
@@ -143,7 +143,7 @@ func TestTrack(t *testing.T) {
 		runOnce(t, validatingLoop(t, st, readyValidator(&validations)))
 
 		got := repoByName(t, st, "acme/missing")
-		if got.Phase != plan.RepoRefused || got.RefusalKind != plan.RefusalClone || len(validations) != 0 {
+		if got.Phase != derive.RepoRefused || got.RefusalKind != derive.RefusalClone || len(validations) != 0 {
 			t.Errorf("acme/missing = %+v (validated %v), want refused(clone) and never validated", got, validations)
 		}
 	})
@@ -151,24 +151,24 @@ func TestTrack(t *testing.T) {
 	t.Run("the first tick settles each cloning repo into ready or refused", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		upsertRepoAs(t, st, "acme/good", plan.RepoCloning)
-		upsertRepoAs(t, st, "acme/merges", plan.RepoCloning)
+		upsertRepoAs(t, st, "acme/good", derive.RepoCloning)
+		upsertRepoAs(t, st, "acme/merges", derive.RepoCloning)
 		validate := func(_ context.Context, _ string, repo repos.Repo, now time.Time) (repos.Repo, error) {
 			if repo.Name == "acme/merges" {
-				repo.Phase, repo.RefusalKind, repo.Refusal = plan.RepoRefused, plan.RefusalMergeSettings, "allows merge commits"
+				repo.Phase, repo.RefusalKind, repo.Refusal = derive.RepoRefused, derive.RefusalMergeSettings, "allows merge commits"
 				return repo, nil
 			}
-			repo.Phase, repo.SettingsSource, repo.SettingsReadAt = plan.RepoReady, "defaults", now
+			repo.Phase, repo.SettingsSource, repo.SettingsReadAt = derive.RepoReady, "defaults", now
 			return repo, nil
 		}
 
 		runOnce(t, validatingLoop(t, st, validate))
 
-		if good := repoByName(t, st, "acme/good"); good.Phase != plan.RepoReady || !good.SettingsReadAt.Equal(testAt) {
+		if good := repoByName(t, st, "acme/good"); good.Phase != derive.RepoReady || !good.SettingsReadAt.Equal(testAt) {
 			t.Errorf("acme/good = %+v, want ready with its settings read at %v", good, testAt)
 		}
-		if merges := repoByName(t, st, "acme/merges"); merges.Phase != plan.RepoRefused ||
-			merges.RefusalKind != plan.RefusalMergeSettings {
+		if merges := repoByName(t, st, "acme/merges"); merges.Phase != derive.RepoRefused ||
+			merges.RefusalKind != derive.RefusalMergeSettings {
 			t.Errorf("acme/merges = %+v, want refused(merge_settings)", merges)
 		}
 		lastErr, err := st.LastError(t.Context())
@@ -180,20 +180,20 @@ func TestTrack(t *testing.T) {
 	t.Run("a validator that cannot answer leaves its repo cloning and the others settle", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
-		upsertRepoAs(t, st, "acme/offline", plan.RepoCloning)
-		upsertRepoAs(t, st, "acme/good", plan.RepoCloning)
+		upsertRepoAs(t, st, "acme/offline", derive.RepoCloning)
+		upsertRepoAs(t, st, "acme/good", derive.RepoCloning)
 		validate := func(_ context.Context, _ string, repo repos.Repo, _ time.Time) (repos.Repo, error) {
 			if repo.Name == "acme/offline" {
 				return repo, os.ErrDeadlineExceeded
 			}
-			repo.Phase = plan.RepoReady
+			repo.Phase = derive.RepoReady
 			return repo, nil
 		}
 
 		runOnce(t, validatingLoop(t, st, validate))
 
-		got := [2]plan.RepoPhase{repoByName(t, st, "acme/offline").Phase, repoByName(t, st, "acme/good").Phase}
-		if want := [2]plan.RepoPhase{plan.RepoCloning, plan.RepoReady}; got != want {
+		got := [2]derive.RepoPhase{repoByName(t, st, "acme/offline").Phase, repoByName(t, st, "acme/good").Phase}
+		if want := [2]derive.RepoPhase{derive.RepoCloning, derive.RepoReady}; got != want {
 			t.Errorf("phases of acme/offline, acme/good = %v, want %v", got, want)
 		}
 	})
@@ -203,12 +203,13 @@ func TestTrack(t *testing.T) {
 		root, _ := repoWithOrigin(t)
 		cfg, ws := testConfigAndWorkspace(t, root, 1, []string{"true"})
 		st := openStore(t)
-		upsertRepoAs(t, st, "repo", plan.RepoRefused)
+		upsertRepoAs(t, st, "repo", derive.RepoRefused)
 		forge := &ghtest.Forge{}
 		observe := loop.NewObserver(st, reposOf(st), forge, cfg)
 		runOnce(t, newLoop(st, observe, fixedClock(testAt), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge)))
 
-		if got := repoByName(t, st, "repo"); got.Phase != plan.RepoRefused || got.RefusalKind != plan.RefusalMergeSettings {
+		if got := repoByName(t, st,
+			"repo"); got.Phase != derive.RepoRefused || got.RefusalKind != derive.RefusalMergeSettings {
 			t.Errorf("repo = %+v, want still refused(merge_settings)", got)
 		}
 	})
@@ -232,18 +233,18 @@ func TestTrack(t *testing.T) {
 			return repoByName(t, st, "repo")
 		}
 
-		if got := tick(); got.Phase != plan.RepoReady || got.SettingsSource != string(config.SourceDefaults) {
+		if got := tick(); got.Phase != derive.RepoReady || got.SettingsSource != string(config.SourceDefaults) {
 			t.Fatalf("repo after a clean tick = %+v, want ready from defaults", got)
 		}
 		pushSettingsFile(t, repoPath, "stackin = true\n")
-		if got := tick(); got.Phase != plan.RepoRefused || got.RefusalKind != plan.RefusalSettingsParse {
+		if got := tick(); got.Phase != derive.RepoRefused || got.RefusalKind != derive.RefusalSettingsParse {
 			t.Fatalf("repo after the file broke = %+v, want refused(settings_parse)", got)
 		}
 		if tickets, err := st.Tickets(t.Context()); err != nil || len(tickets) != 1 {
 			t.Fatalf("Tickets() = %+v, %v, want the refused repo's ticket kept", tickets, err)
 		}
 		pushSettingsFile(t, repoPath, "stacking = true\n")
-		if healed := tick(); healed.Phase != plan.RepoReady || healed.Refusal != "" ||
+		if healed := tick(); healed.Phase != derive.RepoReady || healed.Refusal != "" ||
 			healed.SettingsSource != string(config.SourceFile) {
 			t.Errorf("repo after the fix = %+v, want ready from origin/main's file", healed)
 		}

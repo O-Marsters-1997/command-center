@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
@@ -64,9 +64,9 @@ type Lane struct {
 }
 
 type LaneSegment struct {
-	Glyph plan.GlyphWord `json:"glyph"`
-	Title string         `json:"title"`
-	Count int            `json:"count"`
+	Glyph derive.GlyphWord `json:"glyph"`
+	Title string           `json:"title"`
+	Count int              `json:"count"`
 }
 
 func (by LaneBy) lane(r Row) (key, name string) {
@@ -90,8 +90,8 @@ type FactoryCounts struct {
 }
 
 type Column struct {
-	Stage    plan.Stage         `json:"stage"`
-	Glyph    plan.GlyphWord     `json:"glyph"`
+	Stage    derive.Stage       `json:"stage"`
+	Glyph    derive.GlyphWord   `json:"glyph"`
 	Title    string             `json:"title"`
 	Empty    string             `json:"empty"`
 	Cards    []Card             `json:"cards"`
@@ -113,7 +113,7 @@ type Card struct {
 }
 
 func newCard(r Row) Card {
-	flagged := r.Stage != plan.StageReview && (r.Glyph == plan.GlyphFailed || r.Glyph == plan.GlyphAttention)
+	flagged := r.Stage != derive.StageReview && (r.Glyph == derive.GlyphFailed || r.Glyph == derive.GlyphAttention)
 	return Card{
 		Row: r, Flagged: flagged, Selectable: r.Selectable(), WillArm: r.WillArm(), FeatureTitle: featureTitle(r),
 	}
@@ -134,17 +134,17 @@ func (c Card) TransitionName() string {
 }
 
 var factoryColumns = []struct {
-	Stage plan.Stage
-	Glyph plan.GlyphWord
+	Stage derive.Stage
+	Glyph derive.GlyphWord
 	Title string
 	Empty string
 }{
-	{plan.StageBlocked, plan.GlyphBlocked, "Blocked", "Nothing waiting on a blocker"},
-	{plan.StageReady, plan.GlyphReady, "Ready", "Nothing ready to launch"},
-	{plan.StageWorking, plan.GlyphRunning, "Agent working", "No agents running"},
-	{plan.StagePR, plan.GlyphChecking, "PR / CI", "No PRs in checks"},
-	{plan.StageReview, plan.GlyphAttention, "Review me", "Nothing waiting on you"},
-	{plan.StageMerged, plan.GlyphDone, "Merged", "Nothing merged yet"},
+	{derive.StageBlocked, derive.GlyphBlocked, "Blocked", "Nothing waiting on a blocker"},
+	{derive.StageReady, derive.GlyphReady, "Ready", "Nothing ready to launch"},
+	{derive.StageWorking, derive.GlyphRunning, "Agent working", "No agents running"},
+	{derive.StagePR, derive.GlyphChecking, "PR / CI", "No PRs in checks"},
+	{derive.StageReview, derive.GlyphAttention, "Review me", "Nothing waiting on you"},
+	{derive.StageMerged, derive.GlyphDone, "Merged", "Nothing merged yet"},
 }
 
 func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParams) (Factory, error) {
@@ -233,14 +233,14 @@ func (fp FactoryParams) toggled(key string) []string {
 
 type laneBuild struct {
 	Lane
-	byStage map[plan.Stage][]Card
+	byStage map[derive.Stage][]Card
 }
 
 func buildFloor(rows []Row, fp FactoryParams) ([]Lane, FactoryCounts) {
 	var counts FactoryCounts
 	builds := map[string]*laneBuild{}
 	newBuild := func(key, name string, mark viewkit.ProjectMark) *laneBuild {
-		b := &laneBuild{Lane: Lane{Key: key, Name: name, Mark: mark}, byStage: map[plan.Stage][]Card{}}
+		b := &laneBuild{Lane: Lane{Key: key, Name: name, Mark: mark}, byStage: map[derive.Stage][]Card{}}
 		builds[key] = b
 		return b
 	}
@@ -248,7 +248,7 @@ func buildFloor(rows []Row, fp FactoryParams) ([]Lane, FactoryCounts) {
 		newBuild("", "", viewkit.ProjectMark{})
 	}
 	for _, r := range rows {
-		if r.Stage == plan.StageNone {
+		if r.Stage == derive.StageNone {
 			continue
 		}
 		key, name := fp.By.lane(r)
@@ -272,11 +272,11 @@ func buildFloor(rows []Row, fp FactoryParams) ([]Lane, FactoryCounts) {
 			counts.NeedsYou++
 		}
 		switch r.Stage {
-		case plan.StageReview:
+		case derive.StageReview:
 			counts.Reviewing++
-		case plan.StageMerged:
+		case derive.StageMerged:
 			counts.Merged++
-		case plan.StageNone, plan.StageBlocked, plan.StageReady, plan.StageWorking, plan.StagePR:
+		case derive.StageNone, derive.StageBlocked, derive.StageReady, derive.StageWorking, derive.StagePR:
 		}
 	}
 
@@ -300,7 +300,7 @@ func buildFloor(rows []Row, fp FactoryParams) ([]Lane, FactoryCounts) {
 	return lanes, counts
 }
 
-func floorColumns(byStage map[plan.Stage][]Card, fp FactoryParams) []Column {
+func floorColumns(byStage map[derive.Stage][]Card, fp FactoryParams) []Column {
 	blockedAll := fp.BlockedAll
 	more := fp.path(true, fp.Closed)
 	fewer := fp.path(false, fp.Closed)
@@ -310,7 +310,7 @@ func floorColumns(byStage map[plan.Stage][]Card, fp FactoryParams) []Column {
 		cards := byStage[def.Stage]
 		col := Column{Stage: def.Stage, Glyph: def.Glyph, Title: def.Title, Empty: def.Empty, Total: len(cards)}
 		switch def.Stage {
-		case plan.StageMerged:
+		case derive.StageMerged:
 			slices.SortStableFunc(cards, func(a, b Card) int { return cmp.Compare(b.Updated.Stamp, a.Updated.Stamp) })
 			if len(cards) > factoryMergedCap {
 				cards = cards[:factoryMergedCap]
@@ -318,7 +318,7 @@ func floorColumns(byStage map[plan.Stage][]Card, fp FactoryParams) []Column {
 					Filter: SectionDone, Project: p.Project, Feature: p.Feature, Repo: p.Repo, All: true,
 				}.PagePath()
 			}
-		case plan.StageBlocked:
+		case derive.StageBlocked:
 			switch {
 			case blockedAll && len(cards) > factoryBlockedCap:
 				col.Fewer = fewer
@@ -327,7 +327,7 @@ func floorColumns(byStage map[plan.Stage][]Card, fp FactoryParams) []Column {
 				col.More = more
 				cards = cards[:factoryBlockedCap]
 			}
-		case plan.StageNone, plan.StageReady, plan.StageWorking, plan.StagePR, plan.StageReview:
+		case derive.StageNone, derive.StageReady, derive.StageWorking, derive.StagePR, derive.StageReview:
 			slices.SortStableFunc(cards, func(a, b Card) int {
 				if a.Flagged != b.Flagged {
 					if a.Flagged {
@@ -338,7 +338,7 @@ func floorColumns(byStage map[plan.Stage][]Card, fp FactoryParams) []Column {
 				return cmp.Compare(a.Updated.Stamp, b.Updated.Stamp)
 			})
 		}
-		if def.Stage == plan.StageReview {
+		if def.Stage == derive.StageReview {
 			col.Oldest = oldestInStage(cards)
 			col.Pressure = len(cards) >= reviewPressure
 		}
@@ -417,7 +417,7 @@ func BuildScopeBar(rows []Row, q url.Values) ScopeBar {
 func unmergedCount(rows []Row) int {
 	n := 0
 	for _, r := range rows {
-		if r.State != plan.PRMerged {
+		if r.State != derive.PRMerged {
 			n++
 		}
 	}
@@ -437,7 +437,7 @@ func scopeTabs(
 		if !ok {
 			tab = viewkit.ScopeTab{Label: label, Mark: r.Mark(), Path: pathFor(value), Current: value == current}
 		}
-		if r.State != plan.PRMerged {
+		if r.State != derive.PRMerged {
 			tab.Count++
 		}
 		tabs[value] = tab

@@ -17,21 +17,22 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 type spawnSpec struct {
 	ticket                           store.Ticket
 	worktree, baseline, hash, prompt string
-	kind                             plan.RunKind
-	choice                           plan.AgentChoice
+	kind                             derive.RunKind
+	choice                           workflow.AgentChoice
 	resumeSessionID, message         string
-	workflow                         plan.Workflow
-	step                             plan.Step
+	workflow                         workflow.Workflow
+	step                             workflow.Step
 	verify                           []string
-	cause                            plan.FollowUpCause
-	review                           []plan.ReviewComment
+	cause                            derive.FollowUpCause
+	review                           []derive.ReviewComment
 }
 
 func (spec spawnSpec) session() store.RunSession {
@@ -46,17 +47,17 @@ func (spec spawnSpec) session() store.RunSession {
 }
 
 func (s start) spec(
-	ticket store.Ticket, launched plan.Ticket, worktree, baseline, hash string, pass []plan.StepRun,
+	ticket store.Ticket, launched derive.Ticket, worktree, baseline, hash string, pass []workflow.StepRun,
 ) spawnSpec {
 	return spawnSpec{
 		ticket: ticket, worktree: worktree, baseline: baseline, hash: hash,
-		kind: plan.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass), choice: launched.Choice,
+		kind: derive.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass), choice: launched.Choice,
 		workflow: s.workflow, step: s.step, verify: s.verify,
 	}
 }
 
-func agentPrompt(ticket store.Ticket, launched plan.Ticket) string {
-	prompt := plan.Compose(launched)
+func agentPrompt(ticket store.Ticket, launched derive.Ticket) string {
+	prompt := workflow.Compose(launched)
 	if ticket.Body != "" {
 		prompt += "\n\n## Ticket\n\n" + ticket.Body
 	}
@@ -64,7 +65,7 @@ func agentPrompt(ticket store.Ticket, launched plan.Ticket) string {
 }
 
 func (l *Loop) launchEligible(
-	ctx context.Context, snap plan.Snapshot, t *tick, byTicket map[plan.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byTicket map[derive.TicketURL]store.Ticket,
 ) error {
 	for _, ticketURL := range snap.LaunchAfter(t.spawned) {
 		if slices.Contains(t.spawned, ticketURL) {
@@ -86,9 +87,9 @@ func (l *Loop) launchEligible(
 }
 
 func (l *Loop) cutAndSpawn(
-	ctx context.Context, t *tick, ticket store.Ticket, launched plan.Ticket, baseBranch string,
+	ctx context.Context, t *tick, ticket store.Ticket, launched derive.Ticket, baseBranch string,
 	blockersMerged bool, promptHash string, begin start,
-) (plan.RunID, error) {
+) (derive.RunID, error) {
 	branch := ticket.Branch
 	repoPath := l.checkout(ticket.Repo)
 
@@ -116,7 +117,7 @@ func (l *Loop) cutAndSpawn(
 	}
 
 	spec := begin.spec(ticket, launched, worktreePath, baselineSHA, promptHash, nil)
-	spec.prompt += plan.ComposeBase(launched, baseBranch, blockersMerged)
+	spec.prompt += workflow.ComposeBase(launched, baseBranch, blockersMerged)
 	runID, err := l.spawnRun(ctx, t, spec)
 	if err != nil {
 		return 0, fmt.Errorf("spawn agent in %s: %w", worktreePath, err)
@@ -126,7 +127,7 @@ func (l *Loop) cutAndSpawn(
 
 func (l *Loop) recordCutFailure(
 	ctx context.Context, ticket store.Ticket, promptHash string, begin start, cutErr error,
-) (plan.RunID, error) {
+) (derive.RunID, error) {
 	failed := store.RunSkeleton{
 		Ticket: ticket.URL, PromptHash: promptHash,
 		Step: begin.step.Name, Workflow: begin.workflow.Name, WorkflowHash: begin.workflow.Hash,
@@ -141,7 +142,7 @@ func (l *Loop) recordCutFailure(
 	return failedID, l.event(ctx, ticket.URL, store.EventCutFailed, cutErr.Error())
 }
 
-func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id plan.RunID, err error) {
+func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive.RunID, err error) {
 	spec = l.withDefaults(spec)
 	ticket := spec.ticket
 	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
@@ -179,7 +180,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id plan.R
 	if err := l.reconcile.RecordSpawn(ctx, spawned); err != nil {
 		return id, fmt.Errorf("record spawn of run %d: %w", runID, err)
 	}
-	t.spawned = append(t.spawned, plan.TicketURL(ticket.URL))
+	t.spawned = append(t.spawned, derive.TicketURL(ticket.URL))
 	if spec.kind.IsCommand() {
 		t.spawnedCommands++
 	}
@@ -199,12 +200,12 @@ func (l *Loop) withDefaults(spec spawnSpec) spawnSpec {
 	}
 	switch {
 	case spec.step.Command:
-		if spec.kind != plan.RunKindVerify {
-			spec.kind = plan.RunKindCommand
+		if spec.kind != derive.RunKindVerify {
+			spec.kind = derive.RunKindCommand
 		}
-		spec.choice = plan.AgentChoice{}
+		spec.choice = workflow.AgentChoice{}
 	case spec.step.Model != "":
-		spec.choice = plan.AgentChoice{Model: spec.step.Model}
+		spec.choice = workflow.AgentChoice{Model: spec.step.Model}
 	case spec.choice.Model == "":
 		spec.choice.Model = config.AgentModel
 	}
@@ -225,17 +226,17 @@ func (l *Loop) spawnConfig(
 		if err != nil {
 			return runner.SpawnConfig{}, err
 		}
-		prompt = strings.ReplaceAll(prompt, l.reviewAttachmentPath(plan.RunIDPlaceholder), attached)
+		prompt = strings.ReplaceAll(prompt, l.reviewAttachmentPath(workflow.RunIDPlaceholder), attached)
 	}
 	canAsk := len(step.Tools) == 0 || slices.Contains(step.Tools, "Write")
 	if canAsk && spec.kind.Steerable() {
-		prompt += plan.ComposeAsking(l.questionPath(plan.RunID(runID)))
+		prompt += workflow.ComposeAsking(l.questionPath(derive.RunID(runID)))
 	}
 	promptPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.prompt", runID))
 	if err := os.WriteFile(promptPath, []byte(prompt), 0o600); err != nil {
 		return runner.SpawnConfig{}, fmt.Errorf("write prompt for run %d: %w", runID, err)
 	}
-	if err := l.reconcile.RecordPrompt(ctx, plan.RunID(runID), prompt); err != nil {
+	if err := l.reconcile.RecordPrompt(ctx, derive.RunID(runID), prompt); err != nil {
 		return runner.SpawnConfig{}, fmt.Errorf("store prompt for run %d: %w", runID, err)
 	}
 	systemPromptPath, err := l.systemPromptFor(runID, spec)
@@ -268,10 +269,10 @@ func (l *Loop) spawnConfig(
 }
 
 func (l *Loop) reviewAttachmentPath(runID string) string {
-	return filepath.Join(l.ws.RunsDir, runID+"."+plan.ReviewAttachmentName)
+	return filepath.Join(l.ws.RunsDir, runID+"."+derive.ReviewAttachmentName)
 }
 
-func (l *Loop) writeReviewAttachment(runID int64, comments []plan.ReviewComment) (string, error) {
+func (l *Loop) writeReviewAttachment(runID int64, comments []derive.ReviewComment) (string, error) {
 	raw, err := json.MarshalIndent(comments, "", "  ")
 	if err != nil {
 		return "", fmt.Errorf("encode review comments for run %d: %w", runID, err)
@@ -285,7 +286,7 @@ func (l *Loop) writeReviewAttachment(runID int64, comments []plan.ReviewComment)
 
 func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID int64, spawnErr error) error {
 	failed := store.Disposition{
-		RunID: plan.RunID(runID), Outcome: plan.Disposition(0),
+		RunID: derive.RunID(runID), Outcome: derive.Disposition(0),
 		ExitCode: option.None[int](), Cost: option.None[float64](), EndedAt: l.clock.Now(),
 	}
 	if err := l.reconcile.RecordDisposition(ctx, failed); err != nil {
@@ -297,7 +298,7 @@ func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID i
 	return l.event(ctx, ticketURL, store.EventSpawnFailed, spawnErr.Error())
 }
 
-func runnerEffort(e option.Option[plan.Effort]) option.Option[runner.Effort] {
+func runnerEffort(e option.Option[workflow.Effort]) option.Option[runner.Effort] {
 	v, ok := e.Get()
 	if !ok {
 		return option.None[runner.Effort]()

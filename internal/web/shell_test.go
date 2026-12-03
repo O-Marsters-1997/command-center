@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
@@ -31,7 +31,7 @@ func shellStore(t *testing.T, observedAt *time.Time, tickErr string) *storepkg.S
 		t.Fatalf("UpsertTickets: %v", err)
 	}
 	if observedAt != nil {
-		obs := plan.Observation{ObservedAt: *observedAt, PRs: map[plan.BranchRef]plan.PR{}}
+		obs := derive.Observation{ObservedAt: *observedAt, PRs: map[derive.BranchRef]derive.PR{}}
 		if err := store.SaveObservation(ctx, obs); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}

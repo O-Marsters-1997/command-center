@@ -23,7 +23,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
@@ -276,7 +276,7 @@ func trackRepos(ts *testscript.TestScript, blocks []map[string]any) {
 	for _, block := range blocks {
 		name, _ := block["name"].(string)
 		remote, _ := block["remote"].(string)
-		fullName, err := plan.FullName(remote)
+		fullName, err := derive.FullName(remote)
 		ts.Check(err)
 		checkout := config.CheckoutPath(ts.Getenv("CC_DATA_DIR"), fullName)
 		if _, err := os.Lstat(checkout); errors.Is(err, os.ErrNotExist) {
@@ -284,7 +284,7 @@ func trackRepos(ts *testscript.TestScript, blocks []map[string]any) {
 			ts.Check(os.Symlink(filepath.Join(ts.Getenv("WORK"), name), checkout))
 		}
 		ts.Check(reposModule.UpsertRepo(context.Background(), repos.Repo{
-			Name: fullName, Remote: remote, Phase: plan.RepoCloning, TrackedAt: time.Now(),
+			Name: fullName, Remote: remote, Phase: derive.RepoCloning, TrackedAt: time.Now(),
 		}))
 	}
 }

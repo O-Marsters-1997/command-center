@@ -7,7 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/command"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
@@ -19,7 +19,7 @@ func SandboxValidate(ctx context.Context, dataDir string, repo repos.Repo, now t
 			return repo, fmt.Errorf("repo %s: git config %s: %w", repo.Name, key, err)
 		}
 	}
-	repo.Phase, repo.RefusalKind, repo.Refusal = plan.RepoReady, plan.RefusalUnknown, ""
+	repo.Phase, repo.RefusalKind, repo.Refusal = derive.RepoReady, derive.RefusalUnknown, ""
 	repo.SettingsSource, repo.SettingsReadAt = "defaults", now
 	return repo, nil
 }

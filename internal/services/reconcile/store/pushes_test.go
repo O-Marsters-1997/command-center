@@ -5,7 +5,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -33,7 +34,7 @@ func TestStore_RestackedSinceLastPush(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RestackedSinceLastPush: %v", err)
 	}
-	if diff := cmp.Diff(map[plan.TicketURL]bool{"sandbox://CC-1": true}, got); diff != "" {
+	if diff := cmp.Diff(map[derive.TicketURL]bool{"sandbox://CC-1": true}, got); diff != "" {
 		t.Errorf("RestackedSinceLastPush() with a ticketless event mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -60,15 +61,15 @@ func TestStore_PushFacts(t *testing.T) {
 	if _, ok := facts[""]; ok {
 		t.Errorf("PushFacts() = %+v, want no ticketless entry", facts)
 	}
-	want := plan.PushFact{Refused: true, Denied: []plan.PathMatch{{Path: "policy hit"}}}
-	if diff := cmp.Diff(want, facts[plan.TicketURL(ticket.URL)]); diff != "" {
+	want := derive.PushFact{Refused: true, Denied: []delivery.PathMatch{{Path: "policy hit"}}}
+	if diff := cmp.Diff(want, facts[derive.TicketURL(ticket.URL)]); diff != "" {
 		t.Errorf("PushFacts()[CC-1] mismatch (-want +got):\n%s", diff)
 	}
-	wantJSON := plan.PushFact{Refused: true, Denied: []plan.PathMatch{
-		{Path: ".env.local", Rule: ".env*", Tier: plan.TierDenied},
-		{Path: ".npmrc", Rule: ".npmrc", Tier: plan.TierDenied},
+	wantJSON := derive.PushFact{Refused: true, Denied: []delivery.PathMatch{
+		{Path: ".env.local", Rule: ".env*", Tier: delivery.TierDenied},
+		{Path: ".npmrc", Rule: ".npmrc", Tier: delivery.TierDenied},
 	}}
-	if diff := cmp.Diff(wantJSON, facts[plan.TicketURL(other.URL)]); diff != "" {
+	if diff := cmp.Diff(wantJSON, facts[derive.TicketURL(other.URL)]); diff != "" {
 		t.Errorf("PushFacts()[CC-2] mismatch (-want +got):\n%s", diff)
 	}
 }

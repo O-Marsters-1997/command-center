@@ -12,7 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
@@ -26,9 +26,9 @@ func TestWorkflowPass(t *testing.T) {
 		t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 	}
 	verify := []string{"just", "test"}
-	obs := plan.Observation{
-		Settings:  map[string]plan.RepoSettings{"repo": {VerifyCommand: verify}},
-		Worktrees: map[plan.BranchRef]string{},
+	obs := derive.Observation{
+		Settings:  map[string]derive.RepoSettings{"repo": {VerifyCommand: verify}},
+		Worktrees: map[derive.BranchRef]string{},
 	}
 	lp := newLoop(f.Store, observing(obs), fixedClock(testAt), f.Cfg, f.WS, f.Fake,
 		loop.WithForge(f.Forge))
@@ -114,7 +114,7 @@ func TestWorkflowPass(t *testing.T) {
 	finish(t, 0, "Adds a.go and b.go.")
 	tick(t)
 	latest := f.Latest(t)[url]
-	if latest.Step != "pr" || latest.Outcome != option.Some(plan.OutcomePush) {
+	if latest.Step != "pr" || latest.Outcome != option.Some(derive.OutcomePush) {
 		t.Errorf("latest run = step %q outcome %v, want pr push", latest.Step, latest.Outcome)
 	}
 	creates := f.Forge.Calls("Create")

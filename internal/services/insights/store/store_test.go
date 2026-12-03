@@ -11,9 +11,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	insightstore "github.com/O-Marsters-1997/command-center/internal/services/insights/store"
+	rderive "github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -52,13 +52,13 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	reconciletest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
 	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "cc-other", "feat-a")
 
-	runKind := func(kind plan.RunKind, url string, started, ended time.Time, usd float64, m agentlog.RunMetrics) {
+	runKind := func(kind rderive.RunKind, url string, started, ended time.Time, usd float64, m agentlog.RunMetrics) {
 		t.Helper()
 		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
 			TicketURL: url, Kind: kind, BaselineSHA: "deadbeef", PromptHash: "h" + ended.String(), StartedAt: started,
 		})
 		err := seed.RecordDisposition(t.Context(), store.Disposition{
-			RunID: plan.RunID(id), Outcome: plan.OutcomePush, Cost: option.Some(usd),
+			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(usd),
 			Metrics: option.Some(m), EndedAt: ended,
 		})
 		if err != nil {
@@ -67,7 +67,7 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	}
 	run := func(url string, started, ended time.Time, usd float64, m agentlog.RunMetrics) {
 		t.Helper()
-		runKind(plan.RunKindAgent, url, started, ended, usd, m)
+		runKind(rderive.RunKindAgent, url, started, ended, usd, m)
 	}
 	run("sandbox://CC-1", first.Add(time.Hour), mergedAt.Add(-3*time.Hour), 1, agentlog.RunMetrics{
 		Input: 10, CacheWrite: 20, CacheRead: 1000, Output: 30, Tools: map[string]int{"Bash": 2, "Read": 3},
@@ -77,10 +77,10 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 		Input: 1, Output: 1, Tools: map[string]int{"Bash": 1},
 		Phases: []agentlog.PhaseTokens{{Skill: "review", Tokens: 2}},
 	})
-	runKind(plan.RunKindFollowUp, "sandbox://CC-1", first, mergedAt.Add(-time.Hour), 0, agentlog.RunMetrics{
+	runKind(rderive.RunKindFollowUp, "sandbox://CC-1", first, mergedAt.Add(-time.Hour), 0, agentlog.RunMetrics{
 		Input: 5, Phases: []agentlog.PhaseTokens{{Tokens: 5}},
 	})
-	runKind(plan.RunKindResolve, "sandbox://CC-1", first, mergedAt.Add(-30*time.Minute), 0, agentlog.RunMetrics{
+	runKind(rderive.RunKindResolve, "sandbox://CC-1", first, mergedAt.Add(-30*time.Minute), 0, agentlog.RunMetrics{
 		Input: 3, Phases: []agentlog.PhaseTokens{{Tokens: 3}},
 	})
 	run("sandbox://CC-1", first, mergedAt.Add(time.Hour), 9, agentlog.RunMetrics{Input: 999})
@@ -158,19 +158,19 @@ func TestStore_ReworkFacts(t *testing.T) {
 			t.Fatalf("AppendEvent(%s): %v", kind, err)
 		}
 	}
-	run := func(url string, cause plan.FollowUpCause, started, ended time.Time, m agentlog.RunMetrics) {
+	run := func(url string, cause rderive.FollowUpCause, started, ended time.Time, m agentlog.RunMetrics) {
 		t.Helper()
 		id, _, err := seed.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-			Ticket: url, Kind: plan.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + started.String(), Cause: cause,
+			Ticket: url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + started.String(), Cause: cause,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)
 		}
-		if err := seed.RecordSpawn(ctx, store.Spawn{RunID: plan.RunID(id), StartedAt: started}); err != nil {
+		if err := seed.RecordSpawn(ctx, store.Spawn{RunID: rderive.RunID(id), StartedAt: started}); err != nil {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
 		if err := seed.RecordDisposition(ctx, store.Disposition{
-			RunID: plan.RunID(id), Outcome: plan.OutcomePush, Metrics: option.Some(m), EndedAt: ended,
+			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Metrics: option.Some(m), EndedAt: ended,
 		}); err != nil {
 			t.Fatalf("RecordDisposition: %v", err)
 		}
@@ -184,10 +184,10 @@ func TestStore_ReworkFacts(t *testing.T) {
 	event("sandbox://CC-1", store.EventChecksLanded, at(10, 8, 30), "lint failed")
 	event("sandbox://CC-1", store.EventChecksLanded, at(10, 8, 30), "ok-status-check failed")
 	event("sandbox://CC-1", store.EventChecksLanded, at(10, 8, 35), "docs passed")
-	run("sandbox://CC-1", plan.CauseCIFailed, at(10, 8, 45), at(10, 9, 10), agentlog.RunMetrics{Input: 40, Output: 60})
+	run("sandbox://CC-1", rderive.CauseCIFailed, at(10, 8, 45), at(10, 9, 10), agentlog.RunMetrics{Input: 40, Output: 60})
 	event("sandbox://CC-1", store.EventChecksLanded, at(10, 9, 15), "lint passed")
 	event("sandbox://CC-1", store.EventParked, at(10, 9, 0), "verify_command failed; log at /data/1.log")
-	run("sandbox://CC-1", plan.CauseVerifyFailed, at(10, 9, 20), at(10, 9, 30), agentlog.RunMetrics{Input: 5})
+	run("sandbox://CC-1", rderive.CauseVerifyFailed, at(10, 9, 20), at(10, 9, 30), agentlog.RunMetrics{Input: 5})
 
 	event("sandbox://CC-2", store.EventChecksLanded, at(10, 8, 30), "unit tests failed")
 	event("sandbox://CC-2", store.EventParked, at(10, 9, 0), "other repo")
@@ -231,12 +231,12 @@ func TestStore_ConflictFacts(t *testing.T) {
 	start := func(url string, when time.Time) {
 		t.Helper()
 		id, _, err := seed.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-			Ticket: url, Kind: plan.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + url,
+			Ticket: url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + url,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)
 		}
-		if err := seed.RecordSpawn(ctx, store.Spawn{RunID: plan.RunID(id), StartedAt: when}); err != nil {
+		if err := seed.RecordSpawn(ctx, store.Spawn{RunID: rderive.RunID(id), StartedAt: when}); err != nil {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
 	}
@@ -304,7 +304,7 @@ func TestStore_TicketFacts(t *testing.T) {
 			PromptHash: "h" + ended.String(), StartedAt: started,
 		})
 		err := seed.RecordDisposition(t.Context(), store.Disposition{
-			RunID: plan.RunID(id), Outcome: plan.OutcomePush, Cost: option.Some(usd),
+			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(usd),
 			Metrics: option.Some(m), EndedAt: ended,
 		})
 		if err != nil {
@@ -355,7 +355,7 @@ func TestStore_TicketFacts(t *testing.T) {
 		}
 		wantFirst := derive.RunFact{
 			ID: first, Step: "implement", Kind: "agent", StartedAt: at(0), EndedAt: at(10),
-			WeightUSD: 1, Tokens: 60, Tools: map[string]int{"Bash": 2, "Read": 3}, Outcome: plan.OutcomePush.String(),
+			WeightUSD: 1, Tokens: 60, Tools: map[string]int{"Bash": 2, "Read": 3}, Outcome: rderive.OutcomePush.String(),
 		}
 		if diff := cmp.Diff(wantFirst, got.Runs[0]); diff != "" {
 			t.Errorf("TicketFacts first run mismatch (-want +got):\n%s", diff)

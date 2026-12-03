@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
@@ -24,7 +24,7 @@ func (l *Loop) validateCloningRepos(ctx context.Context) error {
 	}
 	var failures []error
 	for _, repo := range tracked {
-		if repo.Phase != plan.RepoCloning {
+		if repo.Phase != derive.RepoCloning {
 			continue
 		}
 		settled, err := l.validate(ctx, l.cfg.DataDir, repo, l.clock.Now())
@@ -57,14 +57,14 @@ func (l *Loop) recordTickError(ctx context.Context, message string) error {
 }
 
 func (l *Loop) applyTrackIntents(ctx context.Context) error {
-	return l.eachPendingIntent(ctx, plan.VerbTrack, func(intent plan.Intent) (handled, error) {
+	return l.eachPendingIntent(ctx, derive.VerbTrack, func(intent derive.Intent) (handled, error) {
 		tracked, err := l.repos.Repos(ctx)
 		if err != nil {
 			return handled{}, fmt.Errorf("list repos: %w", err)
 		}
 		repo := repos.Repo{Name: string(intent.Ticket), TrackedAt: l.clock.Now()}
 		if i := slices.IndexFunc(tracked, func(r repos.Repo) bool { return strings.EqualFold(r.Name, repo.Name) }); i >= 0 {
-			if tracked[i].Phase == plan.RepoReady {
+			if tracked[i].Phase == derive.RepoReady {
 				return succeeded, nil
 			}
 			repo = tracked[i]
@@ -73,14 +73,14 @@ func (l *Loop) applyTrackIntents(ctx context.Context) error {
 		if repo.Remote == "" {
 			remote, err := l.remoteOf(ctx, repo.Name)
 			if err != nil {
-				if upsertErr := l.repos.UpsertRepo(ctx, repos.Refuse(repo, plan.RefusalClone, err.Error())); upsertErr != nil {
+				if upsertErr := l.repos.UpsertRepo(ctx, repos.Refuse(repo, derive.RefusalClone, err.Error())); upsertErr != nil {
 					return handled{}, fmt.Errorf("refuse %s: %w", repo.Name, upsertErr)
 				}
 				return failedWith(err.Error()), nil
 			}
 			repo.Remote = remote
 		}
-		repo.Phase, repo.RefusalKind, repo.Refusal = plan.RepoCloning, plan.RefusalUnknown, ""
+		repo.Phase, repo.RefusalKind, repo.Refusal = derive.RepoCloning, derive.RefusalUnknown, ""
 		if err := l.repos.UpsertRepo(ctx, repo); err != nil {
 			return handled{}, fmt.Errorf("start cloning %s: %w", repo.Name, err)
 		}

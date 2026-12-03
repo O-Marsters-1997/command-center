@@ -7,7 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
@@ -27,7 +27,7 @@ func TestStore_Activities(t *testing.T) {
 	runID := insertAgentRun(t, store)
 	recordSpawn(t, store, runID)
 	if err := store.RecordDisposition(ctx, storepkg.Disposition{
-		RunID: plan.RunID(runID), Outcome: plan.OutcomeFailed, LastMessage: option.Some("All done."),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed, LastMessage: option.Some("All done."),
 		EndedAt: testNow,
 	}); err != nil {
 		t.Fatalf("RecordDisposition: %v", err)

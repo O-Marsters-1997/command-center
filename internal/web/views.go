@@ -9,7 +9,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -26,7 +26,7 @@ func kinded(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, plan.ErrUnknownTicket):
+	case errors.Is(err, derive.ErrUnknownTicket):
 		return fmt.Errorf("%w: %w", apperr.Invalid("unknown ticket"), err)
 	case store.Unreachable(err):
 		return fmt.Errorf("%w: %w", apperr.Unavailable("database unreachable"), err)
@@ -44,7 +44,7 @@ type sessionQuery struct {
 }
 
 func (q sessionQuery) ref() view.SessionRef {
-	return view.SessionRef{Owner: q.Owner, Name: q.Name, N: q.N, Run: plan.RunID(q.Run)}
+	return view.SessionRef{Owner: q.Owner, Name: q.Name, N: q.N, Run: derive.RunID(q.Run)}
 }
 
 type expandQuery struct {

@@ -16,11 +16,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
@@ -59,16 +60,16 @@ func newLoop(
 
 func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 	observe := deps.Observe
-	completeObserve := func(ctx context.Context) (plan.Observation, error) {
+	completeObserve := func(ctx context.Context) (derive.Observation, error) {
 		obs, err := observe(ctx)
 		if err != nil {
 			return obs, err
 		}
 		if obs.LocalTips == nil {
-			obs.LocalTips = map[plan.BranchRef]plan.SHA{}
+			obs.LocalTips = map[derive.BranchRef]derive.SHA{}
 		}
 		if obs.Runs == nil {
-			obs.Runs = map[plan.TicketURL]plan.RunObservation{}
+			obs.Runs = map[derive.TicketURL]derive.RunObservation{}
 		}
 		return obs, nil
 	}
@@ -196,13 +197,13 @@ func (f *loopFixture) Tick(t *testing.T) {
 	runOnce(t, f.Loop)
 }
 
-func (f *loopFixture) Latest(t *testing.T) map[string]plan.RunSummary {
+func (f *loopFixture) Latest(t *testing.T) map[string]derive.RunSummary {
 	t.Helper()
 	latest, err := f.Store.LatestRunsByTicket(t.Context())
 	if err != nil {
 		t.Fatalf("LatestRunsByTicket(): %v", err)
 	}
-	byURL := make(map[string]plan.RunSummary, len(latest))
+	byURL := make(map[string]derive.RunSummary, len(latest))
 	for url, summary := range latest {
 		byURL[string(url)] = summary
 	}
@@ -210,14 +211,14 @@ func (f *loopFixture) Latest(t *testing.T) map[string]plan.RunSummary {
 }
 
 func composeHash(ticketURL string) string {
-	return plan.Hash(plan.Compose(plan.Ticket{URL: plan.TicketURL(ticketURL)}))
+	return workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(ticketURL)}))
 }
 
 type pushFixture struct {
 	Repo, Origin, Worktree string
 	Store                  *storepkg.Store
 	Ticket                 storepkg.Ticket
-	Obs                    *plan.Observation
+	Obs                    *derive.Observation
 	Forge                  *ghtest.Forge
 	Loop                   *loop.Loop
 	root                   string
@@ -238,15 +239,15 @@ func newPushFixture(t *testing.T, opts ...loop.Option) *pushFixture {
 	f := &pushFixture{
 		Repo: repo, Origin: filepath.Join(root, "remote.git"), Worktree: worktree,
 		Store: st, Ticket: ticket, Forge: forge, root: root, cfg: cfg, ws: ws,
-		Obs: &plan.Observation{Worktrees: map[plan.BranchRef]string{branchRef("repo", "cc-1"): worktree},
-			PRs: map[plan.BranchRef]plan.PR{}},
+		Obs: &derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktree},
+			PRs: map[derive.BranchRef]derive.PR{}},
 	}
 	f.reset(testAt, runner.ProcessRunner{}, opts...)
 	return f
 }
 
 func (f *pushFixture) reset(at time.Time, rn runner.Runner, opts ...loop.Option) {
-	observe := func(context.Context) (plan.Observation, error) { return *f.Obs, nil }
+	observe := func(context.Context) (derive.Observation, error) { return *f.Obs, nil }
 	options := append([]loop.Option{loop.WithForge(f.Forge)}, opts...)
 	f.Loop = newLoop(f.Store, observe, fixedClock(at), f.cfg, f.ws, rn, options...)
 }

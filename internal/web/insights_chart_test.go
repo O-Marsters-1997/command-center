@@ -7,8 +7,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -24,7 +24,7 @@ func TestInsightsChart(t *testing.T) {
 		TicketURL: url, Kind: "agent", BaselineSHA: "deadbeef", PromptHash: "h", StartedAt: now.Add(-3 * time.Hour),
 	})
 	err := store.RecordDisposition(t.Context(), storepkg.Disposition{
-		RunID: plan.RunID(id), Outcome: plan.OutcomePush, Cost: option.Some(4.20),
+		RunID: derive.RunID(id), Outcome: derive.OutcomePush, Cost: option.Some(4.20),
 		Metrics: option.Some(agentlog.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
 		EndedAt: now.Add(-2 * time.Hour),
 	})

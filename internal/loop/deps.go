@@ -10,9 +10,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -107,15 +107,15 @@ func (n Nudger) Nudge() {
 func (l *Loop) Nudger() Nudger { return Nudger{ch: l.nudgeCh} }
 
 type tick struct {
-	obs       plan.Observation
-	prev      plan.Observation
-	spawned   []plan.TicketURL
+	obs       derive.Observation
+	prev      derive.Observation
+	spawned   []derive.TicketURL
 	cancelled map[int]bool
 	timing    *tickTiming
 
 	spawnedCommands int
 }
 
-func (t *tick) started() plan.Load {
-	return plan.Load{Agents: len(t.spawned) - t.spawnedCommands, Commands: t.spawnedCommands}
+func (t *tick) started() derive.Load {
+	return derive.Load{Agents: len(t.spawned) - t.spawnedCommands, Commands: t.spawnedCommands}
 }

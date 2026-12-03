@@ -10,12 +10,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/htmltest"
 )
 
-func pendingVerbs(t *testing.T, store *storepkg.Store, verb plan.Verb) []string {
+func pendingVerbs(t *testing.T, store *storepkg.Store, verb derive.Verb) []string {
 	t.Helper()
 	pending, err := store.PendingVerbIntents(t.Context(), verb)
 	if err != nil {
@@ -35,7 +35,7 @@ func TestVerb(t *testing.T) {
 
 	for _, tt := range []struct {
 		name string
-		verb plan.Verb
+		verb derive.Verb
 		seed func(*testing.T) *storepkg.Store
 		form bool
 	}{

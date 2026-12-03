@@ -11,7 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 func TestRunOnceLogsOneTimingLine(t *testing.T) {
@@ -43,11 +43,11 @@ func TestRunOnceLogsOneTimingLine(t *testing.T) {
 
 	t.Run("a tick that succeeds", func(t *testing.T) {
 		t.Parallel()
-		got, err := runTick(t, func(context.Context) (plan.Observation, error) {
-			obs := plan.NewObservation(testAt)
-			obs.Settings["owner/a"] = plan.RepoSettings{}
+		got, err := runTick(t, func(context.Context) (derive.Observation, error) {
+			obs := derive.NewObservation(testAt)
+			obs.Settings["owner/a"] = derive.RepoSettings{}
 			obs.RepoErrors["owner/a"] = "carried forward"
-			obs.Runs["sandbox://CC-1"] = plan.RunObservation{Alive: true}
+			obs.Runs["sandbox://CC-1"] = derive.RunObservation{Alive: true}
 			return obs, nil
 		})
 		if err != nil {
@@ -58,8 +58,8 @@ func TestRunOnceLogsOneTimingLine(t *testing.T) {
 
 	t.Run("a tick that fails", func(t *testing.T) {
 		t.Parallel()
-		got, err := runTick(t, func(context.Context) (plan.Observation, error) {
-			return plan.Observation{}, errors.New("boom")
+		got, err := runTick(t, func(context.Context) (derive.Observation, error) {
+			return derive.Observation{}, errors.New("boom")
 		})
 		if err == nil {
 			t.Fatal("RunOnce error = nil, want the observe failure")

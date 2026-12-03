@@ -20,7 +20,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/db"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
@@ -287,12 +287,12 @@ func TestStore_WithdrawTicket(t *testing.T) {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
 		if err := store.RecordSpawn(ctx, storepkg.Spawn{
-			RunID: plan.RunID(runID), Pgid: 111, StartedAt: at, LogPath: "runs/1.jsonl",
+			RunID: derive.RunID(runID), Pgid: 111, StartedAt: at, LogPath: "runs/1.jsonl",
 		}); err != nil {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
 		if err := store.RecordPush(ctx, storepkg.Push{
-			Ticket: plan.TicketURL(ticket.URL), Tip: "deadbeef", BaseSHA: "cafebabe", BaseBranch: "main", At: at,
+			Ticket: derive.TicketURL(ticket.URL), Tip: "deadbeef", BaseSHA: "cafebabe", BaseBranch: "main", At: at,
 		}); err != nil {
 			t.Fatalf("RecordPush: %v", err)
 		}
@@ -301,7 +301,7 @@ func TestStore_WithdrawTicket(t *testing.T) {
 		if err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
-		if diff := cmp.Diff([]plan.RunID{plan.RunID(runID)}, withdrawnRuns); diff != "" {
+		if diff := cmp.Diff([]derive.RunID{derive.RunID(runID)}, withdrawnRuns); diff != "" {
 			t.Errorf("WithdrawTicket() run ids mismatch (-want +got):\n%s", diff)
 		}
 
@@ -315,14 +315,14 @@ func TestStore_WithdrawTicket(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LastPushedTips: %v", err)
 		}
-		if got := tips[plan.TicketURL(ticket.URL)]; got != "deadbeef" {
+		if got := tips[derive.TicketURL(ticket.URL)]; got != "deadbeef" {
 			t.Errorf("LastPushedTips()[CC-1] after WithdrawTicket = %q, want deadbeef", got)
 		}
 		in, err := store.PlanInput(ctx)
 		if err != nil {
 			t.Fatalf("PlanInput: %v", err)
 		}
-		if _, ok := in.Memberships[plan.TicketURL(ticket.URL)]; !ok {
+		if _, ok := in.Memberships[derive.TicketURL(ticket.URL)]; !ok {
 			t.Errorf("PlanInput().Memberships after WithdrawTicket = %+v, want CC-1's membership kept", in.Memberships)
 		}
 	})
@@ -475,7 +475,7 @@ func TestStore_IncrementCheckingTicks_wrapsOnce(t *testing.T) {
 	store := openStore(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	err := store.IncrementCheckingTicks(ctx, []plan.TicketURL{"sandbox://CC-1"})
+	err := store.IncrementCheckingTicks(ctx, []derive.TicketURL{"sandbox://CC-1"})
 	if err == nil {
 		t.Fatal("IncrementCheckingTicks(cancelled ctx) error = nil, want one")
 	}

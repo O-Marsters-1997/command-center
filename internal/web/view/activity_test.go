@@ -9,8 +9,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -21,7 +21,7 @@ func TestParseActivityParams(t *testing.T) {
 	t.Run("every field round-trips through the query", func(t *testing.T) {
 		t.Parallel()
 		want := view.ActivityParams{
-			Query: "boom", Outcome: plan.IntentFailed, Verb: plan.VerbReRun,
+			Query: "boom", Outcome: derive.IntentFailed, Verb: derive.VerbReRun,
 			Project: "core", Feature: "feat-a", Range: view.Range7d, Page: 3,
 		}
 		q, err := url.ParseQuery(want.Encode())
@@ -62,25 +62,25 @@ func TestParseActivityParams(t *testing.T) {
 func TestNewActivityPage(t *testing.T) {
 	t.Parallel()
 
-	row := func(id int64, ago time.Duration, outcome plan.IntentOutcome, title string) view.ActivityRow {
+	row := func(id int64, ago time.Duration, outcome derive.IntentOutcome, title string) view.ActivityRow {
 		return view.ActivityRow{
-			ID: id, Queued: testNow.Add(-ago), Action: string(plan.VerbReRun), Ref: "repo#1", Title: title, Outcome: outcome,
+			ID: id, Queued: testNow.Add(-ago), Action: string(derive.VerbReRun), Ref: "repo#1", Title: title, Outcome: outcome,
 		}
 	}
 	rows := []view.ActivityRow{
-		row(4, time.Hour, plan.IntentFailed, "refused thing"),
-		row(3, 2*time.Hour, plan.IntentDone, "done thing"),
-		row(2, 3*24*time.Hour, plan.IntentWithdrawn, "old thing"),
-		row(1, 20*24*time.Hour, plan.IntentDone, "ancient thing"),
+		row(4, time.Hour, derive.IntentFailed, "refused thing"),
+		row(3, 2*time.Hour, derive.IntentDone, "done thing"),
+		row(2, 3*24*time.Hour, derive.IntentWithdrawn, "old thing"),
+		row(1, 20*24*time.Hour, derive.IntentDone, "ancient thing"),
 	}
 
 	t.Run("counts ignore the outcome tab but respect the other filters", func(t *testing.T) {
 		t.Parallel()
-		p := view.ActivityParams{Outcome: plan.IntentFailed, Range: view.Range7d, Page: 1}
+		p := view.ActivityParams{Outcome: derive.IntentFailed, Range: view.Range7d, Page: 1}
 
 		page := view.NewActivityPage(view.Chrome{}, p, rows, nil, testNow)
 
-		want := map[plan.IntentOutcome]int{plan.IntentFailed: 1, plan.IntentDone: 1, plan.IntentWithdrawn: 1}
+		want := map[derive.IntentOutcome]int{derive.IntentFailed: 1, derive.IntentDone: 1, derive.IntentWithdrawn: 1}
 		if diff := cmp.Diff(want, page.Counts); diff != "" {
 			t.Errorf("Counts mismatch (-want +got):\n%s", diff)
 		}
@@ -103,7 +103,7 @@ func TestNewActivityPage(t *testing.T) {
 		t.Parallel()
 		many := make([]view.ActivityRow, 30)
 		for i := range many {
-			many[i] = row(int64(30-i), time.Duration(i)*time.Minute, plan.IntentDone, "t")
+			many[i] = row(int64(30-i), time.Duration(i)*time.Minute, derive.IntentDone, "t")
 		}
 
 		page := view.NewActivityPage(view.Chrome{}, view.ActivityParams{Page: 9}, many, nil, testNow)
@@ -129,7 +129,7 @@ func TestNewActivityPage(t *testing.T) {
 			{
 				name: "filtered",
 				rows: rows,
-				p:    view.ActivityParams{Outcome: plan.IntentFailed, Query: "zzzz", Range: view.RangeToday, Page: 1},
+				p:    view.ActivityParams{Outcome: derive.IntentFailed, Query: "zzzz", Range: view.RangeToday, Page: 1},
 				want: "No failed actions match 'zzzz' today.",
 			},
 		}
@@ -148,22 +148,22 @@ func TestBuildTray(t *testing.T) {
 	t.Parallel()
 
 	const url = "https://github.com/acme/web/issues/12"
-	held := plan.IntentRecord{
-		ID: 1, Ticket: url, Verb: plan.VerbReRun, QueuedBy: plan.QueuedByOwner,
+	held := derive.IntentRecord{
+		ID: 1, Ticket: url, Verb: derive.VerbReRun, QueuedBy: derive.QueuedByOwner,
 		At: testNow.Add(-2 * time.Second), HoldUntil: testNow.Add(3 * time.Second),
 	}
-	queued := plan.IntentRecord{
-		ID: 2, Ticket: url, Verb: plan.VerbRefresh, QueuedBy: plan.QueuedByLoop, At: testNow.Add(-10 * time.Minute),
+	queued := derive.IntentRecord{
+		ID: 2, Ticket: url, Verb: derive.VerbRefresh, QueuedBy: derive.QueuedByLoop, At: testNow.Add(-10 * time.Minute),
 	}
-	done := plan.IntentRecord{
-		ID: 3, Ticket: url, Verb: plan.VerbKill, At: testNow.Add(-time.Hour),
+	done := derive.IntentRecord{
+		ID: 3, Ticket: url, Verb: derive.VerbKill, At: testNow.Add(-time.Hour),
 		ConsumedAt: option.Some(testNow.Add(-time.Hour)), FinishedAt: option.Some(testNow.Add(-time.Hour)),
-		Outcome: plan.IntentDone,
+		Outcome: derive.IntentDone,
 	}
 
 	t.Run("in progress holds queued and held intents, and Undo only while held", func(t *testing.T) {
 		t.Parallel()
-		tray := view.BuildTray([]plan.IntentRecord{held, queued, done}, nil, testNow)
+		tray := view.BuildTray([]derive.IntentRecord{held, queued, done}, nil, testNow)
 
 		var got []string
 		for _, item := range tray.InProgress {
@@ -174,11 +174,11 @@ func TestBuildTray(t *testing.T) {
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("BuildTray() in progress mismatch (-want +got):\n%s", diff)
 		}
-		if tray.Glyph != plan.GlyphPending {
-			t.Errorf("BuildTray() glyph = %q, want %q", tray.Glyph, plan.GlyphPending)
+		if tray.Glyph != derive.GlyphPending {
+			t.Errorf("BuildTray() glyph = %q, want %q", tray.Glyph, derive.GlyphPending)
 		}
 
-		after := view.BuildTray([]plan.IntentRecord{held}, nil, testNow.Add(10*time.Second))
+		after := view.BuildTray([]derive.IntentRecord{held}, nil, testNow.Add(10*time.Second))
 		if got := after.InProgress[0]; got.UndoUntil.IsSome() || got.Phase != "queued" {
 			t.Errorf("BuildTray() past the hold = %+v, want queued without Undo", got)
 		}
@@ -186,7 +186,7 @@ func TestBuildTray(t *testing.T) {
 
 	t.Run("recent keeps the 8 latest steps, newest first", func(t *testing.T) {
 		t.Parallel()
-		var records []plan.IntentRecord
+		var records []derive.IntentRecord
 		for i := range 6 {
 			rec := queued
 			rec.ID = int64(i)
@@ -207,8 +207,8 @@ func TestBuildTray(t *testing.T) {
 
 	t.Run("nothing in progress has no glyph", func(t *testing.T) {
 		t.Parallel()
-		tray := view.BuildTray([]plan.IntentRecord{done}, nil, testNow)
-		if len(tray.InProgress) != 0 || tray.Glyph != plan.GlyphUnknown {
+		tray := view.BuildTray([]derive.IntentRecord{done}, nil, testNow)
+		if len(tray.InProgress) != 0 || tray.Glyph != derive.GlyphUnknown {
 			t.Errorf("BuildTray() = %+v, want an empty In progress", tray)
 		}
 	})

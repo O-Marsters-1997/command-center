@@ -9,8 +9,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func launchTickets(t *testing.T, store *storepkg.Store, urls ...string) {
@@ -47,7 +48,7 @@ func readEvents(t *testing.T, store *storepkg.Store) []storepkg.Event {
 	return events
 }
 
-func readMemberships(t *testing.T, store *storepkg.Store) map[plan.TicketURL]plan.LaunchMembership {
+func readMemberships(t *testing.T, store *storepkg.Store) map[derive.TicketURL]derive.LaunchMembership {
 	t.Helper()
 	in, err := store.PlanInput(t.Context())
 	if err != nil {
@@ -176,7 +177,7 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		launchTickets(t, store, "sandbox://CC-1", "sandbox://CC-2")
-		choice := plan.AgentChoice{Model: "opus", Effort: option.Some(plan.EffortHigh)}
+		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
 		queueLaunch(t, store, storepkg.LaunchRequest{
 			Ticket: "sandbox://CC-1", PromptHash: "hash", Group: "group-a",
 			Context: "prefer table tests", Choice: choice, Workflow: "custom", At: testNow,
@@ -195,7 +196,7 @@ func TestStore_LaunchMemberships(t *testing.T) {
 			t.Errorf("LaunchMemberships()[CC-1].Workflow = %q, want custom", got)
 		}
 		if got := memberships["sandbox://CC-2"]; got.Context != "" ||
-			got.Choice != (plan.AgentChoice{}) || got.Workflow != "v0" {
+			got.Choice != (workflow.AgentChoice{}) || got.Workflow != "v0" {
 			t.Errorf("LaunchMemberships()[CC-2] = %+v, want the default choice, no context and workflow v0", got)
 		}
 	})
@@ -254,7 +255,7 @@ func TestStore_DisarmTicket(t *testing.T) {
 		if _, armed := memberships["sandbox://CC-2"]; armed {
 			t.Errorf("LaunchMemberships()[CC-2] = %+v, want none after disarm", memberships["sandbox://CC-2"])
 		}
-		for _, ticket := range []plan.TicketURL{"sandbox://CC-1", "sandbox://CC-3"} {
+		for _, ticket := range []derive.TicketURL{"sandbox://CC-1", "sandbox://CC-3"} {
 			if got := memberships[ticket]; got.LaunchID == 0 || got.Cancelled || got.Members != 2 {
 				t.Errorf("LaunchMemberships()[%s] = %+v, want armed in a launch of 2", ticket, got)
 			}

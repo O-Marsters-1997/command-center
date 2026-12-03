@@ -13,10 +13,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/meter/metertest"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/stream/streamtest"
@@ -43,12 +43,12 @@ func (f *sampleFixture) liveRun(t *testing.T, pgid int) int64 {
 		t.Fatalf("UpsertTickets: %v", err)
 	}
 	id, _, err := f.store.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
-		Ticket: "sandbox://CC-1", Kind: plan.RunKindAgent, Step: "implement", Workflow: "v0", WorkflowHash: "h",
+		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, Step: "implement", Workflow: "v0", WorkflowHash: "h",
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)
 	}
-	if err := f.store.RecordSpawn(ctx, storepkg.Spawn{RunID: plan.RunID(id), Pgid: pgid, StartedAt: f.at}); err != nil {
+	if err := f.store.RecordSpawn(ctx, storepkg.Spawn{RunID: derive.RunID(id), Pgid: pgid, StartedAt: f.at}); err != nil {
 		t.Fatalf("RecordSpawn: %v", err)
 	}
 	return id

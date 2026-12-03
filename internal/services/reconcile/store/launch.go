@@ -11,29 +11,30 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store/sqlc"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 const maxLaunchMemberships = 5000
 
 type launchPayload struct {
-	PromptHash string           `json:"prompt_hash"`
-	Group      string           `json:"group"`
-	Context    string           `json:"context"`
-	Choice     plan.AgentChoice `json:"choice"`
-	Workflow   string           `json:"workflow"`
+	PromptHash string               `json:"prompt_hash"`
+	Group      string               `json:"group"`
+	Context    string               `json:"context"`
+	Choice     workflow.AgentChoice `json:"choice"`
+	Workflow   string               `json:"workflow"`
 }
 
-func choiceColumns(c plan.AgentChoice) (model, effort sql.NullString) {
+func choiceColumns(c workflow.AgentChoice) (model, effort sql.NullString) {
 	effort = sql.NullString{String: string(c.Effort.UnwrapOr("")), Valid: c.Effort.IsSome()}
 	return nullIfEmpty(c.Model), effort
 }
 
-func choiceFrom(model, effort sql.NullString) plan.AgentChoice {
-	choice := plan.AgentChoice{Model: model.String, Effort: option.None[plan.Effort]()}
+func choiceFrom(model, effort sql.NullString) workflow.AgentChoice {
+	choice := workflow.AgentChoice{Model: model.String, Effort: option.None[workflow.Effort]()}
 	if effort.Valid {
-		choice.Effort = option.Some(plan.Effort(effort.String))
+		choice.Effort = option.Some(workflow.Effort(effort.String))
 	}
 	return choice
 }
@@ -45,7 +46,7 @@ func (s *Store) QueueLaunchIntent(ctx context.Context, l LaunchRequest) error {
 	if err != nil {
 		return fmt.Errorf("encode launch intent payload for %s: %w", l.Ticket, err)
 	}
-	_, err = queueIntent(ctx, s.q, l.At, l.Ticket, string(plan.VerbLaunch), payload, time.Time{}, plan.QueuedByOwner)
+	_, err = queueIntent(ctx, s.q, l.At, l.Ticket, string(derive.VerbLaunch), payload, time.Time{}, derive.QueuedByOwner)
 	return err
 }
 
@@ -71,7 +72,7 @@ type pendingIntent struct {
 	ticketID   string
 	promptHash string
 	context    string
-	choice     plan.AgentChoice
+	choice     workflow.AgentChoice
 	workflow   string
 }
 
@@ -137,20 +138,20 @@ func insertLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []
 	return nil
 }
 
-func (s *Store) launchMemberships(ctx context.Context) (map[plan.TicketURL]plan.LaunchMembership, error) {
+func (s *Store) launchMemberships(ctx context.Context) (map[derive.TicketURL]derive.LaunchMembership, error) {
 	rows, err := s.q.ListLaunchMemberships(ctx, maxLaunchMemberships)
 	if err != nil {
 		return nil, fmt.Errorf("select launch memberships: %w", err)
 	}
 
-	memberships := map[plan.TicketURL]plan.LaunchMembership{}
-	cancelled := map[plan.TicketURL]bool{}
+	memberships := map[derive.TicketURL]derive.LaunchMembership{}
+	cancelled := map[derive.TicketURL]bool{}
 	for _, row := range rows {
 		if row.State == "cancelled" {
-			cancelled[plan.TicketURL(row.TicketID)] = true
+			cancelled[derive.TicketURL(row.TicketID)] = true
 			continue
 		}
-		memberships[plan.TicketURL(row.TicketID)] = plan.LaunchMembership{
+		memberships[derive.TicketURL(row.TicketID)] = derive.LaunchMembership{
 			LaunchID:   row.LaunchID,
 			Members:    int(row.Members),
 			PromptHash: row.PromptHash,
@@ -161,7 +162,7 @@ func (s *Store) launchMemberships(ctx context.Context) (map[plan.TicketURL]plan.
 	}
 	for ticketID := range cancelled {
 		if _, active := memberships[ticketID]; !active {
-			memberships[ticketID] = plan.LaunchMembership{Cancelled: true}
+			memberships[ticketID] = derive.LaunchMembership{Cancelled: true}
 		}
 	}
 	return memberships, nil

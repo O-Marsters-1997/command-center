@@ -3,7 +3,7 @@ package store
 import (
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 // Ticket is a tracked issue; tracker fields refresh on import while branch and blockers are seeded once.
@@ -20,14 +20,14 @@ type Ticket struct {
 	SyncedAt  time.Time
 }
 
-func (t Ticket) Ref() plan.BranchRef { return plan.BranchRef{Repo: t.Repo, Branch: t.Branch} }
+func (t Ticket) Ref() derive.BranchRef { return derive.BranchRef{Repo: t.Repo, Branch: t.Branch} }
 
-func (t Ticket) Plan() plan.Ticket {
-	blockedBy := make([]plan.TicketURL, len(t.BlockedBy))
+func (t Ticket) Plan() derive.Ticket {
+	blockedBy := make([]derive.TicketURL, len(t.BlockedBy))
 	for i, url := range t.BlockedBy {
-		blockedBy[i] = plan.TicketURL(url)
+		blockedBy[i] = derive.TicketURL(url)
 	}
-	return plan.Ticket{URL: plan.TicketURL(t.URL), Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy}
+	return derive.Ticket{URL: derive.TicketURL(t.URL), Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy}
 }
 
 type ImportedTicket struct {

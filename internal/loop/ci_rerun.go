@@ -6,12 +6,13 @@ import (
 	"fmt"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func (l *Loop) applyAutoFollowUps(
-	ctx context.Context, snap plan.Snapshot, t *tick, byURL map[plan.TicketURL]store.Ticket,
+	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]store.Ticket,
 ) error {
 	for _, auto := range snap.AutoFollowUps() {
 		ticket, ok := byURL[auto.Ticket]
@@ -31,14 +32,14 @@ func (l *Loop) applyAutoFollowUps(
 	return nil
 }
 
-func (l *Loop) autoMessage(auto plan.AutoFollowUp, entry plan.Entry, checks map[string]plan.CheckState) string {
-	if auto.Cause == plan.CauseVerifyFailed {
-		return plan.ComposeFixVerify(l.tailOf(auto.LogPath))
+func (l *Loop) autoMessage(auto derive.AutoFollowUp, entry derive.Entry, checks map[string]derive.CheckState) string {
+	if auto.Cause == derive.CauseVerifyFailed {
+		return workflow.ComposeFixVerify(l.tailOf(auto.LogPath))
 	}
-	return plan.ComposeFixCI(entry.RedChecks(checks))
+	return workflow.ComposeFixCI(entry.RedChecks(checks))
 }
 
-func (l *Loop) rerunFailedChecks(ctx context.Context, snap plan.Snapshot, byURL map[plan.TicketURL]store.Ticket) {
+func (l *Loop) rerunFailedChecks(ctx context.Context, snap derive.Snapshot, byURL map[derive.TicketURL]store.Ticket) {
 	reran := map[string]bool{}
 	for _, r := range snap.Reruns() {
 		id, err := gh.RunID(r.DetailsURL)

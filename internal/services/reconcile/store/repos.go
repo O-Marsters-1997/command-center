@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 // QueueTrackIntent reports false if a Track is already pending for the repo.
@@ -19,7 +19,7 @@ func (s *Store) QueueTrackIntent(ctx context.Context, repo, seedPath string, at 
 	if pending {
 		return false, nil
 	}
-	req := VerbRequest{Ticket: repo, Verb: plan.VerbTrack, Payload: seedPath, At: at}
+	req := VerbRequest{Ticket: repo, Verb: derive.VerbTrack, Payload: seedPath, At: at}
 	if _, err := s.QueueVerbIntent(ctx, req); err != nil {
 		return false, fmt.Errorf("queue track for %s: %w", repo, err)
 	}
@@ -28,7 +28,7 @@ func (s *Store) QueueTrackIntent(ctx context.Context, repo, seedPath string, at 
 
 // TrackPending matches repo names case-insensitively.
 func (s *Store) TrackPending(ctx context.Context, repo string) (bool, error) {
-	intents, err := s.PendingVerbIntents(ctx, plan.VerbTrack)
+	intents, err := s.PendingVerbIntents(ctx, derive.VerbTrack)
 	if err != nil {
 		return false, fmt.Errorf("select pending track intents: %w", err)
 	}

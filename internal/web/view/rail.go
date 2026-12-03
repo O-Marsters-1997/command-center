@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
@@ -58,10 +58,10 @@ type RailItem struct {
 	Repo      string              `json:"repo"`
 	Feature   string              `json:"feature"`
 	Project   viewkit.ProjectMark `json:"project"`
-	Glyph     plan.GlyphWord      `json:"glyph"`
+	Glyph     derive.GlyphWord    `json:"glyph"`
 	Label     string              `json:"label"`
 	Detail    string              `json:"detail"`
-	Verb      plan.Verb           `json:"verb"`
+	Verb      derive.Verb         `json:"verb"`
 	Pending   bool                `json:"pending"`
 	Refusal   string              `json:"refusal"`
 	Reply     bool                `json:"reply"`
@@ -207,30 +207,30 @@ func scopeRailRows(rows []Row, params RailParams) []Row {
 	return rowsIn(groups)
 }
 
-var intentWords = map[plan.Verb]struct{ action, running string }{
-	plan.VerbKill:           {"Kill", "Killing…"},
-	plan.VerbReRun:          {"Re-run", "Re-running…"},
-	plan.VerbRetryPush:      {"Retry push", "Retrying push…"},
-	plan.VerbRemoveWorktree: {"Remove worktree", "Removing worktree…"},
-	plan.VerbCancel:         {"Disarm", "Disarming…"},
-	plan.VerbRefresh:        {"Refresh", "Refreshing…"},
-	plan.VerbAbort:          {"Abort", "Aborting…"},
-	plan.VerbResolve:        {"Resolve conflict", "Resolving…"},
-	plan.VerbFollowUp:       {"Follow-up", "Following up…"},
-	plan.VerbRaise:          {"Raise", "Raising…"},
-	plan.VerbAdoptHead:      {"Adopt head", "Adopting head…"},
+var intentWords = map[derive.Verb]struct{ action, running string }{
+	derive.VerbKill:           {"Kill", "Killing…"},
+	derive.VerbReRun:          {"Re-run", "Re-running…"},
+	derive.VerbRetryPush:      {"Retry push", "Retrying push…"},
+	derive.VerbRemoveWorktree: {"Remove worktree", "Removing worktree…"},
+	derive.VerbCancel:         {"Disarm", "Disarming…"},
+	derive.VerbRefresh:        {"Refresh", "Refreshing…"},
+	derive.VerbAbort:          {"Abort", "Aborting…"},
+	derive.VerbResolve:        {"Resolve conflict", "Resolving…"},
+	derive.VerbFollowUp:       {"Follow-up", "Following up…"},
+	derive.VerbRaise:          {"Raise", "Raising…"},
+	derive.VerbAdoptHead:      {"Adopt head", "Adopting head…"},
 }
 
-func intentLabel(st plan.IntentStatus) string {
+func intentLabel(st derive.IntentStatus) string {
 	words, ok := intentWords[st.Record.Verb]
 	if !ok {
 		words.action = string(st.Record.Verb)
 		words.running = words.action + "…"
 	}
 	switch {
-	case st.Outcome == plan.IntentFailed:
+	case st.Outcome == derive.IntentFailed:
 		return words.action + " failed"
-	case st.Phase == plan.PhaseRunning:
+	case st.Phase == derive.PhaseRunning:
 		return words.running
 	}
 	return words.action + " queued"
@@ -253,7 +253,7 @@ func BuildRail(rows []Row, now time.Time, params RailParams) Rail {
 			it.Last = ""
 		}
 		for _, verb := range r.Verbs {
-			if !it.Reply && verb != plan.VerbFollowUp && verb != plan.VerbLaunch {
+			if !it.Reply && verb != derive.VerbFollowUp && verb != derive.VerbLaunch {
 				it.Verb = verb
 				break
 			}
@@ -262,11 +262,11 @@ func BuildRail(rows []Row, now time.Time, params RailParams) Rail {
 		if r.Intent.IsSome() {
 			st := r.Intent.Unwrap()
 			it.Glyph, it.Label = st.Glyph, intentLabel(st)
-			if st.Outcome == plan.IntentFailed {
+			if st.Outcome == derive.IntentFailed {
 				it.Detail = st.Detail
 			}
 		}
-		if r.Alive && r.Glyph == plan.GlyphRunning {
+		if r.Alive && r.Glyph == derive.GlyphRunning {
 			it.Started = now.Add(-time.Duration(r.ElapsedSeconds) * time.Second).UTC().Format(time.RFC3339)
 		}
 		return it
@@ -279,11 +279,11 @@ func BuildRail(rows []Row, now time.Time, params RailParams) Rail {
 	var rail Rail
 	byFeature := map[string][]Row{}
 	for _, r := range rows {
-		group, _ := plan.RailGroup(r.Glyph)
+		group, _ := derive.RailGroup(r.Glyph)
 		switch {
-		case group == plan.GroupNeedsYou:
+		case group == derive.GroupNeedsYou:
 			rail.NeedsYou = append(rail.NeedsYou, item(r))
-		case group == plan.GroupSettled && r.Worktree != "":
+		case group == derive.GroupSettled && r.Worktree != "":
 			if settled := item(r); !settled.Pending {
 				rail.Settled.Items = append(rail.Settled.Items, settled)
 			}
@@ -308,19 +308,19 @@ func BuildRail(rows []Row, now time.Time, params RailParams) Rail {
 				f.Marks = append(f.Marks, mark)
 			}
 			switch r.Glyph {
-			case plan.GlyphReady:
+			case derive.GlyphReady:
 				f.Ready++
-			case plan.GlyphBlocked:
+			case derive.GlyphBlocked:
 				f.Blocked++
-			case plan.GlyphDone:
+			case derive.GlyphDone:
 				f.Merged++
-			case plan.GlyphUnknown, plan.GlyphFailed, plan.GlyphAttention, plan.GlyphRunning,
-				plan.GlyphPending, plan.GlyphChecking:
+			case derive.GlyphUnknown, derive.GlyphFailed, derive.GlyphAttention, derive.GlyphRunning,
+				derive.GlyphPending, derive.GlyphChecking:
 			}
-			if group, folded := plan.RailGroup(r.Glyph); group != plan.GroupInFlight || folded {
+			if group, folded := derive.RailGroup(r.Glyph); group != derive.GroupInFlight || folded {
 				continue
 			}
-			if r.Glyph == plan.GlyphRunning {
+			if r.Glyph == derive.GlyphRunning {
 				f.Working = append(f.Working, item(r))
 			} else {
 				f.Waiting = append(f.Waiting, item(r))
@@ -406,8 +406,8 @@ func railFeatureKey(r Row) (key, name string) {
 	return "feature:" + r.Feature, r.Feature
 }
 
-func glyphRank(glyph plan.GlyphWord) int {
-	if glyph == plan.GlyphFailed {
+func glyphRank(glyph derive.GlyphWord) int {
+	if glyph == derive.GlyphFailed {
 		return 0
 	}
 	return 1

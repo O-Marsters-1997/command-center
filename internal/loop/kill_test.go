@@ -9,7 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
@@ -87,19 +87,19 @@ func TestKillOverdue(t *testing.T) {
 	if err := f.Store.QueueLaunchIntent(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 	}
-	obs := plan.Observation{
-		Settings:  map[string]plan.RepoSettings{"repo": {VerifyCommand: []string{"just", "test"}}},
-		Worktrees: map[plan.BranchRef]string{},
+	obs := derive.Observation{
+		Settings:  map[string]derive.RepoSettings{"repo": {VerifyCommand: []string{"just", "test"}}},
+		Worktrees: map[derive.BranchRef]string{},
 	}
 	clock := newManualClock(testAt)
 	lp := newLoop(f.Store, observing(obs), clock, f.Cfg, f.WS, f.Fake, loop.WithForge(f.Forge))
 
 	runOnce(t, lp)
-	if got := f.Latest(t)[url].Kind; got != plan.RunKindCommand {
-		t.Fatalf("first run kind = %q, want %q", got, plan.RunKindCommand)
+	if got := f.Latest(t)[url].Kind; got != derive.RunKindCommand {
+		t.Fatalf("first run kind = %q, want %q", got, derive.RunKindCommand)
 	}
 
-	clock.Advance(plan.CommandDeadline)
+	clock.Advance(derive.CommandDeadline)
 	runOnce(t, lp)
 	if got := f.Fake.Canceled(); len(got) != 0 {
 		t.Errorf("canceled at the deadline = %v, want none", got)
@@ -110,7 +110,7 @@ func TestKillOverdue(t *testing.T) {
 	if got := len(f.Fake.Canceled()); got != 1 {
 		t.Errorf("canceled past the deadline = %d runs, want 1", got)
 	}
-	if got := f.Latest(t)[url].Outcome; got != option.Some(plan.OutcomeFailed) {
+	if got := f.Latest(t)[url].Outcome; got != option.Some(derive.OutcomeFailed) {
 		t.Errorf("killed run outcome = %v, want failed in the same tick", got)
 	}
 }

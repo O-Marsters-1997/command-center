@@ -7,7 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
@@ -43,7 +43,7 @@ func testTrackQueuesOneIntent(t *testing.T) {
 			t.Errorf("POST /repos/track = %d, want 303", rec.Code)
 		}
 	}
-	intents, err := st.PendingVerbIntents(t.Context(), plan.VerbTrack)
+	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
 	if err != nil || len(intents) != 1 || intents[0].TicketID != "acme/new" {
 		t.Errorf("pending track intents = %+v (err %v), want exactly acme/new", intents, err)
 	}
@@ -67,7 +67,7 @@ func testTrackSeedPath(t *testing.T) {
 	do(t, server, http.MethodPost, "/repos/track",
 		req{Form: url.Values{"repo": {"acme/new"}, "seed_path": {" /home/me/new "}}})
 
-	intents, err := st.PendingVerbIntents(t.Context(), plan.VerbTrack)
+	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
 	if err != nil || len(intents) != 1 || intents[0].Payload != "/home/me/new" {
 		t.Errorf("pending track intents = %+v (err %v), want one carrying /home/me/new", intents, err)
 	}
@@ -105,7 +105,7 @@ func testTrackRejectsBadName(t *testing.T) {
 			}
 		})
 	}
-	intents, err := st.PendingVerbIntents(t.Context(), plan.VerbTrack)
+	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents(track): %v", err)
 	}

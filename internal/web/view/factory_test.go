@@ -8,15 +8,15 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 func scopeRows() []view.Row {
 	return []view.Row{
-		{Project: "beta", ProjectHue: 2, Feature: "project:zeta", Repo: "api", State: plan.PRMerged},
-		{Project: "Acme", ProjectHue: 1, Feature: "project:alpha", Repo: "web", State: plan.PRMerged},
+		{Project: "beta", ProjectHue: 2, Feature: "project:zeta", Repo: "api", State: derive.PRMerged},
+		{Project: "Acme", ProjectHue: 1, Feature: "project:alpha", Repo: "web", State: derive.PRMerged},
 		{Project: "Acme", ProjectHue: 1, Feature: "project:alpha", Repo: "web"},
 		{Project: "Acme", ProjectHue: 1, Feature: "project:Beta", Repo: "api"},
 		{Project: "Acme", ProjectHue: 1, Repo: "api"},
@@ -125,7 +125,7 @@ func inStage(stamp string) option.Option[view.Age] {
 	return option.Some(view.Age{Age: "1h", Stamp: stamp})
 }
 
-func floorColumn(t *testing.T, columns []view.Column, stage plan.Stage) view.Column {
+func floorColumn(t *testing.T, columns []view.Column, stage derive.Stage) view.Column {
 	t.Helper()
 	for _, c := range columns {
 		if c.Stage == stage {
@@ -147,20 +147,20 @@ func TestBuildFloor(t *testing.T) {
 	t.Run("flagged cards sort first and review cards are never flagged", func(t *testing.T) {
 		t.Parallel()
 		rows := []view.Row{
-			{URL: "sandbox://A-1", Stage: plan.StageWorking, Glyph: plan.GlyphRunning},
-			{URL: "sandbox://A-2", Stage: plan.StageWorking, Glyph: plan.GlyphFailed},
-			{URL: "sandbox://R-1", Stage: plan.StageReview, Glyph: plan.GlyphAttention},
+			{URL: "sandbox://A-1", Stage: derive.StageWorking, Glyph: derive.GlyphRunning},
+			{URL: "sandbox://A-2", Stage: derive.StageWorking, Glyph: derive.GlyphFailed},
+			{URL: "sandbox://R-1", Stage: derive.StageReview, Glyph: derive.GlyphAttention},
 		}
 		columns := floorColumns(rows)
 
 		var order []string
-		for _, c := range floorColumn(t, columns, plan.StageWorking).Cards {
+		for _, c := range floorColumn(t, columns, derive.StageWorking).Cards {
 			order = append(order, c.URL)
 		}
 		if diff := cmp.Diff([]string{"sandbox://A-2", "sandbox://A-1"}, order); diff != "" {
 			t.Errorf("Agent working order mismatch (-want +got):\n%s", diff)
 		}
-		if review := floorColumn(t, columns, plan.StageReview); review.Cards[0].Flagged {
+		if review := floorColumn(t, columns, derive.StageReview); review.Cards[0].Flagged {
 			t.Errorf("review card flagged = true, want false")
 		}
 	})
@@ -168,13 +168,13 @@ func TestBuildFloor(t *testing.T) {
 	t.Run("review reports its oldest card and pressure at three", func(t *testing.T) {
 		t.Parallel()
 		review := func(url, stamp string) view.Row {
-			return view.Row{URL: url, Stage: plan.StageReview, Glyph: plan.GlyphAttention, InStage: inStage(stamp)}
+			return view.Row{URL: url, Stage: derive.StageReview, Glyph: derive.GlyphAttention, InStage: inStage(stamp)}
 		}
 		two := []view.Row{
 			review("sandbox://R-1", "2026-01-02T00:00:00Z"), review("sandbox://R-2", "2026-01-01T00:00:00Z"),
 		}
 		columns := floorColumns(two)
-		got := floorColumn(t, columns, plan.StageReview)
+		got := floorColumn(t, columns, derive.StageReview)
 		if got.Pressure {
 			t.Errorf("two review cards: Pressure = true, want false")
 		}
@@ -183,10 +183,10 @@ func TestBuildFloor(t *testing.T) {
 		}
 
 		columns = floorColumns(append(two, review("sandbox://R-3", "2026-01-03T00:00:00Z")))
-		if got := floorColumn(t, columns, plan.StageReview); !got.Pressure {
+		if got := floorColumn(t, columns, derive.StageReview); !got.Pressure {
 			t.Errorf("three review cards: Pressure = false, want true")
 		}
-		if got := floorColumn(t, columns, plan.StageWorking); got.Pressure || got.Oldest.IsSome() {
+		if got := floorColumn(t, columns, derive.StageWorking); got.Pressure || got.Oldest.IsSome() {
 			t.Errorf("working column carries review pressure: %+v", got)
 		}
 	})

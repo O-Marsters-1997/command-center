@@ -5,8 +5,9 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow"
 )
 
 func Tickets(tb testing.TB, st *store.Store, tickets ...store.Ticket) {
@@ -14,7 +15,7 @@ func Tickets(tb testing.TB, st *store.Store, tickets ...store.Ticket) {
 	if err := st.UpsertTickets(tb.Context(), tickets); err != nil {
 		tb.Fatalf("UpsertTickets: %v", err)
 	}
-	if err := st.SaveObservation(tb.Context(), plan.Observation{}); err != nil {
+	if err := st.SaveObservation(tb.Context(), derive.Observation{}); err != nil {
 		tb.Fatalf("SaveObservation: %v", err)
 	}
 }
@@ -24,11 +25,11 @@ func FeatureTicket(tb testing.TB, st *store.Store, url, repo, feature string) {
 	Tickets(tb, st, store.Ticket{URL: url, Repo: repo, Branch: "branch-" + url, Feature: feature})
 }
 
-func Disposed(tb testing.TB, st *store.Store, url string, kind plan.RunKind, endedAt time.Time, costUSD float64) {
+func Disposed(tb testing.TB, st *store.Store, url string, kind derive.RunKind, endedAt time.Time, costUSD float64) {
 	tb.Helper()
 	Run(tb, st, RunOpts{
 		TicketURL: url, Kind: kind, BaselineSHA: "deadbeef", PromptHash: "hash-" + url,
-		Outcome: option.Some(plan.OutcomePush), Cost: option.Some(costUSD), EndedAt: endedAt,
+		Outcome: option.Some(derive.OutcomePush), Cost: option.Some(costUSD), EndedAt: endedAt,
 	})
 }
 
@@ -74,8 +75,8 @@ type PushedOpts struct {
 func Pushed(tb testing.TB, st *store.Store, o PushedOpts) {
 	tb.Helper()
 	if err := st.RecordPush(tb.Context(), store.Push{
-		Ticket: plan.TicketURL(o.URL), Tip: plan.SHA(o.Tip), BaseBranch: o.Base,
-		BaseSHA: plan.SHA(o.BaseTip), At: o.At,
+		Ticket: derive.TicketURL(o.URL), Tip: derive.SHA(o.Tip), BaseBranch: o.Base,
+		BaseSHA: derive.SHA(o.BaseTip), At: o.At,
 	}); err != nil {
 		tb.Fatalf("RecordPush: %v", err)
 	}
@@ -83,19 +84,19 @@ func Pushed(tb testing.TB, st *store.Store, o PushedOpts) {
 
 type RunOpts struct {
 	TicketURL string
-	Kind      plan.RunKind
+	Kind      derive.RunKind
 	Session   store.RunSession
 	Pgid      int
 	StartedAt time.Time
 	LogPath   string
-	Outcome   option.Option[plan.Outcome]
+	Outcome   option.Option[derive.Outcome]
 	EndedAt   time.Time
 	ExitCode  option.Option[int]
 	Cost      option.Option[float64]
 
 	PromptHash   string
 	BaselineSHA  string
-	Step         plan.StepName
+	Step         workflow.StepName
 	Workflow     string
 	WorkflowHash string
 
@@ -115,22 +116,22 @@ func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 	}
 	if !o.StartedAt.IsZero() {
 		if err := st.RecordSpawn(tb.Context(), store.Spawn{
-			RunID: plan.RunID(runID), Pgid: o.Pgid, StartedAt: o.StartedAt, LogPath: o.LogPath,
+			RunID: derive.RunID(runID), Pgid: o.Pgid, StartedAt: o.StartedAt, LogPath: o.LogPath,
 		}); err != nil {
 			tb.Fatalf("RecordSpawn: %v", err)
 		}
 	}
 	if o.Outcome.IsSome() {
 		if err := st.RecordDisposition(tb.Context(), store.Disposition{
-			RunID: plan.RunID(runID), Outcome: o.Outcome.Unwrap(), ExitCode: o.ExitCode, Cost: o.Cost, EndedAt: o.EndedAt,
+			RunID: derive.RunID(runID), Outcome: o.Outcome.Unwrap(), ExitCode: o.ExitCode, Cost: o.Cost, EndedAt: o.EndedAt,
 		}); err != nil {
 			tb.Fatalf("RecordDisposition: %v", err)
 		}
 	}
 	if o.Alive {
-		obs := plan.Observation{
+		obs := derive.Observation{
 			ObservedAt: o.ObservedAt,
-			Runs:       map[plan.TicketURL]plan.RunObservation{plan.TicketURL(o.TicketURL): {Alive: true}},
+			Runs:       map[derive.TicketURL]derive.RunObservation{derive.TicketURL(o.TicketURL): {Alive: true}},
 		}
 		if err := st.SaveObservation(tb.Context(), obs); err != nil {
 			tb.Fatalf("SaveObservation: %v", err)

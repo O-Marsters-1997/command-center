@@ -10,7 +10,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 )
 
@@ -143,7 +143,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		if err := s.ImportTickets(ctx, "project:x", tickets, testNow); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
-		if err := s.SaveObservation(ctx, plan.Observation{}); err != nil {
+		if err := s.SaveObservation(ctx, derive.Observation{}); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 		if err := s.ImportTickets(ctx, "project:x", tickets, testNow); err != nil {
@@ -198,8 +198,8 @@ func TestStore_ImportTickets(t *testing.T) {
 	t.Run("blocked_by repair", func(t *testing.T) {
 		t.Parallel()
 		blocker := tracker.Ticket{URL: "https://github.com/acme/alpha/issues/1", Number: 1, Title: "Blocker"}
-		blockerMerged := plan.Observation{PRs: map[plan.BranchRef]plan.PR{
-			{Repo: "alpha", Branch: tracker.BranchSlug(blocker.Number, blocker.Title)}: {State: plan.Merged},
+		blockerMerged := derive.Observation{PRs: map[derive.BranchRef]derive.PR{
+			{Repo: "alpha", Branch: tracker.BranchSlug(blocker.Number, blocker.Title)}: {State: derive.Merged},
 		}}
 		saveObservation := func(t *testing.T, store *storepkg.Store) {
 			t.Helper()

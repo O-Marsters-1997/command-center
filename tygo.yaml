@@ -5,26 +5,28 @@ type_mappings:
   time.Minute: "6e10"
   time.Hour: "3.6e12"
   option.Option: "Option"
-  plan.State: "plan.State"
-  plan.GlyphWord: "plan.GlyphWord"
-  plan.Verb: "plan.Verb"
-  plan.ReviewComment: "plan.ReviewComment"
-  plan.IntentOutcome: "plan.IntentOutcome"
-  plan.IntentPhase: "plan.IntentPhase"
-  plan.Effort: "plan.Effort"
-  plan.SHA: "plan.SHA"
-  plan.PathMatch: "plan.PathMatch"
-  plan.TicketURL: "plan.TicketURL"
-  plan.Stage: "plan.Stage"
-  plan.Side: "plan.Side"
-  plan.RunID: "plan.RunID"
-  plan.Reason: "string"
-  plan.StepName: "plan.StepName"
-  plan.RedCheck: "plan.RedCheck"
-  plan.IntentStep: "plan.IntentStep"
-  plan.IntentStatus: "plan.IntentStatus"
-  plan.FollowUpPrompt: "plan.FollowUpPrompt"
-  plan.CheckState: "plan.CheckState"
+  derive.State: "plan.State"
+  derive.GlyphWord: "plan.GlyphWord"
+  derive.Verb: "plan.Verb"
+  derive.ReviewComment: "plan.ReviewComment"
+  derive.IntentOutcome: "plan.IntentOutcome"
+  derive.IntentPhase: "plan.IntentPhase"
+  workflow.Effort: "plan.Effort"
+  derive.SHA: "plan.SHA"
+  delivery.PathMatch: "plan.PathMatch"
+  derive.TicketURL: "plan.TicketURL"
+  derive.Stage: "plan.Stage"
+  derive.Side: "plan.Side"
+  derive.RunID: "plan.RunID"
+  derive.Reason: "string"
+  workflow.StepName: "plan.StepName"
+  workflow.RedCheck: "plan.RedCheck"
+  derive.IntentStep: "plan.IntentStep"
+  derive.IntentStatus: "plan.IntentStatus"
+  workflow.FollowUpPrompt: "plan.FollowUpPrompt"
+  derive.CheckState: "plan.CheckState"
+  rderive.GlyphWord: "plan.GlyphWord"
+  rderive.RunID: "plan.RunID"
   derive.View: "insight.View"
   derive.ReworkMetric: "insight.ReworkMetric"
   derive.Tile: "insight.Tile"
@@ -98,14 +100,28 @@ packages:
       import type * as store from "./store";
       import type * as agentlog from "./agentlog";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/internal/plan
-    output_path: web/src/wire/plan.ts
+  - path: github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow
+    output_path: web/src/wire/workflow.ts
     enum_style: union
-    include_files: [vocab.go, review.go, intent.go, compose.go, ids.go, push.go, workflow.go, disposition.go]
+    include_files: [vocab.go, compose.go, workflow.go]
     frontmatter: |
-      export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
+      import type * as plan from "./plan";
+      import type { Option } from "./option";
       export type Reason = string;
       export type ConflictAt = string;
+  - path: github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery
+    output_path: web/src/wire/delivery.ts
+    enum_style: union
+    include_files: [push.go]
+  - path: github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive
+    output_path: web/src/wire/plan.ts
+    enum_style: union
+    include_files: [vocab.go, review.go, intent.go, ids.go, disposition.go]
+    frontmatter: |
+      export * from "./workflow";
+      export * from "./delivery";
+      import type { GlyphWord } from "./workflow";
+      export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
       export interface CheckState {
         name: string;
         status: string;

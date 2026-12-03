@@ -6,23 +6,23 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
 )
 
 // RefreshFacts gates automatic retries after refusal or verification failure, but not manual refreshes.
-func (s *Store) RefreshFacts(ctx context.Context) (map[plan.TicketURL]plan.RefreshFact, error) {
+func (s *Store) RefreshFacts(ctx context.Context) (map[derive.TicketURL]derive.RefreshFact, error) {
 	outcomes, err := s.latestRefreshOutcomes(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read latest refresh outcomes: %w", err)
 	}
-	facts := make(map[plan.TicketURL]plan.RefreshFact, len(outcomes))
+	facts := make(map[derive.TicketURL]derive.RefreshFact, len(outcomes))
 	for ticketID, o := range outcomes {
 		if o.Kind == EventMergeAborted {
 			at, _ := parseConflictDetail(o.Detail)
-			facts[ticketID] = plan.RefreshFact{Held: option.Some(at)}
+			facts[ticketID] = derive.RefreshFact{Held: option.Some(at)}
 			continue
 		}
-		fact := plan.RefreshFact{Tried: true}
+		fact := derive.RefreshFact{Tried: true}
 		if o.Kind == EventRefreshRefused {
 			fact.Refused, fact.Reason = true, o.Detail
 		}
@@ -35,12 +35,12 @@ func (s *Store) RefreshFacts(ctx context.Context) (map[plan.TicketURL]plan.Refre
 	return facts, nil
 }
 
-func parseConflictDetail(detail string) (plan.ConflictAt, bool) {
+func parseConflictDetail(detail string) (derive.ConflictAt, bool) {
 	fields := strings.SplitN(detail, " ", 3)
 	if len(fields) < 3 {
-		return plan.ConflictAt{}, false
+		return derive.ConflictAt{}, false
 	}
-	return plan.ConflictAt{BranchTip: plan.SHA(fields[0]), BaseTip: plan.SHA(fields[1])}, true
+	return derive.ConflictAt{BranchTip: derive.SHA(fields[0]), BaseTip: derive.SHA(fields[1])}, true
 }
 
 // RefreshOutcome holds a ticket's latest refresh-domain event.
@@ -50,7 +50,7 @@ type RefreshOutcome struct {
 	Advanced bool
 }
 
-func (s *Store) latestRefreshOutcomes(ctx context.Context) (map[plan.TicketURL]RefreshOutcome, error) {
+func (s *Store) latestRefreshOutcomes(ctx context.Context) (map[derive.TicketURL]RefreshOutcome, error) {
 	kinds, err := encodeJSON("refresh outcome kinds", []EventKind{
 		EventRefreshRefused, EventRefreshConflicted, EventRefreshed, EventRestacked, EventMergeAborted,
 	})
@@ -62,7 +62,7 @@ func (s *Store) latestRefreshOutcomes(ctx context.Context) (map[plan.TicketURL]R
 		return nil, fmt.Errorf("select refresh outcomes: %w", err)
 	}
 
-	outcomes := map[plan.TicketURL]RefreshOutcome{}
+	outcomes := map[derive.TicketURL]RefreshOutcome{}
 	for _, row := range rows {
 		if !row.TicketID.Valid {
 			continue
@@ -71,7 +71,8 @@ func (s *Store) latestRefreshOutcomes(ctx context.Context) (map[plan.TicketURL]R
 		if err != nil {
 			return nil, fmt.Errorf("read events.kind for %s: %w", row.TicketID.String, err)
 		}
-		outcomes[plan.TicketURL(row.TicketID.String)] = RefreshOutcome{Kind: kind, Detail: row.Detail, Advanced: row.Advanced}
+		outcomes[derive.TicketURL(row.TicketID.String)] = RefreshOutcome{Kind: kind, Detail: row.Detail,
+			Advanced: row.Advanced}
 	}
 	return outcomes, nil
 }
