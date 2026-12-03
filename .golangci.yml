@@ -216,7 +216,7 @@ linters:
           files: ["$all", "!**/internal/db/cctest/**"]
           deny:
             - pkg: github.com/testcontainers/testcontainers-go
-              desc: only internal/db/cctest starts Postgres for tests
+              desc: only apps/server/internal/db/cctest starts Postgres for tests
         services-no-shells:
           files: ["**/internal/services/**"]
           deny:
