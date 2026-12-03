@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 )
@@ -23,7 +24,7 @@ const logPollInterval = 250 * time.Millisecond
 
 var errClientGone = errors.New("client went away")
 
-func (m *Module) ServeLog(w http.ResponseWriter, r *http.Request) error {
+func (m *Module) serveLog(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	ticketURL := r.PathValue("ticket")
 	offset, err := queryOffset(r, "from")
@@ -40,6 +41,9 @@ func (m *Module) ServeLog(w http.ResponseWriter, r *http.Request) error {
 	mode := ParseLogFilter(r.URL.Query().Get("log"))
 
 	path, err := m.latestRunLog(ctx, ticketURL)
+	if reconcile.Unreachable(err) {
+		return fmt.Errorf("%w: %w", apperr.Unavailable("database unreachable"), err)
+	}
 	if err != nil {
 		return fmt.Errorf("load latest run log: %w", err)
 	}

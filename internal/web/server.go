@@ -104,7 +104,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequest))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestChanges))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
-	mux.Handle("GET /api/ticket/{ticket}/log", s.handle(s.transcript.ServeLog))
 	mux.Handle("GET /api/home", viewRoute(s, s.home))
 	mux.Handle("GET /api/tickets", viewRoute(s, s.tickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
@@ -143,6 +142,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.Repos != nil {
 		d.Repos.Routes(mux)
 	}
+	s.transcript.Routes(mux)
 	s.mux = http.NewCrossOriginProtection().Handler(mux)
 	return s
 }

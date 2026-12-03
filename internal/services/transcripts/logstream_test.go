@@ -18,7 +18,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
@@ -42,7 +41,7 @@ func newHandler(st *storepkg.Store) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
 	module := transcripts.New(reconcile.New(st, nil, nil), logger)
 	mux := http.NewServeMux()
-	mux.Handle("GET /api/ticket/{ticket}/log", handlers.Handle(logger, module.ServeLog))
+	module.Routes(mux)
 	return mux
 }
 
