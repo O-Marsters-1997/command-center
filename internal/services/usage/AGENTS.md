@@ -20,10 +20,7 @@ for gauges, the pause check and the weekly fit.
 ## Owned tables
 
 `utilization_readings` and `utilization_intervals`. The service also read-joins `runs`
-(`CCCostSince`); the writer of `runs` stays in `internal/store`.
-
-Core `PlanInput` still reads `utilization_readings` until phase 4, and the core copies of the
-remaining queries stay until the tickets that move their callers delete them.
+(`CCCostSince`); the writer of `runs` stays in `reconcile/store`.
 
 ## Invariants
 
