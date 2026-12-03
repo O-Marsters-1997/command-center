@@ -33,6 +33,15 @@ func TestWorkflows(t *testing.T) {
 			t.Errorf("Workflows()[%s].Hash = %s, want the hash of its own steps %s", name, w.Hash, want)
 		}
 	}
+	wantHashes := map[string]string{
+		"v0": "92dbae79cf537fa1b42a130218fa6271fc7d078f520b3102df10f6b267530f7e",
+		"v1": "ce48c99c271689f2aee7d102b3bc509b23e1cd294a69d6a1d0765b8d4b49991a",
+	}
+	for name, want := range wantHashes {
+		if got[name].Hash != want {
+			t.Errorf("Workflows()[%s].Hash = %s, want %s as before the move", name, got[name].Hash, want)
+		}
+	}
 	v1 := got["v1"]
 	if len(v1.Steps) != 7 || v1.MaxFixRounds != 2 || v1.Steps[1].Prompt == "" || !v1.Steps[0].Command {
 		t.Errorf("Workflows()[v1] = %+v, want the seven shipped steps", v1)
