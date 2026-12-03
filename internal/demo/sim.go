@@ -181,7 +181,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	hub := stream.NewHub()
 	pool, err := pgxpool.New(ctx, sb.DSN)
 	if err != nil {
-		return nil, fmt.Errorf("open insights pool: %w", err)
+		return nil, fmt.Errorf("open pool: %w", err)
 	}
 	defer func() {
 		if err != nil {

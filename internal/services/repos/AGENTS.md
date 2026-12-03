@@ -11,12 +11,12 @@ and the project rules (name pattern, hue range, membership).
 | `Projects(ctx)`                         | web       |
 | `UpsertRepo(ctx, repo)`                 | loop; `cc demo` seeding |
 | `SetRepoState(ctx, repo)`               | loop only |
-| `CreateProject(ctx, project)`           | any       |
-| `EditProject(ctx, name, newName, hue)`  | any       |
-| `DeleteProject(ctx, name)`              | any       |
-| `SetRepoProject(ctx, repo, project)`    | any       |
+| `CreateProject(ctx, project)`           | `Routes`  |
+| `EditProject(ctx, name, newName, hue)`  | `Routes`  |
+| `DeleteProject(ctx, name)`              | `Routes`  |
+| `SetRepoProject(ctx, repo, project)`    | `Routes`  |
 | `FeatureTickets(ctx, feature, onlyRepo, settings)` | loop |
-| `ImportOffers(ctx, settings, tickets)`  | any       |
+| `ImportOffers(ctx, settings, tickets)`  | web       |
 
 Package functions: `Validate(ctx, dataDir, repo, now)` checks merge settings, ensures the checkout
 and reads the settings file, returning the repo settled Ready or Refused. It shells out to `gh`
