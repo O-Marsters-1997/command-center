@@ -17,8 +17,12 @@ rest. Business logic lives in `apps/server/internal/services/<ctx>`. The rest of
 serves `/api`, `/stream` and the app shell. The loop writes reconciled state through service facades, so
 [ADR 9](0009-the-loop-owns-reconciled-state.md) still holds.
 
-- **A service owns its tables.** It holds its queries, its pure rules in `derive/`, its routes and
-  its page builders. Its interface is its root package.
+- **A service owns its tables.** It holds its queries, its pure rules in `derive/` and its routes.
+  Its interface is its root package.
+- **View-model builders stay in the `web` shell.** The `web/view` structs are the wire, and the
+  shared ones (`Row`, `Banner`, `ActivityParams`, `SessionRef`) carry `reconcile` vocabulary, so a
+  service cannot import them without breaking `services-no-shells`. A service builds its own page
+  only when it needs none of them, as `transcripts` does.
 - **Reconcile is one service.** It holds the ticket state machine and everything that writes
   ticket state. Other services read its tables with joins and never write them.
 - **The kernel never imports a service.** Kernel packages are importable from every layer.
