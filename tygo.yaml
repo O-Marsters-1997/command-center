@@ -135,7 +135,7 @@ packages:
       import type * as agentlog from "./agentlog";
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/internal/plan/memory
+  - path: github.com/O-Marsters-1997/command-center/internal/services/memory/derive
     output_path: web/src/wire/memory.ts
     enum_style: union
     frontmatter: |
@@ -147,7 +147,7 @@ packages:
       import type * as agentlog from "./agentlog";
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/internal/plan/agentlog
+  - path: github.com/O-Marsters-1997/command-center/internal/agentlog
     output_path: web/src/wire/agentlog.ts
     enum_style: union
     include_files: [raw.go]
@@ -186,7 +186,7 @@ packages:
       import type * as agentlog from "./agentlog";
       import type * as verdict from "./verdict";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/internal/plan/verdict
+  - path: github.com/O-Marsters-1997/command-center/internal/verdict
     output_path: web/src/wire/verdict.ts
     enum_style: union
     frontmatter: |

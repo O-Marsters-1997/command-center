@@ -3,7 +3,7 @@ package derive
 import (
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
+	"github.com/O-Marsters-1997/command-center/internal/agentlog"
 )
 
 func SumWeight(requests []agentlog.RequestUsage, start, end time.Time) float64 {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 // PRState is a pull request's state as this package needs it. The zero value is Absent.

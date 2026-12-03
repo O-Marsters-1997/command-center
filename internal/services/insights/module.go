@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
-	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights/store"
+	"github.com/O-Marsters-1997/command-center/internal/spend"
 )
 
 type Deps struct {

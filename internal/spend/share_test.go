@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
+	"github.com/O-Marsters-1997/command-center/internal/spend"
 )
 
 func TestPct(t *testing.T) {

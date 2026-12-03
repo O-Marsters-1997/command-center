@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 func supportAppPredicate() verdict.Predicate {

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 const MaxAutoRounds = 2

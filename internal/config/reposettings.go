@@ -8,7 +8,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 // SettingsFile is the repo-root file holding one repo's settings, read from origin/main.

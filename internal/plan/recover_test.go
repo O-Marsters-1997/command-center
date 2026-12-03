@@ -9,7 +9,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
+	"github.com/O-Marsters-1997/command-center/internal/verdict"
 )
 
 func TestSnapshot_AutoFollowUps(t *testing.T) {

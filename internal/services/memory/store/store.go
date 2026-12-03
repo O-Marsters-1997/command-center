@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
+	memory "github.com/O-Marsters-1997/command-center/internal/services/memory/derive"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/store/sqlc"
 )
 
