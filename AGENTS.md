@@ -37,8 +37,8 @@ One binary, `cmd/cc`, wired together in `internal/app`.
 - `internal/services/reconcile/store`: Postgres for the reconciled state, and the only importer of
   its generated `sqlc`
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Queries live in
-  `internal/services/reconcile/store/queries`, migrations in `internal/db/migrations`. Never edit an applied
-  migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
+  `internal/services/reconcile/store/queries`, migrations in `internal/db/migrations`. Never edit an
+  applied migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
 - `internal/web`: the app shell, the JSON view-model endpoints and `/stream`. It derives per

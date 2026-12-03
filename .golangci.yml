@@ -215,7 +215,7 @@ linters:
             - "!**/internal/web/**"
             - "!**/internal/loop/**"
             - "!**/internal/demo/**"
-            - "!**/internal/db/cctest/*.go" # phase 7
+            - "!**/internal/db/cctest/*.go"
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services
               desc: only the shells import services; the kernel stays context-free
