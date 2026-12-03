@@ -51,13 +51,6 @@ type Spawn struct {
 	LogPath   string
 }
 
-type NewProject struct {
-	Name  string
-	Hue   int
-	Repos []string
-	At    time.Time
-}
-
 type LaunchRequest struct {
 	Ticket     string
 	PromptHash string

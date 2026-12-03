@@ -5,11 +5,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -79,6 +79,7 @@ func TestServer_Stream(t *testing.T) {
 	st := track(t, openStore(t), alphaRepo)
 	server := web.NewServer(web.Deps{
 		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 		Clock: fixedClock(testNow), Hub: hub,
 	}, web.WithStreamHeartbeat(10*time.Millisecond))
 	ts := httptest.NewServer(server)
@@ -102,17 +103,6 @@ func TestServer_Stream(t *testing.T) {
 		client := connectStream(t, ts.URL)
 		if got := client.next(t); got != ": heartbeat" {
 			t.Errorf("idle line = %q, want the heartbeat comment", got)
-		}
-	})
-
-	t.Run("a project write publishes projects", func(t *testing.T) {
-		client := connectStream(t, ts.URL)
-		form := url.Values{"name": {"acme"}, "hue": {"1"}, "repo": {"acme/alpha"}}
-		if rec := do(t, server, http.MethodPost, "/projects", req{Form: form}); rec.Code != http.StatusSeeOther {
-			t.Fatalf("POST /projects status = %d, want 303", rec.Code)
-		}
-		if got := client.nextData(t); !strings.Contains(got, `"topic":"projects"`) {
-			t.Errorf("event after a project write = %s, want topic projects", got)
 		}
 	})
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
@@ -25,6 +26,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
+
+type noRepos struct{ repos.Store }
+
+func (noRepos) Repos(context.Context) ([]repos.Repo, error) { return nil, nil }
+
+func (noRepos) SetRepoState(context.Context, repos.Repo) error { return nil }
 
 type noSpend struct{}
 
@@ -74,11 +81,21 @@ func newLoopWithDeps(deps loop.Deps, opts ...loop.Option) *loop.Loop {
 	if deps.Memory == nil {
 		deps.Memory = &memorytest.Recorder{}
 	}
+	if deps.Repos == nil {
+		deps.Repos = reposOf(deps.Store)
+	}
 	if deps.Reconcile == nil {
 		deps.Reconcile = reconcile.New(deps.Store, usage.New(cctest.Pool(deps.Store), nil), nil)
 	}
+	if deps.Repos == nil {
+		deps.Repos = repos.Build(repos.Deps{})
+	}
 	deps.Observe = completeObserve
 	return loop.New(deps, append([]loop.Option{loop.WithForge(&ghtest.Forge{})}, opts...)...)
+}
+
+func reposOf(st *storepkg.Store) *repos.Module {
+	return repos.New(cctest.Pool(st), nil, nil, nil, nil)
 }
 
 type loopFixture struct {

@@ -14,6 +14,13 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
+func imported(t tracker.Ticket, repo string) storepkg.ImportedTicket {
+	return storepkg.ImportedTicket{
+		URL: t.URL, Title: t.Title, Body: t.Body, Status: t.Status, BlockedBy: t.BlockedBy,
+		Branch: tracker.BranchSlug(t.Number, t.Title), Repo: repo,
+	}
+}
+
 func TestStore_ImportTickets(t *testing.T) {
 	t.Parallel()
 
@@ -26,14 +33,10 @@ func TestStore_ImportTickets(t *testing.T) {
 		url := "https://github.com/acme/alpha/issues/1"
 		blocker := "https://github.com/acme/alpha/issues/2"
 		first := []storepkg.ImportedTicket{
-			{Ticket: tracker.Ticket{URL: blocker, Number: 2, Title: "Blocker"}, Repo: "alpha", Source: "github"},
+			{URL: blocker, Title: "Blocker", Branch: "cc-2-blocker", Repo: "alpha", Source: "github"},
 			{
-				Ticket: tracker.Ticket{
-					URL: url, Number: 1, Title: "Add x", Body: "body one", Status: "ready",
-					BlockedBy: []string{blocker},
-				},
-				Repo:   "alpha",
-				Source: "github",
+				URL: url, Title: "Add x", Body: "body one", Status: "ready", BlockedBy: []string{blocker},
+				Branch: "cc-1-add-x", Repo: "alpha", Source: "github",
 			},
 		}
 		if err := store.ImportTickets(ctx, "project:x", first, at); err != nil {
@@ -58,12 +61,9 @@ func TestStore_ImportTickets(t *testing.T) {
 		}
 
 		second := []storepkg.ImportedTicket{{
-			Ticket: tracker.Ticket{
-				URL: url, Number: 1, Title: "Add x, renamed", Body: "body two", Status: "in-progress",
-				BlockedBy: []string{"https://github.com/acme/alpha/issues/3"},
-			},
-			Repo:   "alpha",
-			Source: "github",
+			URL: url, Title: "Add x, renamed", Body: "body two", Status: "in-progress",
+			BlockedBy: []string{"https://github.com/acme/alpha/issues/3"},
+			Branch:    "cc-1-add-x-renamed", Repo: "alpha", Source: "github",
 		}}
 		if err := store.ImportTickets(ctx, "project:x", second, at.Add(time.Hour)); err != nil {
 			t.Fatalf("ImportTickets again: %v", err)
@@ -86,9 +86,9 @@ func TestStore_ImportTickets(t *testing.T) {
 		st := openStore(t)
 		at := testNow
 		url := "https://github.com/acme/alpha/issues/1"
-		seed := []storepkg.ImportedTicket{{
-			Ticket: tracker.Ticket{URL: url, Number: 1, Title: "Add x", Status: "ready"}, Repo: "alpha",
-		}}
+		seed := []storepkg.ImportedTicket{
+			imported(tracker.Ticket{URL: url, Number: 1, Title: "Add x", Status: "ready"}, "alpha"),
+		}
 		if err := st.ImportTickets(ctx, "project:x", seed, at); err != nil {
 			t.Fatalf("ImportTickets (seed): %v", err)
 		}
@@ -97,9 +97,9 @@ func TestStore_ImportTickets(t *testing.T) {
 		}); err != nil {
 			t.Fatalf("QueueEditTicketIntent: %v", err)
 		}
-		again := []storepkg.ImportedTicket{{
-			Ticket: tracker.Ticket{URL: url, Number: 1, Title: "Add x, renamed", Status: "in-progress"}, Repo: "alpha",
-		}}
+		again := []storepkg.ImportedTicket{
+			imported(tracker.Ticket{URL: url, Number: 1, Title: "Add x, renamed", Status: "in-progress"}, "alpha"),
+		}
 		if err := st.ImportTickets(ctx, "project:x", again, at.Add(time.Hour)); err != nil {
 			t.Fatalf("ImportTickets (again): %v", err)
 		}
@@ -121,7 +121,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		store := openStore(t)
 		now := time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC)
 		tickets := []storepkg.ImportedTicket{
-			{Ticket: tracker.Ticket{URL: "https://x/1", Number: 1, Title: "t"}, Repo: "r", Source: "github"},
+			{URL: "https://x/1", Title: "t", Branch: "cc-1-t", Repo: "r", Source: "github"},
 		}
 		if err := store.ImportTickets(t.Context(), "project:x", tickets, now); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
@@ -138,7 +138,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		s := openStoreAt(t, cctest.DSN(t), storepkg.MaxOpenConns(1))
 		url := "https://github.com/acme/alpha/issues/1"
 		tickets := []storepkg.ImportedTicket{
-			{Ticket: tracker.Ticket{URL: url, Number: 1, Title: "One"}, Repo: "alpha", Source: "github"},
+			{URL: url, Title: "One", Branch: "cc-1-one", Repo: "alpha", Source: "github"},
 		}
 		if err := s.ImportTickets(ctx, "project:x", tickets, testNow); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
@@ -163,7 +163,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		kept := tracker.Ticket{URL: "https://github.com/acme/alpha/issues/1", Number: 1, Title: "Add x"}
 		withdrawn := tracker.Ticket{URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Add y"}
 
-		both := []storepkg.ImportedTicket{{Ticket: kept, Repo: "alpha"}, {Ticket: withdrawn, Repo: "alpha"}}
+		both := []storepkg.ImportedTicket{imported(kept, "alpha"), imported(withdrawn, "alpha")}
 		if err := store.ImportTickets(ctx, "project:x", both, at); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
@@ -173,7 +173,7 @@ func TestStore_ImportTickets(t *testing.T) {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
 
-		onlyKept := []storepkg.ImportedTicket{{Ticket: kept, Repo: "alpha"}}
+		onlyKept := []storepkg.ImportedTicket{imported(kept, "alpha")}
 		if err := store.ImportTickets(ctx, "project:x", onlyKept, at.Add(time.Hour)); err != nil {
 			t.Fatalf("ImportTickets after relabelling to backlog: %v", err)
 		}
@@ -225,13 +225,13 @@ func TestStore_ImportTickets(t *testing.T) {
 				BlockedBy: []string{blocker.URL, other.URL},
 			}
 			importOrFail(t, store, "project:x", testNow,
-				storepkg.ImportedTicket{Ticket: blocker, Repo: "alpha"},
-				storepkg.ImportedTicket{Ticket: other, Repo: "alpha"},
-				storepkg.ImportedTicket{Ticket: dependent, Repo: "alpha"})
+				imported(blocker, "alpha"),
+				imported(other, "alpha"),
+				imported(dependent, "alpha"))
 			saveObservation(t, store)
 			importOrFail(t, store, "project:x", testNow.Add(time.Hour),
-				storepkg.ImportedTicket{Ticket: other, Repo: "alpha"},
-				storepkg.ImportedTicket{Ticket: dependent, Repo: "alpha"})
+				imported(other, "alpha"),
+				imported(dependent, "alpha"))
 
 			got := ticketsByURLForTest(t, readTickets(t, store))[dependent.URL].BlockedBy
 			if diff := cmp.Diff([]string{other.URL}, got); diff != "" {
@@ -245,8 +245,8 @@ func TestStore_ImportTickets(t *testing.T) {
 			dependent := tracker.Ticket{
 				URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Dependent", BlockedBy: []string{blocker.URL},
 			}
-			onlyDependent := storepkg.ImportedTicket{Ticket: dependent, Repo: "alpha"}
-			importOrFail(t, store, "project:x", testNow, storepkg.ImportedTicket{Ticket: blocker, Repo: "alpha"}, onlyDependent)
+			onlyDependent := imported(dependent, "alpha")
+			importOrFail(t, store, "project:x", testNow, imported(blocker, "alpha"), onlyDependent)
 			importOrFail(t, store, "project:x", testNow.Add(time.Hour), onlyDependent)
 			saveObservation(t, store)
 			importOrFail(t, store, "project:x", testNow.Add(2*time.Hour), onlyDependent)
@@ -263,9 +263,9 @@ func TestStore_ImportTickets(t *testing.T) {
 			dependent := tracker.Ticket{
 				URL: "https://github.com/acme/beta/issues/2", Number: 2, Title: "Dependent", BlockedBy: []string{blocker.URL},
 			}
-			importOrFail(t, store, "project:x", testNow, storepkg.ImportedTicket{Ticket: blocker, Repo: "alpha"})
+			importOrFail(t, store, "project:x", testNow, imported(blocker, "alpha"))
 			saveObservation(t, store)
-			importOrFail(t, store, "project:y", testNow, storepkg.ImportedTicket{Ticket: dependent, Repo: "beta"})
+			importOrFail(t, store, "project:y", testNow, imported(dependent, "beta"))
 			importOrFail(t, store, "project:x", testNow.Add(time.Hour))
 
 			tickets := readTickets(t, store)
@@ -280,8 +280,8 @@ func TestStore_ImportTickets(t *testing.T) {
 			dependent := tracker.Ticket{
 				URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Dependent", BlockedBy: []string{blocker.URL},
 			}
-			onlyDependent := storepkg.ImportedTicket{Ticket: dependent, Repo: "alpha"}
-			importOrFail(t, store, "project:x", testNow, storepkg.ImportedTicket{Ticket: blocker, Repo: "alpha"}, onlyDependent)
+			onlyDependent := imported(dependent, "alpha")
+			importOrFail(t, store, "project:x", testNow, imported(blocker, "alpha"), onlyDependent)
 			importOrFail(t, store, "project:x", testNow.Add(time.Hour), onlyDependent)
 
 			tickets := readTickets(t, store)
@@ -296,12 +296,12 @@ func TestStore_ImportTickets(t *testing.T) {
 		t.Run("allows an outside blocker whose pull request merged", func(t *testing.T) {
 			t.Parallel()
 			store := openStore(t)
-			importOrFail(t, store, "project:x", testNow, storepkg.ImportedTicket{Ticket: blocker, Repo: "alpha"})
+			importOrFail(t, store, "project:x", testNow, imported(blocker, "alpha"))
 			saveObservation(t, store)
 			dependent := tracker.Ticket{
 				URL: "https://github.com/acme/beta/issues/2", Number: 2, Title: "Dependent", BlockedBy: []string{blocker.URL},
 			}
-			importOrFail(t, store, "project:y", testNow.Add(time.Hour), storepkg.ImportedTicket{Ticket: dependent, Repo: "beta"})
+			importOrFail(t, store, "project:y", testNow.Add(time.Hour), imported(dependent, "beta"))
 		})
 	})
 
@@ -309,9 +309,9 @@ func TestStore_ImportTickets(t *testing.T) {
 		t.Parallel()
 		ctx := t.Context()
 		store := openStore(t)
-		relabelled := []storepkg.ImportedTicket{{
-			Ticket: tracker.Ticket{URL: "https://github.com/acme/alpha/issues/1", Number: 1, Title: "Add x"}, Repo: "alpha",
-		}}
+		relabelled := []storepkg.ImportedTicket{
+			imported(tracker.Ticket{URL: "https://github.com/acme/alpha/issues/1", Number: 1, Title: "Add x"}, "alpha"),
+		}
 		if err := store.ImportTickets(ctx, "project:x", relabelled, testNow); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
@@ -333,15 +333,13 @@ func TestStore_ImportTickets(t *testing.T) {
 		store := openStore(t)
 
 		contested := "https://github.com/acme/alpha/issues/1"
-		first := []storepkg.ImportedTicket{{
-			Ticket: tracker.Ticket{URL: contested, Number: 1, Title: "Add x"}, Repo: "alpha",
-		}}
+		first := []storepkg.ImportedTicket{imported(tracker.Ticket{URL: contested, Number: 1, Title: "Add x"}, "alpha")}
 		if err := store.ImportTickets(ctx, "project:x", first, testNow); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
 		second := []storepkg.ImportedTicket{
-			{Ticket: tracker.Ticket{URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Add y"}, Repo: "alpha"},
-			{Ticket: tracker.Ticket{URL: contested, Number: 1, Title: "Add x"}, Repo: "alpha"},
+			imported(tracker.Ticket{URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Add y"}, "alpha"),
+			imported(tracker.Ticket{URL: contested, Number: 1, Title: "Add x"}, "alpha"),
 		}
 		err := store.ImportTickets(ctx, "project:y", second, testNow.Add(time.Hour))
 		conflict, ok := errors.AsType[*storepkg.FeatureConflictError](err)
@@ -364,16 +362,16 @@ func TestStore_ImportTickets(t *testing.T) {
 		store := openStore(t)
 
 		outsider := "https://github.com/acme/alpha/issues/1"
-		outsiderSeed := []storepkg.ImportedTicket{{
-			Ticket: tracker.Ticket{URL: outsider, Number: 1, Title: "Outsider"}, Repo: "alpha",
-		}}
+		outsiderSeed := []storepkg.ImportedTicket{
+			imported(tracker.Ticket{URL: outsider, Number: 1, Title: "Outsider"}, "alpha"),
+		}
 		if err := store.ImportTickets(ctx, "project:x", outsiderSeed, testNow); err != nil {
 			t.Fatalf("ImportTickets outsider: %v", err)
 		}
 		blocked := "https://github.com/acme/beta/issues/2"
 		second := []storepkg.ImportedTicket{
-			{Ticket: tracker.Ticket{URL: "https://github.com/acme/beta/issues/3", Number: 3, Title: "Add z"}, Repo: "beta"},
-			{Ticket: tracker.Ticket{URL: blocked, Number: 2, Title: "Add y", BlockedBy: []string{outsider}}, Repo: "beta"},
+			imported(tracker.Ticket{URL: "https://github.com/acme/beta/issues/3", Number: 3, Title: "Add z"}, "beta"),
+			imported(tracker.Ticket{URL: blocked, Number: 2, Title: "Add y", BlockedBy: []string{outsider}}, "beta"),
 		}
 		err := store.ImportTickets(ctx, "project:y", second, testNow.Add(time.Hour))
 		closure, ok := errors.AsType[*storepkg.FeatureClosureError](err)
@@ -397,8 +395,8 @@ func TestStore_ImportTickets(t *testing.T) {
 		dependent := tracker.Ticket{
 			URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Dependent", BlockedBy: []string{unseen},
 		}
-		imported := []storepkg.ImportedTicket{{Ticket: dependent, Repo: "alpha"}}
-		err := openStore(t).ImportTickets(t.Context(), "project:x", imported, testNow)
+		batch := []storepkg.ImportedTicket{imported(dependent, "alpha")}
+		err := openStore(t).ImportTickets(t.Context(), "project:x", batch, testNow)
 		closure, ok := errors.AsType[*storepkg.FeatureClosureError](err)
 		if !ok {
 			t.Fatalf("ImportTickets() error = %v, want a *FeatureClosureError", err)

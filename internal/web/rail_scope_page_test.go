@@ -8,7 +8,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
 )
 
@@ -23,7 +25,7 @@ func testRailProjectScope(t *testing.T) {
 		{URL: solo, Repo: "acme/solo", Branch: "s-4"},
 	}
 	storetest.Tickets(t, st, tickets...)
-	if err := st.CreateProject(t.Context(), storepkg.NewProject{
+	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).CreateProject(t.Context(), repos.NewProject{
 		Name: "acme", Hue: 1, Repos: []string{"acme/alpha"}, At: testNow,
 	}); err != nil {
 		t.Fatalf("CreateProject: %v", err)

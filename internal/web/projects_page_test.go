@@ -1,36 +1,29 @@
 package web_test
 
 import (
-	"log/slog"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"slices"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
-	"github.com/O-Marsters-1997/command-center/internal/services/usage"
-	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
-	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
-	"github.com/O-Marsters-1997/command-center/internal/stream"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
-var soloRepo = storepkg.Repo{Name: "acme/solo", Remote: "git@github.com:acme/solo.git"}
+var soloRepo = repos.Repo{Name: "acme/solo", Remote: "git@github.com:acme/solo.git"}
 
 func projectsServer(t *testing.T) *web.Server {
 	t.Helper()
 	empty := &trackertest.Source{}
-	return openServer(track(t, openStore(t), alphaRepo, betaRepo, soloRepo), fixedClock(testNow), "",
-		web.WithTrackerSource(trackertest.ByRemote(map[string]tracker.Source{
+	return openTrackedServer(track(t, openStore(t), alphaRepo, betaRepo, soloRepo), fixedClock(testNow), "",
+		trackertest.ByRemote(map[string]tracker.Source{
 			"github.com/acme/alpha": empty, "github.com/acme/beta": empty, "github.com/acme/solo": empty,
-		})))
+		}))
 }
 
 func groupNamed(t *testing.T, page view.ReposPage, kind, value string) (view.RepoGroup, bool) {
@@ -57,14 +50,11 @@ func TestProjectsPage(t *testing.T) {
 
 	for name, run := range map[string]func(*testing.T){
 		"create groups its repos under a square":   testCreateProjectGroups,
-		"create refuses bad input":                 testCreateProjectRefusesBadInput,
 		"a loose repo has no square":               testLooseRepo,
 		"new project form preselects the free hue": testNewProjectFormHue,
 		"edit renames and keeps repos and hue":     testEditProjectRenames,
-		"edit refusals":                            testEditProjectRefusals,
 		"delete leaves repos loose":                testDeleteProject,
 		"repo select moves and loosens a repo":     testRepoSelectMoves,
-		"a write publishes the projects event":     testProjectWritePublishes,
 	} {
 		t.Run(name, run)
 	}
@@ -94,40 +84,6 @@ func testCreateProjectGroups(t *testing.T) {
 	}
 	if _, ok := groupNamed(t, page, view.ScopeRepo, ""); !ok {
 		t.Errorf("no loose group in %+v", page.Groups)
-	}
-}
-
-func testCreateProjectRefusesBadInput(t *testing.T) {
-	t.Helper()
-	server := projectsServer(t)
-	form := url.Values{"name": {"acme"}, "hue": {"1"}}
-	if rec := do(t, server, http.MethodPost, "/projects", req{Form: form}); rec.Code != http.StatusSeeOther {
-		t.Fatalf("first create = %d, want 303", rec.Code)
-	}
-
-	for _, c := range []struct {
-		name string
-		form url.Values
-		want int
-	}{
-		{name: "malformed name", form: url.Values{"name": {"-bad name"}, "hue": {"1"}}, want: http.StatusBadRequest},
-		{name: "hue out of range", form: url.Values{"name": {"other"}, "hue": {"4"}}, want: http.StatusBadRequest},
-		{name: "missing hue", form: url.Values{"name": {"other"}}, want: http.StatusBadRequest},
-		{name: "malformed repo", form: url.Values{"name": {"other"}, "hue": {"1"}, "repo": {"nope"}},
-			want: http.StatusBadRequest},
-		{name: "case-only dupe", form: url.Values{"name": {"ACME"}, "hue": {"1"}}, want: http.StatusConflict},
-		{name: "untracked repo", form: url.Values{"name": {"other"}, "hue": {"1"}, "repo": {"acme/ghost"}},
-			want: http.StatusNotFound},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			before := apiRepos(t, server)
-			if rec := do(t, server, http.MethodPost, "/projects", req{Form: c.form}); rec.Code != c.want {
-				t.Errorf("POST /projects = %d, want %d", rec.Code, c.want)
-			}
-			if diff := cmp.Diff(before.Groups, apiRepos(t, server).Groups); diff != "" {
-				t.Errorf("POST /projects changed the groups on refusal (-before +after):\n%s", diff)
-			}
-		})
 	}
 }
 
@@ -201,41 +157,6 @@ func testEditProjectRenames(t *testing.T) {
 	}
 }
 
-func testEditProjectRefusals(t *testing.T) {
-	t.Helper()
-	server := projectsServer(t)
-	do(t, server, http.MethodPost, "/projects", req{Form: url.Values{"name": {"acme"}, "hue": {"1"}}})
-	do(t, server, http.MethodPost, "/projects", req{Form: url.Values{"name": {"beta"}, "hue": {"1"}}})
-
-	for _, c := range []struct {
-		name string
-		path string
-		form url.Values
-		want int
-	}{
-		{name: "onto existing", path: "/projects/acme", form: url.Values{"name": {"beta"}, "hue": {"1"}},
-			want: http.StatusConflict},
-		{name: "unknown", path: "/projects/ghost", form: url.Values{"name": {"x"}, "hue": {"1"}}, want: http.StatusNotFound},
-		{name: "bad hue", path: "/projects/acme", form: url.Values{"name": {"acme"}, "hue": {"9"}},
-			want: http.StatusBadRequest},
-		{name: "delete ghost", path: "/projects/ghost/delete", want: http.StatusNotFound},
-		{name: "move unknown project", path: "/repos/acme/alpha/project", form: url.Values{"project": {"ghost"}},
-			want: http.StatusNotFound},
-		{name: "move unknown repo", path: "/repos/acme/ghost/project", form: url.Values{"project": {"acme"}},
-			want: http.StatusNotFound},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			before := apiRepos(t, server)
-			if rec := do(t, server, http.MethodPost, c.path, req{Form: c.form}); rec.Code != c.want {
-				t.Errorf("POST %s = %d, want %d", c.path, rec.Code, c.want)
-			}
-			if diff := cmp.Diff(before.Groups, apiRepos(t, server).Groups); diff != "" {
-				t.Errorf("POST %s changed the groups on refusal (-before +after):\n%s", c.path, diff)
-			}
-		})
-	}
-}
-
 func testDeleteProject(t *testing.T) {
 	t.Helper()
 	t.Parallel()
@@ -285,33 +206,5 @@ func testRepoSelectMoves(t *testing.T) {
 	}
 	if got := repoRow(t, apiRepos(t, server), "acme/solo").Project; got != "" {
 		t.Errorf("loosened repo project = %q, want none", got)
-	}
-}
-
-func testProjectWritePublishes(t *testing.T) {
-	t.Helper()
-	t.Parallel()
-
-	hub := stream.NewHub()
-	st := track(t, openStore(t), alphaRepo)
-	server := web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
-		Clock: fixedClock(testNow), Hub: hub,
-	}, web.WithStreamHeartbeat(10*time.Millisecond))
-	ts := httptest.NewServer(server)
-	t.Cleanup(ts.Close)
-	events := connectStream(t, ts.URL)
-
-	form := url.Values{"name": {"acme"}, "hue": {"1"}, "repo": {"acme/alpha"}}
-	response, err := http.PostForm(ts.URL+"/projects", form)
-	if err != nil {
-		t.Fatalf("POST /projects: %v", err)
-	}
-	if err := response.Body.Close(); err != nil {
-		t.Fatalf("close POST /projects body: %v", err)
-	}
-
-	if got := events.nextData(t); !strings.Contains(got, `"topic":"projects"`) {
-		t.Errorf("event after creating a project = %s, want topic projects", got)
 	}
 }

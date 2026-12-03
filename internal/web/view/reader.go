@@ -17,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	memorysvc "github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -47,7 +48,7 @@ type Board struct {
 
 	in    plan.Input
 	snap  plan.Snapshot
-	repos []store.Repo
+	repos []repos.Repo
 	spent usage.Spend
 }
 
@@ -126,6 +127,7 @@ type Reader struct {
 	review           *review.Module
 	usage            Spender
 	memory           *memorysvc.Module
+	repos            *repos.Module
 }
 
 type Spender interface {
@@ -156,7 +158,7 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 	}, nil
 }
 
-func rollupChecks(repos []store.Repo, settings map[string]plan.RepoSettings) map[string][]string {
+func rollupChecks(repos []repos.Repo, settings map[string]plan.RepoSettings) map[string][]string {
 	rollups := make(map[string][]string, len(repos))
 	for _, repo := range repos {
 		rollups[repo.Name] = plan.DefaultRollupChecks
@@ -173,14 +175,15 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	st *store.Store, rec *reconcile.Module, spender Spender, mem *memorysvc.Module, dataDir string,
-	settings ReaderSettings,
+	st *store.Store, rec *reconcile.Module, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
+	dataDir string, settings ReaderSettings,
 ) *Reader {
 	return &Reader{
 		store:            st,
 		reconcile:        rec,
 		usage:            spender,
 		memory:           mem,
+		repos:            repoSvc,
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,
 		spendLimit5h:     settings.SpendLimit5h,
@@ -270,7 +273,7 @@ func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
 	return rows, nil
 }
 
-func scopeGroups(rows []Row, params Params, project store.Project) []Group {
+func scopeGroups(rows []Row, params Params, project repos.Project) []Group {
 	groups := FilterGroupsByFeature(FilterGroupsByRepo(groupRows(rows), params.Repo), params.Feature)
 	if project.Name != "" {
 		groups = FilterGroupsByProject(groups, project.Repos)
@@ -285,7 +288,7 @@ func (r *Reader) Chrome(ctx context.Context, now time.Time, params Params) (Chro
 	}
 	return f.chrome, nil
 }
-func projectMarks(repos []store.Repo) map[string]viewkit.ProjectMark {
+func projectMarks(repos []repos.Repo) map[string]viewkit.ProjectMark {
 	marks := make(map[string]viewkit.ProjectMark, len(repos))
 	for _, repo := range repos {
 		if repo.Project != "" {
@@ -295,7 +298,7 @@ func projectMarks(repos []store.Repo) map[string]viewkit.ProjectMark {
 	return marks
 }
 
-func refusedRepos(repos []store.Repo) []RefusedRepo {
+func refusedRepos(repos []repos.Repo) []RefusedRepo {
 	var refused []RefusedRepo
 	for _, repo := range repos {
 		if repo.Phase == plan.RepoRefused {

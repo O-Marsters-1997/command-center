@@ -23,6 +23,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
@@ -105,13 +106,9 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		return nil, fmt.Errorf("write agent files: %w", err)
 	}
 
-	if seams.Observe == nil {
-		seams.Observe = loop.NewObserver(st, seams.Forge, cfg)
-	}
-
 	loopOpts := []loop.Option{
 		loop.WithForge(seams.Forge), loop.WithNotifier(notify.Log{Logger: logger}),
-		loop.WithRemoteOf(seams.RemoteOf), loop.WithTracker(tracker.Resolve(gh.CLI{})),
+		loop.WithRemoteOf(seams.RemoteOf),
 	}
 	if seams.Validate != nil {
 		loopOpts = append(loopOpts, loop.WithValidator(seams.Validate))
@@ -130,12 +127,16 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
 	reviewModule := review.New(pool, logger)
+	reposModule := repos.New(pool, tracker.Resolve(gh.CLI{}), seams.Clock, hub, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
+	if seams.Observe == nil {
+		seams.Observe = loop.NewObserver(st, reposModule, seams.Forge, cfg)
+	}
 	lp := loop.New(loop.Deps{
-		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule,
+		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
 		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe, Config: cfg, Workspace: ws,
 	}, loopOpts...)
-	reader := view.NewReader(st, reconcileModule, usageModule, memoryModule, ws.DataDir, view.ReaderSettings{
+	reader := view.NewReader(st, reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
 	server := web.NewServer(web.Deps{
@@ -143,7 +144,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
-		Review: reviewModule, Memory: memoryModule, Transcripts: transcripts.New(reconcileModule, logger),
+		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
 	return &App{

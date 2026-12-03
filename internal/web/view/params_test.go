@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
@@ -134,16 +135,16 @@ func TestParams_PagePath(t *testing.T) {
 func TestParams_Scoped(t *testing.T) {
 	t.Parallel()
 
-	repos := []store.Repo{{Name: "acme/support-app"}, {Name: "acme/services"}}
-	acme := store.Project{Name: "acme", Hue: 2}
-	projects := []store.Project{acme}
+	tracked := []repos.Repo{{Name: "acme/support-app"}, {Name: "acme/services"}}
+	acme := repos.Project{Name: "acme", Hue: 2}
+	projects := []repos.Project{acme}
 	tickets := []store.Ticket{{Feature: "sqlc-migration"}, {Feature: "board-scope"}, {Feature: ""}}
 
 	tests := []struct {
 		name        string
 		in          view.Params
 		want        view.Params
-		wantProject store.Project
+		wantProject repos.Project
 	}{
 		{name: "absent stays blank"},
 		{
@@ -169,7 +170,7 @@ func TestParams_Scoped(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, project := tt.in.Scoped(repos, projects, tickets)
+			got, project := tt.in.Scoped(tracked, projects, tickets)
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("%+v.Scoped() params mismatch (-want +got):\n%s", tt.in, diff)
 			}

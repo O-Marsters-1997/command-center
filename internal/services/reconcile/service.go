@@ -18,12 +18,15 @@ type Store interface {
 	WithdrawTicket(ctx context.Context, url string, now time.Time, merged bool) ([]plan.RunID, error)
 	PendingEditTicketIntents(ctx context.Context) ([]store.EditTicketIntent, error)
 	EditTicket(ctx context.Context, ticketURL, branch string, blockedBy []string) error
+	ImportRepoTickets(ctx context.Context, feature, repo string, tickets []store.ImportedTicket, now time.Time) error
+	RecordImportRefusal(ctx context.Context, feature, ticketURL, message string, now time.Time) error
 	Tickets(ctx context.Context) ([]store.Ticket, error)
 	LatestRunsByTicket(ctx context.Context) (map[plan.TicketURL]plan.RunSummary, error)
 	LastError(ctx context.Context) (option.Option[store.TickError], error)
 	TrackPending(ctx context.Context, repo string) (bool, error)
 	FeatureFirstLaunch(ctx context.Context, feature string) (time.Time, error)
 	LastObservation(ctx context.Context) (plan.Observation, bool, error)
+	LastImportError(ctx context.Context) (store.ImportError, bool, error)
 	RecordSpawn(ctx context.Context, s store.Spawn) error
 	RecordDisposition(ctx context.Context, d store.Disposition) error
 	RecordPush(ctx context.Context, p store.Push) error

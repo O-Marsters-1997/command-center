@@ -8,6 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
@@ -19,15 +20,15 @@ type frame struct {
 	tickets  []store.Ticket
 	in       plan.Input
 	snap     plan.Snapshot
-	repos    []store.Repo
+	repos    []repos.Repo
 	projects map[string]viewkit.ProjectMark
 	rows     []Row
 	lastErr  option.Option[store.TickError]
 	spent    usage.Spend
 	chrome   Chrome
 
-	project     store.Project
-	projectList []store.Project
+	project     repos.Project
+	projectList []repos.Project
 }
 
 func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame, error) {
@@ -39,10 +40,10 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	if f.in, err = r.reconcile.Load(ctx); err != nil {
 		return frame{}, fmt.Errorf("load plan input: %w", err)
 	}
-	if f.repos, err = r.store.Repos(ctx); err != nil {
+	if f.repos, err = r.repos.Repos(ctx); err != nil {
 		return frame{}, fmt.Errorf("load repos: %w", err)
 	}
-	projects, err := r.store.Projects(ctx)
+	projects, err := r.repos.Projects(ctx)
 	if err != nil {
 		return frame{}, fmt.Errorf("load projects: %w", err)
 	}

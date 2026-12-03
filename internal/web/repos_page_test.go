@@ -20,14 +20,16 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
 
 var (
-	alphaRepo = storepkg.Repo{Name: "acme/alpha", Remote: "git@github.com:acme/alpha.git"}
-	betaRepo  = storepkg.Repo{Name: "acme/beta", Remote: "https://github.com/acme/beta.git"}
+	alphaRepo = repos.Repo{Name: "acme/alpha", Remote: "git@github.com:acme/alpha.git"}
+	betaRepo  = repos.Repo{Name: "acme/beta", Remote: "https://github.com/acme/beta.git"}
 )
 
 var pushable = []gh.RepoSummary{
@@ -306,21 +308,21 @@ func TestProjectsPageImports(t *testing.T) {
 		u := "https://github.com/acme/x/issues/" + strconv.Itoa(n)
 		return tracker.Ticket{URL: u, Number: n, Title: "t", Status: "ready"}
 	}
-	alphaX := []storepkg.ImportedTicket{{Ticket: issue(1), Repo: "acme/alpha"}}
+	alphaX := []storepkg.ImportedTicket{imported(issue(1), "acme/alpha")}
 	if err := store.ImportTickets(ctx, "project:x", alphaX, testNow); err != nil {
 		t.Fatalf("seed ImportTickets: %v", err)
 	}
-	betaY := []storepkg.ImportedTicket{{Ticket: issue(3), Repo: "acme/beta"}}
+	betaY := []storepkg.ImportedTicket{imported(issue(3), "acme/beta")}
 	if err := store.ImportTickets(ctx, "project:y", betaY, testNow); err != nil {
 		t.Fatalf("seed ImportTickets: %v", err)
 	}
-	server := openServer(track(t, store, alphaRepo, betaRepo), fixedClock(testNow), "",
-		web.WithTrackerSource(trackertest.ByRemote(map[string]tracker.Source{
+	server := openTrackedServer(track(t, store, alphaRepo, betaRepo), fixedClock(testNow), "",
+		trackertest.ByRemote(map[string]tracker.Source{
 			"github.com/acme/alpha": &trackertest.Source{
 				ByFeature: map[string][]tracker.Ticket{"project:x": {issue(1)}, "project:y": {issue(4), issue(5)}},
 			},
 			"github.com/acme/beta": &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:y": {issue(3)}}},
-		})))
+		}))
 
 	page := apiRepos(t, server)
 
@@ -349,11 +351,11 @@ func testReposPageRowStates(t *testing.T) {
 	t.Parallel()
 
 	st := track(t, openStore(t), alphaRepo)
-	refused := storepkg.Repo{
+	refused := repos.Repo{
 		Name: "acme/beta", Remote: "https://github.com/acme/beta.git", Phase: plan.RepoRefused,
 		RefusalKind: plan.RefusalMergeSettings, Refusal: "merge commits allowed", TrackedAt: testNow,
 	}
-	if err := st.UpsertRepo(t.Context(), refused); err != nil {
+	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).UpsertRepo(t.Context(), refused); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", refused.Name, err)
 	}
 	page := apiRepos(t, openServer(st, fixedClock(testNow), ""))

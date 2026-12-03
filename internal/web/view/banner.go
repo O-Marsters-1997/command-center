@@ -3,7 +3,7 @@ package view
 import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
 type CheckStep struct {
@@ -26,7 +26,7 @@ func UnreachableBanner() Banner {
 	return Banner{Glyph: plan.GlyphFailed, Text: "Database unreachable.", Steps: []CheckStep{}}
 }
 
-func bannerOf(scope string, pending bool, repo store.Repo, known bool) Banner {
+func bannerOf(scope string, pending bool, repo repos.Repo, known bool) Banner {
 	b := Banner{Repo: scope}
 	switch {
 	case pending:
@@ -43,7 +43,7 @@ func bannerOf(scope string, pending bool, repo store.Repo, known bool) Banner {
 	return b
 }
 
-func bannerState(repo store.Repo) BannerState {
+func bannerState(repo repos.Repo) BannerState {
 	switch repo.Phase {
 	case plan.RepoReady:
 		return BannerReady
@@ -55,7 +55,7 @@ func bannerState(repo store.Repo) BannerState {
 	return BannerCloning
 }
 
-func bannerWords(state BannerState, repo store.Repo) (glyph plan.GlyphWord, text string) {
+func bannerWords(state BannerState, repo repos.Repo) (glyph plan.GlyphWord, text string) {
 	switch state {
 	case BannerCloning:
 		return plan.GlyphRunning, "Checking the repo on GitHub, then cloning it."
@@ -72,7 +72,7 @@ func bannerWords(state BannerState, repo store.Repo) (glyph plan.GlyphWord, text
 	return plan.GlyphReady, "Not tracked."
 }
 
-func checkSteps(state BannerState, repo store.Repo) []CheckStep {
+func checkSteps(state BannerState, repo repos.Repo) []CheckStep {
 	refusalKind := repo.RefusalKind
 	labels := []struct {
 		label string

@@ -15,31 +15,32 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 )
 
-func repoByName(t *testing.T, st *storepkg.Store, name string) storepkg.Repo {
+func repoByName(t *testing.T, st *storepkg.Store, name string) repos.Repo {
 	t.Helper()
-	repos, err := st.Repos(t.Context())
+	all, err := reposOf(st).Repos(t.Context())
 	if err != nil {
 		t.Fatalf("Repos(): %v", err)
 	}
-	for _, repo := range repos {
+	for _, repo := range all {
 		if repo.Name == name {
 			return repo
 		}
 	}
-	t.Fatalf("Repos() has no %s: %+v", name, repos)
-	return storepkg.Repo{}
+	t.Fatalf("Repos() has no %s: %+v", name, all)
+	return repos.Repo{}
 }
 
 func upsertRepoAs(t *testing.T, st *storepkg.Store, name string, state plan.RepoPhase) {
 	t.Helper()
-	repo := storepkg.Repo{Name: name, Remote: "git@github.com:" + name + ".git", Phase: state, TrackedAt: testAt}
+	repo := repos.Repo{Name: name, Remote: "git@github.com:" + name + ".git", Phase: state, TrackedAt: testAt}
 	if state == plan.RepoRefused {
 		repo.RefusalKind, repo.Refusal = plan.RefusalMergeSettings, "allows merge commits"
 	}
-	if err := st.UpsertRepo(t.Context(), repo); err != nil {
+	if err := reposOf(st).UpsertRepo(t.Context(), repo); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", name, err)
 	}
 }
@@ -60,7 +61,7 @@ func validatingLoop(t *testing.T, st *storepkg.Store, validate loop.ValidateFunc
 }
 
 func readyValidator(validations *[]string) loop.ValidateFunc {
-	return func(_ context.Context, _ string, repo storepkg.Repo, now time.Time) (storepkg.Repo, error) {
+	return func(_ context.Context, _ string, repo repos.Repo, now time.Time) (repos.Repo, error) {
 		*validations = append(*validations, repo.Name)
 		repo.Phase, repo.RefusalKind, repo.Refusal = plan.RepoReady, "", ""
 		repo.SettingsSource, repo.SettingsReadAt = "defaults", now
@@ -99,7 +100,7 @@ func TestTrack(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
 		var seen string
-		validate := func(ctx context.Context, dataDir string, repo storepkg.Repo, now time.Time) (storepkg.Repo, error) {
+		validate := func(ctx context.Context, dataDir string, repo repos.Repo, now time.Time) (repos.Repo, error) {
 			seen = repo.SeedPath
 			return readyValidator(new([]string))(ctx, dataDir, repo, now)
 		}
@@ -152,7 +153,7 @@ func TestTrack(t *testing.T) {
 		st := openStore(t)
 		upsertRepoAs(t, st, "acme/good", plan.RepoCloning)
 		upsertRepoAs(t, st, "acme/merges", plan.RepoCloning)
-		validate := func(_ context.Context, _ string, repo storepkg.Repo, now time.Time) (storepkg.Repo, error) {
+		validate := func(_ context.Context, _ string, repo repos.Repo, now time.Time) (repos.Repo, error) {
 			if repo.Name == "acme/merges" {
 				repo.Phase, repo.RefusalKind, repo.Refusal = plan.RepoRefused, plan.RefusalMergeSettings, "allows merge commits"
 				return repo, nil
@@ -181,7 +182,7 @@ func TestTrack(t *testing.T) {
 		st := openStore(t)
 		upsertRepoAs(t, st, "acme/offline", plan.RepoCloning)
 		upsertRepoAs(t, st, "acme/good", plan.RepoCloning)
-		validate := func(_ context.Context, _ string, repo storepkg.Repo, _ time.Time) (storepkg.Repo, error) {
+		validate := func(_ context.Context, _ string, repo repos.Repo, _ time.Time) (repos.Repo, error) {
 			if repo.Name == "acme/offline" {
 				return repo, os.ErrDeadlineExceeded
 			}
@@ -204,8 +205,8 @@ func TestTrack(t *testing.T) {
 		st := openStore(t)
 		upsertRepoAs(t, st, "repo", plan.RepoRefused)
 		forge := &ghtest.Forge{}
-		runOnce(t, newLoop(st, loop.NewObserver(st, forge, cfg), fixedClock(testAt), cfg, ws, runner.ProcessRunner{},
-			loop.WithForge(forge)))
+		observe := loop.NewObserver(st, reposOf(st), forge, cfg)
+		runOnce(t, newLoop(st, observe, fixedClock(testAt), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge)))
 
 		if got := repoByName(t, st, "repo"); got.Phase != plan.RepoRefused || got.RefusalKind != plan.RefusalMergeSettings {
 			t.Errorf("repo = %+v, want still refused(merge_settings)", got)
@@ -223,9 +224,9 @@ func TestTrack(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		forge := &ghtest.Forge{}
-		lp := newLoop(st, loop.NewObserver(st, forge, cfg), fixedClock(testAt), cfg, ws, runner.ProcessRunner{},
+		lp := newLoop(st, loop.NewObserver(st, reposOf(st), forge, cfg), fixedClock(testAt), cfg, ws, runner.ProcessRunner{},
 			loop.WithForge(forge))
-		tick := func() storepkg.Repo {
+		tick := func() repos.Repo {
 			t.Helper()
 			runOnce(t, lp)
 			return repoByName(t, st, "repo")

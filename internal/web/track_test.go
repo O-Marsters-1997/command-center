@@ -7,7 +7,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/web"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
+	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 )
 
 func TestTrack(t *testing.T) {
@@ -27,11 +28,11 @@ func testTrackQueuesOneIntent(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 	st := openStore(t)
-	source := web.WithTrackerSource(func(tracker.Kind, string) (tracker.Source, error) {
+	source := func(tracker.Kind, string) (tracker.Source, error) {
 		t.Error("track handler consulted tracker source")
 		return nil, nil
-	})
-	server := openServer(st, fixedClock(testNow), "", source)
+	}
+	server := openTrackedServer(st, fixedClock(testNow), "", source)
 
 	request := req{Form: url.Values{"repo": {"acme/new"}}}
 	first := do(t, server, http.MethodPost, "/repos/track", request)
@@ -46,9 +47,9 @@ func testTrackQueuesOneIntent(t *testing.T) {
 	if err != nil || len(intents) != 1 || intents[0].TicketID != "acme/new" {
 		t.Errorf("pending track intents = %+v (err %v), want exactly acme/new", intents, err)
 	}
-	repos, err := st.Repos(t.Context())
-	if err != nil || len(repos) != 0 {
-		t.Errorf("repos = %+v (err %v), want the handler to write no row", repos, err)
+	tracked, err := repos.New(cctest.Pool(st), nil, nil, nil, nil).Repos(t.Context())
+	if err != nil || len(tracked) != 0 {
+		t.Errorf("repos = %+v (err %v), want the handler to write no row", tracked, err)
 	}
 }
 

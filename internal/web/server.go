@@ -19,12 +19,12 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
-	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -43,7 +43,7 @@ type Server struct {
 	transcript *transcripts.Module
 	clock      Clock
 	view       *view.Reader
-	trackerFor tracker.Resolver
+	repos      *repos.Module
 	mux        http.Handler
 	nudger     Nudger
 	pushable   pushableCache
@@ -87,7 +87,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		reconcile:  d.Reconcile,
 		review:     d.Review,
 		transcript: d.Transcripts,
-		trackerFor: tracker.Resolve(gh.CLI{}),
+		repos:      d.Repos,
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
 		hub:        cmp.Or(d.Hub, stream.NewHub()),
 		heartbeat:  streamHeartbeat,
@@ -97,7 +97,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.Memory, d.DataDir, view.ReaderSettings{
+	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.Memory, d.Repos, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	s.view.UseReview(d.Review)
@@ -144,10 +144,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.HandleFunc("GET /assets/app.css", s.handleStylesheet)
 	mux.Handle("GET /api/repos/search", s.handle(s.handleRepoSearch))
 	mux.Handle("POST /repos/track", s.handle(s.handleTrack))
-	mux.Handle("POST /projects", s.handle(s.handleCreateProject))
-	mux.Handle("POST /projects/{name}", s.handle(s.handleEditProject))
-	mux.Handle("POST /projects/{name}/delete", s.handle(s.handleDeleteProject))
-	mux.Handle("POST /repos/{owner}/{name}/project", s.handle(s.handleSetRepoProject))
 	mux.Handle("POST /features/{feature}/import", s.handle(s.handleImportFeature))
 	mux.Handle("GET /launch/candidates.json", s.handle(s.handleCandidatesJSON))
 	mux.Handle("GET /events", s.handle(s.handleEvents))
@@ -159,6 +155,9 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.Insights != nil {
 		s.view.UseInsights(d.Insights)
 		d.Insights.Routes(mux)
+	}
+	if d.Repos != nil {
+		d.Repos.Routes(mux)
 	}
 	s.mux = http.NewCrossOriginProtection().Handler(mux)
 	return s
@@ -659,11 +658,6 @@ func (s *Server) importOffers(ctx context.Context) map[string][]view.ImportOffer
 }
 
 func (s *Server) loadImportOffers(ctx context.Context) (map[string][]view.ImportOffer, error) {
-	repos, err := s.store.Repos(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("load repos: %w", err)
-	}
-	repos = slices.DeleteFunc(repos, func(r store.Repo) bool { return r.Phase != plan.RepoReady })
 	obs, _, err := s.reconcile.LastObservation(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load last observation: %w", err)
@@ -672,7 +666,17 @@ func (s *Server) loadImportOffers(ctx context.Context) (map[string][]view.Import
 	if err != nil {
 		return nil, fmt.Errorf("load tickets: %w", err)
 	}
-	return importOffers(ctx, repos, obs.Settings, s.trackerFor, tickets)
+	found, err := s.repos.ImportOffers(ctx, obs.Settings, tickets)
+	offers := make(map[string][]view.ImportOffer, len(found))
+	for repo, list := range found {
+		for _, o := range list {
+			offers[repo] = append(offers[repo], view.ImportOffer(o))
+		}
+	}
+	if err != nil {
+		return offers, fmt.Errorf("list import offers: %w", err)
+	}
+	return offers, nil
 }
 
 func randomGroup() (string, error) {

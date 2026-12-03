@@ -10,16 +10,20 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
 	"github.com/O-Marsters-1997/command-center/internal/store/storetest"
+	"github.com/O-Marsters-1997/command-center/internal/stream"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -47,15 +51,25 @@ func dispositionAsPushed(t *testing.T, st *store.Store, ticketURL string, at tim
 var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 
 func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Option) *web.Server {
+	return openTrackedServer(st, clock, dataDir, nil, opts...)
+}
+
+func openTrackedServer(
+	st *store.Store, clock web.Clock, dataDir string, resolve tracker.Resolver, opts ...web.Option,
+) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
-	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir}
+	deps := web.Deps{Logger: logger, Store: st, Clock: clock, DataDir: dataDir, Hub: stream.NewHub()}
 	if pool := cctest.Pool(st); pool != nil {
+		if resolve == nil {
+			resolve = func(tracker.Kind, string) (tracker.Source, error) { return &trackertest.Source{}, nil }
+		}
+		deps.Repos = repos.New(pool, resolve, clock, deps.Hub, logger)
 		module := usage.New(pool, logger)
 		deps.Usage = module
 		deps.Reconcile = reconcile.New(st, module, nil)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
-		reader := view.NewReader(st, deps.Reconcile, deps.Usage, deps.Memory, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(st, deps.Reconcile, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)
@@ -68,7 +82,7 @@ func (f nudgeFunc) Nudge() { f() }
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
 	return web.NewServer(web.Deps{
 		Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
-		Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
+		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }
 
@@ -136,21 +150,22 @@ func observedTickets(t *testing.T, tickets ...store.Ticket) *store.Store {
 	return st
 }
 
-func track(t *testing.T, st *store.Store, repos ...store.Repo) *store.Store {
+func track(t *testing.T, st *store.Store, tracked ...repos.Repo) *store.Store {
 	t.Helper()
-	for _, repo := range repos {
+	module := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+	for _, repo := range tracked {
 		repo.Phase, repo.TrackedAt = plan.RepoReady, testNow
-		if err := st.UpsertRepo(t.Context(), repo); err != nil {
+		if err := module.UpsertRepo(t.Context(), repo); err != nil {
 			t.Fatalf("UpsertRepo(%s): %v", repo.Name, err)
 		}
 	}
 	return st
 }
 
-func named(names ...string) []store.Repo {
-	repos := make([]store.Repo, 0, len(names))
+func named(names ...string) []repos.Repo {
+	out := make([]repos.Repo, 0, len(names))
 	for _, name := range names {
-		repos = append(repos, store.Repo{Name: name})
+		out = append(out, repos.Repo{Name: name})
 	}
-	return repos
+	return out
 }

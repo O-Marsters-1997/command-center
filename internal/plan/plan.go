@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
 	"github.com/O-Marsters-1997/command-center/internal/plan/verdict"
 )
 
@@ -54,7 +55,7 @@ type Unlock struct {
 	BlockersMerged bool
 }
 
-const DefaultBaseBranch = "main"
+const DefaultBaseBranch = repo.DefaultBaseBranch
 
 // Unlocked decides whether a ticket's stacking blockers are satisfied.
 func Unlocked(t Ticket, byURL map[TicketURL]Ticket, prs map[string]PRState, stacking bool) Unlock {

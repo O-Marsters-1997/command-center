@@ -10,35 +10,35 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
 )
 
 type Loop struct {
-	logger     *slog.Logger
-	store      *store.Store
-	usage      Usage
-	memory     MemorySink
-	reconcile  *reconcile.Module
-	observe    ObserveFunc
-	clock      Clock
-	forge      forge
-	worktrees  worktrees
-	notifier   notifier
-	validate   ValidateFunc
-	remoteOf   RemoteFunc
-	runner     runner.Runner
-	cfg        config.Config
-	ws         config.Workspace
-	trackerFor tracker.Resolver
-	nudgeCh    chan struct{}
-	workflows  map[string]plan.Workflow
-	publisher  stream.Publisher
+	logger    *slog.Logger
+	store     *store.Store
+	usage     Usage
+	memory    MemorySink
+	reconcile *reconcile.Module
+	observe   ObserveFunc
+	clock     Clock
+	forge     forge
+	worktrees worktrees
+	notifier  notifier
+	validate  ValidateFunc
+	remoteOf  RemoteFunc
+	runner    runner.Runner
+	cfg       config.Config
+	ws        config.Workspace
+	repos     *repos.Module
+	nudgeCh   chan struct{}
+	workflows map[string]plan.Workflow
+	publisher stream.Publisher
 
 	lastObserved time.Time
 }
@@ -355,11 +355,11 @@ func (l *Loop) daemon() plan.Daemon {
 }
 
 func (l *Loop) recordRepoStates(ctx context.Context, obs plan.Observation) error {
-	repos, err := l.store.Repos(ctx)
+	tracked, err := l.repos.Repos(ctx)
 	if err != nil {
 		return fmt.Errorf("list repos: %w", err)
 	}
-	for _, repo := range repos {
+	for _, repo := range tracked {
 		current := plan.RepoStatus{
 			Name: repo.Name, Phase: repo.Phase, RefusalKind: repo.RefusalKind, Refusal: repo.Refusal,
 		}
@@ -372,7 +372,7 @@ func (l *Loop) recordRepoStates(ctx context.Context, obs plan.Observation) error
 		if read {
 			repo.SettingsSource, repo.SettingsReadAt = source, l.clock.Now()
 		}
-		if err := l.store.SetRepoState(ctx, repo); err != nil {
+		if err := l.repos.SetRepoState(ctx, repo); err != nil {
 			return fmt.Errorf("set state of %s: %w", repo.Name, err)
 		}
 	}

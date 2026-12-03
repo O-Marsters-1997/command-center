@@ -274,6 +274,28 @@ func TestModule_LastObservation(t *testing.T) {
 	}
 }
 
+func TestModule_LastImportError(t *testing.T) {
+	t.Parallel()
+	m, st := open(t)
+
+	if _, found, err := m.LastImportError(t.Context()); err != nil || found {
+		t.Fatalf("LastImportError() = found %v, err %v before any refusal, want none", found, err)
+	}
+
+	storetest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	if err := st.RecordImportRefusal(t.Context(), "feat-a", "sandbox://CC-1", "conflict", at); err != nil {
+		t.Fatalf("RecordImportRefusal: %v", err)
+	}
+	got, found, err := m.LastImportError(t.Context())
+	if err != nil || !found {
+		t.Fatalf("LastImportError() = found %v, err %v after a refusal, want found", found, err)
+	}
+	want := reconcile.ImportError{At: at, Feature: "feat-a", Message: "conflict"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("LastImportError mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestModule_Absorb(t *testing.T) {
 	t.Parallel()
 	t.Run("saves the observation", func(t *testing.T) {

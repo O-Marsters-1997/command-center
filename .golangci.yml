@@ -107,6 +107,14 @@ linters:
               desc: usage derives from facts without shelling out
             - pkg: net/http
               desc: usage derives from facts without HTTP
+        repos-derive-pure:
+          files: ["**/internal/services/repos/derive/**", "!$test"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/O-Marsters-1997/command-center/internal/plan/repo
+            - github.com/O-Marsters-1997/command-center/internal/apperr
+            - github.com/O-Marsters-1997/command-center/internal/services/repos/derive
         memory-pure:
           files: ["**/internal/plan/memory/**", "!$test"]
           list-mode: strict
@@ -123,6 +131,7 @@ linters:
             - github.com/O-Marsters-1997/command-center/internal/plan/spend
             - github.com/O-Marsters-1997/command-center/internal/plan/verdict
             - github.com/O-Marsters-1997/command-center/internal/plan/option
+            - github.com/O-Marsters-1997/command-center/internal/plan/repo
           deny:
             - pkg: database/sql
               desc: plan imports nothing impure; the store hands it a plan.Input (ADR 0013)
@@ -160,6 +169,11 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/store/sqlc
               desc: only the memory store uses its generated queries (ADR 0004)
+        repos-sqlc-in-store:
+          files: ["$all", "!**/internal/services/repos/store/*.go"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/store/sqlc
+              desc: only the repos store uses its generated queries (ADR 0004)
         usage-sqlc-in-store:
           files: ["$all", "!**/internal/services/usage/store/*.go"]
           deny:
@@ -182,7 +196,7 @@ linters:
               desc: a service never imports a shell; shells import services
             - pkg: github.com/O-Marsters-1997/command-center/internal/web
               desc: a service never imports a shell; shells import services
-            - pkg: github.com/O-Marsters-1997/command-center/internal/app
+            - pkg: github.com/O-Marsters-1997/command-center/internal/app$
               desc: a service never imports a shell; shells import services
             - pkg: github.com/O-Marsters-1997/command-center/internal/demo
               desc: a service never imports a shell; shells import services
@@ -207,6 +221,11 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/store
               desc: a service's store is private to that service
+        repos-store-private:
+          files: ["$all", "!**/internal/services/repos/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/store
+              desc: a service's store is private to that service
         memory-store-private:
           files: ["$all", "!**/internal/services/memory/**"]
           deny:
@@ -222,7 +241,7 @@ linters:
             - "$all"
             - "!$test"
             - "!**/internal/services/insights/**"
-            - "!**/internal/web/view/session.go" # phase 6: session.go still names derive.Metric
+            - "!**/internal/web/view/session.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/derive
               desc: callers import the service root, never a subpackage (ADR 0030)
@@ -241,6 +260,13 @@ linters:
           files: ["$all", "!**/internal/services/transcripts/**"]
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/transcripts/
+              desc: callers import the service root, never a subpackage (ADR 0030)
+        repos-via-root:
+          files: ["$all", "!$test", "!**/internal/services/repos/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/derive
+              desc: callers import the service root, never a subpackage (ADR 0030)
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/store
               desc: callers import the service root, never a subpackage (ADR 0030)
         memory-via-root:
           files: ["$all", "!$test", "!**/internal/services/memory/**"]
@@ -262,13 +288,12 @@ linters:
             - "!**/cmd/cc/*.go" # phase 7
             - "!**/internal/adapter/git/*.go" # phase 7
             - "!**/internal/adapter/runner/*.go" # phase 7
-            - "!**/internal/adapter/tracker/*.go" # phase 6
             - "!**/internal/app/*.go" # phase 7
             - "!**/internal/config/*.go" # phase 7
             - "!**/internal/demo/*.go" # phase 7
-            - "!**/internal/loop/*.go" # phase 6
-            - "!**/internal/web/*.go" # phase 6
-            - "!**/internal/web/view/*.go" # phase 6
+            - "!**/internal/loop/*.go" # phase 7
+            - "!**/internal/web/*.go" # phase 7
+            - "!**/internal/web/view/*.go" # phase 7
             - "!**/e2e/register/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/plan$

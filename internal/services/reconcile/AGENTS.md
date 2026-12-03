@@ -16,11 +16,12 @@ state; `Load` replaces `store.PlanInput`.
 | `Routes(mux)` | app | #1441 (empty) |
 | `Load(ctx) (derive.Input, error)` | anyone | #1441, wraps `PlanInput` |
 | `Queue(ctx, VerbRequest) (int64, error)` | anyone | #1441, wraps `QueueVerbIntent` |
-| `PendingIntents(ctx, verb) ([]derive.Intent, error)` | loop | #1441, wraps `PendingVerbIntents` |
+| `PendingIntents(ctx, verb) ([]derive.Intent, error)` | anyone | #1441, wraps `PendingVerbIntents` |
 | `Tickets(ctx) ([]Ticket, error)` | anyone | #1441 |
 | `LatestRunsByTicket(ctx)` | anyone | #1441 |
 | `LastError(ctx)` | anyone | #1441 |
 | `LastObservation(ctx)` | anyone | #1441 |
+| `LastImportError(ctx) (ImportError, bool, error)` | anyone | #1480, wraps `LastImportError`; `ImportError` aliases `store.ImportError` |
 | `Consume(ctx, id, Consumption) error` | loop | #1446 |
 | `Absorb(ctx, Absorption) error` | loop | #1447 |
 | `RecordSpawn(ctx, Spawn) error` | loop | #1448 |
@@ -41,6 +42,8 @@ state; `Load` replaces `store.PlanInput`.
 | `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone | #1443 |
 | `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `MergedWithdrawnTicket`, `BoardTicketSpend` | anyone | #1444 |
 | `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone | #1445 |
+| `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop | #1481, wrap `ImportRepoTickets` and `RecordImportRefusal` |
+| `ImportedTicket`, `FeatureConflictError`, `FeatureClosureError` | aliases of the `store` types | #1481 |
 | `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop | #1448 |
 
 Methods whose ticket has not landed return `ErrNotImplemented`. Parameter types that name
@@ -62,9 +65,10 @@ that reads it. Tests pass a nil `*Module` to `view.NewReader` until a ticket cal
   prunes consumed intents and tick errors (reconcile); memory samples are pruned by
   `memory.Prune` now. The second writes a run and its intent
   outcome, both reconcile tables.
-- Not on the facade, staying on `store` for later services: `repos` (`Repos`, `UpsertRepo`,
-  `SetRepoState`, `ImportRepoTickets`, `RecordImportRefusal`, `Projects`, `LastImportError`),
-  `memory` and `review`.
+- Not on the facade, staying on `store` for later services: `memory` and `review`. The `repos`
+  entries are gone from `store`: `Repos`, `UpsertRepo`, `SetRepoState` and `Projects` live in
+  `services/repos`; `ImportRepoTickets` (as `ImportTickets`), `RecordImportRefusal` and
+  `LastImportError` are reconcile's own methods.
 
 ## Owned tables
 

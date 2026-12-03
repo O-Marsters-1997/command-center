@@ -10,6 +10,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
 func resolveMCP(ctx context.Context, checkout, userConfig string, names []string) ([]byte, error) {
@@ -41,7 +42,7 @@ func resolveMCP(ctx context.Context, checkout, userConfig string, names []string
 
 func (l *Loop) mcpConfigFor(ctx context.Context, runID int64, repo string) (string, error) {
 	checkout := l.checkout(repo)
-	settings, _, err := readRepoSettings(ctx, checkout)
+	settings, _, err := repos.ReadSettings(ctx, checkout)
 	if err != nil {
 		return "", fmt.Errorf("read settings for run %d: %w", runID, err)
 	}

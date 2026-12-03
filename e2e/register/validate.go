@@ -8,11 +8,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/command"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 )
 
 // SandboxValidate settles a sandbox checkout without dialing its synthetic remote.
-func SandboxValidate(ctx context.Context, dataDir string, repo store.Repo, now time.Time) (store.Repo, error) {
+func SandboxValidate(ctx context.Context, dataDir string, repo repos.Repo, now time.Time) (repos.Repo, error) {
 	checkout := config.CheckoutPath(dataDir, repo.Name)
 	for _, key := range []string{"rerere.enabled", "rerere.autoupdate"} {
 		if err := command.Run(ctx, checkout, "git", "config", key, "true"); err != nil {

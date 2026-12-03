@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/O-Marsters-1997/command-center/internal/store"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
 )
 
@@ -24,7 +24,7 @@ type ScopeEntry struct {
 	Path    string `json:"path"`
 }
 
-func ScopeList(projects []store.Project, repos []store.Repo) []ScopeEntry {
+func ScopeList(projects []repos.Project, repos []repos.Repo) []ScopeEntry {
 	entries := make([]ScopeEntry, 0, len(projects)+len(repos))
 	for _, p := range projects {
 		entries = append(entries, ScopeEntry{
@@ -89,19 +89,19 @@ func initial(name string) string { return viewkit.ProjectMark{Name: name}.Initia
 
 func hues() []int {
 	var all []int
-	for hue := store.MinHue; hue <= store.MaxHue; hue++ {
+	for hue := repos.MinHue; hue <= repos.MaxHue; hue++ {
 		all = append(all, hue)
 	}
 	return all
 }
 
-func leastUsedHue(projects []store.Project) int {
-	var uses [store.MaxHue + 1]int
+func leastUsedHue(projects []repos.Project) int {
+	var uses [repos.MaxHue + 1]int
 	for _, p := range projects {
 		uses[p.Hue]++
 	}
-	best := store.MinHue
-	for hue := store.MinHue; hue <= store.MaxHue; hue++ {
+	best := repos.MinHue
+	for hue := repos.MinHue; hue <= repos.MaxHue; hue++ {
 		if uses[hue] < uses[best] {
 			best = hue
 		}

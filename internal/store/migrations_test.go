@@ -322,11 +322,10 @@ func TestMigrations(t *testing.T) {
 				})
 				return err
 			}},
-			{"refusal kind", "repos_refusal_kind_check", func(ctx context.Context, s *storepkg.Store, _ *sql.DB) error {
-				return s.UpsertRepo(ctx, storepkg.Repo{
-					Name: "acme/cc", Remote: "git@github.com:acme/cc.git", Phase: plan.RepoRefused,
-					RefusalKind: plan.RefusalKind("bogus"), Refusal: "why", TrackedAt: trackedAt,
-				})
+			{"refusal kind", "repos_refusal_kind_check", func(ctx context.Context, _ *storepkg.Store, db *sql.DB) error {
+				_, err := db.ExecContext(ctx, `INSERT INTO repos (name, remote, state, refusal_kind, refusal, tracked_at)
+					VALUES ('acme/cc', 'git@github.com:acme/cc.git', 'refused', 'bogus', 'why', $1)`, testNow)
+				return err
 			}},
 			{"event kind", "events_kind_check", func(ctx context.Context, s *storepkg.Store, _ *sql.DB) error {
 				return s.AppendEvent(ctx, storepkg.Event{At: testNow, Kind: storepkg.EventKind("bogus")})

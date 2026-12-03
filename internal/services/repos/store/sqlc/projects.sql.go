@@ -3,12 +3,12 @@
 //   sqlc v1.31.1
 // source: projects.sql
 
-package ccdb
+package sqlc
 
 import (
 	"context"
-	"database/sql"
-	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createProject = `-- name: CreateProject :one
@@ -18,11 +18,11 @@ INSERT INTO projects (name, hue, created_at) VALUES ($1, $2, $3) RETURNING id
 type CreateProjectParams struct {
 	Name      string
 	Hue       int16
-	CreatedAt time.Time
+	CreatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createProject, arg.Name, arg.Hue, arg.CreatedAt)
+	row := q.db.QueryRow(ctx, createProject, arg.Name, arg.Hue, arg.CreatedAt)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -33,11 +33,11 @@ DELETE FROM projects WHERE lower(name) = lower($1)
 `
 
 func (q *Queries) DeleteProject(ctx context.Context, name string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteProject, name)
+	result, err := q.db.Exec(ctx, deleteProject, name)
 	if err != nil {
 		return 0, err
 	}
-	return result.RowsAffected()
+	return result.RowsAffected(), nil
 }
 
 const editProject = `-- name: EditProject :execrows
@@ -51,11 +51,11 @@ type EditProjectParams struct {
 }
 
 func (q *Queries) EditProject(ctx context.Context, arg EditProjectParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, editProject, arg.NewName, arg.Hue, arg.OldName)
+	result, err := q.db.Exec(ctx, editProject, arg.NewName, arg.Hue, arg.OldName)
 	if err != nil {
 		return 0, err
 	}
-	return result.RowsAffected()
+	return result.RowsAffected(), nil
 }
 
 const getProjectID = `-- name: GetProjectID :one
@@ -63,7 +63,7 @@ SELECT id FROM projects WHERE lower(name) = lower($1)
 `
 
 func (q *Queries) GetProjectID(ctx context.Context, name string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getProjectID, name)
+	row := q.db.QueryRow(ctx, getProjectID, name)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -79,7 +79,7 @@ type ListProjectsRow struct {
 }
 
 func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listProjects)
+	rows, err := q.db.Query(ctx, listProjects)
 	if err != nil {
 		return nil, err
 	}
@@ -92,9 +92,6 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -106,14 +103,14 @@ UPDATE repos SET project_id = $1 WHERE name = $2
 `
 
 type SetRepoProjectIDParams struct {
-	ProjectID sql.NullInt64
+	ProjectID pgtype.Int8
 	Name      string
 }
 
 func (q *Queries) SetRepoProjectID(ctx context.Context, arg SetRepoProjectIDParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, setRepoProjectID, arg.ProjectID, arg.Name)
+	result, err := q.db.Exec(ctx, setRepoProjectID, arg.ProjectID, arg.Name)
 	if err != nil {
 		return 0, err
 	}
-	return result.RowsAffected()
+	return result.RowsAffected(), nil
 }

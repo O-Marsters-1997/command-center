@@ -12,6 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/internal/plan"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	storepkg "github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/store/cctest"
@@ -187,6 +188,7 @@ func TestLaunch(t *testing.T) {
 		st := seededStore(t, testNow)
 		deps := web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Store: st, Usage: usage.New(cctest.Pool(st), nil),
+			Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 			Clock: fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
 		}
 		server := web.NewServer(deps)

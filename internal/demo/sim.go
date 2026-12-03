@@ -26,6 +26,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -177,6 +178,18 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		}
 	}()
 
+	hub := stream.NewHub()
+	pool, err := pgxpool.New(ctx, sb.DSN)
+	if err != nil {
+		return nil, fmt.Errorf("open pool: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			pool.Close()
+		}
+	}()
+	reposModule := repos.New(pool, resolve, clock, hub, logger)
+
 	cfg := config.Config{DataDir: ws.DataDir, MaxAgents: maxAgents, MaxVerifies: 1, AgentCommand: []string{"demo-agent"}}
 	for _, repo := range sb.Repos(clock.Now()) {
 		checkout := config.CheckoutPath(cfg.DataDir, repo.Name)
@@ -188,41 +201,31 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 				return nil, fmt.Errorf("set %s in %s: %w", kv[0], repo.Name, err)
 			}
 		}
-		if err := st.UpsertRepo(ctx, repo); err != nil {
+		if err := reposModule.UpsertRepo(ctx, repo); err != nil {
 			return nil, fmt.Errorf("track repo %s: %w", repo.Name, err)
 		}
 	}
 
-	hub := stream.NewHub()
-	pool, err := pgxpool.New(ctx, sb.DSN)
-	if err != nil {
-		return nil, fmt.Errorf("open insights pool: %w", err)
-	}
-	defer func() {
-		if err != nil {
-			pool.Close()
-		}
-	}()
 	usageModule := usage.New(pool, logger)
 	memoryModule := memory.New(pool, logger)
 	reconcileModule := reconcile.New(st, usageModule, config.Workflows())
 	lp := loop.New(
 		loop.Deps{
-			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule,
-			Clock: clock, Runner: agent, Observe: loop.NewObserver(st, forge, cfg), Config: cfg, Workspace: ws,
+			Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Repos: reposModule,
+			Reconcile: reconcileModule, Clock: clock, Runner: agent, Observe: loop.NewObserver(st, reposModule, forge, cfg),
+			Config: cfg, Workspace: ws,
 		},
-		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
+		loop.WithForge(forge), loop.WithPublisher(hub),
 	)
 	reader := view.NewReader(
-		st, reconcileModule, usageModule, memoryModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1},
+		st, reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1},
 	)
 	server := web.NewServer(
 		web.Deps{
 			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
 			Insights: insights.New(pool, reader, clock, logger), Usage: usageModule,
-			Reconcile: reconcileModule, Review: review.New(pool, logger), Memory: memoryModule,
+			Reconcile: reconcileModule, Review: review.New(pool, logger), Memory: memoryModule, Repos: reposModule,
 		},
-		web.WithTrackerSource(resolve),
 	)
 
 	s := &Sim{

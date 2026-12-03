@@ -197,9 +197,9 @@ func TestServer(t *testing.T) {
 			t.Fatalf("Close: %v", err)
 		}
 
-		rec := do(t, server, http.MethodPost, "/projects", req{Form: url.Values{"name": {"alpha"}, "hue": {"1"}}})
+		rec := do(t, server, http.MethodPost, "/repos/track", req{Form: url.Values{"repo": {"acme/alpha"}}})
 		if rec.Code != http.StatusInternalServerError || strings.TrimSpace(rec.Body) != "internal error" {
-			t.Errorf("POST /projects on a closed store = %d %q, want 500 \"internal error\"", rec.Code, rec.Body)
+			t.Errorf("POST /repos/track on a closed store = %d %q, want 500 \"internal error\"", rec.Code, rec.Body)
 		}
 	})
 

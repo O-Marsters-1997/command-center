@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/agentlog"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
@@ -82,7 +83,8 @@ func TestReader_Session(t *testing.T) {
 		}
 
 		spender := usage.New(cctest.Pool(st), nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, "", view.ReaderSettings{})
+		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
@@ -158,7 +160,8 @@ func TestReader_Session(t *testing.T) {
 		}
 
 		spender := usage.New(cctest.Pool(st), nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, "", view.ReaderSettings{})
+		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
@@ -205,7 +208,8 @@ func TestReader_Session(t *testing.T) {
 		}
 
 		spender := usage.New(cctest.Pool(st), nil)
-		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, "", view.ReaderSettings{})
+		reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+		reader := view.NewReader(st, reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
 		ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 		page, err := reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
 		if err != nil {
