@@ -205,7 +205,7 @@ func TestAPIMemory(t *testing.T) {
 		t.Cleanup(pool.Close)
 		server := web.NewServer(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Store: st, Clock: fixedClock(testNow),
-			Usage: usage.New(pool, nil),
+			Usage: usage.New(pool, nil), Memory: memorysvc.New(pool, nil),
 		})
 
 		rec := do(t, server, http.MethodGet, "/api/memory", req{})

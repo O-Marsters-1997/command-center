@@ -20,10 +20,10 @@ memory chart and run badges read.
 - `Peaks` returns the highest-used sample per `window.Step()` bucket.
 - `RunPeaks` returns each run's peak summed RSS and the machine total at that sample.
 
-No caller outside `app` uses the module yet. `/api/memory` and the chart builder stay in `web/view`
-until phase 7, because they label runs from the board frame. The core copies of the queries stay
-until the tickets that move their callers delete them. `plan/memory` stays where it is and the
-interface speaks its types.
+`web/view` reads `Peaks`, `Processes` and `RunPeaks`. `/api/memory` and the chart builder stay in
+`web/view` until phase 7, because they label runs from the board frame. The core copy of the write
+query stays until the ticket that moves the loop's caller deletes it. `plan/memory` stays where it
+is and the interface speaks its types.
 
 ## Owned tables
 

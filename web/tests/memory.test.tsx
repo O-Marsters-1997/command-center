@@ -3,7 +3,7 @@ import { render } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/app.tsx";
-import { settleMs } from "../src/memory-chart-logic.ts";
+import { settleMs } from "../src/memory/memory-chart-logic.ts";
 import type { MemoryChart } from "../src/wire/view.ts";
 import { interact } from "./diagnostics.ts";
 import { emptyRail } from "./rail-fixture.ts";

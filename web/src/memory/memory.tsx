@@ -1,11 +1,11 @@
 import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
-import { Banner } from "./ui/banner.tsx";
+import { Banner } from "../ui/banner.tsx";
 import { brushSpan, move, settleMs, spanPath, unix } from "./memory-chart-logic.ts";
-import { isField } from "./keys.ts";
-import { useView } from "./view.ts";
-import type { MemoryChart } from "./wire/view.ts";
+import { isField } from "../keys.ts";
+import { useView } from "../view.ts";
+import type { MemoryChart } from "../wire/view.ts";
 
 const stepClass = "rounded-sm px-1.5 py-0.5 text-muted no-underline hover:text-fg";
 const barSelector = "#mem a[data-bar]";

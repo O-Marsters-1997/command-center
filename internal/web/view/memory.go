@@ -284,7 +284,7 @@ func (r *Reader) memoryChart(
 			ReadError: fmt.Sprintf("Could not load memory: %v", err),
 		}
 	}
-	peaks, err := r.store.MemoryPeaks(ctx, w, w.Step())
+	peaks, err := r.memory.Peaks(ctx, w)
 	if err != nil {
 		return failed(err)
 	}
@@ -296,7 +296,7 @@ func (r *Reader) memoryChart(
 		Culprit: option.None[memory.Culprit](), Breakdown: option.None[BreakdownView](),
 	}
 	if peak, ok := b.Peak.Get(); ok {
-		procs, err := r.store.MemoryProcesses(ctx, peak.Sample)
+		procs, err := r.memory.Processes(ctx, peak.Sample)
 		if err != nil {
 			return failed(err)
 		}

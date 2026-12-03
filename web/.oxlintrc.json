@@ -11,6 +11,26 @@
   ],
   "overrides": [
     {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/memory/**"],
+                "message": "Only the memory folder and the activity page import the memory folder."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/memory/**", "src/activity.tsx"],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
       "files": ["src/insights/**", "src/transcripts/**"],
       "rules": {
         "no-restricted-imports": [
@@ -20,6 +40,10 @@
               {
                 "group": ["../feature/**", "../../feature/**"],
                 "message": "A feature folder imports no other feature folder."
+              },
+              {
+                "group": ["**/memory/**"],
+                "message": "Only the memory folder and the activity page import the memory folder."
               }
             ]
           }
