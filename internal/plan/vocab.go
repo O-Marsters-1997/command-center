@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 )
 
 type Verb string

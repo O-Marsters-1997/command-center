@@ -3,7 +3,7 @@ package plan
 import (
 	"fmt"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 )
 
 type MergeSettings = repo.MergeSettings

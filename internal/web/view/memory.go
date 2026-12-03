@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 )
 
 const memoryMaxSpan = 31 * 24 * time.Hour

@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan/memory"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 )
 
 var now = time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)

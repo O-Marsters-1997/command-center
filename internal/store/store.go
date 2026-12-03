@@ -20,8 +20,8 @@ import (
 	"github.com/pressly/goose/v3/lock"
 
 	"github.com/O-Marsters-1997/command-center/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/store/ccdb"
 )
 

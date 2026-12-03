@@ -8,7 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/repo"
 )
 
 func Validate(ctx context.Context, dataDir string, r Repo, now time.Time) (Repo, error) {

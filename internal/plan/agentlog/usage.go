@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/plan/option"
+	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
 )
 
 // RequestUsage is a transcript's token spend by category and model.

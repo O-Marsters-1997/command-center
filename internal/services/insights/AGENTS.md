@@ -18,7 +18,7 @@ None. The service only SELECT-joins core tables: `runs`, `events`, `pushes`, `co
 
 ## Invariants
 
-- `derive/` is pure: it imports only the standard library, `plan/spend` and `plan/option`
+- `derive/` is pure: it imports only the standard library, `plan/spend` and `kernel/option`
   (`insight-pure` in `.golangci.yml`).
 - `store/` is private to this service, and only `store/*.go` imports `store/sqlc`
   (`services-store-private`, `insights-sqlc-in-store`).
