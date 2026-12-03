@@ -27,6 +27,13 @@ func importLoop(store *storepkg.Store, at time.Time, tickets ...tracker.Ticket) 
 	}, loop.WithTracker(resolve))
 }
 
+func imported(t tracker.Ticket, repo string) storepkg.ImportedTicket {
+	return storepkg.ImportedTicket{
+		URL: t.URL, Title: t.Title, Body: t.Body, Status: t.Status, BlockedBy: t.BlockedBy,
+		Branch: tracker.BranchSlug(t.Number, t.Title), Repo: repo,
+	}
+}
+
 func TestImport(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +70,7 @@ func TestImport(t *testing.T) {
 		trackRepo(t, store, "alpha", "git@github.com:acme/alpha.git")
 		const outsider = "https://github.com/acme/alpha/issues/1"
 		seed := []storepkg.ImportedTicket{
-			{Ticket: tracker.Ticket{URL: outsider, Number: 1, Title: "Outsider"}, Repo: "alpha"},
+			imported(tracker.Ticket{URL: outsider, Number: 1, Title: "Outsider"}, "alpha"),
 		}
 		if err := store.ImportTickets(ctx, "project:other", seed, testAt); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)

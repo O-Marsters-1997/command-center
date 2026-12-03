@@ -3,7 +3,6 @@ package store
 import (
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 )
 
@@ -31,11 +30,15 @@ func (t Ticket) Plan() plan.Ticket {
 	return plan.Ticket{URL: plan.TicketURL(t.URL), Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy}
 }
 
-// ImportedTicket associates a tracker ticket with its repo.
 type ImportedTicket struct {
-	tracker.Ticket
-	Repo   string
-	Source string
+	URL       string
+	Title     string
+	Body      string
+	Status    string
+	BlockedBy []string
+	Branch    string
+	Repo      string
+	Source    string
 }
 
 // TickError holds the last failed tick and its age.

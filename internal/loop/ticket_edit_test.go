@@ -69,12 +69,12 @@ func TestEditTicket(t *testing.T) {
 
 		inFeature := "https://github.com/acme/alpha/issues/1"
 		outsider := "https://github.com/acme/beta/issues/2"
-		seed := []storepkg.ImportedTicket{{Ticket: tracker.Ticket{URL: inFeature, Number: 1, Title: "Add x"}, Repo: "alpha"}}
+		seed := []storepkg.ImportedTicket{imported(tracker.Ticket{URL: inFeature, Number: 1, Title: "Add x"}, "alpha")}
 		if err := store.ImportTickets(ctx, "project:x", seed, at); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)
 		}
 		outsiderSeed := []storepkg.ImportedTicket{
-			{Ticket: tracker.Ticket{URL: outsider, Number: 2, Title: "Add y"}, Repo: "beta"},
+			imported(tracker.Ticket{URL: outsider, Number: 2, Title: "Add y"}, "beta"),
 		}
 		if err := store.ImportTickets(ctx, "project:y", outsiderSeed, at); err != nil {
 			t.Fatalf("seed outsider ImportTickets: %v", err)

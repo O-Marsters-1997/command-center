@@ -306,11 +306,11 @@ func TestProjectsPageImports(t *testing.T) {
 		u := "https://github.com/acme/x/issues/" + strconv.Itoa(n)
 		return tracker.Ticket{URL: u, Number: n, Title: "t", Status: "ready"}
 	}
-	alphaX := []storepkg.ImportedTicket{{Ticket: issue(1), Repo: "acme/alpha"}}
+	alphaX := []storepkg.ImportedTicket{imported(issue(1), "acme/alpha")}
 	if err := store.ImportTickets(ctx, "project:x", alphaX, testNow); err != nil {
 		t.Fatalf("seed ImportTickets: %v", err)
 	}
-	betaY := []storepkg.ImportedTicket{{Ticket: issue(3), Repo: "acme/beta"}}
+	betaY := []storepkg.ImportedTicket{imported(issue(3), "acme/beta")}
 	if err := store.ImportTickets(ctx, "project:y", betaY, testNow); err != nil {
 		t.Fatalf("seed ImportTickets: %v", err)
 	}

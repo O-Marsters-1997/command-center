@@ -10,6 +10,34 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 )
 
+func TestForRemote(t *testing.T) {
+	t.Parallel()
+
+	t.Run("passes the remote to the resolver as given", func(t *testing.T) {
+		t.Parallel()
+		var got string
+		resolve := func(_ tracker.Kind, remote string) (tracker.Source, error) {
+			got = remote
+			return nil, nil
+		}
+		const remote = "git@github.com:Owner/Repo.git"
+		if _, ok, err := tracker.ForRemote(resolve, tracker.GitHub, remote); err != nil || !ok {
+			t.Fatalf("ForRemote() ok = %v, err = %v, want true, nil", ok, err)
+		}
+		if got != remote {
+			t.Errorf("resolver remote = %q, want %q", got, remote)
+		}
+	})
+
+	t.Run("an empty remote resolves nothing", func(t *testing.T) {
+		t.Parallel()
+		_, ok, err := tracker.ForRemote(nil, tracker.GitHub, "")
+		if err != nil || ok {
+			t.Errorf("ForRemote(empty) ok = %v, err = %v, want false, nil", ok, err)
+		}
+	})
+}
+
 func TestResolve(t *testing.T) {
 	t.Parallel()
 

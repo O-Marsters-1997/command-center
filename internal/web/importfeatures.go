@@ -7,6 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/web/view"
 )
@@ -28,7 +29,7 @@ func importOffers(
 		if s, ok := settings[r.Name]; ok {
 			kind = s.Tracker
 		}
-		src, ok, err := tracker.ForRemote(resolve, tracker.Kind(kind), r.Remote)
+		src, ok, err := tracker.ForRemote(resolve, tracker.Kind(kind), plan.NormaliseRemote(r.Remote))
 		if err != nil {
 			errs = errors.Join(errs, fmt.Errorf("repo %s: %w", r.Name, err))
 			continue
