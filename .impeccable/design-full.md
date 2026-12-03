@@ -205,7 +205,7 @@ with nothing to do shows almost no indigo.
 ## Colors
 
 Warm, near-zero-chroma neutrals carry the structure. One indigo accent and four status hues carry
-the meaning. Every value is an oklch token in `web/app.css` `@theme`, named `--color-<key>` for
+the meaning. Every value is an oklch token in `packages/ui/app.css` `@theme`, named `--color-<key>` for
 each key in the frontmatter.
 
 ### Primary

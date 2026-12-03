@@ -254,7 +254,7 @@ Do:
 - Do check every changed page at 1440px and 390px.
 - (+1 more)
 Map: docs/adr/0001-one-global-stylesheet.md
-Map: web/app.css
+Map: packages/ui/app.css
 Map: internal/web/assets
 Map: docs/adr/0015-pages-are-routes-beside-a-polling-rail.md
 Map: docs/adr/0026-feature-and-ticket-pages-share-one-tabbed-sidebar.md
