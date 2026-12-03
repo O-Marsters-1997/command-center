@@ -3,6 +3,8 @@ package plan
 import (
 	"fmt"
 	"slices"
+
+	"github.com/O-Marsters-1997/command-center/internal/plan/repo"
 )
 
 type Verb string
@@ -36,23 +38,23 @@ const (
 	RunKindVerify   RunKind = "verify"
 )
 
-type RepoPhase string
+type RepoPhase = repo.Phase
 
 const (
-	RepoPhaseUnknown RepoPhase = ""
-	RepoCloning      RepoPhase = "cloning"
-	RepoReady        RepoPhase = "ready"
-	RepoRefused      RepoPhase = "refused"
+	RepoPhaseUnknown = repo.PhaseUnknown
+	RepoCloning      = repo.Cloning
+	RepoReady        = repo.Ready
+	RepoRefused      = repo.Refused
 )
 
-type RefusalKind string
+type RefusalKind = repo.RefusalKind
 
 const (
-	RefusalUnknown       RefusalKind = ""
-	RefusalMergeSettings RefusalKind = "merge_settings"
-	RefusalDefaultBranch RefusalKind = "default_branch"
-	RefusalClone         RefusalKind = "clone"
-	RefusalSettingsParse RefusalKind = "settings_parse"
+	RefusalUnknown       = repo.RefusalUnknown
+	RefusalMergeSettings = repo.RefusalMergeSettings
+	RefusalDefaultBranch = repo.RefusalDefaultBranch
+	RefusalClone         = repo.RefusalClone
+	RefusalSettingsParse = repo.RefusalSettingsParse
 )
 
 type GlyphWord string
@@ -88,9 +90,7 @@ var (
 		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbImport, VerbTrack,
 		VerbRaise, VerbAdoptHead,
 	}
-	allRunKinds     = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindResolve, RunKindVerify}
-	allRepoPhases   = []RepoPhase{RepoCloning, RepoReady, RepoRefused}
-	allRefusalKinds = []RefusalKind{RefusalMergeSettings, RefusalDefaultBranch, RefusalClone, RefusalSettingsParse}
+	allRunKinds = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindResolve, RunKindVerify}
 )
 
 func AllStages() []Stage { return slices.Clone(allStages) }
@@ -99,7 +99,7 @@ func AllVerbs() []Verb { return slices.Clone(allVerbs) }
 
 func AllRunKinds() []RunKind { return slices.Clone(allRunKinds) }
 
-func AllRefusalKinds() []RefusalKind { return slices.Clone(allRefusalKinds) }
+func AllRefusalKinds() []RefusalKind { return repo.AllRefusalKinds() }
 
 func (k RunKind) Steerable() bool { return k == RunKindAgent || k == RunKindFollowUp }
 
@@ -113,10 +113,20 @@ func ParseVerb(s string) (Verb, error) { return parseMember("verb", s, allVerbs)
 
 func ParseRunKind(s string) (RunKind, error) { return parseMember("run kind", s, allRunKinds) }
 
-func ParseRepoPhase(s string) (RepoPhase, error) { return parseMember("repo phase", s, allRepoPhases) }
+func ParseRepoPhase(s string) (RepoPhase, error) {
+	phase, err := repo.ParsePhase(s)
+	if err != nil {
+		return repo.PhaseUnknown, fmt.Errorf("parse repo phase: %w", err)
+	}
+	return phase, nil
+}
 
 func ParseRefusalKind(s string) (RefusalKind, error) {
-	return parseMember("refusal kind", s, allRefusalKinds)
+	kind, err := repo.ParseRefusalKind(s)
+	if err != nil {
+		return repo.RefusalUnknown, fmt.Errorf("parse refusal kind: %w", err)
+	}
+	return kind, nil
 }
 
 func (v Verb) IsRowVerb() bool {

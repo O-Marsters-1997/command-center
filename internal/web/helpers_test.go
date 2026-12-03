@@ -55,7 +55,7 @@ func openServer(st *store.Store, clock web.Clock, dataDir string, opts ...web.Op
 		deps.Reconcile = reconcile.New(st, module, nil)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
-		reader := view.NewReader(st, deps.Reconcile, deps.Usage, deps.Memory, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(st, deps.Reconcile, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return web.NewServer(deps, opts...)
