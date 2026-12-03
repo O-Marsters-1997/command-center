@@ -278,6 +278,8 @@ linters:
         memory-via-root:
           files: ["$all", "!$test", "!**/internal/services/memory/**"]
           deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/derive
+              desc: callers import the service root, never a subpackage (ADR 0030)
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/store
               desc: callers import the service root, never a subpackage (ADR 0030)
         review-via-root:
