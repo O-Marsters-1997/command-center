@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -57,12 +58,35 @@ type Deps struct {
 	Workflows map[string]workflow.Workflow
 }
 
-type Module struct{ deps Deps }
+type Module struct {
+	deps   Deps
+	closer io.Closer
+}
 
 func Build(deps Deps) *Module { return &Module{deps: deps} }
 
 func New(st *store.Store, spender Spender, workflows map[string]workflow.Workflow) *Module {
 	return Build(Deps{Store: st, Usage: spender, Workflows: workflows})
+}
+
+func Open(dsn string, spender Spender, workflows map[string]workflow.Workflow) (*Module, error) {
+	st, err := store.OpenStore(dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open store: %w", err)
+	}
+	m := New(st, spender, workflows)
+	m.closer = st
+	return m, nil
+}
+
+func (m *Module) Close() error {
+	if m.closer == nil {
+		return nil
+	}
+	if err := m.closer.Close(); err != nil {
+		return fmt.Errorf("close store: %w", err)
+	}
+	return nil
 }
 
 func (m *Module) Routes(mux *http.ServeMux) {}

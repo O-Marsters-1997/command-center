@@ -170,8 +170,6 @@ func (s *Sandbox) Repos(trackedAt time.Time) []repos.Repo {
 	return out
 }
 
-func (s *Sandbox) RunsDir() string { return filepath.Join(s.root, "runs") }
-
 func (s *Sandbox) Close() error { return errors.Join(s.dropDB(), os.RemoveAll(s.root)) }
 
 func (s *Sandbox) repoFor(ctx context.Context, gitDir string) (*sandboxRepo, error) {

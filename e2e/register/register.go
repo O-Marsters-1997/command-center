@@ -13,14 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/O-Marsters-1997/command-center/internal/app"
 	"github.com/O-Marsters-1997/command-center/internal/config"
 	"github.com/O-Marsters-1997/command-center/internal/loop"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/web"
 )
@@ -31,9 +28,7 @@ func Commands() map[string]subcommand {
 	return map[string]subcommand{
 		"tick":    tick,
 		"request": request,
-		"import": func(ctx context.Context, _ *slog.Logger, configPath string, env config.Env, args []string) error {
-			return importFeature(ctx, configPath, env, args)
-		},
+		"import":  importFeature,
 	}
 }
 
@@ -62,7 +57,7 @@ func tick(ctx context.Context, logger *slog.Logger, configPath string, env confi
 	return nil
 }
 
-func importFeature(ctx context.Context, configPath string, env config.Env, args []string) error {
+func importFeature(ctx context.Context, logger *slog.Logger, configPath string, env config.Env, args []string) error {
 	if len(args) < 1 || len(args) > 2 {
 		return errors.New("usage: cc import <feature> [owner/name]")
 	}
@@ -71,8 +66,10 @@ func importFeature(ctx context.Context, configPath string, env config.Env, args 
 		repo = args[1]
 	}
 
-	err := app.WithStore(configPath, env, func(_ config.Config, st *store.Store) error {
-		if _, err := st.QueueVerbIntent(ctx, store.VerbRequest{
+	err := app.WithReconcile(ctx, configPath, env, logger, func(
+		_ config.Config, rec *reconcile.Module, _ *usage.Module,
+	) error {
+		if _, err := rec.Queue(ctx, reconcile.VerbRequest{
 			Ticket: args[0], Verb: derive.VerbImport, Payload: repo, At: time.Now(),
 		}); err != nil {
 			return fmt.Errorf("queue import for %s: %w", args[0], err)
@@ -101,8 +98,10 @@ func request(
 	method, path := rest[0], rest[1]
 
 	spec := requestSpec{method: method, path: path, form: *form, origin: *origin}
-	err := app.WithStore(configPath, env, func(cfg config.Config, st *store.Store) error {
-		return send(ctx, logger, cfg, st, spec)
+	err := app.WithReconcile(ctx, configPath, env, logger, func(
+		cfg config.Config, rec *reconcile.Module, spender *usage.Module,
+	) error {
+		return send(ctx, logger, cfg, rec, spender, spec)
 	})
 	if err != nil {
 		return fmt.Errorf("send request: %w", err)
@@ -115,7 +114,8 @@ type requestSpec struct {
 }
 
 func send(
-	ctx context.Context, logger *slog.Logger, cfg config.Config, st *store.Store, spec requestSpec,
+	ctx context.Context, logger *slog.Logger, cfg config.Config, rec *reconcile.Module, spender *usage.Module,
+	spec requestSpec,
 ) (err error) {
 	method, path, form, origin := spec.method, spec.path, spec.form, spec.origin
 	ws, err := config.ResolveWorkspace(cfg.DataDir)
@@ -123,15 +123,8 @@ func send(
 		return fmt.Errorf("resolve workspace: %w", err)
 	}
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return fmt.Errorf("open usage pool: %w", err)
-	}
-	defer pool.Close()
-	spender := usage.New(pool, logger)
 	server := httptest.NewServer(web.NewServer(web.Deps{
-		Logger: logger, Usage: spender, Reconcile: reconcile.New(st, spender, nil),
-		Clock: loop.RealClock{}, DataDir: ws.DataDir,
+		Logger: logger, Usage: spender, Reconcile: rec, Clock: loop.RealClock{}, DataDir: ws.DataDir,
 	}))
 	defer server.Close()
 

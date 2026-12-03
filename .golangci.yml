@@ -237,8 +237,6 @@ linters:
             - "!**/internal/loop/**"
             - "!**/internal/demo/**"
             - "!**/internal/db/cctest/*.go"
-            - "!**/internal/adapter/git/*.go" # phase 7
-            - "!**/internal/adapter/runner/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services
               desc: only the shells import services; the kernel stays context-free
@@ -315,7 +313,6 @@ linters:
             - "$all"
             - "!$test"
             - "!**/internal/services/reconcile/**"
-            - "!**/internal/adapter/runner/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery
               desc: callers import the service root or reconcile/derive, never delivery (ADR 0030)
@@ -327,9 +324,6 @@ linters:
             - "!**/internal/services/reconcile/**"
             - "!$test"
             - "!**/internal/db/cctest/*.go"
-            - "!**/internal/app/*.go" # phase 7
-            - "!**/internal/demo/*.go" # phase 7
-            - "!**/e2e/register/*.go" # phase 7
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store$
               desc: a service's store is private to that service
