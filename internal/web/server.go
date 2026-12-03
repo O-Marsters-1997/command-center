@@ -97,7 +97,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.DataDir, view.ReaderSettings{
+	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.Memory, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
 	s.view.UseReview(d.Review)

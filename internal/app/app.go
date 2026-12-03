@@ -135,7 +135,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		Logger: logger, Store: st, Usage: usageModule, Memory: memoryModule, Reconcile: reconcileModule,
 		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe, Config: cfg, Workspace: ws,
 	}, loopOpts...)
-	reader := view.NewReader(st, reconcileModule, usageModule, ws.DataDir, view.ReaderSettings{
+	reader := view.NewReader(st, reconcileModule, usageModule, memoryModule, ws.DataDir, view.ReaderSettings{
 		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
 	})
 	server := web.NewServer(web.Deps{
@@ -143,7 +143,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
-		Review: reviewModule, Transcripts: transcripts.New(reconcileModule, logger),
+		Review: reviewModule, Memory: memoryModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
 	return &App{

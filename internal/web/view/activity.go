@@ -408,7 +408,7 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		}
 		rows = append(rows, row)
 	}
-	peaks, peaksErr := r.store.MemoryRunPeaks(ctx, runIDs)
+	peaks, peaksErr := r.memory.RunPeaks(ctx, runIDs)
 	for i := range rows {
 		if p, ok := peaks[runOf[rows[i].ID]]; ok {
 			rows[i] = rows[i].WithPeak(option.Some(p))

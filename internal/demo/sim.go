@@ -213,12 +213,15 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 		},
 		loop.WithForge(forge), loop.WithTracker(resolve), loop.WithPublisher(hub),
 	)
-	reader := view.NewReader(st, reconcileModule, usageModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1})
+	memoryModule := memory.New(pool, logger)
+	reader := view.NewReader(
+		st, reconcileModule, usageModule, memoryModule, ws.DataDir, view.ReaderSettings{BoardPollSeconds: 1},
+	)
 	server := web.NewServer(
 		web.Deps{
 			Logger: logger, Store: st, Clock: clock, DataDir: ws.DataDir, BoardPollSeconds: 1, Hub: hub,
 			Insights: insights.New(pool, reader, clock, logger), Usage: usageModule,
-			Reconcile: reconcileModule, Review: review.New(pool, logger),
+			Reconcile: reconcileModule, Review: review.New(pool, logger), Memory: memoryModule,
 		},
 		web.WithTrackerSource(resolve),
 	)
