@@ -60,7 +60,9 @@ func main() {
 func run(ctx context.Context, logger *slog.Logger, configPath string, env app.Env, _ []string) (err error) {
 	logger.Info("loading config", "path", configPath)
 
-	instance, err := app.New(logger, configPath, env, appSeams())
+	seams := appSeams()
+	seams.Assets = assets()
+	instance, err := app.New(logger, configPath, env, seams)
 	if err != nil {
 		return fmt.Errorf("start app: %w", err)
 	}

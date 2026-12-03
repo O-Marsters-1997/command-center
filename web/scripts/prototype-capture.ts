@@ -19,7 +19,7 @@ if (!appUrl && !storybookUrl) {
 
 const out = join(prototype, "snapshots");
 mkdirSync(join(out, "components"), { recursive: true });
-cpSync(join(root, "internal/web/assets/fonts"), join(out, "assets/fonts"), { recursive: true });
+cpSync(join(root, "web/public/fonts"), join(out, "assets/fonts"), { recursive: true });
 const fonts = (html: string, prefix: string) => html.replaceAll("/assets/fonts/", `${prefix}assets/fonts/`);
 const slug = (route: string) => route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home";
 const escape = (s: string) =>

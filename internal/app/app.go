@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -57,6 +58,7 @@ type Seams struct {
 	Forge    gh.Forge
 	Runner   runner.Runner
 	Meter    meter.Meter
+	Assets   fs.FS
 }
 
 func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (app *App, err error) {
@@ -143,7 +145,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	server := web.NewServer(web.Deps{
 		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
-		AgentCommand: cfg.AgentCommand, Hub: hub,
+		AgentCommand: cfg.AgentCommand, Hub: hub, Assets: seams.Assets,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
 		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})

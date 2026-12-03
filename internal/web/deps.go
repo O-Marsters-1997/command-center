@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"io/fs"
 	"log/slog"
 	"time"
 
@@ -36,6 +37,7 @@ type Deps struct {
 	Memory           *memory.Module
 	Repos            *repos.Module
 	Transcripts      *transcripts.Module
+	Assets           fs.FS
 }
 
 type Option func(*Server)

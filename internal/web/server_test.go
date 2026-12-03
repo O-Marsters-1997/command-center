@@ -2,14 +2,12 @@ package web_test
 
 import (
 	"bytes"
-	"errors"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
@@ -107,13 +105,6 @@ func pendingMutationIntentCount(t *testing.T, store *storepkg.Store) int {
 		t.Fatalf("PendingEditTicketIntents: %v", err)
 	}
 	return count + len(edits)
-}
-
-func requireBuiltStylesheet(t *testing.T) {
-	t.Helper()
-	if _, err := os.Stat("assets/dist/app.css"); errors.Is(err, fs.ErrNotExist) {
-		t.Skip("assets/dist/app.css is not built; run `just assets`")
-	}
 }
 
 var mutationRoutes = []struct {
@@ -262,11 +253,15 @@ func TestServer(t *testing.T) {
 		})
 	}
 
-	t.Run("serves the built stylesheet", func(t *testing.T) {
+	t.Run("serves the stylesheet from the assets it is given", func(t *testing.T) {
 		t.Parallel()
-		requireBuiltStylesheet(t)
+		server := web.NewServer(web.Deps{
+			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
+			Reconcile: reconcile.New(openStore(t), nil, nil),
+			Assets:    fstest.MapFS{"app.css": {Data: []byte("body{}")}},
+		})
 
-		got := do(t, newServer(seededStore(t, testNow), testNow), http.MethodGet, "/assets/app.css", req{})
+		got := do(t, server, http.MethodGet, "/assets/app.css", req{})
 		if got.Code != http.StatusOK {
 			t.Fatalf("GET /assets/app.css status = %d, want 200", got.Code)
 		}

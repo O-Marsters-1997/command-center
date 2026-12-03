@@ -4,7 +4,7 @@
 
 ## Context
 
-Everything in `internal/web/assets/dist` is derived: the stylesheet from the templates plus
+Everything in `web/dist` and its copy in `cmd/cc/dist` is derived: the stylesheet from the templates plus
 `web/app.css`, the scripts from `web/src`. A committed copy is a second source of truth that conflicts
 in every stacked PR and drifts with the toolchain: the same source builds differently under a
 different bun or `solid-js` resolution.
@@ -21,7 +21,7 @@ guards) belongs inside Biome, `tsc` and `bun test`, not in hand-written JavaScri
 - Templates carry no inline `<script>`, `on*` attribute, `hx-on` or JavaScript trigger filter. A
   template hands data to the glue through `data-*` attributes, and htmx runs with `allowEval:false`.
 - Vite builds the scripts and their shared chunk, and Tailwind builds `app.css`, all into
-  `internal/web/assets/dist` with hash-free names. `just assets` generates the directory and git
+  `web/dist` with hash-free names; `cmd/cc` embeds a copy. `just assets` generates both and git
   ignores everything in it except `.gitkeep`.
 - `just build`, `just run` and `just demo` depend on `assets`. Go tests that read a built file skip
   when it is absent, so `test`, `e2e` and `lint` stay Go-only.

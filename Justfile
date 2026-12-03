@@ -78,7 +78,7 @@ tidy:
     go mod tidy
 
 assets:
-    moon run web:build
+    moon run cc:assets
 
 # Regenerate every service's committed sqlc package from its queries and the schema.
 sqlc:

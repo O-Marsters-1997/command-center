@@ -39,7 +39,7 @@ func runDemo(ctx context.Context, logger *slog.Logger, args []string) error {
 
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(*port))
 	logger.Info("serving demo", "seed", *seed, "addr", "http://"+addr)
-	if err := demo.Serve(ctx, logger, demo.Generate(*seed, *tickets), *speed, addr); err != nil {
+	if err := demo.Serve(ctx, logger, demo.Generate(*seed, *tickets), *speed, addr, assets()); err != nil {
 		return fmt.Errorf("serve demo: %w", err)
 	}
 	return nil

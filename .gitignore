@@ -18,8 +18,9 @@ ideas/
 web/node_modules/
 .playwright-cli/
 
-internal/web/assets/dist/*
-!internal/web/assets/dist/.gitkeep
+web/dist/
+cmd/cc/dist/*
+!cmd/cc/dist/.gitkeep
 
 docs/plans/
 docs/prds/

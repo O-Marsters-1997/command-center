@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -129,7 +130,7 @@ type Sim struct {
 	landed     int
 }
 
-func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err error) {
+func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario, assets fs.FS) (_ *Sim, err error) {
 	sb, err := NewSandbox(ctx, sc.Repos)
 	if err != nil {
 		return nil, fmt.Errorf("create sandbox: %w", err)
@@ -156,6 +157,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario) (_ *Sim, err 
 	}
 	instance, err := app.New(logger, configPath, config.Env{Home: sb.root, UserConfigDir: sb.root}, app.Seams{
 		Clock: clock, Forge: forge, Runner: agent, Meter: NewMeter(agent), Resolve: trackerSource(issues),
+		Assets: assets,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("start app: %w", err)
@@ -237,8 +239,8 @@ func (s *Sim) Tick(ctx context.Context) error {
 	return nil
 }
 
-func Serve(ctx context.Context, logger *slog.Logger, sc Scenario, speed float64, addr string) error {
-	sim, err := NewSim(ctx, logger, sc)
+func Serve(ctx context.Context, logger *slog.Logger, sc Scenario, speed float64, addr string, assets fs.FS) error {
+	sim, err := NewSim(ctx, logger, sc, assets)
 	if err != nil {
 		return fmt.Errorf("create sim: %w", err)
 	}
