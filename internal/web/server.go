@@ -25,6 +25,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan"
 	"github.com/O-Marsters-1997/command-center/internal/plan/option"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -38,6 +39,7 @@ type Server struct {
 	logger     *slog.Logger
 	store      *store.Store
 	reconcile  *reconcile.Module
+	review     *review.Module
 	transcript *transcripts.Module
 	clock      Clock
 	view       *view.Reader
@@ -83,6 +85,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	s := &Server{
 		logger: d.Logger, store: d.Store, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
+		review:     d.Review,
 		transcript: d.Transcripts,
 		trackerFor: tracker.Resolve(gh.CLI{}),
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
@@ -97,6 +100,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	s.view = view.NewReader(d.Store, d.Reconcile, d.Usage, d.DataDir, view.ReaderSettings{
 		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
 	})
+	s.view.UseReview(d.Review)
 	mux := http.NewServeMux()
 	for _, pattern := range shellOnlyPages {
 		mux.HandleFunc("GET "+pattern, serveShell)

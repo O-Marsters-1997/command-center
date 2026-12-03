@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/plan/spend"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/viewkit"
@@ -121,6 +122,7 @@ type Reader struct {
 	boardPollSeconds int
 	spend            *SpendCache
 	insights         *insights.Module
+	review           *review.Module
 	usage            Spender
 }
 
@@ -129,6 +131,8 @@ type Spender interface {
 }
 
 func (r *Reader) UseInsights(m *insights.Module) { r.insights = m }
+
+func (r *Reader) UseReview(m *review.Module) { r.review = m }
 
 func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string) (insights.Scope, error) {
 	f, err := r.loadFrame(ctx, now, Params{Repo: repo, Feature: feature})

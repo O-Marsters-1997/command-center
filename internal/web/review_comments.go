@@ -44,9 +44,7 @@ func (s *Server) handleAddComment(w http.ResponseWriter, r *http.Request) error 
 	c := plan.ReviewComment{
 		Tip: anchor.Tip, Path: target.Path, Line: target.Line, Side: target.Side, Hunk: anchor.Hunk, Body: body,
 	}
-	c.ID, err = s.store.AddReviewComment(r.Context(), store.NewReviewComment{
-		Ticket: anchor.Ticket, ReviewComment: c, At: now,
-	})
+	c.ID, err = s.review.Add(r.Context(), string(anchor.Ticket), c, now)
 	if err != nil {
 		return fmt.Errorf("add comment: %w", err)
 	}
@@ -63,7 +61,7 @@ func (s *Server) pendingComment(r *http.Request) (plan.TicketURL, plan.ReviewCom
 	if err != nil {
 		return "", plan.ReviewComment{}, fmt.Errorf("resolve ticket: %w", err)
 	}
-	comments, err := s.store.ReviewComments(r.Context(), ticket)
+	comments, err := s.review.Comments(r.Context(), string(ticket))
 	if err != nil {
 		return "", plan.ReviewComment{}, fmt.Errorf("load comments: %w", err)
 	}
@@ -79,7 +77,7 @@ func (s *Server) handleDeleteComment(w http.ResponseWriter, r *http.Request) err
 	if err != nil {
 		return err
 	}
-	if err := s.store.DeleteReviewComment(r.Context(), ticket, c.ID); err != nil {
+	if err := s.review.Delete(r.Context(), string(ticket), c.ID); err != nil {
 		return fmt.Errorf("delete comment: %w", err)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -95,7 +93,7 @@ func (s *Server) handleEditComment(w http.ResponseWriter, r *http.Request) error
 	if body == "" {
 		return handlers.Errorf(http.StatusBadRequest, "comment body is empty")
 	}
-	if err := s.store.EditReviewComment(r.Context(), ticket, c.ID, body); err != nil {
+	if err := s.review.Edit(r.Context(), string(ticket), c.ID, body); err != nil {
 		return fmt.Errorf("edit comment: %w", err)
 	}
 	c.Body = body
@@ -120,7 +118,7 @@ func (s *Server) handleRestoreComment(w http.ResponseWriter, r *http.Request) er
 	c := plan.ReviewComment{
 		Tip: tip, Path: target.Path, Line: target.Line, Side: target.Side, Hunk: r.FormValue("hunk"), Body: body,
 	}
-	c.ID, err = s.store.AddReviewComment(r.Context(), store.NewReviewComment{Ticket: ticket, ReviewComment: c, At: now})
+	c.ID, err = s.review.Add(r.Context(), string(ticket), c, now)
 	if err != nil {
 		return fmt.Errorf("restore comment: %w", err)
 	}
@@ -138,7 +136,7 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 	if err := requireOffer(snap, ticket, plan.VerbFollowUp); err != nil {
 		return err
 	}
-	comments, err := s.store.ReviewComments(ctx, ticket)
+	comments, err := s.review.Comments(ctx, string(ticket))
 	if err != nil {
 		return fmt.Errorf("load comments: %w", err)
 	}

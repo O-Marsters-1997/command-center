@@ -9,6 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/internal/store"
 	"github.com/O-Marsters-1997/command-center/internal/stream"
@@ -32,6 +33,7 @@ type Deps struct {
 	Insights         *insights.Module
 	Usage            view.Spender
 	Reconcile        *reconcile.Module
+	Review           *review.Module
 	Transcripts      *transcripts.Module
 }
 
