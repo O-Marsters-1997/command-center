@@ -1,0 +1,95 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"net/url"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	reposvc "github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
+)
+
+func Open(ctx context.Context, configPath string, env Env, stdout, stderr io.Writer) error {
+	cfg, err := config.Load(configPath, env)
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+	dir, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("get working directory: %w", err)
+	}
+	known, err := trackedRepos(ctx, cfg.DatabaseURL)
+	if err != nil {
+		if _, werr := fmt.Fprintf(stderr, "cc open: cannot read tracked repos: %v\n", err); werr != nil {
+			return fmt.Errorf("print warning: %w", werr)
+		}
+	}
+
+	target := fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port)
+	if name, ok := loop.RepoNameForDir(ctx, dir, known); ok {
+		owner, repo, _ := strings.Cut(name, "/")
+		target += "repos/" + url.PathEscape(owner) + "/" + url.PathEscape(repo)
+	} else {
+		_, err := fmt.Fprintln(stderr, "cc open: no tracked repo matches this directory; falling back to the home page")
+		if err != nil {
+			return fmt.Errorf("print warning: %w", err)
+		}
+	}
+
+	listening, err := daemonListening(cfg.Port)
+	if err != nil {
+		return fmt.Errorf("probe daemon on port %d: %w", cfg.Port, err)
+	}
+	if !listening {
+		if _, err := fmt.Fprintf(stderr, "cc open: no daemon listening on port %d\n", cfg.Port); err != nil {
+			return fmt.Errorf("print warning: %w", err)
+		}
+		if _, err := fmt.Fprintln(stdout, target); err != nil {
+			return fmt.Errorf("print target: %w", err)
+		}
+		return nil
+	}
+
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "open"
+	}
+	if err := exec.CommandContext(ctx, opener, target).Run(); err != nil {
+		return fmt.Errorf("run %s %s: %w", opener, target, err)
+	}
+	return nil
+}
+
+func trackedRepos(ctx context.Context, databaseURL string) ([]reposvc.Repo, error) {
+	pool, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("open pool: %w", err)
+	}
+	defer pool.Close()
+	repos, err := reposvc.New(pool, nil, nil, nil, nil).Repos(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list tracked repos: %w", err)
+	}
+	return repos, nil
+}
+
+func daemonListening(port int) (bool, error) {
+	conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 200*time.Millisecond)
+	if err != nil {
+		return false, nil
+	}
+	if err := conn.Close(); err != nil {
+		return true, fmt.Errorf("close daemon probe: %w", err)
+	}
+	return true, nil
+}

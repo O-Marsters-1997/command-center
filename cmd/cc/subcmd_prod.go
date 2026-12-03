@@ -2,8 +2,8 @@
 
 package main
 
-import "github.com/O-Marsters-1997/command-center/internal/app"
+import "github.com/O-Marsters-1997/command-center/apps/server"
 
 func e2eCommands() map[string]command { return nil }
 
-func appSeams() app.Seams { return app.Seams{} }
+func appSeams() server.Seams { return server.Seams{} }

@@ -11,7 +11,7 @@ exec cc tick --count 1
 exec cc request GET /api/repos
 stdout '"feature":"project:two-tasks","state":"available"'
 
-exec cc request -form 'feature=project:two-tasks' POST /launch/open
+exec cc request -form 'feature=project:two-tasks' POST /api/launch/open
 exec cc request GET '/api/launch/candidates?feature=project:two-tasks'
 stdout '"pending":true'
 
@@ -21,7 +21,7 @@ exec cc request GET '/api/launch/candidates?feature=project:two-tasks'
 stdout '"label":"now"'
 stdout '"label":"on unlock"'
 
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/two-tasks/issues/CC-1&ticket=https://github.com/sandbox-org/two-tasks/issues/CC-2'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/two-tasks/issues/CC-1&ticket=https://github.com/sandbox-org/two-tasks/issues/CC-2'
 exec cc tick --count 1
 exec cc request GET /api/tickets
 

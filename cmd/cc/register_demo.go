@@ -12,13 +12,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/config"
-	"github.com/O-Marsters-1997/command-center/internal/demo"
+	"github.com/O-Marsters-1997/command-center/apps/server"
+	"github.com/O-Marsters-1997/command-center/apps/server/demo"
 )
 
 func demoCommands() map[string]command {
 	return map[string]command{
-		"demo": func(ctx context.Context, logger *slog.Logger, _ string, _ config.Env, args []string) error {
+		"demo": func(ctx context.Context, logger *slog.Logger, _ string, _ server.Env, args []string) error {
 			return runDemo(ctx, logger, args)
 		},
 	}
@@ -39,7 +39,7 @@ func runDemo(ctx context.Context, logger *slog.Logger, args []string) error {
 
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(*port))
 	logger.Info("serving demo", "seed", *seed, "addr", "http://"+addr)
-	if err := demo.Serve(ctx, logger, demo.Generate(*seed, *tickets), *speed, addr); err != nil {
+	if err := demo.Serve(ctx, logger, demo.Generate(*seed, *tickets), *speed, addr, assets()); err != nil {
 		return fmt.Errorf("serve demo: %w", err)
 	}
 	return nil

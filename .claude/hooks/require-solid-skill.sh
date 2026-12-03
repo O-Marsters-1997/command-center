@@ -5,7 +5,7 @@ command -v jq >/dev/null || exit 0
 INPUT=$(cat)
 FILE=$(jq -r '.tool_input.file_path // empty' <<<"$INPUT")
 case "$FILE" in
-*/web/src/*) ;;
+*/apps/web/src/* | */packages/ui/src/*) ;;
 *) exit 0 ;;
 esac
 

@@ -1,0 +1,33 @@
+language: 'typescript'
+layer: 'library'
+stack: 'frontend'
+
+tasks:
+  install:
+    command: 'bun install --frozen-lockfile'
+    options:
+      cache: false
+
+  test:
+    command: 'bun run test'
+    deps: ['~:install']
+    options:
+      cache: false
+
+  lint:
+    command: 'bun run lint'
+    deps: ['~:install']
+    options:
+      cache: false
+
+  typecheck:
+    command: 'bun run typecheck'
+    deps: ['~:install']
+    options:
+      cache: false
+
+  storybook-test:
+    command: 'bunx vitest run --project=storybook'
+    deps: ['~:install']
+    options:
+      cache: false

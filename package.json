@@ -1,0 +1,8 @@
+{
+  "name": "command-center",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.0",
+  "workspaces": ["apps/web", "packages/*"],
+  "trustedDependencies": ["@biomejs/biome", "@parcel/watcher"]
+}

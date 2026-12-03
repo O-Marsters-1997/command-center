@@ -1,0 +1,247 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/meter"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/notify"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/review"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
+)
+
+// App is one Command Centre instance: the flock, the store, the loop and the page.
+type App struct {
+	cfg       config.Config
+	logger    *slog.Logger
+	lock      *Flock
+	pool      *pgxpool.Pool
+	reconcile *reconcile.Module
+	repos     *repos.Module
+	loop      *loop.Loop
+	sampler   *loop.Sampler
+	server    *web.Server
+	usage     *usage.Module
+	review    *review.Module
+}
+
+type Seams struct {
+	Resolve  tracker.Resolver
+	Clock    loop.Clock
+	Observe  loop.ObserveFunc
+	Validate loop.ValidateFunc
+	RemoteOf loop.RemoteFunc
+	Forge    gh.Forge
+	Runner   runner.Runner
+	Meter    meter.Meter
+	Assets   fs.FS
+}
+
+func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (app *App, err error) {
+	if seams.Clock == nil {
+		seams.Clock = loop.RealClock{}
+	}
+	if seams.Forge == nil {
+		seams.Forge = gh.CLI{}
+	}
+	if seams.Runner == nil {
+		seams.Runner = runner.ProcessRunner{}
+	}
+	if seams.Meter == nil {
+		seams.Meter = meter.PS{}
+	}
+	if seams.RemoteOf == nil {
+		seams.RemoteOf = gh.CLI{}.RepoRemote
+	}
+
+	cfg, err := config.Load(configPath, env)
+	if err != nil {
+		return nil, fmt.Errorf("load config: %w", err)
+	}
+	ws, err := config.ResolveWorkspace(cfg.DataDir)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workspace: %w", err)
+	}
+	lock, err := Lock(ws.LockPath)
+	if err != nil {
+		return nil, fmt.Errorf("lock workspace: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, lock.Close())
+		}
+	}()
+
+	if err := loop.WriteAgentFiles(ws); err != nil {
+		return nil, fmt.Errorf("write agent files: %w", err)
+	}
+
+	if seams.Validate == nil {
+		seams.Validate = repos.Validate
+	}
+	if seams.Resolve == nil {
+		seams.Resolve = tracker.Resolve(gh.CLI{})
+	}
+	hub := stream.NewHub()
+	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("open insights pool: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			pool.Close()
+		}
+	}()
+	usageModule := usage.New(pool, logger)
+	memoryModule := memory.New(pool, logger)
+	reviewModule := review.New(pool, logger)
+	reposModule := repos.New(pool, seams.Resolve, seams.Clock, hub, logger)
+	reconcileModule, err := reconcile.Open(cfg.DatabaseURL, usageModule, reconcile.Workflows(config.Workflows()))
+	if err != nil {
+		return nil, fmt.Errorf("open reconcile: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, reconcileModule.Close())
+		}
+	}()
+	if seams.Observe == nil {
+		seams.Observe = loop.NewObserver(reconcileModule, reposModule, seams.Forge, cfg)
+	}
+	lp := loop.New(loop.Deps{
+		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
+		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
+		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notify.Log{Logger: logger},
+		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Publisher: hub,
+		Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
+	})
+	reader := view.NewReader(reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{
+		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
+	})
+	server := web.NewServer(web.Deps{
+		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
+		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
+		AgentCommand: cfg.AgentCommand, Hub: hub, Assets: seams.Assets,
+		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
+		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
+	})
+
+	return &App{
+		cfg:       cfg,
+		logger:    logger,
+		lock:      lock,
+		pool:      pool,
+		reconcile: reconcileModule,
+		repos:     reposModule,
+		loop:      lp,
+		sampler: &loop.Sampler{
+			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: seams.Meter,
+			Clock: seams.Clock, Publisher: hub,
+		},
+		server: server,
+		usage:  usageModule,
+		review: reviewModule,
+	}, nil
+}
+
+func (a *App) RunOnce(ctx context.Context) error {
+	if err := a.loop.RunOnce(ctx); err != nil {
+		return fmt.Errorf("run loop once: %w", err)
+	}
+	return nil
+}
+
+func (a *App) SampleOnce(ctx context.Context) error {
+	if err := a.sampler.SampleOnce(ctx); err != nil {
+		return fmt.Errorf("sample once: %w", err)
+	}
+	return nil
+}
+
+func (a *App) Reconcile() *reconcile.Module { return a.reconcile }
+
+func (a *App) Repos() *repos.Module { return a.repos }
+
+func (a *App) Handler() http.Handler { return a.server }
+
+func (a *App) Run(ctx context.Context) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	g, ctx := errgroup.WithContext(ctx)
+
+	srv := &http.Server{
+		Addr:              net.JoinHostPort("127.0.0.1", strconv.Itoa(a.cfg.Port)),
+		Handler:           a.server,
+		ReadHeaderTimeout: 5 * time.Second,
+		// net/http Shutdown waits for active streams; cancel their request contexts first.
+		BaseContext: func(net.Listener) context.Context { return ctx },
+	}
+
+	a.logger.Info("serving", "addr", "http://"+srv.Addr)
+
+	g.Go(func() error {
+		defer stop()
+		if err := a.loop.Run(ctx); err != nil {
+			return fmt.Errorf("run loop: %w", err)
+		}
+		return nil
+	})
+	g.Go(func() error {
+		defer stop()
+		if err := a.sampler.Run(ctx); err != nil {
+			return fmt.Errorf("run sampler: %w", err)
+		}
+		return nil
+	})
+	g.Go(func() error {
+		defer stop()
+		err := srv.ListenAndServe()
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return fmt.Errorf("serve %s: %w", srv.Addr, err)
+	})
+	g.Go(func() error {
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdown); err != nil {
+			return fmt.Errorf("shut down server: %w", err)
+		}
+		return nil
+	})
+
+	if err := g.Wait(); err != nil {
+		return fmt.Errorf("run services: %w", err)
+	}
+	return nil
+}
+
+func (a *App) Close() error {
+	a.pool.Close()
+	return errors.Join(a.reconcile.Close(), a.lock.Close())
+}

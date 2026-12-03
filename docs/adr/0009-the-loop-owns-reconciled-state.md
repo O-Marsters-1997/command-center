@@ -21,6 +21,6 @@ a unique index on `lower(name)`.
 
 ## Consequences
 
-The project handlers in `internal/web` are the writes that bypass the loop. A
+The project handlers in `apps/server/internal/web` are the writes that bypass the loop. A
 table moves behind an intent the moment a tick step derives from it. Writes to `tickets` or `launches`
 outside the loop never qualify.

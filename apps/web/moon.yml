@@ -1,0 +1,38 @@
+language: 'typescript'
+layer: 'application'
+
+tasks:
+  install:
+    command: 'bun install --frozen-lockfile'
+    options:
+      cache: false
+
+  build:
+    command: 'bun run build'
+    deps: ['~:install']
+    options:
+      cache: false
+
+  test:
+    command: 'bun run test'
+    deps: ['~:install']
+    options:
+      cache: false
+
+  lint:
+    command: 'bun run lint'
+    deps: ['~:install']
+    options:
+      cache: false
+
+  generated-check:
+    script: 'bun ../../packages/ui/scripts/tokens.ts && bun ../../packages/ui/scripts/components.ts && git diff --exit-code -- ../../packages/ui/src/theme.css ../../COMPONENTS.md'
+    deps: ['~:install']
+    options:
+      cache: false
+
+  typecheck:
+    command: 'bun run typecheck'
+    deps: ['~:install']
+    options:
+      cache: false

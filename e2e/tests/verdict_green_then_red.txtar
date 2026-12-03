@@ -16,7 +16,7 @@ cc-fake-gh no-prs
 
 exec cc import project:single-task
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
 exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent-done.log 'commits.sh repo-cc-1-x'
@@ -27,12 +27,12 @@ exec cc tick --count 1
 exec cc tick --count 1
 exec cc request GET /api/tickets
 stdout '"label":"Ready for review"'
-exec cc request GET /events
+exec cc request GET /api/events
 stdout '"Kind":"verdict_transition","Detail":"review_me'
 
 # A second tick with nothing changed must not repeat the transition.
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=1 'verdict_transition'
 
 cc-fake-gh-head verdict-one-red cc-1-x
@@ -40,7 +40,7 @@ exec cc tick --count 1
 exec cc request GET /api/tickets
 stdout '"label":"Checks failing"'
 stdout 'required check failed: CI'
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=2 'verdict_transition'
 stdout '"Kind":"verdict_transition","Detail":"ci_failed'
 

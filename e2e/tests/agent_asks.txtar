@@ -4,7 +4,7 @@ cc-fake-gh no-prs
 
 exec cc import project:single-task
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
 exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent-done.log 'asks.sh session-id'
@@ -25,7 +25,7 @@ exec cc request GET /api/s/sandbox-org/single-task/CC-1
 stdout '"ask":"Which database\?\\nPostgres or SQLite\."'
 stdout '"follow_up":true'
 
-exec cc request -form 'verb=follow-up&ticket=https://github.com/sandbox-org/single-task/issues/CC-1&prompt=Postgres' POST /verb
+exec cc request -form 'verb=follow-up&ticket=https://github.com/sandbox-org/single-task/issues/CC-1&prompt=Postgres' POST /api/verb
 exec cc tick --count 1
 cc-wait agent-done.log 'asks.sh resume'
 

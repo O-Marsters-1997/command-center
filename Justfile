@@ -23,7 +23,7 @@ test-db-down:
     docker rm -f cc-cctest-v1
 
 db_url := env_var_or_default("CC_DATABASE_URL", "postgres://cc:cc@localhost:5432/cc?sslmode=disable")
-goose := "go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir internal/db/migrations postgres"
+goose := "go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir apps/server/internal/db/migrations postgres"
 
 migrate-status:
     {{goose}} "{{db_url}}" status
@@ -32,7 +32,7 @@ migrate-up:
     {{goose}} "{{db_url}}" up
 
 migrate-create name:
-    go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir internal/db/migrations create {{name}} sql
+    go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir apps/server/internal/db/migrations create {{name}} sql
 
 # There is no goose Down for 0001_init.sql, so a hard reset drops the volume and replays Up.
 migrate-reset:
@@ -41,7 +41,7 @@ migrate-reset:
     just migrate-up
 
 test:
-    moon run cc:test web:test
+    moon run cc:test web:test ui:test
 
 test-e2e:
     moon run e2e:test
@@ -78,7 +78,7 @@ tidy:
     go mod tidy
 
 assets:
-    moon run web:build
+    moon run cc:assets
 
 # Regenerate every service's committed sqlc package from its queries and the schema.
 sqlc:
@@ -106,22 +106,22 @@ check-conflicts:
 ci:
     just check-conflicts
     just build
-    moon run cc:lint cc:test web:test e2e:test
+    moon run cc:lint cc:test web:test web:lint ui:test ui:lint e2e:test
 
 web-dev:
-    cd web && bun install --frozen-lockfile && bun scripts/web-dev.ts
+    bun install --frozen-lockfile && cd apps/web && bun scripts/web-dev.ts
 
 storybook:
-    cd web && bun install --frozen-lockfile && bun scripts/storybook.ts
+    bun install --frozen-lockfile && cd packages/ui && bun scripts/storybook.ts
 
 storybook-test:
-    moon run web:storybook-test
+    moon run ui:storybook-test
 
 route-check route="/":
-    cd web && bun scripts/route-check.ts {{route}}
+    cd apps/web && bun scripts/route-check.ts {{route}}
 
 design-shots:
-    cd web && bun scripts/design-shots.ts
+    cd apps/web && bun scripts/design-shots.ts
 
 prototype_source := env("CC_PROTOTYPE_SOURCE", home_directory() / "Documents/coding/designs/command-center")
 
@@ -149,7 +149,7 @@ prototype-done: _prototype-clean
     @echo "design/prototype-ref -> $(cat design/prototype-ref)"
 
 prototype-capture:
-    cd web && bun scripts/prototype-capture.ts
+    cd apps/web && bun scripts/prototype-capture.ts
 
 _prototype-clean:
     #!/usr/bin/env bash
@@ -164,10 +164,10 @@ _prototype-clean:
     fi
 
 tokens:
-    cd web && bun scripts/tokens.ts
+    cd packages/ui && bun scripts/tokens.ts
 
 components:
-    cd web && bun scripts/components.ts
+    cd packages/ui && bun scripts/components.ts
 
 demo *args: assets
     set -o pipefail; go run -tags=demo ./cmd/cc demo {{args}} 2>&1 | {{log_view}}

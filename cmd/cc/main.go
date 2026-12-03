@@ -10,17 +10,22 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
-	"github.com/O-Marsters-1997/command-center/internal/app"
-	"github.com/O-Marsters-1997/command-center/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server"
 )
 
-type command func(ctx context.Context, logger *slog.Logger, configPath string, env config.Env, args []string) error
+type command func(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, args []string) error
 
 func subcommands() map[string]command {
 	cmds := map[string]command{
-		"open":         openSubcmd,
-		"record-usage": recordUsageSubcmd,
+		"open": func(ctx context.Context, _ *slog.Logger, configPath string, env server.Env, _ []string) error {
+			return server.Open(ctx, configPath, env, os.Stdout, os.Stderr)
+		},
+		"record-usage": func(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, _ []string) error {
+			server.RecordUsage(ctx, logger, configPath, env, os.Stdin, time.Now())
+			return nil
+		},
 	}
 	maps.Copy(cmds, e2eCommands())
 	maps.Copy(cmds, demoCommands())
@@ -33,7 +38,7 @@ func main() {
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 
-	env, err := config.EnvFrom(os.Getenv)
+	env, err := server.EnvFrom(os.Getenv)
 	if err != nil {
 		logger.Error("cc exited", "err", err)
 		os.Exit(1)
@@ -52,10 +57,12 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, logger *slog.Logger, configPath string, env config.Env, _ []string) (err error) {
+func run(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, _ []string) (err error) {
 	logger.Info("loading config", "path", configPath)
 
-	instance, err := app.New(logger, configPath, env, appSeams())
+	seams := appSeams()
+	seams.Assets = assets()
+	instance, err := server.New(logger, configPath, env, seams)
 	if err != nil {
 		return fmt.Errorf("start app: %w", err)
 	}

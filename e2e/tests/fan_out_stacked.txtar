@@ -9,13 +9,13 @@ cc-fake-gh no-prs
 
 exec cc import project:fan-out
 exec cc tick --count 1
-exec cc request POST '/launch?ticket=https://github.com/sandbox-org/fan-out/issues/CC-1&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/fan-out/issues/CC-1&ticket=https://github.com/sandbox-org/fan-out/issues/CC-2&ticket=https://github.com/sandbox-org/fan-out/issues/CC-3&ticket=https://github.com/sandbox-org/fan-out/issues/CC-4&ticket=https://github.com/sandbox-org/fan-out/issues/CC-5'
 exec cc tick --count 1
 
 # Tick: the root has no blockers, so it alone is unlocked and authorised -- cuts and spawns.
 # Every dependent is locked, naming the root as what it is waiting on.
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=1 'run_launched'
 exec cc request GET /api/tickets
 stdout -count=8 'waiting on #CC-1.s PR'
@@ -34,7 +34,7 @@ cc-fake-gh root-open-fanout
 # Tick: job 3 alone -- no second /launch -- cuts and spawns all four dependents in this one tick,
 # each off origin/cc-1-x (stacking on, single open blocker): max_agents (5) covers the whole surplus.
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 stdout -count=5 'run_launched'
 grep -count=1 'cut cc-2-x' $WORK/cut.log
 grep -count=1 'cut cc-3-x' $WORK/cut.log
@@ -47,7 +47,7 @@ cc-wait agent-done.log 'commits.sh repo-cc-[2-5]-x' 4
 # a stacked PR whose body carries "Merge after #42" -- the root's real PR number, read off this
 # tick's own observation, no further human step.
 exec cc tick --count 1
-exec cc request GET /events
+exec cc request GET /api/events
 exec cc request GET /api/tickets
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-2-x
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-3-x

@@ -28,9 +28,9 @@ linters:
       line-length: 120
     wrapcheck:
       ignore-package-globs:
-        - github.com/O-Marsters-1997/command-center/internal/adapter/command
-        - github.com/O-Marsters-1997/command-center/internal/adapter/gh
-        - github.com/O-Marsters-1997/command-center/internal/apperr
+        - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/command
+        - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh
+        - github.com/O-Marsters-1997/command-center/apps/server/internal/apperr
     usetesting:
       context-background: true
       context-todo: true
@@ -54,14 +54,14 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/kernel
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel
         agentlog-pure:
           files: ["**/internal/agentlog/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/agentlog
-            - github.com/O-Marsters-1997/command-center/internal/kernel/option
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option
           deny:
             - pkg: os/exec
               desc: agentlog parses logs without shelling out
@@ -74,8 +74,8 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/verdict
-            - github.com/O-Marsters-1997/command-center/internal/agentlog
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
           deny:
             - pkg: os/exec
               desc: verdict derives from facts without shelling out
@@ -88,9 +88,9 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/services/insights/derive
-            - github.com/O-Marsters-1997/command-center/internal/spend
-            - github.com/O-Marsters-1997/command-center/internal/kernel/option
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/spend
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option
           deny:
             - pkg: database/sql
               desc: insight derives from facts without SQL
@@ -103,9 +103,9 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/services/usage/derive
-            - github.com/O-Marsters-1997/command-center/internal/spend
-            - github.com/O-Marsters-1997/command-center/internal/agentlog
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/derive
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/spend
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
           deny:
             - pkg: database/sql
               desc: usage derives from facts without SQL
@@ -118,16 +118,16 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/kernel/repo
-            - github.com/O-Marsters-1997/command-center/internal/apperr
-            - github.com/O-Marsters-1997/command-center/internal/services/repos/derive
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/apperr
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos/derive
         memory-derive-pure:
           files: ["**/internal/services/memory/derive/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/services/memory/derive
-            - github.com/O-Marsters-1997/command-center/internal/kernel/option
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/derive
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option
         reconcile-derive-pure:
           files:
             - "**/internal/services/reconcile/derive/*.go"
@@ -137,14 +137,14 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive$
-            - github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery$
-            - github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow$
-            - github.com/O-Marsters-1997/command-center/internal/spend
-            - github.com/O-Marsters-1997/command-center/internal/verdict
-            - github.com/O-Marsters-1997/command-center/internal/kernel$
-            - github.com/O-Marsters-1997/command-center/internal/kernel/option
-            - github.com/O-Marsters-1997/command-center/internal/kernel/repo
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive$
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery$
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow$
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/spend
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel$
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo
           deny:
             - pkg: database/sql
               desc: reconcile derive imports nothing impure; the store hands it a derive.Input (ADR 0013)
@@ -158,112 +158,110 @@ linters:
             - "**/internal/services/reconcile/workflow/*.go"
             - "!$test"
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/derive
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive
               desc: derive imports delivery and workflow, never the reverse
         tracker-no-git:
           files: ["**/internal/adapter/tracker/**", "!$test"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/adapter/git
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git
               desc: tracker normalises remotes through plan.NormaliseRemote
         config-no-git:
           files: ["**/internal/config/**", "!$test"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/adapter/git
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git
               desc: config parses bytes; the loop reads the file from git and hands it in
         adapters-no-domain:
           files: ["**/internal/adapter/**", "!$test"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/plan
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/plan
               desc: adapters speak their own types; the loop maps them to plan (ADR 0030)
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services
               desc: adapters speak their own types; the loop maps them to services (ADR 0030)
         git-no-gh:
           files: ["**/internal/adapter/git/**", "!$test"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/adapter/gh
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh
               desc: git shells out to git only; the loop reads GitHub and hands plan the facts
         reconcile-sqlc-in-store:
           files: ["$all", "!**/internal/services/reconcile/store/*.go"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store/sqlc
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc
               desc: only the reconcile store uses its generated queries (ADR 0004)
         insights-sqlc-in-store:
           files: ["$all", "!**/internal/services/insights/store/*.go"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/store/sqlc
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store/sqlc
               desc: only the insights store uses its generated queries (ADR 0004)
         memory-sqlc-in-store:
           files: ["$all", "!**/internal/services/memory/store/*.go"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/store/sqlc
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/store/sqlc
               desc: only the memory store uses its generated queries (ADR 0004)
         repos-sqlc-in-store:
           files: ["$all", "!**/internal/services/repos/store/*.go"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/store/sqlc
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos/store/sqlc
               desc: only the repos store uses its generated queries (ADR 0004)
         usage-sqlc-in-store:
           files: ["$all", "!**/internal/services/usage/store/*.go"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/store/sqlc
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/store/sqlc
               desc: only the usage store uses its generated queries (ADR 0004)
         review-sqlc-in-store:
           files: ["$all", "!**/internal/services/review/store/*.go"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store/sqlc
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/review/store/sqlc
               desc: only the review store uses its generated queries (ADR 0004)
         cctest-only:
           files: ["$all", "!**/internal/db/cctest/**"]
           deny:
             - pkg: github.com/testcontainers/testcontainers-go
-              desc: only internal/db/cctest starts Postgres for tests
+              desc: only apps/server/internal/db/cctest starts Postgres for tests
         services-no-shells:
           files: ["**/internal/services/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/loop
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/loop
               desc: a service never imports a shell; shells import services
-            - pkg: github.com/O-Marsters-1997/command-center/internal/web
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/web
               desc: a service never imports a shell; shells import services
-            - pkg: github.com/O-Marsters-1997/command-center/internal/app$
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server$
               desc: a service never imports a shell; shells import services
-            - pkg: github.com/O-Marsters-1997/command-center/internal/demo
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/demo
               desc: a service never imports a shell; shells import services
         kernel-no-services:
           files:
             - "**/internal/**"
             - "!**/internal/services/**"
-            - "!**/internal/app/**"
             - "!**/internal/web/**"
             - "!**/internal/loop/**"
-            - "!**/internal/demo/**"
             - "!**/internal/db/cctest/*.go"
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services
               desc: only the shells import services; the kernel stays context-free
         services-store-private:
           files: ["$all", "!**/internal/services/insights/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store
               desc: a service's store is private to that service
         usage-store-private:
           files: ["$all", "!**/internal/services/usage/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/store
               desc: a service's store is private to that service
         repos-store-private:
           files: ["$all", "!**/internal/services/repos/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos/store
               desc: a service's store is private to that service
         memory-store-private:
           files: ["$all", "!**/internal/services/memory/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/store
               desc: a service's store is private to that service
         review-store-private:
           files: ["$all", "!**/internal/services/review/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/review/store
               desc: a service's store is private to that service
         insights-via-root:
           files:
@@ -271,42 +269,42 @@ linters:
             - "!$test"
             - "!**/internal/services/insights/**"
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/derive
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive
               desc: callers import the service root, never a subpackage (ADR 0030)
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/insights/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store
               desc: callers import the service root, never a subpackage (ADR 0030)
         usage-via-root:
           files: ["$all", "!$test", "!**/internal/services/usage/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/derive
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/derive
               desc: callers import the service root, never a subpackage (ADR 0030)
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/store
               desc: callers import the service root, never a subpackage (ADR 0030)
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/usage/usagetest
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest
               desc: usagetest is for test files only
         transcripts-via-root:
           files: ["$all", "!**/internal/services/transcripts/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/transcripts/
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts/
               desc: callers import the service root, never a subpackage (ADR 0030)
         repos-via-root:
           files: ["$all", "!$test", "!**/internal/services/repos/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/derive
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos/derive
               desc: callers import the service root, never a subpackage (ADR 0030)
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/repos/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos/store
               desc: callers import the service root, never a subpackage (ADR 0030)
         memory-via-root:
           files: ["$all", "!$test", "!**/internal/services/memory/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/derive
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/derive
               desc: callers import the service root, never a subpackage (ADR 0030)
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/memory/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/store
               desc: callers import the service root, never a subpackage (ADR 0030)
         review-via-root:
           files: ["$all", "!$test", "!**/internal/services/review/**"]
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/review/store
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/review/store
               desc: callers import the service root, never a subpackage (ADR 0030)
         reconcile-via-root:
           files:
@@ -314,9 +312,9 @@ linters:
             - "!$test"
             - "!**/internal/services/reconcile/**"
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/delivery
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery
               desc: callers import the service root or reconcile/derive, never delivery (ADR 0030)
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/workflow
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow
               desc: callers import the service root or reconcile/derive, never workflow (ADR 0030)
         reconcile-store-private:
           files:
@@ -325,8 +323,16 @@ linters:
             - "!$test"
             - "!**/internal/db/cctest/*.go"
           deny:
-            - pkg: github.com/O-Marsters-1997/command-center/internal/services/reconcile/store$
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store$
               desc: a service's store is private to that service
+        cmd-entrypoint-only:
+          files: ["**/cmd/**"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/O-Marsters-1997/command-center/apps/server$
+            - github.com/O-Marsters-1997/command-center/apps/server/demo
+            - github.com/O-Marsters-1997/command-center/apps/server/e2e/register
         no-testify:
           files: ["**/*_test.go"]
           deny:
@@ -334,7 +340,7 @@ linters:
               desc: compare with == and slices.Equal, and match errors with errors.Is/As
   exclusions:
     rules:
-      - path: ^internal/services/reconcile/store/sqlc/
+      - path: ^apps/server/internal/services/reconcile/store/sqlc/
         linters:
           - wrapcheck
       - path: _test\.go
@@ -348,10 +354,10 @@ linters:
         text: time\.Now
         linters:
           - forbidigo
-      - path: ^internal/loop/clock\.go$
+      - path: ^apps/server/internal/loop/clock\.go$
         linters:
           - forbidigo
-      - path: ^(cmd/cc/|e2e/|internal/(app|loop|demo|adapter/runner)/|internal/db/cctest/cctest\.go$)
+      - path: ^(cmd/cc/|apps/server/(e2e|demo)/|apps/server/[^/]+\.go$|apps/server/internal/(loop|adapter/runner)/|apps/server/internal/db/cctest/cctest\.go$)
         text: time\.Now
         linters:
           - forbidigo

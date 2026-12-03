@@ -24,8 +24,8 @@ must not depend on a third-party origin.
   `banner`, `flag`, `flag-warning`, `avatar`, the `line-*` family, and the `[data-glyph]` and
   `[data-hue]` mappings. Go never returns a utility string ([ADR 14](0014-glyph-is-the-only-colour-key.md)).
 - Colour is an oklch token in `@theme`. There is one theme, light, and a token has no dark entry.
-- Inter and JetBrains Mono are woff2 files under `internal/web/assets`, embedded in the binary and
-  declared with `@font-face`. No font package enters `web/package.json`.
+- Inter and JetBrains Mono are woff2 files under `apps/web/public/fonts`, embedded in the binary and
+  declared with `@font-face`. No font package enters `apps/web/package.json`.
 
 ## Consequences
 

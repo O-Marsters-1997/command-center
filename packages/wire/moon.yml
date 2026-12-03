@@ -1,0 +1,3 @@
+language: 'typescript'
+layer: 'library'
+stack: 'frontend'

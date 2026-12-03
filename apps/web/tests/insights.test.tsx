@@ -1,0 +1,74 @@
+import { memoryHistory } from "@solidjs/router";
+import { render } from "@solidjs/testing-library";
+import { afterEach, expect, test, vi } from "vitest";
+import { createApp } from "../src/app.tsx";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const tile = (Metric: string, label: string, figure: string) => ({
+  Metric,
+  label,
+  figure,
+  chip: "↗ +4.0%",
+  path: `/insights?metric=${Metric}`,
+  spark: "M 0 20 L 72 4",
+  Change: { Fraction: 0.04, Tone: "good" },
+});
+
+const page = {
+  params: { range: "30d", view: "ticket", repo: "", feature: "" },
+  scope: "3 merged tickets in the last 30 days",
+  repos: [{ label: "alpha", current: false }],
+  features: [],
+  ranges: [{ label: "30d", path: "/insights", current: true }],
+  tiles: [tile("tokens", "Tokens", "1.2k")],
+  cost: { Selected: "tokens", Dots: [{}] },
+  limits: [
+    { label: "5h", pct: 0, no_reading: true, stale: false, resets_in: "", read_ago: "" },
+    { label: "7d", pct: 42, no_reading: false, stale: false, resets_in: "in 2h 00m", resets_at: "2026-01-01T00:00:00Z" },
+  ],
+  chart_src: "/api/insights/chart",
+  rework: { Selected: "green", Weeks: [] },
+  rework_src: "/api/insights/rework",
+  rework_view: [],
+  hotspots: [],
+  pairs: [],
+  parks: [],
+  jobs: [],
+  stages: { Unrecorded: 1 },
+  stage_flow: [],
+  stage_ranked: [],
+  stage_bars: [],
+  stage_source: "",
+  skills: [],
+  bands: [],
+};
+
+const chart = {
+  unit: "tokens",
+  view: "ticket",
+  dots: [
+    { ticket: "#7", title: "t", href: "/s/o/r/7", merged_at: "2026-01-01T00:00:00Z", value: 10, rolling: 10 },
+  ],
+  buckets: [],
+  range_median: 10,
+};
+
+test("the insights page renders its sections, limits and chart from the view model", async () => {
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(url.startsWith("/api/insights/chart") ? chart : url.startsWith("/api/insights") ? page : []),
+  );
+  const App = createApp(memoryHistory("/insights"));
+  const { container } = render(() => <App />);
+
+  await vi.waitFor(() => expect(container.querySelector("#limits-h")).not.toBeNull(), { timeout: 8000 });
+  await vi.waitFor(() => expect(container.querySelector(".ts-chart-host svg")).not.toBeNull(), {
+    timeout: 8000,
+  });
+
+  const limits = container.querySelector('ul[aria-label="limits"]')?.textContent ?? "";
+  expect(limits).toContain("No reading · reset unknown");
+  expect(limits).toContain("42%");
+  expect(container.querySelector('nav[aria-label="Metric"] a[aria-current="page"]')?.textContent).toContain("1.2k");
+  expect(container.textContent).toContain("1 earlier ticket was not recorded");
+}, 30_000);
