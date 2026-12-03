@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/internal/plan"
 )
 
 type Runner interface {
@@ -16,6 +15,8 @@ type Runner interface {
 	Cancel(pgid int) error
 	Reap(pid int) (exitCode int, ok bool)
 }
+
+type Effort string
 
 // SpawnConfig supplies an agent command and its process environment.
 // AgentCommand substitutes {worktree}, {settings}, {system_prompt}, {model},
@@ -27,7 +28,7 @@ type SpawnConfig struct {
 	SystemPromptPath string
 	MCPConfigPath    string
 	Model            string
-	Effort           option.Option[plan.Effort]
+	Effort           option.Option[Effort]
 	Tools            []string
 	Prompt           string
 	PromptPath       string

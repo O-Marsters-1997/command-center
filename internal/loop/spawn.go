@@ -254,7 +254,7 @@ func (l *Loop) spawnConfig(
 		SettingsPath:  l.ws.SettingsPath,
 		MCPConfigPath: mcpPath,
 		Model:         spec.choice.Model,
-		Effort:        spec.choice.Effort,
+		Effort:        runnerEffort(spec.choice.Effort),
 		Tools:         step.Tools,
 		Prompt:        prompt,
 		PromptPath:    promptPath,
@@ -295,4 +295,12 @@ func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID i
 		)
 	}
 	return l.event(ctx, ticketURL, store.EventSpawnFailed, spawnErr.Error())
+}
+
+func runnerEffort(e option.Option[plan.Effort]) option.Option[runner.Effort] {
+	v, ok := e.Get()
+	if !ok {
+		return option.None[runner.Effort]()
+	}
+	return option.Some(runner.Effort(v))
 }

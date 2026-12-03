@@ -196,7 +196,7 @@ func TestFollowUp(t *testing.T) {
 		if len(spawns) != 1 {
 			t.Fatalf("spawns = %d, want 1", len(spawns))
 		}
-		if got := spawns[0]; got.Model != "opus" || got.Effort != option.Some(plan.EffortHigh) {
+		if got := spawns[0]; got.Model != "opus" || got.Effort != option.Some(runner.Effort("high")) {
 			t.Errorf("spawn = model %q effort %v, want opus and high", got.Model, got.Effort)
 		}
 	})

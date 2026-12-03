@@ -205,7 +205,7 @@ func TestLaunch(t *testing.T) {
 		if len(spawns) != 1 {
 			t.Fatalf("spawns = %d, want 1", len(spawns))
 		}
-		if spawns[0].Model != choice.Model || spawns[0].Effort != choice.Effort {
+		if spawns[0].Model != choice.Model || spawns[0].Effort != option.Some(runner.Effort("high")) {
 			t.Errorf("spawn model and effort = %q, %v, want %q, %v",
 				spawns[0].Model, spawns[0].Effort, choice.Model, choice.Effort)
 		}

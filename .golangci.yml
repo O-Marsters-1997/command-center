@@ -156,6 +156,13 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/internal/adapter/git
               desc: config parses bytes; the loop reads the file from git and hands it in
+        adapters-no-domain:
+          files: ["**/internal/adapter/**", "!$test"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/internal/plan
+              desc: adapters speak their own types; the loop maps them to plan (ADR 0030)
+            - pkg: github.com/O-Marsters-1997/command-center/internal/services
+              desc: adapters speak their own types; the loop maps them to services (ADR 0030)
         git-no-gh:
           files: ["**/internal/adapter/git/**", "!$test"]
           deny:
