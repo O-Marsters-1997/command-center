@@ -1,0 +1,128 @@
+package web_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+)
+
+func TestAPIPages(t *testing.T) {
+	t.Parallel()
+
+	st := seededStore(t, testNow)
+	server := newServer(st, testNow)
+
+	tests := []struct {
+		path string
+		keys []string
+	}{
+		{"/api/home", []string{"running", "nav"}},
+		{"/api/tickets", []string{"groups", "nav"}},
+		{"/api/factory", []string{"scope", "lanes"}},
+		{"/api/activity", []string{"days", "total", "tabs", "features"}},
+		{"/api/activity/tray", []string{"in_progress", "recent"}},
+		{"/api/insights", []string{"params", "tiles"}},
+		{"/api/repos", []string{"groups", "projects"}},
+		{"/api/launch", []string{"features"}},
+		{"/api/rail", []string{"needs_you", "features"}},
+		{"/api/rail?current=/tickets&closed=cc-sandbox", []string{"needs_you", "features"}},
+		{"/api/launch/candidates?ticket=sandbox://CC-1", []string{"models"}},
+		{"/api/build", []string{"rev", "ahead"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			t.Parallel()
+
+			first := do(t, server, http.MethodGet, tt.path, req{})
+			if first.Code != http.StatusOK {
+				t.Fatalf("GET %s: status = %d, want 200: %s", tt.path, first.Code, first.Body)
+			}
+			if got := first.Header.Get("Content-Type"); got != "application/json" {
+				t.Errorf("GET %s: Content-Type = %q, want application/json", tt.path, got)
+			}
+			var decoded map[string]json.RawMessage
+			if err := json.Unmarshal([]byte(first.Body), &decoded); err != nil {
+				t.Fatalf("GET %s: body is not a JSON object: %v", tt.path, err)
+			}
+			for _, key := range tt.keys {
+				if _, ok := decoded[key]; !ok {
+					t.Errorf("GET %s: no %q key in %s", tt.path, key, first.Body)
+				}
+			}
+			if strings.Contains(first.Body, `"age":"`) {
+				t.Errorf("GET %s carries a server-formatted age: %s", tt.path, first.Body)
+			}
+
+			etag := first.Header.Get("ETag")
+			if etag == "" {
+				t.Fatalf("GET %s: no ETag", tt.path)
+			}
+			repeat := do(t, server, http.MethodGet, tt.path, req{Header: http.Header{"If-None-Match": {etag}}})
+			if repeat.Code != http.StatusNotModified {
+				t.Errorf("GET %s with If-None-Match = %d, want 304", tt.path, repeat.Code)
+			}
+			if repeat.Body != "" {
+				t.Errorf("GET %s 304 carries a body: %q", tt.path, repeat.Body)
+			}
+		})
+	}
+}
+
+func TestAPIPages_keymap(t *testing.T) {
+	t.Parallel()
+
+	rec := do(t, newServer(openStore(t), testNow), http.MethodGet, "/api/keymap", req{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/keymap: status = %d, want 200", rec.Code)
+	}
+	var groups []struct {
+		Title string `json:"title"`
+		Rows  []struct {
+			Keys string `json:"keys"`
+			Does string `json:"does"`
+		} `json:"rows"`
+	}
+	if err := json.Unmarshal([]byte(rec.Body), &groups); err != nil {
+		t.Fatalf("GET /api/keymap: decode: %v", err)
+	}
+	if len(groups) == 0 || groups[0].Title == "" || len(groups[0].Rows) == 0 || groups[0].Rows[0].Keys == "" {
+		t.Errorf("GET /api/keymap = %s, want titled groups of keyed rows", rec.Body)
+	}
+}
+
+func TestAPIPages_unreachable(t *testing.T) {
+	t.Parallel()
+
+	dsn, drop, err := cctest.Create(t.Context())
+	if err != nil {
+		t.Fatalf("cctest.Create: %v", err)
+	}
+	st, err := store.OpenStore(dsn, store.SkipMigrate())
+	if err != nil {
+		t.Fatalf("OpenStore: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	server := newServer(st, testNow)
+	if err := drop(); err != nil {
+		t.Fatalf("drop database: %v", err)
+	}
+
+	rec := do(t, server, http.MethodGet, "/api/tickets", req{})
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("GET /api/tickets with the database closed: status = %d, want 503: %s", rec.Code, rec.Body)
+	}
+	var banner struct {
+		Glyph string `json:"glyph"`
+		Text  string `json:"text"`
+	}
+	if err := json.Unmarshal([]byte(rec.Body), &banner); err != nil {
+		t.Fatalf("GET /api/tickets 503 body is not the banner: %v", err)
+	}
+	if banner.Glyph != "failed" || banner.Text == "" {
+		t.Errorf("503 banner = %+v, want a failed glyph and text", banner)
+	}
+}

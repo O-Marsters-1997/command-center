@@ -5,6 +5,6 @@ ci = "async"
   suite = ["just ci"]
 
 [regen]
-  "internal/loop/testdata/**" = "go test ./internal/loop -update"
-  "internal/services/*/store/sqlc/**" = "sqlc generate"
+  "apps/server/internal/loop/testdata/**" = "go test ./apps/server/internal/loop -update"
+  "apps/server/internal/services/*/store/sqlc/**" = "sqlc generate"
   "web/src/wire/**" = "just wire"

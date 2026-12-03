@@ -1,0 +1,24 @@
+package workflow
+
+import "github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
+
+type Reason string
+
+const MissingDependencyMarker = "MISSING-DEPENDENCY:"
+
+type Ticket struct {
+	URL                 kernel.TicketURL
+	Repo                string
+	Branch              string
+	BlockedBy           []kernel.TicketURL
+	WorkedExampleBranch string
+	LaunchContext       string
+	Choice              AgentChoice
+}
+
+func (t Ticket) Ref() kernel.BranchRef { return kernel.BranchRef{Repo: t.Repo, Branch: t.Branch} }
+
+type ConflictAt struct {
+	BranchTip kernel.SHA
+	BaseTip   kernel.SHA
+}
