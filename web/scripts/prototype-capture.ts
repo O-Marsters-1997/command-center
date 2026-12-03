@@ -1,6 +1,6 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { chromium, type Page } from "@playwright/test";
+import { type Page, chromium } from "@playwright/test";
 
 const root = resolve(import.meta.dir, "../..");
 const prototype = join(root, "design/prototype");
@@ -22,7 +22,8 @@ mkdirSync(join(out, "components"), { recursive: true });
 cpSync(join(root, "internal/web/assets/fonts"), join(out, "assets/fonts"), { recursive: true });
 const fonts = (html: string, prefix: string) => html.replaceAll("/assets/fonts/", `${prefix}assets/fonts/`);
 const slug = (route: string) => route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home";
-const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&${{ "&": "amp", "<": "lt", ">": "gt", '"': "quot" }[c]};`);
+const escape = (s: string) =>
+  s.replace(/[&<>"]/g, (c) => `&${{ "&": "amp", "<": "lt", ">": "gt", '"': "quot" }[c]};`);
 
 const open = async (page: Page, url: string) => {
   try {
@@ -83,11 +84,16 @@ if (storybookUrl) {
     `</head><body>\n${body}\n</body></html>\n`;
 
   for (const story of stories) {
-    await open(page, new URL(`iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story`, storybookUrl).href);
+    await open(
+      page,
+      new URL(`iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story`, storybookUrl).href,
+    );
     await page.waitForTimeout(800);
     const captured = await page.evaluate(() => {
       const chrome = (el: Element) =>
-        el.tagName === "SCRIPT" || [...el.classList].some((c) => c.startsWith("sb-")) || el.id.startsWith("storybook-");
+        el.tagName === "SCRIPT" ||
+        [...el.classList].some((c) => c.startsWith("sb-")) ||
+        el.id.startsWith("storybook-");
       const portals = [...document.body.children].filter((el) => !chrome(el)).map((el) => el.outerHTML);
       return {
         failed: document.body.classList.contains("sb-show-errordisplay"),
@@ -109,7 +115,10 @@ if (storybookUrl) {
     );
     console.log(`prototype-capture: story ${story.id}`);
   }
-  writeFileSync(join(out, "components.html"), fonts(doc("Signal components", styles, sections.join("\n")), ""));
+  writeFileSync(
+    join(out, "components.html"),
+    fonts(doc("Signal components", styles, sections.join("\n")), ""),
+  );
   console.log(`prototype-capture: ${stories.length} stories -> snapshots/components.html`);
 }
 await browser.close();
