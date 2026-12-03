@@ -25,12 +25,13 @@ pending state, and `<Loading>` and `<Errored>` are the boundaries. `createResour
 
 ## Decision
 
-- **One client app.** Every page is a component in a single Solid 2 app in `web/`, written with
+- **One client app.** Every page is a component in a single Solid 2 app in `apps/web`, written with
   `solid-js` 2.x and `@solidjs/web` as the JSX import source. Vite builds it as a client-only bundle,
-  and Go embeds and serves it. There is no SSR, no start mode, no `"use server"` and no Node or Bun
+  and `cmd/cc` embeds it for the server to serve. There is no SSR, no start mode, no `"use server"` and no Node or Bun
   process at runtime. Go remains the only server.
-- **Go serves data, not markup.** Each page reads a JSON view model built by `internal/web/view`,
-  the same structs the pages are built from today. Verbs stay POSTs that queue intents for the loop
+- **Go serves data, not markup.** Each page reads a JSON view model built by `apps/server/internal/web/view`
+  and generated into `packages/wire`, the client's typed contract. The server answers `/api/*` and
+  `/stream`. Verbs stay POSTs that queue intents for the loop
   ([ADR 9](0009-the-loop-owns-reconciled-state.md)).
 - **Only plan derives, on the wire too** ([ADR 13](0013-only-plan-derives.md)). The client formats
   what it receives and never computes a state, reason, gate or offer. It maps a glyph word to the
@@ -40,10 +41,11 @@ pending state, and `<Loading>` and `<Errored>` are the boundaries. `createResour
   server-sent event stream, and the client patches its store from it. No page polls. The run log
   stays its own stream.
 - **URLs are unchanged.** Every current path, including `/s/{owner}/{name}/{n}`, `/f/{feature}` and
-  `/launch`, is a client route. Go answers any page path with the app shell, so every view stays
+  `/launch`, is a client route. The server answers every other GET with the app shell, so every view stays
   linkable and the rail stays mounted across navigation.
-- **One component library.** Every UI element is a Solid component in `web/src`, organised by
-  feature, and every shared component has an entry in a component catalogue. It follows the Solid 2
+- **One component library.** Every UI element is a Solid component. Shared components live in
+  `packages/ui`, feature code in `apps/web/src`, and every shared component has an entry in a
+  component catalogue. It follows the Solid 2
   rules in `frontend-best-practices`:
   - Props are read at the point of use, never destructured.
   - Branches and lists use `<Show>`, `<Switch>` and `<For>`.

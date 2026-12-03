@@ -14,11 +14,11 @@ attention, not by dependency.
   `checking`, `attention`, `done`, `failed`. The mapping is one table in `plan`, with `attention`
   covering `ReviewMe`, `NeedsYou` and `AwaitingInput`, and `failed` covering every state a human
   must repair.
-- `plan` returns words, glyphs and verbs, and `internal/web/view` owns how they are presented. One
+- `plan` returns words, glyphs and verbs, and `apps/server/internal/web/view` owns how they are presented. One
   table keyed by `plan.Verb` holds each verb's label, key binding and confirm text; the row's
   buttons and the help sheet's session-verb keys both read it, so a binding is written once. `plan`
   has no verb table.
-- The client maps the word the view model supplies to the named classes in `web/src/ui`:
+- The client maps the word the view model supplies to the named classes in `packages/ui/src`:
   `glyph glyph-{word}`, `data-glyph` and `data-hue`. It never chooses the word and never writes a
   colour. Segbars, meters, ribbons and banners colour by glyph too.
 - The rail groups by glyph: `failed` and `attention` are Needs you, `done` is Settled, everything else

@@ -22,30 +22,35 @@ Glossary: `CONTEXT.md`. Mechanism: `docs/designs/command-centre-design.md`. Deci
 
 ## Layout
 
-One binary, `cmd/cc`, wired together in `internal/app`.
+One binary. `cmd/cc` is the entrypoint: it embeds `cmd/cc/dist` and sees only the exported API of
+`apps/server`. `apps/server` is the Go backend, wired together in its root package. `apps/web` is the
+Solid app, and `packages/ui` and `packages/wire` are the shared TS
+([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)). Paths below are under
+`apps/server/internal/` unless they say otherwise.
 
-- `internal/services/<ctx>`: a service owns its tables, queries, pure `derive/`, routes and page
-  builders; its interface is its root package. Flat `internal/` is the kernel, the adapters and the
-  `loop` and `web` shells ([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)).
-- `internal/services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
+- `services/<ctx>`: a service owns its tables, queries, pure `derive/`, routes and page
+  builders; its interface is its root package. The rest of `internal/` is the kernel, the adapters
+  and the `loop` and `web` shells.
+- `services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
   ([ADR 13](docs/adr/0013-only-plan-derives.md)); it imports `delivery` and `workflow`, never the
   reverse, and otherwise only `spend`, `verdict` and `kernel`. `agentlog` parses agent transcripts.
   `services/insights/derive` is a leaf deriving the insights page from merged-ticket facts; `services/insights/store` reads those facts.
-- `internal/loop`: the tick loop. **The loop is the only writer of reconciled state**
+- `loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
-- `internal/db`: the embedded migrations, `Migrate`, and the `cctest` test database.
-- `internal/services/reconcile/store`: Postgres for the reconciled state, and the only importer of
+- `db`: the embedded migrations, `Migrate`, and the `cctest` test database.
+- `services/reconcile/store`: Postgres for the reconciled state, and the only importer of
   its generated `sqlc`
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Queries live in
-  `internal/services/reconcile/store/queries`, migrations in `internal/db/migrations`. Never edit an
+  `services/reconcile/store/queries`, migrations in `db/migrations`. Never edit an
   applied migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
-- `internal/web`: the app shell, the JSON view-model endpoints and `/stream`. It derives per
+- `web`: the JSON view-model endpoints under `/api`, `/stream` and the shell for every other GET. It derives per
   request through `reconcile/derive` and caches nothing.
-- `internal/adapter`: the edges to the outside world, `command`, `gh`, `git`, `tracker` and
+- `adapter`: the edges to the outside world, `command`, `gh`, `git`, `tracker` and
   `runner`, with each test double beside its adapter (`gh/ghtest`, `git/gittest` and so on).
-- `internal/config` and `internal/demo` sit beside `internal/app`, which composes the tiers.
+- `config` sits beside the root package, which composes the tiers, and `apps/server/demo` runs it
+  on fixtures.
 
 ## Frontend
 
@@ -56,7 +61,7 @@ The stack is unusual and the wrong assumption is expensive.
   route against `DESIGN.md` at 1440px and 390px with `just design-shots`.
 - **One Solid 2 app** in `apps/web/src` renders every page. Go answers each page path with the shell and
   serves JSON. No React, no app framework.
-- **View models are the wire.** `internal/web/view` structs are the JSON, and `just wire` generates
+- **View models are the wire.** `apps/server/internal/web/view` structs are the JSON, and `just wire` generates
   `packages/wire/src/*.ts` from them, checked in CI as sqlc output is
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Never hand-edit it. Times travel as
   RFC3339 stamps.
@@ -174,7 +179,7 @@ Tooling:
 - Pure logic in `apps/web/src/*.ts` runs under `bun test`. Components run under Vitest with the
   `@solidjs/diagnostics/vitest` matchers. Playwright journeys run against the real `cc` binary in
   demo mode.
-- `internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
+- `apps/server/internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
   a database per test cloned from a migration-hashed template. It sweeps disconnected test databases
   older than five minutes and its container stops after five idle minutes. Set `CC_TEST_DATABASE_URL`
   to use an existing Postgres server instead of Docker; run `just test-db-down` to remove the
@@ -183,8 +188,8 @@ Tooling:
 
 ## Boundaries: never hand-edit
 
-- `internal/services/*/store/sqlc/**` → `just sqlc`, committed with the query or migration change
-- `packages/wire/src/**` → `just wire`, committed with the `internal/web/view` change
+- `apps/server/internal/services/*/store/sqlc/**` → `just sqlc`, committed with the query or migration change
+- `packages/wire/src/**` → `just wire`, committed with the `apps/server/internal/web/view` change
 - `cmd/cc/dist/**` → `just assets` (builds `apps/web/dist`, copies it), gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md))
