@@ -1,6 +1,12 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
-import { composer, composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "../../lib/launch-styles.ts";
+import { composer, composerBar, launchActions, launchFlight, pendingMark, picker } from "../../lib/launch-styles.ts";
+import { Separator } from "@cc/ui/separator.tsx";
+import { DescriptionList } from "@cc/ui/description-list.tsx";
+import { Table } from "@cc/ui/table.tsx";
+import { Collapsible } from "@cc/ui/collapsible.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { accent, parseTicketWire, spendChart } from "../../lib/chart.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { Badge } from "@cc/ui/badge.tsx";
@@ -16,7 +22,7 @@ import { postVerb } from "../../api/actions.ts";
 import { get } from "../../api/client.ts";
 import { openLogStream } from "../../api/log-stream.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
-import { hasRightbar, stackProps } from "../../lib/page-styles.ts";
+import { hasRightbar } from "../../lib/page-styles.ts";
 import type { LogLine } from "@cc/wire/transcripts.ts";
 import type { SessionPage, StackLink } from "@cc/wire/view.ts";
 
@@ -253,7 +259,7 @@ function Transcript(props: { page: SessionPage }) {
   return (
     <>
       <Show when={props.page.empty}>
-        <p class="text-muted">Nothing to show yet: no run has written a log.</p>
+        <EmptyState>Nothing to show yet: no run has written a log.</EmptyState>
       </Show>
       <div class="mt-3 font-sans text-read leading-read [&_code]:font-mono [&_code]:tabular-nums [&_pre]:font-mono [&_pre]:tabular-nums">
         <For each={props.page.turns}>
@@ -350,7 +356,7 @@ function Transcript(props: { page: SessionPage }) {
 
 function RawLogTable(props: { page: SessionPage }) {
   return (
-    <Show when={props.page.raw_log.total} fallback={<p class="text-muted">No log was kept for this run.</p>}>
+    <Show when={props.page.raw_log.total} fallback={<EmptyState>No log was kept for this run.</EmptyState>}>
       <form
         class="flex flex-wrap items-center gap-2 mb-3"
         method="get"
@@ -385,13 +391,12 @@ function RawLogTable(props: { page: SessionPage }) {
       </form>
       <Show
         when={props.page.raw_log.lines.length}
-        fallback={<p class="text-muted">No lines match this filter.</p>}
+        fallback={<EmptyState>No lines match this filter.</EmptyState>}
       >
-        <div class="overflow-x-auto rounded-lg border border-border-soft">
-          <table
-            class="w-full table-fixed [&_td]:pt-2.5 [&_td]:align-top [&_td]:whitespace-nowrap [&_th:nth-child(-n+3)]:w-28"
-            aria-label="raw log"
-          >
+        <Table
+          label="raw log"
+          tableClass="table-fixed [&_td]:pt-2.5 [&_td]:align-top [&_td]:whitespace-nowrap [&_th:nth-child(-n+3)]:w-28"
+        >
             <thead>
               <tr>
                 <th scope="col">time</th>
@@ -412,20 +417,18 @@ function RawLogTable(props: { page: SessionPage }) {
                     </td>
                     <td>{l.Type}</td>
                     <td class="font-mono">{l.Tool}</td>
-                    <td class="[&_summary]:cursor-pointer [&_summary]:overflow-hidden [&_summary]:text-ellipsis">
-                      <details>
-                        <summary>{l.Summary}</summary>
+                    <td>
+                      <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
                         <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-2xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
                           {l.JSON}
                         </pre>
-                      </details>
+                      </Collapsible>
                     </td>
                   </tr>
                 )}
               </For>
             </tbody>
-          </table>
-        </div>
+        </Table>
       </Show>
     </Show>
   );
@@ -445,7 +448,7 @@ function SpendChart(props: { src: string }) {
         <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
       )}
     >
-      <Loading fallback={<p class="text-muted">Loading chart…</p>}>
+      <Loading fallback={<Skeleton label="Loading chart" class="h-40" />}>
         <Chart definition={definition()} label="Ticket spend" aspectRatio={3} />
       </Loading>
     </Errored>
@@ -469,7 +472,7 @@ function Insights(props: { page: SessionPage }) {
       </div>
       <div class={pulseCard}>
         <h2>Spend</h2>
-        <Show when={props.page.insights.spent} fallback={<p class="text-muted">No run has finished yet.</p>}>
+        <Show when={props.page.insights.spent} fallback={<EmptyState>No run has finished yet.</EmptyState>}>
           <SpendChart src={props.page.insights.chart_src} />
         </Show>
       </div>
@@ -477,7 +480,7 @@ function Insights(props: { page: SessionPage }) {
         <h2>Stage share</h2>
         <Show
           when={props.page.insights.stages.length}
-          fallback={<p class="text-muted">Not recorded: this ticket's runs carry no skill phases.</p>}
+          fallback={<EmptyState>Not recorded: this ticket's runs carry no skill phases.</EmptyState>}
         >
           <ul class={pulseLimits} aria-label="stage share">
             <For each={props.page.insights.stages}>
@@ -506,7 +509,7 @@ function Insights(props: { page: SessionPage }) {
         <h2>Tool use</h2>
         <Show
           when={props.page.insights.tools.length}
-          fallback={<p class="text-muted">No tool calls recorded.</p>}
+          fallback={<EmptyState>No tool calls recorded.</EmptyState>}
         >
           <ul class={pulseLimits} aria-label="tool use">
             <For each={props.page.insights.tools}>
@@ -534,9 +537,8 @@ function Insights(props: { page: SessionPage }) {
       </div>
       <div class={pulseCard}>
         <h2>Runs</h2>
-        <Show when={props.page.insights.runs.length} fallback={<p class="text-muted">No runs yet.</p>}>
-          <div class="overflow-x-auto rounded-lg border border-border-soft">
-            <table class="w-full" aria-label="runs">
+        <Show when={props.page.insights.runs.length} fallback={<EmptyState>No runs yet.</EmptyState>}>
+          <Table label="runs">
               <thead>
                 <tr>
                   <th scope="col">step</th>
@@ -552,11 +554,10 @@ function Insights(props: { page: SessionPage }) {
                   {(r) => (
                     <tr>
                       <td>
-                        <details>
-                          <summary>{r.step}</summary>
+                        <Collapsible summary={r.step}>
                           <p class="text-muted text-xs">{r.mix || "No tool calls."}</p>
                           <a href={`${props.page.transcript_path}?run=${r.id}`}>Open transcript</a>
-                        </details>
+                        </Collapsible>
                       </td>
                       <td class="font-mono">{r.start}</td>
                       <td class="font-mono">{r.duration}</td>
@@ -567,8 +568,7 @@ function Insights(props: { page: SessionPage }) {
                   )}
                 </For>
               </tbody>
-            </table>
-          </div>
+          </Table>
         </Show>
       </div>
     </section>
@@ -671,7 +671,7 @@ function StackDetails(props: { page: SessionPage }) {
           <p class="m-0 text-xs text-meta">Nothing blocks it and nothing waits on it.</p>
         </Show>
       </section>
-      <dl class={stackProps}>
+      <DescriptionList>
         <dt>PR</dt>
         <dd>
           <Show when={props.page.prurl} fallback="—">
@@ -692,7 +692,7 @@ function StackDetails(props: { page: SessionPage }) {
             {props.page.row.spend_pct_week.toFixed(2)}% of week
           </Show>
         </dd>
-      </dl>
+      </DescriptionList>
       <details>
         <summary class={stackFoldSummary}>Edit blockers</summary>
         <form
@@ -822,7 +822,7 @@ function Composer(props: { page: SessionPage }) {
               <For each={props.page.models}>{(m) => <option value={m}>{m}</option>}</For>
             </select>
           </label>
-          <span class={sep} />
+          <Separator />
           <label class={picker}>
             <span class="sr-only">Effort</span>
             <select value={effort()} onChange={(e) => setEffort(e.currentTarget.value)}>
@@ -830,7 +830,7 @@ function Composer(props: { page: SessionPage }) {
               <For each={props.page.efforts}>{(f) => <option value={f}>{f}</option>}</For>
             </select>
           </label>
-          <span class={sep} />
+          <Separator />
           <span class={picker} title={props.page.row.worktree}>
             Worktree
           </span>

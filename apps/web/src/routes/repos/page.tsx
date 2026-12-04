@@ -8,7 +8,12 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon, icon } from "@cc/ui/icon.tsx";
 import { Swatches } from "../../components/layout/swatches.tsx";
-import { pagePurpose, selectField } from "../../lib/page-styles.ts";
+import { selectField } from "../../lib/page-styles.ts";
+import { Collapsible } from "@cc/ui/collapsible.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { PageHeader } from "@cc/ui/page-header.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
+import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { useView } from "../../api/views.ts";
 import type { FeatureOffer, ReposPage as ReposView, RepoGroup, RepoRow, RepoSearch } from "@cc/wire/view.ts";
 
@@ -138,8 +143,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
         <span class="text-muted">{plural(props.group.count, "repo")}</span>
       </h2>
       <Show when={isProject()}>
-        <details class="mb-2">
-          <summary>Edit project</summary>
+        <Collapsible class="mb-2" summary="Edit project">
           <form
             method="post"
             class="mt-2 flex flex-wrap items-center gap-2"
@@ -172,7 +176,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
               Delete project
             </Button>
           </form>
-        </details>
+        </Collapsible>
       </Show>
       <For each={props.group.rows}>
         {(row) => (
@@ -237,9 +241,11 @@ function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
         </Badge>
       </Show>
       <Show when={!props.row.tracked && props.row.refused_branch}>
-        <Badge glyph="failed" title={`Default branch is ${props.row.refused_branch}, not main`}>
-          <StatusDot word="failed">Refused: {props.row.refused_branch}</StatusDot>
-        </Badge>
+        <Tooltip content={`Default branch is ${props.row.refused_branch}, not main`}>
+          <Badge glyph="failed">
+            <StatusDot word="failed">Refused: {props.row.refused_branch}</StatusDot>
+          </Badge>
+        </Tooltip>
       </Show>
       <Show when={!props.row.tracked && !props.row.refused_branch}>
         <form
@@ -259,7 +265,7 @@ function SearchResults(props: { query: string; submit: Submit; busy: boolean }) 
   const search = useView<RepoSearch>(() => `/repos/search?q=${encodeURIComponent(props.query)}`, "full_name");
   return (
     <Errored fallback={(err) => <Alert word="failed">search failed: {String(err)}</Alert>}>
-      <Loading fallback={<p class="text-muted text-sm p-2">Searching…</p>}>
+      <Loading fallback={<Skeleton label="Searching" />}>
         <Show when={search.search_error}>
           <Alert word="failed">gh search failed: {search.search_error}</Alert>
         </Show>
@@ -268,7 +274,7 @@ function SearchResults(props: { query: string; submit: Submit; busy: boolean }) 
             {(row) => <SearchHit row={row} submit={props.submit} busy={props.busy} />}
           </For>
           <Show when={search.rows.length === 0}>
-            <p class="text-muted text-sm p-2">No repos on GitHub match &ldquo;{search.query}&rdquo;.</p>
+            <EmptyState class="text-sm p-2">No repos on GitHub match &ldquo;{search.query}&rdquo;.</EmptyState>
           </Show>
         </div>
       </Loading>
@@ -344,7 +350,7 @@ function Content(props: { submit: Submit; busy: boolean }) {
             {(group) => <GroupSection group={group} page={page} submit={props.submit} busy={props.busy} />}
           </For>
           <Show when={page.groups.length === 0}>
-            <p class="text-muted">no repos tracked.</p>
+            <EmptyState>no repos tracked.</EmptyState>
           </Show>
           <NewProject page={page} submit={props.submit} busy={props.busy} />
         </div>
@@ -372,15 +378,15 @@ export default function ReposPage() {
   return (
     <section data-route="repos">
       <h1>Projects</h1>
-      <p class={pagePurpose}>
+      <PageHeader>
         Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch
         and a valid settings file. Import a feature from the repo that carries its label, then launch it.
-      </p>
+      </PageHeader>
       <Show when={error()}>
         <Alert word="failed">{error()}</Alert>
       </Show>
       <Errored fallback={(err) => <Alert word="failed">could not load projects: {String(err)}</Alert>}>
-        <Loading fallback={<p class="text-muted">loading…</p>}>
+        <Loading fallback={<Skeleton label="Loading projects" />}>
           <Content submit={submit} busy={pending() > 0} />
         </Loading>
       </Errored>

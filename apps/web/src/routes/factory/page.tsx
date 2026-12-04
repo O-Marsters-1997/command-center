@@ -12,7 +12,10 @@ import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { useView } from "../../api/views.ts";
-import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
+import { sectionCount } from "../../lib/page-styles.ts";
+import { PageHeader } from "@cc/ui/page-header.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
+import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { postLaunch, postVerb } from "../../api/actions.ts";
 import type { Age as AgeValue, Card as CardValue, Factory } from "@cc/wire/view.ts";
 import type { ProjectMark, ScopeTab } from "@cc/wire/viewkit.ts";
@@ -124,9 +127,9 @@ function Card(props: {
           <span class="font-mono text-xs text-meta">{props.card.ref}</span>
           <Show when={props.card.in_stage}>
             {(age) => (
-              <span class="ml-auto font-mono text-xs text-meta" title="Time in this stage">
+              <Tooltip content="Time in this stage" class="ml-auto font-mono text-xs text-meta">
                 <Age age={age()} />
-              </span>
+              </Tooltip>
             )}
           </Show>
         </span>
@@ -152,9 +155,9 @@ function Card(props: {
       <Show when={props.card.pr_url || props.card.spend_pct_week > 0}>
         <span class="flex items-center gap-2">
           <Show when={props.card.spend_pct_week > 0}>
-            <span class="font-mono text-xs text-meta" title="Share of this week's usage">
+            <Tooltip content="Share of this week's usage" class="font-mono text-xs text-meta">
               {props.card.spend_pct_week.toFixed(1)}% wk
-            </span>
+            </Tooltip>
           </Show>
           <Show when={props.card.pr_url}>
             <a class="ml-auto text-xs text-muted" href={props.card.pr_url} target="_blank" rel="noopener">
@@ -231,10 +234,10 @@ export function FactoryPage() {
   return (
     <section data-route="factory" class="factory">
       <Errored fallback={<Alert word="failed">The factory failed to load.</Alert>}>
-        <Loading fallback={<p>Loading the factory…</p>}>
+        <Loading fallback={<Skeleton label="Loading the factory" />}>
           <header class="mb-5">
             <h1>Factory</h1>
-            <p class={`${pagePurpose} flex flex-wrap gap-x-4 gap-y-1`}>
+            <PageHeader class="flex flex-wrap gap-x-4 gap-y-1">
               <StatusDot word="running" pulse={view.counts.working > 0}>
                 {view.counts.working} {plural(view.counts.working, "agent", "agents")} working
               </StatusDot>
@@ -245,7 +248,7 @@ export function FactoryPage() {
               </Show>
               <StatusDot word="attention">{view.counts.reviewing} to review</StatusDot>
               <StatusDot word="done">{view.counts.merged} merged</StatusDot>
-            </p>
+            </PageHeader>
           </header>
 
           <nav class="mb-4" aria-label="Factory scope">
@@ -335,12 +338,12 @@ export function FactoryPage() {
                             {col.title} <span class={sectionCount}>{col.total}</span>
                             <Show when={col.oldest}>
                               {(age) => (
-                                <span
+                                <Tooltip
+                                  content="Longest time in Review me"
                                   class="ml-auto font-mono text-xs font-normal text-meta"
-                                  title="Longest time in Review me"
                                 >
                                   oldest <Age age={age()} />
-                                </span>
+                                </Tooltip>
                               )}
                             </Show>
                           </h3>

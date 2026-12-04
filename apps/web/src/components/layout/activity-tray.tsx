@@ -5,6 +5,9 @@ import { railHeading } from "./styles.ts";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { Popover } from "@cc/ui/popover.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { createVerb } from "../../api/actions.ts";
 import { useView } from "../../api/views.ts";
 import type { Tray, TrayItem } from "@cc/wire/view.ts";
@@ -55,7 +58,7 @@ function Body(props: { tray: Tray }) {
     <>
       <Show
         when={props.tray.in_progress.length > 0}
-        fallback={<p class="text-muted m-0">Nothing in progress</p>}
+        fallback={<EmptyState class="m-0">Nothing in progress</EmptyState>}
       >
         <section aria-label="In progress">
           <h2 class={railHeading}>In progress</h2>
@@ -85,24 +88,38 @@ function Body(props: { tray: Tray }) {
   );
 }
 
-function Trigger(props: { tray?: Tray }) {
+function ActivityPopover(props: { tray?: Tray; failed?: boolean }) {
   const count = () => props.tray?.in_progress.length ?? 0;
   return (
-    <button
-      type="button"
-      id="activity-button"
-      class={button({ variant: "ghost", small: true })}
-      popovertarget="activity-tray"
-      aria-label={count() > 0 ? `Activity, ${count()} in progress` : "Activity"}
+    <Popover
+      triggerId="activity-button"
+      triggerClass={button({ variant: "ghost", small: true })}
+      label={count() > 0 ? `Activity, ${count()} in progress` : "Activity"}
+      trigger={
+        <>
+          <StatusDot word={count() > 0 ? (props.tray?.glyph ?? "done") : "done"} />
+          <span>Activity</span>
+          <Show when={count() > 0}>
+            <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-[760px]:group-data-[collapsed]/app:hidden">
+              {count()}
+            </span>
+          </Show>
+        </>
+      }
     >
-      <StatusDot word={count() > 0 ? (props.tray?.glyph ?? "done") : "done"} />
-      <span>Activity</span>
-      <Show when={count() > 0}>
-        <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-[760px]:group-data-[collapsed]/app:hidden">
-          {count()}
-        </span>
-      </Show>
-    </button>
+      <div id="activity-tray-body" class="flex flex-col gap-3">
+        <Show
+          when={props.tray}
+          fallback={
+            <Show when={props.failed} fallback={<Skeleton label="Loading activity" />}>
+              <p role="alert">Activity failed to load.</p>
+            </Show>
+          }
+        >
+          {(tray) => <Body tray={tray()} />}
+        </Show>
+      </div>
+    </Popover>
   );
 }
 
@@ -110,25 +127,10 @@ export function ActivityTray() {
   const view = useView<Tray>(() => "/activity/tray", "id");
 
   return (
-    <>
-      <Errored fallback={<Trigger />}>
-        <Loading fallback={<Trigger />}>
-          <Trigger tray={view} />
-        </Loading>
-      </Errored>
-      <div
-        id="activity-tray"
-        popover
-        class="fixed inset-auto right-4 top-12 m-0 open:flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3 rounded-lg border border-border bg-surface p-3 text-fg"
-      >
-        <div id="activity-tray-body" class="flex flex-col gap-3">
-          <Errored fallback={<p role="alert">Activity failed to load.</p>}>
-            <Loading fallback={<p class="text-muted m-0">Loading activity…</p>}>
-              <Body tray={view} />
-            </Loading>
-          </Errored>
-        </div>
-      </div>
-    </>
+    <Errored fallback={<ActivityPopover failed />}>
+      <Loading fallback={<ActivityPopover />}>
+        <ActivityPopover tray={view} />
+      </Loading>
+    </Errored>
   );
 }

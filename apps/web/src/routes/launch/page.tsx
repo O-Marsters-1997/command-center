@@ -20,8 +20,8 @@ import {
   launchSection,
   launchSectionTitle,
   picker,
-  sep,
 } from "../../lib/launch-styles.ts";
+import { Separator } from "@cc/ui/separator.tsx";
 import { postLaunch } from "../../api/actions.ts";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";
@@ -163,7 +163,7 @@ function Composer(props: { modal: LaunchModal }) {
             </For>
           </select>
         </span>
-        <span class={sep} />
+        <Separator />
         <span class={picker}>
           <select name="effort" aria-label="Effort">
             <option value="">Default</option>
@@ -172,7 +172,7 @@ function Composer(props: { modal: LaunchModal }) {
             </For>
           </select>
         </span>
-        <span class={sep} />
+        <Separator />
         <Show
           when={props.modal.workflows.length > 1}
           fallback={<input type="hidden" name="workflow" value={props.modal.workflow} />}
@@ -188,7 +188,7 @@ function Composer(props: { modal: LaunchModal }) {
               </For>
             </select>
           </span>
-          <span class={sep} />
+          <Separator />
         </Show>
         <span class={composerChip}>base origin/main</span>
       </div>

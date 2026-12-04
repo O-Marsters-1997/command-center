@@ -5,6 +5,7 @@ import { ActivityTray } from "./activity-tray.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { elapsed } from "../../lib/elapsed.ts";
 import { KeySheet } from "./key-sheet.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { persisted } from "../../primitives/persisted.ts";
 import {
   clampWidth,
@@ -631,7 +632,7 @@ function Sidebar(props: { state: SidebarState }) {
             </p>
           }
         >
-          <Loading fallback={<p class={railNote}>Loading…</p>}>
+          <Loading fallback={<Skeleton label="Loading the rail" />}>
             <RailBody view={view} state={props.state} tick={tick()} />
           </Loading>
         </Errored>
