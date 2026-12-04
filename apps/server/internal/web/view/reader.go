@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
@@ -45,6 +46,10 @@ type Board struct {
 	WaveCount        int                `json:"wave_count"`
 	LaunchCount      int                `json:"launch_count"`
 	Preview          LaunchPreviewView  `json:"preview"`
+	Waves            []WaveView         `json:"waves"`
+	Sub              string             `json:"sub"`
+	Pct              int                `json:"pct"`
+	Facts            []viewkit.Figure   `json:"facts"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -247,7 +252,29 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 			launchable = append(launchable, derive.TicketURL(row.URL))
 		}
 	}
+	waves := []WaveView{}
+	if params.Feature != "" {
+		waves = waveViews(params.Feature, f.snap, scoped)
+	}
+	merged := 0
+	for _, row := range scoped {
+		if row.State == derive.PRMerged {
+			merged++
+		}
+	}
+	pct := 0
+	if len(scoped) > 0 {
+		pct = merged * 100 / len(scoped)
+	}
 	return Board{
+		Waves: waves,
+		Sub:   fmt.Sprintf("%d of %d merged", merged, len(scoped)),
+		Pct:   pct,
+		Facts: []viewkit.Figure{
+			{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
+			{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},
+			{Label: "Merged", Value: strconv.Itoa(merged)},
+		},
 		Context:          context,
 		Launched:         launched,
 		TicketCount:      len(scoped),

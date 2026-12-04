@@ -28,7 +28,7 @@ function ago(stamp: string): string {
 function FeatureHead(props: { board: Board }) {
   return (
     <header class="mb-[22px] max-w-[1100px]">
-      <h1 class="mb-1 text-xl font-semibold tracking-display">{props.board.feature_scope}</h1>
+      <h1 class="mb-1 text-display font-semibold tracking-display">{props.board.feature_scope}</h1>
       <p class="mb-3.5 text-sm text-muted">
         <Show when={props.board.project_scope}>{props.board.project_scope} · </Show>
         <Show when={props.board.launched}>
@@ -52,6 +52,26 @@ function FeatureHead(props: { board: Board }) {
         </For>
       </div>
     </header>
+  );
+}
+
+function WaveSummaries(props: { board: Board }) {
+  return (
+    <ol class="mb-4 flex max-w-[1100px] flex-col gap-1 text-xs text-fg-2" aria-label="waves">
+      <For each={props.board.waves} keyed={(wave) => wave.name}>
+        {(wave) => (
+          <li class="flex flex-wrap items-center gap-x-3">
+            <StatusDot word={wave().glyph}>
+              <b class="font-medium">{wave().name}</b> {wave().word}
+            </StatusDot>
+            <span class="text-muted">{wave().line}</span>
+            <Show when={wave().note}>
+              <span class="text-muted">{wave().note}</span>
+            </Show>
+          </li>
+        )}
+      </For>
+    </ol>
   );
 }
 
@@ -127,6 +147,7 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
               </a>
             </div>
             <FeatureHead board={board} />
+            <WaveSummaries board={board} />
             <Switch>
               <Match when={props.mode === "graph"}>
                 <FeatureGraph groups={board.groups} />

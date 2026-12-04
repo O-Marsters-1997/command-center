@@ -171,6 +171,7 @@ export interface Row {
   checks: transcripts.Check[];
   red_checks: plan.RedCheck[];
   spend_pct_week: number /* float64 */;
+  cost: string;
   protected: plan.PathMatch[];
   launchable: boolean;
   selectable: boolean;
@@ -443,6 +444,16 @@ export interface ScopeBar {
 
 
 //////////
+// source: home.go
+
+export interface Action {
+  label: string;
+  verb: plan.Verb;
+  path: string;
+  primary: boolean;
+}
+
+//////////
 // source: keymap.go
 
 export interface KeyRow {
@@ -470,6 +481,14 @@ export interface PreviewPickRow {
   url: string;
   word: string;
   refusal: string;
+}
+export interface WaveView {
+  name: string;
+  glyph: plan.GlyphWord;
+  word: string;
+  line: string;
+  note: string;
+  tickets: Row[];
 }
 
 //////////
@@ -638,6 +657,10 @@ export interface Board extends Chrome {
   wave_count: number /* int */;
   launch_count: number /* int */;
   preview: LaunchPreviewView;
+  waves: WaveView[];
+  sub: string;
+  pct: number /* int */;
+  facts: viewkit.Figure[];
 }
 export interface Reader {
 }
@@ -799,6 +822,17 @@ export interface FilterTab {
 //////////
 // source: session.go
 
+export type VerbSection = string;
+export const SectionRun: VerbSection = "run";
+export const SectionPR: VerbSection = "pr";
+export const SectionLaunch: VerbSection = "launch";
+export const SectionDanger: VerbSection = "danger";
+export interface Confirm {
+  title: string;
+  body: string;
+  risk: viewkit.Figure[];
+  action: string;
+}
 export interface SessionPage {
   row: Row;
   stack: Stack;
@@ -874,6 +908,7 @@ export interface RunRow {
   start: string;
   duration: string;
   tokens: string;
+  cost: string;
   outcome: string;
   tool_calls: number /* int */;
   mix: string;
@@ -928,7 +963,10 @@ export interface VerbButton {
   verb: plan.Verb;
   label: string;
   key: string;
-  confirm: string;
+  section: VerbSection;
+  available: boolean;
+  why: string;
+  confirm: Option<Confirm>;
   pending: boolean;
 }
 

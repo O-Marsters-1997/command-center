@@ -44,7 +44,18 @@ const card = {
   feature_title: "alpha",
   launchable: false,
   pending_verbs: [],
-  buttons: [{ verb: "kill", label: "kill", key: "k", confirm: "kill on sandbox://CC-1", pending: false }],
+  buttons: [
+    {
+      verb: "kill",
+      label: "kill",
+      key: "k",
+      section: "danger",
+      available: true,
+      why: "",
+      confirm: { title: "kill #1?", body: "kill on sandbox://CC-1", risk: [], action: "kill" },
+      pending: false,
+    },
+  ],
 };
 const column = (stage: string, cards: object[]) => ({
   stage,

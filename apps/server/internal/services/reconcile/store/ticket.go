@@ -28,7 +28,7 @@ func (t Ticket) Plan() derive.Ticket {
 		blockedBy[i] = derive.TicketURL(url)
 	}
 	return derive.Ticket{
-		URL: derive.TicketURL(t.URL), Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy, Title: t.Title, Body: t.Body,
+		URL: derive.TicketURL(t.URL), Repo: t.Repo, Branch: t.Branch, Feature: t.Feature, BlockedBy: blockedBy, Title: t.Title, Body: t.Body,
 	}
 }
 

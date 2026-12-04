@@ -25,20 +25,18 @@ Stories:
 
 ## Avatar
 
-A small square showing one initial, tinted by a hue slot.
+A small neutral square showing one initial.
 
 Source: `packages/ui/src/avatar.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `initial` | `string` | yes |  |
-| `hue` | `number \| undefined` | no | Hue slot 1 to 3; omitted renders the neutral surface. |
 | `title` | `string` | no |  |
 
 Stories:
 
-- `avatar--default` (Default): a project with no chosen hue still needs a mark.
-- `avatar--hued` (Hued): the hue is how an operator tells projects apart at a glance.
+- `avatar--default` (Default): a project is a name and an initial on a neutral mark.
 - `avatar--titled` (Titled): the full project name must be reachable when the initial is ambiguous.
 
 ## Badge
@@ -141,7 +139,7 @@ Source: `packages/ui/src/chart.tsx`
 
 Stories:
 
-- `chart--trend` (Trend): a weekly series on the viz token, the shape every insights chart takes.
+- `chart--trend` (Trend): a weekly series on the chart-1 token, the shape every insights chart takes.
 
 ## Collapsible
 

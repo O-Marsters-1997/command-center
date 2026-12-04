@@ -39,7 +39,9 @@ type factoryJSON struct {
 				Launchable bool     `json:"launchable"`
 				Buttons    []struct {
 					Verb    string `json:"verb"`
-					Confirm string `json:"confirm"`
+					Confirm struct {
+						Body string `json:"body"`
+					} `json:"confirm"`
 				} `json:"buttons"`
 			} `json:"cards"`
 		} `json:"columns"`
@@ -210,7 +212,7 @@ func TestFactoryPage(t *testing.T) {
 		var kill string
 		for _, b := range card.Buttons {
 			if b.Verb == "kill" {
-				kill = b.Confirm
+				kill = b.Confirm.Body
 			}
 		}
 		if !strings.Contains(kill, "kill on "+card.URL) {

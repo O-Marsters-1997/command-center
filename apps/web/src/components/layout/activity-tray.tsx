@@ -100,7 +100,7 @@ function ActivityPopover(props: { tray?: Tray; failed?: boolean }) {
           <StatusDot word={count() > 0 ? (props.tray?.glyph ?? "done") : "done"} />
           <span>Activity</span>
           <Show when={count() > 0}>
-            <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-[760px]:group-data-[collapsed]/app:hidden">
+            <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-phone:group-data-[collapsed]/app:hidden">
               {count()}
             </span>
           </Show>

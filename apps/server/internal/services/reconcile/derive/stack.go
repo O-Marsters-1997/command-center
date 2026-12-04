@@ -16,13 +16,13 @@ func StackDepth(branch string, baseByBranch map[string]string) int {
 
 func WaveCount(blocking map[TicketURL][]TicketURL) int {
 	count := 0
-	for _, wave := range Waves(blocking) {
+	for _, wave := range WaveNumbers(blocking) {
 		count = max(count, wave)
 	}
 	return count
 }
 
-func Waves(blocking map[TicketURL][]TicketURL) map[TicketURL]int {
+func WaveNumbers(blocking map[TicketURL][]TicketURL) map[TicketURL]int {
 	depth := make(map[TicketURL]int, len(blocking))
 	visiting := make(map[TicketURL]bool, len(blocking))
 	var depthOf func(url TicketURL) int

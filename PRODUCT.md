@@ -76,10 +76,8 @@ merge, and show a whole feature's wave progress across repos.
 
 ## UI Direction
 
-Every page has converged on **Signal**, the design system in `DESIGN.md`. The migration is done:
-shared foundations, the shell and rail, the session and composer, the feature board and graph,
-the launch dialog, tickets, insights and repos, the keyboard sheet and toasts, and the phone
-pass all shipped. A changed page is judged against `DESIGN.md` with an `/impeccable audit` that
+The design system in `DESIGN.md` is **Reader**. Its tokens have landed; pages move to it one
+route at a time. A changed page is judged against `DESIGN.md` with an `/impeccable audit` that
 finds no P0 or P1 issues.
 
 ## Product Principles

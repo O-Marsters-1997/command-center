@@ -17,7 +17,7 @@ export function Swatches(props: { hues: number[]; checked: number }) {
               aria-label={`hue ${hue}`}
               checked={hue === props.checked}
             />
-            <Avatar initial="A" hue={hue} />
+            <Avatar initial={String(hue)} />
           </label>
         )}
       </For>

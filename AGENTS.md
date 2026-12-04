@@ -103,7 +103,7 @@ and menus use Kobalte
 - Utilities go in the component, for layout and spacing.
 - The state grammar stays named classes, because `view` supplies the words: the `glyph` family
   (`glyph glyph-{word}`), `ribbon`, `meter`, `meter-fill`, `segbar-segment`, `banner`, `flag`,
-  `flag-warning`, `avatar`, the `line-*` family, and the `[data-glyph]` and `[data-hue]` mappings
+  `flag-warning`, `avatar`, the `line-*` family, and the `[data-glyph]` mapping
   ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)).
 - Colour is an oklch token in `@theme` with no dark counterpart, never a literal in a component.
 

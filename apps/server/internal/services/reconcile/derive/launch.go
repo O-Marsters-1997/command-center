@@ -108,6 +108,42 @@ func (s Snapshot) LaunchPreview(picks []TicketURL) LaunchPreview {
 
 func (s Snapshot) SpendPaused() bool { return s.spendPaused }
 
+type Wave struct {
+	N       int
+	Tickets []TicketURL
+	Waits   []TicketURL
+}
+
+func Waves(feature string, s Snapshot) []Wave {
+	blocking := make(map[TicketURL][]TicketURL)
+	merged := make(map[TicketURL]bool)
+	var members []TicketURL
+	for _, e := range s.Entries {
+		if e.Ticket.Feature != feature {
+			continue
+		}
+		members = append(members, e.Ticket.URL)
+		blocking[e.Ticket.URL] = e.Ticket.BlockedBy
+		merged[e.Ticket.URL] = e.State == PRMerged
+	}
+	number := WaveNumbers(blocking)
+	var waves []Wave
+	for _, url := range members {
+		n := number[url]
+		for len(waves) < n {
+			waves = append(waves, Wave{N: len(waves) + 1})
+		}
+		w := &waves[n-1]
+		w.Tickets = append(w.Tickets, url)
+		for _, blocker := range blocking[url] {
+			if _, in := blocking[blocker]; in && !merged[blocker] && !slices.Contains(w.Waits, blocker) {
+				w.Waits = append(w.Waits, blocker)
+			}
+		}
+	}
+	return waves
+}
+
 type LaunchCandidate struct {
 	URL               TicketURL
 	Unlock            Unlock

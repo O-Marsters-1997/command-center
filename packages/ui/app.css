@@ -4,7 +4,7 @@
 
 @source "./src";
 
-@custom-variant fine-desktop (@media (hover: hover) and (pointer: fine) and (min-width: 761px));
+@custom-variant fine-desktop (@media (hover: hover) and (pointer: fine) and (min-width: 640px));
 
 @font-face {
   font-family: "Inter";
@@ -27,7 +27,7 @@
     margin: 0;
     background: var(--color-canvas);
     color: var(--color-fg);
-    font: 13px/var(--leading-ui) var(--font-sans);
+    font: var(--text-ui)/var(--leading-ui) var(--font-sans);
     font-feature-settings: "cv01", "ss03";
     letter-spacing: var(--tracking-tight);
   }
@@ -44,7 +44,7 @@
 
   h1 {
     margin: 0 0 var(--space-1);
-    font-size: var(--text-xl);
+    font-size: var(--text-display);
     font-weight: var(--font-weight-semibold);
     letter-spacing: var(--tracking-display);
   }
@@ -317,7 +317,7 @@
 
   .line-you {
     display: block;
-    margin: 0 0 var(--space-5) auto;
+    margin: 0 0 var(--space-4) auto;
     max-width: 80%;
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg);
@@ -348,7 +348,7 @@
     display: block;
     overflow: hidden;
     color: var(--color-meta);
-    font-size: var(--text-2xs);
+    font-size: var(--text-xs);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -414,27 +414,27 @@
   }
 
   [data-stage="1"] {
-    --stage: var(--color-viz);
+    --stage: var(--color-chart-1);
   }
 
   [data-stage="2"] {
-    --stage: color-mix(in oklab, var(--color-viz), var(--color-surface) 20%);
+    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 20%);
   }
 
   [data-stage="3"] {
-    --stage: color-mix(in oklab, var(--color-viz), var(--color-surface) 38%);
+    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 38%);
   }
 
   [data-stage="4"] {
-    --stage: color-mix(in oklab, var(--color-viz), var(--color-surface) 54%);
+    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 54%);
   }
 
   [data-stage="5"] {
-    --stage: color-mix(in oklab, var(--color-viz), var(--color-surface) 68%);
+    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 68%);
   }
 
   [data-stage="6"] {
-    --stage: color-mix(in oklab, var(--color-viz), var(--color-surface) 80%);
+    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 80%);
   }
 
   [data-stage="other"] {
@@ -450,7 +450,7 @@
   }
 
   .meter-fill[data-top] {
-    background: var(--color-viz);
+    background: var(--color-chart-1);
   }
 }
 

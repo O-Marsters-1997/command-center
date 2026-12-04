@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	insderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -224,4 +225,19 @@ func TestReader_Session(t *testing.T) {
 			t.Errorf("Session(acme/web/1) prompt mismatch (-want +got):\n%s", diff)
 		}
 	})
+}
+
+func TestSessionInsights_RunRowsCost(t *testing.T) {
+	t.Parallel()
+	tab := view.SessionInsights{Report: insderive.TicketReport{Runs: []insderive.RunFact{
+		{ID: 1, WeightUSD: 2.614},
+		{ID: 2},
+	}}}
+	var got []string
+	for _, r := range tab.RunRows() {
+		got = append(got, r.Cost)
+	}
+	if diff := cmp.Diff([]string{"$2.61", ""}, got); diff != "" {
+		t.Errorf("RunRows() costs mismatch (-want +got):\n%s", diff)
+	}
 }
