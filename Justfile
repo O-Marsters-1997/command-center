@@ -5,7 +5,7 @@ build: assets
     moon run cc:build
 
 wire:
-    moon run cc:wire
+    moon run cc:wire-lint
 
 log_view := "{ command -v hl >/dev/null && hl -P || cat; }"
 
