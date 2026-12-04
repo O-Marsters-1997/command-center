@@ -8,6 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -77,6 +78,22 @@ func TestModule_Frame(t *testing.T) {
 		}
 		if got := len(f.Input.Intents["sandbox://CC-1"]); got != 0 {
 			t.Errorf("pending intents = %d, want 0", got)
+		}
+	})
+
+	t.Run("derives under the configured limits", func(t *testing.T) {
+		t.Parallel()
+		limited, _ := open(t)
+		limited.WithConfig(config.Config{MaxAgents: 1, MaxVerifies: 1})
+		f, err := limited.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		want := reconcile.FrameOf(f.Input, derive.Daemon{
+			MaxAgents: 1, MaxVerifies: 1, Workflows: reconcile.Workflows(config.Workflows()),
+		})
+		if diff := cmp.Diff(want, f, exportAll); diff != "" {
+			t.Errorf("Frame() under max_agents 1 mismatch (-want +got):\n%s", diff)
 		}
 	})
 
