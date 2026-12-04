@@ -146,6 +146,9 @@ func TestLaunch(t *testing.T) {
 		if _, err := os.Stat(spawned.PromptPath); err != nil {
 			t.Errorf("Stat(prompt file) error = %v, want it written", err)
 		}
+		if spawned.OnExit == nil {
+			t.Error("spawn OnExit = nil, want it to nudge the loop")
+		}
 		summary, ok := f.Latest(t)[f.Tickets[0].URL]
 		if !ok {
 			t.Fatal("LatestRunsByTicket() has no run for sandbox://CC-1")

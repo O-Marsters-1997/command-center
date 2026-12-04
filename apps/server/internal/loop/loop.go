@@ -42,6 +42,7 @@ type Loop struct {
 	board     *published.Board
 
 	lastObserved time.Time
+	nextDeadline time.Time
 }
 
 func (l *Loop) checkout(repo string) string { return config.CheckoutPath(l.cfg.DataDir, repo) }
@@ -366,6 +367,7 @@ func (l *Loop) publishFinal(ctx context.Context, t *tick) {
 		return
 	}
 	l.board.Publish(f)
+	l.nextDeadline = f.Snapshot.NextDeadline()
 }
 
 func (l *Loop) recordRepoStates(ctx context.Context, obs derive.Observation) error {
@@ -403,17 +405,25 @@ func (l *Loop) recordRepoProblems(ctx context.Context, snap derive.Snapshot) err
 
 func (l *Loop) Run(ctx context.Context) error {
 	for {
+		l.nextDeadline = time.Time{}
 		if err := l.RunOnce(ctx); err != nil {
 			l.logger.Error("tick", "err", err)
+		}
+		var wakeup <-chan time.Time
+		if now := l.clock.Now(); l.nextDeadline.After(now) {
+			wakeup = l.clock.After(l.nextDeadline.Sub(now))
 		}
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-l.clock.After(reconcile.TickPeriod):
 		case <-l.nudgeCh:
+		case <-wakeup:
 		}
 	}
 }
+
+func (l *Loop) Nudge() { l.Nudger().Nudge() }
 
 func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []derive.Ticket, t *tick) error {
 	for _, tk := range tickets {

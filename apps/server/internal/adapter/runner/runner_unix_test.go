@@ -554,14 +554,34 @@ func TestProcessRunner_Reap(t *testing.T) {
 
 	t.Run("returns our child's exit code", func(t *testing.T) {
 		t.Parallel()
-		cmd := exec.Command("/bin/sh", "-c", "exit 3")
-		if err := cmd.Start(); err != nil {
-			t.Fatalf("Start(exit 3): %v", err)
+		r := runner.ProcessRunner{}
+		res, err := r.Spawn(t.Context(), runner.SpawnConfig{
+			AgentCommand: []string{"/bin/sh", "-c", "exit 3"}, WorktreePath: t.TempDir(),
+		})
+		if err != nil {
+			t.Fatalf("Spawn(exit 3) error = %v", err)
 		}
 
-		code, ok := (runner.ProcessRunner{}).Reap(cmd.Process.Pid)
+		code, ok := r.Reap(res.Pid)
 		if !ok || code != 3 {
-			t.Errorf("Reap(%d) = %d, %v, want 3, true", cmd.Process.Pid, code, ok)
+			t.Errorf("Reap(%d) = %d, %v, want 3, true", res.Pid, code, ok)
+		}
+	})
+
+	t.Run("OnExit runs when the child exits", func(t *testing.T) {
+		t.Parallel()
+		exited := make(chan struct{})
+		_, err := (runner.ProcessRunner{}).Spawn(t.Context(), runner.SpawnConfig{
+			AgentCommand: []string{"/bin/sh", "-c", "exit 0"}, WorktreePath: t.TempDir(),
+			OnExit: func() { close(exited) },
+		})
+		if err != nil {
+			t.Fatalf("Spawn(exit 0) error = %v", err)
+		}
+		select {
+		case <-exited:
+		case <-time.After(10 * time.Second):
+			t.Fatal("OnExit not called within 10s of the child exiting")
 		}
 	})
 

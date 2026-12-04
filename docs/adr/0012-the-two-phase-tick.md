@@ -34,6 +34,12 @@ no other reads, so the compiler keeps a step from reading the store mid-phase. S
 functions called in order in `RunOnce`: no slice of steps, no dispatch table. Launch asks
 `Snapshot.LaunchAfter(spawned)`, so a verb's spawn and an automatic launch share `max_agents`.
 
+Four things start a pass. The 15-second timer is the backstop: it catches GitHub state and anything
+missed across a restart. A nudge starts one at once, from a queued verb or an exiting agent run (the
+runner's `OnExit`). A scheduled wakeup starts one at `Snapshot.NextDeadline()`, the earliest hold
+expiry or command deadline, which the loop reads from the final Frame of each pass. Nudges that
+arrive during a pass coalesce into one further pass.
+
 ## Consequences
 
 A run disposed in absorb is pushed in the same pass. A verdict transition and the first-CI event for a
