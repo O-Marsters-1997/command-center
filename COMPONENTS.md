@@ -49,7 +49,7 @@ Source: `packages/ui/src/badge.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `variant` | `"status" \| "outline" \| "flag" \| "warning"` | no | `status` tints by `glyph`; `outline` is a tag-like label; `flag` and `warning` are ticket conditions. |
+| `variant` | `"status" \| "outline" \| "flag" \| "warning"` | no |  |
 | `glyph` | `GlyphWord` | no |  |
 | `tone` | `"default" \| "soft"` | no |  |
 | `size` | `"default" \| "compact"` | no |  |
@@ -204,11 +204,11 @@ Source: `packages/ui/src/progress.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `word` | `GlyphWord` | no |  |
-| `percent` | `number` | no | Fill from 0 to 100; a single bar. Omit with `segments` for a segmented bar. |
-| `stale` | `boolean` | no | Marks a single reading as out of date. |
+| `word` | `string` | no |  |
+| `percent` | `number` | no |  |
+| `stale` | `boolean` | no |  |
 | `label` | `string` | no |  |
-| `segments` | `Segment[]` | no | Each segment sized by its count and coloured by its glyph word. |
+| `segments` | `Segment[]` | no |  |
 
 Stories:
 

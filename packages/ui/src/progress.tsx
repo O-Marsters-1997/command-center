@@ -3,16 +3,9 @@ import type { GlyphWord } from "@cc/wire/plan.ts";
 
 export type Segment = { word: GlyphWord; count: number; title?: string };
 
-type ProgressProps = {
-  word?: GlyphWord;
-  /** Fill from 0 to 100; a single bar. Omit with `segments` for a segmented bar. */
-  percent?: number;
-  /** Marks a single reading as out of date. */
-  stale?: boolean;
-  label?: string;
-  /** Each segment sized by its count and coloured by its glyph word. */
-  segments?: Segment[];
-};
+type ProgressProps =
+  | { word?: GlyphWord; percent: number; stale?: boolean; label: string; segments?: never }
+  | { segments: Segment[]; word?: never; percent?: never; stale?: never; label?: never };
 
 /** A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments. */
 export function Progress(props: ProgressProps) {

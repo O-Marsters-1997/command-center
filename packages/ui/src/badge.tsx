@@ -34,7 +34,6 @@ export const badge = tv({
 });
 
 type BadgeProps = {
-  /** `status` tints by `glyph`; `outline` is a tag-like label; `flag` and `warning` are ticket conditions. */
   variant?: "status" | "outline" | "flag" | "warning";
   glyph?: GlyphWord;
   tone?: "default" | "soft";
