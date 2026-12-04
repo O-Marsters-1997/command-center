@@ -2,6 +2,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { Tray, TrayItem } from "@cc/wire/view.ts";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Button } from "@cc/ui/button.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 
 function clock(at: string): string {
@@ -29,7 +30,7 @@ export function TrayPanel(props: {
     <div class="flex flex-col gap-3">
       <Show
         when={props.tray.in_progress.length > 0}
-        fallback={<p class="m-0 text-muted">Nothing in progress</p>}
+        fallback={<EmptyState class="m-0">Nothing in progress</EmptyState>}
       >
         <section aria-label="In progress">
           <h2 class="mx-2 mt-0 mb-1 text-xs font-medium text-muted">In progress</h2>

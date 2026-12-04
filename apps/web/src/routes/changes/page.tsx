@@ -1,4 +1,5 @@
 import { useParams } from "@solidjs/router";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import {
   createEffect,
   createMemo,
@@ -121,7 +122,7 @@ export function ChangesPage() {
           )
         }
       >
-        <Loading fallback={<p>Loading changes…</p>}>
+        <Loading fallback={<Skeleton label="Loading changes" />}>
           <Show when={view.ticket}>
             <ChangesBody view={view} api={path()} />
           </Show>

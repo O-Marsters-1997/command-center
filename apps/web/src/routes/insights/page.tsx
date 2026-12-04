@@ -9,6 +9,9 @@ import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
 import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
+import { Table } from "@cc/ui/table.tsx";
 import type {
   BandView,
   HotspotView,
@@ -24,7 +27,6 @@ import type {
 import type { Gauge, ScopeTab } from "@cc/wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
-const tableFrame = "mt-3 overflow-x-auto rounded-lg border border-border-soft";
 const pulseCard =
   "rounded-card border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseChip =
@@ -32,8 +34,6 @@ const pulseChip =
 const limitList = "mt-4 grid list-none gap-4 p-0";
 const limitItem = "grid gap-1.5 text-sm";
 const limitMeter = "h-1.5 w-auto";
-const ledger =
-  "w-full [&_thead_th]:font-mono [&_thead_th]:uppercase [&_thead_th]:tracking-[0.06em]";
 const ledgerBar = "h-1.5 w-16 overflow-hidden rounded-sm bg-surface-2";
 const ledgerFill = "block h-full bg-viz";
 
@@ -59,7 +59,7 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href
         <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
       )}
     >
-      <Loading fallback={<p class="text-muted">Loading chart…</p>}>
+      <Loading fallback={<Skeleton label="Loading chart" class="h-40" />}>
         <Chart
           definition={definition()}
           label={props.mode === "rework" ? "Rework by week" : "Merged ticket cost"}
@@ -286,10 +286,9 @@ function Skills(props: { rows: SkillView[]; days: number }) {
   return (
     <Show
       when={props.rows.length > 0}
-      fallback={<p class="text-muted mt-3 mb-0">No skills loaded in the last {props.days} days</p>}
+      fallback={<EmptyState class="mt-3 mb-0">No skills loaded in the last {props.days} days</EmptyState>}
     >
-      <div class={tableFrame}>
-        <table class={ledger} aria-label="skills">
+      <Table label="skills" ledger class="mt-3">
           <thead>
             <tr>
               <th scope="col">Skill</th>
@@ -323,8 +322,7 @@ function Skills(props: { rows: SkillView[]; days: number }) {
               )}
             </For>
           </tbody>
-        </table>
-      </div>
+      </Table>
     </Show>
   );
 }
@@ -351,10 +349,9 @@ function Parks(props: { rows: ParkView[]; days: number }) {
       </p>
       <Show
         when={props.rows.length > 0}
-        fallback={<p class="text-muted mt-3 mb-0">No parked runs in the last {props.days} days</p>}
+        fallback={<EmptyState class="mt-3 mb-0">No parked runs in the last {props.days} days</EmptyState>}
       >
-        <div class={tableFrame}>
-          <table class={ledger} aria-label="why runs parked">
+        <Table label="why runs parked" ledger class="mt-3">
             <thead>
               <tr>
                 <th scope="col">Reason</th>
@@ -381,8 +378,7 @@ function Parks(props: { rows: ParkView[]; days: number }) {
                 )}
               </For>
             </tbody>
-          </table>
-        </div>
+        </Table>
       </Show>
     </section>
   );
@@ -397,10 +393,9 @@ function Jobs(props: { rows: JobView[]; days: number }) {
       </p>
       <Show
         when={props.rows.length > 0}
-        fallback={<p class="text-muted mt-3 mb-0">No failing jobs in the last {props.days} days</p>}
+        fallback={<EmptyState class="mt-3 mb-0">No failing jobs in the last {props.days} days</EmptyState>}
       >
-        <div class={tableFrame}>
-          <table class={ledger} aria-label="failing jobs">
+        <Table label="failing jobs" ledger class="mt-3">
             <thead>
               <tr>
                 <th scope="col">Job</th>
@@ -430,8 +425,7 @@ function Jobs(props: { rows: JobView[]; days: number }) {
                 )}
               </For>
             </tbody>
-          </table>
-        </div>
+        </Table>
       </Show>
       <p class={["mt-3", sub]}>
         Rollup checks, such as the repo's insights.rollup_checks (default *-status-check), are left out: they
@@ -451,10 +445,9 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
       </p>
       <Show
         when={props.rows.length > 0}
-        fallback={<p class="text-muted mt-3 mb-0">No conflicts recorded in the last {props.days} days</p>}
+        fallback={<EmptyState class="mt-3 mb-0">No conflicts recorded in the last {props.days} days</EmptyState>}
       >
-        <div class={tableFrame}>
-          <table class="w-full" aria-label="conflict hotspots">
+        <Table label="conflict hotspots" class="mt-3">
             <thead>
               <tr>
                 <th scope="col">Path</th>
@@ -495,8 +488,7 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
                 )}
               </For>
             </tbody>
-          </table>
-        </div>
+        </Table>
       </Show>
     </section>
   );
@@ -511,7 +503,7 @@ function Pairs(props: { rows: PairView[]; days: number }) {
       </p>
       <Show
         when={props.rows.length > 0}
-        fallback={<p class="text-muted mt-3 mb-0">No pairs in the last {props.days} days</p>}
+        fallback={<EmptyState class="mt-3 mb-0">No pairs in the last {props.days} days</EmptyState>}
       >
         <ul class="mt-3 grid list-none gap-3 p-0">
           <For each={props.rows}>
@@ -556,7 +548,7 @@ export function Insights() {
   return (
     <section data-route="insights">
       <Errored fallback={<Alert word="failed">Insights failed to load.</Alert>}>
-        <Loading fallback={<p class="text-muted">Loading insights…</p>}>
+        <Loading fallback={<Skeleton label="Loading insights" />}>
           <header class="mb-5 flex flex-wrap items-end gap-4">
             <div>
               <h1>Insights</h1>
@@ -619,7 +611,7 @@ export function Insights() {
               <div class="mt-4">
                 <Show
                   when={page.cost.Dots.length > 0}
-                  fallback={<p class="text-muted">No merged tickets in the last {days()} days</p>}
+                  fallback={<EmptyState>No merged tickets in the last {days()} days</EmptyState>}
                 >
                   <ChartPanel src={page.chart_src} mode="cost" onOpen={navigate} />
                 </Show>
@@ -641,7 +633,7 @@ export function Insights() {
                 <p class={sub}>Where a ticket's tokens go, largest stage first.</p>
                 <Show
                   when={page.stage_ranked.length > 0}
-                  fallback={<p class="text-muted mt-3 mb-0">No recorded tickets in the last {days()} days</p>}
+                  fallback={<EmptyState class="mt-3 mb-0">No recorded tickets in the last {days()} days</EmptyState>}
                 >
                   <div class="mt-3">
                     <StageList rows={page.stage_ranked} />
@@ -660,7 +652,7 @@ export function Insights() {
             <Tiles tiles={page.rework_view} label="Rework metric" selected={page.rework.Selected} cols={3} />
             <Show
               when={page.rework.Weeks.length > 0}
-              fallback={<p class="text-muted mt-4 mb-0">No merged tickets in the last {days()} days</p>}
+              fallback={<EmptyState class="mt-4 mb-0">No merged tickets in the last {days()} days</EmptyState>}
             >
               <div class="mt-4">
                 <ChartPanel src={page.rework_src} mode="rework" onOpen={navigate} />
@@ -675,7 +667,7 @@ export function Insights() {
             </p>
             <Show
               when={page.stage_bars.length > 0}
-              fallback={<p class="text-muted mt-3 mb-0">No recorded tickets in the last {days()} days</p>}
+              fallback={<EmptyState class="mt-3 mb-0">No recorded tickets in the last {days()} days</EmptyState>}
             >
               <ul class="mt-3 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-sm" aria-label="stages">
                 <For each={page.stage_flow}>
@@ -696,7 +688,7 @@ export function Insights() {
           </section>
           <Show
             when={page.params.repo}
-            fallback={<p class="text-muted mt-4 mb-0">Pick a repo above to see its skills.</p>}
+            fallback={<EmptyState class="mt-4 mb-0">Pick a repo above to see its skills.</EmptyState>}
           >
             <section class={[pulseCard, "mt-4"]} aria-labelledby="skills-h">
               <h2 id="skills-h">Skills</h2>

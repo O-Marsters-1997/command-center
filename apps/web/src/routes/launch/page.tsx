@@ -20,8 +20,9 @@ import {
   launchSection,
   launchSectionTitle,
   picker,
-  sep,
 } from "../../lib/launch-styles.ts";
+import { Separator } from "@cc/ui/separator.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { postLaunch } from "../../api/actions.ts";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";
@@ -130,7 +131,7 @@ function Picker() {
       </header>
       <div class={slots.body()}>
         <Errored fallback={<Alert word="failed">could not load features.</Alert>}>
-          <Loading fallback={<p class="text-muted">loading&hellip;</p>}>
+          <Loading fallback={<Skeleton label="Loading features" />}>
             <Picks picker={picker} />
           </Loading>
         </Errored>
@@ -163,7 +164,7 @@ function Composer(props: { modal: LaunchModal }) {
             </For>
           </select>
         </span>
-        <span class={sep} />
+        <Separator />
         <span class={picker}>
           <select name="effort" aria-label="Effort">
             <option value="">Default</option>
@@ -172,7 +173,7 @@ function Composer(props: { modal: LaunchModal }) {
             </For>
           </select>
         </span>
-        <span class={sep} />
+        <Separator />
         <Show
           when={props.modal.workflows.length > 1}
           fallback={<input type="hidden" name="workflow" value={props.modal.workflow} />}
@@ -188,7 +189,7 @@ function Composer(props: { modal: LaunchModal }) {
               </For>
             </select>
           </span>
-          <span class={sep} />
+          <Separator />
         </Show>
         <span class={composerChip}>base origin/main</span>
       </div>

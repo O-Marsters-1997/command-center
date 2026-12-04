@@ -8,8 +8,8 @@ import {
   launchSection,
   launchSectionTitle,
   picker,
-  sep,
 } from "../../lib/launch-styles.ts";
+import { Separator } from "@cc/ui/separator.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
@@ -223,7 +223,7 @@ export function RequestDialog(props: {
                       <For each={props.request.models}>{(m) => <option value={m} selected={m === props.request.model}>{m}</option>}</For>
                     </select>
                   </label>
-                  <span class={sep} />
+                  <Separator />
                   <label class={picker}>
                     <span class="sr-only">Effort</span>
                     <select name="effort">

@@ -102,9 +102,12 @@ test("the activity page renders its rows and the tray ages follow the clock with
 
   expect(container.querySelector("#act-4")?.textContent).toContain("refused: dirty worktree");
   expect(container.querySelector("#act-4 a[href='/s/acme/cc/1']")).not.toBeNull();
-  const item = () => container.querySelector("#activity-tray-body li")?.textContent ?? "";
+  const button = container.querySelector<HTMLButtonElement>("#activity-button");
+  expect(button?.getAttribute("aria-label")).toBe("Activity, 1 in progress");
+  button?.click();
+  await settle();
+  const item = () => document.querySelector("#activity-tray-body li")?.textContent ?? "";
   expect(item()).toContain("held · now");
-  expect(container.querySelector("#activity-button")?.getAttribute("aria-label")).toBe("Activity, 1 in progress");
   const fetched = fetchMock.mock.calls.length;
 
   await interact("the clock ticks", async () => {
