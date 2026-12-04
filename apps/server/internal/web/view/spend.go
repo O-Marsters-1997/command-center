@@ -93,8 +93,8 @@ func ApplyTicketSpend(rows []Row, byURL map[string]reconcile.BoardTicketSpend, f
 }
 
 func formatUSD(v float64) string {
-	if v <= 0 {
-		return ""
+	if s := fmt.Sprintf("$%.2f", v); v > 0 && s != "$0.00" {
+		return s
 	}
-	return fmt.Sprintf("$%.2f", v)
+	return ""
 }
