@@ -150,6 +150,8 @@ packages:
     output_path: packages/wire/src/store.ts
     enum_style: union
     include_files: [events.go]
+    frontmatter: |
+      import type * as plan from "./plan";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
     output_path: packages/wire/src/verdict.ts
     enum_style: union
