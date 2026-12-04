@@ -69,7 +69,7 @@ func TestStackDepth(t *testing.T) {
 	}
 }
 
-func TestWaves(t *testing.T) {
+func TestWaveNumbers(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -102,9 +102,9 @@ func TestWaves(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got := derive.Waves(tt.blocking)
+			got := derive.WaveNumbers(tt.blocking)
 			if !maps.Equal(got, tt.want) {
-				t.Errorf("Waves(%v) = %v, want %v", tt.blocking, got, tt.want)
+				t.Errorf("WaveNumbers(%v) = %v, want %v", tt.blocking, got, tt.want)
 			}
 			highest := 0
 			for _, wave := range got {

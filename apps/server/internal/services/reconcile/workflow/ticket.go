@@ -10,6 +10,7 @@ type Ticket struct {
 	URL                 kernel.TicketURL
 	Repo                string
 	Branch              string
+	Feature             string
 	BlockedBy           []kernel.TicketURL
 	Title               string
 	Body                string

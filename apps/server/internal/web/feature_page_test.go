@@ -28,7 +28,13 @@ type featureJSON struct {
 	TicketCount  int    `json:"ticket_count"`
 	WaveCount    int    `json:"wave_count"`
 	LaunchCount  int    `json:"launch_count"`
-	Launched     *struct {
+	Waves        []struct {
+		Name    string       `json:"name"`
+		Word    string       `json:"word"`
+		Note    string       `json:"note"`
+		Tickets []featureRow `json:"tickets"`
+	} `json:"waves"`
+	Launched *struct {
 		Stamp string `json:"stamp"`
 	} `json:"launched"`
 	Sections []struct {
@@ -151,6 +157,11 @@ func TestFeaturePage(t *testing.T) {
 		}
 		if launched.TicketCount != 2 || launched.WaveCount != 2 {
 			t.Errorf("GET /api/f/board-scope tickets, waves = %d, %d, want 2, 2", launched.TicketCount, launched.WaveCount)
+		}
+
+		if len(launched.Waves) != 2 || len(launched.Waves[1].Tickets) != 1 ||
+			launched.Waves[1].Word != "blocked" || launched.Waves[1].Note != "Unlocks when #ROOT merges" {
+			t.Errorf("GET /api/f/board-scope waves = %+v, want a second blocked wave unlocked by #ROOT", launched.Waves)
 		}
 
 		unlaunched := getFeature(t, server, "/api/f/sqlc-migration")
