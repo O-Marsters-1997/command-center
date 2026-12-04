@@ -934,7 +934,7 @@ func testVerbFromSession(t *testing.T) {
 		return got.UndoID
 	}
 
-	t.Run("a verb queues, answers its undo id and shows pending on the next read", func(t *testing.T) {
+	t.Run("a verb queues, answers its undo id and shows pending once the hold expires", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
 		srv := newServer(st, testNow)
@@ -945,9 +945,13 @@ func testVerbFromSession(t *testing.T) {
 		if rec.Code != http.StatusOK || undoID(t, rec) == 0 {
 			t.Fatalf("POST /api/verb from session = %d %q, want 200 with an undo id", rec.Code, rec.Body)
 		}
-		page, _ := getSession(t, st, "/s/acme/web/1")
+		held, _ := getSession(t, st, "/s/acme/web/1")
+		if kill, ok := verbOf(held, derive.VerbKill); !ok || kill.Pending {
+			t.Errorf("kill inside the undo hold = %+v, want held, not pending", kill)
+		}
+		page, _ := getSessionAt(t, st, testNow.Add(time.Hour), "/s/acme/web/1")
 		if kill, ok := verbOf(page, derive.VerbKill); !ok || !kill.Pending {
-			t.Errorf("kill after POST = %+v, want pending", kill)
+			t.Errorf("kill after the hold = %+v, want pending", kill)
 		}
 	})
 

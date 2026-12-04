@@ -1,6 +1,9 @@
 package loop
 
-import "github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
+import (
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
+)
 
 type Option func(*Deps)
 
@@ -14,4 +17,4 @@ func WithValidator(v ValidateFunc) Option { return func(d *Deps) { d.Validate = 
 
 func WithRemoteOf(r RemoteFunc) Option { return func(d *Deps) { d.RemoteOf = r } }
 
-func WithPublisher(p stream.Publisher) Option { return func(d *Deps) { d.Publisher = p } }
+func WithPublisher(p stream.Publisher) Option { return func(d *Deps) { d.Board = published.New(p) } }

@@ -390,6 +390,9 @@ func TestChangesPage(t *testing.T) {
 						return
 					}
 					consumer <- st.ConsumeVerbIntent(t.Context(), intents[0].ID, storepkg.Consumption{At: testNow})
+					for ; t.Context().Err() == nil; <-poll.C {
+						republish(t, server)
+					}
 					return
 				}
 			}

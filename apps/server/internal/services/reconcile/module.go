@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -60,10 +61,22 @@ type Deps struct {
 
 type Module struct {
 	deps   Deps
+	daemon derive.Daemon
 	closer io.Closer
 }
 
-func Build(deps Deps) *Module { return &Module{deps: deps} }
+func Build(deps Deps) *Module {
+	workflows := deps.Workflows
+	if workflows == nil {
+		workflows = Workflows(config.Workflows())
+	}
+	return &Module{deps: deps, daemon: derive.Daemon{Workflows: workflows}}
+}
+
+func (m *Module) WithConfig(cfg config.Config) *Module {
+	m.daemon.MaxAgents, m.daemon.MaxVerifies, m.daemon.SpendLimit5h = cfg.MaxAgents, cfg.MaxVerifies, cfg.SpendLimit5h
+	return m
+}
 
 func New(st *store.Store, spender Spender, workflows map[string]workflow.Workflow) *Module {
 	return Build(Deps{Store: st, Usage: spender, Workflows: workflows})
@@ -102,6 +115,42 @@ func (m *Module) Load(ctx context.Context) (derive.Input, error) {
 	}
 	in.FiveHour = spent.Readings[agentlog.FiveHour].Utilization
 	return in, nil
+}
+
+func (m *Module) Frame(ctx context.Context, now time.Time, obs, prev derive.Observation) (Frame, error) {
+	in, err := m.Load(ctx)
+	if err != nil {
+		return Frame{}, err
+	}
+	in.Now, in.Obs, in.Prev = now, obs, prev
+	in.Intents, in.Held = splitHeld(in.Intents, now)
+	return FrameOf(in, m.daemon), nil
+}
+
+type Frame struct {
+	Input    derive.Input
+	Snapshot derive.Snapshot
+}
+
+func FrameOf(in derive.Input, d derive.Daemon) Frame {
+	return Frame{Input: in, Snapshot: d.Derive(in)}
+}
+
+func splitHeld(
+	byTicket map[derive.TicketURL][]derive.Intent, now time.Time,
+) (released, held map[derive.TicketURL][]derive.Intent) {
+	released = make(map[derive.TicketURL][]derive.Intent, len(byTicket))
+	held = make(map[derive.TicketURL][]derive.Intent)
+	for url, intents := range byTicket {
+		for _, i := range intents {
+			if i.HeldAt(now) {
+				held[url] = append(held[url], i)
+			} else {
+				released[url] = append(released[url], i)
+			}
+		}
+	}
+	return released, held
 }
 
 func (m *Module) Queue(ctx context.Context, r VerbRequest) (int64, error) {

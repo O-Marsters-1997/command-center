@@ -22,6 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -41,6 +42,7 @@ type App struct {
 	lock      *Flock
 	pool      *pgxpool.Pool
 	reconcile *reconcile.Module
+	board     *published.Board
 	repos     *repos.Module
 	loop      *loop.Loop
 	sampler   *loop.Sampler
@@ -129,6 +131,8 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 			err = errors.Join(err, reconcileModule.Close())
 		}
 	}()
+	reconcileModule.WithConfig(cfg)
+	board := published.New(hub)
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reconcileModule, reposModule, seams.Forge, cfg)
 	}
@@ -136,16 +140,15 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
 		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
 		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notify.Log{Logger: logger},
-		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Publisher: hub,
+		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Board: board,
 		Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
 	})
-	reader := view.NewReader(reconcileModule, usageModule, memoryModule, reposModule, ws.DataDir, view.ReaderSettings{
-		BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h,
-	})
+	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
+	reader := view.NewReader(reconcileModule, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
 	server := web.NewServer(web.Deps{
 		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
-		AgentCommand: cfg.AgentCommand, Hub: hub, Assets: seams.Assets,
+		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
 		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
@@ -156,6 +159,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		lock:      lock,
 		pool:      pool,
 		reconcile: reconcileModule,
+		board:     board,
 		repos:     reposModule,
 		loop:      lp,
 		sampler: &loop.Sampler{
@@ -183,6 +187,8 @@ func (a *App) SampleOnce(ctx context.Context) error {
 }
 
 func (a *App) Reconcile() *reconcile.Module { return a.reconcile }
+
+func (a *App) Board() *published.Board { return a.board }
 
 func (a *App) Repos() *repos.Module { return a.repos }
 

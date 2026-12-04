@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -33,12 +32,13 @@ type frame struct {
 
 func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame, error) {
 	f := frame{now: now}
-	var err error
+	latest, err := r.published()
+	if err != nil {
+		return frame{}, err
+	}
+	f.in, f.snap = latest.Input, latest.Snapshot
 	if f.tickets, err = r.reconcile.Tickets(ctx); err != nil {
 		return frame{}, fmt.Errorf("load tickets: %w", err)
-	}
-	if f.in, err = r.reconcile.Load(ctx); err != nil {
-		return frame{}, fmt.Errorf("load plan input: %w", err)
 	}
 	if f.repos, err = r.repos.Repos(ctx); err != nil {
 		return frame{}, fmt.Errorf("load repos: %w", err)
@@ -56,8 +56,6 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	}
 	p, f.project = p.Scoped(f.repos, projects, f.tickets)
 	f.params = p
-	f.in.Now = now
-	f.snap = derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(f.in)
 	f.projects = projectMarks(f.repos)
 	f.rows = deriveRows(f.tickets, f.in, f.snap, f.projects)
 	activities, err := r.reconcile.Activities(ctx)

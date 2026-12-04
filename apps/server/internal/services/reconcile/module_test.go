@@ -8,6 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -55,6 +56,57 @@ func TestModule_Load(t *testing.T) {
 	if len(got.Tickets) != 1 {
 		t.Errorf("Load().Tickets = %d, want 1", len(got.Tickets))
 	}
+}
+
+func TestModule_Frame(t *testing.T) {
+	t.Parallel()
+	m, st := open(t)
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.Verb(t, st, store.VerbRequest{
+		Ticket: "sandbox://CC-1", Verb: derive.VerbKill, At: at, QueuedBy: derive.QueuedByOwner,
+		HoldUntil: at.Add(time.Minute),
+	})
+
+	t.Run("splits an intent still held out of the pending ones", func(t *testing.T) {
+		t.Parallel()
+		f, err := m.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		if got, want := len(f.Input.Held["sandbox://CC-1"]), 1; got != want {
+			t.Errorf("held intents = %d, want %d", got, want)
+		}
+		if got := len(f.Input.Intents["sandbox://CC-1"]); got != 0 {
+			t.Errorf("pending intents = %d, want 0", got)
+		}
+	})
+
+	t.Run("derives under the configured limits", func(t *testing.T) {
+		t.Parallel()
+		limited, _ := open(t)
+		limited.WithConfig(config.Config{MaxAgents: 1, MaxVerifies: 1})
+		f, err := limited.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		want := reconcile.FrameOf(f.Input, derive.Daemon{
+			MaxAgents: 1, MaxVerifies: 1, Workflows: reconcile.Workflows(config.Workflows()),
+		})
+		if diff := cmp.Diff(want, f, exportAll); diff != "" {
+			t.Errorf("Frame() under max_agents 1 mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("releases the intent once the hold has expired", func(t *testing.T) {
+		t.Parallel()
+		f, err := m.Frame(t.Context(), at.Add(time.Hour), derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		if got, want := len(f.Input.Intents["sandbox://CC-1"]), 1; got != want {
+			t.Errorf("pending intents = %d, want %d", got, want)
+		}
+	})
 }
 
 func TestModule_Queue(t *testing.T) {

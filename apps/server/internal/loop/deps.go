@@ -11,11 +11,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 )
 
 type forge interface {
@@ -64,7 +64,7 @@ type Deps struct {
 	Notifier  notifier
 	Validate  ValidateFunc
 	RemoteOf  RemoteFunc
-	Publisher stream.Publisher
+	Board     *published.Board
 	Workflows map[string]reconcile.Workflow
 	Config    config.Config
 	Workspace config.Workspace
@@ -83,7 +83,7 @@ func New(d Deps) *Loop {
 		logger: d.Logger, usage: d.Usage, memory: d.Memory, repos: d.Repos,
 		reconcile: d.Reconcile, observe: d.Observe, clock: d.Clock, runner: d.Runner,
 		forge: d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
-		validate: d.Validate, remoteOf: d.RemoteOf, publisher: d.Publisher,
+		validate: d.Validate, remoteOf: d.RemoteOf, board: d.Board,
 		workflows: d.Workflows, cfg: d.Config, ws: d.Workspace,
 		nudgeCh: make(chan struct{}, 1),
 	}

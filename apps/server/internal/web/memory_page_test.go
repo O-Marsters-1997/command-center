@@ -207,7 +207,7 @@ func TestAPIMemory(t *testing.T) {
 		}
 		t.Cleanup(pool.Close)
 		spender := usage.New(pool, nil)
-		server := web.NewServer(web.Deps{
+		server := serve(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
 			Usage: spender, Reconcile: reconcile.New(st, spender, nil), Memory: memory.New(pool, nil),
 			Repos: repos.New(pool, nil, nil, nil, nil),

@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -90,9 +91,9 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
-	s.view = view.NewReader(d.Reconcile, d.Usage, d.Memory, d.Repos, d.DataDir, view.ReaderSettings{
-		BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h,
-	})
+	board := cmp.Or(d.Board, published.New(s.hub))
+	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}
+	s.view = view.NewReader(d.Reconcile, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
 	mux := http.NewServeMux()
 	mux.Handle("GET /stream", s.handle(s.handleStream))
@@ -165,7 +166,7 @@ func (s *Server) handle(h func(http.ResponseWriter, *http.Request) error) http.H
 		if err == nil || !isAPI(r) {
 			return err
 		}
-		if status, _ := handlers.Classify(err); status != http.StatusServiceUnavailable {
+		if status, _ := handlers.Classify(err); status != http.StatusServiceUnavailable || errors.Is(err, view.ErrStarting) {
 			return err
 		}
 		s.logger.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
@@ -312,7 +313,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		previewed[ticketURL] = hash
 	}
 
-	snap, err := s.view.Snapshot(ctx, s.clock.Now())
+	snap, err := s.view.Snapshot()
 	if err != nil {
 		return fmt.Errorf("load snapshot: %w", err)
 	}
@@ -430,7 +431,7 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 		}
 	}
 
-	snap, err := s.view.Snapshot(ctx, s.clock.Now())
+	snap, err := s.view.Snapshot()
 	if err != nil {
 		return verbDone{}, fmt.Errorf("load snapshot: %w", err)
 	}

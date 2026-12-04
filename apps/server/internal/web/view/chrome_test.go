@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
@@ -36,7 +35,7 @@ func TestReader_ObserveStale(t *testing.T) {
 			}
 			spender := usage.New(cctest.Pool(st), nil)
 			reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-			reader := view.NewReader(reconcile.New(st, spender, nil), spender, nil, reposModule, "", view.ReaderSettings{})
+			reader := newReader(t, st, spender, reposModule)
 			chrome, err := reader.Chrome(t.Context(), testNow, view.Params{})
 			if err != nil {
 				t.Fatalf("Chrome: %v", err)
