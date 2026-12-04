@@ -128,10 +128,6 @@ type Reader struct {
 	repos            *repos.Module
 }
 
-type Spender interface {
-	Spend(ctx context.Context, now time.Time) (usage.Spend, error)
-}
-
 func (r *Reader) UseInsights(m *insights.Module) { r.insights = m }
 
 func (r *Reader) UseReview(m *review.Module) { r.review = m }

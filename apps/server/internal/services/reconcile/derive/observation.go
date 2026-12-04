@@ -7,16 +7,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
-type CheckState struct {
-	Name        string    `json:"name"`
-	Status      string    `json:"status"`
-	Conclusion  string    `json:"conclusion"`
-	DetailsURL  string    `json:"details_url"`
-	StartedAt   time.Time `json:"started_at"`
-	CompletedAt time.Time `json:"completed_at"`
-	Attempt     int       `json:"attempt"`
-}
-
 func (c CheckState) Passed() bool { return ToVerdictCheckState(c) == verdict.Success }
 
 func (c CheckState) Failed() bool { return ToVerdictCheckState(c) == verdict.Failure }

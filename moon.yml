@@ -52,8 +52,14 @@ tasks:
     options:
       cache: false
 
+  wire-lint:
+    script: 'bunx tsc --noEmit --strict --noUnusedLocals --skipLibCheck --module esnext --moduleResolution bundler packages/wire/src/*.ts && ! grep -nw any packages/wire/src/*.ts'
+    deps: ['~:wire']
+    options:
+      cache: false
+
   codegen-check:
     command: 'git diff --exit-code -- apps/server/internal/services packages/wire/src'
-    deps: ['~:sqlc', '~:wire']
+    deps: ['~:sqlc', '~:wire-lint']
     options:
       cache: false

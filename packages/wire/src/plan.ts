@@ -2,7 +2,12 @@
 export * from "./workflow";
 export * from "./delivery";
 import type { GlyphWord } from "./workflow";
+import type { Option } from "./option";
 export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
+
+//////////
+// source: checkstate.go
+
 export interface CheckState {
   name: string;
   status: string;
@@ -10,16 +15,8 @@ export interface CheckState {
   details_url: string;
   started_at: string;
   completed_at: string;
-  attempt: number;
+  attempt: number /* int */;
 }
-import type * as plan from "./plan";
-import type * as insight from "./insight";
-import type * as memory from "./memory";
-import type * as store from "./store";
-import type * as git from "./git";
-import type * as agentlog from "./agentlog";
-import type * as verdict from "./verdict";
-import type { Option } from "./option";
 
 //////////
 // source: disposition.go
@@ -28,10 +25,10 @@ import type { Option } from "./option";
 //////////
 // source: ids.go
 
-export type TicketURL = any /* kernel.TicketURL */;
-export type SHA = any /* kernel.SHA */;
-export type RunID = any /* kernel.RunID */;
-export type BranchRef = any /* kernel.BranchRef */;
+export type TicketURL = string;
+export type SHA = string;
+export type RunID = number;
+export type BranchRef = string;
 
 //////////
 // source: intent.go
