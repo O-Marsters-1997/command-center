@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -122,13 +123,14 @@ func TestAPIPages_unreachable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenStore(framing): %v", err)
 	}
-	board := publishedtest.Board(t, reconcile.New(framing, usage.New(pool, nil), nil), testNow)
+	board := publishedtest.Board(t, reconcile.New(framing, usage.New(pool, nil), config.Config{}, nil), testNow)
 	if err := framing.Close(); err != nil {
 		t.Fatalf("Close(framing): %v", err)
 	}
 	server := web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Reconcile: reconcile.New(st, nil, nil), Clock: fixedClock(testNow),
-		Board: board,
+		Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
+		Reconcile: reconcile.New(st, nil, config.Config{}, nil),
+		Board:     board,
 	})
 	if err := drop(); err != nil {
 		t.Fatalf("drop database: %v", err)

@@ -95,7 +95,7 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 		deps.Repos = reposOf(st)
 	}
 	if deps.Reconcile == nil {
-		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), nil)
+		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), deps.Config, nil)
 	}
 	if deps.Forge == nil {
 		deps.Forge = &ghtest.Forge{}
@@ -115,7 +115,6 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	if deps.Board == nil {
 		deps.Board = published.New(stream.Discard{})
 	}
-	deps.Reconcile.WithConfig(deps.Config)
 	if deps.Workflows == nil {
 		deps.Workflows = reconcile.Workflows(config.Workflows())
 	}
@@ -125,7 +124,9 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 
 var errNoRemote = errors.New("remote lookup not stubbed")
 
-func reconcileOf(st *storepkg.Store) *reconcile.Module { return reconcile.New(st, nil, nil) }
+func reconcileOf(st *storepkg.Store) *reconcile.Module {
+	return reconcile.New(st, nil, config.Config{}, nil)
+}
 
 func reposOf(st *storepkg.Store) *repos.Module {
 	return repos.New(cctest.Pool(st), nil, nil, nil, nil)

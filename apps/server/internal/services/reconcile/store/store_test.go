@@ -273,12 +273,12 @@ func TestStore_WithdrawTicket(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		at := testNow
-		if err := store.QueueLaunchIntent(ctx, storepkg.LaunchRequest{
+		if err := store.QueueLaunch(ctx, storepkg.LaunchRequest{
 			Ticket: ticket.URL, PromptHash: "hash-1", Group: "group-a", At: at,
 		}); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}
-		if err := store.ApplyLaunchIntents(ctx, at.Add(time.Second)); err != nil {
+		if err := store.ApplyLaunches(ctx, at.Add(time.Second)); err != nil {
 			t.Fatalf("ApplyLaunchIntents: %v", err)
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(
@@ -297,7 +297,7 @@ func TestStore_WithdrawTicket(t *testing.T) {
 			t.Fatalf("RecordPush: %v", err)
 		}
 
-		withdrawnRuns, err := store.WithdrawTicket(ctx, ticket.URL, at.Add(time.Hour), false)
+		withdrawnRuns, err := store.Withdraw(ctx, derive.TicketURL(ticket.URL), at.Add(time.Hour), false)
 		if err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
@@ -308,10 +308,10 @@ func TestStore_WithdrawTicket(t *testing.T) {
 		if got := readTickets(t, store); len(got) != 0 {
 			t.Errorf("Tickets() after WithdrawTicket = %+v, want none", got)
 		}
-		if diff := cmp.Diff([]int64{runID}, runIDsFor(t, store, ticket.URL)); diff != "" {
+		if diff := cmp.Diff([]int64{int64(runID)}, runIDsFor(t, store, ticket.URL)); diff != "" {
 			t.Errorf("RunIDsForTicket() after WithdrawTicket mismatch (-want +got):\n%s", diff)
 		}
-		tips, err := store.LastPushedTips(ctx)
+		tips, err := store.PushedTips(ctx)
 		if err != nil {
 			t.Fatalf("LastPushedTips: %v", err)
 		}
@@ -343,7 +343,7 @@ func TestStore_WithdrawTicket(t *testing.T) {
 				t.Fatalf("AppendEvent(%s): %v", e.Kind, err)
 			}
 		}
-		if _, err := store.WithdrawTicket(ctx, ticket.URL, testNow.Add(time.Hour), false); err != nil {
+		if _, err := store.Withdraw(ctx, derive.TicketURL(ticket.URL), testNow.Add(time.Hour), false); err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
 		events, err := store.Events(ctx)

@@ -196,14 +196,14 @@ func (e *FeatureConflictError) Error() string {
 		e.URL, e.Existing, e.Importing)
 }
 
-// ImportTickets refreshes tracker rows, preserving seeded branch and blockers while pruning merged blockers.
-func (s *Store) ImportTickets(
+// ImportFeatureTickets refreshes tracker rows, preserving seeded branch and blockers while pruning merged blockers.
+func (s *Store) ImportFeatureTickets(
 	ctx context.Context, feature string, tickets []ImportedTicket, now time.Time,
 ) error {
-	return s.ImportRepoTickets(ctx, feature, "", tickets, now)
+	return s.ImportTickets(ctx, feature, "", tickets, now)
 }
 
-func (s *Store) ImportRepoTickets(
+func (s *Store) ImportTickets(
 	ctx context.Context, feature, repo string, tickets []ImportedTicket, now time.Time,
 ) error {
 	return s.inTx(ctx, func(qtx *sqlc.Queries) (err error) {
@@ -361,8 +361,11 @@ func (s *Store) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, 
 	return Ticket{URL: row.URL, Repo: row.Repo, Branch: row.Branch, Title: row.Title, Feature: row.Feature}, nil
 }
 
-// WithdrawTicket retains historical references and prunes merged blockers from other tickets.
-func (s *Store) WithdrawTicket(ctx context.Context, url string, now time.Time, merged bool) ([]derive.RunID, error) {
+// Withdraw retains historical references and prunes merged blockers from other tickets.
+func (s *Store) Withdraw(
+	ctx context.Context, ticket derive.TicketURL, now time.Time, merged bool,
+) ([]derive.RunID, error) {
+	url := string(ticket)
 	var runs []derive.RunID
 	err := s.inTx(ctx, func(q *sqlc.Queries) error {
 		n, err := q.WithdrawTicket(ctx, sqlc.WithdrawTicketParams{WithdrawnAt: notNullTime(now), URL: url})
@@ -487,7 +490,8 @@ func lastObservation(ctx context.Context, q *sqlc.Queries) (derive.Observation, 
 	return obs, found, err
 }
 
-func (s *Store) RecordTickError(ctx context.Context, tickErr TickError) error {
+func (s *Store) RecordTickError(ctx context.Context, at time.Time, msg string) error {
+	tickErr := TickError{At: at, Message: msg}
 	if err := s.putMeta(ctx, metaLastError, tickErr); err != nil {
 		return err
 	}

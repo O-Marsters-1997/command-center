@@ -56,7 +56,7 @@ func TestImport(t *testing.T) {
 		if len(tickets) != 1 || tickets[0].Branch != "cc-1-add-x" || tickets[0].Repo != "alpha" {
 			t.Fatalf("Tickets() = %+v, want one imported row on alpha", tickets)
 		}
-		pending, err := store.PendingVerbIntents(ctx, "import")
+		pending, err := store.PendingIntents(ctx, "import")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(import): %v", err)
 		}
@@ -74,14 +74,14 @@ func TestImport(t *testing.T) {
 		seed := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: outsider, Number: 1, Title: "Outsider"}, "alpha"),
 		}
-		if err := store.ImportTickets(ctx, "project:other", seed, testAt); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:other", seed, testAt); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)
 		}
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
 
 		runOnce(t, importLoop(store, testAt.Add(time.Hour), tracker.Ticket{URL: outsider, Number: 1, Title: "Add x"}))
 
-		pending, err := store.PendingVerbIntents(ctx, "import")
+		pending, err := store.PendingIntents(ctx, "import")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(import): %v", err)
 		}

@@ -173,7 +173,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		launch := storepkg.LaunchRequest{Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testAt}
-		if err := store.QueueLaunchIntent(ctx, launch); err != nil {
+		if err := store.QueueLaunch(ctx, launch); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}
 
@@ -204,7 +204,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			runner.ProcessRunner{})
 		runOnce(t, ok)
 		launch := storepkg.LaunchRequest{Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: bad}
-		if err := store.QueueLaunchIntent(ctx, launch); err != nil {
+		if err := store.QueueLaunch(ctx, launch); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}
 
@@ -493,7 +493,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("ticks on the injected clock without sleeping", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -525,7 +525,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("a nudge ticks at once and mid-tick nudges coalesce", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -581,7 +581,8 @@ func TestLoop_Run(t *testing.T) {
 		})
 		spender := usage.New(cctest.Pool(store), nil)
 		server := web.NewServer(web.Deps{
-			Logger: discardLog, Usage: spender, Reconcile: reconcile.New(store, spender, nil), Clock: clock, Nudger: lp.Nudger(),
+			Logger: discardLog, Usage: spender, Clock: clock, Nudger: lp.Nudger(),
+			Reconcile: reconcile.New(store, spender, config.Config{}, nil),
 		})
 		stop := runLoop(t.Context(), t, lp)
 		t.Cleanup(stop)

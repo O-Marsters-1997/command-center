@@ -30,7 +30,7 @@ func TestEditTicket(t *testing.T) {
 		if err := store.UpsertTickets(ctx, tickets); err != nil {
 			t.Fatalf("UpsertTickets(%d tickets): %v", len(tickets), err)
 		}
-		if err := store.QueueEditTicketIntent(ctx, storepkg.EditRequest{
+		if err := store.QueueEditTicket(ctx, storepkg.EditRequest{
 			Ticket: "sandbox://CC-2", Branch: "cc-2-renamed", BlockedBy: []string{"sandbox://CC-1"}, At: at,
 		}); err != nil {
 			t.Fatalf("QueueEditTicketIntent(CC-2): %v", err)
@@ -70,17 +70,17 @@ func TestEditTicket(t *testing.T) {
 		inFeature := "https://github.com/acme/alpha/issues/1"
 		outsider := "https://github.com/acme/beta/issues/2"
 		seed := []storepkg.ImportedTicket{imported(tracker.Ticket{URL: inFeature, Number: 1, Title: "Add x"}, "alpha")}
-		if err := store.ImportTickets(ctx, "project:x", seed, at); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", seed, at); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)
 		}
 		outsiderSeed := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: outsider, Number: 2, Title: "Add y"}, "beta"),
 		}
-		if err := store.ImportTickets(ctx, "project:y", outsiderSeed, at); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:y", outsiderSeed, at); err != nil {
 			t.Fatalf("seed outsider ImportTickets: %v", err)
 		}
 
-		err := store.QueueEditTicketIntent(ctx, storepkg.EditRequest{
+		err := store.QueueEditTicket(ctx, storepkg.EditRequest{
 			Ticket: inFeature, Branch: "cc-1-add-x", BlockedBy: []string{outsider}, At: at.Add(time.Minute),
 		})
 		if err != nil {

@@ -29,9 +29,9 @@ func TestKill(t *testing.T) {
 		f.tick(t, f.worktreeObs(), fake)
 		return f, fake
 	}
-	pendingKills := func(t *testing.T, f *runFixture) []storepkg.VerbIntent {
+	pendingKills := func(t *testing.T, f *runFixture) []derive.Intent {
 		t.Helper()
-		pending, err := f.store.PendingVerbIntents(t.Context(), "kill")
+		pending, err := f.store.PendingIntents(t.Context(), "kill")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(kill): %v", err)
 		}
@@ -84,7 +84,7 @@ func TestKillOverdue(t *testing.T) {
 	f := newLoopFixture(t)
 	url := f.Tickets[0].URL
 	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: "v1"}
-	if err := f.Store.QueueLaunchIntent(t.Context(), launch); err != nil {
+	if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 	}
 	obs := derive.Observation{

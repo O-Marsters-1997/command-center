@@ -98,7 +98,7 @@ func TestMigrations(t *testing.T) {
 		if got := byURL["https://x/2"].SyncedAt; !got.Equal(at) {
 			t.Errorf("Tickets()[x/2].SyncedAt = %v, want %v", got, at)
 		}
-		followUps, err := store.PendingVerbIntents(ctx, derive.VerbFollowUp)
+		followUps, err := store.PendingIntents(ctx, derive.VerbFollowUp)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(follow_up): %v", err)
 		}
@@ -318,7 +318,7 @@ func TestMigrations(t *testing.T) {
 				return err
 			}},
 			{"intent verb", "intents_verb_check", func(ctx context.Context, s *storepkg.Store, _ *sql.DB) error {
-				_, err := s.QueueVerbIntent(ctx, storepkg.VerbRequest{
+				_, err := s.Queue(ctx, storepkg.VerbRequest{
 					Ticket: "sandbox://CC-1", Verb: derive.Verb("bogus"), At: testNow,
 				})
 				return err

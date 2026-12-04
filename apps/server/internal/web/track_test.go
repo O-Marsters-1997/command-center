@@ -43,8 +43,8 @@ func testTrackQueuesOneIntent(t *testing.T) {
 			t.Errorf("POST /api/repos/track = %d, want 303", rec.Code)
 		}
 	}
-	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
-	if err != nil || len(intents) != 1 || intents[0].TicketID != "acme/new" {
+	intents, err := st.PendingIntents(t.Context(), derive.VerbTrack)
+	if err != nil || len(intents) != 1 || intents[0].Ticket != "acme/new" {
 		t.Errorf("pending track intents = %+v (err %v), want exactly acme/new", intents, err)
 	}
 	tracked, err := repos.New(cctest.Pool(st), nil, nil, nil, nil).Repos(t.Context())
@@ -67,7 +67,7 @@ func testTrackSeedPath(t *testing.T) {
 	do(t, server, http.MethodPost, "/api/repos/track",
 		req{Form: url.Values{"repo": {"acme/new"}, "seed_path": {" /home/me/new "}}})
 
-	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
+	intents, err := st.PendingIntents(t.Context(), derive.VerbTrack)
 	if err != nil || len(intents) != 1 || intents[0].Payload != "/home/me/new" {
 		t.Errorf("pending track intents = %+v (err %v), want one carrying /home/me/new", intents, err)
 	}
@@ -105,7 +105,7 @@ func testTrackRejectsBadName(t *testing.T) {
 			}
 		})
 	}
-	intents, err := st.PendingVerbIntents(t.Context(), derive.VerbTrack)
+	intents, err := st.PendingIntents(t.Context(), derive.VerbTrack)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents(track): %v", err)
 	}

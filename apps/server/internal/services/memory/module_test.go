@@ -33,7 +33,7 @@ func insertRun(t *testing.T, st *store.Store) int64 {
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)
 	}
-	return id
+	return int64(id)
 }
 
 func TestModule_RecordSampleReadsBackThroughPeaksAndProcesses(t *testing.T) {

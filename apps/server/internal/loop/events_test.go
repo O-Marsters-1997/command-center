@@ -53,7 +53,7 @@ func TestLoop_MergeFactSurvivesClearedMeta(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 	lp := newLoopWithDeps(st, loop.Deps{
-		Repos: repos.New(pool, nil, nil, nil, nil), Reconcile: reconcile.New(st, usage.New(pool, nil), nil),
+		Repos: repos.New(pool, nil, nil, nil, nil), Reconcile: reconcile.New(st, usage.New(pool, nil), config.Config{}, nil),
 		Observe: func(context.Context) (derive.Observation, error) { return obs, nil },
 		Clock:   loop.RealClock{}, Config: config.Config{}, Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
 	})

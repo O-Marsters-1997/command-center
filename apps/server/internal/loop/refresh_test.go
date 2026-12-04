@@ -344,7 +344,7 @@ func TestRefresh(t *testing.T) {
 		if hasEvent(events, "refresh_refused", "a run is alive") {
 			t.Errorf("events = %+v, want the held refresh not yet acted on", events)
 		}
-		pending, err := store.PendingVerbIntents(t.Context(), rderive.VerbRefresh)
+		pending, err := store.PendingIntents(t.Context(), rderive.VerbRefresh)
 		if err != nil || len(pending) != 1 {
 			t.Errorf("PendingVerbIntents(refresh) = %+v, %v, want the held intent still pending", pending, err)
 		}
@@ -405,7 +405,7 @@ func TestRefresh(t *testing.T) {
 		if newHead == childTip0 {
 			t.Error("the refresh verb must retry the fast-forward and merge, but the worktree is unchanged")
 		}
-		pending, err := store.PendingVerbIntents(t.Context(), rderive.VerbRefresh)
+		pending, err := store.PendingIntents(t.Context(), rderive.VerbRefresh)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(refresh): %v", err)
 		}
@@ -451,7 +451,7 @@ func TestRefresh(t *testing.T) {
 		t.Cleanup(pool.Close)
 		lp := newLoopWithDeps(store, loop.Deps{
 			Repos: repos.New(pool, nil, nil, nil, nil), Observe: observe,
-			Reconcile: reconcile.New(store, usage.New(pool, nil), nil),
+			Reconcile: reconcile.New(store, usage.New(pool, nil), cfg, nil),
 			Clock:     fixedClock(at.Add(time.Minute)), Config: cfg, Workspace: ws, Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
@@ -665,7 +665,7 @@ func TestRefresh(t *testing.T) {
 			t.Errorf("events = %+v, want a refresh_refused naming the blocker %s", events, f.parent.URL)
 		}
 
-		pending, err := store.PendingVerbIntents(t.Context(), rderive.VerbRefresh)
+		pending, err := store.PendingIntents(t.Context(), rderive.VerbRefresh)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(refresh): %v", err)
 		}

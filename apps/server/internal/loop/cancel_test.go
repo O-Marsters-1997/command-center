@@ -17,7 +17,7 @@ func TestCancel(t *testing.T) {
 		launch := storepkg.LaunchRequest{
 			Ticket: ticket.URL, PromptHash: composeHash(ticket.URL), Group: "group-a", At: testAt,
 		}
-		if err := f.Store.QueueLaunchIntent(t.Context(), launch); err != nil {
+		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunchIntent(%s): %v", ticket.URL, err)
 		}
 	}

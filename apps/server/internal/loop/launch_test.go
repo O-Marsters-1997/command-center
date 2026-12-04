@@ -32,7 +32,7 @@ func noOpObserve(context.Context) (derive.Observation, error) { return derive.Ob
 func authoriseTicket(t *testing.T, store *storepkg.Store, ticketURL, hash string, at time.Time) {
 	t.Helper()
 	launch := storepkg.LaunchRequest{Ticket: ticketURL, PromptHash: hash, Group: "group-" + ticketURL, At: at}
-	if err := store.QueueLaunchIntent(t.Context(), launch); err != nil {
+	if err := store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", ticketURL, err)
 	}
 }
@@ -76,7 +76,7 @@ func (f *runFixture) spawn(t *testing.T, pgid int, baseline, logPath string) int
 	if err := f.store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn(%d): %v", runID, err)
 	}
-	return runID
+	return int64(runID)
 }
 
 func (f *runFixture) worktreeObs() derive.Observation {
@@ -197,7 +197,7 @@ func TestLaunch(t *testing.T) {
 			Ticket: url, Group: "g", At: testAt, Context: launchContext, Choice: choice,
 			PromptHash: workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(url), LaunchContext: launchContext})),
 		}
-		if err := f.Store.QueueLaunchIntent(t.Context(), launch); err != nil {
+		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 		}
 		f.Tick(t)

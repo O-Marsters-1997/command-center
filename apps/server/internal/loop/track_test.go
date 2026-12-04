@@ -71,7 +71,7 @@ func readyValidator(validations *[]string) loop.ValidateFunc {
 
 func queueTrack(t *testing.T, st *storepkg.Store, repo string) {
 	t.Helper()
-	if _, err := st.QueueTrackIntent(t.Context(), repo, "", testAt); err != nil {
+	if _, err := st.QueueTrack(t.Context(), repo, "", testAt); err != nil {
 		t.Fatalf("QueueTrackIntent(%q): %v", repo, err)
 	}
 }
@@ -104,7 +104,7 @@ func TestTrack(t *testing.T) {
 			seen = repo.SeedPath
 			return readyValidator(new([]string))(ctx, dataDir, repo, now)
 		}
-		if _, err := st.QueueTrackIntent(t.Context(), "acme/new", "/home/me/new", testAt); err != nil {
+		if _, err := st.QueueTrack(t.Context(), "acme/new", "/home/me/new", testAt); err != nil {
 			t.Fatalf("QueueTrackIntent(acme/new): %v", err)
 		}
 

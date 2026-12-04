@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,12 +14,14 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -40,7 +44,7 @@ func logStreamPath(from int64) string {
 
 func newHandler(st *storepkg.Store) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
-	module := transcripts.New(reconcile.New(st, nil, nil), logger)
+	module := transcripts.New(reconcile.New(st, nil, config.Config{}, nil), logger)
 	mux := http.NewServeMux()
 	module.Routes(mux)
 	return mux
@@ -245,15 +249,62 @@ func endRun(t *testing.T, store *storepkg.Store, runID int64, at time.Time) {
 	}
 }
 
-type unreachableStore struct{ reconcile.Store }
-
-func (unreachableStore) LatestRunLog(context.Context, string) (string, bool, error) {
-	return "", false, &pgconn.ConnectError{}
+func unreachableStore(t *testing.T) *storepkg.Store {
+	t.Helper()
+	dsn := cctest.DSN(t)
+	cfg, err := pgconn.ParseConfig(dsn)
+	if err != nil {
+		t.Fatalf("ParseConfig: %v", err)
+	}
+	upstream := net.JoinHostPort(cfg.Host, strconv.Itoa(int(cfg.Port)))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("Listen: %v", err)
+	}
+	var (
+		mu    sync.Mutex
+		conns []net.Conn
+	)
+	go func() {
+		for {
+			client, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			server, err := net.Dial("tcp", upstream)
+			if err != nil {
+				_ = client.Close()
+				return
+			}
+			mu.Lock()
+			conns = append(conns, client, server)
+			mu.Unlock()
+			go func() { _, _ = io.Copy(server, client) }()
+			go func() { _, _ = io.Copy(client, server) }()
+		}
+	}()
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatalf("Parse DSN: %v", err)
+	}
+	u.Host = ln.Addr().String()
+	st, err := storepkg.OpenStore(u.String(), storepkg.SkipMigrate(), storepkg.MaxOpenConns(1))
+	if err != nil {
+		t.Fatalf("OpenStore: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	_ = ln.Close()
+	mu.Lock()
+	defer mu.Unlock()
+	for _, c := range conns {
+		_ = c.Close()
+	}
+	return st
 }
 
 func TestModule_Routes_unreachableDatabase(t *testing.T) {
 	t.Parallel()
-	module := transcripts.New(reconcile.Build(reconcile.Deps{Store: unreachableStore{}}), slog.New(slog.DiscardHandler))
+	module := transcripts.New(reconcile.New(unreachableStore(t), nil, config.Config{}, nil), slog.New(slog.DiscardHandler))
 	mux := http.NewServeMux()
 	module.Routes(mux)
 

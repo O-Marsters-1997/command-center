@@ -27,10 +27,11 @@ func WithReconcile(
 	}
 	defer pool.Close()
 	spender := usage.New(pool, logger)
-	rec, err := reconcile.Open(cfg.DatabaseURL, spender, nil)
+	st, err := reconcile.OpenStore(cfg.DatabaseURL)
 	if err != nil {
-		return fmt.Errorf("open reconcile: %w", err)
+		return fmt.Errorf("open reconcile store: %w", err)
 	}
+	rec := reconcile.New(st, spender, cfg, nil)
 	defer func() { err = errors.Join(err, rec.Close()) }()
 	return fn(cfg, rec, spender)
 }

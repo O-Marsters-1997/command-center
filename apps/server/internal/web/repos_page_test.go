@@ -309,11 +309,11 @@ func TestProjectsPageImports(t *testing.T) {
 		return tracker.Ticket{URL: u, Number: n, Title: "t", Status: "ready"}
 	}
 	alphaX := []storepkg.ImportedTicket{imported(issue(1), "acme/alpha")}
-	if err := store.ImportTickets(ctx, "project:x", alphaX, testNow); err != nil {
+	if err := store.ImportFeatureTickets(ctx, "project:x", alphaX, testNow); err != nil {
 		t.Fatalf("seed ImportTickets: %v", err)
 	}
 	betaY := []storepkg.ImportedTicket{imported(issue(3), "acme/beta")}
-	if err := store.ImportTickets(ctx, "project:y", betaY, testNow); err != nil {
+	if err := store.ImportFeatureTickets(ctx, "project:y", betaY, testNow); err != nil {
 		t.Fatalf("seed ImportTickets: %v", err)
 	}
 	server := openTrackedServer(track(t, store, alphaRepo, betaRepo), fixedClock(testNow), "",
