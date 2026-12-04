@@ -59,7 +59,8 @@ func (l *Loop) pushAtGitTip(
 ) (derive.Push, bool, error) {
 	tip, err := git.BranchTip(ctx, l.checkout(e.Ticket.Repo), e.Ticket.Branch)
 	if err != nil {
-		return derive.Push{}, false, fmt.Errorf("read tip of %s: %w", e.Ticket.Branch, err)
+		l.logger.Warn("read branch tip", "repo", e.Ticket.Repo, "branch", e.Ticket.Branch, "err", err)
+		return derive.Push{}, false, nil
 	}
 	local := make(map[derive.BranchRef]derive.SHA, len(obs.LocalTips)+1)
 	maps.Copy(local, obs.LocalTips)
