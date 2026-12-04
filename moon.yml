@@ -53,7 +53,7 @@ tasks:
       cache: false
 
   wire-lint:
-    command: 'bunx tsc --noEmit --strict --noUnusedLocals --skipLibCheck --module esnext --moduleResolution bundler packages/wire/src/*.ts && ! grep -nw any packages/wire/src/*.ts'
+    script: 'bunx tsc --noEmit --strict --noUnusedLocals --skipLibCheck --module esnext --moduleResolution bundler packages/wire/src/*.ts && ! grep -nw any packages/wire/src/*.ts'
     deps: ['~:wire']
     options:
       cache: false
