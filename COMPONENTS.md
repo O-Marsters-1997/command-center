@@ -3,6 +3,26 @@
 
 The house components in `packages/ui/src`. Regenerate with `just components`.
 
+## Alert
+
+A full-width message strip coloured by its glyph word; a failed word announces as an alert.
+
+Source: `packages/ui/src/alert.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `word` | `GlyphWord` | yes |  |
+| `note` | `boolean` | no | Renders a quiet, uncoloured note instead of the tinted strip. |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `alert--failed` (Failed): a failure the operator must see before trusting the page.
+- `alert--note` (Note): information that needs no action reads quieter than a failure.
+- `alert--reconnecting` (Reconnecting): the stream dropped and the page is showing stale data.
+- `alert--database-unreachable` (Database Unreachable): the server is up but its database is not, so no view can refresh.
+
 ## Avatar
 
 A small square showing one initial, tinted by a hue slot.
@@ -23,15 +43,25 @@ Stories:
 
 ## Badge
 
-A compact status pill whose tint follows the glyph word.
+A compact label: a status pill tinted by its glyph word, an outline tag or a ticket flag.
 
 Source: `packages/ui/src/badge.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `glyph` | `GlyphWord` | yes |  |
+| `variant` | `"status" \| "outline" \| "flag" \| "warning"` | no |  |
+| `glyph` | `GlyphWord` | no |  |
+| `tone` | `"default" \| "soft"` | no |  |
+| `size` | `"default" \| "compact"` | no |  |
 | `title` | `string` | no |  |
+| `class` | `string` | no |  |
 | `children` | `JSX.Element` | no |  |
+
+Variants:
+
+- `variant`: `flag`, `outline`, `status`, `warning`
+- `tone`: `default`, `soft`
+- `size`: `compact`, `default`
 
 Stories:
 
@@ -39,24 +69,11 @@ Stories:
 - `badge--done` (Done): a finished state swaps the ring for a solid mark and a check.
 - `badge--failed` (Failed): a refusal must stand out from the neutral badges beside it.
 - `badge--attention` (Attention): a state that waits on the operator carries the accent tint.
-
-## Banner
-
-A full-width message strip coloured by its glyph word; a failed word announces as an alert.
-
-Source: `packages/ui/src/banner.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `word` | `GlyphWord` | yes |  |
-| `note` | `boolean` | no | Renders a quiet, uncoloured note instead of the tinted strip. |
-| `class` | `string` | no |  |
-| `children` | `JSX.Element` | no |  |
-
-Stories:
-
-- `banner--failed` (Failed): a failure the operator must see before trusting the page.
-- `banner--note` (Note): information that needs no action reads quieter than a failure.
+- `badge--outline` (Outline): a plain label such as a repo name needs a pill that reads as a tag, not a button.
+- `badge--outline-soft` (Outline Soft): an owner chip sits beside denser content and must recede.
+- `badge--outline-compact` (Outline Compact): a card step is monospaced and must not out-weigh the card title.
+- `badge--flag` (Flag): a neutral fact about a row, such as that it runs automatically.
+- `badge--warning` (Warning): a constraint the operator could trip over, such as a protected branch.
 
 ## Button
 
@@ -91,6 +108,24 @@ Stories:
 - `button--disabled` (Disabled): an action that is known and unavailable shows as inert, not hidden.
 - `button--failed` (Failed): a verb that failed shows its cause inline on the control.
 
+## Card
+
+A block; with a glyph `word` it gains a left edge bar in that word's colour.
+
+Source: `packages/ui/src/card.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `word` | `GlyphWord` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `card--plain` (Plain): grouped content that carries no state needs no edge.
+- `card--attention` (Attention): work that waits on the operator.
+- `card--failed` (Failed): work that stopped and only a human can repair.
+
 ## Chart
 
 Renders a TanStack chart definition as SVG, redrawn when the definition changes.
@@ -108,45 +143,261 @@ Stories:
 
 - `chart--trend` (Trend): a weekly series on the viz token, the shape every insights chart takes.
 
-## Chip
+## Collapsible
 
-A rounded outline label for short metadata such as a branch or count.
+A native `<details>` disclosure; extra attributes pass through to it.
 
-Source: `packages/ui/src/chip.tsx`
+Source: `packages/ui/src/collapsible.tsx`
+Primitive: `Collapsible`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `tone` | `"default" \| "soft"` | no |  |
-| `size` | `"default" \| "compact"` | no |  |
+| `name` | `string \| RemoveAttribute` | no |  |
+| `open` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `innerText` | `string \| number` | no |  |
+| `accesskey` | `string \| RemoveAttribute` | no |  |
+| `autocapitalize` | `HTMLAutocapitalize \| RemoveAttribute` | no |  |
+| `autocorrect` | `"on" \| "off" \| RemoveAttribute` | no |  |
+| `contenteditable` | `\| EnumeratedPseudoBoolean \| EnumeratedAcceptsEmpty \| "plaintext-only" \| "inherit" \| RemoveAttribute` | no |  |
+| `dir` | `HTMLDir \| RemoveAttribute` | no |  |
+| `draggable` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no |  |
+| `enterkeyhint` | `\| "enter" \| "done" \| "go" \| "next" \| "previous" \| "search" \| "send" \| RemoveAttribute` | no |  |
+| `exportparts` | `string \| RemoveAttribute` | no |  |
+| `hidden` | `EnumeratedAcceptsEmpty \| "hidden" \| "until-found" \| RemoveAttribute` | no |  |
+| `inert` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `inputmode` | `\| "decimal" \| "email" \| "none" \| "numeric" \| "search" \| "tel" \| "text" \| "url" \| RemoveAttribute` | no |  |
+| `is` | `string \| RemoveAttribute` | no |  |
+| `lang` | `string \| RemoveAttribute` | no |  |
+| `popover` | `EnumeratedAcceptsEmpty \| "manual" \| "auto" \| "hint" \| RemoveAttribute` | no |  |
+| `spellcheck` | `EnumeratedPseudoBoolean \| EnumeratedAcceptsEmpty \| RemoveAttribute` | no |  |
+| `title` | `string \| RemoveAttribute` | no |  |
+| `translate` | `"yes" \| "no" \| RemoveAttribute` | no |  |
+| `virtualkeyboardpolicy` | `EnumeratedAcceptsEmpty \| "auto" \| "manual" \| RemoveAttribute` | no |  |
+| `writingsuggestions` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no |  |
+| `itemid` | `string \| RemoveAttribute` | no |  |
+| `itemprop` | `string \| RemoveAttribute` | no |  |
+| `itemref` | `string \| RemoveAttribute` | no |  |
+| `itemscope` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `itemtype` | `string \| RemoveAttribute` | no |  |
+| `about` | `string \| RemoveAttribute` | no |  |
+| `datatype` | `string \| RemoveAttribute` | no |  |
+| `inlist` | `any \| RemoveAttribute` | no |  |
+| `prefix` | `string \| RemoveAttribute` | no |  |
+| `property` | `string \| RemoveAttribute` | no |  |
+| `resource` | `string \| RemoveAttribute` | no |  |
+| `typeof` | `string \| RemoveAttribute` | no |  |
+| `vocab` | `string \| RemoveAttribute` | no |  |
+| `contextmenu` | `string \| RemoveAttribute` | no |  |
+| `innerHTML` | `string` | no |  |
+| `textContent` | `string \| number` | no |  |
+| `autofocus` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `class` | `ClassValue \| RemoveAttribute` | no | Class names to apply. Accepts a string, an object whose keys are class names and values are booleans (`{ active: isActive() }` — truthy keys are added), or an array merging strings/objects/nested arrays (`["card", props.class, { active: isActive() }]`). For conditional classes, prefer the array+object form. Don't build class strings manually with concatenation, template literals, or `.filter(Boolean).join(" ")` — that's the React/`classnames` reflex and the array+object form replaces it. The array+object form composes with reactive values directly; manually-built strings re-run the whole concatenation on every change instead of toggling the affected classes. |
+| `elementtiming` | `string \| RemoveAttribute` | no |  |
+| `id` | `string \| RemoveAttribute` | no |  |
+| `nonce` | `string \| RemoveAttribute` | no |  |
+| `part` | `string \| RemoveAttribute` | no |  |
+| `slot` | `string \| RemoveAttribute` | no |  |
+| `style` | `CSSProperties \| string \| RemoveAttribute` | no |  |
+| `tabindex` | `number \| string \| RemoveAttribute` | no |  |
+| `ref` | `Ref<T>` | no |  |
+| `children` | `Element \| undefined` | no |  |
+| `$ServerOnly` | `boolean \| undefined` | no |  |
+| `$key` | `string \| number \| undefined` | no | Entity identity for server markup: the frame morph matches keyed elements across responses by it, so client state attached to the element (focus, selection) follows the entity through reorders and refetches. SSR compiles it to the `_key` attribute; a DOM compile strips it. On a component, `$key` is slot occurrence identity across responses (optional; without it identity is positional). |
+| `onAbort` | `EventHandlerUnion<T, UIEvent> \| undefined` | no |  |
+| `onAnimationCancel` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAnimationEnd` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAnimationIteration` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAnimationStart` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAuxClick` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onBeforeCopy` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onBeforeCut` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onBeforeInput` | `InputEventHandlerUnion<T, InputEvent> \| undefined` | no |  |
+| `onBeforeMatch` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onBeforePaste` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onBeforeToggle` | `EventHandlerUnion<T, ToggleEvent> \| undefined` | no |  |
+| `onBeforeXRSelect` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onBlur` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onCancel` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCanPlay` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCanPlayThrough` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onChange` | `ChangeEventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onClick` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onClose` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCommand` | `EventHandlerUnion<T, CommandEvent> \| undefined` | no |  |
+| `onCompositionEnd` | `EventHandlerUnion<T, CompositionEvent> \| undefined` | no |  |
+| `onCompositionStart` | `EventHandlerUnion<T, CompositionEvent> \| undefined` | no |  |
+| `onCompositionUpdate` | `EventHandlerUnion<T, CompositionEvent> \| undefined` | no |  |
+| `onContentVisibilityAutoStateChange` | `\| EventHandlerUnion<T, ContentVisibilityAutoStateChangeEvent> \| undefined` | no |  |
+| `onContextLost` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onContextMenu` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onContextRestored` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCopy` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onCueChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCut` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onDblClick` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onDrag` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragEnd` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragEnter` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragExit` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragLeave` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragOver` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragStart` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDrop` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDurationChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onEmptied` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onEnded` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onError` | `EventHandlerUnion<T, ErrorEvent> \| undefined` | no |  |
+| `onFocus` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onFocusIn` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onFocusOut` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onFormData` | `EventHandlerUnion<T, FormDataEvent> \| undefined` | no |  |
+| `onFullscreenChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onFullscreenError` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onGotPointerCapture` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onInput` | `InputEventHandlerUnion<T, InputEvent> \| undefined` | no |  |
+| `onInvalid` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onKeyDown` | `EventHandlerUnion<T, KeyboardEvent> \| undefined` | no |  |
+| `onKeyPress` | `EventHandlerUnion<T, KeyboardEvent> \| undefined` | no |  |
+| `onKeyUp` | `EventHandlerUnion<T, KeyboardEvent> \| undefined` | no |  |
+| `onLoad` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLoadedData` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLoadedMetadata` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLoadStart` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLostPointerCapture` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onMouseDown` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseEnter` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseLeave` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseMove` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseOut` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseOver` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseUp` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onPaste` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onPause` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onPlay` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onPlaying` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onPointerCancel` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerDown` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerEnter` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerLeave` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerMove` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerOut` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerOver` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerRawUpdate` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerUp` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onProgress` | `EventHandlerUnion<T, ProgressEvent> \| undefined` | no |  |
+| `onRateChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onReset` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onResize` | `EventHandlerUnion<T, UIEvent> \| undefined` | no |  |
+| `onScroll` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onScrollEnd` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onScrollSnapChange` | `EventHandlerUnion<T, SnapEvent> \| undefined` | no |  |
+| `onScrollSnapChanging` | `EventHandlerUnion<T, SnapEvent> \| undefined` | no |  |
+| `onSecurityPolicyViolation` | `EventHandlerUnion<T, SecurityPolicyViolationEvent> \| undefined` | no |  |
+| `onSeeked` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSeeking` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSelect` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSelectionChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSelectStart` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSlotChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onStalled` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSubmit` | `EventHandlerUnion<T, SubmitEvent> \| undefined` | no |  |
+| `onSuspend` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onTimeUpdate` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onToggle` | `EventHandlerUnion<T, ToggleEvent> \| undefined` | no |  |
+| `onTouchCancel` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTouchEnd` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTouchMove` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTouchStart` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTransitionCancel` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onTransitionEnd` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onTransitionRun` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onTransitionStart` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onVolumeChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onWaiting` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onWheel` | `EventHandlerUnion<T, WheelEvent> \| undefined` | no |  |
+| `aria-activedescendant` | `string \| RemoveAttribute` | no | Identifies the currently active element when DOM focus is on a composite widget, textbox, group, or application. |
+| `aria-atomic` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether assistive technologies will present all, or only parts of, the changed region based on the change notifications defined by the aria-relevant attribute. |
+| `aria-braillelabel` | `string \| RemoveAttribute` | no | Similar to the global aria-label. Defines a string value that labels the current element, which is intended to be converted into Braille. |
+| `aria-brailleroledescription` | `string \| RemoveAttribute` | no | Defines a human-readable, author-localized abbreviated description for the role of an element intended to be converted into Braille. Braille is not a one-to-one transliteration of letters and numbers, but rather it includes various abbreviations, contractions, and characters that represent words (known as logograms). Instead of converting long role descriptions to Braille, the aria-brailleroledescription attribute allows for providing an abbreviated version of the aria-roledescription value, which is a human-readable, author-localized description for the role of an element, for improved user experience with braille interfaces. |
+| `aria-autocomplete` | `"none" \| "inline" \| "list" \| "both" \| RemoveAttribute` | no | Indicates whether inputting text could trigger display of one or more predictions of the user's intended value for an input and specifies how predictions would be presented if they are made. |
+| `aria-busy` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates an element is being modified and that assistive technologies MAY want to wait until the modifications are complete before exposing them to the user. |
+| `aria-checked` | `EnumeratedPseudoBoolean \| "mixed" \| RemoveAttribute` | no | Indicates the current "checked" state of checkboxes, radio buttons, and other widgets. |
+| `aria-colcount` | `number \| string \| RemoveAttribute` | no | Defines the total number of columns in a table, grid, or treegrid. |
+| `aria-colindex` | `number \| string \| RemoveAttribute` | no | Defines an element's column index or position with respect to the total number of columns within a table, grid, or treegrid. |
+| `aria-colindextext` | `number \| string \| RemoveAttribute` | no | Defines a human-readable text alternative of the numeric aria-colindex. |
+| `aria-colspan` | `number \| string \| RemoveAttribute` | no | Defines the number of columns spanned by a cell or gridcell within a table, grid, or treegrid. |
+| `aria-controls` | `string \| RemoveAttribute` | no | Identifies the element (or elements) whose contents or presence are controlled by the current element. |
+| `aria-current` | `\| EnumeratedPseudoBoolean \| "page" \| "step" \| "location" \| "date" \| "time" \| RemoveAttribute` | no | Indicates the element that represents the current item within a container or set of related elements. |
+| `aria-describedby` | `string \| RemoveAttribute` | no | Identifies the element (or elements) that describes the object. |
+| `aria-description` | `string \| RemoveAttribute` | no | Defines a string value that describes or annotates the current element. |
+| `aria-details` | `string \| RemoveAttribute` | no | Identifies the element that provides a detailed, extended description for the object. |
+| `aria-disabled` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that the element is perceivable but disabled, so it is not editable or otherwise operable. |
+| `aria-dropeffect` | `"none" \| "copy" \| "execute" \| "link" \| "move" \| "popup" \| RemoveAttribute` | no | Indicates what functions can be performed when a dragged object is released on the drop target. |
+| `aria-errormessage` | `string \| RemoveAttribute` | no | Identifies the element that provides an error message for the object. |
+| `aria-expanded` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether the element, or another grouping element it controls, is currently expanded or collapsed. |
+| `aria-flowto` | `string \| RemoveAttribute` | no | Identifies the next element (or elements) in an alternate reading order of content which, at the user's discretion, allows assistive technology to override the general default of reading in document source order. |
+| `aria-grabbed` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates an element's "grabbed" state in a drag-and-drop operation. |
+| `aria-haspopup` | `\| EnumeratedPseudoBoolean \| "menu" \| "listbox" \| "tree" \| "grid" \| "dialog" \| RemoveAttribute` | no | Indicates the availability and type of interactive popup element, such as menu or dialog, that can be triggered by an element. |
+| `aria-hidden` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether the element is exposed to an accessibility API. |
+| `aria-invalid` | `EnumeratedPseudoBoolean \| "grammar" \| "spelling" \| RemoveAttribute` | no | Indicates the entered value does not conform to the format expected by the application. |
+| `aria-keyshortcuts` | `string \| RemoveAttribute` | no | Indicates keyboard shortcuts that an author has implemented to activate or give focus to an element. |
+| `aria-label` | `string \| RemoveAttribute` | no | Defines a string value that labels the current element. |
+| `aria-labelledby` | `string \| RemoveAttribute` | no | Identifies the element (or elements) that labels the current element. |
+| `aria-level` | `number \| string \| RemoveAttribute` | no | Defines the hierarchical level of an element within a structure. |
+| `aria-live` | `"off" \| "assertive" \| "polite" \| RemoveAttribute` | no | Indicates that an element will be updated, and describes the types of updates the user agents, assistive technologies, and user can expect from the live region. |
+| `aria-modal` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether an element is modal when displayed. |
+| `aria-multiline` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether a text box accepts multiple lines of input or only a single line. |
+| `aria-multiselectable` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that the user may select more than one item from the current selectable descendants. |
+| `aria-orientation` | `"horizontal" \| "vertical" \| RemoveAttribute` | no | Indicates whether the element's orientation is horizontal, vertical, or unknown/ambiguous. |
+| `aria-owns` | `string \| RemoveAttribute` | no | Identifies an element (or elements) in order to define a visual, functional, or contextual parent/child relationship between DOM elements where the DOM hierarchy cannot be used to represent the relationship. |
+| `aria-placeholder` | `string \| RemoveAttribute` | no | Defines a short hint (a word or short phrase) intended to aid the user with data entry when the control has no value. A hint could be a sample value or a brief description of the expected format. |
+| `aria-posinset` | `number \| string \| RemoveAttribute` | no | Defines an element's number or position in the current set of listitems or treeitems. Not required if all elements in the set are present in the DOM. |
+| `aria-pressed` | `EnumeratedPseudoBoolean \| "mixed" \| RemoveAttribute` | no | Indicates the current "pressed" state of toggle buttons. |
+| `aria-readonly` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that the element is not editable, but is otherwise operable. |
+| `aria-relevant` | `\| "additions" \| "additions removals" \| "additions text" \| "all" \| "removals" \| "removals additions" \| "removals text" \| "text" \| "text additions" \| "text removals" \| RemoveAttribute` | no | Indicates what notifications the user agent will trigger when the accessibility tree within a live region is modified. |
+| `aria-required` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that user input is required on the element before a form may be submitted. |
+| `aria-roledescription` | `string \| RemoveAttribute` | no | Defines a human-readable, author-localized description for the role of an element. |
+| `aria-rowcount` | `number \| string \| RemoveAttribute` | no | Defines the total number of rows in a table, grid, or treegrid. |
+| `aria-rowindex` | `number \| string \| RemoveAttribute` | no | Defines an element's row index or position with respect to the total number of rows within a table, grid, or treegrid. |
+| `aria-rowindextext` | `number \| string \| RemoveAttribute` | no | Defines a human-readable text alternative of aria-rowindex. |
+| `aria-rowspan` | `number \| string \| RemoveAttribute` | no | Defines the number of rows spanned by a cell or gridcell within a table, grid, or treegrid. |
+| `aria-selected` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates the current "selected" state of various widgets. |
+| `aria-setsize` | `number \| string \| RemoveAttribute` | no | Defines the number of items in the current set of listitems or treeitems. Not required if all elements in the set are present in the DOM. |
+| `aria-sort` | `"none" \| "ascending" \| "descending" \| "other" \| RemoveAttribute` | no | Indicates if items in a table or grid are sorted in ascending or descending order. |
+| `aria-valuemax` | `number \| string \| RemoveAttribute` | no | Defines the maximum allowed value for a range widget. |
+| `aria-valuemin` | `number \| string \| RemoveAttribute` | no | Defines the minimum allowed value for a range widget. |
+| `aria-valuenow` | `number \| string \| RemoveAttribute` | no | Defines the current value for a range widget. |
+| `aria-valuetext` | `string \| RemoveAttribute` | no | Defines the human readable text alternative of aria-valuenow for a range widget. |
+| `role` | `\| "alert" \| "alertdialog" \| "application" \| "article" \| "banner" \| "button" \| "cell" \| "checkbox" \| "columnheader" \| "combobox" \| "complementary" \| "contentinfo" \| "definition" \| "dialog" \| "directory" \| "document" \| "feed" \| "figure" \| "form" \| "grid" \| "gridcell" \| "group" \| "heading" \| "img" \| "link" \| "list" \| "listbox" \| "listitem" \| "log" \| "main" \| "marquee" \| "math" \| "menu" \| "menubar" \| "menuitem" \| "menuitemcheckbox" \| "menuitemradio" \| "meter" \| "navigation" \| "none" \| "note" \| "option" \| "presentation" \| "progressbar" \| "radio" \| "radiogroup" \| "region" \| "row" \| "rowgroup" \| "rowheader" \| "scrollbar" \| "search" \| "searchbox" \| "separator" \| "slider" \| "spinbutton" \| "status" \| "switch" \| "tab" \| "table" \| "tablist" \| "tabpanel" \| "term" \| "textbox" \| "timer" \| "toolbar" \| "tooltip" \| "tree" \| "treegrid" \| "treeitem" \| RemoveAttribute` | no |  |
+| `summary` | `JSX.Element` | yes |  |
+| `summaryClass` | `string` | no |  |
+
+Stories:
+
+- `collapsible--closed` (Closed): detail the operator rarely needs stays out of the way until asked for.
+- `collapsible--open` (Open): the one section a page exists to show starts expanded.
+
+## DescriptionList
+
+Term and detail pairs. `stack` lays `dt`/`dd` as a two-column grid; `rows` wraps each pair in a `div`.
+
+Source: `packages/ui/src/description-list.tsx`
+Primitive: `DescriptionList`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `layout` | `"stack" \| "rows"` | no |  |
 | `class` | `string` | no |  |
 | `children` | `JSX.Element` | no |  |
 
 Variants:
 
-- `tone`: `default`, `soft`
-- `size`: `compact`, `default`
+- `layout`: `rows`, `stack`
 
 Stories:
 
-- `chip--default` (Default): a plain label such as a repo name needs a pill that reads as a tag, not a button.
-- `chip--soft` (Soft): an owner chip sits beside denser content and must recede.
-- `chip--compact` (Compact): a card step is monospaced and must not out-weigh the card title.
-
-## ConnectionBanner
-
-A Banner for the connection notice; renders nothing when there is no notice.
-
-Source: `packages/ui/src/connection-banner.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `notice` | `ConnectionNotice \| undefined` | no |  |
-
-Stories:
-
-- `connection-banner--reconnecting` (Reconnecting): the stream dropped and the page is showing stale data.
-- `connection-banner--database-unreachable` (Database Unreachable): the server is up but its database is not, so no view can refresh.
-- `connection-banner--offline` (Offline): the browser is offline, so the last view is all there is.
+- `description-list--stack` (Stack): a sidebar lists a few facts about one thing as label and value pairs.
+- `description-list--rows` (Rows): a key sheet pairs a wide key column with what each key does.
 
 ## Dialog
 
@@ -166,41 +417,37 @@ Stories:
 
 - `dialog--modal` (Modal): a destructive verb asks for confirmation in a modal before it runs.
 
-## Flag
+## DropdownMenu
 
-A small inline label for a ticket condition, amber when `warning`.
+A button that opens a list of actions.
 
-Source: `packages/ui/src/flag.tsx`
+Source: `packages/ui/src/dropdown-menu.tsx`
+Primitive: `DropdownMenu`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `warning` | `boolean` | no |  |
-| `title` | `string` | no |  |
+| `label` | `string` | yes |  |
+| `items` | `MenuItem[]` | yes |  |
+
+Stories:
+
+- `dropdown-menu--actions` (Actions): a row's secondary verbs live behind one popover instead of a button each.
+
+## EmptyState
+
+The message for a successful fetch that returned nothing.
+
+Source: `packages/ui/src/empty-state.tsx`
+Primitive: `EmptyState`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | no |  |
 | `children` | `JSX.Element` | no |  |
 
 Stories:
 
-- `flag--plain` (Plain): a neutral fact about a row, such as that it runs automatically.
-- `flag--warning` (Warning): a constraint the operator could trip over, such as a protected branch.
-
-## Glyph
-
-The state mark for a glyph word, coloured through the glyph class family.
-
-Source: `packages/ui/src/glyph.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `word` | `GlyphWord` | yes |  |
-| `pulse` | `boolean` | no |  |
-| `title` | `string` | no |  |
-| `children` | `JSX.Element` | no |  |
-
-Stories:
-
-- `glyph--all-words` (All Words): every state word `view` can send must have a distinct glyph.
-- `glyph--titled` (Titled): a glyph alone needs a title so its meaning is reachable.
-- `glyph--pulsing` (Pulsing): live work pulses so a stalled row reads as different from a running one.
+- `empty-state--default` (Default): an empty result says so, and is not mistaken for a load still running.
 
 ## Icon
 
@@ -221,115 +468,251 @@ Stories:
 
 - `icon--all` (All): the whole icon set side by side, to spot a missing or mismatched glyph.
 
-## Menu
+## Input
 
-A button that opens a list of actions.
+A single-line text field. Checkboxes, radios and hidden fields stay raw inputs.
 
-Source: `packages/ui/src/menu.tsx`
-Primitive: `DropdownMenu`
+Source: `packages/ui/src/input.tsx`
+Primitive: `Input`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | yes |  |
-| `items` | `MenuItem[]` | yes |  |
+| `class` | `string` | no |  |
+| `id` | `string` | no |  |
+| `name` | `string` | no |  |
+| `value` | `string` | no |  |
+| `placeholder` | `string` | no |  |
+| `required` | `boolean` | no |  |
+| `disabled` | `boolean` | no |  |
+| `maxlength` | `string` | no |  |
+| `autocomplete` | `"off"` | no |  |
+| `aria-label` | `string` | no |  |
+| `data-key` | `string` | no |  |
+| `onInput` | `JSX.EventHandlerUnion<HTMLInputElement, InputEvent>` | no |  |
+| `onFocus` | `JSX.EventHandlerUnion<HTMLInputElement, FocusEvent>` | no |  |
+| `onKeyDown` | `JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent>` | no |  |
 
 Stories:
 
-- `menu--actions` (Actions): a row's secondary verbs live behind one popover instead of a button each.
+- `input--default` (Default): a short free-text value, such as a name, that the operator types.
+- `input--filled` (Filled): an existing value the operator edits in place.
+- `input--disabled` (Disabled): a value that is shown but cannot change right now.
 
-## Meter
+## Kbd
 
-A horizontal gauge filled to a percentage, exposed as `role="meter"`.
+A keycap hint for a shortcut. Pass aria-hidden when it only decorates a visible label.
 
-Source: `packages/ui/src/meter.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `word` | `GlyphWord` | no |  |
-| `percent` | `number` | yes | Fill from 0 to 100. |
-| `stale` | `boolean` | no | Marks the reading as out of date. |
-| `label` | `string` | yes |  |
-
-Stories:
-
-- `meter--running` (Running): live usage of a bounded resource, such as context.
-- `meter--stale` (Stale): a reading that has stopped updating must not look current.
-
-## PillNav
-
-A row of pill links for switching between sibling pages, marking the current one.
-
-Source: `packages/ui/src/pill-nav.tsx`
+Source: `packages/ui/src/kbd.tsx`
+Primitive: `Kbd`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | yes |  |
-| `links` | `PillLink[]` | yes |  |
-
-Stories:
-
-- `pill-nav--filters` (Filters): a list filter shows its counts and marks the current one.
-
-## Ribbon
-
-A block with a left edge bar in its glyph word's colour.
-
-Source: `packages/ui/src/ribbon.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `word` | `GlyphWord` | yes |  |
+| `class` | `string` | no |  |
+| `aria-hidden` | `"true"` | no |  |
 | `children` | `JSX.Element` | no |  |
 
 Stories:
 
-- `ribbon--attention` (Attention): work that waits on the operator.
-- `ribbon--failed` (Failed): work that stopped and only a human can repair.
+- `kbd--default` (Default): a shortcut the operator can press instead of clicking.
+- `kbd--chord` (Chord): a modifier chord that sits on one keycap.
 
-## Rightbar
+## PageHeader
 
-The right sidebar with Details and Activity tabs; a popover panel below 1180px.
+The lead of a page: an optional mobile link back to the sections list, then a one-line purpose.
 
-Source: `packages/ui/src/rightbar.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `details` | `JSX.Element` | yes |  |
-| `activity` | `JSX.Element` | yes |  |
-| `inProgress` | `number` | yes | Count of tickets in progress, shown on the Activity tab. |
-
-Stories:
-
-- `rightbar--details-and-activity` (Details And Activity): the rail beside a page carries its details and what is in progress.
-
-## Segbar
-
-A segmented bar, each segment sized by its count and coloured by its glyph word.
-
-Source: `packages/ui/src/segbar.tsx`
+Source: `packages/ui/src/page-header.tsx`
+Primitive: `PageHeader`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `segments` | `Segment[]` | yes |  |
+| `back` | `string` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
 
 Stories:
 
-- `segbar--board` (Board): a feature's tickets by state, widest where the work is.
+- `page-header--purpose` (Purpose): a page opens with one line saying what it is for.
+- `page-header--with-back-link` (With Back Link): on a narrow screen the rail is hidden, so the page links back to the sections list.
 
-## Swatches
+## Popover
 
-A radio group of hue avatars for choosing a hue slot.
+A button that opens a floating panel of content.
 
-Source: `packages/ui/src/swatches.tsx`
+Source: `packages/ui/src/popover.tsx`
+Primitive: `Popover`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `hues` | `number[]` | yes |  |
-| `checked` | `number` | yes |  |
+| `trigger` | `JSX.Element` | yes |  |
+| `label` | `string` | yes |  |
+| `triggerId` | `string` | no |  |
+| `triggerClass` | `string` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
 
 Stories:
 
-- `swatches--chosen` (Chosen): choosing a project hue shows the current choice.
+- `popover--activity` (Activity): a glanceable summary lives behind a button, away from the page it floats over.
+
+## Progress
+
+A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments.
+
+Source: `packages/ui/src/progress.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `word` | `string` | no |  |
+| `percent` | `number` | no |  |
+| `stale` | `boolean` | no |  |
+| `label` | `string` | no |  |
+| `segments` | `Segment[]` | no |  |
+
+Stories:
+
+- `progress--running` (Running): live usage of a bounded resource, such as context.
+- `progress--stale` (Stale): a reading that has stopped updating must not look current.
+- `progress--segmented` (Segmented): a feature's tickets by state, widest where the work is.
+
+## SearchInput
+
+A search field that never autocompletes; `shortcut` adds an icon and a key hint.
+
+Source: `packages/ui/src/search-input.tsx`
+Primitive: `SearchInput`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | no |  |
+| `id` | `string` | no |  |
+| `name` | `string` | no |  |
+| `value` | `string` | no |  |
+| `placeholder` | `string` | no |  |
+| `required` | `boolean` | no |  |
+| `disabled` | `boolean` | no |  |
+| `maxlength` | `string` | no |  |
+| `autocomplete` | `"off"` | no |  |
+| `aria-label` | `string` | no |  |
+| `data-key` | `string` | no |  |
+| `onInput` | `JSX.EventHandlerUnion<HTMLInputElement, InputEvent>` | no |  |
+| `onFocus` | `JSX.EventHandlerUnion<HTMLInputElement, FocusEvent>` | no |  |
+| `onKeyDown` | `JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent>` | no |  |
+| `shortcut` | `string` | no | Draws a search icon and this key hint inside the field. |
+
+Stories:
+
+- `search-input--default` (Default): a list the operator narrows by typing.
+- `search-input--with-shortcut` (With Shortcut): a search the operator reaches from anywhere, so the key is shown in the field.
+
+## Select
+
+A single-choice dropdown that posts its value with a form like a native select.
+
+Source: `packages/ui/src/select.tsx`
+Primitive: `Select`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | Names the control for assistive technology; there is no visible label. |
+| `options` | `SelectOption[]` | yes |  |
+| `name` | `string` | no | Submits the selected value with the enclosing form under this name. |
+| `value` | `string` | no | The value the server holds; the control follows it, and follows the operator between changes. |
+| `variant` | `"field" \| "bare"` | no |  |
+| `class` | `string` | no |  |
+| `onChange` | `(value: string) => void` | no |  |
+
+Variants:
+
+- `variant`: `bare`, `field`
+
+Stories:
+
+- `select--default` (Default): one choice from a short list that a filter or form submits.
+- `select--chosen` (Chosen): the form already holds a value, so the control opens on it.
+- `select--bare` (Bare): a picker inside a composer bar, where a bordered field would crowd the prompt.
+
+## Separator
+
+A thin vertical rule between inline controls.
+
+Source: `packages/ui/src/separator.tsx`
+Primitive: `Separator`
+
+Stories:
+
+- `separator--default` (Default): a toolbar groups related controls without a heavier border.
+
+## Skeleton
+
+A placeholder bar for content still loading; `label` is announced to screen readers.
+
+Source: `packages/ui/src/skeleton.tsx`
+Primitive: `Skeleton`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `skeleton--default` (Default): a view is fetching, and the layout should not jump when it arrives.
+- `skeleton--narrow` (Narrow): a small region loads, so its placeholder matches its width.
+
+## StatusDot
+
+The state mark for a glyph word, coloured through the glyph class family.
+
+Source: `packages/ui/src/status-dot.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `word` | `GlyphWord` | yes |  |
+| `pulse` | `boolean` | no |  |
+| `title` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `status-dot--all-words` (All Words): every state word `view` can send must have a distinct glyph.
+- `status-dot--titled` (Titled): a glyph alone needs a title so its meaning is reachable.
+- `status-dot--pulsing` (Pulsing): live work pulses so a stalled row reads as different from a running one.
+
+## Table
+
+A bordered, horizontally scrolling table; `label` names it for screen readers.
+
+Source: `packages/ui/src/table.tsx`
+Primitive: `Table`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `ledger` | `boolean` | no |  |
+| `class` | `string` | no |  |
+| `tableClass` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `table--default` (Default): tabular facts need real header cells and a name a screen reader can announce.
+- `table--ledger` (Ledger): an insights ledger sets its column heads in mono caps to read as a record.
+
+## TabLinks
+
+A row of pill links for switching between sibling pages, marking the current one.
+
+Source: `packages/ui/src/tabs.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `links` | `TabLink[]` | yes |  |
+
+Stories:
+
+- `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
+- `tabs--links` (Links): a list filter shows its counts and marks the current one.
 
 ## Tabs
 
@@ -346,20 +729,47 @@ Primitive: `Tabs`
 Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
+- `tabs--links` (Links): a list filter shows its counts and marks the current one.
 
-## TrayPanel
+## Textarea
 
-Lists in-progress and recent verbs; in-progress ones can be undone, and an undo failure shows as an alert.
+A multi-line text field.
 
-Source: `packages/ui/src/tray-panel.tsx`
+Source: `packages/ui/src/textarea.tsx`
+Primitive: `Textarea`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `tray` | `Tray` | yes |  |
-| `age` | `(stamp: string) => string` | yes |  |
-| `onUndo` | `(item: TrayItem) => Promise<void>` | yes |  |
+| `class` | `string` | no |  |
+| `id` | `string` | no |  |
+| `name` | `string` | no |  |
+| `value` | `string` | no |  |
+| `placeholder` | `string` | no |  |
+| `required` | `boolean` | no |  |
+| `autofocus` | `boolean` | no |  |
+| `rows` | `number \| string` | no |  |
+| `aria-label` | `string` | no |  |
+| `data-key` | `string` | no |  |
+| `onInput` | `JSX.EventHandlerUnion<HTMLTextAreaElement, InputEvent>` | no |  |
 
 Stories:
 
-- `tray-panel--busy` (Busy): queued and recent intents show what the loop is about to do or just did.
-- `tray-panel--idle` (Idle): an empty tray says nothing is pending rather than showing a blank panel.
+- `textarea--default` (Default): a prompt or comment long enough to need several lines.
+- `textarea--filled` (Filled): a draft the operator edits before sending.
+
+## Tooltip
+
+A hint on a non-interactive element, opened by hover and by keyboard focus.
+
+Source: `packages/ui/src/tooltip.tsx`
+Primitive: `Tooltip`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `content` | `string` | yes |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `tooltip--hint` (Hint): a bare figure needs a label, and a native title never opens for keyboard users.

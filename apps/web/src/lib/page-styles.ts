@@ -1,0 +1,11 @@
+export const pageContent =
+  "min-w-0 flex-1 border-l border-border bg-surface p-8 has-[>.changes]:overflow-visible has-[>.changes]:p-0 max-[759px]:p-4 max-[759px]:group-has-[[data-route=home]]/app:hidden";
+
+export { sectionCount } from "@cc/ui/styles.ts";
+
+export const hasRightbar =
+  "grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 min-[1180px]:has-[#rb-collapse:checked]:grid-cols-[minmax(0,1fr)_auto] max-[1179px]:grid-cols-[minmax(0,1fr)]";
+
+export const rbMain = "min-w-0 max-[1179px]:row-start-2";
+
+export const stackTitle = "flex items-center gap-2 text-md font-semibold tracking-tight";

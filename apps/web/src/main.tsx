@@ -1,8 +1,8 @@
 import { render } from "@solidjs/web";
-import "../app.css";
+import "@cc/ui/app.css";
 import { createApp } from "./app.tsx";
-import { startClock } from "./clock.ts";
-import { connectStream } from "./stream.ts";
+import { startClock } from "./primitives/clock.ts";
+import { connectStream } from "./api/stream.ts";
 
 connectStream();
 startClock();

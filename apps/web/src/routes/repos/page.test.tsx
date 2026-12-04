@@ -1,0 +1,150 @@
+import { flush } from "solid-js";
+import { cleanup, render } from "@solidjs/testing-library";
+import { afterEach, expect, test, vi } from "vitest";
+import ReposPage from "./page.tsx";
+import type { ReposPage as ReposView, RepoRow, RepoSearch } from "@cc/wire/view.ts";
+import { interact } from "../../test/diagnostics.ts";
+
+const row = (full_name: string, project: string, extra: Partial<RepoRow> = {}): RepoRow => ({
+  full_name,
+  tracked: true,
+  path: `/repos/${full_name}`,
+  refused_branch: "",
+  project,
+  glyph: "done",
+  status: "Checks passed",
+  open_tickets: 2,
+  count: "2 open",
+  badge: "Ready",
+  steps: [],
+  offers: [],
+  ...extra,
+});
+
+const page = (soloProject: string): ReposView =>
+  ({
+    last_import_error: null,
+    groups: [
+      {
+        scope: { label: "acme", kind: "project", value: "acme", hue: 1, initial: "A", path: "" },
+        anchor: "p-acme",
+        count: 1,
+        rows: [
+          row("acme/alpha", "acme", {
+            offers: [
+              { feature: "project:y", state: "available", tickets: 2, ready: 0, repo: "acme/alpha", path: "", other_repos: [] },
+              { feature: "project:x", state: "done", tickets: 0, ready: 1, repo: "acme/alpha", path: "/f/project:x/launch", other_repos: [] },
+            ],
+          }),
+        ],
+      },
+      {
+        scope: { label: "No project", kind: "repo", value: "", hue: 0, initial: "", path: "" },
+        anchor: "p-",
+        count: 1,
+        rows: [
+          row("acme/solo", soloProject, {
+            glyph: "failed",
+            status: "Failed: squash-only merges",
+            open_tickets: 0,
+            count: "Refused",
+          }),
+        ],
+      },
+    ],
+    projects: [{ name: "acme", hue: 1 }],
+    new_project: { default_hue: 2, hues: [1, 2, 3], repos: ["acme/alpha", "acme/solo"] },
+  }) as unknown as ReposView;
+
+const hit = (full_name: string, extra: Partial<RepoRow> = {}): RepoRow =>
+  row(full_name, "", { tracked: false, glyph: "pending", badge: "", ...extra });
+
+const posts: { path: string; body: URLSearchParams }[] = [];
+let solo = "";
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  if (init?.method === "POST") {
+    posts.push({ path: url, body: init.body as URLSearchParams });
+    if (url === "/api/repos/acme/solo/project") solo = String((init.body as URLSearchParams).get("project"));
+    return new Response(null, { status: 204 });
+  }
+  if (url.startsWith("/api/repos/search")) {
+    const search: RepoSearch = { query: "api", rows: [hit("acme/api"), hit("acme/payments-api", { refused_branch: "master" })], search_error: "" };
+    return Response.json(search);
+  }
+  return new Response(JSON.stringify(page(solo)), { headers: { ETag: `"${solo}"` } });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  fetchMock.mockClear();
+  posts.length = 0;
+  solo = "";
+});
+
+async function settle() {
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+}
+
+test("renders groups, rows, offers and the new project form from the view model", async () => {
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <ReposPage />);
+  await settle();
+
+  expect(container.querySelector("[data-scope=project] h2")?.textContent).toContain("acme");
+  expect(container.querySelector("[data-scope=repo] h2")?.textContent).toContain("No project");
+  expect(container.querySelector("[data-scope=repo] [data-hue]")).toBeNull();
+  expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("2 open");
+  expect(container.querySelector("a[href='/repos/acme/solo']")?.textContent).toContain("Refused");
+  const offers = container.querySelector("ul[aria-label='features of acme/alpha']")!;
+  expect(offers.textContent).toContain("Import 2 tickets");
+  expect(offers.textContent).toContain("Imported");
+  expect(offers.querySelector("a[href='/f/project:x/launch']")?.textContent).toBe("Launch 1 ready");
+  expect(container.querySelector<HTMLInputElement>("#new-project input[type=radio][value='2']")?.checked).toBe(true);
+  expect(container.querySelectorAll("#new-project input[name=repo]").length).toBe(2);
+});
+
+test("moving a repo posts the project and the refetched row shows it", async () => {
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <ReposPage />);
+  await settle();
+  const form = container.querySelector<HTMLButtonElement>("button[aria-label='project of acme/solo']")!.form!;
+  form.querySelector<HTMLInputElement>("input[name=project]")!.value = "acme";
+
+  await interact("move acme/solo", async () => {
+    form.requestSubmit();
+    await settle();
+    await settle();
+  });
+
+  expect(posts).toHaveLength(1);
+  expect(posts[0]?.path).toBe("/api/repos/acme/solo/project");
+  expect(Object.fromEntries(posts[0]!.body)).toEqual({ project: "acme", return: "/repos" });
+  const trigger = container.querySelector<HTMLButtonElement>("button[aria-label='project of acme/solo']")!;
+  expect(trigger.textContent).toBe("acme");
+});
+
+test("searching lists hits and Track posts the repo", async () => {
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <ReposPage />);
+  await settle();
+  const input = container.querySelector<HTMLInputElement>("input[type=search]")!;
+  input.value = "api";
+  input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 350));
+  await settle();
+
+  const hits = container.querySelectorAll('[aria-label="repos found"] > div');
+  expect(hits).toHaveLength(2);
+  expect(hits[1]?.textContent).toContain("Refused: master");
+  expect(hits[1]?.querySelector("button")).toBeNull();
+
+  await interact("track acme/api", async () => {
+    hits[0]!.querySelector<HTMLButtonElement>("button")!.click();
+    await settle();
+  });
+  expect(posts).toHaveLength(1);
+  expect(posts[0]?.path).toBe("/api/repos/track");
+  expect(Object.fromEntries(posts[0]!.body)).toEqual({ repo: "acme/api" });
+});

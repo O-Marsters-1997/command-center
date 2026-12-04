@@ -1,20 +1,21 @@
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
-import { onSettled } from "solid-js";
-import Activity from "./activity.tsx";
-import Session from "./session.tsx";
-import { ChangesPage } from "./changes-page.tsx";
-import { FactoryPage } from "./factory.tsx";
-import { HomePage } from "./home.tsx";
-import { notice, watchOnline } from "./connection.ts";
-import { initKeys } from "./keys.ts";
-import { FeaturePage } from "./feature/page.tsx";
-import LaunchPage from "./launch-page.tsx";
-import { Insights } from "./insights/page.tsx";
-import { backLink, pageContent } from "./page-styles.ts";
-import { Shell } from "./rail.tsx";
-import Tickets from "./tickets.tsx";
-import ReposPage from "./repos.tsx";
-import { ConnectionBanner } from "@cc/ui/connection-banner.tsx";
+import { onSettled, Show } from "solid-js";
+import Activity from "./routes/activity/page.tsx";
+import Session from "./routes/session/page.tsx";
+import { ChangesPage } from "./routes/changes/page.tsx";
+import { FactoryPage } from "./routes/factory/page.tsx";
+import { HomePage } from "./routes/home/page.tsx";
+import { notice, watchOnline } from "./primitives/connection.ts";
+import { initKeys } from "./primitives/keys.ts";
+import { FeaturePage } from "./routes/feature/page.tsx";
+import LaunchPage from "./routes/launch/page.tsx";
+import { Insights } from "./routes/insights/page.tsx";
+import { pageContent } from "./lib/page-styles.ts";
+import { PageHeader } from "@cc/ui/page-header.tsx";
+import { Shell } from "./components/layout/rail.tsx";
+import Tickets from "./routes/tickets/page.tsx";
+import ReposPage from "./routes/repos/page.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
@@ -48,10 +49,8 @@ export function createApp(history?: RouterHistory) {
         {(props) => (
           <Shell>
             <main id="main" class={pageContent}>
-              <a class={backLink} href="/">
-                ‹ Sections
-              </a>
-              <ConnectionBanner notice={notice()} />
+              <PageHeader back="/" />
+              <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
               {props.children}
             </main>
           </Shell>

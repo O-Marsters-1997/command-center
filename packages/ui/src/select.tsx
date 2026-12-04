@@ -1,0 +1,96 @@
+import { Select as Primitive } from "@kobalte/core/select";
+import { createSignal, Show } from "solid-js";
+import { tv } from "tailwind-variants";
+
+export type SelectOption = { value: string; label: string };
+
+type Choice = { key: string; label: string };
+
+const noValue = "\u0000none";
+
+export const select = tv({
+  slots: {
+    trigger:
+      "inline-flex cursor-pointer items-center justify-between gap-1.5 whitespace-nowrap text-fg focus-visible:shadow-focus",
+    icon: "size-[5px] -mt-[3px] rotate-45 border-r-[1.5px] border-b-[1.5px] border-current",
+    content: "z-50 max-h-72 overflow-auto rounded-sm border border-border bg-surface p-1 shadow-overlay",
+    item: "flex min-h-7 cursor-pointer items-center rounded-sm px-2 text-xs outline-none data-highlighted:bg-surface-2 data-selected:font-medium",
+  },
+  variants: {
+    variant: {
+      field: { trigger: "min-h-[30px] rounded-sm border border-border bg-surface px-2 text-xs" },
+      bare: { trigger: "h-full border-0 bg-transparent p-0 text-[inherit] [font:inherit]" },
+    },
+  },
+  defaultVariants: { variant: "field" },
+});
+
+export type SelectProps = {
+  /** Names the control for assistive technology; there is no visible label. */
+  label: string;
+  options: SelectOption[];
+  /** Submits the selected value with the enclosing form under this name. */
+  name?: string;
+  /** The value the server holds; the control follows it, and follows the operator between changes. */
+  value?: string;
+  variant?: "field" | "bare";
+  class?: string;
+  onChange?: (value: string) => void;
+};
+
+/**
+ * A single-choice dropdown that posts its value with a form like a native select.
+ * @primitive Select
+ */
+export function Select(props: SelectProps) {
+  let field: HTMLInputElement | undefined;
+  let trigger: HTMLButtonElement | undefined;
+  const slots = () => select({ variant: props.variant });
+  const [current, setCurrent] = createSignal(() => props.value, { name: "select.value" });
+  const choices = (): Choice[] => props.options.map((o) => ({ key: o.value || noValue, label: o.label }));
+  const chosen = (): Choice =>
+    choices().find((c) => c.key === (current() || noValue)) ?? choices()[0] ?? { key: noValue, label: "" };
+  const posted = () => (chosen().key === noValue ? "" : chosen().key);
+  return (
+    <Primitive<Choice>
+      options={choices()}
+      optionValue="key"
+      optionTextValue="label"
+      multiple={false}
+      value={chosen()}
+      disallowEmptySelection
+      onChange={(choice) => {
+        if (!choice) return;
+        const value = choice.key === noValue ? "" : choice.key;
+        if (value === posted()) return;
+        setCurrent(value);
+        queueMicrotask(() => field?.dispatchEvent(new Event("change", { bubbles: true })));
+        props.onChange?.(value);
+      }}
+      itemComponent={(item) => (
+        <Primitive.Item item={item.item} class={slots().item()}>
+          <Primitive.ItemLabel>{item.item.rawValue.label}</Primitive.ItemLabel>
+        </Primitive.Item>
+      )}
+    >
+      <Show when={props.name}>
+        {(name) => <input ref={field} type="hidden" name={name()} value={posted()} />}
+      </Show>
+      <Primitive.Trigger
+        ref={trigger}
+        aria-label={props.label}
+        class={slots().trigger({ class: props.class })}
+      >
+        <Primitive.Value<Choice>>{(state) => state.selectedOption()?.label}</Primitive.Value>
+        <Primitive.Icon>
+          <span class={slots().icon()} />
+        </Primitive.Icon>
+      </Primitive.Trigger>
+      <Primitive.Portal mount={trigger?.closest("dialog") ?? document.body}>
+        <Primitive.Content class={slots().content()}>
+          <Primitive.Listbox />
+        </Primitive.Content>
+      </Primitive.Portal>
+    </Primitive>
+  );
+}

@@ -5,7 +5,7 @@ build: assets
     moon run cc:build
 
 wire:
-    moon run cc:wire
+    moon run cc:wire-lint
 
 log_view := "{ command -v hl >/dev/null && hl -P || cat; }"
 
@@ -45,6 +45,9 @@ test:
 
 test-e2e:
     moon run e2e:test
+
+test-e2e-browser:
+    moon run e2e-browser:test
 
 golangci_version := trim(read(".golangci-version"))
 
@@ -106,7 +109,7 @@ check-conflicts:
 ci:
     just check-conflicts
     just build
-    moon run cc:lint cc:test web:test web:lint ui:test ui:lint e2e:test
+    moon run cc:lint cc:test web:test web:lint ui:test ui:lint e2e:test e2e-browser:typecheck e2e-browser:test
 
 web-dev:
     bun install --frozen-lockfile && cd apps/web && bun scripts/web-dev.ts

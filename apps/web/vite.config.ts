@@ -35,8 +35,8 @@ export default defineConfig(({ command, mode }) => {
           test: {
             name: "unit",
             environment: "jsdom",
-            include: ["tests/**/*.test.tsx"],
-            setupFiles: ["tests/setup.ts"],
+            include: ["src/**/*.test.tsx"],
+            setupFiles: ["src/test/setup.ts"],
             server: { deps: { inline: [/@kobalte\/|@solid-primitives\//] } },
           },
         },
