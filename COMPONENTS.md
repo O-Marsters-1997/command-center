@@ -80,6 +80,22 @@ The house button, with an inline error message slot.
 Source: `packages/ui/src/button.tsx`
 Primitive: `Button`
 
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "primary" \| "ghost" \| "danger" \| undefined` | no |  |
+| `small` | `boolean \| undefined` | no |  |
+| `class` | `string` | no |  |
+| `type` | `"button" \| "submit"` | no |  |
+| `disabled` | `boolean` | no |  |
+| `error` | `string` | no | Marks the button invalid and shows this text beside it as an alert. |
+| `onClick` | `() => void` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Variants:
+
+- `variant`: `danger`, `default`, `ghost`, `primary`
+- `type`: `button`, `submit`
+
 Stories:
 
 - `button--default` (Default): the default action when nothing needs emphasis.
@@ -131,6 +147,228 @@ A native `<details>` disclosure; extra attributes pass through to it.
 
 Source: `packages/ui/src/collapsible.tsx`
 Primitive: `Collapsible`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string \| RemoveAttribute` | no |  |
+| `open` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `innerText` | `string \| number` | no |  |
+| `accesskey` | `string \| RemoveAttribute` | no |  |
+| `autocapitalize` | `HTMLAutocapitalize \| RemoveAttribute` | no |  |
+| `autocorrect` | `"on" \| "off" \| RemoveAttribute` | no |  |
+| `contenteditable` | `\| EnumeratedPseudoBoolean \| EnumeratedAcceptsEmpty \| "plaintext-only" \| "inherit" \| RemoveAttribute` | no |  |
+| `dir` | `HTMLDir \| RemoveAttribute` | no |  |
+| `draggable` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no |  |
+| `enterkeyhint` | `\| "enter" \| "done" \| "go" \| "next" \| "previous" \| "search" \| "send" \| RemoveAttribute` | no |  |
+| `exportparts` | `string \| RemoveAttribute` | no |  |
+| `hidden` | `EnumeratedAcceptsEmpty \| "hidden" \| "until-found" \| RemoveAttribute` | no |  |
+| `inert` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `inputmode` | `\| "decimal" \| "email" \| "none" \| "numeric" \| "search" \| "tel" \| "text" \| "url" \| RemoveAttribute` | no |  |
+| `is` | `string \| RemoveAttribute` | no |  |
+| `lang` | `string \| RemoveAttribute` | no |  |
+| `popover` | `EnumeratedAcceptsEmpty \| "manual" \| "auto" \| "hint" \| RemoveAttribute` | no |  |
+| `spellcheck` | `EnumeratedPseudoBoolean \| EnumeratedAcceptsEmpty \| RemoveAttribute` | no |  |
+| `title` | `string \| RemoveAttribute` | no |  |
+| `translate` | `"yes" \| "no" \| RemoveAttribute` | no |  |
+| `virtualkeyboardpolicy` | `EnumeratedAcceptsEmpty \| "auto" \| "manual" \| RemoveAttribute` | no |  |
+| `writingsuggestions` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no |  |
+| `itemid` | `string \| RemoveAttribute` | no |  |
+| `itemprop` | `string \| RemoveAttribute` | no |  |
+| `itemref` | `string \| RemoveAttribute` | no |  |
+| `itemscope` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `itemtype` | `string \| RemoveAttribute` | no |  |
+| `about` | `string \| RemoveAttribute` | no |  |
+| `datatype` | `string \| RemoveAttribute` | no |  |
+| `inlist` | `any \| RemoveAttribute` | no |  |
+| `prefix` | `string \| RemoveAttribute` | no |  |
+| `property` | `string \| RemoveAttribute` | no |  |
+| `resource` | `string \| RemoveAttribute` | no |  |
+| `typeof` | `string \| RemoveAttribute` | no |  |
+| `vocab` | `string \| RemoveAttribute` | no |  |
+| `contextmenu` | `string \| RemoveAttribute` | no |  |
+| `innerHTML` | `string` | no |  |
+| `textContent` | `string \| number` | no |  |
+| `autofocus` | `BooleanAttribute \| RemoveAttribute` | no |  |
+| `class` | `ClassValue \| RemoveAttribute` | no | Class names to apply. Accepts a string, an object whose keys are class names and values are booleans (`{ active: isActive() }` — truthy keys are added), or an array merging strings/objects/nested arrays (`["card", props.class, { active: isActive() }]`). For conditional classes, prefer the array+object form. Don't build class strings manually with concatenation, template literals, or `.filter(Boolean).join(" ")` — that's the React/`classnames` reflex and the array+object form replaces it. The array+object form composes with reactive values directly; manually-built strings re-run the whole concatenation on every change instead of toggling the affected classes. |
+| `elementtiming` | `string \| RemoveAttribute` | no |  |
+| `id` | `string \| RemoveAttribute` | no |  |
+| `nonce` | `string \| RemoveAttribute` | no |  |
+| `part` | `string \| RemoveAttribute` | no |  |
+| `slot` | `string \| RemoveAttribute` | no |  |
+| `style` | `CSSProperties \| string \| RemoveAttribute` | no |  |
+| `tabindex` | `number \| string \| RemoveAttribute` | no |  |
+| `ref` | `Ref<T>` | no |  |
+| `children` | `Element \| undefined` | no |  |
+| `$ServerOnly` | `boolean \| undefined` | no |  |
+| `$key` | `string \| number \| undefined` | no | Entity identity for server markup: the frame morph matches keyed elements across responses by it, so client state attached to the element (focus, selection) follows the entity through reorders and refetches. SSR compiles it to the `_key` attribute; a DOM compile strips it. On a component, `$key` is slot occurrence identity across responses (optional; without it identity is positional). |
+| `onAbort` | `EventHandlerUnion<T, UIEvent> \| undefined` | no |  |
+| `onAnimationCancel` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAnimationEnd` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAnimationIteration` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAnimationStart` | `EventHandlerUnion<T, AnimationEvent> \| undefined` | no |  |
+| `onAuxClick` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onBeforeCopy` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onBeforeCut` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onBeforeInput` | `InputEventHandlerUnion<T, InputEvent> \| undefined` | no |  |
+| `onBeforeMatch` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onBeforePaste` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onBeforeToggle` | `EventHandlerUnion<T, ToggleEvent> \| undefined` | no |  |
+| `onBeforeXRSelect` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onBlur` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onCancel` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCanPlay` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCanPlayThrough` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onChange` | `ChangeEventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onClick` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onClose` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCommand` | `EventHandlerUnion<T, CommandEvent> \| undefined` | no |  |
+| `onCompositionEnd` | `EventHandlerUnion<T, CompositionEvent> \| undefined` | no |  |
+| `onCompositionStart` | `EventHandlerUnion<T, CompositionEvent> \| undefined` | no |  |
+| `onCompositionUpdate` | `EventHandlerUnion<T, CompositionEvent> \| undefined` | no |  |
+| `onContentVisibilityAutoStateChange` | `\| EventHandlerUnion<T, ContentVisibilityAutoStateChangeEvent> \| undefined` | no |  |
+| `onContextLost` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onContextMenu` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onContextRestored` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCopy` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onCueChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onCut` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onDblClick` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onDrag` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragEnd` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragEnter` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragExit` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragLeave` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragOver` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDragStart` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDrop` | `EventHandlerUnion<T, DragEvent> \| undefined` | no |  |
+| `onDurationChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onEmptied` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onEnded` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onError` | `EventHandlerUnion<T, ErrorEvent> \| undefined` | no |  |
+| `onFocus` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onFocusIn` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onFocusOut` | `FocusEventHandlerUnion<T, FocusEvent> \| undefined` | no |  |
+| `onFormData` | `EventHandlerUnion<T, FormDataEvent> \| undefined` | no |  |
+| `onFullscreenChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onFullscreenError` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onGotPointerCapture` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onInput` | `InputEventHandlerUnion<T, InputEvent> \| undefined` | no |  |
+| `onInvalid` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onKeyDown` | `EventHandlerUnion<T, KeyboardEvent> \| undefined` | no |  |
+| `onKeyPress` | `EventHandlerUnion<T, KeyboardEvent> \| undefined` | no |  |
+| `onKeyUp` | `EventHandlerUnion<T, KeyboardEvent> \| undefined` | no |  |
+| `onLoad` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLoadedData` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLoadedMetadata` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLoadStart` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onLostPointerCapture` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onMouseDown` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseEnter` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseLeave` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseMove` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseOut` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseOver` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onMouseUp` | `EventHandlerUnion<T, MouseEvent> \| undefined` | no |  |
+| `onPaste` | `EventHandlerUnion<T, ClipboardEvent> \| undefined` | no |  |
+| `onPause` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onPlay` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onPlaying` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onPointerCancel` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerDown` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerEnter` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerLeave` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerMove` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerOut` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerOver` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerRawUpdate` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onPointerUp` | `EventHandlerUnion<T, PointerEvent> \| undefined` | no |  |
+| `onProgress` | `EventHandlerUnion<T, ProgressEvent> \| undefined` | no |  |
+| `onRateChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onReset` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onResize` | `EventHandlerUnion<T, UIEvent> \| undefined` | no |  |
+| `onScroll` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onScrollEnd` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onScrollSnapChange` | `EventHandlerUnion<T, SnapEvent> \| undefined` | no |  |
+| `onScrollSnapChanging` | `EventHandlerUnion<T, SnapEvent> \| undefined` | no |  |
+| `onSecurityPolicyViolation` | `EventHandlerUnion<T, SecurityPolicyViolationEvent> \| undefined` | no |  |
+| `onSeeked` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSeeking` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSelect` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSelectionChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSelectStart` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSlotChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onStalled` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onSubmit` | `EventHandlerUnion<T, SubmitEvent> \| undefined` | no |  |
+| `onSuspend` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onTimeUpdate` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onToggle` | `EventHandlerUnion<T, ToggleEvent> \| undefined` | no |  |
+| `onTouchCancel` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTouchEnd` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTouchMove` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTouchStart` | `EventHandlerUnion<T, TouchEvent> \| undefined` | no |  |
+| `onTransitionCancel` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onTransitionEnd` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onTransitionRun` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onTransitionStart` | `EventHandlerUnion<T, TransitionEvent> \| undefined` | no |  |
+| `onVolumeChange` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onWaiting` | `EventHandlerUnion<T, Event> \| undefined` | no |  |
+| `onWheel` | `EventHandlerUnion<T, WheelEvent> \| undefined` | no |  |
+| `aria-activedescendant` | `string \| RemoveAttribute` | no | Identifies the currently active element when DOM focus is on a composite widget, textbox, group, or application. |
+| `aria-atomic` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether assistive technologies will present all, or only parts of, the changed region based on the change notifications defined by the aria-relevant attribute. |
+| `aria-braillelabel` | `string \| RemoveAttribute` | no | Similar to the global aria-label. Defines a string value that labels the current element, which is intended to be converted into Braille. |
+| `aria-brailleroledescription` | `string \| RemoveAttribute` | no | Defines a human-readable, author-localized abbreviated description for the role of an element intended to be converted into Braille. Braille is not a one-to-one transliteration of letters and numbers, but rather it includes various abbreviations, contractions, and characters that represent words (known as logograms). Instead of converting long role descriptions to Braille, the aria-brailleroledescription attribute allows for providing an abbreviated version of the aria-roledescription value, which is a human-readable, author-localized description for the role of an element, for improved user experience with braille interfaces. |
+| `aria-autocomplete` | `"none" \| "inline" \| "list" \| "both" \| RemoveAttribute` | no | Indicates whether inputting text could trigger display of one or more predictions of the user's intended value for an input and specifies how predictions would be presented if they are made. |
+| `aria-busy` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates an element is being modified and that assistive technologies MAY want to wait until the modifications are complete before exposing them to the user. |
+| `aria-checked` | `EnumeratedPseudoBoolean \| "mixed" \| RemoveAttribute` | no | Indicates the current "checked" state of checkboxes, radio buttons, and other widgets. |
+| `aria-colcount` | `number \| string \| RemoveAttribute` | no | Defines the total number of columns in a table, grid, or treegrid. |
+| `aria-colindex` | `number \| string \| RemoveAttribute` | no | Defines an element's column index or position with respect to the total number of columns within a table, grid, or treegrid. |
+| `aria-colindextext` | `number \| string \| RemoveAttribute` | no | Defines a human-readable text alternative of the numeric aria-colindex. |
+| `aria-colspan` | `number \| string \| RemoveAttribute` | no | Defines the number of columns spanned by a cell or gridcell within a table, grid, or treegrid. |
+| `aria-controls` | `string \| RemoveAttribute` | no | Identifies the element (or elements) whose contents or presence are controlled by the current element. |
+| `aria-current` | `\| EnumeratedPseudoBoolean \| "page" \| "step" \| "location" \| "date" \| "time" \| RemoveAttribute` | no | Indicates the element that represents the current item within a container or set of related elements. |
+| `aria-describedby` | `string \| RemoveAttribute` | no | Identifies the element (or elements) that describes the object. |
+| `aria-description` | `string \| RemoveAttribute` | no | Defines a string value that describes or annotates the current element. |
+| `aria-details` | `string \| RemoveAttribute` | no | Identifies the element that provides a detailed, extended description for the object. |
+| `aria-disabled` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that the element is perceivable but disabled, so it is not editable or otherwise operable. |
+| `aria-dropeffect` | `"none" \| "copy" \| "execute" \| "link" \| "move" \| "popup" \| RemoveAttribute` | no | Indicates what functions can be performed when a dragged object is released on the drop target. |
+| `aria-errormessage` | `string \| RemoveAttribute` | no | Identifies the element that provides an error message for the object. |
+| `aria-expanded` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether the element, or another grouping element it controls, is currently expanded or collapsed. |
+| `aria-flowto` | `string \| RemoveAttribute` | no | Identifies the next element (or elements) in an alternate reading order of content which, at the user's discretion, allows assistive technology to override the general default of reading in document source order. |
+| `aria-grabbed` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates an element's "grabbed" state in a drag-and-drop operation. |
+| `aria-haspopup` | `\| EnumeratedPseudoBoolean \| "menu" \| "listbox" \| "tree" \| "grid" \| "dialog" \| RemoveAttribute` | no | Indicates the availability and type of interactive popup element, such as menu or dialog, that can be triggered by an element. |
+| `aria-hidden` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether the element is exposed to an accessibility API. |
+| `aria-invalid` | `EnumeratedPseudoBoolean \| "grammar" \| "spelling" \| RemoveAttribute` | no | Indicates the entered value does not conform to the format expected by the application. |
+| `aria-keyshortcuts` | `string \| RemoveAttribute` | no | Indicates keyboard shortcuts that an author has implemented to activate or give focus to an element. |
+| `aria-label` | `string \| RemoveAttribute` | no | Defines a string value that labels the current element. |
+| `aria-labelledby` | `string \| RemoveAttribute` | no | Identifies the element (or elements) that labels the current element. |
+| `aria-level` | `number \| string \| RemoveAttribute` | no | Defines the hierarchical level of an element within a structure. |
+| `aria-live` | `"off" \| "assertive" \| "polite" \| RemoveAttribute` | no | Indicates that an element will be updated, and describes the types of updates the user agents, assistive technologies, and user can expect from the live region. |
+| `aria-modal` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether an element is modal when displayed. |
+| `aria-multiline` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates whether a text box accepts multiple lines of input or only a single line. |
+| `aria-multiselectable` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that the user may select more than one item from the current selectable descendants. |
+| `aria-orientation` | `"horizontal" \| "vertical" \| RemoveAttribute` | no | Indicates whether the element's orientation is horizontal, vertical, or unknown/ambiguous. |
+| `aria-owns` | `string \| RemoveAttribute` | no | Identifies an element (or elements) in order to define a visual, functional, or contextual parent/child relationship between DOM elements where the DOM hierarchy cannot be used to represent the relationship. |
+| `aria-placeholder` | `string \| RemoveAttribute` | no | Defines a short hint (a word or short phrase) intended to aid the user with data entry when the control has no value. A hint could be a sample value or a brief description of the expected format. |
+| `aria-posinset` | `number \| string \| RemoveAttribute` | no | Defines an element's number or position in the current set of listitems or treeitems. Not required if all elements in the set are present in the DOM. |
+| `aria-pressed` | `EnumeratedPseudoBoolean \| "mixed" \| RemoveAttribute` | no | Indicates the current "pressed" state of toggle buttons. |
+| `aria-readonly` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that the element is not editable, but is otherwise operable. |
+| `aria-relevant` | `\| "additions" \| "additions removals" \| "additions text" \| "all" \| "removals" \| "removals additions" \| "removals text" \| "text" \| "text additions" \| "text removals" \| RemoveAttribute` | no | Indicates what notifications the user agent will trigger when the accessibility tree within a live region is modified. |
+| `aria-required` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates that user input is required on the element before a form may be submitted. |
+| `aria-roledescription` | `string \| RemoveAttribute` | no | Defines a human-readable, author-localized description for the role of an element. |
+| `aria-rowcount` | `number \| string \| RemoveAttribute` | no | Defines the total number of rows in a table, grid, or treegrid. |
+| `aria-rowindex` | `number \| string \| RemoveAttribute` | no | Defines an element's row index or position with respect to the total number of rows within a table, grid, or treegrid. |
+| `aria-rowindextext` | `number \| string \| RemoveAttribute` | no | Defines a human-readable text alternative of aria-rowindex. |
+| `aria-rowspan` | `number \| string \| RemoveAttribute` | no | Defines the number of rows spanned by a cell or gridcell within a table, grid, or treegrid. |
+| `aria-selected` | `EnumeratedPseudoBoolean \| RemoveAttribute` | no | Indicates the current "selected" state of various widgets. |
+| `aria-setsize` | `number \| string \| RemoveAttribute` | no | Defines the number of items in the current set of listitems or treeitems. Not required if all elements in the set are present in the DOM. |
+| `aria-sort` | `"none" \| "ascending" \| "descending" \| "other" \| RemoveAttribute` | no | Indicates if items in a table or grid are sorted in ascending or descending order. |
+| `aria-valuemax` | `number \| string \| RemoveAttribute` | no | Defines the maximum allowed value for a range widget. |
+| `aria-valuemin` | `number \| string \| RemoveAttribute` | no | Defines the minimum allowed value for a range widget. |
+| `aria-valuenow` | `number \| string \| RemoveAttribute` | no | Defines the current value for a range widget. |
+| `aria-valuetext` | `string \| RemoveAttribute` | no | Defines the human readable text alternative of aria-valuenow for a range widget. |
+| `role` | `\| "alert" \| "alertdialog" \| "application" \| "article" \| "banner" \| "button" \| "cell" \| "checkbox" \| "columnheader" \| "combobox" \| "complementary" \| "contentinfo" \| "definition" \| "dialog" \| "directory" \| "document" \| "feed" \| "figure" \| "form" \| "grid" \| "gridcell" \| "group" \| "heading" \| "img" \| "link" \| "list" \| "listbox" \| "listitem" \| "log" \| "main" \| "marquee" \| "math" \| "menu" \| "menubar" \| "menuitem" \| "menuitemcheckbox" \| "menuitemradio" \| "meter" \| "navigation" \| "none" \| "note" \| "option" \| "presentation" \| "progressbar" \| "radio" \| "radiogroup" \| "region" \| "row" \| "rowgroup" \| "rowheader" \| "scrollbar" \| "search" \| "searchbox" \| "separator" \| "slider" \| "spinbutton" \| "status" \| "switch" \| "tab" \| "table" \| "tablist" \| "tabpanel" \| "term" \| "textbox" \| "timer" \| "toolbar" \| "tooltip" \| "tree" \| "treegrid" \| "treeitem" \| RemoveAttribute` | no |  |
+| `summary` | `JSX.Element` | yes |  |
+| `summaryClass` | `string` | no |  |
 
 Stories:
 
@@ -322,7 +560,7 @@ Source: `packages/ui/src/progress.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `word` | `any` | no |  |
+| `word` | `string` | no |  |
 | `percent` | `number` | no |  |
 | `stale` | `boolean` | no |  |
 | `label` | `string` | no |  |
