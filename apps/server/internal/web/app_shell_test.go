@@ -12,8 +12,8 @@ func TestAppShell(t *testing.T) {
 	t.Parallel()
 	srv := newServer(openStore(t), testNow)
 	paths := []string{
-		"/", "/tickets", "/factory", "/f/auth", "/f/auth/graph", "/f/auth/launch", "/launch", "/build",
-		"/s/o/r/7", "/s/o/r/7/changes", "/activity", "/insights", "/ticket/abc/log", "/anything/else", "/repos", "/repos/o/r",
+		"/", "/tickets", "/factory", "/f/auth", "/f/auth/graph", "/f/auth/launch", "/launch",
+		"/s/o/r/7", "/s/o/r/7/changes", "/activity", "/insights", "/anything/else", "/repos", "/repos/o/r",
 	}
 	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {

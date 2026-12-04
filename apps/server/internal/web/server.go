@@ -43,7 +43,6 @@ type Server struct {
 	nudger     Nudger
 	pushable   pushableCache
 	agentCmd   []string
-	build      buildSource
 	hub        *stream.Hub
 	heartbeat  time.Duration
 }
@@ -86,8 +85,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 		hub:        cmp.Or(d.Hub, stream.NewHub()),
 		heartbeat:  streamHeartbeat,
 	}
-	s.build.rev, s.build.repo = readBuild()
-	s.build.aheadOf = gh.CLI{}.MainAheadOf
 	for _, opt := range opts {
 		opt(s)
 	}
@@ -112,7 +109,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/launch", viewRoute(s, s.launchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
-	mux.Handle("GET /api/build", s.handle(s.handleBuild))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
