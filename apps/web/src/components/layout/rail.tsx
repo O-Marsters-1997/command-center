@@ -41,6 +41,7 @@ import { Badge } from "@cc/ui/badge.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
+import { SearchInput } from "@cc/ui/search-input.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { useView } from "../../api/views.ts";
 import { postVerb } from "../../api/actions.ts";
@@ -574,15 +575,13 @@ function RailSearch(props: { state: SidebarState; onQuery: (query: string) => vo
       role="search"
       onSubmit={(e) => e.preventDefault()}
     >
-      <input
+      <SearchInput
         id="rail-search"
-        class="box-border h-[30px] w-full rounded-sm border border-border bg-surface pr-10 pl-[30px] text-sm text-fg placeholder:text-muted"
+        shortcut="⌘K"
         data-key="mod+k"
-        type="search"
         name="q"
         placeholder="Search or jump to…"
         aria-label="Search sessions"
-        autocomplete="off"
         onFocus={() => props.state.setCollapsed(false)}
         onInput={(e) => {
           const value = e.currentTarget.value.trim();
@@ -590,10 +589,6 @@ function RailSearch(props: { state: SidebarState; onQuery: (query: string) => vo
           timer = setTimeout(() => props.onQuery(value), 150);
         }}
       />
-      <Icon name="search" class="pointer-events-none absolute top-2 left-[9px] text-meta" />
-      <kbd class="absolute top-[6px] right-[7px]" aria-hidden="true">
-        ⌘K
-      </kbd>
     </form>
   );
 }

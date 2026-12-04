@@ -7,6 +7,10 @@ import { Badge } from "@cc/ui/badge.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
+import { Input } from "@cc/ui/input.tsx";
+import { SearchInput } from "@cc/ui/search-input.tsx";
+import { Select } from "@cc/ui/select.tsx";
+import { Textarea } from "@cc/ui/textarea.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
@@ -358,23 +362,17 @@ function RawLogTable(props: { page: SessionPage }) {
         role="search"
       >
         <input type="hidden" name="log" value="raw" />
-        <select name="kind" aria-label="kind">
-          <option value="">all kinds</option>
-          <For each={props.page.raw_log.types}>
-            {(t) => (
-              <option value={t} selected={t === props.page.raw_log.filter.type}>
-                {t}
-              </option>
-            )}
-          </For>
-        </select>
-        <input
-          type="search"
+        <Select
+          name="kind"
+          label="kind"
+          value={props.page.raw_log.filter.type}
+          options={[{ value: "", label: "all kinds" }, ...props.page.raw_log.types.map((t) => ({ value: t, label: t }))]}
+        />
+        <SearchInput
           name="q"
           value={props.page.raw_log.filter.query}
           placeholder="Search the log"
           aria-label="search the log"
-          autocomplete="off"
         />
         <button class={button()} type="submit">
           Filter
@@ -706,9 +704,9 @@ function StackDetails(props: { page: SessionPage }) {
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
             <legend class="sr-only">Blockers</legend>
             <For each={props.page.row.blocked_by}>
-              {(b) => <input type="text" name="blocked_by" value={b} aria-label="blocked by" />}
+              {(b) => <Input name="blocked_by" value={b} aria-label="blocked by" />}
             </For>
-            <input type="text" name="blocked_by" placeholder="add a blocker URL" aria-label="add a blocker" />
+            <Input name="blocked_by" placeholder="add a blocker URL" aria-label="add a blocker" />
           </fieldset>
           <button type="submit" class={button()}>
             save
@@ -797,7 +795,7 @@ function Composer(props: { page: SessionPage }) {
           void send();
         }}
       >
-        <textarea
+        <Textarea
           rows={2}
           data-key="enter"
           required
@@ -816,20 +814,25 @@ function Composer(props: { page: SessionPage }) {
           }}
         />
         <div class={composerBar}>
-          <label class={picker}>
-            <span class="sr-only">Model</span>
-            <select value={model()} onChange={(e) => setModel(e.currentTarget.value)}>
-              <For each={props.page.models}>{(m) => <option value={m}>{m}</option>}</For>
-            </select>
-          </label>
+          <span class={picker}>
+            <Select
+              variant="bare"
+              label="Model"
+              value={model()}
+              onChange={setModel}
+              options={props.page.models.map((m) => ({ value: m, label: m }))}
+            />
+          </span>
           <span class={sep} />
-          <label class={picker}>
-            <span class="sr-only">Effort</span>
-            <select value={effort()} onChange={(e) => setEffort(e.currentTarget.value)}>
-              <option value="">Default effort</option>
-              <For each={props.page.efforts}>{(f) => <option value={f}>{f}</option>}</For>
-            </select>
-          </label>
+          <span class={picker}>
+            <Select
+              variant="bare"
+              label="Effort"
+              value={effort()}
+              onChange={setEffort}
+              options={[{ value: "", label: "Default effort" }, ...props.page.efforts.map((f) => ({ value: f, label: f }))]}
+            />
+          </span>
           <span class={sep} />
           <span class={picker} title={props.page.row.worktree}>
             Worktree
@@ -967,7 +970,7 @@ function Actions(props: { page: SessionPage }) {
             )}
           </For>
         </ul>
-        <textarea
+        <Textarea
           rows={6}
           required
           aria-label="Prompt"

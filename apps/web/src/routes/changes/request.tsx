@@ -12,6 +12,9 @@ import {
 } from "../../lib/launch-styles.ts";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
+import { Kbd } from "@cc/ui/kbd.tsx";
+import { Select } from "@cc/ui/select.tsx";
+import { Textarea } from "@cc/ui/textarea.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Tabs } from "@cc/ui/tabs.tsx";
 import { hunkTail, plural } from "./logic.ts";
@@ -113,10 +116,10 @@ export function RequestDialog(props: {
                             {props.request.comments.length > 0 ? "optional when there are comments" : "required with no comments"}
                           </span>
                         </h3>
-                        <textarea
+                        <Textarea
                           id="request-note"
                           name="note"
-                          class="w-full min-h-18 px-3 py-2 border border-border-strong rounded-sm bg-canvas text-fg text-sm resize-y focus-visible:border-accent"
+                          class="min-h-18 px-3 py-2"
                           rows="3"
                           autofocus
                           placeholder="Anything the comments don't cover?"
@@ -217,20 +220,24 @@ export function RequestDialog(props: {
             <div class={launchFoot}>
               <div class={`${composer} mb-3`}>
                 <div class={composerBar}>
-                  <label class={picker}>
-                    <span class="sr-only">Model</span>
-                    <select name="model">
-                      <For each={props.request.models}>{(m) => <option value={m} selected={m === props.request.model}>{m}</option>}</For>
-                    </select>
-                  </label>
+                  <span class={picker}>
+                    <Select
+                      variant="bare"
+                      name="model"
+                      label="Model"
+                      value={props.request.model}
+                      options={props.request.models.map((m) => ({ value: m, label: m }))}
+                    />
+                  </span>
                   <span class={sep} />
-                  <label class={picker}>
-                    <span class="sr-only">Effort</span>
-                    <select name="effort">
-                      <option value="">Default effort</option>
-                      <For each={props.request.efforts}>{(f) => <option value={f}>{f}</option>}</For>
-                    </select>
-                  </label>
+                  <span class={picker}>
+                    <Select
+                      variant="bare"
+                      name="effort"
+                      label="Effort"
+                      options={[{ value: "", label: "Default effort" }, ...props.request.efforts.map((f) => ({ value: f, label: f }))]}
+                    />
+                  </span>
                 </div>
               </div>
               <div class={launchActions}>
@@ -240,7 +247,7 @@ export function RequestDialog(props: {
                     {current().why}
                   </p>
                   <button type="submit" class={button({ variant: "primary" })} aria-disabled={current().can_send ? "false" : "true"} aria-describedby="req-why">
-                    Send to agent <kbd>⌘↵</kbd>
+                    Send to agent <Kbd>⌘↵</Kbd>
                   </button>
                 </div>
               </div>

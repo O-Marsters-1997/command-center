@@ -7,8 +7,10 @@ import { button } from "@cc/ui/button.tsx";
 import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
+import { SearchInput } from "@cc/ui/search-input.tsx";
+import { Select } from "@cc/ui/select.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
-import { pagePurpose, sectionCount, selectField } from "../../lib/page-styles.ts";
+import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
 
@@ -192,61 +194,47 @@ function Filters(props: { page: ActivityView }) {
       onChange={(e) => apply(e.currentTarget)}
     >
       <div class="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border-soft bg-surface py-2">
-        <input
+        <SearchInput
           id="activity-q"
-          class="min-h-[30px] min-w-0 flex-1 rounded-sm border border-border px-2 text-sm"
-          type="search"
+          class="flex-1 px-2"
           name="q"
           value={props.page.params.query}
           placeholder="Search ref, title, feature, detail  /"
           aria-label="Search activity"
           data-key="/"
-          autocomplete="off"
           onInput={(e) => {
             const form = e.currentTarget.form;
             clearTimeout(timer);
             timer = setTimeout(() => form && apply(form), 250);
           }}
         />
-        <select class={selectField} name="verb" aria-label="Action">
-          <option value="">All actions</option>
-          <For each={props.page.verbs}>
-            {(verb) => (
-              <option value={verb} selected={verb === props.page.params.verb}>
-                {verb}
-              </option>
-            )}
-          </For>
-        </select>
-        <select class={selectField} name="project" aria-label="Project">
-          <option value="">All projects</option>
-          <For each={props.page.scope_menu.filter((s) => s.avatar)}>
-            {(scope) => (
-              <option value={scope.value} selected={scope.value === props.page.params.project}>
-                {scope.label}
-              </option>
-            )}
-          </For>
-        </select>
-        <select class={selectField} name="feature" aria-label="Feature">
-          <option value="">All features</option>
-          <For each={props.page.features}>
-            {(feature) => (
-              <option value={feature} selected={feature === props.page.params.feature}>
-                {feature}
-              </option>
-            )}
-          </For>
-        </select>
-        <select class={selectField} name="range" aria-label="Time">
-          <For each={ranges}>
-            {([value, label]) => (
-              <option value={value} selected={value === props.page.params.range}>
-                {label}
-              </option>
-            )}
-          </For>
-        </select>
+        <Select
+          name="verb"
+          label="Action"
+          value={props.page.params.verb}
+          options={[{ value: "", label: "All actions" }, ...props.page.verbs.map((v) => ({ value: v, label: v }))]}
+        />
+        <Select
+          name="project"
+          label="Project"
+          value={props.page.params.project}
+          options={[
+            { value: "", label: "All projects" },
+            ...props.page.scope_menu.filter((s) => s.avatar).map((s) => ({ value: s.value, label: s.label })),
+          ]}
+        />
+        <Select
+          name="feature"
+          label="Feature"
+          value={props.page.params.feature}
+          options={[{ value: "", label: "All features" }, ...props.page.features.map((f) => ({ value: f, label: f }))]}
+        />
+        <Select
+          name="range"
+          label="Time"
+          value={props.page.params.range}
+          options={ranges.map(([value, label]) => ({ value, label }))}
+        />
       </div>
       <Results page={props.page} />
     </form>

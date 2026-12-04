@@ -2,6 +2,7 @@ import { createMemo, Errored, For, Loading } from "solid-js";
 import { get } from "../../api/client.ts";
 import { sidebarItem } from "./styles.ts";
 import { button } from "@cc/ui/button.tsx";
+import { Kbd } from "@cc/ui/kbd.tsx";
 import type { KeyGroup } from "@cc/wire/view.ts";
 
 const fetchKeymap = () => get<KeyGroup[]>("/api/keymap");
@@ -19,7 +20,7 @@ export function KeySheet() {
         onClick={() => dialog?.showModal()}
       >
         <span class="min-[760px]:group-data-[collapsed]/app:sr-only">Shortcuts</span>
-        <kbd class="ml-auto text-meta min-[760px]:group-data-[collapsed]/app:hidden">?</kbd>
+        <Kbd class="ml-auto text-meta min-[760px]:group-data-[collapsed]/app:hidden">?</Kbd>
       </button>
       <dialog
         ref={dialog}
@@ -50,7 +51,7 @@ export function KeySheet() {
                         {(row) => (
                           <div class="grid grid-cols-[11rem_1fr] gap-[18px] items-center">
                             <dt class="flex gap-1 items-center">
-                              <kbd>{row.keys}</kbd>
+                              <Kbd>{row.keys}</Kbd>
                             </dt>
                             <dd class="m-0 text-fg-2">{row.does}</dd>
                           </div>

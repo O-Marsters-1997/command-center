@@ -8,7 +8,10 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon, icon } from "@cc/ui/icon.tsx";
 import { Swatches } from "../../components/layout/swatches.tsx";
-import { pagePurpose, selectField } from "../../lib/page-styles.ts";
+import { pagePurpose } from "../../lib/page-styles.ts";
+import { Input } from "@cc/ui/input.tsx";
+import { SearchInput } from "@cc/ui/search-input.tsx";
+import { Select } from "@cc/ui/select.tsx";
 import { useView } from "../../api/views.ts";
 import type { FeatureOffer, ReposPage as ReposView, RepoGroup, RepoRow, RepoSearch } from "@cc/wire/view.ts";
 
@@ -98,18 +101,12 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
           sendForm(e, props.submit, `/api/repos/${props.row.full_name}/project`, { return: "/repos" })
         }
       >
-        <select name="project" aria-label={`project of ${props.row.full_name}`} class={selectField}>
-          <option value="" selected={props.row.project === ""}>
-            No project
-          </option>
-          <For each={props.projects}>
-            {(project) => (
-              <option value={project.name} selected={project.name === props.row.project}>
-                {project.name}
-              </option>
-            )}
-          </For>
-        </select>
+        <Select
+          name="project"
+          label={`project of ${props.row.full_name}`}
+          value={props.row.project}
+          options={[{ value: "", label: "No project" }, ...props.projects.map((p) => ({ value: p.name, label: p.name }))]}
+        />
         <Button small type="submit" disabled={props.busy}>
           Move
         </Button>
@@ -147,8 +144,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
               sendForm(e, props.submit, `/api/projects/${encodeURIComponent(props.group.scope.value)}`)
             }
           >
-            <input
-              type="text"
+            <Input
               name="name"
               required
               maxlength="40"
@@ -192,8 +188,7 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
         class="flex flex-col gap-3"
         onSubmit={(e) => sendForm(e, props.submit, "/api/projects", { return: "/repos" })}
       >
-        <input
-          type="text"
+        <Input
           name="name"
           required
           maxlength="40"
@@ -288,11 +283,9 @@ function RepoSearchBox(props: { submit: Submit; busy: boolean }) {
   return (
     <div class="relative">
       <form role="search" onSubmit={(e) => e.preventDefault()}>
-        <input
-          type="search"
+        <SearchInput
           name="q"
           placeholder="Track a repo: search owner/name"
-          autocomplete="off"
           aria-label="search repos"
           class="block w-full"
           onInput={onInput}

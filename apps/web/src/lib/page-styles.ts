@@ -5,8 +5,6 @@ export const pageContent =
 
 export const backLink = "mb-3 hidden min-h-(--hit-min) items-center text-fg-2 max-[759px]:inline-flex";
 
-export const selectField = "min-h-[30px] rounded-sm border border-border bg-surface px-2 text-xs";
-
 export { sectionCount, stackProps } from "@cc/ui/styles.ts";
 
 export const hasRightbar =

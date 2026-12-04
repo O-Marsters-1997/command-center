@@ -36,7 +36,7 @@ interface PlatformSource {
 
 const chordWindowMs = 1500;
 const applePlatform = /^(mac|iphone|ipad|ios)/i;
-const fieldSelector = "input, textarea, select";
+const fieldSelector = "input, textarea, select, [aria-haspopup=listbox]";
 const activatableSelector = "a, button, summary";
 const scopeMenuSelector = "details[data-scope-menu]";
 
