@@ -81,17 +81,13 @@ function useVerb(item: () => RailItem) {
 function Mark(props: { mark: ProjectMark }) {
   return (
     <Show when={props.mark.name !== ""}>
-      <Avatar
-        initial={markInitial(props.mark.name)}
-        hue={props.mark.hue as 1 | 2 | 3}
-        title={props.mark.name}
-      />
+      <Avatar initial={markInitial(props.mark.name)} title={props.mark.name} />
     </Show>
   );
 }
 
 const railGroup = "[&+&]:mt-[14px]";
-const itemRef ="min-w-[3ch] flex-none font-mono text-2xs tabular-nums text-meta";
+const itemRef ="min-w-[3ch] flex-none font-mono text-xs tabular-nums text-meta";
 
 function ItemLink(props: { item: RailItem; kind?: "working" | "waiting" | "card"; children: JSX.Element }) {
   return (
@@ -137,7 +133,7 @@ function WaitingItem(props: { item: RailItem }) {
       <Show when={props.item.protected}>
         <Badge variant="warning">protected</Badge>
       </Show>
-      <span class="order-3 flex-none text-2xs whitespace-nowrap text-meta">{props.item.label}</span>
+      <span class="order-3 flex-none text-xs whitespace-nowrap text-meta">{props.item.label}</span>
     </ItemLink>
   );
 }
@@ -218,7 +214,7 @@ function NeedsYouCard(props: { item: RailItem; at: number }) {
           </Show>
         }
       >
-        <a class={`${cardAct} max-[759px]:min-h-(--hit-min)`} href={props.item.path}>
+        <a class={`${cardAct} max-phone:min-h-(--hit-min)`} href={props.item.path}>
           Reply
         </a>
       </Show>
@@ -227,7 +223,7 @@ function NeedsYouCard(props: { item: RailItem; at: number }) {
 }
 
 const featureSummary =
-  "flex min-h-[28px] cursor-pointer list-none items-center gap-[7px] rounded-sm pr-2 text-sm font-medium text-fg-2 hover:bg-surface-3 max-[759px]:min-h-(--hit-min) [&::-webkit-details-marker]:hidden";
+  "flex min-h-[28px] cursor-pointer list-none items-center gap-[7px] rounded-sm pr-2 text-sm font-medium text-fg-2 hover:bg-surface-3 max-phone:min-h-(--hit-min) [&::-webkit-details-marker]:hidden";
 const chevron =
   "ml-[5px] size-3 flex-none text-meta transition-[rotate] duration-(--motion-fast) group-open/feature:rotate-90";
 const featureCount =
@@ -272,7 +268,7 @@ function FeatureGroup(props: { feature: RailFeature; state: SidebarState; forced
       </Show>
       <Show when={waitingCount(props.feature) > 0}>
         <div class="flex flex-col" role="group" aria-labelledby={`waiting-${key()}`}>
-          <p class="mt-[6px] mb-0.5 pl-[31px] text-2xs font-medium text-meta" id={`waiting-${key()}`}>
+          <p class="mt-[6px] mb-0.5 pl-[31px] text-xs font-medium text-meta" id={`waiting-${key()}`}>
             Waiting
           </p>
           <For each={props.feature.waiting}>{(item) => <WaitingItem item={item} />}</For>
@@ -401,7 +397,7 @@ function RailBody(props: { view: Rail; state: SidebarState; tick: number }) {
 function RailFooter(props: { view: Rail; at: number }) {
   return (
     <footer
-      class="flex flex-col gap-2 px-2 pt-2 pb-1 empty:hidden min-[760px]:group-data-[collapsed]/app:hidden"
+      class="flex flex-col gap-2 px-2 pt-2 pb-1 empty:hidden min-phone:group-data-[collapsed]/app:hidden"
       id="rail-footer"
     >
       <For each={props.view.gauges}>
@@ -440,7 +436,7 @@ function RailFooter(props: { view: Rail; at: number }) {
 function SidebarHead(props: { state: SidebarState; view: Rail }) {
   return (
     <div
-      class="flex h-[var(--topbar-h)] flex-none items-center gap-2 pr-1 pl-2 min-[760px]:group-data-[collapsed]/app:h-auto min-[760px]:group-data-[collapsed]/app:flex-col min-[760px]:group-data-[collapsed]/app:justify-center min-[760px]:group-data-[collapsed]/app:gap-[6px] min-[760px]:group-data-[collapsed]/app:px-0 min-[760px]:group-data-[collapsed]/app:pt-[10px] min-[760px]:group-data-[collapsed]/app:pb-2"
+      class="flex h-[var(--bar-h)] flex-none items-center gap-2 pr-1 pl-2 min-phone:group-data-[collapsed]/app:h-auto min-phone:group-data-[collapsed]/app:flex-col min-phone:group-data-[collapsed]/app:justify-center min-phone:group-data-[collapsed]/app:gap-[6px] min-phone:group-data-[collapsed]/app:px-0 min-phone:group-data-[collapsed]/app:pt-[10px] min-phone:group-data-[collapsed]/app:pb-2"
       id="sidebar-head"
     >
       <a
@@ -454,7 +450,7 @@ function SidebarHead(props: { state: SidebarState; view: Rail }) {
         >
           <Icon name="term" />
         </span>
-        <b class="truncate [font-weight:inherit] min-[760px]:group-data-[collapsed]/app:sr-only">Command Centre</b>
+        <b class="truncate [font-weight:inherit] min-phone:group-data-[collapsed]/app:sr-only">Command Centre</b>
       </a>
       <Errored fallback={null}>
         <Loading>
@@ -463,7 +459,7 @@ function SidebarHead(props: { state: SidebarState; view: Rail }) {
               variant: "ghost",
               small: true,
               class:
-                "ml-auto w-6 px-0 text-meta hover:text-fg min-[760px]:group-data-[collapsed]/app:ml-0",
+                "ml-auto w-6 px-0 text-meta hover:text-fg min-phone:group-data-[collapsed]/app:ml-0",
             })}
             href={props.view.nav.launch.path}
             data-key={props.view.nav.launch.key}
@@ -481,7 +477,7 @@ function SidebarHead(props: { state: SidebarState; view: Rail }) {
           variant: "ghost",
           small: true,
           class:
-            "w-6 px-0 text-meta hover:text-fg max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:order-first min-[760px]:group-data-[collapsed]/app:ml-0 min-[760px]:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
+            "w-6 px-0 text-meta hover:text-fg max-phone:hidden min-phone:group-data-[collapsed]/app:order-first min-phone:group-data-[collapsed]/app:ml-0 min-phone:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
         })}
         data-key="["
         aria-controls="sidebar"
@@ -528,7 +524,7 @@ function ScopeMenu(props: { nav: RailNav }) {
               aria-current={scope.current ? "true" : undefined}
             >
               <Show when={scope.avatar}>
-                <Avatar initial={scope.initial} hue={scope.hue} />
+                <Avatar initial={scope.initial} />
               </Show>
               {scope.label}
             </a>
@@ -572,7 +568,7 @@ function RailSearch(props: { state: SidebarState; onQuery: (query: string) => vo
   onCleanup(() => clearTimeout(timer));
   return (
     <form
-      class="relative mx-2 mb-1 flex-none min-[760px]:group-data-[collapsed]/app:sr-only"
+      class="relative mx-2 mb-1 flex-none min-phone:group-data-[collapsed]/app:sr-only"
       role="search"
       onSubmit={(e) => e.preventDefault()}
     >
@@ -605,7 +601,7 @@ function Sidebar(props: { state: SidebarState }) {
   const view = useView<Rail>(() => railPath(`${location.pathname}${location.search}`, query()), railKey);
   return (
     <aside
-      class="sticky top-0 flex h-screen w-[var(--sidebar-w)] flex-none flex-col gap-1 overflow-y-auto bg-canvas px-2 max-[759px]:hidden max-[759px]:group-has-[[data-route=home]]/app:flex max-[759px]:group-has-[[data-route=home]]/app:h-auto max-[759px]:group-has-[[data-route=home]]/app:min-h-screen max-[759px]:group-has-[[data-route=home]]/app:w-full min-[760px]:group-data-[collapsed]/app:w-[var(--sidebar-strip)] min-[760px]:group-data-[collapsed]/app:overflow-x-hidden min-[760px]:group-data-[collapsed]/app:px-[6px]"
+      class="sticky top-0 flex h-screen w-[var(--rail-w)] flex-none flex-col gap-1 overflow-y-auto bg-canvas px-2 max-phone:hidden max-phone:group-has-[[data-route=home]]/app:flex max-phone:group-has-[[data-route=home]]/app:h-auto max-phone:group-has-[[data-route=home]]/app:min-h-screen max-phone:group-has-[[data-route=home]]/app:w-full min-phone:group-data-[collapsed]/app:w-[var(--rail-w-collapsed)] min-phone:group-data-[collapsed]/app:overflow-x-hidden min-phone:group-data-[collapsed]/app:px-[6px]"
       id="sidebar"
       aria-label="sections"
     >
@@ -617,7 +613,7 @@ function Sidebar(props: { state: SidebarState }) {
         </Loading>
       </Errored>
       <div
-        class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto min-[760px]:group-data-[collapsed]/app:hidden"
+        class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto min-phone:group-data-[collapsed]/app:hidden"
         id="rail"
       >
         <Errored
@@ -632,7 +628,7 @@ function Sidebar(props: { state: SidebarState }) {
           </Loading>
         </Errored>
       </div>
-      <div class="flex flex-none flex-col gap-[2px] border-t border-border-soft pt-1 pb-2 min-[760px]:group-data-[collapsed]/app:mt-auto">
+      <div class="flex flex-none flex-col gap-[2px] border-t border-border-soft pt-1 pb-2 min-phone:group-data-[collapsed]/app:mt-auto">
         <Errored fallback={null}>
           <Loading>
             <RailFooter view={view} at={tick()} />
@@ -656,7 +652,7 @@ function Resizer(props: { state: SidebarState; width: number }) {
   };
   return (
     <div
-      class="sticky top-0 z-5 h-screen w-0 flex-none outline-none before:absolute before:inset-y-0 before:-inset-x-[5px] before:cursor-col-resize before:content-[''] after:absolute after:inset-y-0 after:-left-px after:w-0.5 after:transition-[background] after:duration-[var(--motion-fast)] after:ease-out after:content-[''] hover:after:bg-border-strong focus-visible:shadow-none focus-visible:after:bg-accent-line [[data-sidebar-resizing]_&]:after:bg-border-strong max-[759px]:hidden min-[760px]:group-data-[collapsed]/app:hidden"
+      class="sticky top-0 z-5 h-screen w-0 flex-none outline-none before:absolute before:inset-y-0 before:-inset-x-[5px] before:cursor-col-resize before:content-[''] after:absolute after:inset-y-0 after:-left-px after:w-0.5 after:transition-[background] after:duration-[var(--motion-fast)] after:ease-out after:content-[''] hover:after:bg-border-strong focus-visible:shadow-none focus-visible:after:bg-accent-line [[data-sidebar-resizing]_&]:after:bg-border-strong max-phone:hidden min-phone:group-data-[collapsed]/app:hidden"
       role="separator"
       tabindex="0"
       aria-orientation="vertical"
@@ -696,7 +692,7 @@ export function Shell(props: { children?: JSX.Element }) {
   return (
     <div
       class="group/app flex min-h-screen"
-      style={{ "--sidebar-w": `${shown()}px` }}
+      style={{ "--rail-w": `${shown()}px` }}
       data-collapsed={state.collapsed() ? "" : undefined}
     >
       <Sidebar state={state} />

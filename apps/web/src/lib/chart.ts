@@ -32,7 +32,7 @@ export type Bucket = { week: Date; value: number; n: number };
 export const AREA_ID = "insights-area";
 
 export const accent = (): string =>
-  getComputedStyle(document.documentElement).getPropertyValue("--color-viz").trim() || "gray";
+  getComputedStyle(document.documentElement).getPropertyValue("--color-chart-1").trim() || "gray";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
@@ -145,7 +145,7 @@ export function ticketChart(wire: ChartWire) {
       lineY(dots, {
         x: "merged",
         y: "rolling",
-        stroke: token("viz"),
+        stroke: token("chart-1"),
         strokeWidth: 2,
         strokeDasharray: "5 4",
       }),
@@ -153,7 +153,7 @@ export function ticketChart(wire: ChartWire) {
         x: "merged",
         y: "value",
         r: 4.5,
-        fill: token("viz"),
+        fill: token("chart-1"),
         fillOpacity: 0.8,
       }),
     ],
@@ -179,10 +179,10 @@ export function spendChart(wire: TicketWire, color: string) {
       lineY(steps, {
         x: "at",
         y: "tokens",
-        stroke: token("viz"),
+        stroke: token("chart-1"),
         strokeWidth: 2.25,
       }),
-      dot(steps, { x: "at", y: "tokens", r: 3.5, fill: token("viz") }),
+      dot(steps, { x: "at", y: "tokens", r: 3.5, fill: token("chart-1") }),
     ],
     gradients: [
       {
@@ -219,7 +219,7 @@ export function weekChart(wire: ChartWire, color: string) {
       lineY(rows, {
         x: "week",
         y: "value",
-        stroke: token("viz"),
+        stroke: token("chart-1"),
         strokeWidth: 2.25,
       }),
     ],
@@ -299,8 +299,8 @@ export function reworkChart(wire: ReworkWire) {
     barY(bars, { x: "label", y1: 0, y2, fill, fillOpacity: opacity, inset: 2 });
   return defineChart({
     marks: pct
-      ? [bar("hit", token("viz"), 1)]
-      : [bar("total", token("meta"), 0.35), bar("hit", token("viz"), 1)],
+      ? [bar("hit", token("chart-1"), 1)]
+      : [bar("total", token("meta"), 0.35), bar("hit", token("chart-1"), 1)],
     scales: {
       x: { scale: scaleBand, axis: axisText },
       y: scales(pct ? "pct" : "tickets").y,

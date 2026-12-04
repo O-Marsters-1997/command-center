@@ -21,13 +21,13 @@ export function KeySheet() {
         data-key="?"
         onClick={() => dialog?.showModal()}
       >
-        <span class="min-[760px]:group-data-[collapsed]/app:sr-only">Shortcuts</span>
-        <Kbd class="ml-auto text-meta min-[760px]:group-data-[collapsed]/app:hidden">?</Kbd>
+        <span class="min-phone:group-data-[collapsed]/app:sr-only">Shortcuts</span>
+        <Kbd class="ml-auto text-meta min-phone:group-data-[collapsed]/app:hidden">?</Kbd>
       </button>
       <dialog
         ref={dialog}
         id="key-sheet"
-        class="w-[min(480px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-xl shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
+        class="w-[min(480px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-lg shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
         aria-labelledby="key-sheet-title"
       >
         <form

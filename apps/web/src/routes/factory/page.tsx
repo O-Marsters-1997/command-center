@@ -33,7 +33,7 @@ const scopeTabs = pillTabs({ class: "max-w-full overflow-x-auto [scrollbar-width
 function Mark(props: { mark: ProjectMark }) {
   return (
     <Show when={props.mark.name}>
-      <Avatar initial={props.mark.name.charAt(0).toUpperCase()} hue={props.mark.hue as 1 | 2 | 3} />
+      <Avatar initial={props.mark.name.charAt(0).toUpperCase()} />
     </Show>
   );
 }

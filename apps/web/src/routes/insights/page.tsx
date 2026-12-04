@@ -28,14 +28,14 @@ import type { Gauge, ScopeTab } from "@cc/wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
 const pulseCard =
-  "rounded-card border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
+  "rounded-lgborder border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseChip =
   "inline-flex items-center whitespace-nowrap rounded-sm bg-surface-2 px-1.5 py-px font-mono text-[11.5px] tabular-nums text-muted data-[tone=good]:bg-s-done-soft data-[tone=good]:text-[color-mix(in_oklab,var(--color-s-done),var(--color-ink)_28%)] data-[tone=bad]:bg-s-failed-soft data-[tone=bad]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_20%)]";
 const limitList = "mt-4 grid list-none gap-4 p-0";
 const limitItem = "grid gap-1.5 text-sm";
 const limitMeter = "h-1.5 w-auto";
 const ledgerBar = "h-1.5 w-16 overflow-hidden rounded-sm bg-surface-2";
-const ledgerFill = "block h-full bg-viz";
+const ledgerFill = "block h-full bg-chart-1";
 
 function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href: string) => void }) {
   const definition = createMemo(
@@ -76,12 +76,12 @@ function Spark(props: { id: string; path: string }) {
     <svg class="block flex-none overflow-visible" width="72" height="28" viewBox="0 0 72 28" aria-hidden="true">
       <defs>
         <linearGradient id={`spark-${props.id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop class="[stop-color:var(--color-viz)] [stop-opacity:0.25]" offset="0" />
-          <stop class="[stop-color:var(--color-viz)] [stop-opacity:0]" offset="1" />
+          <stop class="[stop-color:var(--color-chart-1)] [stop-opacity:0.25]" offset="0" />
+          <stop class="[stop-color:var(--color-chart-1)] [stop-opacity:0]" offset="1" />
         </linearGradient>
       </defs>
       <path d={`${props.path} V28 H0 Z`} fill={`url(#spark-${props.id})`} />
-      <path class="fill-none stroke-viz stroke-[1.5]" d={props.path} />
+      <path class="fill-none stroke-chart-1 stroke-[1.5]" d={props.path} />
     </svg>
   );
 }
@@ -110,7 +110,7 @@ function Tiles(props: { tiles: TileView[]; label: string; selected: string; cols
       <For each={props.tiles}>
         {(t) => (
           <a
-            class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-viz-soft"
+            class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-selected"
             href={t.path}
             aria-current={String(t.Metric) === props.selected ? "page" : undefined}
           >

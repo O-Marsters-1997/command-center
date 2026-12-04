@@ -38,14 +38,14 @@ const diffRow: Record<string, string> = {
   del: "bg-s-failed-soft shadow-[inset_2px_0_var(--color-s-failed)]",
 };
 const pulseCard =
-  "rounded-card border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
+  "rounded-lgborder border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseLimits = "mt-4 grid list-none gap-4 p-0";
 const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
 const stackRowBase =
   "flex min-h-[30px] items-center gap-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
 const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
 const stackFoldRow = `${stackRowBase} text-muted`;
-const stackLink = "max-[759px]:inline-flex max-[759px]:min-h-(--hit-min)";
+const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
 const stackHeading = "mb-1 flex items-center gap-1.5 text-xs font-medium text-muted";
 const stackCount = "font-normal text-meta tabular-nums";
@@ -95,11 +95,11 @@ export function LogLineView(props: { line: LogLine }) {
                       {props.line.verb}
                     </span>
                     <Show when={props.line.arg}>
-                      <code class="min-w-0 flex-1 overflow-hidden text-2xs text-ellipsis whitespace-nowrap text-meta group-hover/head:text-fg-2 group-open/call:text-fg-2">
+                      <code class="min-w-0 flex-1 overflow-hidden text-xs text-ellipsis whitespace-nowrap text-meta group-hover/head:text-fg-2 group-open/call:text-fg-2">
                         {props.line.arg}
                       </code>
                     </Show>
-                    <span class="ml-auto flex-none font-mono text-2xs whitespace-nowrap text-muted group-data-[glyph=failed]/call:text-s-failed max-[640px]:ml-0">
+                    <span class="ml-auto flex-none font-mono text-xs whitespace-nowrap text-muted group-data-[glyph=failed]/call:text-s-failed max-[640px]:ml-0">
                       <Show
                         when={!props.line.failed && (props.line.added || props.line.removed)}
                         fallback={props.line.result}
@@ -417,7 +417,7 @@ function RawLogTable(props: { page: SessionPage }) {
                     <td class="font-mono">{l.Tool}</td>
                     <td>
                       <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
-                        <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-2xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
                           {l.JSON}
                         </pre>
                       </Collapsible>
@@ -605,11 +605,11 @@ function StackRow(props: { link: StackLink }) {
       <Show when={props.link.glyph}>
         <StatusDot word={props.link.glyph} />
       </Show>
-      <span class="flex-none font-mono text-2xs text-meta tabular-nums">{props.link.ref}</span>
+      <span class="flex-none font-mono text-xs text-meta tabular-nums">{props.link.ref}</span>
       <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
         {props.link.title || props.link.ref}
       </span>
-      <span class="flex-none font-mono text-2xs text-meta tabular-nums">
+      <span class="flex-none font-mono text-xs text-meta tabular-nums">
         {props.link.metric || (props.link.wave ? `wave ${props.link.wave}` : "")}
       </span>
       <Show when={props.link.label}>
@@ -658,11 +658,11 @@ function StackDetails(props: { page: SessionPage }) {
           This ticket
         </h3>
         <Show when={stack().blockers.length}>
-          <p class="mt-1.5 text-2xs text-meta">Blocked by</p>
+          <p class="mt-1.5 text-xs text-meta">Blocked by</p>
           <StackList links={stack().blockers} />
         </Show>
         <Show when={stack().unlocks.length}>
-          <p class="mt-1.5 text-2xs text-meta">Merging it unlocks</p>
+          <p class="mt-1.5 text-xs text-meta">Merging it unlocks</p>
           <StackList links={stack().unlocks} />
         </Show>
         <Show when={!stack().blockers.length && !stack().unlocks.length}>
@@ -696,7 +696,7 @@ function StackDetails(props: { page: SessionPage }) {
         <form
           method="post"
           action="/api/ticket"
-          class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-[759px]:[&_button]:min-h-(--hit-min) max-[759px]:[&_input]:min-h-(--hit-min) max-[759px]:[&_input]:w-full"
+          class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
         >
           <input type="hidden" name="ticket" value={props.page.row.url} />
           <input type="hidden" name="branch" value={props.page.row.branch} />
@@ -838,7 +838,7 @@ function Composer(props: { page: SessionPage }) {
             Worktree
           </span>
           <button
-            class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent text-md text-accent-on hover:bg-accent-hover focus-visible:shadow-focus max-[759px]:size-(--hit-min)"
+            class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent text-md text-accent-on hover:bg-accent-hover focus-visible:shadow-focus max-phone:size-(--hit-min)"
             type="submit"
             aria-label={props.page.awaiting_input ? "Reply" : "Send"}
           >
@@ -1002,7 +1002,7 @@ function SessionBody(props: { page: SessionPage }) {
     <article class={hasRightbar} data-session={row().url}>
       <div class="mx-auto flex w-full max-w-[720px] min-w-0 flex-col gap-4 max-[1179px]:[grid-row:2]">
         <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 class="m-0 min-w-0 text-xl leading-[1.25] font-semibold tracking-display text-balance">
+          <h1 class="m-0 min-w-0 text-display leading-[1.25] font-semibold tracking-display text-balance">
             {row().title || props.page.ref}
           </h1>
           <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted [&_[title]]:cursor-help [&_a]:text-inherit [&_a]:underline-offset-[3px] [&>*+*]:before:mr-2 [&>*+*]:before:inline-block [&>*+*]:before:size-[3px] [&>*+*]:before:rounded-full [&>*+*]:before:bg-border-strong [&>*+*]:before:align-middle [&>*+*]:before:content-['']">

@@ -78,7 +78,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
   return (
     <div class="mb-2">
       <a
-        class="grid min-h-[52px] grid-cols-[14px_minmax(0,1fr)_110px_14px] items-center gap-3 border-b border-border-soft px-2 py-1.5 text-sm text-inherit hover:bg-surface-2 max-[759px]:min-h-[60px] max-[759px]:grid-cols-[14px_minmax(0,1fr)_14px]"
+        class="grid min-h-[52px] grid-cols-[14px_minmax(0,1fr)_110px_14px] items-center gap-3 border-b border-border-soft px-2 py-1.5 text-sm text-inherit hover:bg-surface-2 max-phone:min-h-[60px] max-phone:grid-cols-[14px_minmax(0,1fr)_14px]"
         href={props.row.path}
       >
         <StatusDot word={props.row.glyph}>
@@ -95,7 +95,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
             {props.row.status}
           </span>
         </span>
-        <span class="text-right text-xs text-muted max-[759px]:hidden">{props.row.count}</span>
+        <span class="text-right text-xs text-muted max-phone:hidden">{props.row.count}</span>
         <Icon name="chev" class="text-meta" />
       </a>
       <form
@@ -131,10 +131,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
   return (
     <section class="mt-[22px]" data-scope={props.group.scope.kind} id={props.group.anchor}>
       <h2 class="m-0 mb-1 flex items-center gap-2 px-1 text-sm">
-        <Avatar
-          initial={props.group.scope.initial}
-          hue={props.group.scope.initial ? props.group.scope.hue : undefined}
-        />
+        <Avatar initial={props.group.scope.initial} />
         {props.group.scope.label}
         <span class="text-muted">{plural(props.group.count, "repo")}</span>
       </h2>
@@ -263,7 +260,7 @@ function SearchResults(props: { query: string; submit: Submit; busy: boolean }) 
         <Show when={search.search_error}>
           <Alert word="failed">gh search failed: {search.search_error}</Alert>
         </Show>
-        <div class="rounded-lg bg-surface p-1 shadow-float" aria-label="repos found">
+        <div class="rounded-lg bg-surface p-1 shadow-raised" aria-label="repos found">
           <For each={search.rows}>
             {(row) => <SearchHit row={row} submit={props.submit} busy={props.busy} />}
           </For>
@@ -324,10 +321,7 @@ function Content(props: { submit: Submit; busy: boolean }) {
           <For each={page.groups}>
             {(group) => (
               <a class="flex items-center gap-2 px-2 py-1" href={`#${group.anchor}`}>
-                <Avatar
-                  initial={group.scope.initial}
-                  hue={group.scope.initial ? group.scope.hue : undefined}
-                />
+                <Avatar initial={group.scope.initial} />
                 <span class="truncate">{group.scope.label}</span>
                 <span class="ml-auto text-muted text-xs">{group.count}</span>
               </a>
