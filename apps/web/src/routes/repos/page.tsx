@@ -3,11 +3,11 @@ import { post } from "../../api/client.ts";
 import { shortAge } from "../../primitives/clock.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon, icon } from "@cc/ui/icon.tsx";
-import { Swatches } from "@cc/ui/swatches.tsx";
+import { Swatches } from "../../components/layout/swatches.tsx";
 import { pagePurpose, selectField } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { FeatureOffer, ReposPage as ReposView, RepoGroup, RepoRow, RepoSearch } from "@cc/wire/view.ts";
@@ -74,9 +74,9 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
         class="grid min-h-[52px] grid-cols-[14px_minmax(0,1fr)_110px_14px] items-center gap-3 border-b border-border-soft px-2 py-1.5 text-sm text-inherit hover:bg-surface-2 max-[759px]:min-h-[60px] max-[759px]:grid-cols-[14px_minmax(0,1fr)_14px]"
         href={props.row.path}
       >
-        <Glyph word={props.row.glyph}>
+        <StatusDot word={props.row.glyph}>
           <span class="sr-only">{props.row.status}</span>
-        </Glyph>
+        </StatusDot>
         <span class="grid min-w-0">
           <b class="font-mono text-[12.5px] font-medium">{props.row.full_name}</b>
           <span
@@ -233,12 +233,12 @@ function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
       </a>
       <Show when={props.row.tracked}>
         <Badge glyph={props.row.glyph}>
-          <Glyph word={props.row.glyph}>{props.row.badge}</Glyph>
+          <StatusDot word={props.row.glyph}>{props.row.badge}</StatusDot>
         </Badge>
       </Show>
       <Show when={!props.row.tracked && props.row.refused_branch}>
         <Badge glyph="failed" title={`Default branch is ${props.row.refused_branch}, not main`}>
-          <Glyph word="failed">Refused: {props.row.refused_branch}</Glyph>
+          <StatusDot word="failed">Refused: {props.row.refused_branch}</StatusDot>
         </Badge>
       </Show>
       <Show when={!props.row.tracked && !props.row.refused_branch}>
@@ -258,10 +258,10 @@ function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
 function SearchResults(props: { query: string; submit: Submit; busy: boolean }) {
   const search = useView<RepoSearch>(() => `/repos/search?q=${encodeURIComponent(props.query)}`, "full_name");
   return (
-    <Errored fallback={(err) => <Banner word="failed">search failed: {String(err)}</Banner>}>
+    <Errored fallback={(err) => <Alert word="failed">search failed: {String(err)}</Alert>}>
       <Loading fallback={<p class="text-muted text-sm p-2">Searching…</p>}>
         <Show when={search.search_error}>
-          <Banner word="failed">gh search failed: {search.search_error}</Banner>
+          <Alert word="failed">gh search failed: {search.search_error}</Alert>
         </Show>
         <div class="rounded-lg bg-surface p-1 shadow-float" aria-label="repos found">
           <For each={search.rows}>
@@ -312,10 +312,10 @@ function Content(props: { submit: Submit; busy: boolean }) {
   return (
     <>
       <Show when={page.last_import_error}>
-        <Banner word="failed">
+        <Alert word="failed">
           import of {page.last_import_error?.feature} refused {shortAge(page.last_import_error?.at ?? 0)}.{" "}
           {page.last_import_error?.message}
-        </Banner>
+        </Alert>
       </Show>
       <RepoSearchBox submit={props.submit} busy={props.busy} />
       <p class="text-muted text-xs mt-1 mb-3">
@@ -377,9 +377,9 @@ export default function ReposPage() {
         and a valid settings file. Import a feature from the repo that carries its label, then launch it.
       </p>
       <Show when={error()}>
-        <Banner word="failed">{error()}</Banner>
+        <Alert word="failed">{error()}</Alert>
       </Show>
-      <Errored fallback={(err) => <Banner word="failed">could not load projects: {String(err)}</Banner>}>
+      <Errored fallback={(err) => <Alert word="failed">could not load projects: {String(err)}</Alert>}>
         <Loading fallback={<p class="text-muted">loading…</p>}>
           <Content submit={submit} busy={pending() > 0} />
         </Loading>

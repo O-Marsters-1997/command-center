@@ -3,6 +3,26 @@
 
 The house components in `packages/ui/src`. Regenerate with `just components`.
 
+## Alert
+
+A full-width message strip coloured by its glyph word; a failed word announces as an alert.
+
+Source: `packages/ui/src/alert.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `word` | `GlyphWord` | yes |  |
+| `note` | `boolean` | no | Renders a quiet, uncoloured note instead of the tinted strip. |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `alert--failed` (Failed): a failure the operator must see before trusting the page.
+- `alert--note` (Note): information that needs no action reads quieter than a failure.
+- `alert--reconnecting` (Reconnecting): the stream dropped and the page is showing stale data.
+- `alert--database-unreachable` (Database Unreachable): the server is up but its database is not, so no view can refresh.
+
 ## Avatar
 
 A small square showing one initial, tinted by a hue slot.
@@ -23,15 +43,25 @@ Stories:
 
 ## Badge
 
-A compact status pill whose tint follows the glyph word.
+A compact label: a status pill tinted by its glyph word, an outline tag or a ticket flag.
 
 Source: `packages/ui/src/badge.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `glyph` | `GlyphWord` | yes |  |
+| `variant` | `"status" \| "outline" \| "flag" \| "warning"` | no | `status` tints by `glyph`; `outline` is a tag-like label; `flag` and `warning` are ticket conditions. |
+| `glyph` | `GlyphWord` | no |  |
+| `tone` | `"default" \| "soft"` | no |  |
+| `size` | `"default" \| "compact"` | no |  |
 | `title` | `string` | no |  |
+| `class` | `string` | no |  |
 | `children` | `JSX.Element` | no |  |
+
+Variants:
+
+- `variant`: `flag`, `outline`, `status`, `warning`
+- `tone`: `default`, `soft`
+- `size`: `compact`, `default`
 
 Stories:
 
@@ -39,24 +69,11 @@ Stories:
 - `badge--done` (Done): a finished state swaps the ring for a solid mark and a check.
 - `badge--failed` (Failed): a refusal must stand out from the neutral badges beside it.
 - `badge--attention` (Attention): a state that waits on the operator carries the accent tint.
-
-## Banner
-
-A full-width message strip coloured by its glyph word; a failed word announces as an alert.
-
-Source: `packages/ui/src/banner.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `word` | `GlyphWord` | yes |  |
-| `note` | `boolean` | no | Renders a quiet, uncoloured note instead of the tinted strip. |
-| `class` | `string` | no |  |
-| `children` | `JSX.Element` | no |  |
-
-Stories:
-
-- `banner--failed` (Failed): a failure the operator must see before trusting the page.
-- `banner--note` (Note): information that needs no action reads quieter than a failure.
+- `badge--outline` (Outline): a plain label such as a repo name needs a pill that reads as a tag, not a button.
+- `badge--outline-soft` (Outline Soft): an owner chip sits beside denser content and must recede.
+- `badge--outline-compact` (Outline Compact): a card step is monospaced and must not out-weigh the card title.
+- `badge--flag` (Flag): a neutral fact about a row, such as that it runs automatically.
+- `badge--warning` (Warning): a constraint the operator could trip over, such as a protected branch.
 
 ## Button
 
@@ -91,6 +108,24 @@ Stories:
 - `button--disabled` (Disabled): an action that is known and unavailable shows as inert, not hidden.
 - `button--failed` (Failed): a verb that failed shows its cause inline on the control.
 
+## Card
+
+A block; with a glyph `word` it gains a left edge bar in that word's colour.
+
+Source: `packages/ui/src/card.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `word` | `GlyphWord` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `card--plain` (Plain): grouped content that carries no state needs no edge.
+- `card--attention` (Attention): work that waits on the operator.
+- `card--failed` (Failed): work that stopped and only a human can repair.
+
 ## Chart
 
 Renders a TanStack chart definition as SVG, redrawn when the definition changes.
@@ -107,46 +142,6 @@ Source: `packages/ui/src/chart.tsx`
 Stories:
 
 - `chart--trend` (Trend): a weekly series on the viz token, the shape every insights chart takes.
-
-## Chip
-
-A rounded outline label for short metadata such as a branch or count.
-
-Source: `packages/ui/src/chip.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `tone` | `"default" \| "soft"` | no |  |
-| `size` | `"default" \| "compact"` | no |  |
-| `class` | `string` | no |  |
-| `children` | `JSX.Element` | no |  |
-
-Variants:
-
-- `tone`: `default`, `soft`
-- `size`: `compact`, `default`
-
-Stories:
-
-- `chip--default` (Default): a plain label such as a repo name needs a pill that reads as a tag, not a button.
-- `chip--soft` (Soft): an owner chip sits beside denser content and must recede.
-- `chip--compact` (Compact): a card step is monospaced and must not out-weigh the card title.
-
-## ConnectionBanner
-
-A Banner for the connection notice; renders nothing when there is no notice.
-
-Source: `packages/ui/src/connection-banner.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `notice` | `ConnectionNotice \| undefined` | no |  |
-
-Stories:
-
-- `connection-banner--reconnecting` (Reconnecting): the stream dropped and the page is showing stale data.
-- `connection-banner--database-unreachable` (Database Unreachable): the server is up but its database is not, so no view can refresh.
-- `connection-banner--offline` (Offline): the browser is offline, so the last view is all there is.
 
 ## Dialog
 
@@ -166,41 +161,21 @@ Stories:
 
 - `dialog--modal` (Modal): a destructive verb asks for confirmation in a modal before it runs.
 
-## Flag
+## DropdownMenu
 
-A small inline label for a ticket condition, amber when `warning`.
+A button that opens a list of actions.
 
-Source: `packages/ui/src/flag.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `warning` | `boolean` | no |  |
-| `title` | `string` | no |  |
-| `children` | `JSX.Element` | no |  |
-
-Stories:
-
-- `flag--plain` (Plain): a neutral fact about a row, such as that it runs automatically.
-- `flag--warning` (Warning): a constraint the operator could trip over, such as a protected branch.
-
-## Glyph
-
-The state mark for a glyph word, coloured through the glyph class family.
-
-Source: `packages/ui/src/glyph.tsx`
+Source: `packages/ui/src/dropdown-menu.tsx`
+Primitive: `DropdownMenu`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `word` | `GlyphWord` | yes |  |
-| `pulse` | `boolean` | no |  |
-| `title` | `string` | no |  |
-| `children` | `JSX.Element` | no |  |
+| `label` | `string` | yes |  |
+| `items` | `MenuItem[]` | yes |  |
 
 Stories:
 
-- `glyph--all-words` (All Words): every state word `view` can send must have a distinct glyph.
-- `glyph--titled` (Titled): a glyph alone needs a title so its meaning is reachable.
-- `glyph--pulsing` (Pulsing): live work pulses so a stalled row reads as different from a running one.
+- `dropdown-menu--actions` (Actions): a row's secondary verbs live behind one popover instead of a button each.
 
 ## Icon
 
@@ -221,115 +196,60 @@ Stories:
 
 - `icon--all` (All): the whole icon set side by side, to spot a missing or mismatched glyph.
 
-## Menu
+## Progress
 
-A button that opens a list of actions.
+A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments.
 
-Source: `packages/ui/src/menu.tsx`
-Primitive: `DropdownMenu`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `label` | `string` | yes |  |
-| `items` | `MenuItem[]` | yes |  |
-
-Stories:
-
-- `menu--actions` (Actions): a row's secondary verbs live behind one popover instead of a button each.
-
-## Meter
-
-A horizontal gauge filled to a percentage, exposed as `role="meter"`.
-
-Source: `packages/ui/src/meter.tsx`
+Source: `packages/ui/src/progress.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `word` | `GlyphWord` | no |  |
-| `percent` | `number` | yes | Fill from 0 to 100. |
-| `stale` | `boolean` | no | Marks the reading as out of date. |
-| `label` | `string` | yes |  |
+| `percent` | `number` | no | Fill from 0 to 100; a single bar. Omit with `segments` for a segmented bar. |
+| `stale` | `boolean` | no | Marks a single reading as out of date. |
+| `label` | `string` | no |  |
+| `segments` | `Segment[]` | no | Each segment sized by its count and coloured by its glyph word. |
 
 Stories:
 
-- `meter--running` (Running): live usage of a bounded resource, such as context.
-- `meter--stale` (Stale): a reading that has stopped updating must not look current.
+- `progress--running` (Running): live usage of a bounded resource, such as context.
+- `progress--stale` (Stale): a reading that has stopped updating must not look current.
+- `progress--segmented` (Segmented): a feature's tickets by state, widest where the work is.
 
-## PillNav
+## StatusDot
 
-A row of pill links for switching between sibling pages, marking the current one.
+The state mark for a glyph word, coloured through the glyph class family.
 
-Source: `packages/ui/src/pill-nav.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `label` | `string` | yes |  |
-| `links` | `PillLink[]` | yes |  |
-
-Stories:
-
-- `pill-nav--filters` (Filters): a list filter shows its counts and marks the current one.
-
-## Ribbon
-
-A block with a left edge bar in its glyph word's colour.
-
-Source: `packages/ui/src/ribbon.tsx`
+Source: `packages/ui/src/status-dot.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `word` | `GlyphWord` | yes |  |
+| `pulse` | `boolean` | no |  |
+| `title` | `string` | no |  |
 | `children` | `JSX.Element` | no |  |
 
 Stories:
 
-- `ribbon--attention` (Attention): work that waits on the operator.
-- `ribbon--failed` (Failed): work that stopped and only a human can repair.
+- `status-dot--all-words` (All Words): every state word `view` can send must have a distinct glyph.
+- `status-dot--titled` (Titled): a glyph alone needs a title so its meaning is reachable.
+- `status-dot--pulsing` (Pulsing): live work pulses so a stalled row reads as different from a running one.
 
-## Rightbar
+## TabLinks
 
-The right sidebar with Details and Activity tabs; a popover panel below 1180px.
+A row of pill links for switching between sibling pages, marking the current one.
 
-Source: `packages/ui/src/rightbar.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `details` | `JSX.Element` | yes |  |
-| `activity` | `JSX.Element` | yes |  |
-| `inProgress` | `number` | yes | Count of tickets in progress, shown on the Activity tab. |
-
-Stories:
-
-- `rightbar--details-and-activity` (Details And Activity): the rail beside a page carries its details and what is in progress.
-
-## Segbar
-
-A segmented bar, each segment sized by its count and coloured by its glyph word.
-
-Source: `packages/ui/src/segbar.tsx`
+Source: `packages/ui/src/tabs.tsx`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `segments` | `Segment[]` | yes |  |
+| `label` | `string` | yes |  |
+| `links` | `TabLink[]` | yes |  |
 
 Stories:
 
-- `segbar--board` (Board): a feature's tickets by state, widest where the work is.
-
-## Swatches
-
-A radio group of hue avatars for choosing a hue slot.
-
-Source: `packages/ui/src/swatches.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `hues` | `number[]` | yes |  |
-| `checked` | `number` | yes |  |
-
-Stories:
-
-- `swatches--chosen` (Chosen): choosing a project hue shows the current choice.
+- `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
+- `tabs--links` (Links): a list filter shows its counts and marks the current one.
 
 ## Tabs
 
@@ -346,20 +266,4 @@ Primitive: `Tabs`
 Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
-
-## TrayPanel
-
-Lists in-progress and recent verbs; in-progress ones can be undone, and an undo failure shows as an alert.
-
-Source: `packages/ui/src/tray-panel.tsx`
-
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `tray` | `Tray` | yes |  |
-| `age` | `(stamp: string) => string` | yes |  |
-| `onUndo` | `(item: TrayItem) => Promise<void>` | yes |  |
-
-Stories:
-
-- `tray-panel--busy` (Busy): queued and recent intents show what the loop is about to do or just did.
-- `tray-panel--idle` (Idle): an empty tray says nothing is pending rather than showing a blank panel.
+- `tabs--links` (Links): a list filter shows its counts and marks the current one.

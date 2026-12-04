@@ -1,6 +1,6 @@
 import { createMemo, createProjection, createSignal, For, onSettled, Show } from "solid-js";
 import { cardTag, subline, waveSubtitle } from "./graph-card.ts";
-import { Glyph } from "@cc/ui/glyph.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import {
   CARD,
   MARGIN,
@@ -102,7 +102,7 @@ export function FeatureGraph(props: { groups: Group[] }) {
         onKeyDown={(e) => onNodeKeyDown(e, node)}
       >
         <span class="flex items-center gap-2">
-          <Glyph word={node.glyph} pulse={node.alive} title={node.label} />
+          <StatusDot word={node.glyph} pulse={node.alive} title={node.label} />
           <span class="font-mono text-xs text-meta">{node.ref}</span>
           <span class="ml-auto truncate text-2xs text-muted">{cardTag(node)}</span>
         </span>

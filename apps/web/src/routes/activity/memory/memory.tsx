@@ -1,7 +1,7 @@
 import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { brushSpan, move, settleMs, spanPath, unix } from "./memory-chart-logic.ts";
 import { isField } from "../../../primitives/keys.ts";
 import { useView } from "../../../api/views.ts";
@@ -154,7 +154,7 @@ function Chart(props: { chart: MemoryChart }) {
       <Show when={props.chart.read_error}>
         {(message) => (
           <div class="mt-2">
-            <Banner word="failed">{message()}</Banner>
+            <Alert word="failed">{message()}</Alert>
           </div>
         )}
       </Show>
@@ -277,9 +277,9 @@ export function Memory() {
     <section id="mem" class="mb-4" aria-labelledby="mem-h">
       <Errored
         fallback={(err) => (
-          <Banner word="failed">
+          <Alert word="failed">
             Could not load memory: {err instanceof Error ? err.message : String(err)}
-          </Banner>
+          </Alert>
         )}
       >
         <Loading

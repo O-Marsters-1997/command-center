@@ -1,13 +1,13 @@
 import { Errored, For, Loading, Match, Show, Switch } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { shortAge } from "../../primitives/clock.ts";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
-import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
-import { Rightbar } from "@cc/ui/rightbar.tsx";
-import { Segbar } from "@cc/ui/segbar.tsx";
-import { TrayPanel } from "@cc/ui/tray-panel.tsx";
+import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
+import { Rightbar } from "../../components/layout/rightbar.tsx";
+import { TrayPanel } from "../../components/layout/tray-panel.tsx";
 import { useView } from "../../api/views.ts";
 import { postUndo } from "../../api/actions.ts";
 import type { Board, TrayItem } from "@cc/wire/view.ts";
@@ -40,12 +40,12 @@ function FeatureHead(props: { board: Board }) {
         <kbd>V</kbd> switches view
       </p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-2">
-        <Segbar segments={props.board.sections.map((s) => ({ word: s.glyph, count: s.rows.length }))} />
+        <Progress segments={props.board.sections.map((s) => ({ word: s.glyph, count: s.rows.length }))} />
         <For each={props.board.sections} keyed={(section) => section.key}>
           {(section) => (
-            <Glyph word={section().glyph}>
+            <StatusDot word={section().glyph}>
               {section().rows.length} {section().stat}
-            </Glyph>
+            </StatusDot>
           )}
         </For>
       </div>
@@ -89,14 +89,14 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
       <Errored
         fallback={(err) => (
           <div class={rbMain}>
-            <Banner word="failed">Feature failed to load: {String(err())}</Banner>
+            <Alert word="failed">Feature failed to load: {String(err())}</Alert>
           </div>
         )}
       >
         <Loading
           fallback={
             <div class={rbMain}>
-              <Banner word="pending">Loading feature</Banner>
+              <Alert word="pending">Loading feature</Alert>
             </div>
           }
         >

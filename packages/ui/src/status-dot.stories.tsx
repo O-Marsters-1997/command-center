@@ -1,13 +1,13 @@
 import { For } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../.storybook/why.ts";
-import { Glyph } from "./glyph.tsx";
+import { StatusDot } from "./status-dot.tsx";
 
 const meta = {
-  title: "Glyph",
-  component: Glyph,
+  title: "StatusDot",
+  component: StatusDot,
   tags: ["autodocs"],
-} satisfies Meta<typeof Glyph>;
+} satisfies Meta<typeof StatusDot>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
@@ -19,7 +19,7 @@ export const AllWords: Story = {
   parameters: why("every state word `view` can send must have a distinct glyph."),
   render: () => (
     <div class="flex flex-wrap gap-4">
-      <For each={words}>{(word) => <Glyph word={word}>{word}</Glyph>}</For>
+      <For each={words}>{(word) => <StatusDot word={word}>{word}</StatusDot>}</For>
     </div>
   ),
 };

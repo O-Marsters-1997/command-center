@@ -3,10 +3,10 @@ import { createMemo, createSignal, Errored, flush, For, Loading, Match, onSettle
 import type { JSX } from "@solidjs/web";
 import { type Candidate, cancelHref, initialTicked, launchLabel, REFUSED, sectionsFor, toggleResult, whenLabel } from "./logic.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { dialog } from "@cc/ui/dialog.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import {
   composer,
@@ -62,7 +62,7 @@ function Section(props: {
                     checked={props.ticked.has(c.url)}
                     onChange={(e) => props.toggle(c, e.currentTarget)}
                   />
-                  <Glyph word={props.word} />
+                  <StatusDot word={props.word} />
                   <span class={rowRef}>{c.ref}</span>
                   <span class={rowTitle}>{c.title}</span>
                 </label>
@@ -129,7 +129,7 @@ function Picker() {
         </a>
       </header>
       <div class={slots.body()}>
-        <Errored fallback={<Banner word="failed">could not load features.</Banner>}>
+        <Errored fallback={<Alert word="failed">could not load features.</Alert>}>
           <Loading fallback={<p class="text-muted">loading&hellip;</p>}>
             <Picks picker={picker} />
           </Loading>
@@ -253,8 +253,8 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   return (
     <form class={launchForm} onSubmit={submit} onKeyDown={submitOnChord}>
       <div class={slots.body()}>
-        <Show when={refusal()}>{(message) => <Banner word="failed">{message()}</Banner>}</Show>
-        <Show when={failure()}>{(message) => <Banner word="failed">{message()}</Banner>}</Show>
+        <Show when={refusal()}>{(message) => <Alert word="failed">{message()}</Alert>}</Show>
+        <Show when={failure()}>{(message) => <Alert word="failed">{message()}</Alert>}</Show>
         <Section
           title="Ready now"
           hint="no blockers, launch in fresh worktrees"
@@ -280,7 +280,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
               <For each={sections().refused}>
                 {(c) => (
                   <li>
-                    <Glyph word="pending" />
+                    <StatusDot word="pending" />
                     <span class={rowRef}>{c.ref}</span>
                     <span class={rowTitle}>{c.title}</span>
                     <span class={rowMeta}>{c.label === REFUSED ? c.reason : c.label}</span>
@@ -347,9 +347,9 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
         </Match>
         <Match when={props.modal.refused}>
           <div class={slots.body()}>
-            <Banner word="failed">
+            <Alert word="failed">
               import of {props.feature} refused: {props.modal.refused}
-            </Banner>
+            </Alert>
           </div>
           <Foot feature={props.feature} />
         </Match>
@@ -383,7 +383,7 @@ function Modal(props: { path: string; feature: string }) {
         fallback={
           <>
             <div class={slots.body()}>
-              <Banner word="failed">could not load candidates{props.feature && ` for ${props.feature}`}.</Banner>
+              <Alert word="failed">could not load candidates{props.feature && ` for ${props.feature}`}.</Alert>
             </div>
             <Foot feature={props.feature} />
           </>

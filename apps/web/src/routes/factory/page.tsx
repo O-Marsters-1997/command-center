@@ -3,14 +3,14 @@ import { useLocation } from "@solidjs/router";
 import { shortAge } from "../../primitives/clock.ts";
 import { pendingMark } from "../../lib/launch-styles.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button as buttonClass } from "@cc/ui/button.tsx";
-import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
-import { Chip as ChipMark, chip } from "@cc/ui/chip.tsx";
+import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { Badge, badge } from "@cc/ui/badge.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
-import { Segbar } from "@cc/ui/segbar.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
 import { useView } from "../../api/views.ts";
 import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
 import { postLaunch, postVerb } from "../../api/actions.ts";
@@ -59,7 +59,8 @@ function Tab(props: { tab: ScopeTab }) {
 function Chip(props: { tab: ScopeTab }) {
   return (
     <a
-      class={chip({
+      class={badge({
+        variant: "outline",
         class:
           "max-w-64 no-underline transition-[background,border-color] duration-(--motion-fast) ease-out hover:bg-surface-2 hover:no-underline aria-[current=true]:border-accent-line aria-[current=true]:bg-accent-soft aria-[current=true]:text-fg [&_svg]:size-3 [&_svg]:stroke-2",
       })}
@@ -119,7 +120,7 @@ function Card(props: {
     >
       <a class="grid gap-1 text-inherit no-underline" href={props.card.session_path}>
         <span class="flex items-center gap-1.5">
-          <Glyph word={props.card.glyph} pulse={props.card.alive} title={props.card.label} />
+          <StatusDot word={props.card.glyph} pulse={props.card.alive} title={props.card.label} />
           <span class="font-mono text-xs text-meta">{props.card.ref}</span>
           <Show when={props.card.in_stage}>
             {(age) => (
@@ -139,7 +140,7 @@ function Card(props: {
       </span>
       <Show when={props.card.alive && props.card.step}>
         <p class="m-0 flex items-center gap-1.5 overflow-hidden text-xs leading-[1.45] text-muted">
-          <ChipMark size="compact" class="shrink-0">{props.card.step}</ChipMark>
+          <Badge variant="outline" size="compact" class="shrink-0">{props.card.step}</Badge>
           <Show when={props.card.last}>
             <span class="truncate font-mono text-[11px] text-fg-2" title={props.card.last}>
               {props.card.last}
@@ -229,21 +230,21 @@ export function FactoryPage() {
 
   return (
     <section data-route="factory" class="factory">
-      <Errored fallback={<Banner word="failed">The factory failed to load.</Banner>}>
+      <Errored fallback={<Alert word="failed">The factory failed to load.</Alert>}>
         <Loading fallback={<p>Loading the factory…</p>}>
           <header class="mb-5">
             <h1>Factory</h1>
             <p class={`${pagePurpose} flex flex-wrap gap-x-4 gap-y-1`}>
-              <Glyph word="running" pulse={view.counts.working > 0}>
+              <StatusDot word="running" pulse={view.counts.working > 0}>
                 {view.counts.working} {plural(view.counts.working, "agent", "agents")} working
-              </Glyph>
+              </StatusDot>
               <Show when={view.counts.needs_you}>
-                <Glyph word="failed">
+                <StatusDot word="failed">
                   {view.counts.needs_you} {plural(view.counts.needs_you, "needs", "need")} you
-                </Glyph>
+                </StatusDot>
               </Show>
-              <Glyph word="attention">{view.counts.reviewing} to review</Glyph>
-              <Glyph word="done">{view.counts.merged} merged</Glyph>
+              <StatusDot word="attention">{view.counts.reviewing} to review</StatusDot>
+              <StatusDot word="done">{view.counts.merged} merged</StatusDot>
             </p>
           </header>
 
@@ -280,7 +281,7 @@ export function FactoryPage() {
           </nav>
 
           <Show when={failure()}>
-            <Banner word="failed">{failure()}</Banner>
+            <Alert word="failed">{failure()}</Alert>
           </Show>
 
           <Show when={view.expand_all}>
@@ -305,17 +306,17 @@ export function FactoryPage() {
                     <b class="truncate font-medium text-fg">{lane.name}</b>
                     <span class={sectionCount}>{lane.count}</span>
                     <Show when={lane.working}>
-                      <Glyph word="running" pulse>
+                      <StatusDot word="running" pulse>
                         {lane.working} working
-                      </Glyph>
+                      </StatusDot>
                     </Show>
                     <Show when={lane.needs_you}>
-                      <Glyph word="failed">
+                      <StatusDot word="failed">
                         {lane.needs_you} {plural(lane.needs_you, "needs", "need")} you
-                      </Glyph>
+                      </StatusDot>
                     </Show>
                     <span class="ml-auto">
-                      <Segbar segments={items(lane.segments).map((s) => ({ word: s.glyph, count: s.count, title: s.title }))} />
+                      <Progress segments={items(lane.segments).map((s) => ({ word: s.glyph, count: s.count, title: s.title }))} />
                     </span>
                   </a>
                 </Show>
@@ -330,7 +331,7 @@ export function FactoryPage() {
                           aria-label={`${col.title}, ${col.total}`}
                         >
                           <h3 class="flex h-[30px] items-center gap-2 px-1 text-sm font-medium text-fg-2 group-data-pressure/col:rounded-sm group-data-pressure/col:bg-accent-soft group-data-pressure/col:text-accent">
-                            <Glyph word={col.glyph} />
+                            <StatusDot word={col.glyph} />
                             {col.title} <span class={sectionCount}>{col.total}</span>
                             <Show when={col.oldest}>
                               {(age) => (

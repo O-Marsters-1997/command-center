@@ -1,12 +1,11 @@
 import { Errored, For, Loading, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { Avatar } from "@cc/ui/avatar.tsx";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
-import { Chip } from "@cc/ui/chip.tsx";
-import { Flag } from "@cc/ui/flag.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
-import { PillNav } from "@cc/ui/pill-nav.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
+import { TabLinks } from "@cc/ui/tabs.tsx";
 import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { Board, FilterTab, Row, Section } from "@cc/wire/view.ts";
@@ -25,12 +24,12 @@ function spend(row: Row) {
 function RowOwner(props: { row: Row; context: Board["context"] }) {
   return (
     <Show when={props.context === "feature"} fallback={props.row.repo}>
-      <Chip tone="soft" class="max-w-full">
+      <Badge variant="outline" tone="soft" class="max-w-full">
         <Show when={props.row.project}>
           <Avatar initial={props.row.project_initial} hue={props.row.project_hue} title={props.row.project} />
         </Show>
         <span class="truncate">{props.row.feature_title}</span>
-      </Chip>
+      </Badge>
     </Show>
   );
 }
@@ -61,13 +60,13 @@ function TicketRow(props: { row: Row; context: Board["context"] }) {
         href={props.row.session_path}
         data-ref={props.row.ref}
       >
-        <Glyph word={props.row.glyph} pulse={props.row.alive} title={props.row.label} />
+        <StatusDot word={props.row.glyph} pulse={props.row.alive} title={props.row.label} />
         <span class="hidden font-mono text-xs text-meta md:inline">{props.row.ref}</span>
         <span class="grid min-w-0">
           <b class="truncate text-sm font-medium">{props.row.title || "untitled"}</b>
           <span class="truncate text-xs text-muted">
             <Show when={props.row.protected.length > 0}>
-              <Flag warning>protected</Flag>{" "}
+              <Badge variant="warning">protected</Badge>{" "}
             </Show>
             {props.row.queued ? props.row.label : props.row.detail}
             <Show when={props.row.locked_behind > 0}>
@@ -126,14 +125,14 @@ export default function Tickets() {
 
   return (
     <section data-route="tickets">
-      <Errored fallback={<Banner word="failed">Tickets failed to load.</Banner>}>
+      <Errored fallback={<Alert word="failed">Tickets failed to load.</Alert>}>
         <Loading fallback={<p class="px-2 py-3 text-sm text-muted">Loading tickets…</p>}>
           <h1>All tickets</h1>
           <p class={pagePurpose}>
             {board.open_count} open across {board.feature_count} {plural(board.feature_count, "feature", "features")} in{" "}
             {board.project_count} {plural(board.project_count, "project", "projects")}.
           </p>
-          <PillNav label="ticket filters" links={filterLinks(board.tabs)} />
+          <TabLinks label="ticket filters" links={filterLinks(board.tabs)} />
           <div id="board">
             <For
               each={board.sections}

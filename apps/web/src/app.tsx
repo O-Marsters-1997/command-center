@@ -1,5 +1,5 @@
 import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
-import { onSettled } from "solid-js";
+import { onSettled, Show } from "solid-js";
 import Activity from "./routes/activity/page.tsx";
 import Session from "./routes/session/page.tsx";
 import { ChangesPage } from "./routes/changes/page.tsx";
@@ -14,7 +14,7 @@ import { backLink, pageContent } from "./lib/page-styles.ts";
 import { Shell } from "./components/layout/rail.tsx";
 import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";
-import { ConnectionBanner } from "@cc/ui/connection-banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 
 const blank = (name: string) => () => <section data-route={name} />;
 
@@ -51,7 +51,7 @@ export function createApp(history?: RouterHistory) {
               <a class={backLink} href="/">
                 ‹ Sections
               </a>
-              <ConnectionBanner notice={notice()} />
+              <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
               {props.children}
             </main>
           </Shell>

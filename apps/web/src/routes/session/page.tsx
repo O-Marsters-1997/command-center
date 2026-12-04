@@ -4,13 +4,13 @@ import { composer, composerBar, launchActions, launchFlight, pendingMark, picker
 import { accent, parseTicketWire, spendChart } from "../../lib/chart.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { Badge } from "@cc/ui/badge.tsx";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
-import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
-import { Rightbar } from "@cc/ui/rightbar.tsx";
+import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { Rightbar } from "../../components/layout/rightbar.tsx";
 import { useView } from "../../api/views.ts";
 import { postVerb } from "../../api/actions.ts";
 import { get } from "../../api/client.ts";
@@ -325,7 +325,7 @@ function Transcript(props: { page: SessionPage }) {
                   aria-label="Result"
                 >
                   <h2 class="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
-                    <Glyph word={props.page.row.glyph} />
+                    <StatusDot word={props.page.row.glyph} />
                     Result
                   </h2>
                   <LogLineView line={turn.log.final as LogLine} />
@@ -406,7 +406,7 @@ function RawLogTable(props: { page: SessionPage }) {
                   <tr id={`raw-${l.N}`}>
                     <td class="font-mono">
                       <Show when={l.Failed}>
-                        <Glyph word="failed" />{" "}
+                        <StatusDot word="failed" />{" "}
                       </Show>
                       {l.At}
                     </td>
@@ -442,7 +442,7 @@ function SpendChart(props: { src: string }) {
   return (
     <Errored
       fallback={(err) => (
-        <Banner word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Banner>
+        <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
       )}
     >
       <Loading fallback={<p class="text-muted">Loading chart…</p>}>
@@ -605,7 +605,7 @@ function StackRow(props: { link: StackLink }) {
   return (
     <>
       <Show when={props.link.glyph}>
-        <Glyph word={props.link.glyph} />
+        <StatusDot word={props.link.glyph} />
       </Show>
       <span class="flex-none font-mono text-2xs text-meta tabular-nums">{props.link.ref}</span>
       <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
@@ -1004,9 +1004,9 @@ function SessionBody(props: { page: SessionPage }) {
           </h1>
           <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted [&_[title]]:cursor-help [&_a]:text-inherit [&_a]:underline-offset-[3px] [&>*+*]:before:mr-2 [&>*+*]:before:inline-block [&>*+*]:before:size-[3px] [&>*+*]:before:rounded-full [&>*+*]:before:bg-border-strong [&>*+*]:before:align-middle [&>*+*]:before:content-['']">
             <Badge glyph={row().glyph}>
-              <Glyph word={row().glyph} pulse={row().alive}>
+              <StatusDot word={row().glyph} pulse={row().alive}>
                 {row().label}
-              </Glyph>
+              </StatusDot>
             </Badge>
             <span class="font-mono">
               {row().repo} {props.page.ref}
@@ -1088,7 +1088,7 @@ function SessionBody(props: { page: SessionPage }) {
                   title={s.model}
                   aria-current={props.page.selected?.run_id === s.run_id ? "page" : undefined}
                 >
-                  <Glyph word={s.glyph} pulse={s.live} />
+                  <StatusDot word={s.glyph} pulse={s.live} />
                   <span>{s.round > 0 ? `${s.step} ${s.round}` : s.step}</span>
                   <span class="text-muted">
                     {s.wall}

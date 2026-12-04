@@ -36,12 +36,12 @@ import {
   scopeSummary,
 } from "./styles.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
-import { Flag } from "@cc/ui/flag.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
-import { Meter } from "@cc/ui/meter.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { useView } from "../../api/views.ts";
 import { postVerb } from "../../api/actions.ts";
 import type { NavItem, Rail, RailFeature, RailItem, RailNav } from "@cc/wire/view.ts";
@@ -99,7 +99,7 @@ function ItemLink(props: { item: RailItem; kind?: "working" | "waiting" | "card"
       href={props.item.path}
       aria-current={props.item.selected ? "page" : undefined}
     >
-      <Glyph word={props.item.glyph} />
+      <StatusDot word={props.item.glyph} />
       {props.children}
     </a>
   );
@@ -113,7 +113,7 @@ function WorkingItem(props: { item: RailItem; tick: number }) {
         {props.item.title}
       </span>
       <Show when={props.item.protected}>
-        <Flag warning>protected</Flag>
+        <Badge variant="warning">protected</Badge>
       </Show>
       <span class="sr-only">{props.item.label}</span>
       <Show when={props.item.started !== ""}>
@@ -133,7 +133,7 @@ function WaitingItem(props: { item: RailItem }) {
         {props.item.title}
       </span>
       <Show when={props.item.protected}>
-        <Flag warning>protected</Flag>
+        <Badge variant="warning">protected</Badge>
       </Show>
       <span class="order-3 flex-none text-2xs whitespace-nowrap text-meta">{props.item.label}</span>
     </ItemLink>
@@ -184,7 +184,7 @@ function NeedsYouCard(props: { item: RailItem; at: number }) {
       <ItemLink item={props.item} kind="card">
         <span class={railTitle}>{props.item.title}</span>
         <Show when={props.item.protected}>
-          <Flag warning>protected</Flag>
+          <Badge variant="warning">protected</Badge>
         </Show>
         <Show when={props.item.updated.stamp !== ""}>
           <time class={railMeta} datetime={props.item.updated.stamp}>
@@ -296,7 +296,7 @@ function SettledRow(props: { item: RailItem }) {
       class="flex min-h-[30px] items-center gap-2 pr-1 pl-2 text-sm [&_.glyph]:flex-none"
       data-glyph={props.item.glyph}
     >
-      <Glyph word={props.item.glyph} />
+      <StatusDot word={props.item.glyph} />
       <Show
         when={props.item.prurl !== ""}
         fallback={
@@ -406,7 +406,7 @@ function RailFooter(props: { view: Rail; at: number }) {
         {(gauge) => (
           <span class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-xs text-muted [&_.meter]:w-auto">
             <span>{gauge.label}</span>
-            <Meter percent={gauge.pct} stale={gauge.stale} label={gauge.label} />
+            <Progress percent={gauge.pct} stale={gauge.stale} label={gauge.label} />
             <span class="tabular-nums text-meta" data-rail="pct">
               <Show when={!gauge.no_reading} fallback="no reading">
                 {gauge.pct}%<Show when={gauge.stale}> · read {stampAgo(gauge.read_at, props.at)}</Show>
@@ -419,16 +419,16 @@ function RailFooter(props: { view: Rail; at: number }) {
         when={props.view.health.error}
         fallback={
           <Show when={props.view.health.stale}>
-            <Banner word="attention" class="text-inherit">
+            <Alert word="attention" class="text-inherit">
               last good observe: {stampAgo(props.view.health.observe.stamp, props.at)}
-            </Banner>
+            </Alert>
           </Show>
         }
       >
         {(error) => (
-          <Banner word="failed" class="text-inherit">
+          <Alert word="failed" class="text-inherit">
             tick failed {stampAgo(error().age.stamp, props.at)}: {error().message}
-          </Banner>
+          </Alert>
         )}
       </Show>
     </footer>

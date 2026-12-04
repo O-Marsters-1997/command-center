@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { Avatar } from "./avatar.tsx";
+import { Avatar } from "@cc/ui/avatar.tsx";
 
 /** A radio group of hue avatars for choosing a hue slot. */
 export function Swatches(props: { hues: number[]; checked: number }) {

@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../.storybook/why.ts";
-import { Banner } from "./banner.tsx";
+import { Alert } from "./alert.tsx";
 
 const meta = {
-  title: "Banner",
-  component: Banner,
+  title: "Alert",
+  component: Alert,
   tags: ["autodocs"],
-} satisfies Meta<typeof Banner>;
+} satisfies Meta<typeof Alert>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
@@ -19,4 +19,14 @@ export const Failed: Story = {
 export const Note: Story = {
   args: { word: "ready", note: true, children: "Using default settings." },
   parameters: why("information that needs no action reads quieter than a failure."),
+};
+
+export const Reconnecting: Story = {
+  args: { word: "attention", children: "Reconnecting. Last update 4s." },
+  parameters: why("the stream dropped and the page is showing stale data."),
+};
+
+export const DatabaseUnreachable: Story = {
+  args: { word: "failed", children: "Database unreachable." },
+  parameters: why("the server is up but its database is not, so no view can refresh."),
 };
