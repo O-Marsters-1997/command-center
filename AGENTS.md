@@ -182,8 +182,10 @@ Tooling:
 - Before writing or reviewing a test, load the testing-policy skill.
 - `go-idiomatic`'s Testing section is the authority on how a Go test is written.
 - Pure logic in `apps/web/src/*.ts` runs under `bun test`. Components run under Vitest with the
-  `@solidjs/diagnostics/vitest` matchers. Playwright journeys run against the real `cc` binary in
-  demo mode.
+  `@solidjs/diagnostics/vitest` matchers. Browser journeys live in `e2e/browser/`, a Bun package of
+  Playwright page objects and specs run against `cc demo --seed 3`
+  ([ADR 33](docs/adr/0033-browser-e2e-tests-live-in-e2e-browser.md)); run them with
+  `just test-e2e-browser`.
 - `apps/server/internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
   a database per test cloned from a migration-hashed template. It sweeps disconnected test databases
   older than five minutes and its container stops after five idle minutes. Set `CC_TEST_DATABASE_URL`
