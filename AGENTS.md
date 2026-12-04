@@ -61,6 +61,11 @@ The stack is unusual and the wrong assumption is expensive.
   route against `DESIGN.md` at 1440px and 390px with `just design-shots`.
 - **One Solid 2 app** in `apps/web/src` renders every page. Go answers each page path with the shell and
   serves JSON. No React, no app framework.
+- **`apps/web/src` is routes over one api seam**
+  ([ADR 32](docs/adr/0032-web-src-is-routes-over-one-api-seam.md)): `api/` (the only place that calls
+  `fetch` or opens an `EventSource`), `routes/<route>/`, `components/layout/`, `primitives/`
+  (reactive), `lib/` (pure) and `test/`. Tests sit beside the code: `*.test.ts` under bun,
+  `*.test.tsx` under Vitest.
 - **View models are the wire.** `apps/server/internal/web/view` structs are the JSON, and `just wire` generates
   `packages/wire/src/*.ts` from them, checked in CI as sqlc output is
   ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Never hand-edit it. Times travel as
