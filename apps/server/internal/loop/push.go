@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -13,38 +14,60 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
-func (l *Loop) pushPushable(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
-	for _, p := range snap.Pushable(obs) {
+func (l *Loop) pushPushable(ctx context.Context, snap derive.Snapshot, t *tick) error {
+	for _, p := range snap.Pushable(t.obs) {
 		e, _ := snap.Entry(p.Ticket)
-		if _, err := l.pushOne(ctx, e, p, obs); err != nil {
+		if _, err := l.pushOne(ctx, t, e, p); err != nil {
 			return fmt.Errorf("%s/%s: %w", e.Ticket.Repo, e.Ticket.Branch, err)
 		}
 	}
 	return nil
 }
 
-func (l *Loop) applyRetryPushIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
-	return l.eachIntentEntry(ctx, snap, derive.VerbRetryPush, func(intent derive.Intent, e derive.Entry) (handled, error) {
-		p, ok := snap.Push(intent.Ticket, obs)
+func (l *Loop) applyRetryPushIntents(ctx context.Context, snap derive.Snapshot, t *tick) error {
+	return l.eachIntentEntry(ctx, snap, derive.VerbRetryPush, func(_ derive.Intent, e derive.Entry) (handled, error) {
+		p, ok, err := l.pushAtGitTip(ctx, snap, t.obs, e)
+		if err != nil {
+			return handled{}, err
+		}
 		if !ok {
 			return failedWith("there is nothing to push"), nil
 		}
-		return l.pushOne(ctx, e, p, obs)
+		return l.pushOne(ctx, t, e, p)
 	})
 }
 
-func (l *Loop) applyRaiseIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
+func (l *Loop) applyRaiseIntents(ctx context.Context, snap derive.Snapshot, t *tick) error {
 	return l.eachIntentEntry(ctx, snap, derive.VerbRaise, func(intent derive.Intent, e derive.Entry) (handled, error) {
 		url := string(intent.Ticket)
 		if e.State != derive.AwaitingPR {
 			return l.refuse(ctx, url, reconcile.EventRaiseRefused, fmt.Sprintf("the ticket is %s, not awaiting PR", e.State))
 		}
-		p, ok := snap.Push(intent.Ticket, obs)
+		p, ok, err := l.pushAtGitTip(ctx, snap, t.obs, e)
+		if err != nil {
+			return handled{}, err
+		}
 		if !ok || string(p.LocalTip) != intent.Payload {
 			return l.refuse(ctx, url, reconcile.EventRaiseRefused, "the tip has moved since you reviewed it")
 		}
-		return l.pushOne(ctx, e, p, obs)
+		return l.pushOne(ctx, t, e, p)
 	})
+}
+
+func (l *Loop) pushAtGitTip(
+	ctx context.Context, snap derive.Snapshot, obs derive.Observation, e derive.Entry,
+) (derive.Push, bool, error) {
+	tip, err := git.BranchTip(ctx, l.checkout(e.Ticket.Repo), e.Ticket.Branch)
+	if err != nil {
+		l.logger.Warn("read branch tip", "repo", e.Ticket.Repo, "branch", e.Ticket.Branch, "err", err)
+		return derive.Push{}, false, nil
+	}
+	local := make(map[derive.BranchRef]derive.SHA, len(obs.LocalTips)+1)
+	maps.Copy(local, obs.LocalTips)
+	local[e.Ticket.Ref()] = derive.SHA(tip)
+	obs.LocalTips = local
+	p, ok := snap.Push(e.Ticket.URL, obs)
+	return p, ok, nil
 }
 
 func (l *Loop) applyAdoptHeadIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
@@ -125,7 +148,8 @@ func classifyChanges(
 	return reconcile.ClassifyPaths(changed, policy), counts, nil
 }
 
-func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs derive.Observation) (handled, error) {
+func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.Push) (handled, error) {
+	obs := tk.obs
 	t := e.Ticket
 	url := string(t.URL)
 	base := e.Unlock.BaseBranch
@@ -158,7 +182,7 @@ func (l *Loop) pushOne(ctx context.Context, e derive.Entry, p derive.Push, obs d
 	section := reconcile.ProtectedSection(protected)
 
 	if obs.PRs[t.Ref()].State != derive.Open {
-		body := l.prBody(ctx, t.URL, p.Body)
+		body := l.prBody(tk, t.URL, p.Body)
 		var labels []string
 		if section != "" {
 			body = strings.TrimSpace(body + "\n\n" + section)

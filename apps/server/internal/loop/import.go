@@ -9,18 +9,14 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
-func (l *Loop) applyImportIntents(ctx context.Context) error {
-	return l.eachPendingIntent(ctx, derive.VerbImport, func(intent derive.Intent) (handled, error) {
-		return succeeded, l.importFeature(ctx, string(intent.Ticket), intent.Payload)
+func (l *Loop) applyImportIntents(ctx context.Context, in derive.Input) error {
+	return l.eachPendingIntent(ctx, in, derive.VerbImport, func(intent derive.Intent) (handled, error) {
+		return succeeded, l.importFeature(ctx, in, string(intent.Ticket), intent.Payload)
 	})
 }
 
-func (l *Loop) importFeature(ctx context.Context, feature, onlyRepo string) error {
-	lastObs, _, err := l.reconcile.LastObservation(ctx)
-	if err != nil {
-		return fmt.Errorf("last observation: %w", err)
-	}
-	matched, err := l.repos.FeatureTickets(ctx, feature, onlyRepo, lastObs.Settings)
+func (l *Loop) importFeature(ctx context.Context, in derive.Input, feature, onlyRepo string) error {
+	matched, err := l.repos.FeatureTickets(ctx, feature, onlyRepo, in.Obs.Settings)
 	if err != nil {
 		return fmt.Errorf("read feature tickets: %w", err)
 	}
@@ -40,14 +36,9 @@ func (l *Loop) importFeature(ctx context.Context, feature, onlyRepo string) erro
 	return nil
 }
 
-func (l *Loop) applyEditTicketIntents(ctx context.Context) error {
-	intents, err := l.reconcile.PendingEditTicketIntents(ctx)
-	if err != nil {
-		return fmt.Errorf("list pending edit-ticket intents: %w", err)
-	}
-
+func (l *Loop) applyEditTicketIntents(ctx context.Context, in derive.Input) error {
 	now := l.clock.Now()
-	for _, intent := range intents {
+	for _, intent := range in.Edits {
 		err := l.reconcile.EditTicket(ctx, intent.TicketID, intent.Branch, intent.BlockedBy)
 		var closure *reconcile.FeatureClosureError
 		switch {

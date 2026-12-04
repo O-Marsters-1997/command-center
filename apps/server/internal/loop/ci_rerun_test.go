@@ -43,7 +43,7 @@ func TestRerunFailedChecks(t *testing.T) {
 			},
 		}}})
 
-		obs, err := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)(t.Context())
+		obs, err := observer(st, forge, cfg)(t.Context())
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
@@ -72,7 +72,7 @@ func TestRerunFailedChecks(t *testing.T) {
 				"Lint": failedCheck(lintRun), "Build": failedCheck(buildRun),
 			},
 		}}})
-		observe := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)
+		observe := observer(st, forge, cfg)
 
 		for range 3 {
 			lp := newLoop(st, observe, fixedClock(testAt), cfg, ws, &runnertest.Runner{}, loop.WithForge(forge))

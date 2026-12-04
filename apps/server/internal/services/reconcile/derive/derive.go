@@ -103,6 +103,27 @@ type Input struct {
 	Passes       map[TicketURL][]workflow.StepRun
 	Auto         map[TicketURL]AutoHistory
 	Verifies     map[TicketURL]VerifyFact
+	Pending      []PendingRun
+	Edits        []EditIntent
+}
+
+type PendingRun struct {
+	ID            int64
+	TicketID      string
+	Kind          RunKind
+	Pgid          int
+	ProcStartedAt time.Time
+	BaselineSHA   string
+	LogPath       string
+	Step          workflow.StepName
+	WorkflowHash  string
+}
+
+type EditIntent struct {
+	ID        int64
+	TicketID  string
+	Branch    string
+	BlockedBy []string
 }
 
 type RemovalRefusal struct {

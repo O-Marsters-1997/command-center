@@ -36,6 +36,8 @@ type StepRun struct {
 	Outcome option.Option[Outcome]
 	Handoff option.Option[string]
 	Session string
+
+	Baseline string
 }
 
 type NextKind int

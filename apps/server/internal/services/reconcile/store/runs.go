@@ -127,18 +127,7 @@ func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.T
 	return derive.RunID(id), nil
 }
 
-// PendingRun is a run awaiting a liveness check and disposition.
-type PendingRun struct {
-	ID            int64
-	TicketID      string
-	Kind          derive.RunKind
-	Pgid          int
-	ProcStartedAt time.Time
-	BaselineSHA   string
-	LogPath       string
-	Step          workflow.StepName
-	WorkflowHash  string
-}
+type PendingRun = derive.PendingRun
 
 func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.StepRun, error) {
 	rows, err := s.q.ListPassRuns(ctx)
@@ -152,19 +141,11 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
 		}
 		run := workflow.StepRun{ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step), Alive: !row.Outcome.Valid,
-			Session: row.SessionID, Outcome: outcome}
+			Session: row.SessionID, Outcome: outcome, Baseline: row.BaselineSHA}
 		url := derive.TicketURL(row.TicketID)
 		passes[url] = append(passes[url], run)
 	}
 	return passes, nil
-}
-
-func (s *Store) RunBaseline(ctx context.Context, id derive.RunID) (string, error) {
-	sha, err := s.q.RunBaseline(ctx, int64(id))
-	if err != nil {
-		return "", fmt.Errorf("select baseline of run %d: %w", id, err)
-	}
-	return sha, nil
 }
 
 // PendingRunsAwaitingDisposition excludes runs without a process or with an outcome.

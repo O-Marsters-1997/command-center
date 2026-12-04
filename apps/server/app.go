@@ -134,7 +134,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	}()
 	board := published.New(hub)
 	if seams.Observe == nil {
-		seams.Observe = loop.NewObserver(reconcileModule, reposModule, seams.Forge, cfg)
+		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg)
 	}
 	lp := loop.New(loop.Deps{
 		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
