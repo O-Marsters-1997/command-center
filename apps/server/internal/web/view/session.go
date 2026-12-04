@@ -303,6 +303,7 @@ type RunRow struct {
 	Start     string `json:"start"`
 	Duration  string `json:"duration"`
 	Tokens    string `json:"tokens"`
+	Cost      string `json:"cost"`
 	Outcome   string `json:"outcome"`
 	ToolCalls int    `json:"tool_calls"`
 	Mix       string `json:"mix"`
@@ -376,6 +377,7 @@ func (s SessionInsights) RunRows() []RunRow {
 		row := RunRow{
 			ID: run.ID, Step: cmp.Or(run.Step, run.Kind), Start: "—", Duration: "—",
 			Tokens:  insights.FormatMetric(insights.MetricTokens, float64(run.Tokens)),
+			Cost:    formatUSD(run.WeightUSD),
 			Outcome: cmp.Or(run.Outcome, "running"),
 		}
 		if !run.StartedAt.IsZero() {

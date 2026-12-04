@@ -171,6 +171,7 @@ export interface Row {
   checks: transcripts.Check[];
   red_checks: plan.RedCheck[];
   spend_pct_week: number /* float64 */;
+  cost: string;
   protected: plan.PathMatch[];
   launchable: boolean;
   selectable: boolean;
@@ -855,6 +856,7 @@ export interface RunRow {
   start: string;
   duration: string;
   tokens: string;
+  cost: string;
   outcome: string;
   tool_calls: number /* int */;
   mix: string;
