@@ -7,3 +7,4 @@ projects:
   ui: 'packages/ui'
   wire: 'packages/wire'
   e2e: 'e2e'
+  e2e-browser: 'e2e/browser'
