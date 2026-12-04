@@ -1,9 +1,9 @@
 import { For, Show } from "solid-js";
 import { shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
-import { Flag } from "@cc/ui/flag.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
 import { sectionCount } from "../../lib/page-styles.ts";
-import { Glyph } from "@cc/ui/glyph.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { SectionBlocked, SectionReady, type Row, type Section } from "@cc/wire/view.ts";
 
 function trailing(row: Row): string {
@@ -41,13 +41,13 @@ function BoardRow(props: { row: Row }) {
         href={props.row.session_path}
         data-ref={props.row.ref}
       >
-        <Glyph word={props.row.glyph} pulse={props.row.alive} title={props.row.label} />
+        <StatusDot word={props.row.glyph} pulse={props.row.alive} title={props.row.label} />
         <span class="hidden font-mono text-xs text-meta md:inline">{props.row.ref}</span>
         <span class="grid min-w-0">
           <b class="truncate text-sm font-medium">{props.row.title || "untitled"}</b>
           <span class="truncate text-xs text-muted">
             <Show when={props.row.protected.length > 0}>
-              <Flag warning>protected</Flag>{" "}
+              <Badge variant="warning">protected</Badge>{" "}
             </Show>
             {props.row.queued ? props.row.label : props.row.detail}
             <Show when={props.row.locked_behind > 0}>

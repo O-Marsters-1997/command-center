@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
-import { button } from "./button.tsx";
-import { Icon } from "./icon.tsx";
-import { Tabs } from "./tabs.tsx";
+import { button } from "@cc/ui/button.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
+import { Tabs } from "@cc/ui/tabs.tsx";
 
 /** The right sidebar with Details and Activity tabs; a popover panel below 1180px. */
 export function Rightbar(props: {

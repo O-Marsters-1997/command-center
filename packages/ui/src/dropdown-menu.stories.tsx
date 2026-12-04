@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../.storybook/why.ts";
-import { Menu } from "./menu.tsx";
+import { DropdownMenu } from "./dropdown-menu.tsx";
 
 const meta = {
-  title: "Menu",
-  component: Menu,
+  title: "DropdownMenu",
+  component: DropdownMenu,
   tags: ["autodocs"],
-} satisfies Meta<typeof Menu>;
+} satisfies Meta<typeof DropdownMenu>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;

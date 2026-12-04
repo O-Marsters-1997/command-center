@@ -2,12 +2,12 @@ import { Errored, For, Loading, onCleanup, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { activitySearch, clockTime } from "../../lib/activity-query.ts";
 import { Memory } from "./memory/memory.tsx";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
-import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
-import { Flag } from "@cc/ui/flag.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
-import { Segbar } from "@cc/ui/segbar.tsx";
+import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { pagePurpose, sectionCount, selectField } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
@@ -31,7 +31,7 @@ function Row(props: { row: ActivityRow }) {
           {props.row.action}
           <Show when={props.row.auto}>
             {" "}
-            <Flag>auto</Flag>
+            <Badge variant="flag">auto</Badge>
           </Show>{" "}
           <span class="font-mono text-xs text-muted md:hidden">{props.row.ref}</span>
         </span>
@@ -149,7 +149,7 @@ function Results(props: { page: ActivityView }) {
               class="flex h-[34px] items-center gap-3 border-b border-border-soft px-2 text-sm font-medium text-fg-2"
             >
               {day.label}
-              <Segbar
+              <Progress
                 segments={day.tallies
                   .filter((t) => t.count > 0)
                   .map((t) => ({ word: t.glyph, count: t.count }))}
@@ -157,9 +157,9 @@ function Results(props: { page: ActivityView }) {
               <span class="ml-auto flex gap-3 text-xs font-normal">
                 <For each={day.tallies.filter((t) => t.count > 0)}>
                   {(t) => (
-                    <Glyph word={t.glyph}>
+                    <StatusDot word={t.glyph}>
                       {t.count} {t.label}
-                    </Glyph>
+                    </StatusDot>
                   )}
                 </For>
               </span>
@@ -261,10 +261,10 @@ export default function Activity() {
     <>
       <h1>Activity</h1>
       <p class={pagePurpose}>What was asked of command centre and how it ended, over the last 30 days.</p>
-      <Errored fallback={<Banner word="failed">Activity failed to load.</Banner>}>
+      <Errored fallback={<Alert word="failed">Activity failed to load.</Alert>}>
         <Loading fallback={<p class="text-muted">Loading activity…</p>}>
           <Show when={view.read_error}>
-            <Banner word="failed">{view.read_error}</Banner>
+            <Alert word="failed">{view.read_error}</Alert>
           </Show>
           <Memory />
           <Filters page={view} />

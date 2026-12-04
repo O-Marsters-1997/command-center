@@ -43,9 +43,9 @@ import { RaiseDialog, RequestDialog } from "./request.tsx";
 import { icon } from "@cc/ui/icon.tsx";
 import { persisted } from "../../primitives/persisted.ts";
 import { Button, button } from "@cc/ui/button.tsx";
-import { pillTab } from "@cc/ui/pill-nav.tsx";
-import { Flag } from "@cc/ui/flag.tsx";
-import { Meter } from "@cc/ui/meter.tsx";
+import { pillTab } from "@cc/ui/tabs.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
 import { useView } from "../../api/views.ts";
 import type { DiffLine } from "@cc/wire/git.ts";
 import type {
@@ -453,7 +453,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       <td colspan="3" class={threadCell}>
         <div class={`review-comment ${reviewBox} border-l-s-running`}>
           <div class="flex items-center gap-2 [&_.flag]:ml-0 [&_.flag]:border-s-running [&_.flag]:text-[color-mix(in_oklab,var(--color-s-running),var(--color-ink)_50%)] [&_.flag]:cursor-default">
-            <Flag>Pending</Flag>
+            <Badge variant="flag">Pending</Badge>
             <span>{sideLabel(t.comment.side, t.comment.line)}</span>
             <span class="flex-1" />
             <button
@@ -577,9 +577,9 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           </button>
           <Show when={file().protected}>
             {(m) => (
-              <Flag warning title={`rule ${m().rule}`}>
+              <Badge variant="warning" title={`rule ${m().rule}`}>
                 protected
-              </Flag>
+              </Badge>
             )}
           </Show>
           <span class="flex items-center gap-2 ml-auto">
@@ -709,7 +709,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                     {f().Path.slice(f().Path.lastIndexOf("/") + 1)}
                   </a>
                   <Show when={f().protected}>
-                    <Flag warning>protected</Flag>
+                    <Badge variant="warning">protected</Badge>
                   </Show>
                   <Show when={(props.view.comments[f().Path]?.length ?? 0) > 0}>
                     <span class={`${chip} ml-auto`}>{props.view.comments[f().Path]?.length}</span>
@@ -774,7 +774,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           <span class="text-sm" aria-live="polite">
             {viewedLabel(doneCount(), total())}
           </span>
-          <Meter word="done" percent={viewedPercent(doneCount(), total())} label="Files viewed" />
+          <Progress word="done" percent={viewedPercent(doneCount(), total())} label="Files viewed" />
         </span>
         <button
           id="comments-btn"

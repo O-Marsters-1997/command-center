@@ -1,4 +1,4 @@
-import type { ConnectionNotice } from "@cc/ui/connection-banner.tsx";
+import type { ConnectionNotice } from "@cc/ui/alert.tsx";
 
 export function failureText(event: "responseError" | "sendError", status?: number): string {
   if (event === "sendError") return "Could not reach the server.";

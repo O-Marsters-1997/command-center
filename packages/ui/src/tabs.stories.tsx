@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../.storybook/why.ts";
-import { Tabs } from "./tabs.tsx";
+import { TabLinks, Tabs } from "./tabs.tsx";
 
 const meta = {
   title: "Tabs",
@@ -21,4 +21,20 @@ export const Request: Story = {
     ],
   },
   parameters: why("one request split into views the operator switches between by keyboard or pointer."),
+};
+
+export const Links: Story = {
+  args: { label: "ticket filters", tabs: [] },
+  render: () => (
+    <TabLinks
+      label="ticket filters"
+      links={[
+        { href: "/tickets", label: "All", count: 9, current: true },
+        { href: "/tickets?filter=ready", label: "Ready to launch", count: 4 },
+        { href: "/tickets?filter=blocked", label: "Blocked", count: 0 },
+        { href: "/tickets?filter=done", label: "Done" },
+      ]}
+    />
+  ),
+  parameters: why("a list filter shows its counts and marks the current one."),
 };

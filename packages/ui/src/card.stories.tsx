@@ -1,15 +1,20 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { why } from "../.storybook/why.ts";
-import { Ribbon } from "./ribbon.tsx";
+import { Card } from "./card.tsx";
 
 const meta = {
-  title: "Ribbon",
-  component: Ribbon,
+  title: "Card",
+  component: Card,
   tags: ["autodocs"],
-} satisfies Meta<typeof Ribbon>;
+} satisfies Meta<typeof Card>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+export const Plain: Story = {
+  args: { children: "A block with no state." },
+  parameters: why("grouped content that carries no state needs no edge."),
+};
 
 export const Attention: Story = {
   args: { word: "attention", children: "Review me" },

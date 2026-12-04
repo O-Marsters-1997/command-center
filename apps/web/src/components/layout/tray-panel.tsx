@@ -1,8 +1,8 @@
 import { createSignal, For, Show } from "solid-js";
 import type { Tray, TrayItem } from "@cc/wire/view.ts";
-import { Button } from "./button.tsx";
-import { Flag } from "./flag.tsx";
-import { Glyph } from "./glyph.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
+import { Button } from "@cc/ui/button.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 
 function clock(at: string): string {
   return new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -37,7 +37,7 @@ export function TrayPanel(props: {
             <For each={props.tray.in_progress} keyed={(item) => item.id}>
               {(item) => (
                 <li class="flex items-center gap-2">
-                  <Glyph word={item().glyph} />
+                  <StatusDot word={item().glyph} />
                   <span class="min-w-0 flex-1">
                     <Show
                       when={item().path}
@@ -53,7 +53,7 @@ export function TrayPanel(props: {
                     </Show>
                     <Show when={item().auto}>
                       {" "}
-                      <Flag>auto</Flag>
+                      <Badge variant="flag">auto</Badge>
                     </Show>{" "}
                     <span class="text-muted">
                       {item().phase} · <time datetime={item().since.stamp}>{props.age(item().since.stamp)}</time>

@@ -12,7 +12,7 @@ import {
 } from "../../lib/launch-styles.ts";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
-import { Flag } from "@cc/ui/flag.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
 import { Tabs } from "@cc/ui/tabs.tsx";
 import { hunkTail, plural } from "./logic.ts";
 import { get, postJson } from "../../api/client.ts";
@@ -179,7 +179,7 @@ export function RequestDialog(props: {
                                 >
                                   {c.path}:{c.line}
                                 </a>
-                                <Flag warning>{c.side === "old" ? `Removed line ${c.line}` : `Line ${c.line}`}</Flag>
+                                <Badge variant="warning">{c.side === "old" ? `Removed line ${c.line}` : `Line ${c.line}`}</Badge>
                                 <span class="flex-1" />
                                 <Button small variant="ghost" onClick={() => props.onRemove(c)}>
                                   Remove

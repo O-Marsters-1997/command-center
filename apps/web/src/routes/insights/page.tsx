@@ -1,14 +1,14 @@
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
-import { Banner } from "@cc/ui/banner.tsx";
+import { Alert } from "@cc/ui/alert.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
-import { Chip as ChipMark } from "@cc/ui/chip.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
 import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
 import { selectField } from "../../lib/page-styles.ts";
 import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
-import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
+import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
 import type {
   BandView,
   HotspotView,
@@ -56,7 +56,7 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href
   return (
     <Errored
       fallback={(err) => (
-        <Banner word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Banner>
+        <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
       )}
     >
       <Loading fallback={<p class="text-muted">Loading chart…</p>}>
@@ -421,7 +421,7 @@ function Jobs(props: { rows: JobView[]; days: number }) {
                         <span class="truncate font-mono" title={r.name}>
                           {r.name}
                         </span>
-                        <ChipMark class="shrink-0">{r.repo}</ChipMark>
+                        <Badge variant="outline" class="shrink-0">{r.repo}</Badge>
                       </span>
                     </th>
                     <BarCell share={r.share} value={r.failures} />
@@ -476,7 +476,7 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
                           {r.path}
                         </span>
                         <Show when={r.generated}>
-                          <ChipMark class="shrink-0">generated</ChipMark>
+                          <Badge variant="outline" class="shrink-0">generated</Badge>
                         </Show>
                       </span>
                     </th>
@@ -555,7 +555,7 @@ export function Insights() {
 
   return (
     <section data-route="insights">
-      <Errored fallback={<Banner word="failed">Insights failed to load.</Banner>}>
+      <Errored fallback={<Alert word="failed">Insights failed to load.</Alert>}>
         <Loading fallback={<p class="text-muted">Loading insights…</p>}>
           <header class="mb-5 flex flex-wrap items-end gap-4">
             <div>

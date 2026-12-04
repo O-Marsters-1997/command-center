@@ -3,8 +3,8 @@ import { clockTime } from "../../lib/activity-query.ts";
 import { shortAge } from "../../primitives/clock.ts";
 import { railHeading } from "./styles.ts";
 import { Button, button } from "@cc/ui/button.tsx";
-import { Flag } from "@cc/ui/flag.tsx";
-import { Glyph } from "@cc/ui/glyph.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { createVerb } from "../../api/actions.ts";
 import { useView } from "../../api/views.ts";
 import type { Tray, TrayItem } from "@cc/wire/view.ts";
@@ -18,7 +18,7 @@ function InProgress(props: { item: TrayItem }) {
   }), "/api/verb/undo");
   return (
     <li class="flex items-center gap-2">
-      <Glyph word={props.item.glyph} />
+      <StatusDot word={props.item.glyph} />
       <span class="min-w-0 flex-1">
         <Show
           when={props.item.path}
@@ -34,7 +34,7 @@ function InProgress(props: { item: TrayItem }) {
         </Show>
         <Show when={props.item.auto}>
           {" "}
-          <Flag>auto</Flag>
+          <Badge variant="flag">auto</Badge>
         </Show>{" "}
         <span class="text-muted">
           {props.item.phase} · {shortAge(props.item.since.stamp)}
@@ -95,7 +95,7 @@ function Trigger(props: { tray?: Tray }) {
       popovertarget="activity-tray"
       aria-label={count() > 0 ? `Activity, ${count()} in progress` : "Activity"}
     >
-      <Glyph word={count() > 0 ? (props.tray?.glyph ?? "done") : "done"} />
+      <StatusDot word={count() > 0 ? (props.tray?.glyph ?? "done") : "done"} />
       <span>Activity</span>
       <Show when={count() > 0}>
         <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-[760px]:group-data-[collapsed]/app:hidden">
