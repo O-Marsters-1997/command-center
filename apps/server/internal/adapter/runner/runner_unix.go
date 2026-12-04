@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -41,8 +42,29 @@ func (ProcessRunner) Spawn(_ context.Context, cfg SpawnConfig) (SpawnResult, err
 	if err := cmd.Start(); err != nil {
 		return SpawnResult{}, fmt.Errorf("spawn agent %s: %w", argv[0], err)
 	}
-	return SpawnResult{Pid: cmd.Process.Pid}, nil
+	pid := cmd.Process.Pid
+	exit := &exitStatus{done: make(chan struct{})}
+	exits.Store(pid, exit)
+	go func() {
+		state, err := cmd.Process.Wait()
+		if err == nil {
+			exit.code, exit.ok = exitCode(state.Sys().(syscall.WaitStatus)), true
+		}
+		close(exit.done)
+		if cfg.OnExit != nil {
+			cfg.OnExit()
+		}
+	}()
+	return SpawnResult{Pid: pid}, nil
 }
+
+type exitStatus struct {
+	done chan struct{}
+	code int
+	ok   bool
+}
+
+var exits sync.Map
 
 // Liveness reports whether pgid is still the process launched at wantStart. It uses ps, not
 // kill(-pgid, 0): on Darwin a group whose leader is a zombie returns EPERM, not ESRCH.
@@ -176,17 +198,23 @@ func (r ProcessRunner) Cancel(pgid int) error {
 	return nil
 }
 
-func (ProcessRunner) Reap(pid int) (exitCode int, ok bool) {
-	var status syscall.WaitStatus
-	if _, err := syscall.Wait4(pid, &status, 0, nil); err != nil {
+func (ProcessRunner) Reap(pid int) (code int, ok bool) {
+	v, found := exits.LoadAndDelete(pid)
+	if !found {
 		return 0, false
 	}
+	exit := v.(*exitStatus)
+	<-exit.done
+	return exit.code, exit.ok
+}
+
+func exitCode(status syscall.WaitStatus) int {
 	switch {
 	case status.Exited():
-		return status.ExitStatus(), true
+		return status.ExitStatus()
 	case status.Signaled():
-		return 128 + int(status.Signal()), true
+		return 128 + int(status.Signal())
 	default:
-		return 0, true
+		return 0
 	}
 }

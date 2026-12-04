@@ -146,6 +146,9 @@ func TestLaunch(t *testing.T) {
 		if _, err := os.Stat(spawned.PromptPath); err != nil {
 			t.Errorf("Stat(prompt file) error = %v, want it written", err)
 		}
+		if spawned.OnExit == nil {
+			t.Error("spawn OnExit = nil, want it to nudge the loop")
+		}
 		summary, ok := f.Latest(t)[f.Tickets[0].URL]
 		if !ok {
 			t.Fatal("LatestRunsByTicket() has no run for sandbox://CC-1")
@@ -157,6 +160,27 @@ func TestLaunch(t *testing.T) {
 		wantHash := config.Workflows()[config.DefaultWorkflow].Hash
 		if summary.Step != "implement" || summary.WorkflowHash != wantHash {
 			t.Errorf("run step %q hash %q, want implement and %q", summary.Step, summary.WorkflowHash, wantHash)
+		}
+	})
+
+	t.Run("a run's exit starts a pass that records its outcome with no timer", func(t *testing.T) {
+		t.Parallel()
+		f := newLoopFixture(t)
+		f.AuthoriseAll(t)
+		f.Tick(t)
+		spawned := f.Fake.Spawns()[0]
+		stop := runLoop(t.Context(), t, f.Loop)
+		t.Cleanup(stop)
+
+		f.Fake.Exit(1, 0)
+		spawned.OnExit()
+
+		deadline := time.Now().Add(10 * time.Second)
+		for f.Latest(t)[f.Tickets[0].URL].Outcome.IsNone() {
+			if time.Now().After(deadline) {
+				t.Fatal("run outcome still unrecorded 10s after OnExit")
+			}
+			time.Sleep(10 * time.Millisecond)
 		}
 	})
 
