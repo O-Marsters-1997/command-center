@@ -329,7 +329,7 @@ func getSessionAt(t *testing.T, st *storepkg.Store, now time.Time, path string) 
 }
 
 func verbOf(page sessionDoc, verb derive.Verb) (view.VerbButton, bool) {
-	i := slices.IndexFunc(page.Actions, func(b view.VerbButton) bool { return b.Verb == verb })
+	i := slices.IndexFunc(page.Actions, func(b view.VerbButton) bool { return b.Verb == verb && b.Available })
 	if i < 0 {
 		return view.VerbButton{}, false
 	}
@@ -414,7 +414,7 @@ func TestSessionPage(t *testing.T) {
 			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
 		}
 		kill, ok := verbOf(page, derive.VerbKill)
-		if !ok || kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+		if !ok || kill.Pending || !strings.Contains(kill.Confirm.UnwrapOr(view.Confirm{}).Body, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want an unqueued verb that asks to confirm", kill)
 		}
 		if _, ok := verbOf(page, derive.VerbReRun); ok {
@@ -725,7 +725,7 @@ func TestSessionPage(t *testing.T) {
 		}
 		page, _ := getSession(t, st, "/s/acme/web/1")
 		kill, ok := verbOf(page, derive.VerbKill)
-		if !ok || !kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+		if !ok || !kill.Pending || !strings.Contains(kill.Confirm.UnwrapOr(view.Confirm{}).Body, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want a pending verb that names its target", kill)
 		}
 	})

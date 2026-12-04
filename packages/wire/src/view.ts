@@ -443,6 +443,16 @@ export interface ScopeBar {
 
 
 //////////
+// source: home.go
+
+export interface Action {
+  label: string;
+  verb: plan.Verb;
+  path: string;
+  primary: boolean;
+}
+
+//////////
 // source: keymap.go
 
 export interface KeyRow {
@@ -780,6 +790,17 @@ export interface FilterTab {
 //////////
 // source: session.go
 
+export type VerbSection = string;
+export const SectionRun: VerbSection = "run";
+export const SectionPR: VerbSection = "pr";
+export const SectionLaunch: VerbSection = "launch";
+export const SectionDanger: VerbSection = "danger";
+export interface Confirm {
+  title: string;
+  body: string;
+  risk: viewkit.Figure[];
+  action: string;
+}
 export interface SessionPage {
   row: Row;
   stack: Stack;
@@ -909,7 +930,10 @@ export interface VerbButton {
   verb: plan.Verb;
   label: string;
   key: string;
-  confirm: string;
+  section: VerbSection;
+  available: boolean;
+  why: string;
+  confirm: Option<Confirm>;
   pending: boolean;
 }
 

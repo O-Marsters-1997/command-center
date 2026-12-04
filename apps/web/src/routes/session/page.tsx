@@ -28,7 +28,9 @@ import { openLogStream } from "../../api/log-stream.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
 import { hasRightbar } from "../../lib/page-styles.ts";
 import type { LogLine } from "@cc/wire/transcripts.ts";
-import type { SessionPage, StackLink } from "@cc/wire/view.ts";
+import type { Confirm, SessionPage, StackLink, VerbSection } from "@cc/wire/view.ts";
+
+const verbSections: VerbSection[] = ["run", "pr", "launch", "danger"];
 
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 const skillPill =
@@ -856,7 +858,7 @@ function Composer(props: { page: SessionPage }) {
 }
 
 function Actions(props: { page: SessionPage }) {
-  const [confirming, setConfirming] = createSignal<{ verb: string; text: string } | null>(null);
+  const [confirming, setConfirming] = createSignal<{ verb: string; confirm: Confirm } | null>(null);
   const [fixing, setFixing] = createSignal(false);
   const [fixPrompt, setFixPrompt] = createSignal(() => props.page.fix_ci_prompt);
   const [error, setError] = createSignal("");
@@ -881,26 +883,40 @@ function Actions(props: { page: SessionPage }) {
         ]}
         data-glyph={props.page.row.glyph}
       >
-        <For each={props.page.actions}>
-          {(a) => (
-            <span>
-              <button
-                class={button()}
-                type="button"
-                data-key={a.key || undefined}
-                disabled={a.pending}
-                onClick={() =>
-                  a.confirm ? setConfirming({ verb: a.verb, text: a.confirm }) : void run({ verb: a.verb })
-                }
-              >
-                {a.label}
-              </button>
-              <Show when={a.pending}>
-                <span class={pendingMark} data-glyph="pending">
-                  queued
-                </span>
-              </Show>
-            </span>
+        <For each={verbSections}>
+          {(section) => (
+            <Show when={props.page.actions.some((a) => a.section === section)}>
+              <div class="flex flex-wrap gap-2" role="group" data-section={section}>
+                <For each={props.page.actions.filter((a) => a.section === section)}>
+                  {(a) => (
+                    <span>
+                      <button
+                        class={button()}
+                        type="button"
+                        data-key={a.key || undefined}
+                        disabled={a.pending || !a.available}
+                        title={a.available ? undefined : a.why}
+                        onClick={() => {
+                          const confirm = a.confirm;
+                          if (confirm) setConfirming({ verb: a.verb, confirm });
+                          else void run({ verb: a.verb });
+                        }}
+                      >
+                        {a.label}
+                      </button>
+                      <Show when={!a.available}>
+                        <span class="text-muted text-xs">{a.why}</span>
+                      </Show>
+                      <Show when={a.pending}>
+                        <span class={pendingMark} data-glyph="pending">
+                          queued
+                        </span>
+                      </Show>
+                    </span>
+                  )}
+                </For>
+              </div>
+            </Show>
           )}
         </For>
         <Show when={props.page.fix_ci}>
@@ -937,8 +953,22 @@ function Actions(props: { page: SessionPage }) {
           </p>
         )}
       </For>
-      <Dialog open={confirming() !== null} title="Confirm" onClose={() => setConfirming(null)}>
-        <p>{confirming()?.text}</p>
+      <Dialog
+        open={confirming() !== null}
+        title={confirming()?.confirm.title ?? "Confirm"}
+        onClose={() => setConfirming(null)}
+      >
+        <p>{confirming()?.confirm.body}</p>
+        <dl>
+          <For each={confirming()?.confirm.risk ?? []}>
+            {(r) => (
+              <div class="flex gap-2">
+                <dt class="text-muted">{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
         <div class={launchActions}>
           <Button variant="ghost" onClick={() => setConfirming(null)}>
             Cancel
@@ -951,7 +981,7 @@ function Actions(props: { page: SessionPage }) {
               if (c) void run({ verb: c.verb });
             }}
           >
-            Confirm
+            {confirming()?.confirm.action ?? "Confirm"}
           </Button>
         </div>
       </Dialog>

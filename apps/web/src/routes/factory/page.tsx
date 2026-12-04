@@ -166,9 +166,9 @@ function Card(props: {
           </Show>
         </span>
       </Show>
-      <Show when={items(props.card.buttons).length > 0 || props.card.launchable}>
+      <Show when={items(props.card.buttons).some((b) => b.available) || props.card.launchable}>
         <div class="flex flex-wrap items-center gap-1.5 fine-desktop:[&_:is(button,a)]:min-h-0 fine-desktop:group-data-calm/card:[&_:is(button,a)]:opacity-0 fine-desktop:group-data-calm/card:[&_:is(button,a)]:transition-opacity fine-desktop:group-data-calm/card:group-hover/card:[&_:is(button,a)]:opacity-100 fine-desktop:group-data-calm/card:group-focus-within/card:[&_:is(button,a)]:opacity-100 [&_:is(button,a)]:min-h-9 [&_form]:contents">
-          <For each={props.card.buttons}>
+          <For each={items(props.card.buttons).filter((b) => b.available)}>
             {(button) => (
               <form onSubmit={(e) => e.preventDefault()}>
                 <Button
@@ -176,8 +176,8 @@ function Card(props: {
                   disabled={button.pending}
                   onClick={() =>
                     props.onVerb(
-                      { ticket: props.card.url, verb: button.verb, text: button.confirm },
-                      button.confirm !== "",
+                      { ticket: props.card.url, verb: button.verb, text: button.confirm?.body ?? "" },
+                      button.confirm !== null,
                     )
                   }
                 >

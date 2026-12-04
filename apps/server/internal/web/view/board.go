@@ -70,14 +70,16 @@ type Row struct {
 	SpendPctWeek   float64                            `json:"spend_pct_week"`
 	Protected      []reconcile.PathMatch              `json:"protected"`
 
-	Launchable   bool                  `json:"launchable"`
-	Pickable     bool                  `json:"selectable"`
-	Armed        bool                  `json:"armed"`
-	FeatureTitle string                `json:"feature_title"`
-	Buttons      []VerbButton          `json:"buttons"`
-	SessionPath  string                `json:"session_path"`
-	VerbPath     string                `json:"-"`
-	Log          transcripts.LogDetail `json:"-"`
+	Launchable   bool         `json:"launchable"`
+	Pickable     bool         `json:"selectable"`
+	Armed        bool         `json:"armed"`
+	FeatureTitle string       `json:"feature_title"`
+	Buttons      []VerbButton `json:"buttons"`
+
+	Availabilities []derive.Availability `json:"-"`
+	SessionPath    string                `json:"session_path"`
+	VerbPath       string                `json:"-"`
+	Log            transcripts.LogDetail `json:"-"`
 }
 
 func (r Row) Ticket() string { return ticketRef(r.URL) }
@@ -224,6 +226,7 @@ func deriveRows(
 			Blocking:       urlStrings(e.Unlock.Blocking),
 			LockedBehind:   e.LockedBehind,
 			Protected:      e.LastPush.UnwrapOr(derive.PushRow{}).Protected,
+			Availabilities: derive.Availabilities(e.Ticket, snap),
 		})
 	}
 
