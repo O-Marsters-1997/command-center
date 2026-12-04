@@ -48,6 +48,13 @@ func (c LaunchCandidate) refusal() string {
 }
 
 func Preview(picks []TicketURL, candidates []LaunchCandidate, load Load, caps Caps, paused bool) LaunchPreview {
+	var distinct []TicketURL
+	for _, url := range picks {
+		if !slices.Contains(distinct, url) {
+			distinct = append(distinct, url)
+		}
+	}
+	picks = distinct
 	byURL := make(map[TicketURL]LaunchCandidate, len(candidates))
 	var picked []LaunchCandidate
 	for _, c := range candidates {
@@ -117,8 +124,7 @@ func (c LaunchCandidate) eligible() bool {
 	if c.InFlight {
 		return true
 	}
-	return c.Unlock.Unlocked && c.Authorised && c.PromptHashMatches && !c.HasRun &&
-		c.ConflictedBase == "" && c.RedBlocker == ""
+	return c.Unlock.Unlocked && c.Authorised && c.PromptHashMatches && c.refusal() == ""
 }
 
 func (c LaunchCandidate) command() bool {

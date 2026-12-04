@@ -208,6 +208,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   const ticked = createMemo(() => touched() ?? initialTicked(props.modal.candidates));
   const sections = createMemo(() => sectionsFor(props.modal.candidates));
   const [previewButton, setPreviewButton] = createSignal("Launch", { name: "launch-preview-button" });
+  const [previewSummary, setPreviewSummary] = createSignal("", { name: "launch-preview-summary" });
   let previewSeq = 0;
   createEffect(
     () => [...ticked()],
@@ -216,7 +217,9 @@ function Form(props: { modal: LaunchModal; feature: string }) {
       if (picks.length === 0) return;
       void fetchLaunchPreview(picks)
         .then((preview) => {
-          if (seq === previewSeq) setPreviewButton(preview.button);
+          if (seq !== previewSeq) return;
+          setPreviewButton(preview.button);
+          setPreviewSummary(preview.summary);
         })
         .catch(() => undefined);
     },
@@ -310,6 +313,9 @@ function Form(props: { modal: LaunchModal; feature: string }) {
       <div class={launchFoot}>
         <Composer modal={props.modal} />
         <div class={launchActions}>
+          <span class="mr-auto text-sm text-muted" data-launch-summary aria-live="polite">
+            {ticked().size === 0 ? "" : previewSummary()}
+          </span>
           <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
             Cancel
           </a>
