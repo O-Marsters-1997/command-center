@@ -450,7 +450,7 @@ func TestRefresh(t *testing.T) {
 		}
 		t.Cleanup(pool.Close)
 		lp := newLoopWithDeps(store, loop.Deps{
-			Repos: repos.New(pool, nil, nil, nil, nil), Observe: observe,
+			Repos: repos.New(pool, nil, nil, nil, nil), Observe: lift(observe),
 			Reconcile: reconcile.New(store, usage.New(pool, nil), cfg, nil),
 			Clock:     fixedClock(at.Add(time.Minute)), Config: cfg, Workspace: ws, Runner: runner.ProcessRunner{},
 		})

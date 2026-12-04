@@ -48,12 +48,10 @@ WHERE pgid IS NOT NULL AND outcome IS NULL;
 
 -- name: ListPassRuns :many
 SELECT id, ticket_id::text AS ticket_id, step, outcome,
-  CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id
+  CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
+  COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
 WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id;
-
--- name: RunBaseline :one
-SELECT COALESCE(baseline_sha, '')::text AS baseline_sha FROM runs WHERE id = sqlc.arg(id);
 
 -- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,

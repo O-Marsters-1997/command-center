@@ -26,12 +26,7 @@ func (s *Store) QueueEditTicket(ctx context.Context, e EditRequest) error {
 	return err
 }
 
-type EditTicketIntent struct {
-	ID        int64
-	TicketID  string
-	Branch    string
-	BlockedBy []string
-}
+type EditTicketIntent = derive.EditIntent
 
 // PendingEditTicketIntents orders unconsumed edits oldest first.
 func (s *Store) PendingEditTicketIntents(ctx context.Context) ([]EditTicketIntent, error) {

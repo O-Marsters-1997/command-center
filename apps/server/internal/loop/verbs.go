@@ -173,8 +173,8 @@ func (l *Loop) resumableSession(sessionID string) (string, error) {
 	return "", nil
 }
 
-func (l *Loop) applyCancelIntents(ctx context.Context) error {
-	return l.eachPendingIntent(ctx, derive.VerbCancel, func(intent derive.Intent) (handled, error) {
+func (l *Loop) applyCancelIntents(ctx context.Context, in derive.Input) error {
+	return l.eachPendingIntent(ctx, in, derive.VerbCancel, func(intent derive.Intent) (handled, error) {
 		ticketID := string(intent.Ticket)
 		switch err := l.reconcile.Absorb(ctx, reconcile.Absorption{Disarm: []derive.TicketURL{intent.Ticket}}); {
 		case errors.Is(err, reconcile.ErrArmedDependent):

@@ -24,7 +24,7 @@ func importLoop(store *storepkg.Store, at time.Time, tickets ...tracker.Ticket) 
 	src := &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:x": tickets}}
 	resolve := trackertest.ByRemote(map[string]tracker.Source{"github.com/acme/alpha": src})
 	return newLoopWithDeps(store, loop.Deps{
-		Observe: noOpObserve, Clock: fixedClock(at), Config: config.Config{}, Workspace: config.Workspace{},
+		Observe: noOpObserveIn, Clock: fixedClock(at), Config: config.Config{}, Workspace: config.Workspace{},
 		Runner: runner.ProcessRunner{}, Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
 	})
 }
@@ -110,7 +110,7 @@ func TestImport(t *testing.T) {
 			"github.com/acme/beta":  &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:x": {betaIssue}}},
 		})
 		lp := newLoopWithDeps(store, loop.Deps{
-			Observe: noOpObserve, Clock: fixedClock(testAt), Config: config.Config{},
+			Observe: noOpObserveIn, Clock: fixedClock(testAt), Config: config.Config{},
 			Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
 			Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
 		})

@@ -107,6 +107,16 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		return derive.Input{}, fmt.Errorf("read verify runs: %w", err)
 	}
 
+	pending, err := s.PendingRunsAwaitingDisposition(ctx)
+	if err != nil {
+		return derive.Input{}, fmt.Errorf("read pending runs: %w", err)
+	}
+
+	edits, err := s.PendingEditTicketIntents(ctx)
+	if err != nil {
+		return derive.Input{}, fmt.Errorf("read edit ticket intents: %w", err)
+	}
+
 	planTickets := make([]derive.Ticket, len(tickets))
 	recorded, err := s.recordedEvents(ctx, tickets)
 	if err != nil {
@@ -127,6 +137,8 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		Passes:   passes,
 		Auto:     auto,
 		Verifies: verifies,
+		Pending:  pending,
+		Edits:    edits,
 	}, nil
 }
 

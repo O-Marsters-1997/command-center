@@ -491,6 +491,13 @@ func lastObservation(ctx context.Context, q *sqlc.Queries) (derive.Observation, 
 }
 
 func (s *Store) RecordTickError(ctx context.Context, at time.Time, msg string) error {
+	last, err := s.LastError(ctx)
+	if err != nil {
+		return fmt.Errorf("last tick error: %w", err)
+	}
+	if last.IsSome() && last.Unwrap().Message == msg {
+		return nil
+	}
 	tickErr := TickError{At: at, Message: msg}
 	if err := s.putMeta(ctx, metaLastError, tickErr); err != nil {
 		return err

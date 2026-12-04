@@ -145,7 +145,7 @@ func TestNew(t *testing.T) {
 		observed := derive.Observation{
 			PRs: map[derive.BranchRef]derive.PR{{Repo: sandboxRepo, Branch: "cc-1-first"}: {Number: 41, State: derive.Open}},
 		}
-		stub := func(context.Context) (derive.Observation, error) { return observed, nil }
+		stub := func(context.Context, derive.Input) (derive.Observation, error) { return observed, nil }
 		inst := newApp(t, appConfig(t), testEnv, server.Seams{Clock: manualClock{at}, Observe: stub})
 
 		if err := inst.RunOnce(t.Context()); err != nil {
@@ -216,7 +216,7 @@ func TestNew(t *testing.T) {
 
 func TestApp_Run(t *testing.T) {
 	t.Parallel()
-	idle := func(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
+	idle := func(context.Context, derive.Input) (derive.Observation, error) { return derive.Observation{}, nil }
 
 	t.Run("returns nil on a clean shutdown", func(t *testing.T) {
 		t.Parallel()

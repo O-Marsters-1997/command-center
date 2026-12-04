@@ -17,11 +17,11 @@ import (
 func TestRunOnceLogsOneTimingLine(t *testing.T) {
 	t.Parallel()
 
-	runTick := func(t *testing.T, observe loop.ObserveFunc) (logs string, err error) {
+	runTick := func(t *testing.T, observe observeFn) (logs string, err error) {
 		t.Helper()
 		var buf bytes.Buffer
 		lp := newLoopWithDeps(openStore(t), loop.Deps{
-			Logger: slog.New(slog.NewTextHandler(&buf, nil)), Observe: observe,
+			Logger: slog.New(slog.NewTextHandler(&buf, nil)), Observe: lift(observe),
 			Clock: fixedClock(testAt), Config: config.Config{}, Workspace: config.Workspace{},
 			Runner: runner.ProcessRunner{},
 		})

@@ -18,9 +18,9 @@ when a poll next fires ([ADR 29](0029-the-ui-is-one-solid-app-over-a-pushed-stre
   `projects` or `memory`. It carries no state and no ticket keys: the client invalidates what the
   topic covers and refetches it. A refetch is a conditional GET, so an unchanged view model answers
   `304` against its ETag.
-- The loop publishes `tick` three times per `RunOnce`, as three explicit calls in the tick's plain
-  ordered steps ([ADR 12](0012-the-two-phase-tick.md)): after absorb, after `act`'s operator-verb
-  steps, and at the end of the tick. Project handlers publish `projects` and the memory sampler
+- The loop publishes `tick` three times per `RunOnce`, each a Frame publish
+  ([ADR 12](0012-the-two-phase-tick.md)): the Frame built after absorb, the Frame the automatic
+  phase reads after the verbs, and the Frame built at the end of the pass. Project handlers publish `projects` and the memory sampler
   publishes `memory`.
 - The stream has no `Last-Event-ID` and no replay. A comment-line heartbeat every 15 seconds keeps
   it open. A subscriber that falls behind is closed, and a reconnecting client refetches.

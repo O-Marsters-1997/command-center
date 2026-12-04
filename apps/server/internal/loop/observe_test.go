@@ -12,7 +12,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -21,7 +20,7 @@ import (
 type observerFixture struct {
 	repoPath string
 	store    *storepkg.Store
-	observe  loop.ObserveFunc
+	observe  observeFn
 }
 
 func newObserverFixture(t *testing.T) *observerFixture {
@@ -30,7 +29,7 @@ func newObserverFixture(t *testing.T) *observerFixture {
 	cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
 	store := openStore(t)
 	trackRepo(t, store, "repo", filepath.Join(root, "remote.git"))
-	observe := loop.NewObserver(reconcileOf(store), reposOf(store), &ghtest.Forge{}, cfg)
+	observe := observer(store, &ghtest.Forge{}, cfg)
 	return &observerFixture{repoPath: repoPath, store: store, observe: observe}
 }
 
@@ -93,7 +92,7 @@ func TestNewObserver(t *testing.T) {
 		forge := &ghtest.Forge{}
 		forge.Seed(ghtest.Seed{Titles: map[string]string{string(open): "Open one"}})
 
-		obs, err := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)(t.Context())
+		obs, err := observer(st, forge, cfg)(t.Context())
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
@@ -155,7 +154,7 @@ func TestNewObserver(t *testing.T) {
 			t.Fatalf("SaveObservation: %v", err)
 		}
 
-		obs, err := loop.NewObserver(reconcileOf(st), reposOf(st), &ghtest.Forge{}, cfg)(t.Context())
+		obs, err := observer(st, &ghtest.Forge{}, cfg)(t.Context())
 		if err != nil {
 			t.Fatalf("observe() error = %v", err)
 		}
@@ -178,7 +177,7 @@ func TestNewObserver(t *testing.T) {
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
 		reconciletest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://A", Repo: "repo", Branch: "a"})
 		forge := &ghtest.Forge{}
-		observe := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)
+		observe := observer(st, forge, cfg)
 		f := &observerFixture{repoPath: repoPath, store: st, observe: observe}
 		a := branchRef("repo", "a")
 

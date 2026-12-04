@@ -110,7 +110,12 @@ func TestKillOverdue(t *testing.T) {
 	if got := len(f.Fake.Canceled()); got != 1 {
 		t.Errorf("canceled past the deadline = %d runs, want 1", got)
 	}
+	if got := f.Latest(t)[url].Outcome; got.IsSome() {
+		t.Errorf("killed run outcome = %v, want none until the following pass", got)
+	}
+
+	runOnce(t, lp)
 	if got := f.Latest(t)[url].Outcome; got != option.Some(derive.OutcomeFailed) {
-		t.Errorf("killed run outcome = %v, want failed in the same tick", got)
+		t.Errorf("killed run outcome on the following pass = %v, want failed", got)
 	}
 }

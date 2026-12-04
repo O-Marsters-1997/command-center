@@ -76,4 +76,23 @@ func TestRaise(t *testing.T) {
 			t.Errorf("IntentConsumed(%d) = %v, %v, want true", id, consumed, err)
 		}
 	})
+
+	t.Run("a tip that moved after it was observed pushes nothing", func(t *testing.T) {
+		t.Parallel()
+		f := newPushFixture(t)
+		f.awaitingPR(t)
+		reviewed := f.head(t, f.Worktree, "HEAD")
+		f.Obs.LocalTips = map[derive.BranchRef]derive.SHA{branchRef("repo", "cc-1"): derive.SHA(reviewed)}
+		gittest.Commit(t, f.Worktree, "later.txt", "moved within the pass\n")
+		f.raise(t, reviewed)
+		f.tick(t)
+
+		if gittest.HasRef(t, f.Origin, "refs/heads/cc-1") {
+			t.Error("origin has cc-1, want nothing pushed when the tip moved after observation")
+		}
+		events := reconciletest.Events(t, f.Store, storepkg.EventRaiseRefused)
+		if !hasEvent(events, storepkg.EventRaiseRefused, "tip has moved") {
+			t.Error("no raise_refused event naming the moved tip")
+		}
+	})
 }

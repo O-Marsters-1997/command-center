@@ -1,10 +1,13 @@
 package loop
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,7 +25,7 @@ type Loop struct {
 	logger    *slog.Logger
 	usage     Usage
 	memory    MemorySink
-	reconcile *reconcile.Module
+	reconcile reconciler
 	observe   ObserveFunc
 	clock     Clock
 	forge     forge
@@ -83,12 +86,10 @@ func (l *Loop) eachIntentEntry(
 	})
 }
 
-func (l *Loop) eachPendingIntent(ctx context.Context, verb derive.Verb, fn func(derive.Intent) (handled, error)) error {
-	intents, err := l.reconcile.PendingIntents(ctx, verb)
-	if err != nil {
-		return fmt.Errorf("list pending %s intents: %w", verb, err)
-	}
-	return l.consumeEach(ctx, intents, fn)
+func (l *Loop) eachPendingIntent(
+	ctx context.Context, in derive.Input, verb derive.Verb, fn func(derive.Intent) (handled, error),
+) error {
+	return l.consumeEach(ctx, pendingIntents(in, verb), fn)
 }
 
 func (l *Loop) consumeEach(
@@ -129,26 +130,25 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	if err := l.memory.Prune(ctx, l.clock.Now()); err != nil {
 		l.logger.Warn("prune memory", "err", err)
 	}
-	if err := l.applyTrackIntents(ctx); err != nil {
-		return l.failTick(ctx, fmt.Errorf("track: %w", err))
+	in, err := l.reconcile.Load(ctx)
+	if err != nil {
+		return l.failTick(ctx, fmt.Errorf("load before intake: %w", err))
 	}
-	if err := l.timed(&timing.Validate, func() error { return l.validateCloningRepos(ctx) }); err != nil {
-		return l.failTick(ctx, fmt.Errorf("validate repos: %w", err))
-	}
-	if err := l.applyImportIntents(ctx); err != nil {
-		return l.failTick(ctx, fmt.Errorf("import: %w", err))
-	}
-	if err := l.applyEditTicketIntents(ctx); err != nil {
-		return l.failTick(ctx, fmt.Errorf("edit ticket: %w", err))
+	if err := l.intake(ctx, in, &timing); err != nil {
+		return l.failTick(ctx, err)
 	}
 
+	in, err = l.reconcile.Load(ctx)
+	if err != nil {
+		return l.failTick(ctx, fmt.Errorf("load before observe: %w", err))
+	}
 	var obs derive.Observation
-	err := l.timed(&timing.Observe, func() error {
+	err = l.timed(&timing.Observe, func() error {
 		var err error
-		if obs, err = l.observe(ctx); err != nil {
+		if obs, err = l.observe(ctx, in); err != nil {
 			return err
 		}
-		return l.observeRuns(ctx, &obs)
+		return l.observeRuns(in, &obs)
 	})
 	if err != nil {
 		return l.failTick(ctx, fmt.Errorf("observe: %w", err))
@@ -162,32 +162,52 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	}
 
 	now := l.clock.Now()
-	t := &tick{obs: obs, cancelled: map[int]bool{}, timing: &timing}
+	t := &tick{obs: obs, prev: in.Obs, cancelled: map[int]bool{}, timing: &timing}
 	t.obs.ObservedAt = now
 	if !l.lastObserved.IsZero() {
 		t.obs.TickInterval = now.Sub(l.lastObserved)
 	}
 	l.lastObserved = now
-	var byURL map[derive.TicketURL]reconcile.Ticket
-	err = l.timed(&timing.Absorb, func() error {
-		var err error
-		byURL, err = l.absorb(ctx, t)
-		return err
-	})
+	if err := l.timed(&timing.Absorb, func() error { return l.absorb(ctx, in, t) }); err != nil {
+		return l.failTick(ctx, err)
+	}
+
+	f1, err := l.frame(ctx, t)
 	if err != nil {
 		return l.failTick(ctx, err)
 	}
-	f, err := l.frame(ctx, t)
-	if err != nil {
-		return l.failTick(ctx, err)
-	}
-	l.board.Publish(f)
+	l.board.Publish(f1)
 	defer l.publishFinal(ctx, t)
-	snap := f.Snapshot
-	if err := l.recordRepoProblems(ctx, snap); err != nil {
+	if err := l.recordRepoProblems(ctx, f1.Snapshot); err != nil {
 		return l.failTick(ctx, fmt.Errorf("record repo problems: %w", err))
 	}
-	return l.failTick(ctx, l.act(ctx, snap.Skipping(), t, byURL))
+	if err := l.verbs(ctx, f1, t); err != nil {
+		return l.failTick(ctx, err)
+	}
+
+	t.obs = l.observeLocal(ctx, t.obs, t.spawned)
+	f2, err := l.frame(ctx, t)
+	if err != nil {
+		return l.failTick(ctx, fmt.Errorf("derive for push: %w", err))
+	}
+	l.board.Publish(f2)
+	return l.failTick(ctx, l.automatic(ctx, f2, t))
+}
+
+func (l *Loop) intake(ctx context.Context, in derive.Input, timing *tickTiming) error {
+	if err := l.applyTrackIntents(ctx, in); err != nil {
+		return fmt.Errorf("track: %w", err)
+	}
+	if err := l.timed(&timing.Validate, func() error { return l.validateCloningRepos(ctx) }); err != nil {
+		return fmt.Errorf("validate repos: %w", err)
+	}
+	if err := l.applyImportIntents(ctx, in); err != nil {
+		return fmt.Errorf("import: %w", err)
+	}
+	if err := l.applyEditTicketIntents(ctx, in); err != nil {
+		return fmt.Errorf("edit ticket: %w", err)
+	}
+	return nil
 }
 
 func (l *Loop) failTick(ctx context.Context, err error) error {
@@ -200,53 +220,42 @@ func (l *Loop) failTick(ctx context.Context, err error) error {
 	return err
 }
 
-func (l *Loop) absorb(ctx context.Context, t *tick) (map[derive.TicketURL]reconcile.Ticket, error) {
-	tickets, err := l.reconcile.Tickets(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list tickets: %w", err)
-	}
-	byURL := ticketsByURL(tickets)
-	prev, _, err := l.reconcile.LastObservation(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("last observation: %w", err)
-	}
-	t.prev = prev
+func (l *Loop) absorb(ctx context.Context, in derive.Input, t *tick) error {
+	byURL := ticketsByURL(in.Tickets)
 	if err := l.recordRepoStates(ctx, t.obs); err != nil {
-		return nil, fmt.Errorf("record repo states: %w", err)
+		return fmt.Errorf("record repo states: %w", err)
 	}
-	if err := l.tickCheckingWaits(ctx, tickets); err != nil {
-		return nil, fmt.Errorf("tick checking waits: %w", err)
+	if err := l.tickCheckingWaits(ctx, in.Tickets); err != nil {
+		return fmt.Errorf("tick checking waits: %w", err)
 	}
-	if err := l.restartWaitsOnNewHeads(ctx, tickets, t); err != nil {
-		return nil, fmt.Errorf("restart checking waits: %w", err)
+	if err := l.restartWaitsOnNewHeads(ctx, in.Tickets, t); err != nil {
+		return fmt.Errorf("restart checking waits: %w", err)
 	}
 	if err := l.reconcile.ApplyLaunches(ctx, l.clock.Now()); err != nil {
-		return nil, fmt.Errorf("apply launch intents: %w", err)
+		return fmt.Errorf("apply launch intents: %w", err)
 	}
-	if err := l.applyCancelIntents(ctx); err != nil {
-		return nil, fmt.Errorf("cancel: %w", err)
+	if err := l.applyCancelIntents(ctx, in); err != nil {
+		return fmt.Errorf("cancel: %w", err)
 	}
-	if err := l.applyKillIntents(ctx, t); err != nil {
-		return nil, fmt.Errorf("kill: %w", err)
+	if err := l.applyKillIntents(ctx, in, t); err != nil {
+		return fmt.Errorf("kill: %w", err)
 	}
-	if err := l.killOverdue(ctx, t); err != nil {
-		return nil, fmt.Errorf("kill overdue: %w", err)
+	if err := l.interruptForFollowUps(in, t); err != nil {
+		return fmt.Errorf("interrupt for follow-ups: %w", err)
 	}
-	if err := l.interruptForFollowUps(ctx, t); err != nil {
-		return nil, fmt.Errorf("interrupt for follow-ups: %w", err)
-	}
-	if err := l.reconcileRuns(ctx, t, byURL); err != nil {
-		return nil, fmt.Errorf("reconcile runs: %w", err)
+	if err := l.reconcileRuns(ctx, in, t, byURL); err != nil {
+		return fmt.Errorf("reconcile runs: %w", err)
 	}
 	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Observation: option.Some(t.obs)}); err != nil {
-		return nil, fmt.Errorf("absorb observation: %w", err)
+		return fmt.Errorf("absorb observation: %w", err)
 	}
-	return byURL, nil
+	return nil
 }
 
-func (l *Loop) act(
-	ctx context.Context, snap derive.Snapshot, t *tick, byURL map[derive.TicketURL]reconcile.Ticket,
-) error {
+func (l *Loop) verbs(ctx context.Context, f reconcile.Frame, t *tick) error {
+	t.input = f.Input
+	snap := f.Snapshot.Skipping()
+	byURL := ticketsByURL(f.Input.Tickets)
 	if err := l.recordTransitions(ctx, snap); err != nil {
 		return fmt.Errorf("transitions: %w", err)
 	}
@@ -266,7 +275,7 @@ func (l *Loop) act(
 	if err := l.applyAbortIntents(ctx, snap, t.obs); err != nil {
 		return fmt.Errorf("abort: %w", err)
 	}
-	t.markSpawnedAlive()
+	t.obs = withLive(t.obs, t.spawned)
 	if err := l.retargetMerged(ctx, snap, t.obs); err != nil {
 		return fmt.Errorf("retarget: %w", err)
 	}
@@ -276,11 +285,10 @@ func (l *Loop) act(
 	if err := l.applyAdoptHeadIntents(ctx, snap, t.obs); err != nil {
 		return fmt.Errorf("adopt head: %w", err)
 	}
-	l.rereadLocalTips(ctx, t.obs)
-	if err := l.applyRetryPushIntents(ctx, snap, t.obs); err != nil {
+	if err := l.applyRetryPushIntents(ctx, snap, t); err != nil {
 		return fmt.Errorf("retry push: %w", err)
 	}
-	if err := l.applyRaiseIntents(ctx, snap, t.obs); err != nil {
+	if err := l.applyRaiseIntents(ctx, snap, t); err != nil {
 		return fmt.Errorf("raise: %w", err)
 	}
 	removeWorktrees := func() error { return l.applyRemoveWorktreeIntents(ctx, snap, t.obs) }
@@ -290,14 +298,18 @@ func (l *Loop) act(
 	if err := l.queueAutoRemovals(ctx, snap); err != nil {
 		return fmt.Errorf("auto removal: %w", err)
 	}
-	f, err := l.frame(ctx, t)
-	if err != nil {
-		return fmt.Errorf("derive for push: %w", err)
-	}
-	l.board.Publish(f)
-	snap = f.Snapshot
+	return nil
+}
+
+func (l *Loop) automatic(ctx context.Context, f reconcile.Frame, t *tick) error {
+	t.input = f.Input
+	byURL := ticketsByURL(f.Input.Tickets)
+	snap := f.Snapshot
 	pushable := snap.Skipping()
-	if err := l.timed(&t.timing.Push, func() error { return l.pushPushable(ctx, pushable, t.obs) }); err != nil {
+	if err := l.killOverdue(ctx, f, t); err != nil {
+		return fmt.Errorf("kill overdue: %w", err)
+	}
+	if err := l.timed(&t.timing.Push, func() error { return l.pushPushable(ctx, pushable, t) }); err != nil {
 		return fmt.Errorf("push: %w", err)
 	}
 	if err := l.applyDraftGate(ctx, snap); err != nil {
@@ -312,10 +324,31 @@ func (l *Loop) act(
 	return nil
 }
 
-func (t *tick) markSpawnedAlive() {
-	for _, url := range t.spawned {
-		t.obs.MarkAlive(url)
+func (l *Loop) observeLocal(
+	ctx context.Context, obs derive.Observation, spawned []derive.TicketURL,
+) derive.Observation {
+	local := make(map[derive.BranchRef]derive.SHA, len(obs.LocalTips))
+	maps.Copy(local, obs.LocalTips)
+	obs.LocalTips = local
+	for key := range obs.Worktrees {
+		tip, err := git.BranchTip(ctx, l.checkout(key.Repo), key.Branch)
+		if err != nil {
+			l.logger.Warn("reread local tip", "repo", key.Repo, "branch", key.Branch, "err", err)
+			continue
+		}
+		obs.LocalTips[key] = derive.SHA(tip)
 	}
+	return withLive(obs, spawned)
+}
+
+func withLive(obs derive.Observation, urls []derive.TicketURL) derive.Observation {
+	runs := make(map[derive.TicketURL]derive.RunObservation, len(obs.Runs))
+	maps.Copy(runs, obs.Runs)
+	obs.Runs = runs
+	for _, url := range urls {
+		obs.MarkAlive(url)
+	}
+	return obs
 }
 
 func (l *Loop) frame(ctx context.Context, t *tick) (reconcile.Frame, error) {
@@ -382,13 +415,13 @@ func (l *Loop) Run(ctx context.Context) error {
 	}
 }
 
-func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []reconcile.Ticket, t *tick) error {
+func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []derive.Ticket, t *tick) error {
 	for _, tk := range tickets {
-		ref := derive.BranchRef{Repo: tk.Repo, Branch: tk.Branch}
+		ref := tk.Ref()
 		if !t.obs.HeadDescends[ref] || t.obs.PRs[ref].HeadOid == t.prev.PRs[ref].HeadOid {
 			continue
 		}
-		reset := reconcile.Absorption{ResetChecking: []derive.TicketURL{derive.TicketURL(tk.URL)}}
+		reset := reconcile.Absorption{ResetChecking: []derive.TicketURL{tk.URL}}
 		if err := l.reconcile.Absorb(ctx, reset); err != nil {
 			return fmt.Errorf("absorb checking reset: %w", err)
 		}
@@ -396,10 +429,10 @@ func (l *Loop) restartWaitsOnNewHeads(ctx context.Context, tickets []reconcile.T
 	return nil
 }
 
-func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []reconcile.Ticket) error {
+func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []derive.Ticket) error {
 	urls := make([]derive.TicketURL, len(tickets))
 	for i, t := range tickets {
-		urls[i] = derive.TicketURL(t.URL)
+		urls[i] = t.URL
 	}
 	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Checking: urls}); err != nil {
 		return fmt.Errorf("absorb checking ticks: %w", err)
@@ -407,12 +440,33 @@ func (l *Loop) tickCheckingWaits(ctx context.Context, tickets []reconcile.Ticket
 	return nil
 }
 
-func ticketsByURL(tickets []reconcile.Ticket) map[derive.TicketURL]reconcile.Ticket {
+func ticketsByURL(tickets []derive.Ticket) map[derive.TicketURL]reconcile.Ticket {
 	byURL := make(map[derive.TicketURL]reconcile.Ticket, len(tickets))
 	for _, t := range tickets {
-		byURL[derive.TicketURL(t.URL)] = t
+		blockedBy := make([]string, len(t.BlockedBy))
+		for i, url := range t.BlockedBy {
+			blockedBy[i] = string(url)
+		}
+		byURL[t.URL] = reconcile.Ticket{
+			URL: string(t.URL), Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy, Title: t.Title, Body: t.Body,
+		}
 	}
 	return byURL
+}
+
+func pendingIntents(in derive.Input, verb derive.Verb) []derive.Intent {
+	var out []derive.Intent
+	for _, byTicket := range []map[derive.TicketURL][]derive.Intent{in.Intents, in.Held} {
+		for _, intents := range byTicket {
+			for _, i := range intents {
+				if i.Verb == verb {
+					out = append(out, i)
+				}
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b derive.Intent) int { return cmp.Compare(a.ID, b.ID) })
+	return out
 }
 
 func eachEntry(snap derive.Snapshot, keep func(derive.Entry) bool, fn func(derive.Entry) error) error {

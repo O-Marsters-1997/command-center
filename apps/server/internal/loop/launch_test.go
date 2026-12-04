@@ -29,6 +29,10 @@ import (
 
 func noOpObserve(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
 
+func noOpObserveIn(context.Context, derive.Input) (derive.Observation, error) {
+	return derive.Observation{}, nil
+}
+
 func authoriseTicket(t *testing.T, store *storepkg.Store, ticketURL, hash string, at time.Time) {
 	t.Helper()
 	launch := storepkg.LaunchRequest{Ticket: ticketURL, PromptHash: hash, Group: "group-" + ticketURL, At: at}
@@ -86,7 +90,7 @@ func (f *runFixture) worktreeObs() derive.Observation {
 func (f *runFixture) tick(t *testing.T, obs derive.Observation, rn runner.Runner, opts ...loop.Option) {
 	t.Helper()
 	lp := newLoopWithDeps(f.store, loop.Deps{
-		Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
+		Usage: f.usage, Observe: lift(observing(obs)), Clock: fixedClock(testAt.Add(30 * time.Second)),
 		Config: f.cfg, Workspace: f.ws, Runner: rn,
 	}, opts...)
 	runOnce(t, lp)

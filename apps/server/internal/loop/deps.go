@@ -18,6 +18,33 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 )
 
+type reconciler interface {
+	Load(ctx context.Context) (derive.Input, error)
+	Frame(ctx context.Context, now time.Time, obs, prev derive.Observation) (reconcile.Frame, error)
+
+	Absorb(ctx context.Context, a reconcile.Absorption) error
+	AppendEvent(ctx context.Context, e reconcile.Event) error
+	Consume(ctx context.Context, id int64, c reconcile.Consumption) error
+	RecordPush(ctx context.Context, p reconcile.Push) error
+	RecordSpawn(ctx context.Context, sp reconcile.Spawn) error
+	RecordDisposition(ctx context.Context, d reconcile.Disposition) error
+	RecordRefreshConflict(ctx context.Context, c reconcile.RefreshConflict) error
+	RecordPrompt(ctx context.Context, runID derive.RunID, prompt string) error
+	RecordQuestion(ctx context.Context, runID derive.RunID, question string) error
+	InsertSessionRunSkeleton(ctx context.Context, r reconcile.RunSkeleton) (derive.RunID, string, error)
+	InsertCutFailedRun(ctx context.Context, r reconcile.RunSkeleton, at time.Time) (derive.RunID, error)
+	ApplyLaunches(ctx context.Context, now time.Time) error
+	Withdraw(ctx context.Context, ticket derive.TicketURL, now time.Time, merged bool) ([]derive.RunID, error)
+	Queue(ctx context.Context, v reconcile.VerbRequest) (int64, error)
+	ImportTickets(
+		ctx context.Context, feature, repo string, tickets []reconcile.ImportedTicket, now time.Time,
+	) error
+	EditTicket(ctx context.Context, ticketURL, branch string, blockedBy []string) error
+	RecordImportRefusal(ctx context.Context, feature, ticketURL, message string, now time.Time) error
+	RecordTickError(ctx context.Context, at time.Time, msg string) error
+	PruneHistory(ctx context.Context, now time.Time) error
+}
+
 type forge interface {
 	List(ctx context.Context, repoPath string, tracked []string) (gh.Snapshot, error)
 	IssueTitles(ctx context.Context, repoPath string) (map[string]string, error)
@@ -52,7 +79,7 @@ type MemorySink interface {
 
 type Deps struct {
 	Logger    *slog.Logger
-	Reconcile *reconcile.Module
+	Reconcile reconciler
 	Usage     Usage
 	Memory    MemorySink
 	Repos     *repos.Module
@@ -103,6 +130,7 @@ func (l *Loop) Nudger() Nudger { return Nudger{ch: l.nudgeCh} }
 type tick struct {
 	obs       derive.Observation
 	prev      derive.Observation
+	input     derive.Input
 	spawned   []derive.TicketURL
 	cancelled map[int]bool
 	timing    *tickTiming

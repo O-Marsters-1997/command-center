@@ -11,6 +11,8 @@ type Ticket struct {
 	Repo                string
 	Branch              string
 	BlockedBy           []kernel.TicketURL
+	Title               string
+	Body                string
 	WorkedExampleBranch string
 	LaunchContext       string
 	Choice              AgentChoice
