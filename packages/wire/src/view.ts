@@ -455,6 +455,18 @@ export interface KeyGroup {
 }
 
 //////////
+// source: launch.go
+
+export interface WaveView {
+  name: string;
+  glyph: plan.GlyphWord;
+  word: string;
+  line: string;
+  note: string; // "Unlocks when #212 and #215 merge"
+  tickets: Row[];
+}
+
+//////////
 // source: memory.go
 
 export interface RangeLink {
@@ -619,6 +631,10 @@ export interface Board extends Chrome {
   project_count: number /* int */;
   wave_count: number /* int */;
   launch_count: number /* int */;
+  waves: WaveView[];
+  sub: string;
+  pct: number /* int */;
+  facts: viewkit.Figure[];
 }
 export interface Reader {
 }

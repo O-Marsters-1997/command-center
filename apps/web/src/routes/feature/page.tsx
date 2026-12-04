@@ -55,6 +55,26 @@ function FeatureHead(props: { board: Board }) {
   );
 }
 
+function WaveSummaries(props: { board: Board }) {
+  return (
+    <ol class="mb-4 flex max-w-[1100px] flex-col gap-1 text-xs text-fg-2" aria-label="waves">
+      <For each={props.board.waves} keyed={(wave) => wave.name}>
+        {(wave) => (
+          <li class="flex flex-wrap items-center gap-x-3">
+            <StatusDot word={wave().glyph}>
+              <b class="font-medium">{wave().name}</b> {wave().word}
+            </StatusDot>
+            <span class="text-muted">{wave().line}</span>
+            <Show when={wave().note}>
+              <span class="text-muted">{wave().note}</span>
+            </Show>
+          </li>
+        )}
+      </For>
+    </ol>
+  );
+}
+
 function FeatureDetails(props: { board: Board }) {
   return (
     <>
@@ -127,6 +147,7 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
               </a>
             </div>
             <FeatureHead board={board} />
+            <WaveSummaries board={board} />
             <Switch>
               <Match when={props.mode === "graph"}>
                 <FeatureGraph groups={board.groups} />
