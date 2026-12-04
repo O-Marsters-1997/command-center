@@ -462,7 +462,7 @@ export interface WaveView {
   glyph: plan.GlyphWord;
   word: string;
   line: string;
-  note: string; // "Unlocks when #212 and #215 merge"
+  note: string;
   tickets: Row[];
 }
 

@@ -249,7 +249,12 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	if params.Feature != "" {
 		waves = waveViews(params.Feature, f.snap, scoped)
 	}
-	merged := len(slices.DeleteFunc(slices.Clone(scoped), func(r Row) bool { return r.State != derive.PRMerged }))
+	merged := 0
+	for _, row := range scoped {
+		if row.State == derive.PRMerged {
+			merged++
+		}
+	}
 	pct := 0
 	if len(scoped) > 0 {
 		pct = merged * 100 / len(scoped)

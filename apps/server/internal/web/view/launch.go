@@ -12,7 +12,7 @@ type WaveView struct {
 	Glyph   derive.GlyphWord `json:"glyph"`
 	Word    string           `json:"word"`
 	Line    string           `json:"line"`
-	Note    string           `json:"note"` // "Unlocks when #212 and #215 merge"
+	Note    string           `json:"note"`
 	Tickets []Row            `json:"tickets"`
 }
 

@@ -9,7 +9,7 @@ import (
 type Wave struct {
 	N       int
 	Tickets []TicketURL
-	Waits   []TicketURL // unmerged tickets of earlier waves that gate it
+	Waits   []TicketURL
 }
 
 func Waves(feature string, s Snapshot) []Wave {
