@@ -3,7 +3,6 @@ import {
   cancelHref,
   dependentsOf,
   initialTicked,
-  launchLabel,
   missingBlockersOf,
   REFUSED,
   sectionsFor,
@@ -99,26 +98,6 @@ describe("missingBlockersOf", () => {
     ticked = new Set(["a"]);
 
     expect(missingBlockersOf(candidates, ticked, "c").map((c) => c.url)).toEqual(["b"]);
-  });
-});
-
-describe("launchLabel", () => {
-  const candidates = [
-    candidate({ url: "a" }),
-    candidate({ url: "b" }),
-    candidate({ url: "c", label: "on unlock", blocked_by: ["a"] }),
-  ];
-
-  test("counts ticked tickets by section", () => {
-    expect(launchLabel(candidates, new Set(["a", "b", "c"]))).toBe("Launch 2 now · arm 1");
-  });
-
-  test("a selection with nothing ready leads with Arm", () => {
-    expect(launchLabel(candidates, new Set(["c"]))).toBe("Arm 1");
-  });
-
-  test("an empty selection asks for one", () => {
-    expect(launchLabel(candidates, new Set())).toBe("Select tickets to launch");
   });
 });
 

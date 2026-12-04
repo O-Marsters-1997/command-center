@@ -44,6 +44,7 @@ type Board struct {
 	ProjectCount     int                `json:"project_count"`
 	WaveCount        int                `json:"wave_count"`
 	LaunchCount      int                `json:"launch_count"`
+	Preview          LaunchPreviewView  `json:"preview"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -240,6 +241,12 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	if params.Feature != "" {
 		context = ContextRepo
 	}
+	var launchable []derive.TicketURL
+	for _, row := range scoped {
+		if row.Launchable {
+			launchable = append(launchable, derive.TicketURL(row.URL))
+		}
+	}
 	return Board{
 		Context:          context,
 		Launched:         launched,
@@ -248,7 +255,8 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		FeatureCount:     distinctCount(scoped, func(r Row) string { return r.Feature }),
 		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
 		WaveCount:        derive.WaveCount(blocking),
-		LaunchCount:      len(slices.DeleteFunc(slices.Clone(scoped), func(r Row) bool { return !r.Launchable })),
+		LaunchCount:      len(launchable),
+		Preview:          launchPreviewView(f.snap, launchable),
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),

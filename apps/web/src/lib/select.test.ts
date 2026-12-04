@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { launchHref, rangeBetween, stepCursor, summarize, toggled, withAll, without } from "./select";
+import { launchHref, rangeBetween, stepCursor, toggled, withAll, without } from "./select";
 
 describe("selection edits", () => {
   test("toggled adds then removes", () => {
@@ -34,21 +34,6 @@ describe("stepCursor", () => {
     expect(stepCursor(3, 2, 1)).toBe(2);
     expect(stepCursor(3, 0, -1)).toBe(0);
     expect(stepCursor(0, -1, 1)).toBe(-1);
-  });
-});
-
-describe("summarize", () => {
-  test("names the feature when there is one and counts across features otherwise", () => {
-    const one = summarize([
-      { url: "1", feature: "f", armed: false },
-      { url: "2", feature: "f", armed: true },
-    ]);
-    expect(one).toEqual({ count: 2, now: 1, arm: 1, scope: "f" });
-    const many = summarize([
-      { url: "1", feature: "f", armed: false },
-      { url: "2", feature: "g", armed: false },
-    ]);
-    expect(many.scope).toBe("across 2 features");
   });
 });
 

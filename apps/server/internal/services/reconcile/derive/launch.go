@@ -1,6 +1,105 @@
 package derive
 
-import "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+import (
+	"fmt"
+	"slices"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+)
+
+type PreviewOutcome string
+
+const (
+	PreviewLaunch PreviewOutcome = "launch"
+	PreviewArm    PreviewOutcome = "arm"
+	PreviewRefuse PreviewOutcome = "refuse"
+)
+
+type PreviewPick struct {
+	URL     TicketURL
+	Outcome PreviewOutcome
+	Refusal string
+}
+
+type LaunchPreview struct {
+	Picks     []PreviewPick
+	SlotsUsed Load
+	Caps      Caps
+	Then      []PreviewStep
+}
+
+type PreviewStep struct {
+	When     TicketURL
+	Launches []TicketURL
+}
+
+func (c LaunchCandidate) refusal() string {
+	switch {
+	case c.InFlight:
+		return ""
+	case c.HasRun:
+		return "already has a run"
+	case c.ConflictedBase != "":
+		return string(conflictedBaseReason(c.ConflictedBase))
+	case c.RedBlocker != "":
+		return fmt.Sprintf("blocked by red %s", c.RedBlocker)
+	}
+	return ""
+}
+
+func Preview(picks []TicketURL, candidates []LaunchCandidate, load Load, caps Caps, paused bool) LaunchPreview {
+	byURL := make(map[TicketURL]LaunchCandidate, len(candidates))
+	var picked []LaunchCandidate
+	for _, c := range candidates {
+		byURL[c.URL] = c
+		if slices.Contains(picks, c.URL) {
+			picked = append(picked, c)
+		}
+	}
+	plan := LaunchPlan(picked, load, caps, paused)
+
+	out := LaunchPreview{Caps: caps, SlotsUsed: load}
+	var waits []TicketURL
+	then := map[TicketURL][]TicketURL{}
+	for _, url := range picks {
+		c, ok := byURL[url]
+		pick := PreviewPick{URL: url}
+		switch {
+		case !ok:
+			pick.Outcome, pick.Refusal = PreviewRefuse, "unknown ticket"
+		case slices.Contains(plan, url):
+			pick.Outcome = PreviewLaunch
+			out.SlotsUsed = out.SlotsUsed.charge(c.command())
+		case c.refusal() != "":
+			pick.Outcome, pick.Refusal = PreviewRefuse, c.refusal()
+		default:
+			pick.Outcome = PreviewArm
+			for _, blocker := range c.Unlock.Blocking {
+				if _, seen := then[blocker]; !seen {
+					waits = append(waits, blocker)
+				}
+				then[blocker] = append(then[blocker], url)
+			}
+		}
+		out.Picks = append(out.Picks, pick)
+	}
+	for _, blocker := range waits {
+		out.Then = append(out.Then, PreviewStep{When: blocker, Launches: then[blocker]})
+	}
+	return out
+}
+
+func (s Snapshot) LaunchPreview(picks []TicketURL) LaunchPreview {
+	candidates := slices.Clone(s.launch)
+	for i, c := range candidates {
+		if !c.Authorised && slices.Contains(picks, c.URL) {
+			candidates[i].Authorised, candidates[i].PromptHashMatches = true, true
+		}
+	}
+	return Preview(picks, candidates, s.load, s.caps, s.spendPaused)
+}
+
+func (s Snapshot) SpendPaused() bool { return s.spendPaused }
 
 type LaunchCandidate struct {
 	URL               TicketURL

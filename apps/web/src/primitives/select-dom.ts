@@ -1,13 +1,5 @@
-import {
-  launchHref,
-  type PickedRow,
-  rangeBetween,
-  stepCursor,
-  summarize,
-  toggled,
-  withAll,
-  without,
-} from "../lib/select";
+import { fetchLaunchPreview } from "../api/actions";
+import { launchHref, rangeBetween, stepCursor, toggled, withAll, without } from "../lib/select";
 
 const listSelector = "#main #board [data-row]";
 
@@ -42,30 +34,30 @@ export function initSelection(doc: Document, signal: AbortSignal): Selection {
   function render(): void {
     const present = boxes(doc);
     selected = selected.filter((url) => present.some((b) => b.value === url));
-    const picks: PickedRow[] = [];
     for (const box of present) {
       const on = selected.includes(box.value);
       box.checked = on;
       box.closest<HTMLElement>("[data-row]")?.toggleAttribute("data-selected", on);
-      if (on)
-        picks.push({
-          url: box.value,
-          feature: box.dataset.feature ?? "",
-          armed: box.dataset.armed !== undefined,
-        });
     }
     for (const row of rows(doc)) row.toggleAttribute("data-cursor", rowUrl(row) === cursor);
     const bar = doc.getElementById("select-bar");
     if (!bar) return;
-    bar.hidden = picks.length === 0;
-    const sum = summarize(picks);
-    const text = bar.querySelector("[data-select-summary]");
-    if (text) text.textContent = `${sum.count} selected · ${sum.scope}`;
+    bar.hidden = selected.length === 0;
     const link = bar.querySelector<HTMLAnchorElement>("[data-select-launch]");
-    if (link) {
-      link.textContent = `Launch ${sum.now} now · arm ${sum.arm}`;
-      link.href = launchHref(selected);
-    }
+    if (link) link.href = launchHref(selected);
+    void showPreview(bar, [...selected]);
+  }
+
+  let previewSeq = 0;
+  async function showPreview(bar: HTMLElement, picks: string[]): Promise<void> {
+    if (picks.length === 0) return;
+    const seq = ++previewSeq;
+    const preview = await fetchLaunchPreview(picks).catch(() => undefined);
+    if (!preview || seq !== previewSeq) return;
+    const text = bar.querySelector("[data-select-summary]");
+    if (text) text.textContent = preview.summary;
+    const link = bar.querySelector("[data-select-launch]");
+    if (link) link.textContent = preview.button;
   }
 
   function groupUrls(el: Element): string[] {

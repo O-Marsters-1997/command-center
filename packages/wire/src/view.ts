@@ -455,6 +455,24 @@ export interface KeyGroup {
 }
 
 //////////
+// source: launch.go
+
+export interface LaunchPreviewView {
+  summary: string;
+  button: string;
+  slots: string;
+  usage: string;
+  warn: string;
+  picks: PreviewPickRow[];
+  then: viewkit.Figure[];
+}
+export interface PreviewPickRow {
+  url: string;
+  word: string;
+  refusal: string;
+}
+
+//////////
 // source: memory.go
 
 export interface RangeLink {
@@ -619,6 +637,7 @@ export interface Board extends Chrome {
   project_count: number /* int */;
   wave_count: number /* int */;
   launch_count: number /* int */;
+  preview: LaunchPreviewView;
 }
 export interface Reader {
 }

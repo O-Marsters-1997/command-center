@@ -1,7 +1,8 @@
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
-import { createMemo, createSignal, Errored, flush, For, Loading, Match, onSettled, Show, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, Errored, flush, For, Loading, Match, onSettled, Show, Switch } from "solid-js";
+import { fetchLaunchPreview } from "../../api/actions.ts";
 import type { JSX } from "@solidjs/web";
-import { type Candidate, cancelHref, initialTicked, launchLabel, REFUSED, sectionsFor, toggleResult, whenLabel } from "./logic.ts";
+import { type Candidate, cancelHref, initialTicked, REFUSED, sectionsFor, toggleResult, whenLabel } from "./logic.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
@@ -206,7 +207,21 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 
   const ticked = createMemo(() => touched() ?? initialTicked(props.modal.candidates));
   const sections = createMemo(() => sectionsFor(props.modal.candidates));
-  const label = createMemo(() => launchLabel(props.modal.candidates, ticked()));
+  const [previewButton, setPreviewButton] = createSignal("Launch", { name: "launch-preview-button" });
+  let previewSeq = 0;
+  createEffect(
+    () => [...ticked()],
+    (picks) => {
+      const seq = ++previewSeq;
+      if (picks.length === 0) return;
+      void fetchLaunchPreview(picks)
+        .then((preview) => {
+          if (seq === previewSeq) setPreviewButton(preview.button);
+        })
+        .catch(() => undefined);
+    },
+  );
+  const label = () => (ticked().size === 0 ? "Select tickets to launch" : previewButton());
 
   function toggle(c: Candidate, box: HTMLInputElement) {
     const result = toggleResult(props.modal.candidates, ticked(), c.url);
