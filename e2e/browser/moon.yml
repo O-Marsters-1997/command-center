@@ -1,0 +1,20 @@
+language: 'typescript'
+layer: 'automation'
+
+tasks:
+  install:
+    command: 'bun install --frozen-lockfile'
+    options:
+      cache: false
+
+  test:
+    command: 'bun run test'
+    deps: ['~:install', 'cc:assets']
+    options:
+      cache: false
+
+  typecheck:
+    command: 'bun run typecheck'
+    deps: ['~:install']
+    options:
+      cache: false
