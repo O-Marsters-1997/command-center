@@ -38,7 +38,7 @@ const diffRow: Record<string, string> = {
   del: "bg-s-failed-soft shadow-[inset_2px_0_var(--color-s-failed)]",
 };
 const pulseCard =
-  "rounded-lgborder border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
+  "rounded-lg border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseLimits = "mt-4 grid list-none gap-4 p-0";
 const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
 const stackRowBase =
