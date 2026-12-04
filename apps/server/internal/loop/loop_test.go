@@ -525,6 +525,36 @@ func TestLoop_Run(t *testing.T) {
 		})
 	})
 
+	t.Run("a hold expiring before the timer wakes the loop at the expiry", func(t *testing.T) {
+		t.Parallel()
+		store := openStore(t)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rm := repos.Build(repos.Deps{Store: noRepos{}})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{
+			Ticket: "sandbox://1", Verb: derive.VerbRemoveWorktree, At: testAt, HoldUntil: testAt.Add(5 * time.Second),
+		})
+		synctest.Test(t, func(t *testing.T) {
+			var ticks atomic.Int32
+			observe := func(context.Context) (derive.Observation, error) {
+				ticks.Add(1)
+				return derive.Observation{}, nil
+			}
+			clock := newManualClock(testAt)
+			lp := newLoopWithDeps(store, loop.Deps{
+				Repos: rm, Reconcile: rec, Observe: lift(observe), Clock: clock, Runner: runner.ProcessRunner{},
+			})
+			stop := runLoop(t.Context(), t, lp)
+
+			synctest.Wait()
+			clock.Advance(5*time.Second + time.Nanosecond)
+			synctest.Wait()
+			if got := ticks.Load(); got != 2 {
+				t.Errorf("ticks 5s after start = %d, want 2", got)
+			}
+			stop()
+		})
+	})
+
 	t.Run("a nudge ticks at once and mid-tick nudges coalesce", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)

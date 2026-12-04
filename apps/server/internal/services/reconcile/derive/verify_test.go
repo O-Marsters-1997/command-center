@@ -71,6 +71,41 @@ func TestSnapshot_Overdue(t *testing.T) {
 	}
 }
 
+func TestSnapshot_NextDeadline(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	command := func(id derive.RunID, age time.Duration) derive.RunSummary {
+		return derive.RunSummary{
+			ID: id, Kind: derive.RunKindCommand, Pgid: option.Some(int(id)),
+			ProcStartedAt: option.Some(now.Add(-age)),
+		}
+	}
+	in := derive.Input{
+		Now: now,
+		Runs: map[derive.TicketURL]derive.RunSummary{
+			"sandbox://1": command(1, time.Minute),
+			"sandbox://2": command(2, 2*time.Minute),
+		},
+		Held: map[derive.TicketURL][]derive.Intent{
+			"sandbox://3": {{HoldUntil: now.Add(time.Hour)}, {HoldUntil: now.Add(-time.Second)}},
+		},
+	}
+
+	oldest := now.Add(derive.CommandDeadline - 2*time.Minute + time.Nanosecond)
+	if got := deriveSnap(derive.Rules{}, in).NextDeadline(); !got.Equal(oldest) {
+		t.Errorf("NextDeadline() = %v, want %v", got, oldest)
+	}
+	in.Runs = nil
+	if got, want := deriveSnap(derive.Rules{}, in).NextDeadline(), now.Add(time.Hour); !got.Equal(want) {
+		t.Errorf("NextDeadline() with only a hold = %v, want %v", got, want)
+	}
+	in.Held = nil
+	if got := deriveSnap(derive.Rules{}, in).NextDeadline(); !got.IsZero() {
+		t.Errorf("NextDeadline() with nothing pending = %v, want zero", got)
+	}
+}
+
 func TestSnapshot_VerifyAfter(t *testing.T) {
 	t.Parallel()
 
