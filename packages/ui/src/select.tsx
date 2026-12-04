@@ -44,6 +44,7 @@ export type SelectProps = {
  */
 export function Select(props: SelectProps) {
   let field: HTMLInputElement | undefined;
+  let trigger: HTMLButtonElement | undefined;
   const slots = () => select({ variant: props.variant });
   const [current, setCurrent] = createSignal(() => props.value, { name: "select.value" });
   const choices = (): Choice[] => props.options.map((o) => ({ key: o.value || noValue, label: o.label }));
@@ -75,13 +76,17 @@ export function Select(props: SelectProps) {
       <Show when={props.name}>
         {(name) => <input ref={field} type="hidden" name={name()} value={posted()} />}
       </Show>
-      <Primitive.Trigger aria-label={props.label} class={slots().trigger({ class: props.class })}>
+      <Primitive.Trigger
+        ref={trigger}
+        aria-label={props.label}
+        class={slots().trigger({ class: props.class })}
+      >
         <Primitive.Value<Choice>>{(state) => state.selectedOption()?.label}</Primitive.Value>
         <Primitive.Icon>
           <span class={slots().icon()} />
         </Primitive.Icon>
       </Primitive.Trigger>
-      <Primitive.Portal>
+      <Primitive.Portal mount={trigger?.closest("dialog") ?? document.body}>
         <Primitive.Content class={slots().content()}>
           <Primitive.Listbox />
         </Primitive.Content>
