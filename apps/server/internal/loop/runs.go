@@ -41,11 +41,11 @@ func (l *Loop) applyKillIntents(ctx context.Context, t *tick) error {
 }
 
 func (l *Loop) killOverdue(ctx context.Context, t *tick) error {
-	snap, err := l.derive(ctx, t)
+	f, err := l.frame(ctx, t)
 	if err != nil {
-		return fmt.Errorf("derive: %w", err)
+		return err
 	}
-	overdue := snap.Overdue()
+	overdue := f.Snapshot.Overdue()
 	if len(overdue) == 0 {
 		return nil
 	}

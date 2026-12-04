@@ -195,7 +195,7 @@ func TestLaunch(t *testing.T) {
 			Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 			Clock: fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
 		}
-		server := web.NewServer(deps)
+		server := serve(deps)
 		for workflow, want := range map[string]int{"v1": http.StatusBadRequest, "v0": http.StatusSeeOther} {
 			form := url.Values{"ticket": {"sandbox://CC-1"}, "workflow": {workflow}}
 			if got := do(t, server, http.MethodPost, "/api/launch", req{Form: form}); got.Code != want {

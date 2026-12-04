@@ -17,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -111,9 +112,10 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	if deps.RemoteOf == nil {
 		deps.RemoteOf = func(context.Context, string) (string, error) { return "", errNoRemote }
 	}
-	if deps.Publisher == nil {
-		deps.Publisher = stream.Discard{}
+	if deps.Board == nil {
+		deps.Board = published.New(stream.Discard{})
 	}
+	deps.Reconcile.WithConfig(deps.Config)
 	if deps.Workflows == nil {
 		deps.Workflows = reconcile.Workflows(config.Workflows())
 	}

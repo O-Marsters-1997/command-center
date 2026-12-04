@@ -126,7 +126,7 @@ func (r *Reader) loadCandidateInputs(ctx context.Context, now time.Time) (candid
 	if err != nil {
 		return candidateInputs{}, fmt.Errorf("load tickets: %w", err)
 	}
-	snap, err := r.Snapshot(ctx, now)
+	snap, err := r.Snapshot()
 	if err != nil {
 		return candidateInputs{}, fmt.Errorf("load snapshot: %w", err)
 	}

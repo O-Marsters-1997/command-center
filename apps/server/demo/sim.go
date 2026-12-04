@@ -225,7 +225,7 @@ func (s *Sim) Tick(ctx context.Context) error {
 	if err := s.app.SampleOnce(ctx); err != nil {
 		return fmt.Errorf("sample memory: %w", err)
 	}
-	states, err := s.states(ctx)
+	states, err := s.states()
 	if err != nil {
 		return fmt.Errorf("read ticket states: %w", err)
 	}
@@ -293,13 +293,12 @@ func (s *Sim) Close() error {
 	return errors.Join(s.app.Close(), s.sandbox.Close())
 }
 
-func (s *Sim) states(ctx context.Context) (map[derive.TicketURL]derive.State, error) {
-	in, err := s.reconcile.Load(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("load plan input: %w", err)
+func (s *Sim) states() (map[derive.TicketURL]derive.State, error) {
+	latest, ok := s.app.Board().Latest()
+	if !ok {
+		return nil, errors.New("no frame published yet")
 	}
-	in.Now = s.clock.Now()
-	snap := derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(in)
+	snap := latest.Frame.Snapshot
 	states := make(map[derive.TicketURL]derive.State, len(s.issues))
 	for _, i := range s.issues {
 		ref := derive.TicketURL(i.url)

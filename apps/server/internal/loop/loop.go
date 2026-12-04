@@ -12,10 +12,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 )
 
 type Loop struct {
@@ -36,7 +36,7 @@ type Loop struct {
 	repos     *repos.Module
 	nudgeCh   chan struct{}
 	workflows map[string]reconcile.Workflow
-	publisher stream.Publisher
+	board     *published.Board
 
 	lastObserved time.Time
 }
@@ -177,12 +177,13 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return l.failTick(ctx, err)
 	}
-	l.publisher.Publish(stream.Tick)
-	defer l.publisher.Publish(stream.Tick)
-	snap, err := l.derive(ctx, t)
+	f, err := l.frame(ctx, t)
 	if err != nil {
-		return l.failTick(ctx, fmt.Errorf("derive: %w", err))
+		return l.failTick(ctx, err)
 	}
+	l.board.Publish(f)
+	defer l.publishFinal(ctx, t)
+	snap := f.Snapshot
 	if err := l.recordRepoProblems(ctx, snap); err != nil {
 		return l.failTick(ctx, fmt.Errorf("record repo problems: %w", err))
 	}
@@ -289,11 +290,12 @@ func (l *Loop) act(
 	if err := l.queueAutoRemovals(ctx, snap); err != nil {
 		return fmt.Errorf("auto removal: %w", err)
 	}
-	l.publisher.Publish(stream.Tick)
-	snap, err := l.derive(ctx, t)
+	f, err := l.frame(ctx, t)
 	if err != nil {
 		return fmt.Errorf("derive for push: %w", err)
 	}
+	l.board.Publish(f)
+	snap = f.Snapshot
 	pushable := snap.Skipping()
 	if err := l.timed(&t.timing.Push, func() error { return l.pushPushable(ctx, pushable, t.obs) }); err != nil {
 		return fmt.Errorf("push: %w", err)
@@ -316,42 +318,21 @@ func (t *tick) markSpawnedAlive() {
 	}
 }
 
-func (l *Loop) derive(ctx context.Context, t *tick) (derive.Snapshot, error) {
-	in, err := l.reconcile.Load(ctx)
+func (l *Loop) frame(ctx context.Context, t *tick) (reconcile.Frame, error) {
+	f, err := l.reconcile.Frame(ctx, l.clock.Now(), t.obs, t.prev)
 	if err != nil {
-		return derive.Snapshot{}, fmt.Errorf("load plan input: %w", err)
+		return reconcile.Frame{}, fmt.Errorf("derive frame: %w", err)
 	}
-	in.Now = l.clock.Now()
-	in.Intents, in.Held = splitHeld(in.Intents, in.Now)
-	in.Obs = t.obs
-	in.Prev = t.prev
-	return l.daemon().Derive(in), nil
+	return f, nil
 }
 
-func splitHeld(
-	byTicket map[derive.TicketURL][]derive.Intent, now time.Time,
-) (released, held map[derive.TicketURL][]derive.Intent) {
-	released = make(map[derive.TicketURL][]derive.Intent, len(byTicket))
-	held = make(map[derive.TicketURL][]derive.Intent)
-	for url, intents := range byTicket {
-		for _, i := range intents {
-			if i.HeldAt(now) {
-				held[url] = append(held[url], i)
-			} else {
-				released[url] = append(released[url], i)
-			}
-		}
+func (l *Loop) publishFinal(ctx context.Context, t *tick) {
+	f, err := l.frame(ctx, t)
+	if err != nil {
+		l.logger.Warn("publish final frame", "err", err)
+		return
 	}
-	return released, held
-}
-
-func (l *Loop) daemon() derive.Daemon {
-	return derive.Daemon{
-		MaxAgents:    l.cfg.MaxAgents,
-		MaxVerifies:  l.cfg.MaxVerifies,
-		SpendLimit5h: l.cfg.SpendLimit5h,
-		Workflows:    l.workflows,
-	}
+	l.board.Publish(f)
 }
 
 func (l *Loop) recordRepoStates(ctx context.Context, obs derive.Observation) error {

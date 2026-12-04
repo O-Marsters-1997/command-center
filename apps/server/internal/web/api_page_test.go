@@ -2,12 +2,19 @@ package web_test
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
 func TestAPIPages(t *testing.T) {
@@ -106,7 +113,23 @@ func TestAPIPages_unreachable(t *testing.T) {
 		t.Fatalf("OpenStore: %v", err)
 	}
 	t.Cleanup(func() { _ = st.Close() })
-	server := newServer(st, testNow)
+	pool, err := pgxpool.New(t.Context(), dsn)
+	if err != nil {
+		t.Fatalf("pgxpool.New: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	framing, err := store.OpenStore(dsn, store.SkipMigrate())
+	if err != nil {
+		t.Fatalf("OpenStore(framing): %v", err)
+	}
+	board := publishedtest.Board(t, reconcile.New(framing, usage.New(pool, nil), nil), testNow)
+	if err := framing.Close(); err != nil {
+		t.Fatalf("Close(framing): %v", err)
+	}
+	server := web.NewServer(web.Deps{
+		Logger: slog.New(slog.DiscardHandler), Reconcile: reconcile.New(st, nil, nil), Clock: fixedClock(testNow),
+		Board: board,
+	})
 	if err := drop(); err != nil {
 		t.Fatalf("drop database: %v", err)
 	}

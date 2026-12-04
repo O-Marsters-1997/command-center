@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -30,6 +31,7 @@ type Deps struct {
 	BoardPollSeconds int
 	AgentCommand     []string
 	Hub              *stream.Hub
+	Board            *published.Board
 	Insights         *insights.Module
 	Usage            view.Spender
 	Reconcile        *reconcile.Module

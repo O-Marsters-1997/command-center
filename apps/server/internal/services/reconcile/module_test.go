@@ -57,6 +57,41 @@ func TestModule_Load(t *testing.T) {
 	}
 }
 
+func TestModule_Frame(t *testing.T) {
+	t.Parallel()
+	m, st := open(t)
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.Verb(t, st, store.VerbRequest{
+		Ticket: "sandbox://CC-1", Verb: derive.VerbKill, At: at, QueuedBy: derive.QueuedByOwner,
+		HoldUntil: at.Add(time.Minute),
+	})
+
+	t.Run("splits an intent still held out of the pending ones", func(t *testing.T) {
+		t.Parallel()
+		f, err := m.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		if got, want := len(f.Input.Held["sandbox://CC-1"]), 1; got != want {
+			t.Errorf("held intents = %d, want %d", got, want)
+		}
+		if got := len(f.Input.Intents["sandbox://CC-1"]); got != 0 {
+			t.Errorf("pending intents = %d, want 0", got)
+		}
+	})
+
+	t.Run("releases the intent once the hold has expired", func(t *testing.T) {
+		t.Parallel()
+		f, err := m.Frame(t.Context(), at.Add(time.Hour), derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		if got, want := len(f.Input.Intents["sandbox://CC-1"]), 1; got != want {
+			t.Errorf("pending intents = %d, want %d", got, want)
+		}
+	})
+}
+
 func TestModule_Queue(t *testing.T) {
 	t.Parallel()
 	m, st := open(t)
