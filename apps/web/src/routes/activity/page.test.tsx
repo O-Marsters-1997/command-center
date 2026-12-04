@@ -1,0 +1,118 @@
+import { memoryHistory } from "@solidjs/router";
+import { flush } from "solid-js";
+import { cleanup, render } from "@solidjs/testing-library";
+import { afterEach, expect, test, vi } from "vitest";
+import { createApp } from "../../app.tsx";
+import { startClock } from "../../primitives/clock.ts";
+import type { ActivityPage, Tray } from "@cc/wire/view.ts";
+import { interact } from "../../test/diagnostics.ts";
+
+const stamp = new Date(Date.now() - 30_000).toISOString();
+
+const tray: Tray = {
+  glyph: "running",
+  in_progress: [
+    {
+      id: 7,
+      ticket: "https://github.com/acme/cc/issues/1",
+      verb: "kill",
+      action: "kill",
+      ref: "cc#1",
+      phase: "held",
+      glyph: "running",
+      since: { stamp },
+      undo_until: new Date(Date.now() + 60_000).toISOString(),
+      auto: false,
+      path: "/s/acme/cc/1",
+    },
+  ],
+  recent: [],
+};
+
+const page = {
+  params: { query: "", outcome: "", verb: "", project: "", feature: "", range: "", page: 1 },
+  days: [
+    {
+      key: "2026-11-30",
+      label: "Today",
+      counts: { failed: 1 },
+      tallies: [{ label: "Failed", value: "failed", glyph: "failed", count: 1, current: false }],
+      rows: [
+        {
+          id: 4,
+          queued: stamp,
+          glyph: "failed",
+          action: "re-run",
+          auto: true,
+          ref: "cc#1",
+          title: "A ticket",
+          feature: "feat-a",
+          outcome: "failed",
+          detail: "refused: dirty worktree",
+          duration: "26s",
+          trail: [{ phase: "queued", outcome: "", offset: "+0s" }],
+          session: "/s/acme/cc/1",
+          peak_note: "",
+          peak_heavy: false,
+        },
+      ],
+    },
+  ],
+  tabs: [{ label: "All", value: "", glyph: "pending", count: 1, current: true }],
+  verbs: ["re-run"],
+  features: ["feat-a"],
+  scope_menu: [],
+  total: 1,
+  page: 1,
+  pages: 1,
+  first: 1,
+  last: 1,
+  newer_path: "",
+  older_path: "",
+  clear_path: "/activity",
+  filtered: false,
+  empty: "",
+  read_error: "",
+} as unknown as ActivityPage;
+
+const fetchMock = vi.fn(async (url: string) => {
+  const body = url.startsWith("/api/activity/tray") ? tray : url.startsWith("/api/activity") ? page : [];
+  return Response.json(body, { headers: { ETag: `"${url}"` } });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  fetchMock.mockClear();
+});
+
+async function settle() {
+  await vi.advanceTimersByTimeAsync(0);
+  flush();
+}
+
+test("the activity page renders its rows and the tray ages follow the clock without a refetch", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date", "setTimeout", "clearTimeout"] });
+  vi.stubGlobal("fetch", fetchMock);
+  const stop = startClock(15_000);
+  const App = createApp(memoryHistory("/activity"));
+  const { container } = render(() => <App />);
+  await settle();
+
+  expect(container.querySelector("#act-4")?.textContent).toContain("refused: dirty worktree");
+  expect(container.querySelector("#act-4 a[href='/s/acme/cc/1']")).not.toBeNull();
+  const item = () => container.querySelector("#activity-tray-body li")?.textContent ?? "";
+  expect(item()).toContain("held · now");
+  expect(container.querySelector("#activity-button")?.getAttribute("aria-label")).toBe("Activity, 1 in progress");
+  const fetched = fetchMock.mock.calls.length;
+
+  await interact("the clock ticks", async () => {
+    await vi.advanceTimersByTimeAsync(120_000);
+    flush();
+  });
+
+  expect(item()).toContain("held · 2m");
+  expect(fetchMock.mock.calls.length).toBe(fetched);
+  stop();
+});

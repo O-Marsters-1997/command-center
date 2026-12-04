@@ -1,0 +1,115 @@
+import { memoryHistory } from "@solidjs/router";
+import { render } from "@solidjs/testing-library";
+import { beforeAll, expect, test, vi } from "vitest";
+import { createApp } from "../../app.tsx";
+import { interact } from "../../test/diagnostics.ts";
+
+beforeAll(() => {
+  const proto = HTMLDialogElement.prototype;
+  proto.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  proto.close = function () {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
+
+const tab = { label: "All", path: "/factory", count: 1, current: true, mark: { name: "", hue: 0 } };
+const card = {
+  url: "sandbox://CC-1",
+  ref: "#CC-1",
+  title: "Working card",
+  repo: "r",
+  feature: "project:alpha",
+  project: "alpha",
+  project_hue: 1,
+  glyph: "running",
+  alive: true,
+  step: "build",
+  last: "editing",
+  after: [],
+  detail: "",
+  label: "Running",
+  pr_number: 0,
+  pr_url: "",
+  checks_total: 0,
+  checks_passed: 0,
+  spend_pct_week: 0,
+  in_stage: { stamp: "2026-01-01T00:00:00Z" },
+  session_path: "/s/o/r/1",
+  flagged: false,
+  selectable: false,
+  will_arm: false,
+  feature_title: "alpha",
+  launchable: false,
+  pending_verbs: [],
+  buttons: [{ verb: "kill", label: "kill", key: "k", confirm: "kill on sandbox://CC-1", pending: false }],
+};
+const column = (stage: string, cards: object[]) => ({
+  stage,
+  glyph: "running",
+  title: stage,
+  empty: `No ${stage}`,
+  cards,
+  total: cards.length,
+  hidden: 0,
+  more: "",
+  fewer: "",
+  see_all: "",
+  oldest: null,
+  pressure: false,
+});
+const model = {
+  scope: { all_projects: tab, projects: [], features: [], repos: [], clear: "" },
+  counts: { working: 1, needs_you: 0, reviewing: 0, merged: 0 },
+  lane_tabs: [tab],
+  expand_all: "",
+  collapse_all: "",
+  lanes: [
+    {
+      key: "",
+      name: "",
+      mark: { name: "", hue: 0 },
+      columns: [column("ready", []), column("working", [card])],
+      segments: [],
+      count: 1,
+      working: 1,
+      needs_you: 0,
+      open: true,
+      toggle: "",
+    },
+  ],
+};
+
+test("the factory renders its floor and a confirmed verb posts after the dialog", async () => {
+  const posts: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      posts.push(`${url} ${init.body}`);
+      return new Response(null, { status: 200 });
+    }
+    return Response.json(url.startsWith("/api/factory") ? model : []);
+  });
+  const { container } = render(() => createApp(memoryHistory("/factory"))());
+  await interact("load the factory", async () => {
+    await vi.waitFor(() => expect(container.querySelector("article")).not.toBeNull());
+  });
+
+  expect(container.querySelector("[data-stage=ready] > p")?.textContent).toBe("No ready");
+  expect(container.querySelector("h1")?.textContent).toBe("Factory");
+  expect(container.querySelector("h1 + p")?.textContent).toContain("1 agent working");
+
+  const kill = [...container.querySelectorAll<HTMLButtonElement>("article form button")].find(
+    (b) => b.textContent === "kill",
+  )!;
+  await interact("press kill", async () => kill.click());
+  expect(posts).toEqual([]);
+  await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).not.toBeNull());
+  const dialog = document.querySelector("[role=dialog]")!;
+  expect(dialog.textContent).toContain("kill on sandbox://CC-1");
+
+  const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Confirm")!;
+  await interact("confirm kill", async () => confirm.click());
+  await vi.waitFor(() => expect(posts).toEqual(["/api/verb ticket=sandbox%3A%2F%2FCC-1&verb=kill"]));
+});
