@@ -17,12 +17,12 @@ end to end", so a second suite there belongs beside it.
 
 - **Location.** Browser journeys live in `e2e/browser/`, a Bun package with its own
   `package.json`, listed in the root `workspaces`. `apps/web` keeps the scripts, which are tooling
-  and assert nothing, and loses `journeys/` and `playwright.config.ts`. Playwright, `@playwright/test`,
-  is already on the package allowlist ([ADR 31](0031-kobalte-is-the-only-headless-primitive-library.md)),
-  so the package adds no dependency.
+  and assert nothing, and loses `journeys/` and `playwright.config.ts`; the scripts keep
+  `@playwright/test` in `apps/web`. It is already on the package allowlist in `AGENTS.md`, so the
+  new package adds no dependency.
 - **The system under test is `cc demo`.** The package's `webServer` builds the assets
   ([ADR 16](0016-built-assets-are-generated-not-committed.md)), builds `cmd/cc` with `-tags=demo`
-  and runs `demo --seed 3` on a fixed free port taken from `CC_API_PORT`. A fixed seed makes the
+  and runs `demo --seed 3 --speed 0.5` on the port in `CC_API_PORT`, default 7790. A fixed seed makes the
   fixture identical on every run. It starts a fresh process and never reuses one.
 - **Layout.** Page objects, one per route, own every locator and action; specs hold intent and
   assertions only. Locators are by role and accessible name, never by CSS class or test id unless
@@ -36,13 +36,13 @@ end to end", so a second suite there belongs beside it.
     the DOM, keyboard model, focus and layout state that survives an update. A journey asserts what
     `view` supplied and derives nothing ([ADR 13](0013-only-plan-derives.md)).
   A behaviour is tested at the cheapest layer that can fail for it, once.
-- **Running locally.** A moon task `e2e-browser:test` depends on `cc:build`'s asset step, runs
-  with `cache: false`, and is wrapped by `just test-e2e-browser`. It joins `just check` beside
-  `e2e:test`. Chromium installs once with `bunx playwright install chromium`.
+- **Running locally.** `e2e/browser/moon.yml` defines the project `e2e-browser` with a `test`
+  task that depends on `cc:assets`, runs with `cache: false`, and is wrapped by the new recipe
+  `just test-e2e-browser`. `just check` runs `e2e-browser:test` beside `e2e:test`. Chromium installs once with `bunx playwright install chromium`.
 - **Running in CI.** A job installs Bun, Go and Chromium (`bunx playwright install --with-deps
   chromium`), runs `just test-e2e-browser`, and uploads `e2e/browser/playwright-report` and traces
-  as an artifact on failure. Agents cannot push `.github/**`, so a human applies it: the exact job
-  is in the pull request that lands this ADR.
+  as an artifact on failure. The workflow file is `.github/**`, which agents cannot push, so a
+  human adds it from this description.
 
 ## Consequences
 
