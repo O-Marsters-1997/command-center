@@ -29,6 +29,22 @@ import (
 // ErrSessionNotFound is returned when no tracked ticket matches the session route.
 var ErrSessionNotFound = apperr.NotFound("no such session")
 
+type VerbSection string
+
+const (
+	SectionRun    VerbSection = "run"
+	SectionPR     VerbSection = "pr"
+	SectionLaunch VerbSection = "launch"
+	SectionDanger VerbSection = "danger"
+)
+
+type Confirm struct {
+	Title  string           `json:"title"`
+	Body   string           `json:"body"`
+	Risk   []viewkit.Figure `json:"risk"`
+	Action string           `json:"action"`
+}
+
 type SessionPage struct {
 	Row            Row                `json:"row"`
 	Stack          Stack              `json:"stack"`
