@@ -37,7 +37,7 @@ func TestStore_PlanInput(t *testing.T) {
 	t.Run("Intents carry id, verb and payload per ticket", func(t *testing.T) {
 		t.Parallel()
 		st := newStore(t)
-		if _, err := st.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		if _, err := st.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: ticket.URL, Verb: derive.VerbFollowUp, Payload: "go on", At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent: %v", err)

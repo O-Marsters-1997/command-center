@@ -63,7 +63,7 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 	if err != nil {
 		return derive.Input{}, fmt.Errorf("read refresh facts: %w", err)
 	}
-	intents, err := s.PendingIntents(ctx)
+	intents, err := s.PendingIntentsByTicket(ctx)
 	if err != nil {
 		return derive.Input{}, fmt.Errorf("read pending intents: %w", err)
 	}

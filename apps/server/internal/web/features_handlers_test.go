@@ -28,7 +28,7 @@ func TestFeatures(t *testing.T) {
 		store := openStore(t)
 		ticketURL := "https://github.com/acme/alpha/issues/1"
 		seed := []storepkg.ImportedTicket{imported(tracker.Ticket{URL: ticketURL, Number: 1, Title: "Add x"}, "alpha")}
-		if err := store.ImportTickets(ctx, "project:x", seed, testNow); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", seed, testNow); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)
 		}
 
@@ -63,11 +63,11 @@ func TestFeatures(t *testing.T) {
 			t.Error("handleImportFeature did not nudge the loop")
 		}
 
-		pending, err := store.PendingVerbIntents(ctx, "import")
+		pending, err := store.PendingIntents(ctx, "import")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(import): %v", err)
 		}
-		if len(pending) != 1 || pending[0].TicketID != "project:x" {
+		if len(pending) != 1 || pending[0].Ticket != "project:x" {
 			t.Fatalf("pending import intents = %+v, want one queued for project:x", pending)
 		}
 	})
@@ -82,7 +82,7 @@ func TestFeatures(t *testing.T) {
 		if result.Code != http.StatusSeeOther || result.Location != "/repos" {
 			t.Errorf("POST import = %d %q, want 303 to /repos", result.Code, result.Location)
 		}
-		pending, err := store.PendingVerbIntents(t.Context(), "import")
+		pending, err := store.PendingIntents(t.Context(), "import")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(import): %v", err)
 		}

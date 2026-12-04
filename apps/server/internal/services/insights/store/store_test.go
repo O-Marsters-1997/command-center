@@ -242,7 +242,8 @@ func TestStore_ConflictFacts(t *testing.T) {
 	}
 	conflict := func(url string, paths ...store.ConflictPath) {
 		t.Helper()
-		if err := seed.RecordRefreshConflict(ctx, url, "conflicted", paths); err != nil {
+		refreshConflict := store.RefreshConflict{Ticket: rderive.TicketURL(url), Detail: "conflicted", Paths: paths}
+		if err := seed.RecordRefreshConflict(ctx, refreshConflict); err != nil {
 			t.Fatalf("RecordRefreshConflict(%s): %v", url, err)
 		}
 	}

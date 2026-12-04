@@ -136,7 +136,7 @@ func TestAbort(t *testing.T) {
 			if row := rowFor(t, c.server, c.f.child.URL); row.State != tt.wantState {
 				t.Errorf("child state = %q, want %q", row.State, tt.wantState)
 			}
-			pending, err := c.store.PendingVerbIntents(t.Context(), derive.VerbAbort)
+			pending, err := c.store.PendingIntents(t.Context(), derive.VerbAbort)
 			if err != nil {
 				t.Fatalf("PendingVerbIntents(abort): %v", err)
 			}

@@ -54,8 +54,8 @@ func (s *Store) RestackedSinceLastPush(ctx context.Context) (map[derive.TicketUR
 	return restacked, nil
 }
 
-// LastPushedTips returns the latest recorded pushed tip per ticket.
-func (s *Store) LastPushedTips(ctx context.Context) (map[derive.TicketURL]derive.SHA, error) {
+// PushedTips returns the latest recorded pushed tip per ticket.
+func (s *Store) PushedTips(ctx context.Context) (map[derive.TicketURL]derive.SHA, error) {
 	pushes, err := s.latestPushes(ctx)
 	if err != nil {
 		return nil, err

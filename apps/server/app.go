@@ -122,16 +122,16 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	memoryModule := memory.New(pool, logger)
 	reviewModule := review.New(pool, logger)
 	reposModule := repos.New(pool, seams.Resolve, seams.Clock, hub, logger)
-	reconcileModule, err := reconcile.Open(cfg.DatabaseURL, usageModule, reconcile.Workflows(config.Workflows()))
+	reconcileStore, err := reconcile.OpenStore(cfg.DatabaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("open reconcile: %w", err)
+		return nil, fmt.Errorf("open reconcile store: %w", err)
 	}
+	reconcileModule := reconcile.New(reconcileStore, usageModule, cfg, reconcile.Workflows(config.Workflows()))
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, reconcileModule.Close())
 		}
 	}()
-	reconcileModule.WithConfig(cfg)
 	board := published.New(hub)
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reconcileModule, reposModule, seams.Forge, cfg)

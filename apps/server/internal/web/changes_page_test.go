@@ -241,7 +241,7 @@ func TestChangesPage(t *testing.T) {
 		if err != nil || len(comments) != 0 {
 			t.Errorf("Comments after request = %v, %v, want none", comments, err)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
+		intents, err := st.PendingIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil || len(intents) != 1 {
 			t.Fatalf("PendingVerbIntents(follow-up) = %v, %v, want one", intents, err)
 		}
@@ -286,7 +286,7 @@ func TestChangesPage(t *testing.T) {
 		if rec.Code != http.StatusConflict {
 			t.Errorf("POST request = %d, want %d", rec.Code, http.StatusConflict)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
+		intents, err := st.PendingIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil || len(intents) != 0 {
 			t.Errorf("PendingVerbIntents(follow-up) = %v, %v, want none", intents, err)
 		}
@@ -306,7 +306,7 @@ func TestChangesPage(t *testing.T) {
 		}](t, rec); rec.Code != http.StatusOK || got.Meta != "1 comment · opus · high" || len(got.Comments) != 1 {
 			t.Fatalf("POST request = %d %+v, want the sent state naming comment, model and effort", rec.Code, got)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
+		intents, err := st.PendingIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil || len(intents) != 1 {
 			t.Fatalf("PendingVerbIntents(follow-up) = %v, %v, want one", intents, err)
 		}
@@ -372,7 +372,7 @@ func TestChangesPage(t *testing.T) {
 			poll := time.NewTicker(10 * time.Millisecond)
 			defer poll.Stop()
 			for ; t.Context().Err() == nil; <-poll.C {
-				intents, err := st.PendingVerbIntents(t.Context(), derive.VerbRaise)
+				intents, err := st.PendingIntents(t.Context(), derive.VerbRaise)
 				if err != nil {
 					consumer <- err
 					return
@@ -389,7 +389,7 @@ func TestChangesPage(t *testing.T) {
 						consumer <- err
 						return
 					}
-					consumer <- st.ConsumeVerbIntent(t.Context(), intents[0].ID, storepkg.Consumption{At: testNow})
+					consumer <- st.Consume(t.Context(), intents[0].ID, storepkg.Consumption{At: testNow})
 					for ; t.Context().Err() == nil; <-poll.C {
 						republish(t, server)
 					}
@@ -424,7 +424,7 @@ func TestChangesPage(t *testing.T) {
 		if rec.Code != http.StatusConflict {
 			t.Errorf("POST raise = %d, want %d", rec.Code, http.StatusConflict)
 		}
-		intents, err := st.PendingVerbIntents(t.Context(), derive.VerbRaise)
+		intents, err := st.PendingIntents(t.Context(), derive.VerbRaise)
 		if err != nil || len(intents) != 0 {
 			t.Errorf("PendingVerbIntents(raise) = %v, %v, want none", intents, err)
 		}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/meter/metertest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
@@ -51,13 +52,13 @@ func (f *sampleFixture) liveRun(t *testing.T, pgid int) int64 {
 	if err := f.store.RecordSpawn(ctx, storepkg.Spawn{RunID: derive.RunID(id), Pgid: pgid, StartedAt: f.at}); err != nil {
 		t.Fatalf("RecordSpawn: %v", err)
 	}
-	return id
+	return int64(id)
 }
 
 func (f *sampleFixture) sampler(m meter.Meter, clock loop.Clock) *loop.Sampler {
 	return &loop.Sampler{
 		Logger: slog.New(slog.DiscardHandler), Memory: f.memory, Meter: m, Clock: clock,
-		Reconcile: reconcile.New(f.store, nil, nil),
+		Reconcile: reconcile.New(f.store, nil, config.Config{}, nil),
 	}
 }
 

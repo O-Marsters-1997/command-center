@@ -42,7 +42,7 @@ func Merged(tb testing.TB, st *store.Store, url string, at time.Time) {
 
 func Verb(tb testing.TB, st *store.Store, v store.VerbRequest) int64 {
 	tb.Helper()
-	id, err := st.QueueVerbIntent(tb.Context(), v)
+	id, err := st.Queue(tb.Context(), v)
 	if err != nil {
 		tb.Fatalf("QueueVerbIntent(%s, %s): %v", v.Ticket, v.Verb, err)
 	}
@@ -106,14 +106,14 @@ type RunOpts struct {
 
 func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 	tb.Helper()
-	var err error
-	runID, _, err = st.InsertSessionRunSkeleton(tb.Context(), store.RunSkeleton{
+	id, _, err := st.InsertSessionRunSkeleton(tb.Context(), store.RunSkeleton{
 		Ticket: o.TicketURL, Kind: o.Kind, Session: o.Session, PromptHash: o.PromptHash,
 		BaselineSHA: o.BaselineSHA, Step: o.Step, Workflow: o.Workflow, WorkflowHash: o.WorkflowHash,
 	})
 	if err != nil {
 		tb.Fatalf("InsertSessionRunSkeleton: %v", err)
 	}
+	runID = int64(id)
 	if !o.StartedAt.IsZero() {
 		if err := st.RecordSpawn(tb.Context(), store.Spawn{
 			RunID: derive.RunID(runID), Pgid: o.Pgid, StartedAt: o.StartedAt, LogPath: o.LogPath,

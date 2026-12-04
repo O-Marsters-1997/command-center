@@ -54,7 +54,7 @@ func (f *pushFixture) seedAgentPush(t *testing.T) {
 
 func (f *pushFixture) pushedTip(t *testing.T) derive.SHA {
 	t.Helper()
-	tips, err := f.Store.LastPushedTips(t.Context())
+	tips, err := f.Store.PushedTips(t.Context())
 	if err != nil {
 		t.Fatalf("LastPushedTips: %v", err)
 	}
@@ -255,7 +255,7 @@ func TestPush(t *testing.T) {
 		if f.pushedTip(t) == "" {
 			t.Error("LastPushedTips() has no tip after a successful retry-push")
 		}
-		pending, err := f.Store.PendingVerbIntents(t.Context(), "retry-push")
+		pending, err := f.Store.PendingIntents(t.Context(), "retry-push")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents: %v", err)
 		}
@@ -274,7 +274,7 @@ func TestPush(t *testing.T) {
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.reset(testAt, runner.ProcessRunner{}, loop.WithForge(failingCreate{f.Forge}))
 		f.tick(t)
-		if _, err := f.Store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		if _, err := f.Store.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: derive.VerbRetryPush, At: testAt.Add(time.Second),
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent(retry-push): %v", err)

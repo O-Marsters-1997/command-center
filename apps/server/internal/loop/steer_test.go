@@ -95,7 +95,7 @@ func (f *steerFixture) tick(t *testing.T) {
 
 func (f *steerFixture) pendingFollowUps(t *testing.T) int {
 	t.Helper()
-	pending, err := f.store.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
+	pending, err := f.store.PendingIntents(t.Context(), derive.VerbFollowUp)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents(follow-up): %v", err)
 	}

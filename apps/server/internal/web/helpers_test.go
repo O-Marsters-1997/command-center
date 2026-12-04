@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker/trackertest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
@@ -63,7 +64,8 @@ func openTrackedServer(
 ) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
 	deps := web.Deps{
-		Logger: logger, Reconcile: reconcile.New(st, nil, nil), Clock: clock, DataDir: dataDir, Hub: stream.NewHub(),
+		Logger: logger, Clock: clock, DataDir: dataDir, Hub: stream.NewHub(),
+		Reconcile: reconcile.New(st, nil, config.Config{}, nil),
 	}
 	board := published.New(deps.Hub)
 	deps.Board = board
@@ -74,7 +76,7 @@ func openTrackedServer(
 		deps.Repos = repos.New(pool, resolve, clock, deps.Hub, logger)
 		module := usage.New(pool, logger)
 		deps.Usage = module
-		deps.Reconcile = reconcile.New(st, module, nil)
+		deps.Reconcile = reconcile.New(st, module, config.Config{}, nil)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
 		reader := view.NewReader(deps.Reconcile, board, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
@@ -121,7 +123,7 @@ func (f nudgeFunc) Nudge() { f() }
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
 	spender := usage.New(cctest.Pool(st), nil)
 	return serve(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
+		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, config.Config{}, nil),
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }

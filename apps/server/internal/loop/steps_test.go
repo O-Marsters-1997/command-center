@@ -22,7 +22,7 @@ func TestWorkflowPass(t *testing.T) {
 	f := newLoopFixture(t)
 	url := f.Tickets[0].URL
 	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: "v1"}
-	if err := f.Store.QueueLaunchIntent(t.Context(), launch); err != nil {
+	if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 	}
 	verify := []string{"just", "test"}

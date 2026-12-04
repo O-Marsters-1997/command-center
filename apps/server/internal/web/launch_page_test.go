@@ -30,11 +30,11 @@ func TestLaunchOpen(t *testing.T) {
 		if !nudged.Load() {
 			t.Error("POST /api/launch/open did not nudge the loop")
 		}
-		pending, err := store.PendingVerbIntents(t.Context(), "import")
+		pending, err := store.PendingIntents(t.Context(), "import")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(import): %v", err)
 		}
-		if len(pending) != 1 || pending[0].TicketID != "project:x" {
+		if len(pending) != 1 || pending[0].Ticket != "project:x" {
 			t.Errorf("pending import intents = %+v, want one for project:x", pending)
 		}
 	})
@@ -88,7 +88,7 @@ func TestLaunchCandidates(t *testing.T) {
 			name: "pending import", path: featurePath,
 			seed: func(t *testing.T, store *storepkg.Store) {
 				t.Helper()
-				if _, err := store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+				if _, err := store.Queue(t.Context(), storepkg.VerbRequest{
 					Ticket: "project:x", Verb: "import", At: testNow,
 				}); err != nil {
 					t.Fatalf("QueueVerbIntent(project:x, import): %v", err)

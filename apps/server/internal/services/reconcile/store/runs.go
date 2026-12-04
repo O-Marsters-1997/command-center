@@ -45,7 +45,7 @@ func (s *Store) RunDetails(ctx context.Context, id derive.RunID) (RunDetails, er
 
 func (s *Store) InsertSessionRunSkeleton(
 	ctx context.Context, r RunSkeleton,
-) (runID int64, sessionID string, err error) {
+) (runID derive.RunID, sessionID string, err error) {
 	model, effort := choiceColumns(r.Choice)
 	row, err := s.q.InsertRunSkeleton(ctx, sqlc.InsertRunSkeletonParams{
 		Model:        model,
@@ -65,7 +65,7 @@ func (s *Store) InsertSessionRunSkeleton(
 	if err != nil {
 		return 0, "", fmt.Errorf("insert run skeleton for %s: %w", r.Ticket, err)
 	}
-	return row.ID, row.SessionID, nil
+	return derive.RunID(row.ID), row.SessionID, nil
 }
 
 func (s *Store) RecordSpawn(ctx context.Context, sp Spawn) error {
@@ -78,8 +78,8 @@ func (s *Store) RecordSpawn(ctx context.Context, sp Spawn) error {
 	return matchedRow(n, err, fmt.Sprintf("record spawn for run %d", sp.RunID))
 }
 
-func (s *Store) RecordPrompt(ctx context.Context, runID int64, prompt string) error {
-	n, err := s.q.RecordPrompt(ctx, sqlc.RecordPromptParams{Prompt: notNull(prompt), ID: runID})
+func (s *Store) RecordPrompt(ctx context.Context, runID derive.RunID, prompt string) error {
+	n, err := s.q.RecordPrompt(ctx, sqlc.RecordPromptParams{Prompt: notNull(prompt), ID: int64(runID)})
 	return matchedRow(n, err, fmt.Sprintf("record prompt for run %d", runID))
 }
 
@@ -105,13 +105,13 @@ func (s *Store) RecordDisposition(ctx context.Context, d Disposition) error {
 	return matchedRow(n, err, fmt.Sprintf("record disposition for run %d", d.RunID))
 }
 
-func (s *Store) RecordQuestion(ctx context.Context, runID int64, question string) error {
-	n, err := s.q.RecordQuestion(ctx, sqlc.RecordQuestionParams{Question: notNull(question), ID: runID})
+func (s *Store) RecordQuestion(ctx context.Context, runID derive.RunID, question string) error {
+	n, err := s.q.RecordQuestion(ctx, sqlc.RecordQuestionParams{Question: notNull(question), ID: int64(runID)})
 	return matchedRow(n, err, fmt.Sprintf("record question for run %d", runID))
 }
 
 // InsertCutFailedRun records a run that never got a worktree, baseline or process.
-func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.Time) (int64, error) {
+func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.Time) (derive.RunID, error) {
 	id, err := s.q.InsertCutFailedRun(ctx, sqlc.InsertCutFailedRunParams{
 		TicketID:     notNull(r.Ticket),
 		PromptHash:   notNull(r.PromptHash),
@@ -124,7 +124,7 @@ func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.T
 	if err != nil {
 		return 0, fmt.Errorf("insert cut-failed run for %s: %w", r.Ticket, err)
 	}
-	return id, nil
+	return derive.RunID(id), nil
 }
 
 // PendingRun is a run awaiting a liveness check and disposition.
@@ -246,16 +246,7 @@ func (s *Store) latestVerifyRuns(ctx context.Context) (map[derive.TicketURL]deri
 	return facts, nil
 }
 
-// VerbIntent holds a queued ticket action; verbs without arguments have an empty payload.
-type VerbIntent struct {
-	ID       int64
-	TicketID string
-	Payload  string
-
-	HoldUntil time.Time
-}
-
-func (s *Store) QueueVerbIntent(ctx context.Context, v VerbRequest) (int64, error) {
+func (s *Store) Queue(ctx context.Context, v VerbRequest) (int64, error) {
 	return queueVerbIntent(ctx, s.q, v)
 }
 
@@ -300,21 +291,21 @@ func (s *Store) IntentConsumed(ctx context.Context, id int64) (bool, error) {
 	return consumed, nil
 }
 
-// PendingVerbIntents returns unconsumed intents for a verb in creation order.
-func (s *Store) PendingVerbIntents(ctx context.Context, verb derive.Verb) ([]VerbIntent, error) {
+// PendingIntents returns unconsumed intents for a verb in creation order.
+func (s *Store) PendingIntents(ctx context.Context, verb derive.Verb) ([]derive.Intent, error) {
 	rows, err := s.q.PendingVerbIntents(ctx, string(verb))
 	if err != nil {
 		return nil, fmt.Errorf("select %s intents: %w", verb, err)
 	}
 
-	var intents []VerbIntent
+	intents := make([]derive.Intent, 0, len(rows))
 	for _, row := range rows {
 		payload, err := decodeIntentPayload(verb, row.TicketID, row.Payload)
 		if err != nil {
 			return nil, err
 		}
-		intents = append(intents, VerbIntent{
-			ID: row.ID, TicketID: row.TicketID, Payload: payload, HoldUntil: row.HoldUntil.Time,
+		intents = append(intents, derive.Intent{
+			ID: row.ID, Ticket: derive.TicketURL(row.TicketID), Verb: verb, Payload: payload, HoldUntil: row.HoldUntil.Time,
 		})
 	}
 	return intents, nil
@@ -331,7 +322,7 @@ func decodeIntentPayload(verb derive.Verb, ticket string, raw []byte) (string, e
 	return payload, nil
 }
 
-func (s *Store) PendingIntents(ctx context.Context) (map[derive.TicketURL][]derive.Intent, error) {
+func (s *Store) PendingIntentsByTicket(ctx context.Context) (map[derive.TicketURL][]derive.Intent, error) {
 	rows, err := s.q.PendingIntents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select pending intents: %w", err)
@@ -353,7 +344,7 @@ func (s *Store) PendingIntents(ctx context.Context) (map[derive.TicketURL][]deri
 
 var ErrIntentTooLate = errors.New("store: intent past its hold")
 
-func (s *Store) WithdrawHeldIntent(ctx context.Context, id int64, now time.Time) error {
+func (s *Store) WithdrawHeld(ctx context.Context, id int64, now time.Time) error {
 	n, err := s.q.WithdrawHeldIntent(ctx, sqlc.WithdrawHeldIntentParams{ID: id, Now: notNullTime(now.UTC())})
 	if err != nil {
 		return fmt.Errorf("withdraw intent %d: %w", id, err)
@@ -364,7 +355,7 @@ func (s *Store) WithdrawHeldIntent(ctx context.Context, id int64, now time.Time)
 	return nil
 }
 
-func (s *Store) ConsumeVerbIntent(ctx context.Context, id int64, c Consumption) error {
+func (s *Store) Consume(ctx context.Context, id int64, c Consumption) error {
 	at := notNullTime(c.At.UTC())
 	params := sqlc.ConsumeVerbIntentParams{ConsumedAt: at, ID: id}
 	if c.Outcome != derive.IntentInProgress {

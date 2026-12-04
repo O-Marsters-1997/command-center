@@ -42,7 +42,7 @@ func insertAgentRun(t *testing.T, store *storepkg.Store) int64 {
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton: %v", err)
 	}
-	return runID
+	return int64(runID)
 }
 
 func recordSpawn(t *testing.T, store *storepkg.Store, runID int64) {
@@ -85,7 +85,7 @@ func TestStore_RecordSpawn(t *testing.T) {
 	if got := pendingRuns(t, store); len(got) != 0 {
 		t.Errorf("PendingRunsAwaitingDisposition() before RecordSpawn = %+v, want none", got)
 	}
-	recordSpawn(t, store, runID)
+	recordSpawn(t, store, int64(runID))
 
 	pending := pendingRuns(t, store)
 	if len(pending) != 1 {
@@ -110,7 +110,7 @@ func TestStore_RecordDisposition(t *testing.T) {
 		store := openStore(t)
 		seedOneTicket(t, store)
 		runID := insertAgentRun(t, store)
-		recordSpawn(t, store, runID)
+		recordSpawn(t, store, int64(runID))
 		endedAt := testNow.Add(30 * time.Second)
 		if err := store.RecordDisposition(t.Context(), storepkg.Disposition{
 			RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed, ExitCode: option.Some(0),
@@ -247,18 +247,18 @@ func TestStore_InsertCutFailedRun(t *testing.T) {
 
 func TestStore_ConsumeVerbIntent(t *testing.T) {
 	t.Parallel()
-	queueKill := func(t *testing.T, store *storepkg.Store) storepkg.VerbIntent {
+	queueKill := func(t *testing.T, store *storepkg.Store) derive.Intent {
 		t.Helper()
-		if _, err := store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		if _, err := store.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: "sandbox://CC-1", Verb: derive.VerbKill, At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent: %v", err)
 		}
-		pending, err := store.PendingVerbIntents(t.Context(), derive.VerbKill)
+		pending, err := store.PendingIntents(t.Context(), derive.VerbKill)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(kill): %v", err)
 		}
-		if len(pending) != 1 || pending[0].TicketID != "sandbox://CC-1" {
+		if len(pending) != 1 || pending[0].Ticket != "sandbox://CC-1" {
 			t.Fatalf("PendingVerbIntents(kill) = %+v, want one kill intent for CC-1", pending)
 		}
 		return pending[0]
@@ -270,10 +270,10 @@ func TestStore_ConsumeVerbIntent(t *testing.T) {
 		seedOneTicket(t, store)
 		intent := queueKill(t, store)
 		consumption := storepkg.Consumption{At: testNow.Add(time.Second)}
-		if err := store.ConsumeVerbIntent(t.Context(), intent.ID, consumption); err != nil {
+		if err := store.Consume(t.Context(), intent.ID, consumption); err != nil {
 			t.Fatalf("ConsumeVerbIntent: %v", err)
 		}
-		after, err := store.PendingVerbIntents(t.Context(), derive.VerbKill)
+		after, err := store.PendingIntents(t.Context(), derive.VerbKill)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(kill): %v", err)
 		}
@@ -287,10 +287,10 @@ func TestStore_ConsumeVerbIntent(t *testing.T) {
 		store := openStore(t)
 		intent := queueKill(t, store)
 		consumption := storepkg.Consumption{At: testNow}
-		if err := store.ConsumeVerbIntent(t.Context(), intent.ID, consumption); err != nil {
+		if err := store.Consume(t.Context(), intent.ID, consumption); err != nil {
 			t.Fatalf("first ConsumeVerbIntent: %v", err)
 		}
-		if err := store.ConsumeVerbIntent(t.Context(), intent.ID, consumption); !errors.Is(err, storepkg.ErrNotFound) {
+		if err := store.Consume(t.Context(), intent.ID, consumption); !errors.Is(err, storepkg.ErrNotFound) {
 			t.Errorf("second ConsumeVerbIntent(%d) error = %v, want ErrNotFound", intent.ID, err)
 		}
 	})
@@ -300,7 +300,7 @@ func TestStore_WithdrawHeldIntent(t *testing.T) {
 	t.Parallel()
 	queueHeld := func(t *testing.T, store *storepkg.Store) int64 {
 		t.Helper()
-		id, err := store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		id, err := store.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: "sandbox://CC-1", Verb: derive.VerbKill, At: testNow, HoldUntil: testNow.Add(5 * time.Second),
 		})
 		if err != nil {
@@ -313,10 +313,10 @@ func TestStore_WithdrawHeldIntent(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		id := queueHeld(t, store)
-		if err := store.WithdrawHeldIntent(t.Context(), id, testNow.Add(time.Second)); err != nil {
+		if err := store.WithdrawHeld(t.Context(), id, testNow.Add(time.Second)); err != nil {
 			t.Fatalf("WithdrawHeldIntent: %v", err)
 		}
-		pending, err := store.PendingVerbIntents(t.Context(), derive.VerbKill)
+		pending, err := store.PendingIntents(t.Context(), derive.VerbKill)
 		if err != nil || len(pending) != 0 {
 			t.Errorf("PendingVerbIntents(kill) = %+v, %v, want none", pending, err)
 		}
@@ -326,15 +326,15 @@ func TestStore_WithdrawHeldIntent(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		id := queueHeld(t, store)
-		err := store.WithdrawHeldIntent(t.Context(), id, testNow.Add(6*time.Second))
+		err := store.WithdrawHeld(t.Context(), id, testNow.Add(6*time.Second))
 		if !errors.Is(err, storepkg.ErrIntentTooLate) {
 			t.Errorf("WithdrawHeldIntent past hold error = %v, want ErrIntentTooLate", err)
 		}
 		consumption := storepkg.Consumption{At: testNow.Add(6 * time.Second)}
-		if err := store.ConsumeVerbIntent(t.Context(), id, consumption); err != nil {
+		if err := store.Consume(t.Context(), id, consumption); err != nil {
 			t.Fatalf("ConsumeVerbIntent: %v", err)
 		}
-		err = store.WithdrawHeldIntent(t.Context(), id, testNow.Add(time.Second))
+		err = store.WithdrawHeld(t.Context(), id, testNow.Add(time.Second))
 		if !errors.Is(err, storepkg.ErrIntentTooLate) {
 			t.Errorf("WithdrawHeldIntent after consume error = %v, want ErrIntentTooLate", err)
 		}
@@ -363,14 +363,14 @@ func testRecordDispositionClosesSpawnIntent(t *testing.T, outcome derive.Outcome
 	seedOneTicket(t, store)
 	ctx := t.Context()
 	runID := insertAgentRun(t, store)
-	recordSpawn(t, store, runID)
+	recordSpawn(t, store, int64(runID))
 	req := storepkg.VerbRequest{Ticket: "sandbox://CC-1", Verb: derive.VerbReRun, At: testNow}
-	id, err := store.QueueVerbIntent(ctx, req)
+	id, err := store.Queue(ctx, req)
 	if err != nil {
 		t.Fatalf("QueueVerbIntent: %v", err)
 	}
 	consumption := storepkg.Consumption{At: testNow, Run: option.Some(derive.RunID(runID))}
-	if err := store.ConsumeVerbIntent(ctx, id, consumption); err != nil {
+	if err := store.Consume(ctx, id, consumption); err != nil {
 		t.Fatalf("ConsumeVerbIntent: %v", err)
 	}
 	ended := testNow.Add(time.Minute)
@@ -395,7 +395,7 @@ func TestStore_IntentHistory(t *testing.T) {
 	queue := func(t *testing.T, store *storepkg.Store, req storepkg.VerbRequest) int64 {
 		t.Helper()
 		req.Ticket, req.At = ticket, testNow
-		id, err := store.QueueVerbIntent(t.Context(), req)
+		id, err := store.Queue(t.Context(), req)
 		if err != nil {
 			t.Fatalf("QueueVerbIntent(%s): %v", req.Verb, err)
 		}
@@ -422,7 +422,7 @@ func TestStore_IntentHistory(t *testing.T) {
 		aborted := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbAbort})
 		consume := func(id int64, c storepkg.Consumption) {
 			t.Helper()
-			if err := store.ConsumeVerbIntent(t.Context(), id, c); err != nil {
+			if err := store.Consume(t.Context(), id, c); err != nil {
 				t.Fatalf("ConsumeVerbIntent(%d): %v", id, err)
 			}
 		}
@@ -454,7 +454,7 @@ func TestStore_IntentHistory(t *testing.T) {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)
 		}
 		c := storepkg.Consumption{At: at, Run: option.Some(derive.RunID(runID))}
-		if err := store.ConsumeVerbIntent(t.Context(), id, c); err != nil {
+		if err := store.Consume(t.Context(), id, c); err != nil {
 			t.Fatalf("ConsumeVerbIntent: %v", err)
 		}
 		rec := history(t, store, testNow.Add(time.Hour))[id]
@@ -467,7 +467,7 @@ func TestStore_IntentHistory(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		id := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbKill, HoldUntil: testNow.Add(5 * time.Second)})
-		if err := store.WithdrawHeldIntent(t.Context(), id, at); err != nil {
+		if err := store.WithdrawHeld(t.Context(), id, at); err != nil {
 			t.Fatalf("WithdrawHeldIntent: %v", err)
 		}
 		rec := history(t, store, testNow)[id]
@@ -491,7 +491,7 @@ func TestStore_IntentHistory(t *testing.T) {
 		tracked := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbTrack})
 		old := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbAbort})
 		finished := storepkg.Consumption{At: at, Outcome: derive.IntentDone}
-		if err := store.ConsumeVerbIntent(t.Context(), old, finished); err != nil {
+		if err := store.Consume(t.Context(), old, finished); err != nil {
 			t.Fatalf("ConsumeVerbIntent: %v", err)
 		}
 		pending := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbFollowUp})
@@ -513,7 +513,7 @@ func TestStore_LatestRowIntents(t *testing.T) {
 	store := openStore(t)
 	queue := func(ticket string, verb derive.Verb) int64 {
 		t.Helper()
-		id, err := store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{Ticket: ticket, Verb: verb, At: testNow})
+		id, err := store.Queue(t.Context(), storepkg.VerbRequest{Ticket: ticket, Verb: verb, At: testNow})
 		if err != nil {
 			t.Fatalf("QueueVerbIntent(%s): %v", verb, err)
 		}
@@ -539,12 +539,12 @@ func TestStore_QueueVerbIntent(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		prompt := "line one\nline \"two\""
-		if _, err := store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		if _, err := store.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: "https://x/1", Verb: derive.VerbFollowUp, Payload: prompt, At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent: %v", err)
 		}
-		got, err := store.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
+		got, err := store.PendingIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(follow_up): %v", err)
 		}
@@ -557,7 +557,7 @@ func TestStore_QueueVerbIntent(t *testing.T) {
 		t.Parallel()
 		dsn := cctest.DSN(t)
 		store := openStoreAt(t, dsn)
-		if _, err := store.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		if _, err := store.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: "https://x/1", Verb: derive.VerbKill, At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent: %v", err)
@@ -591,7 +591,7 @@ func TestStore_PendingIntents(t *testing.T) {
 		{"sandbox://CC-1", derive.VerbFollowUp, "go on"},
 		{"sandbox://CC-2", derive.VerbReRun, ""},
 	} {
-		if _, err := store.QueueVerbIntent(ctx, storepkg.VerbRequest{
+		if _, err := store.Queue(ctx, storepkg.VerbRequest{
 			Ticket: q.ticket, Verb: q.verb, Payload: q.payload, At: testNow.Add(time.Duration(i) * time.Second),
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent(%s, %s): %v", q.ticket, q.verb, err)
@@ -599,7 +599,7 @@ func TestStore_PendingIntents(t *testing.T) {
 	}
 	read := func(t *testing.T) map[derive.TicketURL][]derive.Intent {
 		t.Helper()
-		byTicket, err := store.PendingIntents(ctx)
+		byTicket, err := store.PendingIntentsByTicket(ctx)
 		if err != nil {
 			t.Fatalf("PendingIntents: %v", err)
 		}
@@ -618,11 +618,11 @@ func TestStore_PendingIntents(t *testing.T) {
 		t.Fatalf("PendingIntents() mismatch (-want +got):\n%s", diff)
 	}
 
-	kills, err := store.PendingVerbIntents(ctx, derive.VerbKill)
+	kills, err := store.PendingIntents(ctx, derive.VerbKill)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents(kill): %v", err)
 	}
-	if err := store.ConsumeVerbIntent(ctx, kills[0].ID, storepkg.Consumption{At: testNow.Add(time.Minute)}); err != nil {
+	if err := store.Consume(ctx, kills[0].ID, storepkg.Consumption{At: testNow.Add(time.Minute)}); err != nil {
 		t.Fatalf("ConsumeVerbIntent(%d): %v", kills[0].ID, err)
 	}
 	want["sandbox://CC-1"] = want["sandbox://CC-1"][1:]
@@ -675,7 +675,7 @@ func TestStore_AutoHistories(t *testing.T) {
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
-		recordSpawn(t, store, runID)
+		recordSpawn(t, store, int64(runID))
 	}
 
 	t.Run("counts automatic rounds and reports the latest tip, ignoring operator follow-ups", func(t *testing.T) {
@@ -752,7 +752,7 @@ func TestStore_SessionRunsForTicket(t *testing.T) {
 		if err != nil {
 			t.Fatalf("SessionRunsForTicket: %v", err)
 		}
-		want := []storepkg.SessionRun{{ID: launchID}, {ID: followID, Message: "go on"}}
+		want := []storepkg.SessionRun{{ID: int64(launchID)}, {ID: int64(followID), Message: "go on"}}
 		if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(storepkg.SessionRun{}, "Cost", "Metrics")); diff != "" {
 			t.Errorf("SessionRunsForTicket(%s) mismatch (-want +got):\n%s", ticket, diff)
 		}

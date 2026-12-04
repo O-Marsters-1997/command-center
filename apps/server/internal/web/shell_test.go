@@ -41,7 +41,7 @@ func shellStore(t *testing.T, observedAt *time.Time, tickErr string) *storepkg.S
 			t.Fatal("a tick error is recorded against the observation's own instant, so it needs one")
 		}
 		tickError := storepkg.TickError{At: observedAt.Add(time.Second), Message: tickErr}
-		if err := store.RecordTickError(ctx, tickError); err != nil {
+		if err := store.RecordTickError(ctx, tickError.At, tickError.Message); err != nil {
 			t.Fatalf("RecordTickError: %v", err)
 		}
 	}
