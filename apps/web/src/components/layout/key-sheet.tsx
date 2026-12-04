@@ -2,7 +2,9 @@ import { createMemo, Errored, For, Loading } from "solid-js";
 import { get } from "../../api/client.ts";
 import { sidebarItem } from "./styles.ts";
 import { button } from "@cc/ui/button.tsx";
+import { DescriptionList } from "@cc/ui/description-list.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import type { KeyGroup } from "@cc/wire/view.ts";
 
 const fetchKeymap = () => get<KeyGroup[]>("/api/keymap");
@@ -41,23 +43,23 @@ export function KeySheet() {
         </form>
         <div class="overflow-y-auto px-[18px] py-3.5">
           <Errored fallback={<p role="alert">Shortcuts failed to load.</p>}>
-            <Loading fallback={<p>Loading shortcuts…</p>}>
+            <Loading fallback={<Skeleton label="Loading shortcuts" />}>
               <For each={keymap()}>
                 {(group) => (
                   <>
                     <h3 class="mt-1 mb-1.5 text-xs font-medium text-muted">{group.title}</h3>
-                    <dl class="flex flex-col gap-2 mt-0 mx-0 mb-2.5 text-sm">
+                    <DescriptionList layout="rows">
                       <For each={group.rows}>
                         {(row) => (
-                          <div class="grid grid-cols-[11rem_1fr] gap-[18px] items-center">
-                            <dt class="flex gap-1 items-center">
+                          <div>
+                            <dt>
                               <Kbd>{row.keys}</Kbd>
                             </dt>
-                            <dd class="m-0 text-fg-2">{row.does}</dd>
+                            <dd>{row.does}</dd>
                           </div>
                         )}
                       </For>
-                    </dl>
+                    </DescriptionList>
                   </>
                 )}
               </For>

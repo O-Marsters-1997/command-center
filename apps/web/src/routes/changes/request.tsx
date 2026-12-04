@@ -8,8 +8,8 @@ import {
   launchSection,
   launchSectionTitle,
   picker,
-  sep,
 } from "../../lib/launch-styles.ts";
+import { Separator } from "@cc/ui/separator.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
@@ -229,7 +229,7 @@ export function RequestDialog(props: {
                       options={props.request.models.map((m) => ({ value: m, label: m }))}
                     />
                   </span>
-                  <span class={sep} />
+                  <Separator />
                   <span class={picker}>
                     <Select
                       variant="bare"

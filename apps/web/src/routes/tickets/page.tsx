@@ -6,7 +6,10 @@ import { button } from "@cc/ui/button.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { TabLinks } from "@cc/ui/tabs.tsx";
-import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
+import { sectionCount } from "../../lib/page-styles.ts";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { PageHeader } from "@cc/ui/page-header.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { useView } from "../../api/views.ts";
 import type { Board, FilterTab, Row, Section } from "@cc/wire/view.ts";
 
@@ -126,22 +129,22 @@ export default function Tickets() {
   return (
     <section data-route="tickets">
       <Errored fallback={<Alert word="failed">Tickets failed to load.</Alert>}>
-        <Loading fallback={<p class="px-2 py-3 text-sm text-muted">Loading tickets…</p>}>
+        <Loading fallback={<Skeleton label="Loading tickets" />}>
           <h1>All tickets</h1>
-          <p class={pagePurpose}>
+          <PageHeader>
             {board.open_count} open across {board.feature_count} {plural(board.feature_count, "feature", "features")} in{" "}
             {board.project_count} {plural(board.project_count, "project", "projects")}.
-          </p>
+          </PageHeader>
           <TabLinks label="ticket filters" links={filterLinks(board.tabs)} />
           <div id="board">
             <For
               each={board.sections}
               fallback={
-                <p class="px-2 py-3 text-sm text-muted">
+                <EmptyState class="px-2 py-3 text-sm">
                   {board.ticket_count === 0 && board.repo_scope
                     ? "No tickets in this repo yet"
                     : "No tickets match this view."}
-                </p>
+                </EmptyState>
               }
             >
               {(section) => <BoardSection section={section} context={board.context} />}

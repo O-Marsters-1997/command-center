@@ -9,8 +9,6 @@ export const composerBar = "flex flex-none flex-wrap items-center gap-2";
 
 export const composerChip = "rounded-sm bg-border-soft px-2 py-1 font-mono text-xs text-muted";
 
-export const sep = "mx-1 h-3.5 w-px bg-border";
-
 export const picker = [
   "relative inline-flex h-[26px] flex-none items-center gap-[5px] rounded-sm px-2 text-sm font-medium whitespace-nowrap text-muted",
   "hover:bg-border-soft focus-within:shadow-focus",

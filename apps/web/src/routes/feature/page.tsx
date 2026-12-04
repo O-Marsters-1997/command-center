@@ -14,7 +14,8 @@ import { postUndo } from "../../api/actions.ts";
 import type { Board, TrayItem } from "@cc/wire/view.ts";
 import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
-import { hasRightbar, rbMain, stackProps, stackTitle } from "../../lib/page-styles.ts";
+import { hasRightbar, rbMain, stackTitle } from "../../lib/page-styles.ts";
+import { DescriptionList } from "@cc/ui/description-list.tsx";
 
 const undo = (item: TrayItem) =>
   postUndo({ ticket: item.ticket, verb: item.verb, intent: String(item.id), from: "tray" });
@@ -58,7 +59,7 @@ function FeatureDetails(props: { board: Board }) {
   return (
     <>
       <h2 class={stackTitle}>{props.board.feature_scope}</h2>
-      <dl class={stackProps}>
+      <DescriptionList>
         <Show when={props.board.project_scope}>
           <dt>Project</dt>
           <dd>{props.board.project_scope}</dd>
@@ -75,7 +76,7 @@ function FeatureDetails(props: { board: Board }) {
             </>
           )}
         </For>
-      </dl>
+      </DescriptionList>
     </>
   );
 }

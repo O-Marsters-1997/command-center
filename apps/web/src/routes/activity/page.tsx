@@ -10,7 +10,11 @@ import { Progress } from "@cc/ui/progress.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
-import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
+import { sectionCount } from "../../lib/page-styles.ts";
+import { Collapsible } from "@cc/ui/collapsible.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { PageHeader } from "@cc/ui/page-header.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
 
@@ -23,36 +27,43 @@ const ranges = [
 
 function Row(props: { row: ActivityRow }) {
   return (
-    <details id={`act-${props.row.id}`} class="border-b border-border-soft" data-row>
-      <summary class="grid min-h-[46px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0 px-2 py-1 hover:bg-surface-2 md:grid-cols-[3.5rem_auto_9rem_9rem_minmax(0,1fr)_9rem_5rem_4rem] md:gap-y-1">
-        <time class="hidden text-xs text-muted md:block" datetime={props.row.queued}>
-          {clockTime(props.row.queued)}
-        </time>
-        <span class="glyph" data-glyph={props.row.glyph} title={props.row.outcome} />
-        <span class="min-w-0 truncate font-medium md:col-auto">
-          {props.row.action}
-          <Show when={props.row.auto}>
-            {" "}
-            <Badge variant="flag">auto</Badge>
-          </Show>{" "}
-          <span class="font-mono text-xs text-muted md:hidden">{props.row.ref}</span>
-        </span>
-        <span class="hidden truncate font-mono text-xs text-muted md:block">{props.row.ref}</span>
-        <span class="col-span-3 col-start-1 row-start-2 min-w-0 truncate text-sm md:col-span-1 md:col-start-auto md:row-start-auto">
-          {props.row.title}
-          <Show when={props.row.detail}>
-            {" "}
-            <span class={props.row.outcome === "failed" ? "text-[var(--color-s-failed)]" : "text-muted"}>
-              {props.row.detail}
-            </span>
-          </Show>
-        </span>
-        <span class="hidden truncate text-xs text-muted md:block">{props.row.feature}</span>
-        <span class="col-start-3 row-start-1 text-right text-xs md:col-start-auto md:row-start-auto">
-          {props.row.outcome}
-        </span>
-        <span class="hidden text-right text-xs text-muted md:block">{props.row.duration}</span>
-      </summary>
+    <Collapsible
+      id={`act-${props.row.id}`}
+      class="border-b border-border-soft"
+      data-row
+      summaryClass="grid min-h-[46px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0 px-2 py-1 hover:bg-surface-2 md:grid-cols-[3.5rem_auto_9rem_9rem_minmax(0,1fr)_9rem_5rem_4rem] md:gap-y-1"
+      summary={
+        <>
+          <time class="hidden text-xs text-muted md:block" datetime={props.row.queued}>
+            {clockTime(props.row.queued)}
+          </time>
+          <span class="glyph" data-glyph={props.row.glyph} title={props.row.outcome} />
+          <span class="min-w-0 truncate font-medium md:col-auto">
+            {props.row.action}
+            <Show when={props.row.auto}>
+              {" "}
+              <Badge variant="flag">auto</Badge>
+            </Show>{" "}
+            <span class="font-mono text-xs text-muted md:hidden">{props.row.ref}</span>
+          </span>
+          <span class="hidden truncate font-mono text-xs text-muted md:block">{props.row.ref}</span>
+          <span class="col-span-3 col-start-1 row-start-2 min-w-0 truncate text-sm md:col-span-1 md:col-start-auto md:row-start-auto">
+            {props.row.title}
+            <Show when={props.row.detail}>
+              {" "}
+              <span class={props.row.outcome === "failed" ? "text-[var(--color-s-failed)]" : "text-muted"}>
+                {props.row.detail}
+              </span>
+            </Show>
+          </span>
+          <span class="hidden truncate text-xs text-muted md:block">{props.row.feature}</span>
+          <span class="col-start-3 row-start-1 text-right text-xs md:col-start-auto md:row-start-auto">
+            {props.row.outcome}
+          </span>
+          <span class="hidden text-right text-xs text-muted md:block">{props.row.duration}</span>
+        </>
+      }
+    >
       <div class="px-2 pb-3 pl-10 text-sm">
         <ol class="m-0 list-none p-0">
           <For each={props.row.trail}>
@@ -78,7 +89,7 @@ function Row(props: { row: ActivityRow }) {
           </a>
         </Show>
       </div>
-    </details>
+    </Collapsible>
   );
 }
 
@@ -135,13 +146,15 @@ function Results(props: { page: ActivityView }) {
         </For>
       </div>
       <Show when={props.page.days.length === 0}>
-        <p class="text-muted" role="status">
-          {props.page.empty}
-          <Show when={props.page.filtered}>
-            {" "}
-            <a href={props.page.clear_path}>Clear filters</a>
-          </Show>
-        </p>
+        <EmptyState>
+          <span role="status">
+            {props.page.empty}
+            <Show when={props.page.filtered}>
+              {" "}
+              <a href={props.page.clear_path}>Clear filters</a>
+            </Show>
+          </span>
+        </EmptyState>
       </Show>
       <For each={props.page.days}>
         {(day) => (
@@ -248,9 +261,9 @@ export default function Activity() {
   return (
     <>
       <h1>Activity</h1>
-      <p class={pagePurpose}>What was asked of command centre and how it ended, over the last 30 days.</p>
+      <PageHeader>What was asked of command centre and how it ended, over the last 30 days.</PageHeader>
       <Errored fallback={<Alert word="failed">Activity failed to load.</Alert>}>
-        <Loading fallback={<p class="text-muted">Loading activity…</p>}>
+        <Loading fallback={<Skeleton label="Loading activity" />}>
           <Show when={view.read_error}>
             <Alert word="failed">{view.read_error}</Alert>
           </Show>
