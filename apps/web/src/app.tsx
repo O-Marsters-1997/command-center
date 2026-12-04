@@ -10,7 +10,7 @@ import { initKeys } from "./primitives/keys.ts";
 import { FeaturePage } from "./routes/feature/page.tsx";
 import LaunchPage from "./routes/launch/page.tsx";
 import { Insights } from "./routes/insights/page.tsx";
-import { backLink, pageContent } from "./components/page-styles.ts";
+import { backLink, pageContent } from "./lib/page-styles.ts";
 import { Shell } from "./components/layout/rail.tsx";
 import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";

@@ -3,7 +3,7 @@ import { now, shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
 import { Flag } from "@cc/ui/flag.tsx";
 import { Glyph } from "@cc/ui/glyph.tsx";
-import { sectionCount } from "../../components/page-styles.ts";
+import { sectionCount } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { Board as BoardView, Row, Section } from "@cc/wire/view.ts";
 

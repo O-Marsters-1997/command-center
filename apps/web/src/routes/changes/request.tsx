@@ -9,7 +9,7 @@ import {
   launchSectionTitle,
   picker,
   sep,
-} from "../../components/launch-styles.ts";
+} from "../../lib/launch-styles.ts";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { Flag } from "@cc/ui/flag.tsx";

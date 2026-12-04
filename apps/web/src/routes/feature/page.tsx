@@ -13,7 +13,7 @@ import { invalidate } from "../../api/stream.ts";
 import type { Board, TrayItem } from "@cc/wire/view.ts";
 import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
-import { hasRightbar, rbMain, stackProps, stackTitle } from "../../components/page-styles.ts";
+import { hasRightbar, rbMain, stackProps, stackTitle } from "../../lib/page-styles.ts";
 
 async function undo(item: TrayItem): Promise<void> {
   const body = new URLSearchParams({

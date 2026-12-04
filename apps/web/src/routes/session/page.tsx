@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
-import { composer, composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "../../components/launch-styles.ts";
-import { accent, getJson, parseTicketWire, spendChart } from "../insights/chart.ts";
+import { composer, composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "../../lib/launch-styles.ts";
+import { accent, getJson, parseTicketWire, spendChart } from "../../lib/chart.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Banner } from "@cc/ui/banner.tsx";
@@ -14,7 +14,7 @@ import { Rightbar } from "@cc/ui/rightbar.tsx";
 import { useView } from "../../api/views.ts";
 import { postVerb } from "../../api/verbs.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
-import { hasRightbar, stackProps } from "../../components/page-styles.ts";
+import { hasRightbar, stackProps } from "../../lib/page-styles.ts";
 import type { LogLine } from "@cc/wire/transcripts.ts";
 import type { SessionPage, StackLink } from "@cc/wire/view.ts";
 

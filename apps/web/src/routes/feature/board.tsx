@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import { shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
 import { Flag } from "@cc/ui/flag.tsx";
-import { sectionCount } from "../../components/page-styles.ts";
+import { sectionCount } from "../../lib/page-styles.ts";
 import { Glyph } from "@cc/ui/glyph.tsx";
 import { SectionBlocked, SectionReady, type Row, type Section } from "@cc/wire/view.ts";
 

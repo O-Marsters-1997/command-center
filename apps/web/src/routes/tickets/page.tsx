@@ -7,7 +7,7 @@ import { Chip } from "@cc/ui/chip.tsx";
 import { Flag } from "@cc/ui/flag.tsx";
 import { Glyph } from "@cc/ui/glyph.tsx";
 import { PillNav } from "@cc/ui/pill-nav.tsx";
-import { pagePurpose, sectionCount } from "../../components/page-styles.ts";
+import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { Board, FilterTab, Row, Section } from "@cc/wire/view.ts";
 

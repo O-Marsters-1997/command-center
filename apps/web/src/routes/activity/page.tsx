@@ -8,7 +8,7 @@ import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
 import { Flag } from "@cc/ui/flag.tsx";
 import { Glyph } from "@cc/ui/glyph.tsx";
 import { Segbar } from "@cc/ui/segbar.tsx";
-import { pagePurpose, sectionCount, selectField } from "../../components/page-styles.ts";
+import { pagePurpose, sectionCount, selectField } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
 

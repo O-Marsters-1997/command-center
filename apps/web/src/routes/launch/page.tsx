@@ -21,7 +21,7 @@ import {
   launchSectionTitle,
   picker,
   sep,
-} from "../../components/launch-styles.ts";
+} from "../../lib/launch-styles.ts";
 import { postLaunch } from "../../api/verbs.ts";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";

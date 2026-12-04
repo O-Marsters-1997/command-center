@@ -8,7 +8,7 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { Glyph } from "@cc/ui/glyph.tsx";
 import { Icon, icon } from "@cc/ui/icon.tsx";
 import { Swatches } from "@cc/ui/swatches.tsx";
-import { pagePurpose, selectField } from "../../components/page-styles.ts";
+import { pagePurpose, selectField } from "../../lib/page-styles.ts";
 import { useView } from "../../api/views.ts";
 import type { FeatureOffer, ReposPage as ReposView, RepoGroup, RepoRow, RepoSearch } from "@cc/wire/view.ts";
 

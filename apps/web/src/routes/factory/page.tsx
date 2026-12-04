@@ -1,7 +1,7 @@
 import { createSignal, Errored, For, Loading, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { shortAge } from "../../primitives/clock.ts";
-import { pendingMark } from "../../components/launch-styles.ts";
+import { pendingMark } from "../../lib/launch-styles.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Banner } from "@cc/ui/banner.tsx";
 import { Button, button as buttonClass } from "@cc/ui/button.tsx";
@@ -12,7 +12,7 @@ import { Glyph } from "@cc/ui/glyph.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { Segbar } from "@cc/ui/segbar.tsx";
 import { useView } from "../../api/views.ts";
-import { pagePurpose, sectionCount } from "../../components/page-styles.ts";
+import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
 import { postLaunch, postVerb } from "../../api/verbs.ts";
 import type { Age as AgeValue, Card as CardValue, Factory } from "@cc/wire/view.ts";
 import type { ProjectMark, ScopeTab } from "@cc/wire/viewkit.ts";
