@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -167,7 +168,7 @@ func (s *Store) recordedEvents(ctx context.Context, tickets []Ticket) (map[deriv
 		rec.Parked = rec.Parked || kind == EventParked
 		recorded[url] = rec
 	}
-	stages, err := s.q.ListLatestStageEvents(ctx)
+	stages, err := s.q.ListLatestEventsOfKind(ctx, string(EventStageEntered))
 	if err != nil {
 		return nil, fmt.Errorf("select latest stage events: %w", err)
 	}
@@ -177,6 +178,24 @@ func (s *Store) recordedEvents(ctx context.Context, tickets []Ticket) (map[deriv
 			rec.Stage, rec.StageSince = derive.Stage(row.Detail), option.Some(row.At)
 			recorded[url] = rec
 		}
+	}
+	states, err := s.q.ListLatestEventsOfKind(ctx, string(EventStateEntered))
+	if err != nil {
+		return nil, fmt.Errorf("select latest state events: %w", err)
+	}
+	for _, row := range states {
+		url := derive.TicketURL(row.TicketID.String)
+		rec, ok := recorded[url]
+		if !ok {
+			continue
+		}
+		name, _, _ := strings.Cut(row.Detail, ":")
+		state, err := derive.ParseState(name)
+		if err != nil {
+			return nil, fmt.Errorf("read state_entered of %s: %w", url, err)
+		}
+		rec.State, rec.StateSince = state, option.Some(row.At)
+		recorded[url] = rec
 	}
 	return recorded, nil
 }

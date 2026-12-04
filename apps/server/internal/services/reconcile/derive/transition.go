@@ -19,6 +19,7 @@ const (
 	TransitionVerdict      TransitionKind = "verdict"
 	TransitionParked       TransitionKind = "parked"
 	TransitionStage        TransitionKind = "stage_entered"
+	TransitionState        TransitionKind = "state_entered"
 )
 
 type Transition struct {

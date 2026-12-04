@@ -48,6 +48,7 @@ const (
 	EventCILogUnavailable      = store.EventCILogUnavailable
 	EventParked                = store.EventParked
 	EventStageEntered          = store.EventStageEntered
+	EventStateEntered          = store.EventStateEntered
 )
 
 var (

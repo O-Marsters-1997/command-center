@@ -48,7 +48,13 @@ export const EventRaiseRefused: EventKind = "raise_refused";
 export const EventCILogUnavailable: EventKind = "ci_log_unavailable";
 export const EventParked: EventKind = "parked";
 export const EventStageEntered: EventKind = "stage_entered";
+export const EventStateEntered: EventKind = "state_entered";
 export interface ConflictPath {
   Path: string;
   Generated: boolean;
+}
+export interface RefreshConflict {
+  Ticket: plan.TicketURL;
+  Detail: string;
+  Paths: ConflictPath[];
 }

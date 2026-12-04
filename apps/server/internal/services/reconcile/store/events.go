@@ -48,6 +48,7 @@ const (
 	EventCILogUnavailable      EventKind = "ci_log_unavailable"
 	EventParked                EventKind = "parked"
 	EventStageEntered          EventKind = "stage_entered"
+	EventStateEntered          EventKind = "state_entered"
 )
 
 var allEventKinds = []EventKind{
@@ -58,7 +59,7 @@ var allEventKinds = []EventKind{
 	EventSpawnFailed, EventWorktreeRemoved, EventLaunchCancelled, EventMergeAborted,
 	EventMergeAbortFailed, EventFollowUpRefused, EventDraftReady, EventDraftReadyFailed, EventLaunch,
 	EventResolveStarted, EventResolveRefused, EventRaiseRefused, EventCILogUnavailable,
-	EventParked, EventStageEntered,
+	EventParked, EventStageEntered, EventStateEntered,
 }
 
 type ConflictPath struct {

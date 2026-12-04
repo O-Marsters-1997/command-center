@@ -177,7 +177,10 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return l.failTick(ctx, err)
 	}
-	l.board.Publish(f1)
+	if err := l.board.Publish(ctx, f1); err != nil {
+		return l.failTick(ctx, err)
+	}
+	t.prev = t.obs
 	defer l.publishFinal(ctx, t)
 	if err := l.recordRepoProblems(ctx, f1.Snapshot); err != nil {
 		return l.failTick(ctx, fmt.Errorf("record repo problems: %w", err))
@@ -191,7 +194,9 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return l.failTick(ctx, fmt.Errorf("derive for push: %w", err))
 	}
-	l.board.Publish(f2)
+	if err := l.board.Publish(ctx, f2); err != nil {
+		return l.failTick(ctx, err)
+	}
 	return l.failTick(ctx, l.automatic(ctx, f2, t))
 }
 
@@ -257,9 +262,6 @@ func (l *Loop) verbs(ctx context.Context, f reconcile.Frame, t *tick) error {
 	t.input = f.Input
 	snap := f.Snapshot.Skipping()
 	byURL := ticketsByURL(f.Input.Tickets)
-	if err := l.recordTransitions(ctx, snap); err != nil {
-		return fmt.Errorf("transitions: %w", err)
-	}
 	l.rerunFailedChecks(ctx, snap, byURL)
 	if err := l.applyReRunIntents(ctx, snap, t, byURL); err != nil {
 		return fmt.Errorf("re-run: %w", err)
@@ -366,7 +368,9 @@ func (l *Loop) publishFinal(ctx context.Context, t *tick) {
 		l.logger.Warn("publish final frame", "err", err)
 		return
 	}
-	l.board.Publish(f)
+	if err := l.board.Publish(ctx, f); err != nil {
+		l.logger.Warn("publish final frame", "err", err)
+	}
 	l.nextDeadline = f.Snapshot.NextDeadline()
 }
 

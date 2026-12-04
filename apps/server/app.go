@@ -132,14 +132,15 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 			err = errors.Join(err, reconcileModule.Close())
 		}
 	}()
-	board := published.New(hub)
+	notifier := notify.Log{Logger: logger}
+	board := published.New(hub).Record(reconcileModule, notifier, logger)
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg)
 	}
 	lp := loop.New(loop.Deps{
 		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
 		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
-		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notify.Log{Logger: logger},
+		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notifier,
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Board: board,
 		Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
 	})

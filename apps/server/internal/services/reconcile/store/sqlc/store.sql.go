@@ -195,27 +195,27 @@ func (q *Queries) ListEvents(ctx context.Context, maxRows int32) ([]ListEventsRo
 	return items, nil
 }
 
-const listLatestStageEvents = `-- name: ListLatestStageEvents :many
+const listLatestEventsOfKind = `-- name: ListLatestEventsOfKind :many
 SELECT DISTINCT ON (ticket_id) ticket_id, at, detail FROM events
-WHERE kind = 'stage_entered' AND ticket_id IS NOT NULL
+WHERE kind = $1 AND ticket_id IS NOT NULL
 ORDER BY ticket_id, id DESC
 `
 
-type ListLatestStageEventsRow struct {
+type ListLatestEventsOfKindRow struct {
 	TicketID sql.NullString
 	At       time.Time
 	Detail   string
 }
 
-func (q *Queries) ListLatestStageEvents(ctx context.Context) ([]ListLatestStageEventsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLatestStageEvents)
+func (q *Queries) ListLatestEventsOfKind(ctx context.Context, kind string) ([]ListLatestEventsOfKindRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLatestEventsOfKind, kind)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListLatestStageEventsRow
+	var items []ListLatestEventsOfKindRow
 	for rows.Next() {
-		var i ListLatestStageEventsRow
+		var i ListLatestEventsOfKindRow
 		if err := rows.Scan(&i.TicketID, &i.At, &i.Detail); err != nil {
 			return nil, err
 		}
