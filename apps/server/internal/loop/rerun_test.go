@@ -94,7 +94,7 @@ func TestReRun(t *testing.T) {
 			if !ok {
 				t.Fatal("no run recorded after re-run")
 			}
-			if int64(summary.ID) == firstRunID {
+			if summary.ID == firstRunID {
 				t.Error("re-run must create a second runs row, not reuse the first")
 			}
 			if summary.Outcome.IsSome() {
@@ -108,7 +108,7 @@ func TestReRun(t *testing.T) {
 			if events := reconciletest.Events(t, f.Store, "re_run_refused"); len(events) != 0 {
 				t.Errorf("re-run refusals = %+v, want none", events)
 			}
-			pending, err := f.Store.PendingVerbIntents(t.Context(), "re-run")
+			pending, err := f.Store.PendingIntents(t.Context(), "re-run")
 			if err != nil {
 				t.Fatalf("PendingVerbIntents: %v", err)
 			}
@@ -145,7 +145,7 @@ func TestReRun(t *testing.T) {
 			reconciletest.Verb(t, f.Store, storepkg.VerbRequest{Ticket: ticket.URL, Verb: "re-run", At: testAt})
 		}
 		pending := func() int {
-			intents, err := f.Store.PendingVerbIntents(t.Context(), "re-run")
+			intents, err := f.Store.PendingIntents(t.Context(), "re-run")
 			if err != nil {
 				t.Fatalf("PendingVerbIntents: %v", err)
 			}

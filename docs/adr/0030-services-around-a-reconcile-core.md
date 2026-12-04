@@ -24,7 +24,9 @@ serves `/api`, `/stream` and the app shell. The loop writes reconciled state thr
   service cannot import them without breaking `services-no-shells`. A service builds its own page
   only when it needs none of them, as `transcripts` does.
 - **Reconcile is one service.** It holds the ticket state machine and everything that writes
-  ticket state. Other services read its tables with joins and never write them.
+  ticket state. Other services read its tables with joins and never write them. Its module is the
+  Frame plus its store: `Module` embeds `*store.Store`, so every store method is promoted, and the
+  module adds only `Load`, `Frame` and `Absorb`.
 - **The kernel never imports a service.** Kernel packages are importable from every layer.
 - **Store privacy is enforced by depguard.** Only a service's own `store` imports its generated
   sqlc package ([ADR 4](0004-sql-is-generated-from-the-schema.md)), and no service imports another's

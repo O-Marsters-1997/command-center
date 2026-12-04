@@ -40,6 +40,7 @@ type agentRun struct {
 	attempt   int
 	exitCode  int
 	rng       *rand.Rand
+	onExit    func()
 }
 
 func newAgent(clock loop.Clock, issues []issue, seed int64) *Agent {
@@ -73,6 +74,7 @@ func (a *Agent) Spawn(ctx context.Context, cfg runner.SpawnConfig) (runner.Spawn
 		started:  a.clock.Now(),
 		rng:      rng,
 		attempt:  a.spawns[owner.number],
+		onExit:   cfg.OnExit,
 	}
 	a.runs[a.nextPid] = run
 	if err := run.write(map[string]any{"type": "system", "subtype": "init", "session_id": branch}); err != nil {
@@ -103,6 +105,9 @@ func (a *Agent) Step(ctx context.Context) error {
 		}
 		if err := run.finish(ctx, now); err != nil {
 			return fmt.Errorf("finish run for %s: %w", run.issue.branch, err)
+		}
+		if run.onExit != nil {
+			run.onExit()
 		}
 	}
 	return nil

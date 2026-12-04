@@ -119,3 +119,29 @@ func (s Snapshot) Overdue() []RunID {
 	slices.Sort(ids)
 	return ids
 }
+
+func (s Snapshot) NextDeadline() time.Time {
+	var next time.Time
+	consider := func(t time.Time) {
+		if t.After(s.now) && (next.IsZero() || t.Before(next)) {
+			next = t
+		}
+	}
+	for _, intents := range s.held {
+		for _, i := range intents {
+			consider(i.HoldUntil)
+		}
+	}
+	for _, run := range s.runs {
+		started := run.ProcStartedAt
+		if run.Kind == RunKindCommand && run.Pgid.IsSome() && run.Outcome.IsNone() && started.IsSome() {
+			consider(started.Unwrap().Add(CommandDeadline + time.Nanosecond))
+		}
+	}
+	for _, fact := range s.verifyFacts {
+		if fact.Alive {
+			consider(fact.StartedAt.Add(CommandDeadline + time.Nanosecond))
+		}
+	}
+	return next
+}

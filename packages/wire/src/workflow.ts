@@ -84,6 +84,7 @@ export interface StepRun {
   Outcome: Option<Outcome>;
   Handoff: Option<string>;
   Session: string;
+  Baseline: string;
 }
 export type NextKind = number /* int */;
 export const NextNone: NextKind = 0;

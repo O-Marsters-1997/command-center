@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -23,7 +24,7 @@ import (
 
 func activeLaunchHashes(t *testing.T, store *storepkg.Store) map[string]string {
 	t.Helper()
-	if err := store.ApplyLaunchIntents(t.Context(), testNow); err != nil {
+	if err := store.ApplyLaunches(t.Context(), testNow); err != nil {
 		t.Fatalf("ApplyLaunchIntents: %v", err)
 	}
 	in, err := store.PlanInput(t.Context())
@@ -191,11 +192,11 @@ func TestLaunch(t *testing.T) {
 		st := seededStore(t, testNow)
 		spender := usage.New(cctest.Pool(st), nil)
 		deps := web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
+			Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, config.Config{}, nil),
 			Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 			Clock: fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
 		}
-		server := web.NewServer(deps)
+		server := serve(deps)
 		for workflow, want := range map[string]int{"v1": http.StatusBadRequest, "v0": http.StatusSeeOther} {
 			form := url.Values{"ticket": {"sandbox://CC-1"}, "workflow": {workflow}}
 			if got := do(t, server, http.MethodPost, "/api/launch", req{Form: form}); got.Code != want {

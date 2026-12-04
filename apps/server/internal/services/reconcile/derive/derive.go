@@ -72,6 +72,8 @@ type Recorded struct {
 	Parked     bool
 	Stage      Stage
 	StageSince option.Option[time.Time]
+	State      State
+	StateSince option.Option[time.Time]
 }
 
 type VerdictFacts struct {
@@ -103,6 +105,27 @@ type Input struct {
 	Passes       map[TicketURL][]workflow.StepRun
 	Auto         map[TicketURL]AutoHistory
 	Verifies     map[TicketURL]VerifyFact
+	Pending      []PendingRun
+	Edits        []EditIntent
+}
+
+type PendingRun struct {
+	ID            int64
+	TicketID      string
+	Kind          RunKind
+	Pgid          int
+	ProcStartedAt time.Time
+	BaselineSHA   string
+	LogPath       string
+	Step          workflow.StepName
+	WorkflowHash  string
+}
+
+type EditIntent struct {
+	ID        int64
+	TicketID  string
+	Branch    string
+	BlockedBy []string
 }
 
 type RemovalRefusal struct {
@@ -134,6 +157,7 @@ type Entry struct {
 	LockedBehind   int
 	RedBlocker     TicketURL
 	StageSince     option.Option[time.Time]
+	StateSince     option.Option[time.Time]
 }
 
 func (e Entry) HoldsWorktree() bool {
@@ -361,7 +385,13 @@ func (r Rules) Derive(in Input) Snapshot {
 			PromptHash:   membership.PromptHash, LastPush: lastPush,
 			Restacked: in.Restacked[t.URL], LaunchID: membership.LaunchID, Base: base,
 			Next: next, Workflow: membership.Workflow, Raise: raise, RedBlocker: redBlocker,
-			StageSince: in.Recorded[t.URL].StageSince,
+			StageSince: in.Recorded[t.URL].StageSince, StateSince: in.Recorded[t.URL].StateSince,
+		}
+		if state != in.Recorded[t.URL].State {
+			entry.StateSince = option.Some(in.Now)
+			staged = append(staged, Transition{
+				Ticket: t.URL, Kind: TransitionState, At: in.Now, Detail: state.String() + ": " + string(reason),
+			})
 		}
 		if stage := state.Stage(); stage != in.Recorded[t.URL].Stage {
 			entry.StageSince = option.Some(in.Now)

@@ -1,11 +1,7 @@
 package reconcile
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
@@ -52,6 +48,7 @@ const (
 	EventCILogUnavailable      = store.EventCILogUnavailable
 	EventParked                = store.EventParked
 	EventStageEntered          = store.EventStageEntered
+	EventStateEntered          = store.EventStateEntered
 )
 
 var (
@@ -70,11 +67,3 @@ var (
 	ProtectedPaths   = delivery.Protected
 	ProtectedSection = delivery.ProtectedSection
 )
-
-func (m *Module) PushedTips(ctx context.Context) (map[derive.TicketURL]derive.SHA, error) {
-	tips, err := m.deps.Store.LastPushedTips(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read pushed tips: %w", err)
-	}
-	return tips, nil
-}

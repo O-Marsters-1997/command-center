@@ -500,17 +500,19 @@ func (q *Queries) ListLatestVerifyRuns(ctx context.Context) ([]ListLatestVerifyR
 
 const listPassRuns = `-- name: ListPassRuns :many
 SELECT id, ticket_id::text AS ticket_id, step, outcome,
-  CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id
+  CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
+  COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
 WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id
 `
 
 type ListPassRunsRow struct {
-	ID        int64
-	TicketID  string
-	Step      string
-	Outcome   sql.NullString
-	SessionID string
+	ID          int64
+	TicketID    string
+	Step        string
+	Outcome     sql.NullString
+	SessionID   string
+	BaselineSHA string
 }
 
 func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
@@ -528,6 +530,7 @@ func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
 			&i.Step,
 			&i.Outcome,
 			&i.SessionID,
+			&i.BaselineSHA,
 		); err != nil {
 			return nil, err
 		}
@@ -801,17 +804,6 @@ func (q *Queries) RecordSpawn(ctx context.Context, arg RecordSpawnParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const runBaseline = `-- name: RunBaseline :one
-SELECT COALESCE(baseline_sha, '')::text AS baseline_sha FROM runs WHERE id = $1
-`
-
-func (q *Queries) RunBaseline(ctx context.Context, id int64) (string, error) {
-	row := q.db.QueryRowContext(ctx, runBaseline, id)
-	var baseline_sha string
-	err := row.Scan(&baseline_sha)
-	return baseline_sha, err
 }
 
 const runDetails = `-- name: RunDetails :one

@@ -134,12 +134,12 @@ func TestFeaturePage(t *testing.T) {
 		ctx := t.Context()
 		store := threeFeatureStore(t)
 		launchedAt := testNow.Add(-2 * time.Hour)
-		if err := store.QueueLaunchIntent(ctx, storepkg.LaunchRequest{
+		if err := store.QueueLaunch(ctx, storepkg.LaunchRequest{
 			Ticket: "sandbox://ROOT", PromptHash: "hash-1", Group: "group-a", At: launchedAt,
 		}); err != nil {
 			t.Fatalf("QueueLaunchIntent(sandbox://ROOT): %v", err)
 		}
-		if err := store.ApplyLaunchIntents(ctx, launchedAt); err != nil {
+		if err := store.ApplyLaunches(ctx, launchedAt); err != nil {
 			t.Fatalf("ApplyLaunchIntents: %v", err)
 		}
 		server := newServer(store, testNow)

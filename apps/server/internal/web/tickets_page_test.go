@@ -2,12 +2,15 @@ package web_test
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
@@ -61,6 +64,18 @@ func TestTicketsPage(t *testing.T) {
 		rec := do(t, threeFeatureServer(t), http.MethodGet, "/tickets", req{})
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body, `<div id="app">`) {
 			t.Errorf("GET /tickets = %d %q, want the app shell", rec.Code, rec.Body)
+		}
+	})
+
+	t.Run("answers that cc is starting until the loop has published a frame", func(t *testing.T) {
+		t.Parallel()
+		server := web.NewServer(web.Deps{
+			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
+			Reconcile: reconcile.New(openStore(t), nil, config.Config{}, nil),
+		})
+		rec := do(t, server, http.MethodGet, "/api/tickets", req{})
+		if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body, "starting") {
+			t.Errorf("GET /api/tickets before the first frame = %d %q, want 503 cc is starting", rec.Code, rec.Body)
 		}
 	})
 

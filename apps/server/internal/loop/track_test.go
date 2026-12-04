@@ -55,7 +55,7 @@ func validatingLoop(t *testing.T, st *storepkg.Store, validate loop.ValidateFunc
 		return "git@github.com:" + name + ".git", nil
 	}
 	return newLoopWithDeps(st, loop.Deps{
-		Observe: noOpObserve, Clock: fixedClock(testAt), Config: cfg, Workspace: ws,
+		Observe: noOpObserveIn, Clock: fixedClock(testAt), Config: cfg, Workspace: ws,
 		Runner: runner.ProcessRunner{},
 	}, append([]loop.Option{loop.WithValidator(validate), loop.WithRemoteOf(remoteOf)}, opts...)...)
 }
@@ -71,7 +71,7 @@ func readyValidator(validations *[]string) loop.ValidateFunc {
 
 func queueTrack(t *testing.T, st *storepkg.Store, repo string) {
 	t.Helper()
-	if _, err := st.QueueTrackIntent(t.Context(), repo, "", testAt); err != nil {
+	if _, err := st.QueueTrack(t.Context(), repo, "", testAt); err != nil {
 		t.Fatalf("QueueTrackIntent(%q): %v", repo, err)
 	}
 }
@@ -104,7 +104,7 @@ func TestTrack(t *testing.T) {
 			seen = repo.SeedPath
 			return readyValidator(new([]string))(ctx, dataDir, repo, now)
 		}
-		if _, err := st.QueueTrackIntent(t.Context(), "acme/new", "/home/me/new", testAt); err != nil {
+		if _, err := st.QueueTrack(t.Context(), "acme/new", "/home/me/new", testAt); err != nil {
 			t.Fatalf("QueueTrackIntent(acme/new): %v", err)
 		}
 
@@ -205,7 +205,7 @@ func TestTrack(t *testing.T) {
 		st := openStore(t)
 		upsertRepoAs(t, st, "repo", derive.RepoRefused)
 		forge := &ghtest.Forge{}
-		observe := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)
+		observe := observer(st, forge, cfg)
 		runOnce(t, newLoop(st, observe, fixedClock(testAt), cfg, ws, runner.ProcessRunner{}, loop.WithForge(forge)))
 
 		if got := repoByName(t, st,
@@ -225,7 +225,7 @@ func TestTrack(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		forge := &ghtest.Forge{}
-		observe := loop.NewObserver(reconcileOf(st), reposOf(st), forge, cfg)
+		observe := observer(st, forge, cfg)
 		lp := newLoop(st, observe, fixedClock(testAt), cfg, ws, runner.ProcessRunner{},
 			loop.WithForge(forge))
 		tick := func() repos.Repo {

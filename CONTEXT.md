@@ -72,7 +72,9 @@ you reviewed, so any later commit voids it. In a repo that gates on it, a finish
 _Avoid_: Approve (GitHub's word for a review on an open PR), publish, ship
 
 **Tick**:
-One pass of the reconcile loop: observe, derive, act.
+One pass of the reconcile loop, in phases: intake, observe and absorb, operator verbs, then
+automatic steps. Each phase reads one load of the store made at its start, and the two act phases
+each read one Frame.
 
 **Rules**:
 Everything configured that a decision reads: stacking per repo, check predicates, mergify SHA,
@@ -90,17 +92,29 @@ What `reconcile/derive` derives for every ticket in one pass from the Observatio
 reason, verbs and base, plus the tick's launch, push and draft decisions. Never stored.
 _Avoid_: Observation (the raw facts a tick read, which a Snapshot is derived from), view model
 
+**Frame**:
+One load of the store and the Snapshot derived from it, built only by `reconcile.Frame` and only by
+the loop, so the board and the loop derive under the same Rules.
+_Avoid_: Snapshot (only the derived half), state, context
+
+**Published Frame**:
+The latest Frame the loop built, held in memory with a sequence number. The loop publishes one after
+absorb, after the operator verbs and at the end of the tick; pages, the rail and the verb check read
+it, and none derives of its own. Before the first publish there is none and the board answers
+"cc is starting".
+_Avoid_: Cache, board state
+
 **Absorb**:
-The first phase of a tick: observe, then fold into the store everything that already happened.
-Cancels, disposed runs (with their spend readings), verdict transitions, merge and first-CI events.
-Absorb spawns and pushes nothing, so the Snapshot derived after it sees every fact the tick
-can learn.
+The phase after observe: fold into the store everything that already happened. Cancels, kills,
+follow-up interrupts, disposed runs (with their spend readings), verdict transitions, merge and
+first-CI events. It reads the load made at observe's start and derives nothing. Absorb spawns
+and pushes nothing, so the Frame built after it sees every fact the tick can learn.
 _Avoid_: Reconcile (the whole tick), ingest
 
 **Act**:
-The second phase of a tick, run against one Snapshot: operator verbs first, then retarget, push,
-the draft gate and launch. Launch counts the agents act spawned against the Snapshot's
-free slots.
+The last two phases of a tick. Operator verbs run against one Frame. Then the live parts of the
+observation (local tips, worktrees, process liveness) are re-read, and the automatic steps
+(overdue kills, push, the draft gate, launch and verify) run against a second Frame.
 _Avoid_: Apply, execute
 
 ### The surface

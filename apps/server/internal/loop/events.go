@@ -19,46 +19,6 @@ type RealClock struct{}
 func (RealClock) Now() time.Time                         { return time.Now() }
 func (RealClock) After(d time.Duration) <-chan time.Time { return time.After(d) }
 
-var transitionEvents = map[derive.TransitionKind]reconcile.EventKind{
-	derive.TransitionOpened:       reconcile.EventPROpened,
-	derive.TransitionMerged:       reconcile.EventPRMerged,
-	derive.TransitionChecksLanded: reconcile.EventChecksLanded,
-	derive.TransitionVerdict:      reconcile.EventVerdictTransition,
-	derive.TransitionParked:       reconcile.EventParked,
-	derive.TransitionStage:        reconcile.EventStageEntered,
-}
-
-func (l *Loop) recordTransitions(ctx context.Context, snap derive.Snapshot) error {
-	verdictChanged := false
-	for _, tr := range snap.Transitions() {
-		kind, ok := transitionEvents[tr.Kind]
-		if !ok {
-			return fmt.Errorf("transition kind %q has no event", tr.Kind)
-		}
-		ev := reconcile.Event{At: tr.At, TicketURL: string(tr.Ticket), Kind: kind, Detail: tr.Detail}
-		if err := l.reconcile.AppendEvent(ctx, ev); err != nil {
-			return fmt.Errorf("record %s for %s: %w", kind, tr.Ticket, err)
-		}
-		verdictChanged = verdictChanged || tr.Kind == derive.TransitionVerdict
-		if tr.Kind == derive.TransitionParked {
-			if err := l.notifier.Notify(ctx, "Ticket parked", string(tr.Ticket)+": "+tr.Detail); err != nil {
-				l.logger.Warn("notify parked ticket", "ticket", tr.Ticket, "err", err)
-			}
-		}
-	}
-	if !verdictChanged {
-		return nil
-	}
-	saved := make(map[string]string, len(snap.Verdicts()))
-	for url, v := range snap.Verdicts() {
-		saved[string(url)] = v
-	}
-	if err := l.reconcile.Absorb(ctx, reconcile.Absorption{Verdicts: saved}); err != nil {
-		return fmt.Errorf("absorb verdicts: %w", err)
-	}
-	return nil
-}
-
 func (l *Loop) applyDraftGate(ctx context.Context, snap derive.Snapshot) error {
 	return eachEntry(snap, func(e derive.Entry) bool { return e.ReadyToUndraft }, func(e derive.Entry) error {
 		t := e.Ticket

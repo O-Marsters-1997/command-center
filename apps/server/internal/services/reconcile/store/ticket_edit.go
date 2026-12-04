@@ -17,7 +17,7 @@ type editTicketPayload struct {
 	BlockedBy []string `json:"blocked_by"`
 }
 
-func (s *Store) QueueEditTicketIntent(ctx context.Context, e EditRequest) error {
+func (s *Store) QueueEditTicket(ctx context.Context, e EditRequest) error {
 	payload, err := json.Marshal(editTicketPayload{Branch: e.Branch, BlockedBy: nonNil(e.BlockedBy)})
 	if err != nil {
 		return fmt.Errorf("encode edit ticket intent payload for %s: %w", e.Ticket, err)
@@ -26,12 +26,7 @@ func (s *Store) QueueEditTicketIntent(ctx context.Context, e EditRequest) error 
 	return err
 }
 
-type EditTicketIntent struct {
-	ID        int64
-	TicketID  string
-	Branch    string
-	BlockedBy []string
-}
+type EditTicketIntent = derive.EditIntent
 
 // PendingEditTicketIntents orders unconsumed edits oldest first.
 func (s *Store) PendingEditTicketIntents(ctx context.Context) ([]EditTicketIntent, error) {

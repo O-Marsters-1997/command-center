@@ -104,11 +104,7 @@ func (l *Loop) advancePass(
 	ctx context.Context, t *tick, ticket reconcile.Ticket, entry derive.Entry,
 ) error {
 	url := derive.TicketURL(ticket.URL)
-	latest, err := l.reconcile.LatestRunsByTicket(ctx)
-	if err != nil {
-		return fmt.Errorf("latest runs: %w", err)
-	}
-	summary := latest[url]
+	summary := t.input.Runs[url]
 	w, ok := l.workflowByHash(summary.WorkflowHash)
 	if !ok {
 		return nil
@@ -118,11 +114,7 @@ func (l *Loop) advancePass(
 		return l.event(ctx, ticket.URL, reconcile.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
 	verify := t.obs.Settings[ticket.Repo].VerifyCommand
-	passes, err := l.reconcile.PassRuns(ctx)
-	if err != nil {
-		return fmt.Errorf("pass runs: %w", err)
-	}
-	pass := w.Pass(passes[url], len(verify) > 0)
+	pass := slices.Clone(w.Pass(t.input.Passes[url], len(verify) > 0))
 	for i := range pass {
 		pass[i].Handoff = l.readHandoff(pass[i].ID)
 	}
@@ -135,22 +127,12 @@ func (l *Loop) advancePass(
 	return err
 }
 
-func (l *Loop) passBaseline(
-	ctx context.Context, w reconcile.Workflow, run reconcile.PendingRun, hasVerify bool,
-) (string, error) {
-	passes, err := l.reconcile.PassRuns(ctx)
-	if err != nil {
-		return "", fmt.Errorf("pass runs: %w", err)
-	}
-	pass := w.Pass(passes[derive.TicketURL(run.TicketID)], hasVerify)
+func passBaseline(in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, hasVerify bool) string {
+	pass := w.Pass(in.Passes[derive.TicketURL(run.TicketID)], hasVerify)
 	if len(pass) == 0 {
-		return run.BaselineSHA, nil
+		return run.BaselineSHA
 	}
-	baseline, err := l.reconcile.RunBaseline(ctx, pass[0].ID)
-	if err != nil {
-		return "", fmt.Errorf("pass baseline: %w", err)
-	}
-	return baseline, nil
+	return pass[0].Baseline
 }
 
 func (l *Loop) writeHandoff(
@@ -191,13 +173,8 @@ func (l *Loop) tailOf(path string) string {
 	return strings.ToValidUTF8(string(buf[:n]), "")
 }
 
-func (l *Loop) prBody(ctx context.Context, url derive.TicketURL, stacked string) string {
-	latest, err := l.reconcile.LatestRunsByTicket(ctx)
-	if err != nil {
-		l.logger.Warn("read latest run for pr body", "ticket", url, "err", err)
-		return stacked
-	}
-	handoff := strings.TrimSpace(l.readHandoff(latest[url].ID).UnwrapOr(""))
+func (l *Loop) prBody(t *tick, url derive.TicketURL, stacked string) string {
+	handoff := strings.TrimSpace(l.readHandoff(t.input.Runs[url].ID).UnwrapOr(""))
 	switch {
 	case handoff == "":
 		return stacked

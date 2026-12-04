@@ -27,14 +27,14 @@ func launchTickets(t *testing.T, store *storepkg.Store, urls ...string) {
 
 func queueLaunch(t *testing.T, store *storepkg.Store, req storepkg.LaunchRequest) {
 	t.Helper()
-	if err := store.QueueLaunchIntent(t.Context(), req); err != nil {
+	if err := store.QueueLaunch(t.Context(), req); err != nil {
 		t.Fatalf("QueueLaunchIntent(%s): %v", req.Ticket, err)
 	}
 }
 
 func applyLaunches(t *testing.T, store *storepkg.Store, at time.Time) {
 	t.Helper()
-	if err := store.ApplyLaunchIntents(t.Context(), at); err != nil {
+	if err := store.ApplyLaunches(t.Context(), at); err != nil {
 		t.Fatalf("ApplyLaunchIntents: %v", err)
 	}
 }

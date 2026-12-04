@@ -703,7 +703,7 @@ func TestSessionPage(t *testing.T) {
 	t.Run("a running session shows a queued message until the loop consumes it", func(t *testing.T) {
 		t.Parallel()
 		running, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		if _, err := running.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		if _, err := running.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: sessionTicket, Verb: derive.VerbFollowUp, Payload: "use sqlite instead", At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent(follow-up): %v", err)
@@ -718,7 +718,7 @@ func TestSessionPage(t *testing.T) {
 	t.Run("a pending kill is disabled and keeps its confirmation", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: derive.RunKindAgent, Prompt: "p", KeepPrompt: true, Alive: true})
-		if _, err := st.QueueVerbIntent(t.Context(), storepkg.VerbRequest{
+		if _, err := st.Queue(t.Context(), storepkg.VerbRequest{
 			Ticket: sessionTicket, Verb: derive.VerbKill, At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueVerbIntent(kill): %v", err)
@@ -877,7 +877,7 @@ func TestSessionInsightsTab(t *testing.T) {
 	t.Run("a withdrawn merged ticket still opens its insights", func(t *testing.T) {
 		t.Parallel()
 		st := insightsTicketStore(t, now, true)
-		if _, err := st.WithdrawTicket(t.Context(), "https://github.com/acme/alpha/issues/7", now, true); err != nil {
+		if _, err := st.Withdraw(t.Context(), "https://github.com/acme/alpha/issues/7", now, true); err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
 		page, _ := getSessionAt(t, st, now, "/s/acme/alpha/7?log=insights")
@@ -889,7 +889,7 @@ func TestSessionInsightsTab(t *testing.T) {
 	t.Run("a withdrawn ticket that never merged stays not found", func(t *testing.T) {
 		t.Parallel()
 		st := insightsTicketStore(t, now, false)
-		if _, err := st.WithdrawTicket(t.Context(), "https://github.com/acme/alpha/issues/7", now, false); err != nil {
+		if _, err := st.Withdraw(t.Context(), "https://github.com/acme/alpha/issues/7", now, false); err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
 		rec := do(t, newServer(st, now), http.MethodGet, "/api/s/acme/alpha/7?log=insights", req{})
@@ -934,7 +934,7 @@ func testVerbFromSession(t *testing.T) {
 		return got.UndoID
 	}
 
-	t.Run("a verb queues, answers its undo id and shows pending on the next read", func(t *testing.T) {
+	t.Run("a verb queues, answers its undo id and shows pending once the hold expires", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
 		srv := newServer(st, testNow)
@@ -945,9 +945,13 @@ func testVerbFromSession(t *testing.T) {
 		if rec.Code != http.StatusOK || undoID(t, rec) == 0 {
 			t.Fatalf("POST /api/verb from session = %d %q, want 200 with an undo id", rec.Code, rec.Body)
 		}
-		page, _ := getSession(t, st, "/s/acme/web/1")
+		held, _ := getSession(t, st, "/s/acme/web/1")
+		if kill, ok := verbOf(held, derive.VerbKill); !ok || kill.Pending {
+			t.Errorf("kill inside the undo hold = %+v, want held, not pending", kill)
+		}
+		page, _ := getSessionAt(t, st, testNow.Add(time.Hour), "/s/acme/web/1")
 		if kill, ok := verbOf(page, derive.VerbKill); !ok || !kill.Pending {
-			t.Errorf("kill after POST = %+v, want pending", kill)
+			t.Errorf("kill after the hold = %+v, want pending", kill)
 		}
 	})
 
@@ -996,7 +1000,7 @@ func testVerbFromSession(t *testing.T) {
 		if got := undoID(t, rec); got != 0 {
 			t.Errorf("POST /api/verb remove-worktree undo id = %d, want none", got)
 		}
-		pending, err := st.PendingVerbIntents(t.Context(), derive.VerbRemoveWorktree)
+		pending, err := st.PendingIntents(t.Context(), derive.VerbRemoveWorktree)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(remove-worktree): %v", err)
 		}

@@ -70,11 +70,11 @@ func newRemoveWorktreeFixture(t *testing.T, branch string) removeWorktreeFixture
 	}
 
 	cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
-	writeRunLogFiles(t, ws.RunsDir, runID)
+	writeRunLogFiles(t, ws.RunsDir, int64(runID))
 
 	return removeWorktreeFixture{
 		root: root, repoPath: repoPath, worktreePath: worktreePath,
-		store: store, ws: ws, cfg: cfg, ticket: ticket, runID: runID, at: at,
+		store: store, ws: ws, cfg: cfg, ticket: ticket, runID: int64(runID), at: at,
 		forge: forge, forgeOption: loop.WithForge(forge),
 	}
 }
@@ -173,7 +173,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if err := f.tick(t, obs, f.at.Add(time.Second)); err != nil {
 			t.Fatalf("RunOnce (queue): %v", err)
 		}
-		pending, err := f.store.PendingIntents(t.Context())
+		pending, err := f.store.PendingIntentsByTicket(t.Context())
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}
@@ -221,7 +221,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if hasEvent(events, storepkg.EventRemoveWorktreeRefused, "") {
 			t.Error("the duplicate intent recorded a refusal")
 		}
-		pending, err := f.store.PendingIntents(t.Context())
+		pending, err := f.store.PendingIntentsByTicket(t.Context())
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}
@@ -249,7 +249,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if _, err := os.Stat(f.worktreePath); err != nil {
 			t.Errorf("worktree while the removal is held: %v, want it preserved", err)
 		}
-		pending, err := f.store.PendingIntents(t.Context())
+		pending, err := f.store.PendingIntentsByTicket(t.Context())
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}
@@ -276,7 +276,7 @@ func TestRemoveWorktree(t *testing.T) {
 		if _, err := os.Stat(f.worktreePath); err != nil {
 			t.Errorf("worktree after refused removal: %v, want it preserved", err)
 		}
-		pending, err := f.store.PendingIntents(t.Context())
+		pending, err := f.store.PendingIntentsByTicket(t.Context())
 		if err != nil {
 			t.Fatalf("PendingIntents(): %v", err)
 		}

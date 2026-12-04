@@ -12,7 +12,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -60,8 +62,9 @@ func TestReader_Expanded(t *testing.T) {
 	st, dataDir := threeGapsFixture(t)
 	spender := usage.New(cctest.Pool(st), nil)
 	reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-	rec := reconcile.New(st, spender, nil)
-	reader := view.NewReader(rec, spender, nil, reposModule, dataDir, view.ReaderSettings{})
+	rec := reconcile.New(st, spender, config.Config{}, nil)
+	board := publishedtest.Board(t, rec, testNow)
+	reader := view.NewReader(rec, board, spender, nil, reposModule, dataDir, view.ReaderSettings{})
 	ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}
 
 	tests := []struct {

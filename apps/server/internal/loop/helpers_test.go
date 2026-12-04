@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -26,11 +27,14 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
@@ -210,13 +214,21 @@ func canonicalJSON(t *testing.T, raw []byte) []byte {
 	return canonical
 }
 
+var republishers sync.Map
+
 func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...web.Option) *web.Server {
 	spender := usage.New(cctest.Pool(st), nil)
+	rec := reconcile.New(st, spender, config.Config{}, nil)
+	board := published.New(stream.Discard{})
 	deps := web.Deps{
-		Logger: discardLog, Usage: spender, Reconcile: reconcile.New(st, spender, nil),
+		Logger: discardLog, Usage: spender, Reconcile: rec, Board: board,
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: clock, DataDir: dataDir,
 	}
-	return web.NewServer(deps, opts...)
+	server := web.NewServer(deps, opts...)
+	republishers.Store(server, func(ctx context.Context) error {
+		return publishedtest.Publish(ctx, rec, board, clock.Now())
+	})
+	return server
 }
 
 type boardRow struct {
@@ -247,6 +259,11 @@ func rowFor(t *testing.T, server *web.Server, ticketURL string) boardRow {
 
 func renderPath(t *testing.T, server *web.Server, path string) string {
 	t.Helper()
+	if republish, ok := republishers.Load(server); ok {
+		if err := republish.(func(context.Context) error)(t.Context()); err != nil {
+			t.Fatalf("publish frame: %v", err)
+		}
+	}
 	rec := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, path, nil)
 	server.ServeHTTP(rec, request)

@@ -17,13 +17,13 @@ import (
 
 func pendingVerbs(t *testing.T, store *storepkg.Store, verb derive.Verb) []string {
 	t.Helper()
-	pending, err := store.PendingVerbIntents(t.Context(), verb)
+	pending, err := store.PendingIntents(t.Context(), verb)
 	if err != nil {
 		t.Fatalf("PendingVerbIntents(%s): %v", verb, err)
 	}
 	var got []string
 	for _, intent := range pending {
-		got = append(got, intent.TicketID+" "+intent.Payload)
+		got = append(got, string(intent.Ticket)+" "+intent.Payload)
 	}
 	return got
 }

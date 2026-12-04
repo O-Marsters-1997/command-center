@@ -14,32 +14,20 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
-type ObserveFunc func(ctx context.Context) (derive.Observation, error)
+type ObserveFunc func(ctx context.Context, in derive.Input) (derive.Observation, error)
 
-func NewObserver(rec *reconcile.Module, rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
-	return func(ctx context.Context) (derive.Observation, error) {
+func NewObserver(rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
+	return func(ctx context.Context, in derive.Input) (derive.Observation, error) {
 		observable, err := observableRepos(ctx, rm, cfg.DataDir)
 		if err != nil {
 			return derive.Observation{}, fmt.Errorf("list observable repos: %w", err)
 		}
-		tickets, err := rec.Tickets(ctx)
-		if err != nil {
-			return derive.Observation{}, fmt.Errorf("list tickets: %w", err)
-		}
-		prevObs, _, err := rec.LastObservation(ctx)
-		if err != nil {
-			return derive.Observation{}, fmt.Errorf("last observation: %w", err)
-		}
-		pushedTips, err := rec.PushedTips(ctx)
-		if err != nil {
-			return derive.Observation{}, fmt.Errorf("last pushed tips: %w", err)
-		}
+		tickets, prevObs := in.Tickets, in.Obs
 
 		obs := derive.NewObservation(time.Time{})
 		for _, repo := range observable {
@@ -47,7 +35,7 @@ func NewObserver(rec *reconcile.Module, rm *repos.Module, forge gh.Forge, cfg co
 			read := repoRead{
 				name: repo.Name, path: path, userConfig: cfg.ClaudeUserConfig, branches: branchesFor(tickets, repo.Name),
 				issues: issuesFor(tickets, repo.Name),
-				pushed: pushedTipsFor(tickets, repo.Name, pushedTips),
+				pushed: pushedTipsFor(tickets, repo.Name, in.Verdict.PushRows),
 			}
 			part, err := observeRepo(ctx, forge, read, prevObs)
 			if err != nil {
@@ -69,23 +57,24 @@ type repoRead struct {
 	pushed     map[string]derive.SHA
 }
 
-func issuesFor(tickets []reconcile.Ticket, repo string) []string {
+func issuesFor(tickets []derive.Ticket, repo string) []string {
 	var urls []string
 	for _, t := range tickets {
-		if t.Repo == repo && strings.HasPrefix(t.URL, "https://github.com/") && strings.Contains(t.URL, "/issues/") {
-			urls = append(urls, t.URL)
+		url := string(t.URL)
+		if t.Repo == repo && strings.HasPrefix(url, "https://github.com/") && strings.Contains(url, "/issues/") {
+			urls = append(urls, url)
 		}
 	}
 	return urls
 }
 
 func pushedTipsFor(
-	tickets []reconcile.Ticket, repo string, tips map[derive.TicketURL]derive.SHA,
+	tickets []derive.Ticket, repo string, rows map[derive.TicketURL]derive.PushRow,
 ) map[string]derive.SHA {
 	out := map[string]derive.SHA{}
 	for _, t := range tickets {
-		if tip, ok := tips[derive.TicketURL(t.URL)]; ok && t.Repo == repo {
-			out[t.Branch] = tip
+		if row, ok := rows[t.URL]; ok && t.Repo == repo {
+			out[t.Branch] = row.PushedTip
 		}
 	}
 	return out
@@ -343,7 +332,7 @@ func observableRepos(ctx context.Context, rm *repos.Module, dataDir string) ([]r
 	}), nil
 }
 
-func branchesFor(tickets []reconcile.Ticket, repo string) []string {
+func branchesFor(tickets []derive.Ticket, repo string) []string {
 	var branches []string
 	for _, t := range tickets {
 		if t.Repo == repo {
@@ -366,16 +355,5 @@ func planPR(pr gh.PR) derive.PR {
 		BaseOid:     derive.SHA(pr.BaseOid),
 		AuthorLogin: pr.AuthorLogin, IsDraft: pr.IsDraft, State: derive.PRState(pr.State),
 		Checks: checks, Labels: pr.Labels, MergedAt: pr.MergedAt, Title: pr.Title, URL: pr.URL,
-	}
-}
-
-func (l *Loop) rereadLocalTips(ctx context.Context, obs derive.Observation) {
-	for key := range obs.Worktrees {
-		tip, err := git.BranchTip(ctx, l.checkout(key.Repo), key.Branch)
-		if err != nil {
-			l.logger.Warn("reread local tip", "repo", key.Repo, "branch", key.Branch, "err", err)
-			continue
-		}
-		obs.LocalTips[key] = derive.SHA(tip)
 	}
 }

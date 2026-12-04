@@ -14,6 +14,9 @@ func TestRecordShown(t *testing.T) {
 	if transcripts.RecordShown(reconcile.Event{Kind: "stage_entered"}) {
 		t.Error("RecordShown(stage_entered) = true, want false")
 	}
+	if !transcripts.RecordShown(reconcile.Event{Kind: reconcile.EventStateEntered}) {
+		t.Error("RecordShown(state_entered) = false, want true")
+	}
 	if !transcripts.RecordShown(reconcile.Event{Kind: reconcile.EventPROpened}) {
 		t.Error("RecordShown(pr_opened) = false, want true")
 	}

@@ -1,19 +1,24 @@
 package web_test
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker/trackertest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -59,8 +64,11 @@ func openTrackedServer(
 ) *web.Server {
 	logger := slog.New(slog.DiscardHandler)
 	deps := web.Deps{
-		Logger: logger, Reconcile: reconcile.New(st, nil, nil), Clock: clock, DataDir: dataDir, Hub: stream.NewHub(),
+		Logger: logger, Clock: clock, DataDir: dataDir, Hub: stream.NewHub(),
+		Reconcile: reconcile.New(st, nil, config.Config{}, nil),
 	}
+	board := published.New(deps.Hub)
+	deps.Board = board
 	if pool := cctest.Pool(st); pool != nil {
 		if resolve == nil {
 			resolve = func(tracker.Kind, string) (tracker.Source, error) { return &trackertest.Source{}, nil }
@@ -68,13 +76,44 @@ func openTrackedServer(
 		deps.Repos = repos.New(pool, resolve, clock, deps.Hub, logger)
 		module := usage.New(pool, logger)
 		deps.Usage = module
-		deps.Reconcile = reconcile.New(st, module, nil)
+		deps.Reconcile = reconcile.New(st, module, config.Config{}, nil)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
-		reader := view.NewReader(deps.Reconcile, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(deps.Reconcile, board, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
-	return web.NewServer(deps, opts...)
+	return serve(deps, opts...)
+}
+
+var republishers sync.Map
+
+func serve(deps web.Deps, opts ...web.Option) *web.Server {
+	if deps.Board == nil {
+		deps.Board = published.New(stream.Discard{})
+	}
+	server := web.NewServer(deps, opts...)
+	if deps.Usage == nil {
+		return server
+	}
+	publish := func(ctx context.Context) error {
+		return publishedtest.Publish(ctx, deps.Reconcile, deps.Board, deps.Clock.Now())
+	}
+	republishers.Store(server, publish)
+	if err := publish(context.Background()); err != nil {
+		return server
+	}
+	return server
+}
+
+func republish(t *testing.T, h http.Handler) {
+	t.Helper()
+	fn, ok := republishers.Load(h)
+	if !ok {
+		return
+	}
+	if err := fn.(func(context.Context) error)(t.Context()); err != nil {
+		t.Logf("republish: %v", err)
+	}
 }
 
 type nudgeFunc func()
@@ -83,8 +122,8 @@ func (f nudgeFunc) Nudge() { f() }
 
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
 	spender := usage.New(cctest.Pool(st), nil)
-	return web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
+	return serve(web.Deps{
+		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, config.Config{}, nil),
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }
@@ -108,6 +147,7 @@ type resp struct {
 
 func do(t *testing.T, h http.Handler, method, target string, r req) resp {
 	t.Helper()
+	republish(t, h)
 	body := ""
 	if r.Form != nil {
 		body = r.Form.Encode()

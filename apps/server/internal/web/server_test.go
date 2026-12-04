@@ -12,11 +12,15 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
@@ -48,12 +52,12 @@ func seededQueued(t *testing.T) *storepkg.Store {
 	t.Helper()
 
 	store := seededStore(t, testNow)
-	if err := store.QueueLaunchIntent(t.Context(), storepkg.LaunchRequest{
+	if err := store.QueueLaunch(t.Context(), storepkg.LaunchRequest{
 		Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-1", At: testNow,
 	}); err != nil {
 		t.Fatalf("QueueLaunchIntent: %v", err)
 	}
-	if err := store.ApplyLaunchIntents(t.Context(), testNow); err != nil {
+	if err := store.ApplyLaunches(t.Context(), testNow); err != nil {
 		t.Fatalf("ApplyLaunchIntents: %v", err)
 	}
 	return store
@@ -79,7 +83,7 @@ func seededStore(t *testing.T, observedAt time.Time) *storepkg.Store {
 		t.Fatalf("SaveObservation: %v", err)
 	}
 	tickErr := storepkg.TickError{At: observedAt.Add(15 * time.Second), Message: "observe: gh pr list: exit status 1"}
-	if err := store.RecordTickError(ctx, tickErr); err != nil {
+	if err := store.RecordTickError(ctx, tickErr.At, tickErr.Message); err != nil {
 		t.Fatalf("RecordTickError: %v", err)
 	}
 	return store
@@ -92,7 +96,7 @@ func seededStoreAtTestNow(t *testing.T) *storepkg.Store {
 
 func pendingMutationIntentCount(t *testing.T, store *storepkg.Store) int {
 	t.Helper()
-	byTicket, err := store.PendingIntents(t.Context())
+	byTicket, err := store.PendingIntentsByTicket(t.Context())
 	if err != nil {
 		t.Fatalf("PendingIntents: %v", err)
 	}
@@ -155,9 +159,10 @@ func TestServer(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
 		var logs bytes.Buffer
+		module := reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{}, nil)
 		server := web.NewServer(web.Deps{
 			Logger:    slog.New(slog.NewTextHandler(&logs, nil)),
-			Reconcile: reconcile.New(st, nil, nil), Clock: fixedClock(testNow),
+			Reconcile: module, Clock: fixedClock(testNow), Board: publishedtest.Board(t, module, testNow),
 		})
 		if err := st.Close(); err != nil {
 			t.Fatalf("Close: %v", err)
@@ -257,7 +262,7 @@ func TestServer(t *testing.T) {
 		t.Parallel()
 		server := web.NewServer(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
-			Reconcile: reconcile.New(openStore(t), nil, nil),
+			Reconcile: reconcile.New(openStore(t), nil, config.Config{}, nil),
 			Assets:    fstest.MapFS{"app.css": {Data: []byte("body{}")}},
 		})
 

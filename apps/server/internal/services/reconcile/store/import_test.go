@@ -39,7 +39,7 @@ func TestStore_ImportTickets(t *testing.T) {
 				Branch: "cc-1-add-x", Repo: "alpha", Source: "github",
 			},
 		}
-		if err := store.ImportTickets(ctx, "project:x", first, at); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", first, at); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
 
@@ -65,7 +65,7 @@ func TestStore_ImportTickets(t *testing.T) {
 			BlockedBy: []string{"https://github.com/acme/alpha/issues/3"},
 			Branch:    "cc-1-add-x-renamed", Repo: "alpha", Source: "github",
 		}}
-		if err := store.ImportTickets(ctx, "project:x", second, at.Add(time.Hour)); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", second, at.Add(time.Hour)); err != nil {
 			t.Fatalf("ImportTickets again: %v", err)
 		}
 
@@ -89,10 +89,10 @@ func TestStore_ImportTickets(t *testing.T) {
 		seed := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: url, Number: 1, Title: "Add x", Status: "ready"}, "alpha"),
 		}
-		if err := st.ImportTickets(ctx, "project:x", seed, at); err != nil {
+		if err := st.ImportFeatureTickets(ctx, "project:x", seed, at); err != nil {
 			t.Fatalf("ImportTickets (seed): %v", err)
 		}
-		if err := st.QueueEditTicketIntent(ctx, storepkg.EditRequest{
+		if err := st.QueueEditTicket(ctx, storepkg.EditRequest{
 			Ticket: url, Branch: "cc-1-custom-branch", At: at.Add(time.Minute),
 		}); err != nil {
 			t.Fatalf("QueueEditTicketIntent: %v", err)
@@ -100,7 +100,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		again := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: url, Number: 1, Title: "Add x, renamed", Status: "in-progress"}, "alpha"),
 		}
-		if err := st.ImportTickets(ctx, "project:x", again, at.Add(time.Hour)); err != nil {
+		if err := st.ImportFeatureTickets(ctx, "project:x", again, at.Add(time.Hour)); err != nil {
 			t.Fatalf("ImportTickets (again): %v", err)
 		}
 		intents, err := st.PendingEditTicketIntents(ctx)
@@ -123,7 +123,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		tickets := []storepkg.ImportedTicket{
 			{URL: "https://x/1", Title: "t", Branch: "cc-1-t", Repo: "r", Source: "github"},
 		}
-		if err := store.ImportTickets(t.Context(), "project:x", tickets, now); err != nil {
+		if err := store.ImportFeatureTickets(t.Context(), "project:x", tickets, now); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
 		got := readTickets(t, store)
@@ -140,13 +140,13 @@ func TestStore_ImportTickets(t *testing.T) {
 		tickets := []storepkg.ImportedTicket{
 			{URL: url, Title: "One", Branch: "cc-1-one", Repo: "alpha", Source: "github"},
 		}
-		if err := s.ImportTickets(ctx, "project:x", tickets, testNow); err != nil {
+		if err := s.ImportFeatureTickets(ctx, "project:x", tickets, testNow); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
 		if err := s.SaveObservation(ctx, derive.Observation{}); err != nil {
 			t.Fatalf("SaveObservation: %v", err)
 		}
-		if err := s.ImportTickets(ctx, "project:x", tickets, testNow); err != nil {
+		if err := s.ImportFeatureTickets(ctx, "project:x", tickets, testNow); err != nil {
 			t.Fatalf("ImportTickets with an observation: %v", err)
 		}
 		if err := s.EditTicket(ctx, url, "issue-1/one", nil); err != nil {
@@ -164,7 +164,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		withdrawn := tracker.Ticket{URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Add y"}
 
 		both := []storepkg.ImportedTicket{imported(kept, "alpha"), imported(withdrawn, "alpha")}
-		if err := store.ImportTickets(ctx, "project:x", both, at); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", both, at); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(
@@ -174,23 +174,23 @@ func TestStore_ImportTickets(t *testing.T) {
 		}
 
 		onlyKept := []storepkg.ImportedTicket{imported(kept, "alpha")}
-		if err := store.ImportTickets(ctx, "project:x", onlyKept, at.Add(time.Hour)); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", onlyKept, at.Add(time.Hour)); err != nil {
 			t.Fatalf("ImportTickets after relabelling to backlog: %v", err)
 		}
 		if got := ticketURLs(readTickets(t, store)); !cmp.Equal(got, []string{kept.URL}) {
 			t.Fatalf("Tickets() after withdrawal = %v, want [%s]", got, kept.URL)
 		}
-		if diff := cmp.Diff([]int64{runID}, runIDsFor(t, store, withdrawn.URL)); diff != "" {
+		if diff := cmp.Diff([]int64{int64(runID)}, runIDsFor(t, store, withdrawn.URL)); diff != "" {
 			t.Errorf("RunIDsForTicket(%s) after withdrawal mismatch (-want +got):\n%s", withdrawn.URL, diff)
 		}
 
-		if err := store.ImportTickets(ctx, "project:x", both, at.Add(2*time.Hour)); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", both, at.Add(2*time.Hour)); err != nil {
 			t.Fatalf("ImportTickets after relabelling back: %v", err)
 		}
 		if got := readTickets(t, store); len(got) != 2 {
 			t.Fatalf("Tickets() after restoration = %+v, want %s restored alongside %s", got, withdrawn.URL, kept.URL)
 		}
-		if diff := cmp.Diff([]int64{runID}, runIDsFor(t, store, withdrawn.URL)); diff != "" {
+		if diff := cmp.Diff([]int64{int64(runID)}, runIDsFor(t, store, withdrawn.URL)); diff != "" {
 			t.Errorf("RunIDsForTicket(%s) after restoration mismatch (-want +got):\n%s", withdrawn.URL, diff)
 		}
 	})
@@ -211,7 +211,7 @@ func TestStore_ImportTickets(t *testing.T) {
 			t *testing.T, store *storepkg.Store, feature string, at time.Time, ts ...storepkg.ImportedTicket,
 		) {
 			t.Helper()
-			if err := store.ImportTickets(t.Context(), feature, ts, at); err != nil {
+			if err := store.ImportFeatureTickets(t.Context(), feature, ts, at); err != nil {
 				t.Fatalf("ImportTickets(%s): %v", feature, err)
 			}
 		}
@@ -312,13 +312,13 @@ func TestStore_ImportTickets(t *testing.T) {
 		relabelled := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: "https://github.com/acme/alpha/issues/1", Number: 1, Title: "Add x"}, "alpha"),
 		}
-		if err := store.ImportTickets(ctx, "project:x", relabelled, testNow); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", relabelled, testNow); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
-		if err := store.ImportTickets(ctx, "project:x", nil, testNow.Add(time.Hour)); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", nil, testNow.Add(time.Hour)); err != nil {
 			t.Fatalf("ImportTickets withdrawing: %v", err)
 		}
-		if err := store.ImportTickets(ctx, "project:y", relabelled, testNow.Add(2*time.Hour)); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:y", relabelled, testNow.Add(2*time.Hour)); err != nil {
 			t.Fatalf("ImportTickets(project:y) error = %v, want a withdrawn ticket to import cleanly", err)
 		}
 		tickets := readTickets(t, store)
@@ -334,14 +334,14 @@ func TestStore_ImportTickets(t *testing.T) {
 
 		contested := "https://github.com/acme/alpha/issues/1"
 		first := []storepkg.ImportedTicket{imported(tracker.Ticket{URL: contested, Number: 1, Title: "Add x"}, "alpha")}
-		if err := store.ImportTickets(ctx, "project:x", first, testNow); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", first, testNow); err != nil {
 			t.Fatalf("ImportTickets: %v", err)
 		}
 		second := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Add y"}, "alpha"),
 			imported(tracker.Ticket{URL: contested, Number: 1, Title: "Add x"}, "alpha"),
 		}
-		err := store.ImportTickets(ctx, "project:y", second, testNow.Add(time.Hour))
+		err := store.ImportFeatureTickets(ctx, "project:y", second, testNow.Add(time.Hour))
 		conflict, ok := errors.AsType[*storepkg.FeatureConflictError](err)
 		if !ok {
 			t.Fatalf("ImportTickets(project:y) error = %v, want a *FeatureConflictError", err)
@@ -365,7 +365,7 @@ func TestStore_ImportTickets(t *testing.T) {
 		outsiderSeed := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: outsider, Number: 1, Title: "Outsider"}, "alpha"),
 		}
-		if err := store.ImportTickets(ctx, "project:x", outsiderSeed, testNow); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:x", outsiderSeed, testNow); err != nil {
 			t.Fatalf("ImportTickets outsider: %v", err)
 		}
 		blocked := "https://github.com/acme/beta/issues/2"
@@ -373,7 +373,7 @@ func TestStore_ImportTickets(t *testing.T) {
 			imported(tracker.Ticket{URL: "https://github.com/acme/beta/issues/3", Number: 3, Title: "Add z"}, "beta"),
 			imported(tracker.Ticket{URL: blocked, Number: 2, Title: "Add y", BlockedBy: []string{outsider}}, "beta"),
 		}
-		err := store.ImportTickets(ctx, "project:y", second, testNow.Add(time.Hour))
+		err := store.ImportFeatureTickets(ctx, "project:y", second, testNow.Add(time.Hour))
 		closure, ok := errors.AsType[*storepkg.FeatureClosureError](err)
 		if !ok {
 			t.Fatalf("ImportTickets(project:y) error = %v, want a *FeatureClosureError", err)
@@ -396,7 +396,7 @@ func TestStore_ImportTickets(t *testing.T) {
 			URL: "https://github.com/acme/alpha/issues/2", Number: 2, Title: "Dependent", BlockedBy: []string{unseen},
 		}
 		batch := []storepkg.ImportedTicket{imported(dependent, "alpha")}
-		err := openStore(t).ImportTickets(t.Context(), "project:x", batch, testNow)
+		err := openStore(t).ImportFeatureTickets(t.Context(), "project:x", batch, testNow)
 		closure, ok := errors.AsType[*storepkg.FeatureClosureError](err)
 		if !ok {
 			t.Fatalf("ImportTickets() error = %v, want a *FeatureClosureError", err)

@@ -10,8 +10,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	memorysvc "github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -117,6 +117,7 @@ var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
 	reconcile        *reconcile.Module
+	board            *published.Board
 	dataDir          string
 	spendLimit5h     int
 	boardPollSeconds int
@@ -169,11 +170,12 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	rec *reconcile.Module, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
+	rec *reconcile.Module, board *published.Board, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
 	dataDir string, settings ReaderSettings,
 ) *Reader {
 	return &Reader{
 		reconcile:        rec,
+		board:            board,
 		usage:            spender,
 		memory:           mem,
 		repos:            repoSvc,
@@ -184,13 +186,21 @@ func NewReader(
 	}
 }
 
-func (r *Reader) Snapshot(ctx context.Context, now time.Time) (derive.Snapshot, error) {
-	in, err := r.reconcile.Load(ctx)
-	if err != nil {
-		return derive.Snapshot{}, fmt.Errorf("load plan input: %w", err)
+var ErrStarting = apperr.Unavailable("cc is starting")
+
+func (r *Reader) published() (reconcile.Frame, error) {
+	latest, ok := r.board.Latest()
+	if !ok {
+		return reconcile.Frame{}, ErrStarting
 	}
-	in.Now = now
-	return derive.Daemon{Workflows: reconcile.Workflows(config.Workflows())}.Derive(in), nil
+	return latest.Frame, nil
+}
+
+func (r *Reader) FrameSeq() uint64 { return r.board.Seq() }
+
+func (r *Reader) Snapshot() (derive.Snapshot, error) {
+	f, err := r.published()
+	return f.Snapshot, err
 }
 
 func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board, error) {

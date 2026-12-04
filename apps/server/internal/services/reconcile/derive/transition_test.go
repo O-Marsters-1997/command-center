@@ -195,7 +195,7 @@ func TestSnapshot_Verdicts(t *testing.T) {
 func withoutStage(ts []derive.Transition) []derive.Transition {
 	var out []derive.Transition
 	for _, tr := range ts {
-		if tr.Kind != derive.TransitionStage {
+		if tr.Kind != derive.TransitionStage && tr.Kind != derive.TransitionState {
 			out = append(out, tr)
 		}
 	}
@@ -219,7 +219,7 @@ func TestSnapshot_StageEntered(t *testing.T) {
 		snap := derive.Rules{}.Derive(in)
 
 		want := []derive.Transition{{Ticket: tk.URL, Kind: derive.TransitionStage, At: now, Detail: string(stage)}}
-		if diff := cmp.Diff(want, snap.Transitions()); diff != "" {
+		if diff := cmp.Diff(want, onlyKind(snap.Transitions(), derive.TransitionStage)); diff != "" {
 			t.Errorf("Transitions() mismatch (-want +got):\n%s", diff)
 		}
 		if got := snap.Entries[0].StageSince; got != option.Some(now) {
@@ -235,11 +235,64 @@ func TestSnapshot_StageEntered(t *testing.T) {
 		}}
 		snap := derive.Rules{}.Derive(in)
 
-		if got := snap.Transitions(); len(got) != 0 {
-			t.Errorf("Transitions() = %+v, want none", got)
+		if got := onlyKind(snap.Transitions(), derive.TransitionStage); len(got) != 0 {
+			t.Errorf("stage transitions = %+v, want none", got)
 		}
 		if got := snap.Entries[0].StageSince; got != option.Some(earlier) {
 			t.Errorf("StageSince = %v, want %v", got, earlier)
+		}
+	})
+}
+
+func onlyKind(ts []derive.Transition, kind derive.TransitionKind) []derive.Transition {
+	var out []derive.Transition
+	for _, tr := range ts {
+		if tr.Kind == kind {
+			out = append(out, tr)
+		}
+	}
+	return out
+}
+
+func TestSnapshot_StateEntered(t *testing.T) {
+	t.Parallel()
+
+	tk := ticket("1", "cc-1")
+	now := time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
+	earlier := now.Add(-time.Hour)
+	entry := derive.Rules{}.Derive(derive.Input{Now: now, Tickets: []derive.Ticket{tk}}).Entries[0]
+	recorded := func(state derive.State) derive.Input {
+		return derive.Input{Now: now, Tickets: []derive.Ticket{tk}, Recorded: map[derive.TicketURL]derive.Recorded{
+			tk.URL: {State: state, StateSince: option.Some(earlier)},
+		}}
+	}
+
+	t.Run("a state change emits the state and its reason and stamps the entry", func(t *testing.T) {
+		t.Parallel()
+
+		snap := derive.Rules{}.Derive(recorded(derive.Running))
+
+		want := []derive.Transition{{
+			Ticket: tk.URL, Kind: derive.TransitionState, At: now, Detail: entry.State.String() + ": " + string(entry.Reason),
+		}}
+		if diff := cmp.Diff(want, onlyKind(snap.Transitions(), derive.TransitionState)); diff != "" {
+			t.Errorf("state transitions mismatch (-want +got):\n%s", diff)
+		}
+		if got := snap.Entries[0].StateSince; got != option.Some(now) {
+			t.Errorf("StateSince = %v, want %v", got, now)
+		}
+	})
+
+	t.Run("an unchanged state emits nothing and keeps the recorded time", func(t *testing.T) {
+		t.Parallel()
+
+		snap := derive.Rules{}.Derive(recorded(entry.State))
+
+		if got := onlyKind(snap.Transitions(), derive.TransitionState); len(got) != 0 {
+			t.Errorf("state transitions = %+v, want none", got)
+		}
+		if got := snap.Entries[0].StateSince; got != option.Some(earlier) {
+			t.Errorf("StateSince = %v, want %v", got, earlier)
 		}
 	})
 }

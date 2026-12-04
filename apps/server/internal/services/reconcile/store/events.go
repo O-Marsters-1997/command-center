@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
 )
 
@@ -47,6 +48,7 @@ const (
 	EventCILogUnavailable      EventKind = "ci_log_unavailable"
 	EventParked                EventKind = "parked"
 	EventStageEntered          EventKind = "stage_entered"
+	EventStateEntered          EventKind = "state_entered"
 )
 
 var allEventKinds = []EventKind{
@@ -57,7 +59,7 @@ var allEventKinds = []EventKind{
 	EventSpawnFailed, EventWorktreeRemoved, EventLaunchCancelled, EventMergeAborted,
 	EventMergeAbortFailed, EventFollowUpRefused, EventDraftReady, EventDraftReadyFailed, EventLaunch,
 	EventResolveStarted, EventResolveRefused, EventRaiseRefused, EventCILogUnavailable,
-	EventParked, EventStageEntered,
+	EventParked, EventStageEntered, EventStateEntered,
 }
 
 type ConflictPath struct {
@@ -65,13 +67,20 @@ type ConflictPath struct {
 	Generated bool
 }
 
-func (s *Store) RecordRefreshConflict(ctx context.Context, ticket, detail string, paths []ConflictPath) error {
+type RefreshConflict struct {
+	Ticket derive.TicketURL
+	Detail string
+	Paths  []ConflictPath
+}
+
+func (s *Store) RecordRefreshConflict(ctx context.Context, c RefreshConflict) error {
+	ticket, detail := string(c.Ticket), c.Detail
 	type row struct {
 		Path      string `json:"path"`
 		Generated bool   `json:"generated"`
 	}
-	rows := make([]row, len(paths))
-	for i, p := range paths {
+	rows := make([]row, len(c.Paths))
+	for i, p := range c.Paths {
 		rows[i] = row(p)
 	}
 	encoded, err := encodeJSON("conflict paths", rows)

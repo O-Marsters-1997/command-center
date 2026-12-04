@@ -27,7 +27,9 @@ func (t Ticket) Plan() derive.Ticket {
 	for i, url := range t.BlockedBy {
 		blockedBy[i] = derive.TicketURL(url)
 	}
-	return derive.Ticket{URL: derive.TicketURL(t.URL), Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy}
+	return derive.Ticket{
+		URL: derive.TicketURL(t.URL), Repo: t.Repo, Branch: t.Branch, BlockedBy: blockedBy, Title: t.Title, Body: t.Body,
+	}
 }
 
 type ImportedTicket struct {

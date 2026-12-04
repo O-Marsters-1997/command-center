@@ -17,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -50,12 +51,29 @@ func openPRs(t *testing.T, forge *ghtest.Forge) map[string]gh.PR {
 	return snap.ByBranch
 }
 
+type observeFn = func(context.Context) (derive.Observation, error)
+
+func observer(st *storepkg.Store, forge gh.Forge, cfg config.Config) observeFn {
+	observe := loop.NewObserver(reposOf(st), forge, cfg)
+	return func(ctx context.Context) (derive.Observation, error) {
+		in, err := reconcile.New(st, noSpend{}, cfg, nil).Load(ctx)
+		if err != nil {
+			return derive.Observation{}, err
+		}
+		return observe(ctx, in)
+	}
+}
+
+func lift(observe observeFn) loop.ObserveFunc {
+	return func(ctx context.Context, _ derive.Input) (derive.Observation, error) { return observe(ctx) }
+}
+
 func newLoop(
-	st *storepkg.Store, observe loop.ObserveFunc, clock loop.Clock, cfg config.Config, ws config.Workspace,
+	st *storepkg.Store, observe observeFn, clock loop.Clock, cfg config.Config, ws config.Workspace,
 	rn runner.Runner, opts ...loop.Option,
 ) *loop.Loop {
 	return newLoopWithDeps(st, loop.Deps{
-		Observe: observe, Clock: clock, Config: cfg, Workspace: ws, Runner: rn,
+		Observe: lift(observe), Clock: clock, Config: cfg, Workspace: ws, Runner: rn,
 	}, opts...)
 }
 
@@ -68,8 +86,8 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 		opt(&deps)
 	}
 	observe := deps.Observe
-	completeObserve := func(ctx context.Context) (derive.Observation, error) {
-		obs, err := observe(ctx)
+	completeObserve := func(ctx context.Context, in derive.Input) (derive.Observation, error) {
+		obs, err := observe(ctx, in)
 		if err != nil {
 			return obs, err
 		}
@@ -94,7 +112,7 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 		deps.Repos = reposOf(st)
 	}
 	if deps.Reconcile == nil {
-		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), nil)
+		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), deps.Config, nil)
 	}
 	if deps.Forge == nil {
 		deps.Forge = &ghtest.Forge{}
@@ -111,9 +129,10 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	if deps.RemoteOf == nil {
 		deps.RemoteOf = func(context.Context, string) (string, error) { return "", errNoRemote }
 	}
-	if deps.Publisher == nil {
-		deps.Publisher = stream.Discard{}
+	if deps.Board == nil {
+		deps.Board = published.New(stream.Discard{})
 	}
+	deps.Board.Record(deps.Reconcile, deps.Notifier, deps.Logger)
 	if deps.Workflows == nil {
 		deps.Workflows = reconcile.Workflows(config.Workflows())
 	}
@@ -122,8 +141,6 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 }
 
 var errNoRemote = errors.New("remote lookup not stubbed")
-
-func reconcileOf(st *storepkg.Store) *reconcile.Module { return reconcile.New(st, nil, nil) }
 
 func reposOf(st *storepkg.Store) *repos.Module {
 	return repos.New(cctest.Pool(st), nil, nil, nil, nil)

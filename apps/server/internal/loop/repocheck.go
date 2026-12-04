@@ -43,21 +43,14 @@ func (l *Loop) validateCloningRepos(ctx context.Context) error {
 }
 
 func (l *Loop) recordTickError(ctx context.Context, message string) error {
-	last, err := l.reconcile.LastError(ctx)
-	if err != nil {
-		return fmt.Errorf("last tick error: %w", err)
-	}
-	if last.IsSome() && last.Unwrap().Message == message {
-		return nil
-	}
 	if err := l.reconcile.RecordTickError(ctx, l.clock.Now(), message); err != nil {
 		return fmt.Errorf("record tick error: %w", err)
 	}
 	return nil
 }
 
-func (l *Loop) applyTrackIntents(ctx context.Context) error {
-	return l.eachPendingIntent(ctx, derive.VerbTrack, func(intent derive.Intent) (handled, error) {
+func (l *Loop) applyTrackIntents(ctx context.Context, in derive.Input) error {
+	return l.eachPendingIntent(ctx, in, derive.VerbTrack, func(intent derive.Intent) (handled, error) {
 		tracked, err := l.repos.Repos(ctx)
 		if err != nil {
 			return handled{}, fmt.Errorf("list repos: %w", err)

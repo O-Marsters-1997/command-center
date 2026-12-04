@@ -20,14 +20,20 @@ whether a row's state offers a verb.
   as `RepoPhase`. The store converts its columns to them at the boundary, through `Parse…`.
 - `derive` imports only `delivery`, `workflow` and the stdlib-only leaves `spend`, `verdict` and
   `kernel`, enforced by depguard. A fact that may be absent is an `option.Option[T]`, never a `*T`.
-- The web derives once per render from one frame of store reads. It caches no derived state between
-  requests, so a page never shows a label the stored facts no longer support. External reads such as
-  pushable repository listings and settled log metrics may be cached; neither cache holds its mutex
-  during I/O.
-- `POST /verb` reads the snapshot and answers 409 with the row's state when it does not offer the verb.
+- Only the loop derives, through `reconcile.Frame`: one load of the store, the held-intent split and
+  one `Derive` under the daemon's limits, returned as a `Frame{Input, Snapshot}`. The loop publishes
+  each Frame it builds, and the web, the rail and the verb check read the published Frame from memory.
+  The board therefore shows exactly the state and launch plan the loop acts on, with the same
+  `max_agents`, spend limit and held intents. Before the first publish, frame-backed views answer 503
+  "cc is starting". External reads such as pushable repository listings and settled log metrics may
+  be cached; neither cache holds its mutex during I/O.
+- `POST /verb` reads the published snapshot and answers 409 with the row's state when it does not
+  offer the verb. The loop checks again when it handles the intent, so an answer from a slightly old
+  Frame is safe.
 - The gates are tested through `Derive` as table tests, not layered under it.
 
 ## Consequences
 
 A new rule is a change in `reconcile/derive` and nowhere else. A handler that wants a ticket's state asks the
-snapshot; one that composes it from store reads is a bug.
+published Frame; one that composes it from store reads, or calls `Derive` itself, is a bug. A page
+reflects the loop's last pass, up to one tick behind the store.

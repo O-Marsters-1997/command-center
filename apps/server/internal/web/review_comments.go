@@ -219,7 +219,7 @@ func (s *Server) awaitConsumed(ctx context.Context, id int64) error {
 		case err != nil:
 			return fmt.Errorf("poll raise intent: %w", err)
 		case consumed:
-			return nil
+			return s.awaitFrameAfter(ctx, s.view.FrameSeq(), tick)
 		}
 		select {
 		case <-ctx.Done():
@@ -227,6 +227,17 @@ func (s *Server) awaitConsumed(ctx context.Context, id int64) error {
 		case <-tick.C:
 		}
 	}
+}
+
+func (s *Server) awaitFrameAfter(ctx context.Context, seq uint64, tick *time.Ticker) error {
+	for s.view.FrameSeq() <= seq {
+		select {
+		case <-ctx.Done():
+			return errRaiseTimeout
+		case <-tick.C:
+		}
+	}
+	return nil
 }
 
 var errRaiseTimeout = handlers.Errorf(http.StatusGatewayTimeout, "the loop has not run the raise yet; reload to check")

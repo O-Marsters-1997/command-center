@@ -150,12 +150,12 @@ func TestCandidatesJSON(t *testing.T) {
 		reconciletest.Tickets(t, store, storepkg.Ticket{
 			URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 		})
-		if err := store.QueueLaunchIntent(ctx, storepkg.LaunchRequest{
+		if err := store.QueueLaunch(ctx, storepkg.LaunchRequest{
 			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueLaunchIntent(sandbox://CC-1): %v", err)
 		}
-		if err := store.ApplyLaunchIntents(ctx, testNow); err != nil {
+		if err := store.ApplyLaunches(ctx, testNow); err != nil {
 			t.Fatalf("ApplyLaunchIntents: %v", err)
 		}
 

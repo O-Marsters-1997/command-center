@@ -171,7 +171,7 @@ func TestFollowUp(t *testing.T) {
 		if len(runs) == 0 || runs[len(runs)-1].Prompt != spawned.Prompt {
 			t.Errorf("SessionRunsForTicket(%q) = %+v, want the last run to keep the spawned prompt", f.Ticket.URL, runs)
 		}
-		pending, err := f.Store.PendingVerbIntents(t.Context(), derive.VerbFollowUp)
+		pending, err := f.Store.PendingIntents(t.Context(), derive.VerbFollowUp)
 		if err != nil {
 			t.Fatalf("PendingVerbIntents: %v", err)
 		}

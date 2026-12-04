@@ -104,7 +104,7 @@ func runLoop(ctx context.Context, t *testing.T, lp *loop.Loop) (stop func()) {
 	}
 }
 
-func observing(obs derive.Observation) loop.ObserveFunc {
+func observing(obs derive.Observation) observeFn {
 	return func(context.Context) (derive.Observation, error) { return obs, nil }
 }
 
@@ -115,7 +115,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		t.Parallel()
 		recorder := &usagetest.Recorder{}
 		lp := newLoopWithDeps(openStore(t), loop.Deps{
-			Usage: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
+			Usage: recorder, Observe: lift(observing(derive.Observation{})), Clock: fixedClock(testAt),
 			Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
@@ -129,7 +129,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		t.Parallel()
 		recorder := &memorytest.Recorder{}
 		lp := newLoopWithDeps(openStore(t), loop.Deps{
-			Memory: recorder, Observe: observing(derive.Observation{}), Clock: fixedClock(testAt),
+			Memory: recorder, Observe: lift(observing(derive.Observation{})), Clock: fixedClock(testAt),
 			Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)
@@ -173,7 +173,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		launch := storepkg.LaunchRequest{Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testAt}
-		if err := store.QueueLaunchIntent(ctx, launch); err != nil {
+		if err := store.QueueLaunch(ctx, launch); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}
 
@@ -204,7 +204,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			runner.ProcessRunner{})
 		runOnce(t, ok)
 		launch := storepkg.LaunchRequest{Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: bad}
-		if err := store.QueueLaunchIntent(ctx, launch); err != nil {
+		if err := store.QueueLaunch(ctx, launch); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}
 
@@ -243,7 +243,10 @@ func TestLoop_RunOnce(t *testing.T) {
 		for _, e := range reconciletest.Events(t, store, "") {
 			got = append(got, kindAt{e.Kind, e.At})
 		}
-		want := []kindAt{{"pr_opened", good}, {storepkg.EventStageEntered, good}, {storepkg.EventTickError, bad}}
+		want := []kindAt{
+			{"pr_opened", good}, {storepkg.EventStateEntered, good}, {storepkg.EventStageEntered, good},
+			{storepkg.EventTickError, bad},
+		}
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("Events() mismatch (-want +got):\n%s", diff)
 		}
@@ -441,7 +444,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		fake := &runnertest.Runner{}
 		reposModule := repos.New(cctest.Pool(store), resolve, nil, nil, nil)
 		lp := newLoopWithDeps(store, loop.Deps{
-			Observe: loop.NewObserver(reconcileOf(store), reposModule, forge, cfg), Clock: fixedClock(at),
+			Observe: loop.NewObserver(reposModule, forge, cfg), Clock: fixedClock(at),
 			Config: cfg, Workspace: ws, Runner: fake, Repos: reposModule,
 		}, loop.WithForge(forge))
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
@@ -493,7 +496,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("ticks on the injected clock without sleeping", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -503,7 +506,7 @@ func TestLoop_Run(t *testing.T) {
 			}
 			clock := newManualClock(testAt)
 			lp := newLoopWithDeps(store, loop.Deps{
-				Repos: rm, Reconcile: rec, Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+				Repos: rm, Reconcile: rec, Observe: lift(observe), Clock: clock, Runner: runner.ProcessRunner{},
 			})
 			stop := runLoop(t.Context(), t, lp)
 
@@ -522,10 +525,40 @@ func TestLoop_Run(t *testing.T) {
 		})
 	})
 
+	t.Run("a hold expiring before the timer wakes the loop at the expiry", func(t *testing.T) {
+		t.Parallel()
+		store := openStore(t)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rm := repos.Build(repos.Deps{Store: noRepos{}})
+		reconciletest.Verb(t, store, storepkg.VerbRequest{
+			Ticket: "sandbox://1", Verb: derive.VerbRemoveWorktree, At: testAt, HoldUntil: testAt.Add(5 * time.Second),
+		})
+		synctest.Test(t, func(t *testing.T) {
+			var ticks atomic.Int32
+			observe := func(context.Context) (derive.Observation, error) {
+				ticks.Add(1)
+				return derive.Observation{}, nil
+			}
+			clock := newManualClock(testAt)
+			lp := newLoopWithDeps(store, loop.Deps{
+				Repos: rm, Reconcile: rec, Observe: lift(observe), Clock: clock, Runner: runner.ProcessRunner{},
+			})
+			stop := runLoop(t.Context(), t, lp)
+
+			synctest.Wait()
+			clock.Advance(5*time.Second + time.Nanosecond)
+			synctest.Wait()
+			if got := ticks.Load(); got != 2 {
+				t.Errorf("ticks 5s after start = %d, want 2", got)
+			}
+			stop()
+		})
+	})
+
 	t.Run("a nudge ticks at once and mid-tick nudges coalesce", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -539,7 +572,7 @@ func TestLoop_Run(t *testing.T) {
 				return derive.Observation{}, nil
 			}
 			lp := newLoopWithDeps(store, loop.Deps{
-				Repos: rm, Reconcile: rec, Observe: observe, Clock: newManualClock(testAt),
+				Repos: rm, Reconcile: rec, Observe: lift(observe), Clock: newManualClock(testAt),
 				Runner: runner.ProcessRunner{},
 			})
 			nudger := lp.Nudger()
@@ -576,12 +609,13 @@ func TestLoop_Run(t *testing.T) {
 		}
 		clock := newManualClock(testAt)
 		lp := newLoopWithDeps(store, loop.Deps{
-			Observe: observe, Clock: clock, Runner: runner.ProcessRunner{},
+			Observe: lift(observe), Clock: clock, Runner: runner.ProcessRunner{},
 			Repos: repos.New(cctest.Pool(store), nil, nil, nil, nil),
 		})
 		spender := usage.New(cctest.Pool(store), nil)
 		server := web.NewServer(web.Deps{
-			Logger: discardLog, Usage: spender, Reconcile: reconcile.New(store, spender, nil), Clock: clock, Nudger: lp.Nudger(),
+			Logger: discardLog, Usage: spender, Clock: clock, Nudger: lp.Nudger(),
+			Reconcile: reconcile.New(store, spender, config.Config{}, nil),
 		})
 		stop := runLoop(t.Context(), t, lp)
 		t.Cleanup(stop)

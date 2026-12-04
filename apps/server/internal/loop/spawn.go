@@ -169,6 +169,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 		}
 	}()
 	spawnCfg.LogFile = logFile
+	spawnCfg.OnExit = l.Nudge
 
 	result, err := l.runner.Spawn(ctx, spawnCfg)
 	if err != nil {

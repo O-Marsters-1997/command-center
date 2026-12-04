@@ -128,7 +128,7 @@ func TestRail(t *testing.T) {
 		t.Parallel()
 		st := railStore(t, true)
 		tickErr := storepkg.TickError{At: testNow.Add(time.Second), Message: "gh exploded"}
-		if err := st.RecordTickError(t.Context(), tickErr); err != nil {
+		if err := st.RecordTickError(t.Context(), tickErr.At, tickErr.Message); err != nil {
 			t.Fatalf("RecordTickError: %v", err)
 		}
 		got, ok := railHealth(t, st, testNow).Error.Get()
@@ -262,7 +262,7 @@ func TestRail(t *testing.T) {
 		observedAt := testNow
 		store := shellStore(t, &observedAt, "")
 		tickErr := storepkg.TickError{At: observedAt.Add(-30 * time.Second), Message: "gh is unavailable"}
-		if err := store.RecordTickError(t.Context(), tickErr); err != nil {
+		if err := store.RecordTickError(t.Context(), tickErr.At, tickErr.Message); err != nil {
 			t.Fatalf("RecordTickError: %v", err)
 		}
 		if got := railHealth(t, store, observedAt.Add(2*time.Second)).Error; got.IsSome() {

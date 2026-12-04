@@ -7,12 +7,13 @@ state; `Load` returns the `derive.Input` it reads.
 
 ## Interface (frozen)
 
-`New(st, workflows)` or `Build(Deps)`. **Caller** is who may call it: `anyone` or `loop` only
+`New(st, spender, cfg, workflows)`. `Module` embeds `*store.Store`, so the methods below are the
+store's, promoted; the module's own are `Load`, `Frame`, `Absorb` and `EachTicketEvent`. **Caller**
+is who may call it: `anyone` or `loop` only
 ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
 
 | Method | Caller |
 |---|---|
-| `Routes(mux)` | app |
 | `Load(ctx) (derive.Input, error)` | anyone |
 | `Queue(ctx, VerbRequest) (int64, error)` | anyone |
 | `PendingIntents(ctx, verb) ([]derive.Intent, error)` | anyone |
@@ -46,8 +47,8 @@ state; `Load` returns the `derive.Input` it reads.
 | `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop |
 
 Types the facade returns (`ImportError`, `ImportedTicket`, `FeatureConflictError`,
-`FeatureClosureError`) are real types owned by this service. `Deps.Workflows` is the workflow map the
-module hands to `derive`.
+`FeatureClosureError`) are real types owned by this service. `New`'s workflow map is what the module
+hands to `derive`.
 
 ## Decisions
 
@@ -57,7 +58,8 @@ module hands to `derive`.
 - `New` takes the reconcile `*store.Store`, not a pool: it keeps `statement_timeout` and the
   connection cap, and avoids a second `database/sql` wrapper over the pgx pool.
 - `Absorption` carries the observation, verdicts, checking-tick increments and resets, and disarms.
-- `PendingIntents(verb)` is the per-verb read; the all-verbs map stays inside `Load`.
+- `PendingIntents(verb)` is the per-verb read; the all-verbs map is the store's
+  `PendingIntentsByTicket`, read inside `Load`.
 - `Withdraw` takes `now` and `merged`, and returns the runs it ended.
 - Reconcile owns `PruneHistory` and `RecordDisposition`. The first prunes consumed intents and tick
   errors; memory samples are pruned by `memory.Prune`. The second writes a run and its intent

@@ -29,10 +29,14 @@ import (
 
 func noOpObserve(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
 
+func noOpObserveIn(context.Context, derive.Input) (derive.Observation, error) {
+	return derive.Observation{}, nil
+}
+
 func authoriseTicket(t *testing.T, store *storepkg.Store, ticketURL, hash string, at time.Time) {
 	t.Helper()
 	launch := storepkg.LaunchRequest{Ticket: ticketURL, PromptHash: hash, Group: "group-" + ticketURL, At: at}
-	if err := store.QueueLaunchIntent(t.Context(), launch); err != nil {
+	if err := store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", ticketURL, err)
 	}
 }
@@ -76,7 +80,7 @@ func (f *runFixture) spawn(t *testing.T, pgid int, baseline, logPath string) int
 	if err := f.store.RecordSpawn(t.Context(), spawn); err != nil {
 		t.Fatalf("RecordSpawn(%d): %v", runID, err)
 	}
-	return runID
+	return int64(runID)
 }
 
 func (f *runFixture) worktreeObs() derive.Observation {
@@ -86,7 +90,7 @@ func (f *runFixture) worktreeObs() derive.Observation {
 func (f *runFixture) tick(t *testing.T, obs derive.Observation, rn runner.Runner, opts ...loop.Option) {
 	t.Helper()
 	lp := newLoopWithDeps(f.store, loop.Deps{
-		Usage: f.usage, Observe: observing(obs), Clock: fixedClock(testAt.Add(30 * time.Second)),
+		Usage: f.usage, Observe: lift(observing(obs)), Clock: fixedClock(testAt.Add(30 * time.Second)),
 		Config: f.cfg, Workspace: f.ws, Runner: rn,
 	}, opts...)
 	runOnce(t, lp)
@@ -142,6 +146,9 @@ func TestLaunch(t *testing.T) {
 		if _, err := os.Stat(spawned.PromptPath); err != nil {
 			t.Errorf("Stat(prompt file) error = %v, want it written", err)
 		}
+		if spawned.OnExit == nil {
+			t.Error("spawn OnExit = nil, want it to nudge the loop")
+		}
 		summary, ok := f.Latest(t)[f.Tickets[0].URL]
 		if !ok {
 			t.Fatal("LatestRunsByTicket() has no run for sandbox://CC-1")
@@ -153,6 +160,27 @@ func TestLaunch(t *testing.T) {
 		wantHash := config.Workflows()[config.DefaultWorkflow].Hash
 		if summary.Step != "implement" || summary.WorkflowHash != wantHash {
 			t.Errorf("run step %q hash %q, want implement and %q", summary.Step, summary.WorkflowHash, wantHash)
+		}
+	})
+
+	t.Run("a run's exit starts a pass that records its outcome with no timer", func(t *testing.T) {
+		t.Parallel()
+		f := newLoopFixture(t)
+		f.AuthoriseAll(t)
+		f.Tick(t)
+		spawned := f.Fake.Spawns()[0]
+		stop := runLoop(t.Context(), t, f.Loop)
+		t.Cleanup(stop)
+
+		f.Fake.Exit(1, 0)
+		spawned.OnExit()
+
+		deadline := time.Now().Add(10 * time.Second)
+		for f.Latest(t)[f.Tickets[0].URL].Outcome.IsNone() {
+			if time.Now().After(deadline) {
+				t.Fatal("run outcome still unrecorded 10s after OnExit")
+			}
+			time.Sleep(10 * time.Millisecond)
 		}
 	})
 
@@ -197,7 +225,7 @@ func TestLaunch(t *testing.T) {
 			Ticket: url, Group: "g", At: testAt, Context: launchContext, Choice: choice,
 			PromptHash: workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(url), LaunchContext: launchContext})),
 		}
-		if err := f.Store.QueueLaunchIntent(t.Context(), launch); err != nil {
+		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 		}
 		f.Tick(t)

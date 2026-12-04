@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -80,7 +81,7 @@ func TestServer_Stream(t *testing.T) {
 	st := track(t, openStore(t), alphaRepo)
 	spender := usage.New(cctest.Pool(st), nil)
 	server := web.NewServer(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, nil),
+		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, config.Config{}, nil),
 		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
 		Clock: fixedClock(testNow), Hub: hub,
 	}, web.WithStreamHeartbeat(10*time.Millisecond))

@@ -39,7 +39,7 @@ func choiceFrom(model, effort sql.NullString) workflow.AgentChoice {
 	return choice
 }
 
-func (s *Store) QueueLaunchIntent(ctx context.Context, l LaunchRequest) error {
+func (s *Store) QueueLaunch(ctx context.Context, l LaunchRequest) error {
 	payload, err := json.Marshal(launchPayload{
 		PromptHash: l.PromptHash, Group: l.Group, Context: l.Context, Choice: l.Choice, Workflow: l.Workflow,
 	})
@@ -50,8 +50,8 @@ func (s *Store) QueueLaunchIntent(ctx context.Context, l LaunchRequest) error {
 	return err
 }
 
-// ApplyLaunchIntents groups unconsumed launch intents and marks them consumed atomically.
-func (s *Store) ApplyLaunchIntents(ctx context.Context, now time.Time) error {
+// ApplyLaunches groups unconsumed launch intents and marks them consumed atomically.
+func (s *Store) ApplyLaunches(ctx context.Context, now time.Time) error {
 	return s.inTx(ctx, func(q *sqlc.Queries) error {
 		nowUTC := now.UTC()
 		groups, order, err := claimLaunchIntents(ctx, q, nowUTC)

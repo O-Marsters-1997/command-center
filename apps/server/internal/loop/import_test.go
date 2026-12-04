@@ -24,7 +24,7 @@ func importLoop(store *storepkg.Store, at time.Time, tickets ...tracker.Ticket) 
 	src := &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:x": tickets}}
 	resolve := trackertest.ByRemote(map[string]tracker.Source{"github.com/acme/alpha": src})
 	return newLoopWithDeps(store, loop.Deps{
-		Observe: noOpObserve, Clock: fixedClock(at), Config: config.Config{}, Workspace: config.Workspace{},
+		Observe: noOpObserveIn, Clock: fixedClock(at), Config: config.Config{}, Workspace: config.Workspace{},
 		Runner: runner.ProcessRunner{}, Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
 	})
 }
@@ -56,7 +56,7 @@ func TestImport(t *testing.T) {
 		if len(tickets) != 1 || tickets[0].Branch != "cc-1-add-x" || tickets[0].Repo != "alpha" {
 			t.Fatalf("Tickets() = %+v, want one imported row on alpha", tickets)
 		}
-		pending, err := store.PendingVerbIntents(ctx, "import")
+		pending, err := store.PendingIntents(ctx, "import")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(import): %v", err)
 		}
@@ -74,14 +74,14 @@ func TestImport(t *testing.T) {
 		seed := []storepkg.ImportedTicket{
 			imported(tracker.Ticket{URL: outsider, Number: 1, Title: "Outsider"}, "alpha"),
 		}
-		if err := store.ImportTickets(ctx, "project:other", seed, testAt); err != nil {
+		if err := store.ImportFeatureTickets(ctx, "project:other", seed, testAt); err != nil {
 			t.Fatalf("seed ImportTickets: %v", err)
 		}
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: "import", At: testAt})
 
 		runOnce(t, importLoop(store, testAt.Add(time.Hour), tracker.Ticket{URL: outsider, Number: 1, Title: "Add x"}))
 
-		pending, err := store.PendingVerbIntents(ctx, "import")
+		pending, err := store.PendingIntents(ctx, "import")
 		if err != nil {
 			t.Fatalf("PendingVerbIntents(import): %v", err)
 		}
@@ -110,7 +110,7 @@ func TestImport(t *testing.T) {
 			"github.com/acme/beta":  &trackertest.Source{ByFeature: map[string][]tracker.Ticket{"project:x": {betaIssue}}},
 		})
 		lp := newLoopWithDeps(store, loop.Deps{
-			Observe: noOpObserve, Clock: fixedClock(testAt), Config: config.Config{},
+			Observe: noOpObserveIn, Clock: fixedClock(testAt), Config: config.Config{},
 			Workspace: config.Workspace{}, Runner: runner.ProcessRunner{},
 			Repos: repos.New(cctest.Pool(store), resolve, nil, nil, nil),
 		})
