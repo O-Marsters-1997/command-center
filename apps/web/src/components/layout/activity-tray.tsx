@@ -5,11 +5,17 @@ import { railHeading } from "./styles.ts";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Flag } from "@cc/ui/flag.tsx";
 import { Glyph } from "@cc/ui/glyph.tsx";
-import { postUndo } from "../../api/verbs.ts";
+import { createVerb } from "../../api/actions.ts";
 import { useView } from "../../api/views.ts";
 import type { Tray, TrayItem } from "@cc/wire/view.ts";
 
 function InProgress(props: { item: TrayItem }) {
+  const undo = createVerb(() => ({
+    ticket: props.item.ticket,
+    verb: props.item.verb,
+    intent: String(props.item.id),
+    from: "tray",
+  }), "/api/verb/undo");
   return (
     <li class="flex items-center gap-2">
       <Glyph word={props.item.glyph} />
@@ -35,20 +41,10 @@ function InProgress(props: { item: TrayItem }) {
         </span>
       </span>
       <Show when={props.item.undo_until}>
-        <Button
-          variant="ghost"
-          small
-          onClick={() =>
-            postUndo({
-              ticket: props.item.ticket,
-              verb: props.item.verb,
-              intent: String(props.item.id),
-              from: "tray",
-            })
-          }
-        >
+        <Button variant="ghost" small onClick={undo.run}>
           Undo
         </Button>
+        <Show when={undo.error()}>{(message) => <span role="alert">{message()}</span>}</Show>
       </Show>
     </li>
   );

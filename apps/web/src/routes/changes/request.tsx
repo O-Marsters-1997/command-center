@@ -15,7 +15,7 @@ import { Dialog } from "@cc/ui/dialog.tsx";
 import { Flag } from "@cc/ui/flag.tsx";
 import { Tabs } from "@cc/ui/tabs.tsx";
 import { hunkTail, plural } from "./logic.ts";
-import { postForm } from "../../api/changes.ts";
+import { get, postJson } from "../../api/client.ts";
 import type { PendingComment, RaiseResult, RequestChanges, SentRequest } from "@cc/wire/view.ts";
 
 const previewDelayMs = 300;
@@ -46,9 +46,7 @@ export function RequestDialog(props: {
       let stale = false;
       const timer = setTimeout(async () => {
         try {
-          const res = await fetch(`/api${props.api}/request?note=${encodeURIComponent(note())}`);
-          if (!res.ok) throw new Error(await res.text());
-          const next = (await res.json()) as RequestChanges;
+          const next = await get<RequestChanges>(`/api${props.api}/request?note=${encodeURIComponent(note())}`);
           if (!stale) setTyped(next);
         } catch (e) {
           if (!stale) props.onError(e instanceof Error ? e.message : "The preview failed to load");
@@ -73,7 +71,7 @@ export function RequestDialog(props: {
   const send = async (form: HTMLFormElement) => {
     if (!current().can_send) return;
     try {
-      setSent(await postForm<SentRequest>(`${props.api}/request`, new FormData(form)));
+      setSent(await postJson<SentRequest>(`/api${props.api}/request`, new FormData(form)));
     } catch (e) {
       props.onError(e instanceof Error ? e.message : "Request failed");
     }
@@ -298,7 +296,7 @@ export function RaiseDialog(props: {
     setBusy(true);
     setFailure("");
     try {
-      setResult(await postForm<RaiseResult>(`${props.api}/raise`, new URLSearchParams({ sha: props.tip })));
+      setResult(await postJson<RaiseResult>(`/api${props.api}/raise`, new URLSearchParams({ sha: props.tip })));
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Raise failed");
     } finally {

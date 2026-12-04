@@ -1,5 +1,5 @@
 import { createSignal, Errored, For, Loading, Match, onCleanup, Show, Switch } from "solid-js";
-import { postForm } from "../../api/forms.ts";
+import { post } from "../../api/client.ts";
 import { shortAge } from "../../primitives/clock.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
@@ -360,7 +360,7 @@ export default function ReposPage() {
     setPending((n) => n + 1);
     setError("");
     try {
-      await postForm(path, fields);
+      await post(path, fields);
       return true;
     } catch (err) {
       setError(String(err));

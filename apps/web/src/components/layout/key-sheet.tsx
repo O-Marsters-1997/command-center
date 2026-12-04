@@ -1,13 +1,10 @@
 import { createMemo, Errored, For, Loading } from "solid-js";
+import { get } from "../../api/client.ts";
 import { sidebarItem } from "./styles.ts";
 import { button } from "@cc/ui/button.tsx";
 import type { KeyGroup } from "@cc/wire/view.ts";
 
-async function fetchKeymap(): Promise<KeyGroup[]> {
-  const res = await fetch("/api/keymap");
-  if (!res.ok) throw new Error(`keymap: ${res.status}`);
-  return res.json();
-}
+const fetchKeymap = () => get<KeyGroup[]>("/api/keymap");
 
 export function KeySheet() {
   let dialog: HTMLDialogElement | undefined;

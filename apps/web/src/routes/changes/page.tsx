@@ -12,7 +12,7 @@ import {
   Show,
   untrack,
 } from "solid-js";
-import { postForm } from "../../api/changes.ts";
+import { get, post as send } from "../../api/client.ts";
 import {
   actionFor,
   carry,
@@ -169,7 +169,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
   const post = async (url: string, fields: Record<string, string>) => {
     try {
       setNotice("");
-      await postForm(`${props.api}${url}`, new URLSearchParams(fields));
+      await send(`/api${props.api}${url}`, fields);
       return true;
     } catch (e) {
       fail(e);
@@ -221,9 +221,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       below: String(gap.below),
     });
     try {
-      const res = await fetch(`/api${props.api}/expand?${q.toString()}`);
-      if (!res.ok) throw new Error(await res.text());
-      const x = (await res.json()) as Expansion;
+      const x = await get<Expansion>(`/api${props.api}/expand?${q.toString()}`);
       setOpened((draft) => {
         const prev = draft[id] ?? { above: [], below: [], gap };
         draft[id] = {

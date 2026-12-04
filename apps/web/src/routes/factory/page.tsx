@@ -13,7 +13,7 @@ import { Icon } from "@cc/ui/icon.tsx";
 import { Segbar } from "@cc/ui/segbar.tsx";
 import { useView } from "../../api/views.ts";
 import { pagePurpose, sectionCount } from "../../lib/page-styles.ts";
-import { postLaunch, postVerb } from "../../api/verbs.ts";
+import { postLaunch, postVerb } from "../../api/actions.ts";
 import type { Age as AgeValue, Card as CardValue, Factory } from "@cc/wire/view.ts";
 import type { ProjectMark, ScopeTab } from "@cc/wire/viewkit.ts";
 

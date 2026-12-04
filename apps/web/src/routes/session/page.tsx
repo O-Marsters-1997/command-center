@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
 import { composer, composerBar, launchActions, launchFlight, pendingMark, picker, sep } from "../../lib/launch-styles.ts";
-import { accent, getJson, parseTicketWire, spendChart } from "../../lib/chart.ts";
+import { accent, parseTicketWire, spendChart } from "../../lib/chart.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Banner } from "@cc/ui/banner.tsx";
@@ -12,7 +12,9 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
 import { Rightbar } from "@cc/ui/rightbar.tsx";
 import { useView } from "../../api/views.ts";
-import { postVerb } from "../../api/verbs.ts";
+import { postVerb } from "../../api/actions.ts";
+import { get } from "../../api/client.ts";
+import { openLogStream } from "../../api/log-stream.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
 import { hasRightbar, stackProps } from "../../lib/page-styles.ts";
 import type { LogLine } from "@cc/wire/transcripts.ts";
@@ -214,12 +216,12 @@ function LiveLog(props: { path: string }) {
 
   createEffect(
     () => props.path,
-    (path) => {
-      const source = new EventSource(path);
-      source.onmessage = (e) => setItems((prev) => appendLive(prev, JSON.parse(e.data) as LogLine));
-      source.addEventListener("run", () => setItems((prev) => appendBoundary(prev)));
-      return () => source.close();
-    },
+    (path) =>
+      openLogStream(
+        path,
+        (data) => setItems((prev) => appendLive(prev, JSON.parse(data) as LogLine)),
+        () => setItems((prev) => appendBoundary(prev)),
+      ),
   );
   createEffect(
     () => items().length,
@@ -433,7 +435,7 @@ function SpendChart(props: { src: string }) {
   const definition = createMemo(
     async () => {
       settledStreamSeq();
-      return spendChart(parseTicketWire(await getJson(props.src)), accent());
+      return spendChart(parseTicketWire(await get<unknown>(props.src)), accent());
     },
     { name: "spend-chart" },
   );

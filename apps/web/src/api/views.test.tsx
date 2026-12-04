@@ -4,7 +4,7 @@ import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, expect, test, vi } from "vitest";
 import { connectStream, invalidate } from "./stream.ts";
 import { useView } from "./views.ts";
-import { postVerb } from "./verbs.ts";
+import { postVerb } from "./actions.ts";
 
 type Rows = { rows: { ticket: string; title: string }[] };
 

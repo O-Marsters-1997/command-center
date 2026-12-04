@@ -9,23 +9,14 @@ import { Rightbar } from "@cc/ui/rightbar.tsx";
 import { Segbar } from "@cc/ui/segbar.tsx";
 import { TrayPanel } from "@cc/ui/tray-panel.tsx";
 import { useView } from "../../api/views.ts";
-import { invalidate } from "../../api/stream.ts";
+import { postUndo } from "../../api/actions.ts";
 import type { Board, TrayItem } from "@cc/wire/view.ts";
 import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
 import { hasRightbar, rbMain, stackProps, stackTitle } from "../../lib/page-styles.ts";
 
-async function undo(item: TrayItem): Promise<void> {
-  const body = new URLSearchParams({
-    ticket: item.ticket,
-    verb: item.verb,
-    intent: String(item.id),
-    from: "tray",
-  });
-  const res = await fetch("/api/verb/undo", { method: "POST", body });
-  if (!res.ok) throw new Error(`undo ${item.verb}: ${res.status}`);
-  invalidate();
-}
+const undo = (item: TrayItem) =>
+  postUndo({ ticket: item.ticket, verb: item.verb, intent: String(item.id), from: "tray" });
 
 function ago(stamp: string): string {
   const age = shortAge(stamp);
