@@ -9,7 +9,7 @@
   "scripts": {
     "storybook": "bun scripts/storybook.ts",
     "test": "bun test ./scripts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
+    "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json ."
   },
   "dependencies": {

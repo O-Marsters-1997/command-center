@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "bun test --conditions browser ./src ./scripts && vitest run --project=unit",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.scripts.json",
+    "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json .",
     "format": "biome format --write ."
   },

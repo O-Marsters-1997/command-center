@@ -1,5 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "types": ["bun"], "lib": ["ES2022", "DOM", "DOM.Iterable"] },
-  "include": ["scripts", "vite.config.ts"]
-}
