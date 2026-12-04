@@ -27,11 +27,11 @@
       }
     },
     {
-      "files": ["apps/web/src/memory/**", "apps/web/src/activity.tsx"],
+      "files": ["apps/web/src/routes/activity/**"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
-      "files": ["apps/web/src/insights/**", "apps/web/src/transcripts/**"],
+      "files": ["apps/web/src/routes/insights/**", "apps/web/src/routes/session/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
