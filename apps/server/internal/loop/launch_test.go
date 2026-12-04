@@ -163,6 +163,27 @@ func TestLaunch(t *testing.T) {
 		}
 	})
 
+	t.Run("a run's exit starts a pass that records its outcome with no timer", func(t *testing.T) {
+		t.Parallel()
+		f := newLoopFixture(t)
+		f.AuthoriseAll(t)
+		f.Tick(t)
+		spawned := f.Fake.Spawns()[0]
+		stop := runLoop(t.Context(), t, f.Loop)
+		t.Cleanup(stop)
+
+		f.Fake.Exit(1, 0)
+		spawned.OnExit()
+
+		deadline := time.Now().Add(10 * time.Second)
+		for f.Latest(t)[f.Tickets[0].URL].Outcome.IsNone() {
+			if time.Now().After(deadline) {
+				t.Fatal("run outcome still unrecorded 10s after OnExit")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	})
+
 	t.Run("starts a new session for the implement run", func(t *testing.T) {
 		t.Parallel()
 		f := newLoopFixture(t)
