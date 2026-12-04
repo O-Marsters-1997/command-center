@@ -22,6 +22,7 @@ import {
   picker,
 } from "../../lib/launch-styles.ts";
 import { Separator } from "@cc/ui/separator.tsx";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { postLaunch } from "../../api/actions.ts";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";
@@ -130,7 +131,7 @@ function Picker() {
       </header>
       <div class={slots.body()}>
         <Errored fallback={<Alert word="failed">could not load features.</Alert>}>
-          <Loading fallback={<p class="text-muted">loading&hellip;</p>}>
+          <Loading fallback={<Skeleton label="Loading features" />}>
             <Picks picker={picker} />
           </Loading>
         </Errored>

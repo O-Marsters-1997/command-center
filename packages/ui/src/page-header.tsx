@@ -1,11 +1,12 @@
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { children, Show } from "solid-js";
 
 /**
  * The lead of a page: an optional mobile link back to the sections list, then a one-line purpose.
  * @primitive PageHeader
  */
 export function PageHeader(props: { back?: string; class?: string; children?: JSX.Element }) {
+  const purpose = children(() => props.children);
   return (
     <>
       <Show when={props.back}>
@@ -18,8 +19,8 @@ export function PageHeader(props: { back?: string; class?: string; children?: JS
           </a>
         )}
       </Show>
-      <Show when={props.children}>
-        <p class={["mb-5 text-sm text-muted", props.class]}>{props.children}</p>
+      <Show when={purpose()}>
+        <p class={["mb-5 text-sm text-muted", props.class]}>{purpose()}</p>
       </Show>
     </>
   );

@@ -4,6 +4,7 @@ import { button } from "@cc/ui/button.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { sectionCount } from "../../lib/page-styles.ts";
+import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { useView } from "../../api/views.ts";
 import type { Board as BoardView, Row, Section } from "@cc/wire/view.ts";
 
@@ -137,7 +138,7 @@ export function BoardPage(props: { path: string }) {
   const board = useView<BoardView>(() => props.path, "url");
   return (
     <Errored fallback={<p role="alert">The board failed to load.</p>}>
-      <Loading fallback={<p class="px-2 py-3 text-sm text-muted">Loading tickets…</p>}>
+      <Loading fallback={<Skeleton label="Loading tickets" />}>
         <BoardSections board={board} />
       </Loading>
     </Errored>

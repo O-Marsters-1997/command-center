@@ -1155,7 +1155,7 @@ export default function Session() {
         </p>
       }
     >
-      <Loading fallback={<p class="text-muted">Loading…</p>}>
+      <Loading fallback={<Skeleton label="Loading session" />}>
         <SessionBody page={page} />
       </Loading>
     </Errored>
