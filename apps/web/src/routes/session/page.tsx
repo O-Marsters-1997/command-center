@@ -543,6 +543,7 @@ function Insights(props: { page: SessionPage }) {
                   <th scope="col">start</th>
                   <th scope="col">duration</th>
                   <th scope="col">tokens</th>
+                  <th scope="col">cost</th>
                   <th scope="col">tool calls</th>
                   <th scope="col">outcome</th>
                 </tr>
@@ -560,6 +561,7 @@ function Insights(props: { page: SessionPage }) {
                       <td class="font-mono">{r.start}</td>
                       <td class="font-mono">{r.duration}</td>
                       <td class="font-mono">{r.tokens}</td>
+                      <td class="font-mono">{r.cost || "—"}</td>
                       <td class="font-mono">{r.tool_calls}</td>
                       <td>{r.outcome}</td>
                     </tr>
@@ -690,6 +692,8 @@ function StackDetails(props: { page: SessionPage }) {
             {props.page.row.spend_pct_week.toFixed(2)}% of week
           </Show>
         </dd>
+        <dt>Cost</dt>
+        <dd class="font-mono">{props.page.row.cost || "—"}</dd>
       </DescriptionList>
       <details>
         <summary class={stackFoldSummary}>Edit blockers</summary>
