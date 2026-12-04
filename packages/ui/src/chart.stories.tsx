@@ -17,13 +17,13 @@ const rows = [3, 5, 4, 8, 6, 9, 7].map((value, week) => ({ week, value }));
 
 const trend = defineChart({
   marks: [
-    lineY(rows, { x: "week", y: "value", stroke: "var(--color-viz)", strokeWidth: 2 }),
-    dot(rows, { x: "week", y: "value", r: 4, fill: "var(--color-viz)" }),
+    lineY(rows, { x: "week", y: "value", stroke: "var(--color-chart-1)", strokeWidth: 2 }),
+    dot(rows, { x: "week", y: "value", r: 4, fill: "var(--color-chart-1)" }),
   ],
   scales: { x: { scale: scaleLinear }, y: { scale: scaleLinear, nice: true, grid: true } },
 });
 
 export const Trend: Story = {
   args: { definition: trend, label: "Weekly trend", aspectRatio: 3 },
-  parameters: why("a weekly series on the viz token, the shape every insights chart takes."),
+  parameters: why("a weekly series on the chart-1 token, the shape every insights chart takes."),
 };

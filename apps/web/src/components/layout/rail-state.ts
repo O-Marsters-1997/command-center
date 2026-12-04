@@ -1,7 +1,7 @@
 import { ago } from "../../lib/elapsed";
 import type { Rail, RailFeature } from "@cc/wire/view.ts";
 
-export const sidebar = { min: 220, max: 440, initial: 300, strip: 52 } as const;
+export const sidebar = { min: 220, max: 440, initial: 264, strip: 56 } as const;
 
 const keyStep = 16;
 

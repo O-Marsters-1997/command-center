@@ -23,7 +23,7 @@ export function Rightbar(props: {
       </button>
       <aside
         id="rightbar"
-        class="group/rb sticky top-0 m-0 flex h-auto w-auto flex-col gap-4 overflow-visible border-0 border-l border-border-soft bg-surface px-3 py-4 text-inherit max-[1179px]:not-popover-open:hidden max-[1179px]:popover-open:fixed max-[1179px]:popover-open:top-[calc(var(--topbar-h)+var(--space-2))] max-[1179px]:popover-open:right-2 max-[1179px]:popover-open:bottom-2 max-[1179px]:popover-open:left-auto max-[1179px]:popover-open:w-[300px] max-[1179px]:popover-open:max-w-[calc(100vw-var(--space-4))] max-[1179px]:popover-open:overflow-y-auto max-[1179px]:popover-open:rounded-lg max-[1179px]:popover-open:shadow-overlay"
+        class="group/rb sticky top-0 m-0 flex h-auto w-auto flex-col gap-4 overflow-visible border-0 border-l border-border-soft bg-surface px-3 py-4 text-inherit max-[1179px]:not-popover-open:hidden max-[1179px]:popover-open:fixed max-[1179px]:popover-open:top-[calc(var(--bar-h)+var(--space-2))] max-[1179px]:popover-open:right-2 max-[1179px]:popover-open:bottom-2 max-[1179px]:popover-open:left-auto max-[1179px]:popover-open:w-[300px] max-[1179px]:popover-open:max-w-[calc(100vw-var(--space-4))] max-[1179px]:popover-open:overflow-y-auto max-[1179px]:popover-open:rounded-lg max-[1179px]:popover-open:shadow-overlay"
         popover
         aria-label="Details and activity"
       >

@@ -138,8 +138,8 @@ test("the width keys step and clamp the sidebar and persist it", async () => {
     await settle();
   });
 
-  expect((container.firstElementChild as HTMLElement | null)?.style.getPropertyValue("--sidebar-w")).toBe("316px");
-  expect(localStorage.getItem("rail-width")).toBe("316");
+  expect((container.firstElementChild as HTMLElement | null)?.style.getPropertyValue("--rail-w")).toBe("280px");
+  expect(localStorage.getItem("rail-width")).toBe("280");
 });
 
 test("a tick that changes one ticket re-renders one row, and a search refetches with its query", async () => {

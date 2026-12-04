@@ -13,7 +13,7 @@ import {
 } from "./layout.ts";
 import type { Group, Row } from "@cc/wire/view.ts";
 
-const PHONE = "(max-width: 759px)";
+const PHONE = "(max-width: 639px)";
 const DIRECTIONS: Record<string, [number, number]> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
@@ -104,7 +104,7 @@ export function FeatureGraph(props: { groups: Group[] }) {
         <span class="flex items-center gap-2">
           <StatusDot word={node.glyph} pulse={node.alive} title={node.label} />
           <span class="font-mono text-xs text-meta">{node.ref}</span>
-          <span class="ml-auto truncate text-2xs text-muted">{cardTag(node)}</span>
+          <span class="ml-auto truncate text-xs text-muted">{cardTag(node)}</span>
         </span>
         <span class="line-clamp-2 overflow-hidden text-sm font-medium leading-[1.35]">
           {node.title || "untitled"}

@@ -242,8 +242,8 @@ export function RequestDialog(props: {
               </div>
               <div class={launchActions}>
                 <Button onClick={close}>Cancel</Button>
-                <div class="flex flex-1 items-center justify-end gap-2 max-[760px]:flex-wrap">
-                  <p class="m-0 mr-auto text-fg-2 text-xs max-[760px]:mr-0 max-[760px]:mb-1 max-[760px]:basis-full" id="req-why" role="status">
+                <div class="flex flex-1 items-center justify-end gap-2 max-phone:flex-wrap">
+                  <p class="m-0 mr-auto text-fg-2 text-xs max-phone:mr-0 max-phone:mb-1 max-phone:basis-full" id="req-why" role="status">
                     {current().why}
                   </p>
                   <button type="submit" class={button({ variant: "primary" })} aria-disabled={current().can_send ? "false" : "true"} aria-describedby="req-why">
@@ -257,7 +257,7 @@ export function RequestDialog(props: {
       >
         {(done) => (
           <div class="grid justify-items-center gap-2 pt-6 px-6 pb-5 text-center">
-            <h3 id="request-sent-h" class="mt-2 text-lg font-semibold tracking-display focus-visible:shadow-none" tabindex="-1">
+            <h3 id="request-sent-h" class="mt-2 text-title font-semibold tracking-display focus-visible:shadow-none" tabindex="-1">
               Sent to the agent
             </h3>
             <p class="text-muted text-sm">{done().meta}</p>

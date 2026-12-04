@@ -28,7 +28,7 @@ function ago(stamp: string): string {
 function FeatureHead(props: { board: Board }) {
   return (
     <header class="mb-[22px] max-w-[1100px]">
-      <h1 class="mb-1 text-xl font-semibold tracking-display">{props.board.feature_scope}</h1>
+      <h1 class="mb-1 text-display font-semibold tracking-display">{props.board.feature_scope}</h1>
       <p class="mb-3.5 text-sm text-muted">
         <Show when={props.board.project_scope}>{props.board.project_scope} · </Show>
         <Show when={props.board.launched}>

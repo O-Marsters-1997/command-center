@@ -31,9 +31,9 @@ import type { GlyphWord } from "@cc/wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";
 import { useView } from "../../api/views.ts";
 
-const rowRef = "flex-none font-mono text-xs text-meta max-[759px]:hidden";
+const rowRef = "flex-none font-mono text-xs text-meta max-phone:hidden";
 const rowTitle = "min-w-0 truncate";
-const rowMeta = "ml-auto max-w-[55%] flex-none truncate text-xs text-meta max-[759px]:max-w-1/2";
+const rowMeta = "ml-auto max-w-[55%] flex-none truncate text-xs text-meta max-phone:max-w-1/2";
 const optionList = "m-0 grid list-none gap-0.5 p-0";
 
 const closeIcon = <Icon name="x" />;
@@ -59,7 +59,7 @@ function Section(props: {
         <ul class={optionList}>
           <For each={props.rows}>
             {(c) => (
-              <li class="flex min-h-[38px] items-center gap-2.5 rounded-sm px-2 text-sm hover:bg-surface-2 max-[759px]:min-h-12">
+              <li class="flex min-h-[38px] items-center gap-2.5 rounded-sm px-2 text-sm hover:bg-surface-2 max-phone:min-h-12">
                 <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 [&_input]:m-0 [&_input]:size-[15px] [&_input]:accent-accent">
                   <input
                     type="checkbox"
@@ -98,7 +98,7 @@ function Picks(props: { picker: LaunchPicker }) {
                 href={f.path}
               >
                 <Show when={f.project.name}>
-                  <Avatar initial={f.project.name.charAt(0).toUpperCase()} hue={f.project.hue as 1 | 2 | 3} />
+                  <Avatar initial={f.project.name.charAt(0).toUpperCase()} />
                 </Show>
                 <span class="min-w-0 flex-1 font-medium">{f.name}</span>
                 <span class="text-xs text-fg-2">
@@ -323,7 +323,7 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
       <header class={launchHead}>
         <Show when={props.modal.project.name}>
           <span class="inline-flex flex-none items-center gap-1.5 border-r border-border-soft pr-2.5 text-sm text-fg-2">
-            <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} hue={props.modal.project.hue as 1 | 2 | 3} />
+            <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} />
             {props.modal.project.name}
           </span>
         </Show>

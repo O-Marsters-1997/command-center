@@ -12,7 +12,7 @@ export function PageHeader(props: { back?: string; class?: string; children?: JS
       <Show when={props.back}>
         {(href) => (
           <a
-            class="mb-3 hidden min-h-(--hit-min) items-center text-fg-2 max-[759px]:inline-flex"
+            class="mb-3 hidden min-h-(--hit-min) items-center text-fg-2 max-phone:inline-flex"
             href={href()}
           >
             ‹ Sections
