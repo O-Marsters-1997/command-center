@@ -90,8 +90,8 @@ The stack is unusual and the wrong assumption is expensive.
 **Package allowlist for the bun workspace:** Solid and its tooling, `@kobalte/core` (the only headless
 primitive library), `tailwind-variants`, Storybook 10 (`storybook`, `storybook-solidjs-vite`,
 `@storybook/addon-vitest`, `@storybook/addon-a11y`, `@storybook/addon-docs` and
-`@vitest/browser-playwright`), `@tanstack/charts` (the only chart package), `@playwright/test` and
-`@tailwindcss/vite`. Add no other component library, CLI scaffolding or package. Dialogs, popovers
+`@vitest/browser-playwright`), `@tanstack/charts` (the only chart package), `@playwright/test`,
+`@tailwindcss/vite` and `@types/bun`. Add no other component library, CLI scaffolding or package. Dialogs, popovers
 and menus use Kobalte
 ([ADR 31](docs/adr/0031-kobalte-is-the-only-headless-primitive-library.md)).
 

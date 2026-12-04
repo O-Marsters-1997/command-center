@@ -16,10 +16,5 @@
     "noEmit": true
   },
   "include": ["src", "vite.config.ts"],
-  "exclude": [
-    "src/graph.tsx",
-    "src/graph-state.ts",
-    "src/graph-state.test.ts",
-    "src/**/*.test.ts"
-  ]
+  "exclude": ["src/**/*.test.ts"]
 }

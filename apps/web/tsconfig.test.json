@@ -1,10 +1,6 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["vite/client", "bun"] },
   "include": ["src", "tests"],
-  "exclude": [
-    "src/graph.tsx",
-    "src/launch-modal.tsx",
-    "src/graph-state.ts",
-    "src/graph-state.test.ts"
-  ]
+  "exclude": []
 }

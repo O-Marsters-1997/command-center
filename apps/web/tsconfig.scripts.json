@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["bun"], "lib": ["ES2022", "DOM", "DOM.Iterable"] },
+  "include": ["scripts", "journeys", "playwright.config.ts", "vite.config.ts"],
+  "exclude": []
+}

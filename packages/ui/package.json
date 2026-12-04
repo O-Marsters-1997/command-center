@@ -9,7 +9,7 @@
   "scripts": {
     "storybook": "bun scripts/storybook.ts",
     "test": "bun test ./scripts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "lint": "oxlint -c ../../.oxlintrc.json ."
   },
   "dependencies": {
@@ -27,9 +27,10 @@
     "@storybook/addon-docs": "^10",
     "@storybook/addon-vitest": "^10",
     "@tailwindcss/vite": "4.3.5",
+    "@types/bun": "^1.4.5",
+    "@vitest/browser-playwright": "5.1.2",
     "eslint-plugin-solid": "0.20.1",
     "oxlint": "1.95.0",
-    "@vitest/browser-playwright": "5.1.2",
     "storybook": "^10",
     "storybook-solidjs-vite": "10.7.4",
     "tailwindcss": "^4.1.0",
