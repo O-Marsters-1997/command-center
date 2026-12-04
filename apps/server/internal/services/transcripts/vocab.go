@@ -49,6 +49,7 @@ func EventShown(mode LogFilter, e agentlog.Event) bool {
 var shownRecords = []reconcile.EventKind{
 	reconcile.EventPRMerged, reconcile.EventPROpened, reconcile.EventChecksLanded,
 	reconcile.EventRunLaunched, reconcile.EventPushed, reconcile.EventRunDisposed,
+	reconcile.EventStateEntered,
 }
 
 func RecordShown(e reconcile.Event) bool {

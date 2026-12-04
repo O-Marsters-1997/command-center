@@ -132,6 +132,7 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	if deps.Board == nil {
 		deps.Board = published.New(stream.Discard{})
 	}
+	deps.Board.Record(deps.Reconcile, deps.Notifier, deps.Logger)
 	if deps.Workflows == nil {
 		deps.Workflows = reconcile.Workflows(config.Workflows())
 	}
