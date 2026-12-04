@@ -3,6 +3,7 @@ import { get } from "../../api/client.ts";
 import { sidebarItem } from "./styles.ts";
 import { button } from "@cc/ui/button.tsx";
 import { DescriptionList } from "@cc/ui/description-list.tsx";
+import { Kbd } from "@cc/ui/kbd.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import type { KeyGroup } from "@cc/wire/view.ts";
 
@@ -21,7 +22,7 @@ export function KeySheet() {
         onClick={() => dialog?.showModal()}
       >
         <span class="min-[760px]:group-data-[collapsed]/app:sr-only">Shortcuts</span>
-        <kbd class="ml-auto text-meta min-[760px]:group-data-[collapsed]/app:hidden">?</kbd>
+        <Kbd class="ml-auto text-meta min-[760px]:group-data-[collapsed]/app:hidden">?</Kbd>
       </button>
       <dialog
         ref={dialog}
@@ -52,7 +53,7 @@ export function KeySheet() {
                         {(row) => (
                           <div>
                             <dt>
-                              <kbd>{row.keys}</kbd>
+                              <Kbd>{row.keys}</Kbd>
                             </dt>
                             <dd>{row.does}</dd>
                           </div>

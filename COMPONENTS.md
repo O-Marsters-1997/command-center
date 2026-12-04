@@ -468,6 +468,54 @@ Stories:
 
 - `icon--all` (All): the whole icon set side by side, to spot a missing or mismatched glyph.
 
+## Input
+
+A single-line text field. Checkboxes, radios and hidden fields stay raw inputs.
+
+Source: `packages/ui/src/input.tsx`
+Primitive: `Input`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | no |  |
+| `id` | `string` | no |  |
+| `name` | `string` | no |  |
+| `value` | `string` | no |  |
+| `placeholder` | `string` | no |  |
+| `required` | `boolean` | no |  |
+| `disabled` | `boolean` | no |  |
+| `maxlength` | `string` | no |  |
+| `autocomplete` | `"off"` | no |  |
+| `aria-label` | `string` | no |  |
+| `data-key` | `string` | no |  |
+| `onInput` | `JSX.EventHandlerUnion<HTMLInputElement, InputEvent>` | no |  |
+| `onFocus` | `JSX.EventHandlerUnion<HTMLInputElement, FocusEvent>` | no |  |
+| `onKeyDown` | `JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent>` | no |  |
+
+Stories:
+
+- `input--default` (Default): a short free-text value, such as a name, that the operator types.
+- `input--filled` (Filled): an existing value the operator edits in place.
+- `input--disabled` (Disabled): a value that is shown but cannot change right now.
+
+## Kbd
+
+A keycap hint for a shortcut. Pass aria-hidden when it only decorates a visible label.
+
+Source: `packages/ui/src/kbd.tsx`
+Primitive: `Kbd`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | no |  |
+| `aria-hidden` | `"true"` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `kbd--default` (Default): a shortcut the operator can press instead of clicking.
+- `kbd--chord` (Chord): a modifier chord that sits on one keycap.
+
 ## PageHeader
 
 The lead of a page: an optional mobile link back to the sections list, then a one-line purpose.
@@ -525,6 +573,63 @@ Stories:
 - `progress--running` (Running): live usage of a bounded resource, such as context.
 - `progress--stale` (Stale): a reading that has stopped updating must not look current.
 - `progress--segmented` (Segmented): a feature's tickets by state, widest where the work is.
+
+## SearchInput
+
+A search field that never autocompletes; `shortcut` adds an icon and a key hint.
+
+Source: `packages/ui/src/search-input.tsx`
+Primitive: `SearchInput`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | no |  |
+| `id` | `string` | no |  |
+| `name` | `string` | no |  |
+| `value` | `string` | no |  |
+| `placeholder` | `string` | no |  |
+| `required` | `boolean` | no |  |
+| `disabled` | `boolean` | no |  |
+| `maxlength` | `string` | no |  |
+| `autocomplete` | `"off"` | no |  |
+| `aria-label` | `string` | no |  |
+| `data-key` | `string` | no |  |
+| `onInput` | `JSX.EventHandlerUnion<HTMLInputElement, InputEvent>` | no |  |
+| `onFocus` | `JSX.EventHandlerUnion<HTMLInputElement, FocusEvent>` | no |  |
+| `onKeyDown` | `JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent>` | no |  |
+| `shortcut` | `string` | no | Draws a search icon and this key hint inside the field. |
+
+Stories:
+
+- `search-input--default` (Default): a list the operator narrows by typing.
+- `search-input--with-shortcut` (With Shortcut): a search the operator reaches from anywhere, so the key is shown in the field.
+
+## Select
+
+A single-choice dropdown that posts its value with a form like a native select.
+
+Source: `packages/ui/src/select.tsx`
+Primitive: `Select`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | Names the control for assistive technology; there is no visible label. |
+| `options` | `SelectOption[]` | yes |  |
+| `name` | `string` | no | Submits the selected value with the enclosing form under this name. |
+| `value` | `string` | no | The value the server holds; the control follows it, and follows the operator between changes. |
+| `variant` | `"field" \| "bare"` | no |  |
+| `class` | `string` | no |  |
+| `onChange` | `(value: string) => void` | no |  |
+
+Variants:
+
+- `variant`: `bare`, `field`
+
+Stories:
+
+- `select--default` (Default): one choice from a short list that a filter or form submits.
+- `select--chosen` (Chosen): the form already holds a value, so the control opens on it.
+- `select--bare` (Bare): a picker inside a composer bar, where a bordered field would crowd the prompt.
 
 ## Separator
 
@@ -625,6 +730,32 @@ Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
+
+## Textarea
+
+A multi-line text field.
+
+Source: `packages/ui/src/textarea.tsx`
+Primitive: `Textarea`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | no |  |
+| `id` | `string` | no |  |
+| `name` | `string` | no |  |
+| `value` | `string` | no |  |
+| `placeholder` | `string` | no |  |
+| `required` | `boolean` | no |  |
+| `autofocus` | `boolean` | no |  |
+| `rows` | `number \| string` | no |  |
+| `aria-label` | `string` | no |  |
+| `data-key` | `string` | no |  |
+| `onInput` | `JSX.EventHandlerUnion<HTMLTextAreaElement, InputEvent>` | no |  |
+
+Stories:
+
+- `textarea--default` (Default): a prompt or comment long enough to need several lines.
+- `textarea--filled` (Filled): a draft the operator edits before sending.
 
 ## Tooltip
 

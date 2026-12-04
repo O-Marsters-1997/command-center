@@ -109,8 +109,8 @@ test("moving a repo posts the project and the refetched row shows it", async () 
   vi.stubGlobal("fetch", fetchMock);
   const { container } = render(() => <ReposPage />);
   await settle();
-  const form = container.querySelector<HTMLFormElement>("select[aria-label='project of acme/solo']")!.form!;
-  form.querySelector("select")!.value = "acme";
+  const form = container.querySelector<HTMLButtonElement>("button[aria-label='project of acme/solo']")!.form!;
+  form.querySelector<HTMLInputElement>("input[name=project]")!.value = "acme";
 
   await interact("move acme/solo", async () => {
     form.requestSubmit();
@@ -121,8 +121,8 @@ test("moving a repo posts the project and the refetched row shows it", async () 
   expect(posts).toHaveLength(1);
   expect(posts[0]?.path).toBe("/api/repos/acme/solo/project");
   expect(Object.fromEntries(posts[0]!.body)).toEqual({ project: "acme", return: "/repos" });
-  const select = container.querySelector<HTMLSelectElement>("select[aria-label='project of acme/solo']")!;
-  expect(select.selectedOptions[0]?.value).toBe("acme");
+  const trigger = container.querySelector<HTMLButtonElement>("button[aria-label='project of acme/solo']")!;
+  expect(trigger.textContent).toBe("acme");
 });
 
 test("searching lists hits and Track posts the repo", async () => {

@@ -42,6 +42,9 @@ import {
 } from "./logic.ts";
 import { RaiseDialog, RequestDialog } from "./request.tsx";
 import { icon } from "@cc/ui/icon.tsx";
+import { Kbd } from "@cc/ui/kbd.tsx";
+import { SearchInput } from "@cc/ui/search-input.tsx";
+import { Textarea } from "@cc/ui/textarea.tsx";
 import { persisted } from "../../primitives/persisted.ts";
 import { Button, button } from "@cc/ui/button.tsx";
 import { pillTab } from "@cc/ui/tabs.tsx";
@@ -898,13 +901,11 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               </button>
             </div>
             <label class="flex items-center gap-2 mx-3 mb-2 px-2 border border-border-strong rounded-sm bg-canvas text-muted focus-within:shadow-focus">
-              <input
-                class="flex-1 min-w-0 px-0 py-1.5 border-0 bg-transparent text-fg text-sm focus-visible:shadow-none"
+              <SearchInput
+                class="flex-1 px-0 py-1.5 border-0 bg-transparent focus-visible:shadow-none"
                 id="changes-filter"
-                type="search"
                 placeholder="Filter files…"
                 aria-label="Filter files"
-                autocomplete="off"
                 value={filter()}
                 onInput={(e) => setFilter(e.currentTarget.value)}
                 onKeyDown={(e) => {
@@ -913,7 +914,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                   e.currentTarget.blur();
                 }}
               />
-              <kbd class="px-[5px] rounded-xs bg-surface-3 text-fg-2 text-2xs leading-normal" aria-hidden="true">/</kbd>
+              <Kbd class="border-0 bg-surface-3 px-[5px] text-fg-2 text-2xs" aria-hidden="true">/</Kbd>
             </label>
             <nav class="flex-1 overflow-auto px-1 pb-3 text-sm" aria-label="Changed files tree">
               <TreeLevel dir={props.view.tree} />
@@ -924,7 +925,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                 type="button"
                 onClick={() => document.querySelector<HTMLElement>("[data-key='?']")?.click()}
               >
-                Shortcuts <kbd>?</kbd>
+                Shortcuts <Kbd>?</Kbd>
               </button>
             </div>
           </aside>
@@ -978,8 +979,7 @@ function CommentForm(props: {
           }}
         >
           <div class="flex items-center gap-2 text-xs text-muted">{props.meta}</div>
-          <textarea
-            class="w-full min-h-20 resize-y p-2 border border-border-strong rounded-sm bg-canvas text-fg focus-visible:border-accent"
+          <Textarea
             required
             autofocus
             aria-label={props.label}
@@ -989,7 +989,7 @@ function CommentForm(props: {
           />
           <div class="flex items-center gap-2">
             <span class="text-xs text-muted">
-              <kbd>⌘</kbd> <kbd>Enter</kbd> to {props.hint}, <kbd>Esc</kbd> to cancel
+              <Kbd>⌘</Kbd> <Kbd>Enter</Kbd> to {props.hint}, <Kbd>Esc</Kbd> to cancel
             </span>
             <span class="flex-1" />
             <Button onClick={props.onCancel}>Cancel</Button>
@@ -1054,7 +1054,7 @@ function CommentsDrawer(props: {
       </ol>
       <Show when={props.comments.length === 0}>
         <p class="text-muted text-sm">
-          No pending comments. Press <kbd>c</kbd> on a line to add one.
+          No pending comments. Press <Kbd>c</Kbd> on a line to add one.
         </p>
       </Show>
     </dialog>

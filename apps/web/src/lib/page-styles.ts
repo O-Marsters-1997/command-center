@@ -1,8 +1,6 @@
 export const pageContent =
   "min-w-0 flex-1 border-l border-border bg-surface p-8 has-[>.changes]:overflow-visible has-[>.changes]:p-0 max-[759px]:p-4 max-[759px]:group-has-[[data-route=home]]/app:hidden";
 
-export const selectField = "min-h-[30px] rounded-sm border border-border bg-surface px-2 text-xs";
-
 export { sectionCount } from "@cc/ui/styles.ts";
 
 export const hasRightbar =

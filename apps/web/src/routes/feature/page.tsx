@@ -3,6 +3,7 @@ import { useParams } from "@solidjs/router";
 import { shortAge } from "../../primitives/clock.ts";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
+import { Kbd } from "@cc/ui/kbd.tsx";
 import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
@@ -38,7 +39,7 @@ function FeatureHead(props: { board: Board }) {
           )}
         </Show>
         {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} ·{" "}
-        <kbd>V</kbd> switches view
+        <Kbd>V</Kbd> switches view
       </p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-2">
         <Progress segments={props.board.sections.map((s) => ({ word: s.glyph, count: s.rows.length }))} />

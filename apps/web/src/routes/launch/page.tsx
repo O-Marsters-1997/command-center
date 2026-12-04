@@ -8,6 +8,9 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { dialog } from "@cc/ui/dialog.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
+import { Kbd } from "@cc/ui/kbd.tsx";
+import { Select } from "@cc/ui/select.tsx";
+import { Textarea } from "@cc/ui/textarea.tsx";
 import {
   composer,
   composerBar,
@@ -146,32 +149,31 @@ function Composer(props: { modal: LaunchModal }) {
       <label class="sr-only" for="launch-context">
         Extra context for every agent
       </label>
-      <textarea
+      <Textarea
         id="launch-context"
+        class="px-1.5"
         name="context"
         rows="2"
         placeholder="Extra context for every agent in this launch (optional)"
       />
       <div class={composerBar}>
         <span class={picker}>
-          <select name="model" aria-label="Model">
-            <For each={props.modal.models}>
-              {(m) => (
-                <option value={m} selected={m === props.modal.default_model}>
-                  {m}
-                </option>
-              )}
-            </For>
-          </select>
+          <Select
+            variant="bare"
+            name="model"
+            label="Model"
+            value={props.modal.default_model}
+            options={props.modal.models.map((m) => ({ value: m, label: m }))}
+          />
         </span>
         <Separator />
         <span class={picker}>
-          <select name="effort" aria-label="Effort">
-            <option value="">Default</option>
-            <For each={props.modal.efforts}>
-              {(e) => <option value={e}>{e}</option>}
-            </For>
-          </select>
+          <Select
+            variant="bare"
+            name="effort"
+            label="Effort"
+            options={[{ value: "", label: "Default" }, ...props.modal.efforts.map((e) => ({ value: e, label: e }))]}
+          />
         </span>
         <Separator />
         <Show
@@ -179,15 +181,13 @@ function Composer(props: { modal: LaunchModal }) {
           fallback={<input type="hidden" name="workflow" value={props.modal.workflow} />}
         >
           <span class={picker}>
-            <select name="workflow" aria-label="Workflow">
-              <For each={props.modal.workflows}>
-                {(w) => (
-                  <option value={w} selected={w === props.modal.workflow}>
-                    {w}
-                  </option>
-                )}
-              </For>
-            </select>
+            <Select
+              variant="bare"
+              name="workflow"
+              label="Workflow"
+              value={props.modal.workflow}
+              options={props.modal.workflows.map((w) => ({ value: w, label: w }))}
+            />
           </span>
           <Separator />
         </Show>
@@ -299,7 +299,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
             Cancel
           </a>
           <Button type="submit" variant="primary" disabled={ticked().size === 0 || sending()}>
-            {label()} <kbd>⌘↵</kbd>
+            {label()} <Kbd>⌘↵</Kbd>
           </Button>
         </div>
       </div>

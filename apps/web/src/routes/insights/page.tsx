@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
+import { Select } from "@cc/ui/select.tsx";
 import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
-import { selectField } from "../../lib/page-styles.ts";
 import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
@@ -152,16 +152,12 @@ function ScopeSelect(props: {
   onPick: (value: string) => void;
 }) {
   return (
-    <select class={selectField} aria-label={props.label} onChange={(e) => props.onPick(e.currentTarget.value)}>
-      <option value="">{props.all}</option>
-      <For each={props.options}>
-        {(o) => (
-          <option value={o.label} selected={o.current}>
-            {o.label}
-          </option>
-        )}
-      </For>
-    </select>
+    <Select
+      label={props.label}
+      value={props.options.find((o) => o.current)?.label ?? ""}
+      options={[{ value: "", label: props.all }, ...props.options.map((o) => ({ value: o.label, label: o.label }))]}
+      onChange={props.onPick}
+    />
   );
 }
 

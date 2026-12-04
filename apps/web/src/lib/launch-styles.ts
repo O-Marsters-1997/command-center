@@ -12,8 +12,6 @@ export const composerChip = "rounded-sm bg-border-soft px-2 py-1 font-mono text-
 export const picker = [
   "relative inline-flex h-[26px] flex-none items-center gap-[5px] rounded-sm px-2 text-sm font-medium whitespace-nowrap text-muted",
   "hover:bg-border-soft focus-within:shadow-focus",
-  "has-[select]:after:-mt-[3px] has-[select]:after:size-[5px] has-[select]:after:pointer-events-none has-[select]:after:rotate-45 has-[select]:after:border-r-[1.5px] has-[select]:after:border-b-[1.5px] has-[select]:after:border-current",
-  "[&_select]:h-full [&_select]:cursor-pointer [&_select]:appearance-none [&_select]:border-0 [&_select]:bg-transparent [&_select]:p-0 [&_select]:text-[inherit] [&_select]:[font:inherit]",
 ].join(" ");
 
 export const launchHead = "flex flex-none items-center gap-2 border-b border-border-soft px-[18px] py-3";
