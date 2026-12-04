@@ -27,12 +27,10 @@ const routes = defineRoutes([
   { path: "/f/:feature/graph", component: () => <FeaturePage mode="graph" /> },
   { path: "/f/:feature/launch", component: LaunchPage },
   { path: "/launch", component: LaunchPage },
-  { path: "/build", component: blank("build") },
   { path: "/s/:owner/:name/:n", component: Session },
   { path: "/s/:owner/:name/:n/changes", component: ChangesPage },
   { path: "/activity", component: Activity },
   { path: "/insights", component: Insights },
-  { path: "/ticket/:ticket/log", component: blank("log") },
   { path: "/repos", component: ReposPage },
   { path: "/repos/:owner/:name", component: blank("repo") },
 ]);
