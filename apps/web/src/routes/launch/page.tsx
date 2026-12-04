@@ -22,7 +22,7 @@ import {
   picker,
   sep,
 } from "../../lib/launch-styles.ts";
-import { postLaunch } from "../../api/verbs.ts";
+import { postLaunch } from "../../api/actions.ts";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";
 import { useView } from "../../api/views.ts";

@@ -13,6 +13,11 @@
     {
       "files": ["apps/web/src/**", "packages/ui/src/**"],
       "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "fetch", "message": "Talk to the Go API through src/api." },
+          { "name": "EventSource", "message": "Open streams through src/api." }
+        ],
         "no-restricted-imports": [
           "error",
           {
@@ -25,6 +30,10 @@
           }
         ]
       }
+    },
+    {
+      "files": ["apps/web/src/api/**"],
+      "rules": { "no-restricted-globals": "off" }
     },
     {
       "files": ["apps/web/src/routes/activity/**"],

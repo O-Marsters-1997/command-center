@@ -7,7 +7,7 @@ export function failureText(event: "responseError" | "sendError", status?: numbe
 }
 
 export function verbFailure(status: number, body: string): string {
-  return status === 409 && body.trim() ? body.trim() : failureText("responseError", status);
+  return status < 500 && body.trim() ? body.trim() : failureText("responseError", status);
 }
 
 export type ConnectionState = {

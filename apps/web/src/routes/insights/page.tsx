@@ -3,8 +3,9 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { Banner } from "@cc/ui/banner.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
 import { Chip as ChipMark } from "@cc/ui/chip.tsx";
-import { accent, getJson, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
+import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
 import { selectField } from "../../lib/page-styles.ts";
+import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
 import { pillTab, pillTabs } from "@cc/ui/pill-nav.tsx";
@@ -41,7 +42,7 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href
     async () => {
       settledStreamSeq();
       const mode = props.mode;
-      const body = await getJson(props.src);
+      const body = await get<unknown>(props.src);
       if (mode === "rework") return reworkChart(parseReworkWire(body));
       const wire = parseWire(body);
       return wire.view === "week" ? weekChart(wire, accent()) : ticketChart(wire);

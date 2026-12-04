@@ -43,7 +43,7 @@ import { Glyph } from "@cc/ui/glyph.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
 import { Meter } from "@cc/ui/meter.tsx";
 import { useView } from "../../api/views.ts";
-import { postVerb } from "../../api/verbs.ts";
+import { postVerb } from "../../api/actions.ts";
 import type { NavItem, Rail, RailFeature, RailItem, RailNav } from "@cc/wire/view.ts";
 import type { ProjectMark } from "@cc/wire/viewkit.ts";
 
