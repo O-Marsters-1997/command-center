@@ -3,6 +3,27 @@
 
 The house components in `packages/ui/src`. Regenerate with `just components`.
 
+## AlertDialog
+
+A modal that interrupts for a destructive choice; focus is trapped and Escape cancels.
+
+Source: `packages/ui/src/alert-dialog.tsx`
+Primitive: `AlertDialog`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | yes |  |
+| `title` | `string` | yes |  |
+| `body` | `string` | yes |  |
+| `risk` | `[label: string, value: string][]` | yes | Label and value pairs naming what the action puts at risk. |
+| `action` | `string` | yes | Labels the confirming button. |
+| `onConfirm` | `() => void` | yes |  |
+| `onCancel` | `() => void` | yes |  |
+
+Stories:
+
+- `alert-dialog--destructive` (Destructive): a verb that cannot be undone names what it costs before it runs.
+
 ## Alert
 
 A full-width message strip coloured by its glyph word; a failed word announces as an alert.
@@ -140,6 +161,27 @@ Source: `packages/ui/src/chart.tsx`
 Stories:
 
 - `chart--trend` (Trend): a weekly series on the chart-1 token, the shape every insights chart takes.
+
+## Checkbox
+
+A tick box for one yes or no choice.
+
+Source: `packages/ui/src/checkbox.tsx`
+Primitive: `Checkbox`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `checked` | `boolean` | yes |  |
+| `indeterminate` | `boolean` | no |  |
+| `disabled` | `boolean` | no |  |
+| `onChange` | `(checked: boolean) => void` | no |  |
+
+Stories:
+
+- `checkbox--unchecked` (Unchecked): one independent yes or no choice.
+- `checkbox--checked` (Checked): the chosen state of that same choice.
+- `checkbox--indeterminate` (Indeterminate): a parent choice whose children are only partly chosen.
 
 ## Collapsible
 
@@ -374,6 +416,24 @@ Stories:
 
 - `collapsible--closed` (Closed): detail the operator rarely needs stays out of the way until asked for.
 - `collapsible--open` (Open): the one section a page exists to show starts expanded.
+
+## CommandPalette
+
+A search-and-pick overlay over entries; the arrow keys move, Enter picks, Escape closes.
+
+Source: `packages/ui/src/command-palette.tsx`
+Primitive: `CommandPalette`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | yes |  |
+| `items` | `PaletteItem[]` | yes |  |
+| `onPick` | `(item: PaletteItem) => void` | yes |  |
+| `onClose` | `() => void` | yes |  |
+
+Stories:
+
+- `command-palette--search` (Search): jump to any ticket or repo from the keyboard without leaving the page.
 
 ## DescriptionList
 
@@ -676,6 +736,25 @@ Stories:
 - `status-dot--titled` (Titled): a glyph alone needs a title so its meaning is reachable.
 - `status-dot--pulsing` (Pulsing): live work pulses so a stalled row reads as different from a running one.
 
+## Switch
+
+An on/off setting that takes effect at once.
+
+Source: `packages/ui/src/switch.tsx`
+Primitive: `Switch`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `checked` | `boolean` | yes |  |
+| `disabled` | `boolean` | no |  |
+| `onChange` | `(checked: boolean) => void` | no |  |
+
+Stories:
+
+- `switch--off` (Off): a setting that applies the moment it flips.
+- `switch--on` (On): the on state must read apart from off without colour alone.
+
 ## Table
 
 A bordered, horizontally scrolling table; `label` names it for screen readers.
@@ -754,6 +833,61 @@ Stories:
 
 - `textarea--default` (Default): a prompt or comment long enough to need several lines.
 - `textarea--filled` (Filled): a draft the operator edits before sending.
+
+## Toast
+
+A transient status message fixed to the bottom centre, with an optional action.
+
+Source: `packages/ui/src/toast.tsx`
+Primitive: `Toast`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `action` | `string` | no | Labels the action button; omit for a message-only toast. |
+| `onAction` | `() => void` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `toast--message` (Message): a quiet confirmation that needs no reply.
+- `toast--with-undo` (With Undo): a reversible delete offers its undo while the message is on screen.
+
+## ToggleButton
+
+A button that stays pressed until pressed again.
+
+Source: `packages/ui/src/toggle-button.tsx`
+Primitive: `ToggleButton`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pressed` | `boolean` | yes |  |
+| `disabled` | `boolean` | no |  |
+| `onChange` | `(pressed: boolean) => void` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `toggle-button--off` (Off): a view option the reader can hold on or off.
+- `toggle-button--pressed` (Pressed): the held state shows through aria-pressed and a filled surface.
+
+## ToggleGroup
+
+A segmented control that holds exactly one choice at a time.
+
+Source: `packages/ui/src/toggle-group.tsx`
+Primitive: `ToggleGroup`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | Names the group for assistive technology. |
+| `options` | `ToggleOption[]` | yes |  |
+| `value` | `string` | yes |  |
+| `onChange` | `(value: string) => void` | no |  |
+
+Stories:
+
+- `toggle-group--diff-layout` (Diff Layout): two or three views of the same data, one shown at a time.
 
 ## Tooltip
 

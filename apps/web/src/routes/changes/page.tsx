@@ -50,6 +50,7 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { pillTab } from "@cc/ui/tabs.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
+import { Toast } from "@cc/ui/toast.tsx";
 import { useView } from "../../api/views.ts";
 import type { DiffLine } from "@cc/wire/git.ts";
 import type {
@@ -73,8 +74,6 @@ const lineNoCell =
 const treeRow = "flex items-center gap-1.5 min-h-7 px-2 rounded-xs";
 const treeName = "flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-inherit no-underline";
 const changesStat = "ml-auto text-fg-2 font-mono text-xs whitespace-nowrap";
-const toastBox =
-  "fixed bottom-18 left-1/2 z-60 flex items-center gap-3 min-h-[38px] max-w-[min(36rem,calc(100vw-2rem))] m-0 px-3.5 py-2 -translate-x-1/2 rounded-lg bg-fg text-surface text-sm shadow-overlay animate-[toast-out_4s_forwards] empty:hidden has-[button]:pr-1.5 [&_button]:h-[26px] [&_button]:px-2 [&_button]:border-0 [&_button]:rounded-sm [&_button]:bg-[color-mix(in_oklab,var(--color-surface)_12%,transparent)] [&_button]:text-inherit [&_button]:font-[500]";
 const kindDot: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", renamed: "bg-s-attention" };
 const barCell: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", "": "bg-surface-3" };
 const lineRow: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft" };
@@ -836,16 +835,13 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       </Show>
       <Show when={undo()}>
         {(c) => (
-          <div class={toastBox} role="status">
+          <Toast action="Undo" onAction={() => void restoreComment(c())}>
             Comment on{" "}
             <span class="font-mono">
               {c().path}:{c().line}
             </span>{" "}
             deleted
-            <button type="button" onClick={() => void restoreComment(c())}>
-              Undo
-            </button>
-          </div>
+          </Toast>
         )}
       </Show>
 
