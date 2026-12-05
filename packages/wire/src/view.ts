@@ -371,7 +371,22 @@ export const LaneByProject = "project";
 export const LaneByFeature = "feature";
 export const LaneByRepo = "repo";
 export type LaneBy = typeof LaneByNone | typeof LaneByProject | typeof LaneByFeature | typeof LaneByRepo;
+export type FactoryTab = string;
+export const TabQueue: FactoryTab = "queue";
+export const TabPipeline: FactoryTab = "pipeline";
+export interface QueueRow {
+  pos: number /* int */;
+  row: Row;
+  line: string; // "Takes the free slot next"
+}
+export interface Slots {
+  aside: string; // "5 of 6 in use"
+  free: number /* int */;
+  pct: number /* int */;
+  refs: string[];
+}
 export interface FactoryParams extends Params {
+  tab: FactoryTab;
   blocked_all: boolean;
   by: LaneBy;
   closed: string[];
@@ -386,6 +401,14 @@ export interface Factory {
   collapse_all: string;
   floor_path: string;
   poll_seconds: number /* int */;
+  tab: FactoryTab;
+  sub: string;
+  kpis: viewkit.Figure[];
+  queue: QueueRow[];
+  waiting: Row[];
+  slots: Slots;
+  waves: WaveView[];
+  paused: Option<PauseView>;
 }
 export interface PauseView {
   cause: "owner" | "usage" | "";
@@ -445,6 +468,10 @@ export interface ScopeBar {
   repos: viewkit.ScopeTab[];
   clear: string;
 }
+
+//////////
+// source: factory_queue.go
+
 
 //////////
 // source: frame.go
