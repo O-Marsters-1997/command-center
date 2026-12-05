@@ -104,9 +104,9 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
               <span class="flex-none font-mono">{props.row.base}</span>
             </span>
           </span>
-          <span class="flex gap-2 text-xs tabular-nums text-fg-2 max-phone:hidden">
+          <span class="flex gap-2 text-xs tabular-nums text-fg-2">
             <span>{props.row.count}</span>
-            <span>{plural(props.row.worktrees, "worktree")}</span>
+            <span class="max-phone:hidden">{plural(props.row.worktrees, "worktree")}</span>
           </span>
           <span class="text-xs whitespace-nowrap text-meta max-phone:hidden">{props.row.synced}</span>
         </a>
@@ -131,7 +131,8 @@ const panel = "m-0 list-none overflow-hidden rounded-lg bg-surface p-0 shadow-ra
 function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit; busy: boolean }) {
   const isProject = () => props.group.scope.kind === "project";
   const [renaming, setRenaming] = createSignal(false, { name: "repos-renaming" });
-  const projectPath = () => `/api/projects/${encodeURIComponent(props.group.scope.value)}`;
+  const [deleting, setDeleting] = createSignal(false, { name: "repos-deleting" });
+  const projectPath =() => `/api/projects/${encodeURIComponent(props.group.scope.value)}`;
   return (
     <section data-scope={props.group.scope.kind} id={props.group.anchor}>
       <div class="mb-2 flex min-h-7 items-center gap-2.5">
@@ -155,11 +156,29 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
                 {
                   label: "Delete project",
                   group: "delete",
-                  onSelect: () => void props.submit(`${projectPath()}/delete`, {}),
+                  onSelect: () => setDeleting(true),
                 },
               ]}
             />
           </span>
+          <Dialog open={deleting()} title={`Delete ${props.group.scope.label}?`} onClose={() => setDeleting(false)}>
+            <p class="mt-0 text-sm text-muted">Its repos stay tracked and move to No project. Nothing on GitHub changes.</p>
+            <div class="flex justify-end gap-2">
+              <Button variant="ghost" type="button" onClick={() => setDeleting(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="button"
+                disabled={props.busy}
+                onClick={async () => {
+                  if (await props.submit(`${projectPath()}/delete`, {})) setDeleting(false);
+                }}
+              >
+                Delete project
+              </Button>
+            </div>
+          </Dialog>
           <Dialog open={renaming()} title={`Rename ${props.group.scope.label}`} onClose={() => setRenaming(false)}>
             <form
               method="post"
