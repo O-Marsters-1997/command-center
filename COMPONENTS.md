@@ -1052,6 +1052,7 @@ Source: `packages/ui/src/tool-row.tsx`
 Stories:
 
 - `tool-row--default` (Default): one tool call in a transcript, quiet enough that the agent's prose leads.
+- `tool-row--long-verb` (Long Verb): a record verb longer than the verb column, which stays on one line instead of breaking mid-word.
 - `tool-row--failed` (Failed): a call that failed, marked so it is found without opening its output.
 
 ## Tooltip
