@@ -34,6 +34,7 @@ type Row struct {
 	Detail         string                             `json:"detail"`
 	Updated        Age                                `json:"updated"`
 	InStage        option.Option[Age]                 `json:"in_stage"`
+	InStageAge     string                             `json:"in_stage_age"`
 	Last           string                             `json:"last"`
 	Question       string                             `json:"question"`
 	Glyph          derive.GlyphWord                   `json:"glyph"`
@@ -182,7 +183,9 @@ func deriveRows(
 			elapsedSeconds = int(e.Elapsed.Unwrap().Seconds())
 		}
 		inStage := option.None[Age]()
+		var inStageAge string
 		if since, ok := e.StageSince.Get(); ok {
+			inStageAge = shortAge(in.Now.Sub(since))
 			inStage = option.Some(Age{Age: shortAge(in.Now.Sub(since)), Stamp: since.UTC().Format(time.RFC3339)})
 		}
 		refusal := removalWarning(e.State, in.Removals[url].Detail)
@@ -201,6 +204,7 @@ func deriveRows(
 			Detail:         detailOf(string(e.Reason)),
 			Question:       question,
 			InStage:        inStage,
+			InStageAge:     inStageAge,
 			Glyph:          e.State.Glyph(),
 			Alive:          in.Obs.Runs[url].Alive,
 			Verbs:          derive.Verbs(e.State),

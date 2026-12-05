@@ -54,6 +54,7 @@ export interface ActivityTab {
 export interface ActivityDay {
   key: string;
   label: string;
+  sub: string;
   counts: { [key: plan.IntentOutcome]: number /* int */};
   tallies: ActivityTab[];
   rows: ActivityRow[];
@@ -104,6 +105,11 @@ export interface TrayLine {
   ref: string;
   phase: string;
 }
+export interface FeatureEvent {
+  glyph: plan.GlyphWord;
+  text: string;
+  at: Age;
+}
 
 //////////
 // source: banner.go
@@ -140,6 +146,7 @@ export interface Row {
   detail: string;
   updated: Age;
   in_stage: Option<Age>;
+  in_stage_age: string;
   last: string;
   question: string;
   glyph: plan.GlyphWord;
@@ -391,8 +398,22 @@ export interface QueueRow {
 export interface Slots {
   aside: string;
   free: number /* int */;
+  free_note: string;
   pct: number /* int */;
-  refs: string[];
+  running: Row[];
+}
+export interface FactoryKPI {
+  label: string;
+  value: string;
+  sub: string;
+}
+export interface FeatureWaves {
+  name: string;
+  path: string;
+  line: string;
+  pct: number /* int */;
+  next: string;
+  waves: WaveView[];
 }
 export interface FactoryParams extends Params {
   tab: FactoryTab;
@@ -412,11 +433,11 @@ export interface Factory {
   poll_seconds: number /* int */;
   tab: FactoryTab;
   sub: string;
-  kpis: viewkit.Figure[];
+  kpis: FactoryKPI[];
   queue: QueueRow[];
   waiting: Row[];
   slots: Slots;
-  waves: WaveView[];
+  waves: FeatureWaves[];
   paused: Option<PauseView>;
 }
 export interface PauseView {
@@ -747,6 +768,9 @@ export interface Board extends Chrome {
   sub: string;
   pct: number /* int */;
   facts: viewkit.Figure[];
+  recent: FeatureEvent[];
+  features: FeatureProgress[];
+  wave_line: string;
 }
 export interface Reader {
 }
@@ -795,6 +819,9 @@ export interface RepoRow {
   status: string;
   open_tickets: number /* int */;
   count: string;
+  base: string;
+  worktrees: number /* int */;
+  synced: string;
   badge: string;
   steps: CheckStep[];
   offers: FeatureOffer[];
@@ -806,6 +833,8 @@ export interface RepoGroup {
   scope: ScopeEntry;
   anchor: string;
   count: number /* int */;
+  tickets: number /* int */;
+  running: number /* int */;
   rows: RepoRow[];
 }
 export interface NewProjectForm {

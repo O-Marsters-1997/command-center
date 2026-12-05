@@ -75,7 +75,7 @@ func buildStack(board Board, row Row) Stack {
 		return s
 	}
 	s.Feature = row.Feature
-	s.BoardPath = FeaturePath(row.Feature)
+	s.BoardPath = FeaturePath(row.Feature) + "/board"
 	s.GraphPath = FeatureGraphPath(row.Feature)
 	s.Project = row.Mark()
 	var members []Row

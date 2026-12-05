@@ -7,7 +7,7 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { Checkbox } from "@cc/ui/checkbox.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
-import { PageHeader } from "@cc/ui/page-header.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
@@ -41,22 +41,22 @@ function spend(row: Row) {
   return row.spend_tokens ? `${row.spend_tokens} tok` : "";
 }
 
-function RowOwner(props: { row: Row; context: Board["context"] }) {
+function RowOwner(props: { row: Row }) {
   return (
-    <Show when={props.context === "feature"} fallback={props.row.repo}>
-      <Badge variant="outline" tone="soft" class="max-w-full">
+    <span class="grid min-w-0">
+      <span class="flex min-w-0 items-center gap-1">
         <Show when={props.row.project}>
           <Avatar initial={props.row.project.charAt(0).toUpperCase()} title={props.row.project} />
         </Show>
         <span class="truncate">{props.row.feature_title}</span>
-      </Badge>
-    </Show>
+      </span>
+      <span class="truncate text-meta">{props.row.repo}</span>
+    </span>
   );
 }
 
 function TicketRow(props: {
   row: Row;
-  context: Board["context"];
   order: string[];
   onVerb: (row: Row, verb: VerbButton) => void;
 }) {
@@ -64,7 +64,7 @@ function TicketRow(props: {
   const verbs = () => props.row.buttons.filter((b) => b.available && !b.pending);
   return (
     <div
-      class="flex flex-wrap items-stretch hover:bg-surface-2 data-[cursor]:shadow-[inset_2px_0_0_var(--color-accent)] data-[selected]:bg-accent-soft"
+      class="flex items-stretch hover:bg-surface-2 data-[cursor]:shadow-[inset_2px_0_0_var(--color-accent)] data-[selected]:bg-accent-soft"
       data-row=""
       data-url={props.row.url}
       data-selectable={props.row.selectable ? "" : undefined}
@@ -89,7 +89,7 @@ function TicketRow(props: {
         </div>
       </Show>
       <a
-        class="min-w-0 flex-1 grid min-h-[46px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border-soft px-2 py-1 text-inherit no-underline hover:bg-surface-2 md:grid-cols-[auto_4rem_minmax(0,1fr)_9rem_3.5rem_3.5rem_7rem]"
+        class="min-w-0 flex-1 grid min-h-[46px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border-soft px-2 py-1 text-inherit no-underline hover:bg-surface-2 md:grid-cols-[auto_4rem_minmax(0,1fr)_11rem_3.5rem_3.5rem_3rem_5rem]"
         href={props.row.session_path}
         data-ref={props.row.ref}
       >
@@ -101,7 +101,8 @@ function TicketRow(props: {
             <Show when={props.row.protected.length > 0}>
               <Badge variant="warning">protected</Badge>{" "}
             </Show>
-            {props.row.queued ? props.row.label : props.row.detail}
+            <b class="font-medium text-fg-2">{props.row.label}</b>
+            <Show when={!props.row.queued && props.row.detail}> {props.row.detail}</Show>
             <Show when={props.row.locked_behind > 0}>
               {" "}
               <b class="text-fg-2">
@@ -111,7 +112,7 @@ function TicketRow(props: {
           </span>
         </span>
         <span class="hidden truncate text-xs text-fg-2 md:block">
-          <RowOwner row={props.row} context={props.context} />
+          <RowOwner row={props.row} />
         </span>
         <span class="hidden font-mono text-xs md:inline">
           <Show when={props.row.checks_total}>
@@ -121,11 +122,12 @@ function TicketRow(props: {
         <span class="hidden font-mono text-xs md:inline">
           <Show when={props.row.pr_number}>#{props.row.pr_number}</Show>
         </span>
+        <span class="hidden font-mono text-xs text-fg-2 md:inline">{props.row.in_stage_age}</span>
         <span class="justify-self-end font-mono text-xs text-fg-2">{spend(props.row)}</span>
       </a>
       <Show when={verbs().length > 0}>
         <div
-          class="flex basis-full items-center gap-1 border-b border-border-soft py-1 pr-2 pl-8 md:basis-auto md:pl-2"
+          class="flex shrink-0 items-center gap-1 border-b border-border-soft py-1 pr-2"
           role="group"
           aria-label={`${props.row.ref} actions`}
         >
@@ -144,7 +146,6 @@ function TicketRow(props: {
 
 function BucketSection(props: {
   bucket: Bucket;
-  context: Board["context"];
   order: string[];
   onVerb: (row: Row, verb: VerbButton) => void;
 }) {
@@ -169,7 +170,7 @@ function BucketSection(props: {
         </Show>
       </h2>
       <For each={props.bucket.rows}>
-        {(row) => <TicketRow row={row} context={props.context} order={props.order} onVerb={props.onVerb} />}
+        {(row) => <TicketRow row={row} order={props.order} onVerb={props.onVerb} />}
       </For>
     </section>
   );
@@ -268,21 +269,30 @@ function Content(props: { board: Board }) {
 
   return (
     <>
-      <h1>All tickets</h1>
-      <PageHeader>
-        {props.board.open_count} open across {props.board.feature_count}{" "}
-        {plural(props.board.feature_count, "feature", "features")} in {props.board.project_count}{" "}
-        {plural(props.board.project_count, "project", "projects")}.
-      </PageHeader>
-      <TabLinks label="ticket filters" links={filterLinks(props.board.tabs)} />
+      <PageBar
+        title="All tickets"
+        sub={
+          <>
+            {props.board.open_count} open across {props.board.feature_count}{" "}
+            {plural(props.board.feature_count, "feature", "features")} in {props.board.project_count}{" "}
+            {plural(props.board.project_count, "project", "projects")}.
+          </>
+        }
+        actions={
+          <a class={button()} href="/launch">
+            Launch a feature
+          </a>
+        }
+        tabs={<TabLinks label="ticket filters" links={filterLinks(props.board.tabs)} />}
+      />
       <div class="mb-3 flex flex-wrap items-center gap-3">
-        <ToggleGroup label="group by" options={groupOptions} value={groupBy()} onChange={setGroupBy} />
         <SearchInput
           aria-label="search tickets"
           placeholder="Search tickets"
           value={query()}
           onInput={(e) => setQuery(e.currentTarget.value)}
         />
+        <ToggleGroup label="group by" options={groupOptions} value={groupBy()} onChange={setGroupBy} />
       </div>
       <Show when={failure()}>
         <Alert word="failed">{failure()}</Alert>
@@ -300,7 +310,7 @@ function Content(props: { board: Board }) {
           }
         >
           {(bucket) => (
-            <BucketSection bucket={bucket()} context={props.board.context} order={order()} onVerb={onVerb} />
+            <BucketSection bucket={bucket()} order={order()} onVerb={onVerb} />
           )}
         </For>
       </div>

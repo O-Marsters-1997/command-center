@@ -58,6 +58,9 @@ type RepoRow struct {
 	Status        string           `json:"status"`
 	OpenTickets   int              `json:"open_tickets"`
 	Count         string           `json:"count"`
+	Base          string           `json:"base"`
+	Worktrees     int              `json:"worktrees"`
+	Synced        string           `json:"synced"`
 	Badge         string           `json:"badge"`
 	Steps         []CheckStep      `json:"steps"`
 	Offers        []FeatureOffer   `json:"offers"`
@@ -69,10 +72,12 @@ type ReposPage struct {
 }
 
 type RepoGroup struct {
-	Scope  ScopeEntry `json:"scope"`
-	Anchor string     `json:"anchor"`
-	Count  int        `json:"count"`
-	Rows   []RepoRow  `json:"rows"`
+	Scope   ScopeEntry `json:"scope"`
+	Anchor  string     `json:"anchor"`
+	Count   int        `json:"count"`
+	Tickets int        `json:"tickets"`
+	Running int        `json:"running"`
+	Rows    []RepoRow  `json:"rows"`
 }
 
 type NewProjectForm struct {
@@ -139,7 +144,7 @@ func trackedRow(r repos.Repo, open int) RepoRow {
 	return RepoRow{
 		FullName: r.Name, Tracked: true, Path: RepoPath(r.Name), Project: r.Project,
 		Glyph: glyph, Status: repoStatus(state, steps), OpenTickets: open, Count: repoCount(glyph, open),
-		Badge: repoBadge(state),
+		Badge: repoBadge(state), Base: derive.DefaultBaseBranch,
 	}
 }
 
@@ -235,6 +240,16 @@ func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]
 
 func repoGroups(f frame, intents []derive.Intent, offers map[string][]ImportOffer) []RepoGroup {
 	open := openByRepo(f.rows)
+	running := make(map[string]int)
+	for _, row := range f.rows {
+		if row.Glyph == derive.GlyphRunning {
+			running[row.Repo]++
+		}
+	}
+	worktrees := make(map[string]int)
+	for ref := range f.in.Obs.Worktrees {
+		worktrees[ref.Repo]++
+	}
 	byName := make(map[string]repos.Repo, len(f.repos))
 	var loose []string
 	for _, repo := range f.repos {
@@ -249,6 +264,13 @@ func repoGroups(f frame, intents []derive.Intent, offers map[string][]ImportOffe
 		group := RepoGroup{Scope: scope, Anchor: "p-" + scope.Value, Count: len(members)}
 		for _, name := range members {
 			row := trackedRow(byName[name], open[name])
+			row.Worktrees = worktrees[name]
+			row.Synced = "never"
+			if at := byName[name].SettingsReadAt; !at.IsZero() {
+				row.Synced = relative(f.now, at).Age
+			}
+			group.Tickets += open[name]
+			group.Running += running[name]
 			if byName[name].Phase == derive.RepoReady {
 				row.Offers = featureOffers(f, byName[name], offers, intents)
 			}

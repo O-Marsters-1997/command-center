@@ -27,6 +27,7 @@ type frame struct {
 	spent    usage.Spend
 	chrome   Chrome
 	scopes   []ScopeChoice
+	history  []derive.IntentRecord
 
 	project     repos.Project
 	projectList []repos.Project
@@ -69,6 +70,7 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	if err != nil {
 		return frame{}, fmt.Errorf("load intent history: %w", err)
 	}
+	f.history = history
 	f.chrome = r.buildChrome(f)
 	f.chrome.Tray = buildTray(history, f.in.Runs, now)
 	f.chrome.ProjectScope = f.project.Name

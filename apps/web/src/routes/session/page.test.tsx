@@ -16,14 +16,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mount() {
+async function mount(shown: SessionPage = page) {
   vi.stubGlobal(
     "fetch",
     stubApi({
       "/api/keymap": [],
       "/api/rail": emptyRail,
       "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
-      "/api/s/acme/api/5": page,
+      "/api/s/acme/api/5": shown,
     }),
   );
   const App = createApp(memoryHistory("/s/acme/api/5"));
@@ -59,6 +59,26 @@ test("a finished run folds into its result card until it is shown", async () => 
 
   expect(container.querySelector("details.group\\/tg summary")?.textContent).toContain("Read 2 files, edited 1 file");
   expect(getByRole("button", { name: "Hide run" }).getAttribute("aria-expanded")).toBe("true");
+});
+
+test("the details panel lists the figures, checks, runs and tool calls", async () => {
+  const shown: SessionPage = {
+    ...page,
+    row: { ...page.row, checks_passed: 1, checks_total: 2, checks: [{ ...page.row.checks[0], name: "lint", conclusion: "failed", elapsed: "12s" } as SessionPage["row"]["checks"][number]] },
+    insights: {
+      ...page.insights,
+      figures: [{ label: "Tool calls", value: "7" }],
+      tools: [{ name: "Read", calls: 7, pct: 100 }],
+      runs: [{ id: 3, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", tool_calls: 7, mix: "" }],
+    },
+  };
+  const { container } = await mount(shown);
+  const panel = container.querySelector("#details-panel");
+
+  expect(panel?.querySelector("dl[aria-label='Session figures']")?.textContent).toContain("Tool calls7");
+  expect(panel?.querySelector("section[aria-label='Checks']")?.textContent).toContain("lint");
+  expect(panel?.querySelector("section[aria-label='Runs'] a")?.textContent).toBe("implement");
+  expect(panel?.querySelector("section[aria-label='Tool calls by kind']")?.textContent).toContain("Read");
 });
 
 test("the verbs live behind the actions menu with their reasons", async () => {

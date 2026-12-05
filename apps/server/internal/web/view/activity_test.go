@@ -89,6 +89,19 @@ func TestNewActivityPage(t *testing.T) {
 		}
 	})
 
+	t.Run("day groups carry the full date only for today and yesterday", func(t *testing.T) {
+		t.Parallel()
+		all := append([]view.ActivityRow{row(5, 24*time.Hour, derive.IntentDone, "y")}, rows...)
+
+		page := view.NewActivityPage(view.Chrome{}, view.ActivityParams{Page: 1}, all, nil, testNow)
+
+		first, last := page.Days[0], page.Days[len(page.Days)-1]
+		if first.Label != "Yesterday" || first.Sub == "" || last.Sub != "" {
+			t.Errorf("days = %q/%q ... %q/%q, want Yesterday with a date and no sub on the oldest",
+				first.Label, first.Sub, last.Label, last.Sub)
+		}
+	})
+
 	t.Run("search matches the title case-insensitively", func(t *testing.T) {
 		t.Parallel()
 
@@ -261,6 +274,27 @@ func TestApplyActivities(t *testing.T) {
 			t.Errorf("ApplyActivities() rows mismatch (-want +got):\n%s", diff)
 		}
 	})
+}
+
+func TestFeatureRecent(t *testing.T) {
+	t.Parallel()
+
+	const inFeature = "https://github.com/acme/web/issues/12"
+	const elsewhere = "https://github.com/acme/web/issues/99"
+	older := derive.IntentRecord{ID: 1, Ticket: inFeature, Verb: derive.VerbRefresh, At: testNow.Add(-time.Hour)}
+	newer := derive.IntentRecord{ID: 2, Ticket: inFeature, Verb: derive.VerbReRun, At: testNow.Add(-time.Minute)}
+	other := derive.IntentRecord{ID: 3, Ticket: elsewhere, Verb: derive.VerbKill, At: testNow.Add(-time.Second)}
+
+	got := view.FeatureRecent([]derive.IntentRecord{older, newer, other}, nil, []view.Row{{URL: inFeature}}, testNow)
+
+	var texts []string
+	for _, event := range got {
+		texts = append(texts, event.Text)
+	}
+	want := []string{"web#12 re-run: queued", "web#12 refresh: queued"}
+	if diff := cmp.Diff(want, texts); diff != "" {
+		t.Errorf("FeatureRecent() texts mismatch (-want +got):\n%s", diff)
+	}
 }
 
 func TestActivityRow_Peak(t *testing.T) {

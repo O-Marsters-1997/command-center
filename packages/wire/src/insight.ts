@@ -110,6 +110,10 @@ export interface Cost {
   RangeMedian: number /* float64 */;
   Calibrating: boolean;
 }
+export interface Totals {
+  Tickets: number /* int */;
+  Tokens: number /* int64 */;
+}
 
 //////////
 // source: rework.go

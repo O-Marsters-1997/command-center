@@ -3,6 +3,7 @@ package insights
 import "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 
 var (
+	BuildKPIs    = buildKPIs
 	BuildTiles   = buildTiles
 	StageRanked  = stageRanked
 	ParkViews    = parkViews
