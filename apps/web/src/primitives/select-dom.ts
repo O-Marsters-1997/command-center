@@ -1,25 +1,7 @@
-import { createRoot, createSignal } from "solid-js";
-import { rangeBetween, stepCursor, toggled, withAll, without } from "../lib/select";
+import { fetchLaunchPreview } from "../api/actions";
+import { launchHref, rangeBetween, stepCursor, toggled, withAll, without } from "../lib/select";
 
 const listSelector = "#main #board [data-row]";
-
-export const [selected, setSelected] = createRoot(() => createSignal<string[]>([], { name: "tickets-selected" }));
-export const [cursor, setCursor] = createRoot(() => createSignal<string | null>(null, { name: "tickets-cursor" }));
-
-let anchor: string | null = null;
-
-/** Ticks or unticks one row; a range from the last pick when `order` is given. */
-export function choose(url: string, on: boolean, order?: readonly string[]): void {
-  const next =
-    order && anchor !== null
-      ? withAll(selected(), rangeBetween(order, anchor, url))
-      : on
-        ? withAll(selected(), [url])
-        : without(selected(), [url]);
-  setSelected(next);
-  anchor = url;
-  setCursor(url);
-}
 
 export interface Selection {
   hasList(): boolean;
@@ -31,33 +13,122 @@ export interface Selection {
   clear(): void;
 }
 
-const rows = (doc: Document) => [...doc.querySelectorAll<HTMLElement>("#board [data-row]")];
-const rowUrl = (row: HTMLElement) => row.dataset.url ?? null;
+function boxes(doc: Document): HTMLInputElement[] {
+  return [...doc.querySelectorAll<HTMLInputElement>("#board input[data-select]")];
+}
 
-export function initSelection(doc: Document): Selection {
-  const cursorRow = () => rows(doc).find((r) => rowUrl(r) === cursor());
+function rows(doc: Document): HTMLElement[] {
+  return [...doc.querySelectorAll<HTMLElement>("#board [data-row]")];
+}
+
+export function initSelection(doc: Document, signal: AbortSignal): Selection {
+  let selected: string[] = [];
+  let anchor: string | null = null;
+  let cursor: string | null = null;
+
+  const rowUrl = (row: HTMLElement): string | null =>
+    row.querySelector<HTMLInputElement>("input[data-select]")?.value ??
+    row.querySelector("a")?.getAttribute("href") ??
+    null;
+
+  function render(): void {
+    const present = boxes(doc);
+    selected = selected.filter((url) => present.some((b) => b.value === url));
+    for (const box of present) {
+      const on = selected.includes(box.value);
+      box.checked = on;
+      box.closest<HTMLElement>("[data-row]")?.toggleAttribute("data-selected", on);
+    }
+    for (const row of rows(doc)) row.toggleAttribute("data-cursor", rowUrl(row) === cursor);
+    const bar = doc.getElementById("select-bar");
+    if (!bar) return;
+    bar.hidden = selected.length === 0;
+    const link = bar.querySelector<HTMLAnchorElement>("[data-select-launch]");
+    if (link) link.href = launchHref(selected);
+    void showPreview(bar, [...selected]);
+  }
+
+  let previewSeq = 0;
+  async function showPreview(bar: HTMLElement, picks: string[]): Promise<void> {
+    if (picks.length === 0) return;
+    const seq = ++previewSeq;
+    const preview = await fetchLaunchPreview(picks).catch(() => undefined);
+    if (!preview || seq !== previewSeq) return;
+    const text = bar.querySelector("[data-select-summary]");
+    if (text) text.textContent = preview.summary;
+    const link = bar.querySelector("[data-select-launch]");
+    if (link) link.textContent = preview.button;
+  }
+
+  function groupUrls(el: Element): string[] {
+    return [...(el.closest("section")?.querySelectorAll<HTMLInputElement>("input[data-select]") ?? [])].map(
+      (b) => b.value,
+    );
+  }
+
+  doc.addEventListener(
+    "click",
+    (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target instanceof HTMLInputElement && target.matches("input[data-select]")) {
+        const url = target.value;
+        const order = boxes(doc).map((b) => b.value);
+        selected =
+          e.shiftKey && anchor !== null
+            ? withAll(selected, rangeBetween(order, anchor, url))
+            : target.checked
+              ? withAll(selected, [url])
+              : without(selected, [url]);
+        anchor = cursor = url;
+        render();
+        return;
+      }
+      const all = target.closest("[data-select-all]");
+      if (all) {
+        selected = withAll(selected, groupUrls(all));
+        render();
+        return;
+      }
+      const clearGroup = target.closest("[data-select-clear]");
+      if (clearGroup) {
+        selected = without(selected, groupUrls(clearGroup));
+        render();
+        return;
+      }
+      if (target.closest("[data-select-reset]")) {
+        selected = [];
+        render();
+      }
+    },
+    { signal },
+  );
+
+  function cursorRow(): HTMLElement | undefined {
+    return rows(doc).find((r) => rowUrl(r) === cursor);
+  }
 
   return {
     hasList: () => doc.querySelector(listSelector) !== null,
-    hasSelection: () => selected().length > 0,
+    hasSelection: () => selected.length > 0,
     moveCursor(step) {
       const all = rows(doc);
-      const row = all[
-        stepCursor(
-          all.length,
-          all.findIndex((r) => rowUrl(r) === cursor()),
-          step,
-        )
-      ];
-      setCursor(row ? rowUrl(row) : null);
+      const next = stepCursor(
+        all.length,
+        all.findIndex((r) => rowUrl(r) === cursor),
+        step,
+      );
+      const row = all[next];
+      cursor = row ? rowUrl(row) : null;
+      render();
       row?.scrollIntoView({ block: "nearest" });
     },
     toggleCursor() {
-      const row = cursorRow();
-      const url = row && rowUrl(row);
-      if (!row || !url || row.dataset.selectable === undefined) return;
-      setSelected(toggled(selected(), url));
-      anchor = url;
+      const box = cursorRow()?.querySelector<HTMLInputElement>("input[data-select]");
+      if (!box) return;
+      selected = toggled(selected, box.value);
+      anchor = box.value;
+      render();
     },
     openCursor() {
       const link = cursorRow()?.querySelector("a");
@@ -66,12 +137,13 @@ export function initSelection(doc: Document): Selection {
     },
     launch() {
       const link = doc.querySelector<HTMLAnchorElement>("[data-select-launch]");
-      if (selected().length === 0 || !link) return false;
+      if (selected.length === 0 || !link) return false;
       link.click();
       return true;
     },
     clear() {
-      setSelected([]);
+      selected = [];
+      render();
     },
   };
 }

@@ -4,7 +4,6 @@ export type CheckboxProps = {
   label: string;
   checked: boolean;
   indeterminate?: boolean;
-  /** Keeps the label for assistive technology only. */
   hideLabel?: boolean;
   disabled?: boolean;
   onChange?: (checked: boolean) => void;

@@ -1,4 +1,5 @@
 import { initSelection } from "./select-dom";
+import { initStoreSelection } from "./select-store";
 
 export interface KeyInfo {
   readonly key: string;
@@ -178,7 +179,9 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
     },
   });
 
-  const selection = initSelection(doc);
+  const domSelection = initSelection(doc, signal);
+  const storeSelection = initStoreSelection(doc);
+  const activeSelection = () => (storeSelection.hasList() ? storeSelection : domSelection);
 
   doc.addEventListener(
     "keydown",
@@ -194,6 +197,7 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
       }
       const binding = state.lookup(e, doc.activeElement);
       if (binding === null) return;
+      const selection = activeSelection();
       if (selection.hasList()) {
         const step = binding === "j" ? 1 : binding === "k" ? -1 : 0;
         if (step !== 0) {

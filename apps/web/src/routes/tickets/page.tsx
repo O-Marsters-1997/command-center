@@ -1,11 +1,11 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
-import { AlertDialog } from "@cc/ui/alert-dialog.tsx";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Checkbox } from "@cc/ui/checkbox.tsx";
+import { Dialog } from "@cc/ui/dialog.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { PageHeader } from "@cc/ui/page-header.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
@@ -13,12 +13,12 @@ import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { TabLinks } from "@cc/ui/tabs.tsx";
 import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
-import type { Board, Confirm, FilterTab, LaunchPreviewView, Row } from "@cc/wire/view.ts";
+import type { Board, Confirm, FilterTab, LaunchPreviewView, Row, VerbButton } from "@cc/wire/view.ts";
 import { fetchLaunchPreview, postVerb } from "../../api/actions.ts";
 import { useView } from "../../api/views.ts";
 import { launchHref, withAll, without } from "../../lib/select.ts";
 import { sectionCount } from "../../lib/page-styles.ts";
-import { choose, cursor, selected, setSelected } from "../../primitives/select-dom.ts";
+import { choose, cursor, selected, setSelected } from "../../primitives/select-store.ts";
 
 type Bucket = { key: string; title: string; rows: Row[] };
 type Pending = { ticket: string; verb: string; confirm: Confirm };
@@ -58,7 +58,7 @@ function TicketRow(props: {
   row: Row;
   context: Board["context"];
   order: string[];
-  onVerb: (row: Row, verb: Row["buttons"][number]) => void;
+  onVerb: (row: Row, verb: VerbButton) => void;
 }) {
   let shift = false;
   const verbs = () => props.row.buttons.filter((b) => b.available && !b.pending);
@@ -146,7 +146,7 @@ function BucketSection(props: {
   bucket: Bucket;
   context: Board["context"];
   order: string[];
-  onVerb: (row: Row, verb: Row["buttons"][number]) => void;
+  onVerb: (row: Row, verb: VerbButton) => void;
 }) {
   const id = () => `section-${props.bucket.key}`;
   const urls = () => props.bucket.rows.filter((r) => r.selectable).map((r) => r.url);
@@ -246,8 +246,8 @@ function Content(props: { board: Board }) {
   });
   const picks = createMemo(
     () => {
-      const present = new Set(props.board.sections.flatMap((s) => s.rows.filter((r) => r.selectable).map((r) => r.url)));
-      return selected().filter((url) => present.has(url));
+      const visible = new Set(order());
+      return selected().filter((url) => visible.has(url));
     },
     { name: "tickets-picks" },
   );
@@ -260,7 +260,7 @@ function Content(props: { board: Board }) {
       setFailure(err instanceof Error ? err.message : String(err));
     }
   };
-  const onVerb = (row: Row, button: Row["buttons"][number]) => {
+  const onVerb = (row: Row, button: VerbButton) => {
     const confirm = button.confirm;
     if (confirm) setConfirming({ ticket: row.url, verb: button.verb, confirm });
     else void run(row.url, button.verb);
@@ -307,19 +307,34 @@ function Content(props: { board: Board }) {
       <Show when={picks().length > 0}>
         <SelectBar picks={picks()} />
       </Show>
-      <AlertDialog
-        open={confirming() !== null}
-        title={confirming()?.confirm.title ?? ""}
-        body={confirming()?.confirm.body ?? ""}
-        risk={(confirming()?.confirm.risk ?? []).map((r): [string, string] => [r.label, r.value])}
-        action={confirming()?.confirm.action ?? "Confirm"}
-        onCancel={() => setConfirming(null)}
-        onConfirm={() => {
-          const pending = confirming();
-          setConfirming(null);
-          if (pending) void run(pending.ticket, pending.verb);
-        }}
-      />
+      <Dialog open={confirming() !== null} title={confirming()?.confirm.title ?? "Confirm"} onClose={() => setConfirming(null)}>
+        <p>{confirming()?.confirm.body}</p>
+        <dl>
+          <For each={confirming()?.confirm.risk ?? []}>
+            {(r) => (
+              <div class="flex gap-2">
+                <dt class="text-muted">{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
+        <div class="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirming(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              const pending = confirming();
+              setConfirming(null);
+              if (pending) void run(pending.ticket, pending.verb);
+            }}
+          >
+            {confirming()?.confirm.action ?? "Confirm"}
+          </Button>
+        </div>
+      </Dialog>
     </>
   );
 }
