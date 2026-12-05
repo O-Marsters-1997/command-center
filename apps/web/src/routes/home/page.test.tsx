@@ -1,0 +1,103 @@
+import { flush } from "solid-js";
+import { cleanup, render } from "@solidjs/testing-library";
+import { afterEach, expect, test, vi } from "vitest";
+import { HomePage } from "./page.tsx";
+import type { Home, InboxItem } from "@cc/wire/view.ts";
+import { interact } from "../../test/diagnostics.ts";
+
+const item = (ref: string, over: Partial<InboxItem> = {}): InboxItem => ({
+  ref,
+  path: `/s/acme/web/${ref.slice(1)}`,
+  glyph: "failed",
+  word: "CI failed",
+  title: `Ticket ${ref}`,
+  reason: "2 checks red",
+  meta: ["acme/web", "2m"],
+  actions: [
+    { label: "Re-run", verb: "re-run", path: `/api/verb?ticket=${ref}`, primary: ref === "#1" },
+    { label: "Follow-up", verb: "follow-up", path: `/api/verb?ticket=${ref}`, primary: false },
+  ],
+  ...over,
+});
+
+const view = (needs: InboxItem[]): Home =>
+  ({
+    sub: `${needs.length} need you, 0 running.`,
+    needs,
+    running: [],
+    next: [],
+    usage: {
+      spend: [
+        { label: "This five-hour window", value: "$4.20" },
+        { label: "This week", value: "$31.00" },
+      ],
+      limits: [{ label: "Five-hour", pct: 40, value: "40%", reset: "Resets in 1h", warn: false }],
+    },
+    features: [],
+    merged: [],
+    empty: { needs: "Nothing needs you.", running: "Nothing is running.", next: "Nothing is queued." },
+  }) as unknown as Home;
+
+let needs: InboxItem[] = [];
+const posts: { path: string; body: URLSearchParams }[] = [];
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  if (init?.method === "POST") {
+    posts.push({ path: url, body: init.body as URLSearchParams });
+    return new Response(null, { status: 204 });
+  }
+  return new Response(JSON.stringify(view(needs)), { headers: { ETag: `"${needs.map((n) => n.ref).join()}"` } });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  fetchMock.mockClear();
+  posts.length = 0;
+  needs = [];
+});
+
+async function settle() {
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+}
+
+test("renders the inbox with one primary action, and usage dollars beside the limits", async () => {
+  needs = [item("#1"), item("#2")];
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  expect(container.querySelectorAll("[data-block=needs] li")).toHaveLength(2);
+  const primaries = container.querySelectorAll("[data-block=needs] button[class*='bg-accent']");
+  expect(primaries).toHaveLength(1);
+  expect(primaries[0]?.textContent).toBe("Re-run");
+  const usage = container.querySelector("[data-block=usage]")!;
+  expect(usage.textContent).toContain("$4.20");
+  expect(usage.textContent).toContain("$31.00");
+  expect(usage.querySelector("[role=meter]")).not.toBeNull();
+});
+
+test("taking an action posts the verb and shows the toast", async () => {
+  needs = [item("#1")];
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  await interact("re-run #1", async () => {
+    container.querySelector<HTMLButtonElement>("[data-block=needs] button")!.click();
+    await settle();
+  });
+
+  expect(posts).toHaveLength(1);
+  expect(posts[0]?.path).toBe("/api/verb?ticket=#1");
+  expect(Object.fromEntries(posts[0]!.body)).toEqual({ verb: "re-run" });
+  expect(container.querySelector("[role=status]")?.textContent).toBe("The loop acts on its next tick.");
+});
+
+test("an empty inbox shows its message", async () => {
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  expect(container.querySelector("[data-block=needs]")?.textContent).toContain("Nothing needs you.");
+});

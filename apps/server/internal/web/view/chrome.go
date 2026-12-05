@@ -14,7 +14,7 @@ import (
 )
 
 type Chrome struct {
-	Running      int                        `json:"running"`
+	Running      int                        `json:"-"`
 	Observe      Age                        `json:"observe"`
 	ObserveStale bool                       `json:"observe_stale"`
 	LastError    option.Option[TickError]   `json:"last_error"`
@@ -31,6 +31,18 @@ type Chrome struct {
 	ProjectScope string                     `json:"project_scope"`
 	Nav          []NavItem                  `json:"nav"`
 	Tray         Tray                       `json:"tray"`
+}
+
+type Home struct {
+	Chrome   `tstype:",extends"`
+	Sub      string            `json:"sub"`
+	Needs    []InboxItem       `json:"needs"`
+	Running  []RunningItem     `json:"running"`
+	Next     []NextItem        `json:"next"`
+	Usage    Usage             `json:"usage"`
+	Features []FeatureProgress `json:"features"`
+	Merged   []MergedItem      `json:"merged"`
+	Empty    HomeEmpty         `json:"empty"`
 }
 
 const (

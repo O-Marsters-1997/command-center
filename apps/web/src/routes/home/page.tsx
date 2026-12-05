@@ -1,19 +1,259 @@
-import { Errored, Loading } from "solid-js";
+import { createEffect, createSignal, Errored, For, Loading, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Button } from "@cc/ui/button.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { PageHeader } from "@cc/ui/page-header.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
+import { Toast } from "@cc/ui/toast.tsx";
+import type { Action, Home as HomeView, InboxItem } from "@cc/wire/view.ts";
+import { post } from "../../api/client.ts";
 import { useView } from "../../api/views.ts";
-import type { Home as HomeView } from "@cc/wire/view.ts";
+
+const TOAST_MS = 4000;
+
+type RowKey = { ref?: string; name?: string; label?: string; title?: string };
+const rowKey = (item: RowKey) => item.ref ?? item.name ?? item.label ?? item.title;
+
+function Block(props: { title: string; label: string; children?: JSX.Element }) {
+  return (
+    <section class="mb-8" data-block={props.label} aria-label={props.title}>
+      <h2 class="mb-2 text-sm font-semibold text-fg">{props.title}</h2>
+      {props.children}
+    </section>
+  );
+}
+
+function ActionButton(props: { action: Action; onQueued: () => void }) {
+  const [error, setError] = createSignal<string | undefined>(undefined, { name: "home-action-error" });
+  const run = async () => {
+    setError(undefined);
+    try {
+      await post(props.action.path, { verb: props.action.verb });
+      props.onQueued();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+  return (
+    <Button variant={props.action.primary ? "primary" : "default"} error={error() ?? ""} onClick={() => void run()}>
+      {props.action.label}
+    </Button>
+  );
+}
+
+function Actions(props: { actions: Action[]; onQueued: () => void }) {
+  return (
+    <Show when={props.actions.length}>
+      <div class="flex flex-wrap items-center gap-2">
+        <For each={props.actions}>{(a) => <ActionButton action={a} onQueued={props.onQueued} />}</For>
+      </div>
+    </Show>
+  );
+}
+
+function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => void }) {
+  return (
+    <li
+      class="flex flex-col gap-2 rounded-md border border-border bg-surface p-3.5 motion-safe:data-[entering]:[&_.glyph]:before:animate-[glyph-pulse_1.2s_ease-in-out_1]"
+      data-ref={props.item.ref}
+      data-entering={props.entering ? "" : undefined}
+    >
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <StatusDot word={props.item.glyph}>{props.item.word}</StatusDot>
+        <a class="font-medium text-fg max-phone:inline-flex max-phone:min-h-(--hit-min) max-phone:items-center" href={props.item.path}>
+          {props.item.title}
+        </a>
+      </div>
+      <Show when={props.item.reason}>
+        <p class="text-sm text-fg-2">{props.item.reason}</p>
+      </Show>
+      <p class="text-xs text-meta">{props.item.meta.join(" · ")}</p>
+      <Actions actions={props.item.actions} onQueued={props.onQueued} />
+    </li>
+  );
+}
+
+function Inbox(props: { home: HomeView; onQueued: () => void }) {
+  let known: Set<string> | undefined;
+  createEffect(
+    () => props.home.needs.map((n) => n.ref),
+    (refs) => {
+      known = new Set(refs);
+    },
+    { name: "home-known-needs" },
+  );
+  return (
+    <Block title="Needs you" label="needs">
+      <Show when={props.home.needs.length} fallback={<EmptyState>{props.home.empty.needs}</EmptyState>}>
+        <ul class="flex flex-col gap-2" aria-label="needs you">
+          <For each={props.home.needs}>
+            {(item) => <InboxCard item={item} entering={known !== undefined && !known.has(item.ref)} onQueued={props.onQueued} />}
+          </For>
+        </ul>
+      </Show>
+    </Block>
+  );
+}
+
+function Running(props: { home: HomeView }) {
+  return (
+    <Block title="Running" label="running">
+      <Show when={props.home.running.length} fallback={<EmptyState>{props.home.empty.running}</EmptyState>}>
+        <ul class="flex flex-col divide-y divide-border-soft rounded-md border border-border">
+          <For each={props.home.running}>
+            {(item) => (
+              <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3.5 py-2 text-sm">
+                <a class="font-medium text-fg" href={item.path}>
+                  {item.title}
+                </a>
+                <span class="text-xs text-meta tabular-nums">{item.elapsed}</span>
+                <Show when={item.cost}>
+                  <span class="text-xs text-meta tabular-nums">{item.cost}</span>
+                </Show>
+                <Show when={item.tail}>
+                  <span class="w-full truncate font-mono text-xs text-muted">{item.tail}</span>
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+    </Block>
+  );
+}
+
+function Next(props: { home: HomeView; onQueued: () => void }) {
+  return (
+    <Block title="Next up" label="next">
+      <Show when={props.home.next.length} fallback={<EmptyState>{props.home.empty.next}</EmptyState>}>
+        <ul class="flex flex-col divide-y divide-border-soft rounded-md border border-border">
+          <For each={props.home.next}>
+            {(item) => (
+              <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2 text-sm">
+                <StatusDot word={item.glyph}>{item.word}</StatusDot>
+                <a class="font-medium text-fg" href={item.path}>
+                  {item.title}
+                </a>
+                <span class="text-xs text-meta">{item.detail}</span>
+                <span class="ml-auto">
+                  <Actions actions={item.actions} onQueued={props.onQueued} />
+                </span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+    </Block>
+  );
+}
+
+function Usage(props: { home: HomeView }) {
+  return (
+    <Block title="Usage" label="usage">
+      <dl class="mb-3 grid grid-cols-2 gap-3 text-sm">
+        <For each={props.home.usage.spend}>
+          {(figure) => (
+            <div>
+              <dt class="text-xs text-meta">{figure.label}</dt>
+              <dd class="font-medium tabular-nums">{figure.value}</dd>
+            </div>
+          )}
+        </For>
+      </dl>
+      <div class="flex flex-col gap-2">
+        <For each={props.home.usage.limits}>
+          {(limit) => (
+            <span class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-xs text-muted [&_.meter]:w-auto" title={limit.reset}>
+              <span>{limit.label}</span>
+              <Show when={limit.warn} fallback={<Progress percent={limit.pct} label={limit.label} />}>
+                <Progress percent={limit.pct} word="failed" label={limit.label} />
+              </Show>
+              <span class="tabular-nums text-meta">{limit.value}</span>
+            </span>
+          )}
+        </For>
+      </div>
+    </Block>
+  );
+}
+
+function Features(props: { home: HomeView }) {
+  return (
+    <Show when={props.home.features.length}>
+      <Block title="Features" label="features">
+        <ul class="flex flex-col gap-3">
+          <For each={props.home.features}>
+            {(f) => (
+              <li class="flex flex-col gap-1 text-sm">
+                <a class="font-medium text-fg" href={f.path}>
+                  {f.name}
+                </a>
+                <Progress percent={f.pct} label={f.name} />
+                <span class="text-xs text-meta">
+                  {f.line}
+                  <Show when={f.running}> · {f.running}</Show>
+                </span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Block>
+    </Show>
+  );
+}
+
+function Merged(props: { home: HomeView }) {
+  return (
+    <Show when={props.home.merged.length}>
+      <Block title="Recently merged" label="merged">
+        <ul class="flex flex-col divide-y divide-border-soft text-sm">
+          <For each={props.home.merged}>
+            {(m) => (
+              <li class="flex flex-col py-1.5">
+                <a class="text-fg" href={m.path}>
+                  {m.title}
+                </a>
+                <span class="text-xs text-meta">{m.meta}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Block>
+    </Show>
+  );
+}
 
 export function HomePage() {
-  const home = useView<HomeView>(() => "/home", "target");
+  const home = useView<HomeView>(() => "/home", rowKey);
+  const [queued, setQueued] = createSignal(false, { name: "home-queued-toast" });
+  const onQueued = () => {
+    setQueued(true);
+    setTimeout(() => setQueued(false), TOAST_MS);
+  };
   return (
     <section data-route="home">
       <Errored fallback={<p role="alert">Home failed to load.</p>}>
         <Loading fallback={<Skeleton label="Loading home" />}>
-          <p class="text-muted">
-            Pick a session from the rail, or see <a href={home.target}>where to start</a>.
-          </p>
+          <PageHeader>{home.sub}</PageHeader>
+          <div class="grid gap-x-10 min-[1100px]:grid-cols-[minmax(0,1fr)_20rem]">
+            <div>
+              <Inbox home={home} onQueued={onQueued} />
+              <Running home={home} />
+              <Next home={home} onQueued={onQueued} />
+            </div>
+            <div>
+              <Usage home={home} />
+              <Features home={home} />
+              <Merged home={home} />
+            </div>
+          </div>
         </Loading>
       </Errored>
+      <Show when={queued()}>
+        <Toast>The loop acts on its next tick.</Toast>
+      </Show>
     </section>
   );
 }
