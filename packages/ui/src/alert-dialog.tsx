@@ -45,7 +45,7 @@ export function AlertDialog(props: AlertDialogProps) {
               </For>
             </dl>
             <div class="mt-4 flex justify-end gap-2">
-              <KAlertDialog.CloseButton as={Button} onClick={props.onCancel}>
+              <KAlertDialog.CloseButton as={Button}>
                 Cancel
               </KAlertDialog.CloseButton>
               <Button variant="danger" onClick={props.onConfirm}>

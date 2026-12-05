@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { why } from "../.storybook/why.ts";
 import { AlertDialog } from "./alert-dialog.tsx";
 import { Button } from "./button.tsx";
@@ -27,6 +28,16 @@ export const Destructive: Story = {
     onCancel: () => {},
   },
   parameters: why("a verb that cannot be undone names what it costs before it runs."),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open alert" }));
+    const dialog = await within(document.body).findByRole("alertdialog");
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(dialog.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("alertdialog")).toBeNull());
+  },
   render: (args) => {
     const [open, setOpen] = createSignal(false, { name: "alert-dialog-open" });
     return (

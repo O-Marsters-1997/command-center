@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { why } from "../.storybook/why.ts";
 import { Button } from "./button.tsx";
 import { CommandPalette, type PaletteItem } from "./command-palette.tsx";
@@ -22,6 +23,14 @@ type Story = StoryObj<typeof meta>;
 export const Search: Story = {
   args: { open: false, items, onPick: () => {}, onClose: () => {} },
   parameters: why("jump to any ticket or repo from the keyboard without leaving the page."),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open palette" }));
+    const input = await within(document.body).findByRole("combobox");
+    await userEvent.type(input, "repo");
+    await waitFor(() => expect(within(document.body).getAllByRole("option")).toHaveLength(1));
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(within(document.body).queryByRole("combobox")).toBeNull());
+  },
   render: (args) => {
     const [open, setOpen] = createSignal(false, { name: "palette-open" });
     return (
