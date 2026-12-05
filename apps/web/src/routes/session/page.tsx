@@ -14,7 +14,7 @@ import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { button } from "@cc/ui/button.tsx";
-import { DetailsPanel } from "../../components/layout/details-panel.tsx";
+import { DetailsPanel, detailsPanelId } from "../../components/layout/details-panel.tsx";
 import { ChangesPage } from "../changes/page.tsx";
 import { useView } from "../../api/views.ts";
 import { get } from "../../api/client.ts";
@@ -398,20 +398,6 @@ function StackDetails(props: { page: SessionPage }) {
         </Show>
       </section>
       <DescriptionList>
-        <dt>PR</dt>
-        <dd>
-          <Show when={props.page.prurl} fallback="—">
-            <a href={props.page.prurl} target="_blank" rel="noopener">
-              #{props.page.row.pr_number}
-            </a>
-          </Show>
-        </dd>
-        <dt>Checks</dt>
-        <dd>
-          <Show when={props.page.row.checks_total} fallback="—">
-            {props.page.row.checks_passed}/{props.page.row.checks_total} passing
-          </Show>
-        </dd>
         <dt>Spend</dt>
         <dd class="font-mono">
           <Show when={props.page.row.spend_pct_week > 0} fallback="—">
@@ -421,25 +407,6 @@ function StackDetails(props: { page: SessionPage }) {
         <dt>Cost</dt>
         <dd class="font-mono">{props.page.row.cost || "—"}</dd>
       </DescriptionList>
-      <Show when={props.page.protected_links.length}>
-        <section aria-label="Protected changes" class="flex flex-col gap-1">
-          <h3 class={stackHeading}>Protected paths</h3>
-          <ul class="m-0 flex list-none flex-col gap-1 p-0 font-mono text-xs">
-            <For each={props.page.protected_links}>
-              {(l) => (
-                <li>
-                  <Show when={l.href} fallback={l.path}>
-                    <a href={l.href} target="_blank" rel="noopener">
-                      {l.path}
-                    </a>
-                  </Show>{" "}
-                  <span class="font-sans text-muted">{l.rule}</span> +{l.added} −{l.deleted}
-                </li>
-              )}
-            </For>
-          </ul>
-        </section>
-      </Show>
       <details>
         <summary class={stackFoldSummary}>Edit blockers</summary>
         <form
@@ -462,6 +429,107 @@ function StackDetails(props: { page: SessionPage }) {
           </button>
         </form>
       </details>
+    </>
+  );
+}
+
+function SessionFacts(props: { page: SessionPage }) {
+  const page = () => props.page;
+  return (
+    <>
+      <Show when={page().prurl}>
+        <a class="flex items-baseline gap-2 text-sm" href={page().prurl} target="_blank" rel="noopener">
+          <span class="font-mono">#{page().row.pr_number}</span>
+          <span class="min-w-0 flex-1 truncate">{page().row.title}</span>
+        </a>
+      </Show>
+      <dl class="m-0 grid grid-cols-2 gap-2" aria-label="Session figures">
+        <For each={page().insights.figures}>
+          {(f) => (
+            <div class="flex flex-col gap-0.5 rounded-lg bg-surface-2 px-3 py-2">
+              <dt class="text-xs text-muted">{f.label}</dt>
+              <dd class="m-0 font-mono text-md font-semibold tabular-nums">{f.value}</dd>
+            </div>
+          )}
+        </For>
+      </dl>
+      <Show when={page().protected_links.length}>
+        <section aria-label="Protected changes" class="flex flex-col gap-1">
+          <h3 class={stackHeading}>Protected paths</h3>
+          <ul class="m-0 flex list-none flex-col gap-1 p-0 font-mono text-xs">
+            <For each={page().protected_links}>
+              {(l) => (
+                <li>
+                  <Show when={l.href} fallback={l.path}>
+                    <a href={l.href} target="_blank" rel="noopener">
+                      {l.path}
+                    </a>
+                  </Show>{" "}
+                  <span class="font-sans text-muted">{l.rule}</span> +{l.added} −{l.deleted}
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
+      </Show>
+      <section aria-label="Checks" class="flex flex-col gap-1">
+        <h3 class={stackHeading}>
+          Checks
+          <Show when={page().row.checks_total}>
+            <span class={`${stackCount} ml-auto`}>
+              {page().row.checks_passed}/{page().row.checks_total} passing
+            </span>
+          </Show>
+        </h3>
+        <Show when={page().row.checks.length} fallback={<p class="m-0 text-xs text-meta">No checks yet.</p>}>
+          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+            <For each={page().row.checks}>
+              {(c) => (
+                <li class="flex items-center gap-2" data-glyph={c.conclusion}>
+                  <span class="min-w-0 flex-1 truncate">{c.name}</span>
+                  <span class="font-mono text-meta tabular-nums">{c.elapsed}</span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      </section>
+      <Show when={page().insights.runs.length}>
+        <section aria-label="Runs" class="flex flex-col gap-1">
+          <h3 class={stackHeading}>Runs</h3>
+          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+            <For each={page().insights.runs}>
+              {(r) => (
+                <li class="flex items-baseline gap-2">
+                  <a class="min-w-0 flex-1 truncate" href={`${page().transcript_path}?run=${r.id}`}>
+                    {r.step}
+                  </a>
+                  <span class="font-mono text-meta tabular-nums">{r.duration}</span>
+                  <span class="font-mono text-meta tabular-nums">{r.tokens}</span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
+      </Show>
+      <Show when={page().insights.tools.length}>
+        <section aria-label="Tool calls by kind" class="flex flex-col gap-1">
+          <h3 class={stackHeading}>Tool calls</h3>
+          <ul class="m-0 grid list-none gap-1.5 p-0 text-xs [&_.meter]:h-1 [&_.meter]:w-auto">
+            <For each={page().insights.tools}>
+              {(t) => (
+                <li class="grid grid-cols-[5rem_minmax(0,1fr)_2rem] items-center gap-2">
+                  <span class="truncate font-mono">{t.name}</span>
+                  <span class="meter" aria-hidden="true">
+                    <span class="meter-fill" style={{ width: `${t.pct}%` }} />
+                  </span>
+                  <span class="text-right font-mono tabular-nums">{t.calls}</span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
+      </Show>
     </>
   );
 }
@@ -533,6 +601,7 @@ function StackPanel(props: { page: SessionPage }) {
     <DetailsPanel
       overview={
         <>
+          <SessionFacts page={props.page} />
           <StackDetails page={props.page} />
           <StackActivity page={props.page} />
         </>
@@ -544,8 +613,16 @@ function StackPanel(props: { page: SessionPage }) {
 
 function SessionBody(props: { page: SessionPage }) {
   const verbs = createVerbs(() => props.page);
+  onSettled(() => {
+    if (!window.matchMedia?.("(min-width: 1180px)").matches) return;
+    const frame = requestAnimationFrame(() => document.getElementById(detailsPanelId)?.showPopover());
+    return () => cancelAnimationFrame(frame);
+  });
   return (
-    <article class="session flex min-h-screen flex-col" data-session={props.page.row.url}>
+    <article
+      class="session flex min-h-screen flex-col min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]"
+      data-session={props.page.row.url}
+    >
       <SessionHeader page={props.page} verbs={verbs} />
       <Show
         when={!props.page.review}
