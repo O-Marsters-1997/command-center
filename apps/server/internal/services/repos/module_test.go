@@ -142,7 +142,7 @@ func TestModule_Routes(t *testing.T) {
 
 	t.Run("a refused write answers its status and publishes nothing", func(t *testing.T) {
 		t.Parallel()
-		_, mux, topics := routedModule(t)
+		m, mux, topics := routedModule(t)
 		post(mux, "/api/projects", url.Values{"name": {"acme"}})
 		post(mux, "/api/projects", url.Values{"name": {"beta"}})
 		before := len(topics.topics)
@@ -173,6 +173,13 @@ func TestModule_Routes(t *testing.T) {
 		}
 		if len(topics.topics) != before {
 			t.Errorf("published %d events on refusals, want none", len(topics.topics)-before)
+		}
+		got, err := m.Projects(t.Context())
+		if err != nil {
+			t.Fatalf("Projects: %v", err)
+		}
+		if len(got) != 2 {
+			t.Errorf("Projects() after refusals = %+v, want only acme and beta", got)
 		}
 	})
 

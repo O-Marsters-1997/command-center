@@ -2,6 +2,7 @@ package repos
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -30,6 +31,15 @@ func (m *Module) createProject(ctx context.Context, f projectForm) (struct{}, er
 	for _, repo := range f.Repos {
 		if err := checkRepo(repo); err != nil {
 			return struct{}{}, err
+		}
+	}
+	tracked, err := m.Repos(ctx)
+	if err != nil {
+		return struct{}{}, err
+	}
+	for _, repo := range f.Repos {
+		if !slices.ContainsFunc(tracked, func(r Repo) bool { return r.Name == repo }) {
+			return struct{}{}, fmt.Errorf("repo %q: %w", repo, ErrNotFound)
 		}
 	}
 	if err := m.CreateProject(ctx, NewProject{Name: name, At: m.deps.Clock.Now()}); err != nil {
