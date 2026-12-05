@@ -41,11 +41,11 @@ const (
 type QueueRow struct {
 	Pos  int    `json:"pos"`
 	Row  Row    `json:"row"`
-	Line string `json:"line"` // "Takes the free slot next"
+	Line string `json:"line"`
 }
 
 type Slots struct {
-	Aside string   `json:"aside"` // "5 of 6 in use"
+	Aside string   `json:"aside"`
 	Free  int      `json:"free"`
 	Pct   int      `json:"pct"`
 	Refs  []string `json:"refs"`

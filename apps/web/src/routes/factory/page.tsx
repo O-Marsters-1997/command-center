@@ -19,6 +19,7 @@ import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { postLaunch, postPause, postVerb } from "../../api/actions.ts";
 import { TabLinks } from "@cc/ui/tabs.tsx";
 import { QueueTab } from "./queue.tsx";
+import { TabPipeline, TabQueue } from "@cc/wire/view.ts";
 import type { Age as AgeValue, Card as CardValue, Factory } from "@cc/wire/view.ts";
 import type { ProjectMark, ScopeTab } from "@cc/wire/viewkit.ts";
 
@@ -289,11 +290,11 @@ export function FactoryPage() {
           <TabLinks
             label="Factory view"
             links={[
-              { href: tabHref(location.search, "queue"), label: "Queue", current: view.tab !== "pipeline" },
+              { href: tabHref(location.search, TabQueue), label: "Queue", current: view.tab === TabQueue },
               {
-                href: tabHref(location.search, "pipeline"),
+                href: tabHref(location.search, TabPipeline),
                 label: "Pipeline",
-                current: view.tab === "pipeline",
+                current: view.tab === TabPipeline,
               },
             ]}
           />
@@ -306,11 +307,11 @@ export function FactoryPage() {
             )}
           </Show>
 
-          <Show when={view.tab !== "pipeline"}>
+          <Show when={view.tab === TabQueue}>
             <QueueTab view={view} />
           </Show>
 
-          <Show when={view.tab === "pipeline"}>
+          <Show when={view.tab === TabPipeline}>
             <nav class="mb-4" aria-label="Factory scope">
               <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div class={scopeTabs} aria-label="Project">

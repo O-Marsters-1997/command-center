@@ -377,10 +377,10 @@ export const TabPipeline: FactoryTab = "pipeline";
 export interface QueueRow {
   pos: number /* int */;
   row: Row;
-  line: string; // "Takes the free slot next"
+  line: string;
 }
 export interface Slots {
-  aside: string; // "5 of 6 in use"
+  aside: string;
   free: number /* int */;
   pct: number /* int */;
   refs: string[];
