@@ -36,8 +36,8 @@ function FeatureSub(props: { board: Board }) {
           </>
         )}
       </Show>
-      {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} · <Kbd>V</Kbd> switches
-      view
+      {props.board.sub} · {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} ·{" "}
+      <Kbd>V</Kbd> switches view
     </>
   );
 }
@@ -56,6 +56,32 @@ function FeatureHead(props: { board: Board }) {
         </For>
       </div>
     </header>
+  );
+}
+
+function Recent(props: { events: Board["recent"] }) {
+  return (
+    <section class="mt-6 max-w-[1100px]" aria-labelledby="h-recent" data-recent>
+      <div class="mb-1 flex items-baseline justify-between">
+        <h2 id="h-recent" class="m-0 text-sm font-medium">
+          Recent
+        </h2>
+        <a class="text-xs" href="/activity">
+          Activity
+        </a>
+      </div>
+      <ul class="m-0 grid list-none p-0 text-sm text-fg-2">
+        <For each={props.events} keyed={(event) => `${event.at.stamp} ${event.text}`} fallback={<li class="text-muted">Nothing yet.</li>}>
+          {(event) => (
+            <li class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2 border-t border-border-soft py-1.5 first:border-t-0">
+              <StatusDot word={event().glyph} />
+              <span class="truncate">{event().text}</span>
+              <span class="text-xs text-meta">{ago(event().at.stamp)}</span>
+            </li>
+          )}
+        </For>
+      </ul>
+    </section>
   );
 }
 
@@ -119,8 +145,8 @@ function FeatureWaves(props: { board: Board }) {
 }
 
 const views = [
-  { mode: "graph", label: "Graph", path: "/graph" },
-  { mode: "board", label: "Board", path: "" },
+  { mode: "graph", label: "Graph", path: "" },
+  { mode: "board", label: "Board", path: "/board" },
   { mode: "waves", label: "Waves", path: "/waves" },
 ] as const;
 
@@ -224,6 +250,7 @@ export function FeaturePage(props: { mode: Mode }) {
                 <FeatureBoard sections={board.sections} />
               </Match>
             </Switch>
+            <Recent events={board.recent} />
           </div>
           <Rightbar
             inProgress={board.tray.in_progress.length}

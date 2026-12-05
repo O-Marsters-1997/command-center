@@ -263,6 +263,27 @@ func TestApplyActivities(t *testing.T) {
 	})
 }
 
+func TestFeatureRecent(t *testing.T) {
+	t.Parallel()
+
+	const inFeature = "https://github.com/acme/web/issues/12"
+	const elsewhere = "https://github.com/acme/web/issues/99"
+	older := derive.IntentRecord{ID: 1, Ticket: inFeature, Verb: derive.VerbRefresh, At: testNow.Add(-time.Hour)}
+	newer := derive.IntentRecord{ID: 2, Ticket: inFeature, Verb: derive.VerbReRun, At: testNow.Add(-time.Minute)}
+	other := derive.IntentRecord{ID: 3, Ticket: elsewhere, Verb: derive.VerbKill, At: testNow.Add(-time.Second)}
+
+	got := view.FeatureRecent([]derive.IntentRecord{older, newer, other}, nil, []view.Row{{URL: inFeature}}, testNow)
+
+	var texts []string
+	for _, event := range got {
+		texts = append(texts, event.Text)
+	}
+	want := []string{"web#12 re-run: queued", "web#12 refresh: queued"}
+	if diff := cmp.Diff(want, texts); diff != "" {
+		t.Errorf("FeatureRecent() texts mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestActivityRow_Peak(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

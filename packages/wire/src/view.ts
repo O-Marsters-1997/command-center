@@ -104,6 +104,11 @@ export interface TrayLine {
   ref: string;
   phase: string;
 }
+export interface FeatureEvent {
+  glyph: plan.GlyphWord;
+  text: string;
+  at: Age;
+}
 
 //////////
 // source: banner.go
@@ -747,6 +752,7 @@ export interface Board extends Chrome {
   sub: string;
   pct: number /* int */;
   facts: viewkit.Figure[];
+  recent: FeatureEvent[];
 }
 export interface Reader {
 }

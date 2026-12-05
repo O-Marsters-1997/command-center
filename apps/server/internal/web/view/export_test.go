@@ -6,6 +6,7 @@ var (
 	DetailOf        = detailOf
 	ApplyActivities = applyActivities
 	BuildTray       = buildTray
+	FeatureRecent   = featureRecent
 	FilterTabs      = filterTabs
 	BuildStack      = buildStack
 	BuildFloor      = buildFloor

@@ -447,8 +447,10 @@ func (r *Reader) intentRun(
 }
 
 const (
-	trayRecent  = 8
-	trayHistory = 24 * time.Hour
+	trayRecent = 8
+
+	featureRecentMax = 6
+	trayHistory      = 24 * time.Hour
 )
 
 type Tray struct {
@@ -482,11 +484,7 @@ func buildTray(records []derive.IntentRecord, runs map[derive.TicketURL]derive.R
 	tray := Tray{InProgress: []TrayItem{}}
 	lines := []TrayLine{}
 	for _, rec := range records {
-		run := option.None[derive.RunSummary]()
-		if s, ok := runs[rec.Ticket]; ok && rec.Run.IsSome() && s.ID == rec.Run.Unwrap() {
-			run = option.Some(s)
-		}
-		st := derive.StatusOf(rec, run, now)
+		st := intentStatus(rec, runs, now)
 		ticket := string(rec.Ticket)
 		ref := trayRef(ticket)
 		for _, step := range derive.Trail(st) {
@@ -512,6 +510,52 @@ func buildTray(records []derive.IntentRecord, runs map[derive.TicketURL]derive.R
 	slices.SortStableFunc(lines, func(a, b TrayLine) int { return b.At.Compare(a.At) })
 	tray.Recent = lines[:min(len(lines), trayRecent)]
 	return tray
+}
+
+func intentStatus(rec derive.IntentRecord, runs map[derive.TicketURL]derive.RunSummary, now time.Time) derive.IntentStatus {
+	run := option.None[derive.RunSummary]()
+	if s, ok := runs[rec.Ticket]; ok && rec.Run.IsSome() && s.ID == rec.Run.Unwrap() {
+		run = option.Some(s)
+	}
+	return derive.StatusOf(rec, run, now)
+}
+
+type FeatureEvent struct {
+	Glyph derive.GlyphWord `json:"glyph"`
+	Text  string           `json:"text"`
+	At    Age              `json:"at"`
+}
+
+func featureRecent(records []derive.IntentRecord, runs map[derive.TicketURL]derive.RunSummary, rows []Row, now time.Time) []FeatureEvent {
+	in := make(map[string]bool, len(rows))
+	for _, row := range rows {
+		in[row.URL] = true
+	}
+	type dated struct {
+		at time.Time
+		FeatureEvent
+	}
+	var found []dated
+	for _, rec := range records {
+		if !in[string(rec.Ticket)] {
+			continue
+		}
+		st := intentStatus(rec, runs, now)
+		ref := trayRef(string(rec.Ticket))
+		for _, step := range derive.Trail(st) {
+			found = append(found, dated{step.At, FeatureEvent{
+				Glyph: st.Glyph,
+				Text:  fmt.Sprintf("%s %s: %s", ref, rec.Verb, stepPhase(step)),
+				At:    relative(now, step.At),
+			}})
+		}
+	}
+	slices.SortStableFunc(found, func(a, b dated) int { return b.at.Compare(a.at) })
+	events := make([]FeatureEvent, 0, featureRecentMax)
+	for _, d := range found[:min(len(found), featureRecentMax)] {
+		events = append(events, d.FeatureEvent)
+	}
+	return events
 }
 
 func trayRef(ticketURL string) string {
