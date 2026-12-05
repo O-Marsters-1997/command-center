@@ -48,10 +48,12 @@ func TestPalette(t *testing.T) {
 		storepkg.Ticket{URL: alpha, Repo: "acme/alpha", Branch: "a-1", Feature: "checkout"},
 		storepkg.Ticket{URL: solo, Repo: "acme/solo", Branch: "s-4", Feature: "billing"},
 	)
-	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).CreateProject(t.Context(), repos.NewProject{
-		Name: "acme", Hue: 1, Repos: []string{"acme/alpha"}, At: testNow,
-	}); err != nil {
+	projects := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+	if err := projects.CreateProject(t.Context(), repos.NewProject{Name: "acme", At: testNow}); err != nil {
 		t.Fatalf("CreateProject: %v", err)
+	}
+	if err := projects.SetRepoProject(t.Context(), "acme/alpha", "acme"); err != nil {
+		t.Fatalf("SetRepoProject: %v", err)
 	}
 	if err := st.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow}); err != nil {
 		t.Fatalf("SaveObservation: %v", err)
