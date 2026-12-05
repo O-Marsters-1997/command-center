@@ -5,78 +5,101 @@ export const icon = tv({
   base: "flex-none fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5] [:where(&)]:size-4",
 });
 
-export type IconName =
-  | "chev"
-  | "x"
-  | "broom"
-  | "search"
-  | "panel"
-  | "term"
-  | "plus"
-  | "zap"
-  | "inbox"
-  | "chart"
-  | "repo"
-  | "home"
-  | "activity"
-  | "keys";
+export const iconNames = [
+  "chev",
+  "down",
+  "back",
+  "x",
+  "search",
+  "panel",
+  "plus",
+  "more",
+  "diff",
+  "send",
+  "pr",
+  "factory",
+  "ticket",
+  "chart",
+  "repo",
+  "home",
+  "activity",
+  "keys",
+] as const;
+
+export type IconName = (typeof iconNames)[number];
 
 /** A decorative line icon, hidden from assistive technology. */
 export function Icon(props: { name: IconName; class?: string }) {
   return (
-    <svg class={icon({ class: props.class })} viewBox="0 0 24 24" aria-hidden="true">
+    <svg class={icon({ class: props.class })} viewBox="0 0 16 16" aria-hidden="true">
       <Switch>
         <Match when={props.name === "chev"}>
-          <path d="m9 6 6 6-6 6" />
+          <path d="M6 4l4 4-4 4" />
+        </Match>
+        <Match when={props.name === "down"}>
+          <path d="M4.5 6.5L8 10l3.5-3.5" />
+        </Match>
+        <Match when={props.name === "back"}>
+          <path d="M10 3.5L5.5 8 10 12.5" />
         </Match>
         <Match when={props.name === "x"}>
-          <path d="M6 6l12 12M18 6 6 18" />
-        </Match>
-        <Match when={props.name === "broom"}>
-          <path d="M19 3 11 11" />
-          <path d="M8.5 10.5 13.5 15.5" />
-          <path d="M8.5 10.5c-2 0-4 1.5-5 4.5L9 21c3-1 4.5-3 4.5-5" />
+          <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
         </Match>
         <Match when={props.name === "search"}>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
+          <circle cx="7" cy="7" r="4" />
+          <path d="M10 10l3 3" />
         </Match>
         <Match when={props.name === "panel"}>
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M9 4v16" />
-        </Match>
-        <Match when={props.name === "term"}>
-          <path d="m5 17 5-5-5-5" />
-          <path d="M12 19h7" />
+          <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
+          <path d="M9.5 3v10" />
         </Match>
         <Match when={props.name === "plus"}>
-          <path d="M12 5v14M5 12h14" />
+          <path d="M8 3.5v9M3.5 8h9" />
         </Match>
-        <Match when={props.name === "zap"}>
-          <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+        <Match when={props.name === "more"}>
+          <circle cx="3.5" cy="8" r=".9" />
+          <circle cx="8" cy="8" r=".9" />
+          <circle cx="12.5" cy="8" r=".9" />
         </Match>
-        <Match when={props.name === "inbox"}>
-          <path d="M3 13h5l1.5 3h5L16 13h5" />
-          <path d="M5 5h14l2 8v6H3v-6l2-8Z" />
+        <Match when={props.name === "diff"}>
+          <path d="M5 2.5v6M2 5.5h6M8.5 11h5" />
+        </Match>
+        <Match when={props.name === "send"}>
+          <path d="M8 13V3.5M4 7.5l4-4 4 4" />
+        </Match>
+        <Match when={props.name === "pr"}>
+          <circle cx="4.5" cy="4" r="1.5" />
+          <circle cx="4.5" cy="12" r="1.5" />
+          <circle cx="11.5" cy="12" r="1.5" />
+          <path d="M4.5 5.5v5M11.5 10.5V7a2 2 0 00-2-2H7.5" />
+          <path d="M9 3.5L7.5 5 9 6.5" />
+        </Match>
+        <Match when={props.name === "factory"}>
+          <path d="M2.5 13.5v-6l3.5 2v-2l3.5 2V3.5h4v10z" />
+          <path d="M2 13.5h12" />
+        </Match>
+        <Match when={props.name === "ticket"}>
+          <path d="M2.5 5a1 1 0 011-1h9a1 1 0 011 1v1.5a1.5 1.5 0 000 3V11a1 1 0 01-1 1h-9a1 1 0 01-1-1V9.5a1.5 1.5 0 000-3z" />
+          <path d="M10 4v8" stroke-dasharray="1.5 1.5" />
         </Match>
         <Match when={props.name === "chart"}>
-          <path d="M3 3v18h18" />
-          <path d="M8 16v-4M13 16V8M18 16v-6" />
+          <path d="M2.5 13.5h11" />
+          <path d="M4.5 11V8M8 11V4.5M11.5 11V6.5" />
         </Match>
         <Match when={props.name === "repo"}>
-          <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z" />
-          <path d="M4 19a2 2 0 0 1 2-2h12" />
+          <path d="M4 2.5h8.5v9H4.5a1.5 1.5 0 000 3h8" />
+          <path d="M3 4v9" />
         </Match>
         <Match when={props.name === "home"}>
-          <path d="m3 11 9-8 9 8" />
-          <path d="M5 10v10h5v-6h4v6h5V10" />
+          <path d="M2.5 7.5L8 3l5.5 4.5" />
+          <path d="M4 6.5v6.5h8V6.5" />
         </Match>
         <Match when={props.name === "activity"}>
-          <path d="M3 12h4l3-8 4 16 3-8h4" />
+          <path d="M2 8h2.5l2-4.5 3 9 2-4.5H14" />
         </Match>
         <Match when={props.name === "keys"}>
-          <rect x="3" y="6" width="18" height="12" rx="2" />
-          <path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" />
+          <rect x="1.5" y="4" width="13" height="8" rx="1.5" />
+          <path d="M4 7h1M7 7h2M11 7h1M5 9.5h6" />
         </Match>
       </Switch>
     </svg>

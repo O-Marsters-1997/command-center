@@ -12,10 +12,11 @@ import {
   navLink,
   railFeature,
   railGroupHead,
+  railHidden,
   railRow,
+  railSearch,
   railText,
   railTitle,
-  railTitleLine,
   railTrail,
   scopeLink,
   scopeList,
@@ -24,6 +25,7 @@ import {
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
+import { iconButton } from "@cc/ui/icon-button.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
@@ -50,17 +52,14 @@ function Row(props: { row: RailRow }) {
       href={props.row.path}
       data-rail-link
       aria-current={props.row.current ? "page" : undefined}
+      title={`${props.row.title || props.row.ref} · ${props.row.feature}`}
     >
-      <span class={railTitleLine}>
-        <StatusDot word={props.row.glyph} />
-        <span class={`${railTitle} ${railText}`} data-rail="title">
-          {props.row.title !== "" ? props.row.title : props.row.ref}
-        </span>
-        <Show when={props.row.trail !== ""}>
-          <span class={railTrail} data-rail="trail">
-            {props.row.trail}
-          </span>
-        </Show>
+      <StatusDot word={props.row.glyph} pulse={props.row.glyph === "running"} />
+      <span class={`${railTitle} ${railText}`} data-rail="title">
+        {props.row.title !== "" ? props.row.title : props.row.ref}
+      </span>
+      <span class={railTrail} data-rail="trail">
+        {props.row.trail}
       </span>
       <span class={railFeature}>{props.row.feature}</span>
     </a>
@@ -81,11 +80,14 @@ function Group(props: { group: RailGroup; state: RailState }) {
       }}
     >
       <summary class={railGroupHead}>
-        <Icon name="chev" class="size-3 text-meta transition-[rotate] duration-(--motion-fast) group-open/rg:rotate-90" />
         <span>{props.group.title}</span>
-        <span class="ml-auto font-normal text-meta" data-rail="count">
+        <span class="tabular-nums text-meta" data-rail="count">
           {props.group.count}
         </span>
+        <Icon
+          name="chev"
+          class="ml-auto size-3.5 text-meta transition-[rotate] duration-(--motion-base) ease-out group-open/rg:rotate-90"
+        />
       </summary>
       <For each={props.group.rows}>{(row) => <Row row={row} />}</For>
     </details>
@@ -94,8 +96,8 @@ function Group(props: { group: RailGroup; state: RailState }) {
 
 function RailBody(props: { view: Rail; state: RailState }) {
   return (
-    <div id="rail-body" class="flex flex-col gap-1">
-      <For each={props.view.groups} fallback={<p class="px-2 text-xs text-muted">Nothing here yet.</p>}>
+    <div id="rail-body" class="flex flex-col gap-3.5">
+      <For each={props.view.groups} fallback={<p class="px-2 text-sm text-meta">Nothing here yet.</p>}>
         {(group) => <Group group={group} state={props.state} />}
       </For>
     </div>
@@ -109,9 +111,10 @@ function NavLink(props: { item: NavItem }) {
       href={props.item.path}
       data-key={props.item.key}
       aria-current={props.item.current ? "page" : undefined}
+      title={props.item.label}
     >
       <Icon name={props.item.icon as IconName} />
-      <span class={railText}>{props.item.label}</span>
+      <span class={`min-w-0 flex-1 truncate ${railText}`}>{props.item.label}</span>
       <Show when={props.item.badge}>
         <span class={navCount(props.item.warn)}>{props.item.badge}</span>
       </Show>
@@ -122,23 +125,17 @@ function NavLink(props: { item: NavItem }) {
 function Head(props: { state: RailState; nav: RailNav }) {
   return (
     <div
-      class="flex flex-none items-center gap-1 pt-2 min-phone:group-data-[collapsed]/app:flex-col"
+      class="flex h-(--bar-h) flex-none items-center gap-1 pr-2.5 pl-2 min-phone:group-data-[collapsed]/app:h-auto min-phone:group-data-[collapsed]/app:flex-col min-phone:group-data-[collapsed]/app:px-0 min-phone:group-data-[collapsed]/app:pt-3 min-phone:group-data-[collapsed]/app:pb-2"
       id="sidebar-head"
     >
-      <details class="relative min-w-0 flex-1 min-phone:group-data-[collapsed]/app:flex-none" data-scope-menu>
-        <summary class={scopeSummary}>
+      <details class="group/scope relative mr-auto min-w-0 min-phone:group-data-[collapsed]/app:mr-0" data-scope-menu>
+        <summary class={scopeSummary} title="Scope  ⌘0–⌘9">
           <span
-            class="grid size-5 flex-none place-items-center rounded-[5px] bg-fg text-surface [&_svg]:size-[13px] [&_svg]:stroke-2"
+            class="size-4 flex-none rounded-xs bg-fg shadow-[inset_0_0_0_4px_var(--color-fg),inset_0_0_0_5.5px_var(--color-rail-bg)]"
             aria-hidden="true"
-          >
-            <Icon name="term" />
-          </span>
+          />
           <span class={`truncate ${railText}`}>{props.nav.scope}</span>
-          <Show when={props.nav.running !== ""}>
-            <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-phone:group-data-[collapsed]/app:hidden">
-              {props.nav.running}
-            </span>
-          </Show>
+          <Icon name="down" class={`size-3 text-meta ${railHidden}`} />
         </summary>
         <nav
           class={scopeList}
@@ -155,7 +152,7 @@ function Head(props: { state: RailState; nav: RailNav }) {
               >
                 <span class="truncate">{scope.label}</span>
                 <Show when={scope.running !== ""}>
-                  <span class="ml-auto text-xs whitespace-nowrap text-meta">{scope.running}</span>
+                  <span class="ml-auto text-sm whitespace-nowrap text-meta">{scope.running}</span>
                 </Show>
                 <Show when={scope.key !== ""}>
                   <Kbd class={scope.running === "" ? "ml-auto" : ""}>{scope.key}</Kbd>
@@ -167,65 +164,56 @@ function Head(props: { state: RailState; nav: RailNav }) {
       </details>
       <button
         type="button"
-        class={button({
-          variant: "ghost",
-          small: true,
-          class: "w-6 flex-none px-0 text-meta hover:text-fg max-phone:hidden min-phone:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
-        })}
+        class={[iconButton, "max-phone:hidden min-phone:group-data-[collapsed]/app:[&_svg]:-scale-x-100"]}
         data-key="["
         aria-controls="sidebar"
         aria-expanded={props.state.collapsed() ? "false" : "true"}
-        aria-label="Toggle sidebar"
-        title="Toggle sidebar  ["
+        aria-label="Collapse the rail"
+        title="Collapse the rail  ["
         onClick={() => props.state.setCollapsed(!props.state.collapsed())}
       >
-        <Icon name="panel" />
+        <Icon name="panel" class="-scale-x-100" />
       </button>
     </div>
   );
 }
 
-function RailFoot(props: { view: Rail; at: number }) {
+function Limits(props: { view: Rail; at: number }) {
   return (
-    <footer class="flex flex-none flex-col gap-1" id="rail-footer">
-      <div class="flex flex-col gap-2 px-2 pb-1 empty:hidden min-phone:group-data-[collapsed]/app:hidden">
-        <For each={props.view.limits}>
-          {(limit) => (
-            <span
-              class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-xs text-muted [&_.meter]:w-auto"
-              title={limit.reset}
-            >
-              <span>{limit.label}</span>
-              <Show
-                when={limit.warn}
-                fallback={<Progress percent={limit.pct} label={limit.label} />}
-              >
-                <Progress percent={limit.pct} word="failed" label={limit.label} />
-              </Show>
-              <span class="tabular-nums text-meta" data-rail="limit">
-                {limit.value}
-              </span>
-            </span>
-          )}
-        </For>
-        <Show
-          when={props.view.health.error}
-          fallback={
-            <Show when={props.view.health.stale}>
-              <Alert word="attention" class="text-inherit">
-                last good observe: {stampAgo(props.view.health.observe.stamp, props.at)}
-              </Alert>
+    <div class="flex flex-col gap-1.5 px-2 pt-1 pb-2.5 empty:hidden min-phone:group-data-[collapsed]/app:hidden">
+      <For each={props.view.limits}>
+        {(limit) => (
+          <span
+            class="grid grid-cols-[5.5em_minmax(0,1fr)_minmax(3em,auto)] items-center gap-2.5 text-sm text-muted [&_.meter]:w-auto"
+            title={limit.reset}
+          >
+            <span>{limit.label}</span>
+            <Show when={limit.warn} fallback={<Progress percent={limit.pct} label={limit.label} />}>
+              <Progress percent={limit.pct} word="failed" label={limit.label} />
             </Show>
-          }
-        >
-          {(error) => (
-            <Alert word="failed" class="text-inherit">
-              tick failed {stampAgo(error().age.stamp, props.at)}: {error().message}
+            <span class="text-right whitespace-nowrap tabular-nums text-fg-2" data-rail="limit">
+              {limit.value}
+            </span>
+          </span>
+        )}
+      </For>
+      <Show
+        when={props.view.health.error}
+        fallback={
+          <Show when={props.view.health.stale}>
+            <Alert word="attention" class="text-inherit">
+              last good observe: {stampAgo(props.view.health.observe.stamp, props.at)}
             </Alert>
-          )}
-        </Show>
-      </div>
-    </footer>
+          </Show>
+        }
+      >
+        {(error) => (
+          <Alert word="failed" class="text-inherit">
+            tick failed {stampAgo(error().age.stamp, props.at)}: {error().message}
+          </Alert>
+        )}
+      </Show>
+    </div>
   );
 }
 
@@ -239,32 +227,43 @@ function Sidebar(props: { state: RailState }) {
   const view = useView<Rail>(() => railPath(`${location.pathname}${location.search}`), railKey);
   return (
     <aside
-      class="sticky top-0 flex h-screen w-(--rail-w) flex-none flex-col gap-1 overflow-y-auto bg-rail-bg px-2 max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:group-data-[menu]/app:flex min-phone:group-data-[collapsed]/app:w-(--rail-w-collapsed) min-phone:group-data-[collapsed]/app:overflow-x-hidden min-phone:group-data-[collapsed]/app:px-[6px]"
+      class="sticky top-0 flex h-screen w-(--rail-w) flex-none flex-col overflow-hidden border-r border-border-soft bg-rail-bg max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:overflow-y-auto max-phone:border-r-0 max-phone:group-data-[menu]/app:flex min-phone:group-data-[collapsed]/app:w-(--rail-w-collapsed)"
       id="sidebar"
       aria-label="sections"
     >
       <Errored fallback={null}>
         <Loading>
           <Head state={props.state} nav={view.nav} />
-          <nav class="flex flex-none flex-col gap-0.5 py-1" id="sidebar-nav" aria-label="pages">
-            <For each={view.nav.items}>{(item) => <NavLink item={item} />}</For>
-          </nav>
         </Loading>
       </Errored>
       <button
         type="button"
-        class={`${navLink} w-full cursor-pointer border-0 bg-transparent text-left`}
+        class={railSearch}
         data-key="mod+k"
         onClick={() => props.state.setSearching(true)}
       >
-        <Icon name="search" />
-        <span class={railText}>Search</span>
-        <Kbd class={navCount(false)}>⌘K</Kbd>
+        <Icon name="search" class="size-3.5" />
+        <span class={`flex-1 ${railText}`}>Search</span>
+        <Kbd class={railHidden}>⌘K</Kbd>
       </button>
-      <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto" id="rail">
+      <nav
+        class="flex flex-none flex-col gap-px border-b border-border-soft px-1.5 pb-2.5 max-phone:order-4 max-phone:border-t max-phone:border-b-0 max-phone:pt-2"
+        id="sidebar-nav"
+        aria-label="pages"
+      >
+        <Errored fallback={null}>
+          <Loading>
+            <For each={view.nav.items}>{(item) => <NavLink item={item} />}</For>
+          </Loading>
+        </Errored>
+      </nav>
+      <div
+        class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1.5 pt-2 pb-4 max-phone:order-3 max-phone:flex-none max-phone:overflow-visible"
+        id="rail"
+      >
         <Errored
           fallback={
-            <p class="px-2 text-xs text-muted" role="alert">
+            <p class="px-2 text-sm text-meta" role="alert">
               The rail failed to load.
             </p>
           }
@@ -274,15 +273,17 @@ function Sidebar(props: { state: RailState }) {
           </Loading>
         </Errored>
       </div>
-      <div class="flex flex-none flex-col gap-1 border-t border-border-soft pt-2 pb-2 min-phone:group-data-[collapsed]/app:mt-auto">
+      <footer class="flex flex-none flex-col border-t border-border-soft px-1.5 py-2 max-phone:order-5" id="rail-footer">
         <Errored fallback={null}>
           <Loading>
-            <RailFoot view={view} at={tick()} />
+            <Limits view={view} at={tick()} />
           </Loading>
         </Errored>
-        <ActivityTray />
-        <KeySheet />
-      </div>
+        <nav class="flex flex-col gap-px" aria-label="more">
+          <ActivityTray />
+          <KeySheet />
+        </nav>
+      </footer>
     </aside>
   );
 }
@@ -319,7 +320,9 @@ export function Shell(props: { children?: JSX.Element }) {
       data-menu={state.menu() ? "" : undefined}
     >
       <Sidebar state={state} />
-      <MenuButton state={state} />
+      <Show when={!location.pathname.startsWith("/s/") || state.menu()}>
+        <MenuButton state={state} />
+      </Show>
       <PaletteMount open={state.searching()} onClose={() => state.setSearching(false)} />
       {props.children}
     </div>

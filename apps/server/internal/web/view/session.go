@@ -61,7 +61,6 @@ type SessionPage struct {
 	Insights       SessionInsights          `json:"insights"`
 	Actions        []VerbButton             `json:"actions"`
 	Card           option.Option[NeedsCard] `json:"card"`
-	Results        []ResultCard             `json:"results"`
 	Review         bool                     `json:"review"`
 	PRURL          string                   `json:"prurl"`
 
@@ -101,10 +100,18 @@ type NeedsCard struct {
 }
 
 type ResultCard struct {
-	RunID   int64  `json:"run_id"`
-	Summary string `json:"summary"`
-	PRURL   string `json:"prurl"`
-	PRLabel string `json:"pr_label"`
+	RunID   int64             `json:"run_id"`
+	Glyph   rderive.GlyphWord `json:"glyph"`
+	Word    string            `json:"word"`
+	Summary string            `json:"summary"`
+	PRURL   string            `json:"prurl"`
+	PRLabel string            `json:"pr_label"`
+}
+
+var resultWords = map[rderive.GlyphWord]string{
+	rderive.GlyphDone:      "Done",
+	rderive.GlyphAttention: "Asked",
+	rderive.GlyphFailed:    "Failed",
 }
 
 func buildCard(row Row) option.Option[NeedsCard] {
@@ -121,40 +128,42 @@ func buildCard(row Row) option.Option[NeedsCard] {
 	}
 	for _, b := range row.Buttons {
 		if b.Available && b.Section == SectionRun {
-			card.Actions = append(card.Actions, Action{Label: string(b.Verb), Verb: b.Verb, Primary: len(card.Actions) == 0})
+			action := Action{Label: actionLabel(b.Verb), Verb: b.Verb, Primary: len(card.Actions) == 0}
+			card.Actions = append(card.Actions, action)
 		}
 	}
 	return option.Some(card)
 }
 
-func buildResults(row Row, runs []reconcile.SessionRun) []ResultCard {
+func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCard] {
+	m, ok := r.Metrics.Get()
+	if !ok || live {
+		return option.None[ResultCard]()
+	}
+	calls := 0
+	for _, n := range m.Tools {
+		calls += n
+	}
+	var parts []string
+	if wall, ok := m.Wall.Get(); ok {
+		parts = append(parts, transcripts.FormatShort(wall))
+	}
+	parts = append(parts, strconv.Itoa(calls)+" tool calls")
+	if cost, ok := r.Cost.Get(); ok && formatUSD(cost) != "" {
+		parts = append(parts, formatUSD(cost))
+	}
 	label := ""
 	if row.PRNumber > 0 {
 		label = "#" + strconv.Itoa(row.PRNumber)
 	}
-	cards := []ResultCard{}
-	for i, r := range runs {
-		m, ok := r.Metrics.Get()
-		if !ok || (i == len(runs)-1 && row.Alive) {
-			continue
-		}
-		calls := 0
-		for _, n := range m.Tools {
-			calls += n
-		}
-		var parts []string
-		if wall, ok := m.Wall.Get(); ok {
-			parts = append(parts, transcripts.FormatShort(wall))
-		}
-		parts = append(parts, strconv.Itoa(calls)+" tool calls")
-		if cost, ok := r.Cost.Get(); ok && formatUSD(cost) != "" {
-			parts = append(parts, formatUSD(cost))
-		}
-		cards = append(cards, ResultCard{
-			RunID: r.ID, Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
-		})
+	glyph := rderive.GlyphFailed
+	if outcome, err := rderive.ParseOutcome(r.Outcome); err == nil {
+		glyph = outcome.Glyph()
 	}
-	return cards
+	return option.Some(ResultCard{
+		RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
+		Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
+	})
 }
 
 type StepCell struct {
@@ -219,9 +228,11 @@ func buildSteps(runs []reconcile.SessionRun, in stepInputs) ([]StepCell, option.
 }
 
 type Turn struct {
-	You string                `json:"you"`
-	Log transcripts.LogDetail `json:"log"`
-	Ask string                `json:"ask"`
+	Run    string                    `json:"run"`
+	You    string                    `json:"you"`
+	Log    transcripts.LogDetail     `json:"log"`
+	Ask    string                    `json:"ask"`
+	Result option.Option[ResultCard] `json:"result"`
 }
 
 type Prompt struct {
@@ -278,7 +289,7 @@ func (r *Reader) Session(
 	self := ref.Path()
 	actions := slices.Clone(row.Buttons)
 	for i := range actions {
-		actions[i].Label = string(actions[i].Verb)
+		actions[i].Label = actionLabel(actions[i].Verb)
 	}
 	runs, err := r.reconcile.SessionRunsForTicket(ctx, ticketURL)
 	if err != nil {
@@ -359,7 +370,6 @@ func (r *Reader) Session(
 		Worked:         row.Log.Worked,
 		ProtectedLinks: row.ProtectedLinks(),
 		Card:           buildCard(row),
-		Results:        buildResults(row, runs),
 		PRURL:          row.PRURL,
 		Row:            row,
 		Stack:          buildStack(board, row),
@@ -492,10 +502,16 @@ func (s SessionInsights) RunRows() []RunRow {
 
 func buildTurns(row Row, runs []reconcile.SessionRun) []Turn {
 	if len(runs) < 2 {
-		return []Turn{{Log: row.Log, Ask: row.Question}}
+		turn := Turn{Log: row.Log, Ask: row.Question}
+		if len(runs) == 1 {
+			turn.Result = resultOf(row, runs[0], row.Alive)
+		}
+		return []Turn{turn}
 	}
 	turns := make([]Turn, len(runs))
 	for i, run := range runs {
+		turns[i].Run = "Run " + strconv.Itoa(i+1)
+		turns[i].Result = resultOf(row, run, i == len(runs)-1 && row.Alive)
 		turns[i].Log = row.Log
 		turns[i].Ask = run.Question
 		if i != len(runs)-1 || run.LogPath != row.LogPath {

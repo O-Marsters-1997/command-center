@@ -21,3 +21,17 @@ export const Actions: Story = {
   },
   parameters: why("a row's secondary verbs live behind one popover instead of a button each."),
 };
+
+export const Sections: Story = {
+  args: {
+    label: "Session actions",
+    icon: "more",
+    items: [
+      { label: "Re-run", group: "run", onSelect: () => {} },
+      { label: "Kill", group: "run", disabled: true, hint: "No live agent run", onSelect: () => {} },
+      { label: "Raise PR", group: "pr", disabled: true, hint: "PR #212 exists", onSelect: () => {} },
+      { label: "Remove worktree", group: "danger", onSelect: () => {} },
+    ],
+  },
+  parameters: why("the session's verbs menu: grouped sections, unavailable verbs disabled with their reason."),
+};

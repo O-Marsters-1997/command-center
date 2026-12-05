@@ -120,7 +120,7 @@
 
 @layer components {
   .meter {
-    --glyph: var(--color-s-queued);
+    --glyph: var(--color-border-strong);
   }
 
   .glyph {
@@ -242,12 +242,16 @@
   }
 
   .glyph-pulse::before {
-    animation: glyph-pulse 2.4s ease-in-out infinite;
+    padding: 0;
+    background: none;
+    border-color: color-mix(in oklab, var(--glyph), transparent 68%);
+    border-top-color: var(--glyph);
+    animation: glyph-spin 900ms linear infinite;
   }
 
-  @keyframes glyph-pulse {
-    50% {
-      opacity: 0.45;
+  @keyframes glyph-spin {
+    to {
+      rotate: 360deg;
     }
   }
 
@@ -277,9 +281,9 @@
     display: block;
     overflow: hidden;
     width: 6rem;
-    height: 0.4rem;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--color-border) 70%, var(--color-surface));
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-hover);
   }
 
   .meter-fill {
@@ -294,69 +298,7 @@
 
   .line {
     --glyph: var(--color-s-queued);
-    display: flex;
-    align-items: baseline;
-    gap: 0.5em;
     overflow-wrap: anywhere;
-  }
-
-  .line-label {
-    flex: none;
-    min-width: 3em;
-    font-size: 0.85em;
-  }
-
-  .line-fail {
-    --glyph: var(--color-s-failed);
-  }
-
-  .line-ask {
-    --glyph: var(--color-s-attention);
-    white-space: pre-wrap;
-  }
-
-  .line-you {
-    display: block;
-    margin: 0 0 var(--space-4) auto;
-    max-width: 80%;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg);
-    background: var(--color-accent-soft);
-    white-space: pre-wrap;
-  }
-
-  .line-you .line-label {
-    display: block;
-    color: var(--color-muted);
-    font-size: var(--text-xs);
-  }
-
-  .line.line-say,
-  .line.call {
-    display: block;
-  }
-
-  .line-say {
-    max-width: 68ch;
-    margin: var(--space-3) 0;
-    color: var(--color-ink);
-    font-size: var(--text-md);
-    line-height: 1.68;
-  }
-
-  .line.line-record {
-    display: block;
-    overflow: hidden;
-    color: var(--color-meta);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .line.line-checks {
-    color: var(--color-muted);
-    font-size: var(--text-xs);
-    white-space: normal;
   }
 
   .line-record a {

@@ -1,7 +1,7 @@
 import { Errored, For, Loading, Show } from "solid-js";
 import { clockTime } from "../../lib/activity-query.ts";
 import { shortAge } from "../../primitives/clock.ts";
-import { navCount, navLink, railText } from "./styles.ts";
+import { footLink, navCount, railText } from "./styles.ts";
 import { Button } from "@cc/ui/button.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
@@ -96,14 +96,14 @@ function ActivityPopover(props: { tray?: Tray; failed?: boolean }) {
   return (
     <Popover
       triggerId="activity-button"
-      triggerClass={`${navLink} w-full cursor-pointer border-0 bg-transparent text-left`}
+      triggerClass={footLink}
       label={count() > 0 ? `Activity, ${count()} in progress` : "Activity"}
       trigger={
         <>
           <Icon name="activity" />
-          <span class={railText}>Activity</span>
+          <span class={`flex-1 ${railText}`}>Activity</span>
           <Show when={count() > 0}>
-            <span class={navCount(false)}>{count()}</span>
+            <span class={navCount(false)}>{count()} in progress</span>
           </Show>
         </>
       }

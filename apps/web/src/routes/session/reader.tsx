@@ -1,0 +1,577 @@
+import type { JSX } from "@solidjs/web";
+import { createSignal, For, Show } from "solid-js";
+import { useNavigate } from "@solidjs/router";
+import { Bubble } from "@cc/ui/bubble.tsx";
+import { Button, button } from "@cc/ui/button.tsx";
+import { Dialog } from "@cc/ui/dialog.tsx";
+import { DropdownMenu, type MenuItem } from "@cc/ui/dropdown-menu.tsx";
+import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
+import { iconButton } from "@cc/ui/icon-button.tsx";
+import { NeedsCard } from "@cc/ui/needs-card.tsx";
+import { PRChip } from "@cc/ui/pr-chip.tsx";
+import { ResultCard } from "@cc/ui/result-card.tsx";
+import { RunMark } from "@cc/ui/run-mark.tsx";
+import { Select } from "@cc/ui/select.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
+import { Textarea } from "@cc/ui/textarea.tsx";
+import { ToolGroup, toolRule } from "@cc/ui/tool-group.tsx";
+import { ToolRow } from "@cc/ui/tool-row.tsx";
+import { detailsPanelId } from "../../components/layout/details-panel.tsx";
+import { stampAgo } from "../../components/layout/rail-state.ts";
+import { launchActions, launchFlight } from "../../lib/launch-styles.ts";
+import { now } from "../../primitives/clock.ts";
+import { postVerb } from "../../api/actions.ts";
+import { draftFor, saveDraft } from "./session-log.ts";
+import type { CallGroup, LogLine } from "@cc/wire/transcripts.ts";
+import type { Confirm, SessionPage, Turn } from "@cc/wire/view.ts";
+
+const prose = "max-w-[70ch] text-read leading-read text-pretty text-fg";
+const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
+const diffRow: Record<string, string> = {
+  add: "bg-add-soft shadow-[inset_2px_0_var(--color-add)]",
+  del: "bg-del-soft shadow-[inset_2px_0_var(--color-del)]",
+};
+
+export function createVerbs(page: () => SessionPage) {
+  const [confirming, setConfirming] = createSignal<{ verb: string; confirm: Confirm } | null>(null, {
+    name: "verb-confirm",
+  });
+  const [fixing, setFixing] = createSignal(false, { name: "fix-ci-open" });
+  const [error, setError] = createSignal("", { name: "verb-error" });
+  const run = async (fields: Record<string, string>) => {
+    try {
+      await postVerb({ ticket: page().row.url, from: "session", ...fields });
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const act = (verb: string) => {
+    const confirm = page().actions.find((a) => a.verb === verb)?.confirm;
+    if (confirm) setConfirming({ verb, confirm });
+    else void run({ verb });
+  };
+  return { confirming, setConfirming, fixing, setFixing, error, run, act };
+}
+
+type Verbs = ReturnType<typeof createVerbs>;
+
+function Spans(props: { spans: { text: string; code: boolean; strong?: boolean }[] }) {
+  return (
+    <For each={props.spans}>
+      {(s) => (
+        <Show
+          when={s.code}
+          fallback={
+            <Show when={s.strong} fallback={s.text}>
+              <strong>{s.text}</strong>
+            </Show>
+          }
+        >
+          <code class="rounded-xs bg-code-bg px-[0.3em] py-[0.05em] font-mono text-[0.92em] tracking-normal text-fg-2 [font-variant-ligatures:none]">
+            {s.text}
+          </code>
+        </Show>
+      )}
+    </For>
+  );
+}
+
+function SayBlocks(props: { line: LogLine }) {
+  return (
+    <For each={props.line.blocks}>
+      {(b) => (
+        <Show
+          when={b.list}
+          fallback={
+            <For each={b.items}>
+              {(item) => (
+                <p class="m-0">
+                  <Spans spans={item} />
+                </p>
+              )}
+            </For>
+          }
+        >
+          <ul>
+            <For each={b.items}>
+              {(item) => (
+                <li>
+                  <Spans spans={item} />
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      )}
+    </For>
+  );
+}
+
+function callMeta(line: LogLine) {
+  if (line.failed || !(line.added || line.removed)) return line.result;
+  return [line.added && `+${line.added}`, line.removed && `−${line.removed}`].filter(Boolean).join(" ");
+}
+
+function CallRow(props: { line: LogLine }) {
+  return <ToolRow verb={props.line.verb} target={props.line.arg} meta={callMeta(props.line)} failed={props.line.failed} />;
+}
+
+export function LogLineView(props: { line: LogLine }) {
+  return (
+    <Show
+      when={props.line.shape === "say"}
+      fallback={
+        <Show
+          when={props.line.shape === "call"}
+          fallback={
+            <div class="line line-record">
+              <ToolRow
+                verb={props.line.verb}
+                target={
+                  <Show when={props.line.href} fallback={props.line.arg}>
+                    <a href={props.line.href} target="_blank" rel="noopener">
+                      {props.line.arg}
+                    </a>
+                  </Show>
+                }
+                meta={props.line.result}
+              />
+              <Show when={props.line.checks.length}>
+                <ul class={`${toolRule} m-0 list-none p-0`}>
+                  <For each={props.line.checks}>
+                    {(c) => (
+                      <li class="flex h-[22px] items-center gap-2 text-[12.5px] text-muted" data-glyph={c.conclusion}>
+                        <span class="min-w-0 flex-1 truncate">{c.name}</span>
+                        <span class="font-mono text-[11px] text-meta tabular-nums">{c.elapsed}</span>
+                        <Show when={c.details_url}>
+                          <a href={c.details_url} target="_blank" rel="noopener">
+                            output
+                          </a>
+                        </Show>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </div>
+          }
+        >
+          <details class="line call">
+            <summary class={`cursor-pointer rounded-sm hover:[&>span]:text-fg ${detailsMarker}`}>
+              <CallRow line={props.line} />
+            </summary>
+            <div class="mt-0.5 mb-2">
+              <Show when={props.line.output}>
+                <pre
+                  class={[
+                    "my-1 rounded-sm bg-code-bg px-3 py-2 font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]",
+                    props.line.failed ? "text-s-failed-ink" : "text-fg-2",
+                  ]}
+                >
+                  {props.line.output}
+                </pre>
+              </Show>
+              <Show when={props.line.diff.length}>
+                <div class="mt-1.5 overflow-hidden rounded-sm bg-raised font-mono text-xs leading-[1.7] shadow-[inset_0_0_0_1px_var(--color-border)]">
+                  <For each={props.line.diff}>
+                    {(d) => <div class={["px-3 whitespace-pre-wrap [overflow-wrap:anywhere]", diffRow[d.op]]}>{d.text}</div>}
+                  </For>
+                </div>
+              </Show>
+            </div>
+          </details>
+        </Show>
+      }
+    >
+      <div class={`line line-say ${prose} [&_li::marker]:text-muted [&_p+p]:mt-[18px] [&_ul]:my-[18px] [&_ul]:list-disc [&_ul]:pl-5`}>
+        <SayBlocks line={props.line} />
+      </div>
+    </Show>
+  );
+}
+
+function CallGroupView(props: { group: CallGroup }) {
+  return (
+    <ToolGroup
+      summary={props.group.mix}
+      failed={props.group.failed ? `${props.group.failed} failed` : ""}
+      tail={<For each={props.group.lines.slice(-2)}>{(l) => <CallRow line={l} />}</For>}
+    >
+      <For each={props.group.lines}>{(l) => <LogLineView line={l} />}</For>
+    </ToolGroup>
+  );
+}
+
+function RunItems(props: { turn: Turn }) {
+  return (
+    <For each={props.turn.log.phases}>
+      {(phase) => (
+        <div class="flex flex-col gap-[18px] [&>.line:not(.line-say)+.line:not(.line-say)]:-mt-[18px]">
+          <For each={phase.items}>
+            {(item) => (
+              <Show
+                when={item.folded}
+                fallback={
+                  <Show when={!item.first_fail}>
+                    <LogLineView line={item.line} />
+                  </Show>
+                }
+              >
+                <CallGroupView group={item.group} />
+              </Show>
+            )}
+          </For>
+        </div>
+      )}
+    </For>
+  );
+}
+
+function TurnResult(props: { turn: Turn; run?: JSX.Element }) {
+  return (
+    <ResultCard
+      label={props.turn.run || "Result"}
+      glyph={props.turn.result?.glyph}
+      word={props.turn.result?.word}
+      meta={props.turn.result?.summary}
+      run={props.run}
+      foot={
+        <Show when={props.turn.result?.prurl}>
+          <PRChip href={props.turn.result?.prurl ?? ""} label={props.turn.result?.pr_label || "PR"} />
+        </Show>
+      }
+    >
+      <Show when={props.turn.log.final}>{(line) => <SayBlocks line={line()} />}</Show>
+    </ResultCard>
+  );
+}
+
+export function ReaderTranscript(props: { page: SessionPage; live: (path: string) => JSX.Element }) {
+  const stream = () =>
+    props.page.turns
+      .slice()
+      .reverse()
+      .find((t) => t.log.stream_path)?.log.stream_path ?? "";
+  const latest = (turn: Turn) => props.page.turns[props.page.turns.length - 1] === turn;
+  return (
+    <div class="flex flex-col gap-[18px]">
+      <Show when={props.page.prompt.kept}>
+        <Bubble meta="You">{props.page.prompt.text}</Bubble>
+      </Show>
+      <Show when={props.page.empty}>
+        <EmptyState>Nothing to show yet: no run has written a log.</EmptyState>
+      </Show>
+      <For each={props.page.turns}>
+        {(turn) => (
+          <>
+            <Show when={turn.you}>
+              <Bubble meta="You">{turn.you}</Bubble>
+            </Show>
+            <Show
+              when={turn.result && !latest(turn)}
+              fallback={
+                <>
+                  <Show when={turn.run}>
+                    <RunMark>{turn.run}</RunMark>
+                  </Show>
+                  <RunItems turn={turn} />
+                  <Show when={turn.log.final || turn.result}>
+                    <TurnResult turn={turn} />
+                  </Show>
+                </>
+              }
+            >
+              <TurnResult turn={turn} run={<RunItems turn={turn} />} />
+            </Show>
+            <Show when={turn.ask}>
+              <p class={`m-0 ${prose}`}>{turn.ask}</p>
+            </Show>
+          </>
+        )}
+      </For>
+      <Show when={stream()} keyed>
+        {(path) => props.live(path)}
+      </Show>
+      <For each={props.page.pending_messages}>
+        {(m) => (
+          <Bubble meta="Queued for when this run ends" queued>
+            {m}
+          </Bubble>
+        )}
+      </For>
+    </div>
+  );
+}
+
+export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
+  const navigate = useNavigate();
+  const row = () => props.page.row;
+  const items = (): MenuItem[] => [
+    ...props.page.actions.map((a) => ({
+      label: a.label,
+      group: a.section,
+      disabled: !a.available || a.pending,
+      hint: a.pending ? "Queued" : a.available ? "" : a.why,
+      onSelect: () => props.verbs.act(a.verb),
+    })),
+    ...(props.page.fix_ci ? [{ label: "Fix CI", group: "more", onSelect: () => props.verbs.setFixing(true) }] : []),
+    ...(props.page.prurl
+      ? [{ label: "Open PR", group: "more", onSelect: () => window.open(props.page.prurl, "_blank", "noopener") }]
+      : []),
+    ...(props.page.raw || props.page.insights_on
+      ? [{ label: "Transcript", group: "views", onSelect: () => navigate(props.page.transcript_path) }]
+      : []),
+    { label: "Raw log", group: "views", onSelect: () => navigate(props.page.raw_path) },
+    { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
+  ];
+  return (
+    <header class="sticky top-0 z-10 flex min-h-(--bar-h) items-center gap-1.5 bg-canvas py-2 pr-3 pl-8 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+      <a class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
+        <Icon name="back" />
+      </a>
+      <div class="min-w-0 flex-1">
+        <div class="flex min-w-0 items-center gap-3 max-phone:gap-2">
+          <h1 class="m-0 truncate text-title font-semibold tracking-[-0.012em] max-phone:text-md">
+            {row().title || props.page.ref}
+          </h1>
+          <span class="max-phone:text-sm">
+            <StatusDot word={row().glyph} pulse={row().alive}>
+              {row().label}
+            </StatusDot>
+          </span>
+        </div>
+        <div class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
+          <span>
+            {row().repo} {props.page.ref}
+          </span>
+          <Show when={row().branch}>
+            <span>{row().branch}</span>
+          </Show>
+          <Show when={row().worktree}>
+            <span class="min-w-0 shrink! truncate" title={row().worktree}>
+              {row().worktree}
+            </span>
+          </Show>
+          <Show when={props.page.launched}>
+            {(at) => (
+              <span class="flex-none font-sans tracking-[-0.006em] before:content-['·']!">
+                Launched {stampAgo(at().stamp, now())}
+              </span>
+            )}
+          </Show>
+        </div>
+      </div>
+      <a
+        class={[button({ variant: "ghost" }), "mr-0.5 max-phone:px-2"]}
+        href={props.page.review ? props.page.transcript_path : props.page.changes_path}
+        data-key="d"
+        title="Open the review  D"
+        aria-current={props.page.review ? "page" : undefined}
+      >
+        <Icon name="diff" />
+        <span class="max-phone:hidden">Review</span>
+      </a>
+      <button type="button" class={iconButton} popovertarget={detailsPanelId} aria-label="Details" title="Details  \">
+        <Icon name="panel" />
+      </button>
+      <DropdownMenu label="Session actions" icon="more" triggerClass={iconButton} items={items()} />
+      <div class="sr-only" aria-hidden="true">
+        <For each={props.page.actions.filter((a) => a.key)}>
+          {(a) => (
+            <button
+              type="button"
+              tabindex="-1"
+              data-key={a.key}
+              disabled={a.pending || !a.available}
+              onClick={() => props.verbs.act(a.verb)}
+            />
+          )}
+        </For>
+        <Show when={props.page.fix_ci}>
+          <button type="button" tabindex="-1" data-key="i" onClick={() => props.verbs.setFixing(true)} />
+        </Show>
+        <Show when={props.page.prurl}>
+          <a tabindex="-1" href={props.page.prurl} data-key="o" target="_blank" rel="noopener" />
+        </Show>
+      </div>
+    </header>
+  );
+}
+
+function Composer(props: { page: SessionPage }) {
+  const ticket = () => props.page.row.url;
+  const [text, setText] = createSignal(() => draftFor(ticket()), { name: "composer-text" });
+  const [model, setModel] = createSignal(() => props.page.model, { name: "composer-model" });
+  const [effort, setEffort] = createSignal("", { name: "composer-effort" });
+  const [error, setError] = createSignal("", { name: "composer-error" });
+
+  const send = async () => {
+    const prompt = text().trim();
+    if (!prompt) return;
+    try {
+      await postVerb({ ticket: ticket(), from: "session", verb: "follow-up", prompt, model: model(), effort: effort() });
+      setText("");
+      saveDraft(ticket(), "");
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <form
+      class="flex flex-col rounded-lg bg-raised shadow-raised transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_8px_24px_-10px_oklch(0.2_0.01_90/0.18)]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
+      <textarea
+        class="block min-h-[46px] w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-1.5 text-read leading-normal text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
+        rows={1}
+        data-key="enter"
+        value={text()}
+        placeholder={props.page.agent_running ? "Queue a follow-up for when this run ends" : "Reply or add a follow-up"}
+        aria-label={props.page.awaiting_input ? "reply" : "follow-up prompt"}
+        onInput={(e) => {
+          setText(e.currentTarget.value);
+          saveDraft(ticket(), e.currentTarget.value);
+        }}
+      />
+      <div class="flex items-center gap-1 px-2 pt-1.5 pb-2">
+        <Select
+          variant="chip"
+          label="Model"
+          value={model()}
+          onChange={setModel}
+          options={props.page.models.map((m) => ({ value: m, label: m }))}
+        />
+        <Select
+          variant="chip"
+          label="Effort"
+          value={effort()}
+          onChange={setEffort}
+          options={[{ value: "", label: "Default effort" }, ...props.page.efforts.map((f) => ({ value: f, label: `${f} effort` }))]}
+        />
+        <button
+          class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta"
+          type="submit"
+          aria-label={props.page.awaiting_input ? "Reply" : "Send"}
+          disabled={text().trim() === ""}
+        >
+          <Icon name="send" />
+        </button>
+      </div>
+      <Show when={error()}>
+        <p class="m-0 px-3.5 pb-2 text-sm text-s-failed-ink" role="alert">
+          {error()}
+        </p>
+      </Show>
+    </form>
+  );
+}
+
+export function Dock(props: { page: SessionPage; verbs: Verbs }) {
+  return (
+    <div class="sticky bottom-0 z-10 mx-auto flex w-full max-w-(--col-w) flex-col gap-2 bg-canvas px-8 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
+      <Show when={props.page.card}>
+        {(card) => (
+          <NeedsCard tone={card().tone} glyph={props.page.row.glyph} word={card().word} title={card().title} why={card().why}>
+            <For each={card().actions}>
+              {(a) => (
+                <Button variant={a.primary ? "primary" : "default"} onClick={() => props.verbs.act(a.verb)}>
+                  {a.label}
+                </Button>
+              )}
+            </For>
+          </NeedsCard>
+        )}
+      </Show>
+      <For each={props.page.actions.filter((a) => a.pending)}>
+        {(a) => (
+          <p class="m-0 flex items-center gap-2 text-sm text-muted" data-pending-verb={a.verb}>
+            <StatusDot word="pending" />
+            {a.label} queued: the loop acts on its next tick.
+          </p>
+        )}
+      </For>
+      <Show when={props.verbs.error()}>
+        <p class="m-0 text-sm text-s-failed-ink" role="alert">
+          {props.verbs.error()}
+        </p>
+      </Show>
+      <Show when={props.page.follow_up}>
+        <Composer page={props.page} />
+      </Show>
+    </div>
+  );
+}
+
+export function VerbDialogs(props: { page: SessionPage; verbs: Verbs }) {
+  const [fixPrompt, setFixPrompt] = createSignal(() => props.page.fix_ci_prompt, { name: "fix-ci-prompt" });
+  return (
+    <>
+      <Dialog open={props.verbs.confirming() !== null} title={props.verbs.confirming()?.confirm.title ?? "Confirm"} onClose={() => props.verbs.setConfirming(null)}>
+        <p>{props.verbs.confirming()?.confirm.body}</p>
+        <dl>
+          <For each={props.verbs.confirming()?.confirm.risk ?? []}>
+            {(r) => (
+              <div class="flex gap-2">
+                <dt class="text-muted">{r.label}</dt>
+                <dd class="font-mono">{r.value}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
+        <div class={launchActions}>
+          <Button variant="ghost" onClick={() => props.verbs.setConfirming(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              const c = props.verbs.confirming();
+              props.verbs.setConfirming(null);
+              if (c) void props.verbs.run({ verb: c.verb });
+            }}
+          >
+            {props.verbs.confirming()?.confirm.action ?? "Confirm"}
+          </Button>
+        </div>
+      </Dialog>
+      <Dialog open={props.verbs.fixing()} title="Fix CI" onClose={() => props.verbs.setFixing(false)}>
+        <p class="text-sm text-muted">The failed log of each red Actions check is attached when you send.</p>
+        <ul class={launchFlight}>
+          <For each={props.page.row.red_checks}>
+            {(c) => (
+              <li>
+                <Show when={c.DetailsURL} fallback={c.Name}>
+                  <a href={c.DetailsURL} target="_blank" rel="noopener">
+                    {c.Name}
+                  </a>
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+        <Textarea rows={6} required aria-label="Prompt" value={fixPrompt()} onInput={(e) => setFixPrompt(e.currentTarget.value)} />
+        <div class={launchActions}>
+          <Button variant="ghost" onClick={() => props.verbs.setFixing(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              props.verbs.setFixing(false);
+              void props.verbs.run({ verb: "follow-up", prompt: fixPrompt(), model: props.page.model });
+            }}
+          >
+            Send
+          </Button>
+        </div>
+      </Dialog>
+    </>
+  );
+}

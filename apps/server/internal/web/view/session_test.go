@@ -101,6 +101,18 @@ func TestReader_Session(t *testing.T) {
 		if got := page.Selected.Unwrap(); got.RunID != runIDs[1] {
 			t.Errorf("Session(acme/web/1) selected run = %d, want latest %d", got.RunID, runIDs[1])
 		}
+		results := []struct {
+			glyph derive.GlyphWord
+			word  string
+		}{{derive.GlyphDone, "Done"}, {derive.GlyphFailed, "Failed"}}
+		for i, turn := range page.Turns {
+			want := view.ResultCard{
+				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Summary: "1m 30s · 0 tool calls",
+			}
+			if diff := cmp.Diff(want, turn.Result.Unwrap()); diff != "" {
+				t.Errorf("Session(acme/web/1) turn %d result mismatch (-want +got):\n%s", i, diff)
+			}
+		}
 
 		ref.Run = runIDs[0]
 		page, err = reader.Session(ctx, testNow, ref, option.None[transcripts.RawFilter]())
@@ -175,6 +187,9 @@ func TestReader_Session(t *testing.T) {
 			if turn.Log.Path != logPaths[i] || turn.Log.Lines != i+2 {
 				t.Errorf("Session(acme/web/1) turn %d log = {%q, %d lines}, want {%q, %d lines}",
 					i, turn.Log.Path, turn.Log.Lines, logPaths[i], i+2)
+			}
+			if want := fmt.Sprintf("Run %d", i+1); turn.Run != want {
+				t.Errorf("Session(acme/web/1) turn %d run = %q, want %q", i, turn.Run, want)
 			}
 		}
 	})

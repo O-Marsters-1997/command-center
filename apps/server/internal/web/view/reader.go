@@ -362,8 +362,8 @@ func (r *Reader) buildChrome(f frame) Chrome {
 		FeatureScope: params.Feature,
 		Nav: []NavItem{
 			{Label: "Home", Path: params.withScope("/"), Key: keyHome, Icon: "home"},
-			{Label: "Factory", Path: params.withScope(factoryPath), Key: keyFactory, Icon: "zap"},
-			{Label: "Tickets", Path: params.withScope(ticketsPath), Key: keyTickets, Icon: "inbox", Badge: "0"},
+			{Label: "Factory", Path: params.withScope(factoryPath), Key: keyFactory, Icon: "factory"},
+			{Label: "Tickets", Path: params.withScope(ticketsPath), Key: keyTickets, Icon: "ticket", Badge: "0"},
 			{
 				Label: "Insights", Key: keyInsights, Icon: "chart",
 				Path: withQuery("/insights", Params{Feature: params.Feature, Project: params.Project}.Query()),

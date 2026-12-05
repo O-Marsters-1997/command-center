@@ -32,3 +32,8 @@ export const Bare: Story = {
   args: { variant: "bare", label: "Effort" },
   parameters: why("a picker inside a composer bar, where a bordered field would crowd the prompt."),
 };
+
+export const Chip: Story = {
+  args: { variant: "chip", label: "Model", value: "opus" },
+  parameters: why("the composer's model and effort pickers: quiet text that only grounds on hover or open."),
+};

@@ -1,7 +1,7 @@
 import type { NavItem, Rail, RailGroup, RailRow } from "@cc/wire/view.ts";
 
 export function navItem(over: Partial<NavItem>): NavItem {
-  return { label: "", path: "/", key: "", icon: "inbox", badge: "", warn: false, current: false, ...over };
+  return { label: "", path: "/", key: "", icon: "ticket", badge: "", warn: false, current: false, ...over };
 }
 
 export const emptyRail: Rail = {

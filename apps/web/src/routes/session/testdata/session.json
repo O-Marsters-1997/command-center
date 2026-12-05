@@ -1,0 +1,717 @@
+{
+ "row": {
+  "url": "https://github.com/acme/api/issues/5",
+  "ref": "#5",
+  "repo": "acme/api",
+  "feature": "health",
+  "project": "",
+  "title": "Extract the export job",
+  "state": "blocked",
+  "stage": "blocked",
+  "step": "",
+  "reason": "blocked by https://github.com/acme/api/issues/3: cc-3-add-the-audit-log has no open or merged pull request",
+  "label": "Needs you",
+  "detail": "blocked by #3: cc-3-add-the-audit-log has no open or merged pull request",
+  "updated": {
+   "stamp": "2026-10-05T12:00:00Z"
+  },
+  "in_stage": {
+   "stamp": "2026-10-05T12:00:00Z"
+  },
+  "last": "",
+  "question": "",
+  "glyph": "attention",
+  "alive": false,
+  "verbs": [
+   "launch"
+  ],
+  "branch": "cc-5-extract-the-export-job",
+  "blocked_by": [
+   "https://github.com/acme/api/issues/3"
+  ],
+  "pending_verbs": [],
+  "intent": null,
+  "queued": false,
+  "base": "",
+  "stack_depth": 0,
+  "merge_order": 1,
+  "refusal": "",
+  "blocking": [
+   "https://github.com/acme/api/issues/3"
+  ],
+  "locked_behind": 0,
+  "after": [
+   "#3"
+  ],
+  "unlocks": [],
+  "worktree": "",
+  "pr_number": 0,
+  "pr_url": "",
+  "pgid": "",
+  "elapsed": "",
+  "started": "",
+  "spend_tokens": 0,
+  "checks_passed": 0,
+  "checks_total": 0,
+  "checks": [],
+  "red_checks": [],
+  "spend_pct_week": 0,
+  "cost": "",
+  "protected": [],
+  "launchable": true,
+  "selectable": true,
+  "armed": true,
+  "feature_title": "health",
+  "buttons": [
+   {
+    "verb": "re-run",
+    "label": "re-run",
+    "key": "r",
+    "section": "run",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "retry-push",
+    "label": "retry-push",
+    "key": "",
+    "section": "run",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "refresh",
+    "label": "refresh",
+    "key": "",
+    "section": "run",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "resolve",
+    "label": "resolve",
+    "key": "",
+    "section": "run",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "abort",
+    "label": "abort",
+    "key": "",
+    "section": "run",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "cancel",
+    "label": "disarm",
+    "key": "",
+    "section": "run",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "raise",
+    "label": "raise",
+    "key": "",
+    "section": "pr",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "adopt-head",
+    "label": "adopt-head",
+    "key": "",
+    "section": "pr",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": null,
+    "pending": false
+   },
+   {
+    "verb": "kill",
+    "label": "kill",
+    "key": "",
+    "section": "danger",
+    "available": false,
+    "why": "no live agent run",
+    "confirm": {
+     "title": "kill #5?",
+     "body": "kill on https://github.com/acme/api/issues/5 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+     "risk": [],
+     "action": "kill"
+    },
+    "pending": false
+   },
+   {
+    "verb": "remove-worktree",
+    "label": "remove-worktree",
+    "key": "e",
+    "section": "danger",
+    "available": false,
+    "why": "not offered while Blocked",
+    "confirm": {
+     "title": "remove-worktree #5?",
+     "body": "remove-worktree on https://github.com/acme/api/issues/5 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+     "risk": [],
+     "action": "remove-worktree"
+    },
+    "pending": false
+   }
+  ],
+  "session_path": "/s/acme/api/5"
+ },
+ "stack": {
+  "blockers": [
+   {
+    "ref": "#3",
+    "title": "Add the audit log",
+    "glyph": "blocked",
+    "label": "Blocked",
+    "path": "/s/acme/api/3",
+    "metric": "",
+    "wave": 0,
+    "current": false
+   }
+  ],
+  "unlocks": [],
+  "feature": "health",
+  "project": {
+   "name": ""
+  },
+  "merged": 0,
+  "total": 5,
+  "merged_percent": 0,
+  "graph_path": "/f/health/graph",
+  "board_path": "/f/health",
+  "in_flight": [
+   {
+    "ref": "#1",
+    "title": "Add the config loader",
+    "glyph": "pending",
+    "label": "Queued",
+    "path": "/s/acme/api/1",
+    "metric": "",
+    "wave": 1,
+    "current": false
+   }
+  ],
+  "folds": [
+   {
+    "label": "Ready to launch",
+    "links": []
+   },
+   {
+    "label": "Blocked",
+    "links": [
+     {
+      "ref": "#3",
+      "title": "Add the audit log",
+      "glyph": "blocked",
+      "label": "Blocked",
+      "path": "/s/acme/api/3",
+      "metric": "",
+      "wave": 2,
+      "current": false
+     },
+     {
+      "ref": "#4",
+      "title": "Extract the session store",
+      "glyph": "blocked",
+      "label": "Blocked",
+      "path": "/s/acme/api/4",
+      "metric": "",
+      "wave": 3,
+      "current": false
+     },
+     {
+      "ref": "#5",
+      "title": "Extract the export job",
+      "glyph": "blocked",
+      "label": "Blocked",
+      "path": "/s/acme/api/5",
+      "metric": "",
+      "wave": 3,
+      "current": true
+     },
+     {
+      "ref": "#9",
+      "title": "Retry the webhook sender",
+      "glyph": "blocked",
+      "label": "Blocked",
+      "path": "/s/acme/api/9",
+      "metric": "",
+      "wave": 3,
+      "current": false
+     }
+    ]
+   },
+   {
+    "label": "Merged",
+    "links": []
+   }
+  ]
+ },
+ "ref": "#5",
+ "prompt": {
+  "text": "",
+  "lead": "",
+  "kept": false
+ },
+ "turns": [
+  {
+   "run": "Run 1",
+   "you": "",
+   "log": {
+    "path": "",
+    "streaming": false,
+    "lines": 0,
+    "phase_count": 0,
+    "phases": [
+     {
+      "skill": "",
+      "note": "",
+      "at": "+00:00",
+      "items": [
+       {
+        "kind": "line",
+        "line": {
+         "kind": "assistant",
+         "shape": "say",
+         "blocks": [
+          {
+           "list": false,
+           "items": [
+            [
+             {
+              "text": "Intents already persist, so the queue only needs a ",
+              "code": false
+             },
+             {
+              "text": "drained_at",
+              "code": true
+             },
+             {
+              "text": " column.",
+              "code": false
+             }
+            ]
+           ]
+          }
+         ],
+         "verb": "",
+         "arg": "",
+         "href": "",
+         "result": "",
+         "failed": false,
+         "output": "",
+         "diff": [],
+         "added": 0,
+         "removed": 0,
+         "anchor": false,
+         "call_id": "",
+         "replace": false,
+         "record": "",
+         "checks": []
+        },
+        "group": {
+         "calls": 0,
+         "failed": 0,
+         "mix": "",
+         "lines": []
+        },
+        "folded": false,
+        "first_fail": false
+       },
+       {
+        "kind": "group",
+        "line": {
+         "kind": "assistant",
+         "shape": "say",
+         "blocks": [
+          {
+           "list": false,
+           "items": [
+            [
+             {
+              "text": "Intents already persist, so the queue only needs a ",
+              "code": false
+             },
+             {
+              "text": "drained_at",
+              "code": true
+             },
+             {
+              "text": " column.",
+              "code": false
+             }
+            ]
+           ]
+          }
+         ],
+         "verb": "",
+         "arg": "",
+         "href": "",
+         "result": "",
+         "failed": false,
+         "output": "",
+         "diff": [],
+         "added": 0,
+         "removed": 0,
+         "anchor": false,
+         "call_id": "",
+         "replace": false,
+         "record": "",
+         "checks": []
+        },
+        "group": {
+         "calls": 3,
+         "failed": 0,
+         "mix": "Read 2 files, edited 1 file",
+         "lines": [
+          {
+           "kind": "tool",
+           "shape": "call",
+           "blocks": [],
+           "verb": "Read",
+           "arg": "loop/drain.go",
+           "href": "",
+           "result": "",
+           "failed": false,
+           "output": "",
+           "diff": [],
+           "added": 0,
+           "removed": 0,
+           "anchor": false,
+           "call_id": "",
+           "replace": false,
+           "record": "",
+           "checks": []
+          },
+          {
+           "kind": "tool",
+           "shape": "call",
+           "blocks": [],
+           "verb": "Read",
+           "arg": "loop/drain_test.go",
+           "href": "",
+           "result": "",
+           "failed": false,
+           "output": "",
+           "diff": [],
+           "added": 0,
+           "removed": 0,
+           "anchor": false,
+           "call_id": "",
+           "replace": false,
+           "record": "",
+           "checks": []
+          },
+          {
+           "kind": "tool",
+           "shape": "call",
+           "blocks": [],
+           "verb": "Edit",
+           "arg": "loop/drain.go",
+           "href": "",
+           "result": "",
+           "failed": false,
+           "output": "",
+           "diff": [],
+           "added": 14,
+           "removed": 3,
+           "anchor": false,
+           "call_id": "",
+           "replace": false,
+           "record": "",
+           "checks": []
+          }
+         ]
+        },
+        "folded": true,
+        "first_fail": false
+       }
+      ]
+     }
+    ],
+    "stream_path": "",
+    "worked": {
+     "label": "Worked for 0s",
+     "stats": ""
+    },
+    "summary": {
+     "wall": "0s",
+     "turns": 0
+    },
+    "final": null
+   },
+   "ask": "",
+   "result": {
+    "run_id": 1,
+    "summary": "1m 30s · 3 tool calls",
+    "prurl": "https://github.com/acme/api/pull/9",
+    "pr_label": "#9"
+   }
+  },
+  {
+   "run": "Run 2",
+   "you": "Persist them across a restart",
+   "log": {
+    "path": "",
+    "streaming": false,
+    "lines": 0,
+    "phase_count": 0,
+    "phases": [
+     {
+      "skill": "",
+      "note": "",
+      "at": "+00:00",
+      "items": [
+       {
+        "kind": "record",
+        "line": {
+         "kind": "record",
+         "shape": "record",
+         "blocks": [],
+         "verb": "state_entered",
+         "arg": "blocked: blocked by https://github.com/acme/api/issues/3: cc-3-add-the-audit-log has no open or merged pull request",
+         "href": "",
+         "result": "",
+         "failed": false,
+         "output": "",
+         "diff": [],
+         "added": 0,
+         "removed": 0,
+         "anchor": false,
+         "call_id": "",
+         "replace": false,
+         "record": "state_entered",
+         "checks": []
+        },
+        "group": {
+         "calls": 0,
+         "failed": 0,
+         "mix": "",
+         "lines": []
+        },
+        "folded": false,
+        "first_fail": false
+       }
+      ]
+     }
+    ],
+    "stream_path": "",
+    "worked": {
+     "label": "Worked for 0s",
+     "stats": ""
+    },
+    "summary": {
+     "wall": "0s",
+     "turns": 0
+    },
+    "final": null
+   },
+   "ask": "",
+   "result": null
+  }
+ ],
+ "raw": false,
+ "raw_log": {
+  "filter": {
+   "type": "",
+   "query": ""
+  },
+  "types": [],
+  "lines": [],
+  "total": 0
+ },
+ "transcript_path": "/s/acme/api/5",
+ "raw_path": "/s/acme/api/5?log=raw",
+ "changes_path": "/s/acme/api/5/changes",
+ "insights_path": "/s/acme/api/5?log=insights",
+ "insights_on": false,
+ "insights": {
+  "figures": [],
+  "chart_src": "",
+  "spent": false,
+  "tools": [],
+  "stages": [],
+  "runs": []
+ },
+ "actions": [
+  {
+   "verb": "re-run",
+   "label": "Re-run",
+   "key": "r",
+   "section": "run",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "retry-push",
+   "label": "Retry push",
+   "key": "",
+   "section": "run",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "refresh",
+   "label": "Refresh",
+   "key": "",
+   "section": "run",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "resolve",
+   "label": "Resolve conflict",
+   "key": "",
+   "section": "run",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "abort",
+   "label": "Abort",
+   "key": "",
+   "section": "run",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "cancel",
+   "label": "Disarm",
+   "key": "",
+   "section": "run",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "raise",
+   "label": "Raise",
+   "key": "",
+   "section": "pr",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "adopt-head",
+   "label": "Adopt head",
+   "key": "",
+   "section": "pr",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": null,
+   "pending": false
+  },
+  {
+   "verb": "kill",
+   "label": "Kill",
+   "key": "",
+   "section": "danger",
+   "available": true,
+   "why": "",
+   "confirm": {
+    "title": "kill #5?",
+    "body": "kill on https://github.com/acme/api/issues/5 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+    "risk": [],
+    "action": "kill"
+   },
+   "pending": false
+  },
+  {
+   "verb": "remove-worktree",
+   "label": "Remove worktree",
+   "key": "e",
+   "section": "danger",
+   "available": false,
+   "why": "not offered while Blocked",
+   "confirm": {
+    "title": "remove-worktree #5?",
+    "body": "remove-worktree on https://github.com/acme/api/issues/5 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+    "risk": [],
+    "action": "remove-worktree"
+   },
+   "pending": false
+  }
+ ],
+ "card": {
+  "tone": "attention",
+  "word": "Needs you",
+  "title": "Combine queued follow-ups, or send them in order?",
+  "why": "Two follow-ups can be queued during one run.",
+  "actions": [
+   {
+    "label": "Re-run",
+    "verb": "re-run",
+    "primary": true,
+    "path": "",
+    "key": ""
+   }
+  ]
+ },
+ "review": false,
+ "prurl": "",
+ "pending_messages": [
+  "Also add a test"
+ ],
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5",
+  "opus",
+  "sonnet",
+  "haiku"
+ ],
+ "efforts": [
+  "low",
+  "medium",
+  "high"
+ ],
+ "launched": {
+  "stamp": "2026-10-05T12:00:15Z"
+ },
+ "steps": [],
+ "selected": null,
+ "empty": false,
+ "agent_running": false,
+ "awaiting_input": false,
+ "follow_up": true,
+ "fix_ci": false,
+ "fix_ci_prompt": "CI is failing on this branch. Fix the failing checks:\n\n\nReproduce each failure locally, fix its cause and commit.",
+ "has_log": false,
+ "worked": {
+  "label": "Worked for 0s",
+  "stats": ""
+ },
+ "protected_links": []
+}

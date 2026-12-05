@@ -13,7 +13,7 @@ export class SessionPage {
     this.said = page.locator(".line-say");
     this.prompt = page.getByLabel("follow-up prompt");
     this.agentRunning = article.getByText("Agent running");
-    this.queued = article.getByText("queued", { exact: true });
+    this.queued = article.locator("[data-pending-verb]");
   }
 
   goto() {
@@ -26,7 +26,8 @@ export class SessionPage {
   }
 
   async kill() {
-    await this.page.getByRole("button", { name: "kill" }).click();
+    await this.page.getByRole("button", { name: "Session actions" }).click();
+    await this.page.getByRole("menuitem", { name: "Kill" }).click();
     await this.page.getByRole("button", { name: "Confirm" }).click();
   }
 }
