@@ -4,6 +4,7 @@ export type CheckboxProps = {
   label: string;
   checked: boolean;
   indeterminate?: boolean;
+  hideLabel?: boolean;
   disabled?: boolean;
   onChange?: (checked: boolean) => void;
 };
@@ -27,7 +28,7 @@ export function Checkbox(props: CheckboxProps) {
           <span class="-mt-px block h-2 w-1 rotate-45 border-r-[1.5px] border-b-[1.5px] border-current" />
         </KCheckbox.Indicator>
       </KCheckbox.Control>
-      <KCheckbox.Label class="cursor-pointer">{props.label}</KCheckbox.Label>
+      <KCheckbox.Label class={props.hideLabel ? "sr-only" : "cursor-pointer"}>{props.label}</KCheckbox.Label>
     </KCheckbox>
   );
 }
