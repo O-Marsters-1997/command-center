@@ -4,7 +4,8 @@ import { shortAge } from "../../primitives/clock.ts";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
-import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { barTab, barTabs } from "@cc/ui/tabs.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Rightbar } from "../../components/layout/rightbar.tsx";
@@ -25,22 +26,25 @@ function ago(stamp: string): string {
   return age === "now" ? age : `${age} ago`;
 }
 
+function FeatureSub(props: { board: Board }) {
+  return (
+    <>
+      <Show when={props.board.launched}>
+        {(launched) => (
+          <>
+            launched <time datetime={launched().stamp}>{ago(launched().stamp)}</time> ·{" "}
+          </>
+        )}
+      </Show>
+      {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} · <Kbd>V</Kbd> switches
+      view
+    </>
+  );
+}
+
 function FeatureHead(props: { board: Board }) {
   return (
     <header class="mb-[22px] max-w-[1100px]">
-      <h1 class="mb-1 text-display font-semibold tracking-display">{props.board.feature_scope}</h1>
-      <p class="mb-3.5 text-sm text-muted">
-        <Show when={props.board.project_scope}>{props.board.project_scope} · </Show>
-        <Show when={props.board.launched}>
-          {(launched) => (
-            <>
-              launched <time datetime={launched().stamp}>{ago(launched().stamp)}</time> ·{" "}
-            </>
-          )}
-        </Show>
-        {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")} ·{" "}
-        <Kbd>V</Kbd> switches view
-      </p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-2">
         <Progress segments={props.board.sections.map((s) => ({ word: s.glyph, count: s.rows.length }))} />
         <For each={props.board.sections} keyed={(section) => section.key}>
@@ -173,13 +177,26 @@ export function FeaturePage(props: { mode: Mode }) {
             </div>
           }
         >
-          <div class={rbMain}>
-            <div class="flex items-center justify-between gap-2">
-              <nav class={pillTabs()} aria-label="feature views">
+          <PageBar
+            class="col-span-full"
+            title={board.feature_scope}
+            crumb={
+              <Show when={board.project_scope}>
+                <a href={`/tickets?project=${encodeURIComponent(board.project_scope)}`}>{board.project_scope}</a> ›
+              </Show>
+            }
+            sub={<FeatureSub board={board} />}
+            actions={
+              <a class={button()} href={`/f/${feature()}/launch`} data-key="c">
+                Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
+              </a>
+            }
+            tabs={
+              <nav class={barTabs()} aria-label="feature views">
                 <For each={views}>
                   {(view) => (
                     <a
-                      class={pillTab()}
+                      class={barTab()}
                       href={`/f/${feature()}${view.path}`}
                       data-key={nextView(props.mode) === view.mode ? "v" : undefined}
                       aria-current={props.mode === view.mode ? "page" : undefined}
@@ -189,10 +206,9 @@ export function FeaturePage(props: { mode: Mode }) {
                   )}
                 </For>
               </nav>
-              <a class={button()} href={`/f/${feature()}/launch`} data-key="c">
-                Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
-              </a>
-            </div>
+            }
+          />
+          <div class={rbMain}>
             <FeatureHead board={board} />
             <Show when={props.mode !== "waves"}>
               <WaveSummaries board={board} />

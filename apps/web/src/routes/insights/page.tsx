@@ -10,6 +10,7 @@ import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
 import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Table } from "@cc/ui/table.tsx";
 import type {
@@ -542,21 +543,21 @@ export function Insights() {
     <section data-route="insights">
       <Errored fallback={<Alert word="failed">Insights failed to load.</Alert>}>
         <Loading fallback={<Skeleton label="Loading insights" />}>
-          <header class="mb-5 flex flex-wrap items-end gap-4">
-            <div>
-              <h1>Insights</h1>
-              <p class="text-sm text-muted">{page.scope}</p>
-            </div>
-            <div class="ml-auto flex flex-wrap items-center gap-2">
-              <ScopeSelect
-                label="Repository"
-                all={`All repos (${page.repos.length})`}
-                options={page.repos}
-                onPick={pick("repo")}
-              />
-              <RangeToggle tabs={page.ranges} onPick={navigate} />
-            </div>
-          </header>
+          <PageBar
+            title="Insights"
+            sub={page.scope}
+            actions={
+              <>
+                <ScopeSelect
+                  label="Repository"
+                  all={`All repos (${page.repos.length})`}
+                  options={page.repos}
+                  onPick={pick("repo")}
+                />
+                <RangeToggle tabs={page.ranges} onPick={navigate} />
+              </>
+            }
+          />
           <div class="grid grid-cols-1 gap-4">
             <section class={pulseCard} aria-labelledby="cost-h">
               <h2 id="cost-h">Per merged ticket</h2>

@@ -1,8 +1,8 @@
 import { createEffect, createSignal, Errored, For, Loading, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button } from "@cc/ui/button.tsx";
+import { Button, button } from "@cc/ui/button.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
-import { PageHeader } from "@cc/ui/page-header.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
@@ -236,7 +236,15 @@ export function HomePage() {
     <section data-route="home">
       <Errored fallback={<p role="alert">Home failed to load.</p>}>
         <Loading fallback={<Skeleton label="Loading home" />}>
-          <PageHeader>{home.sub}</PageHeader>
+          <PageBar
+            title="Home"
+            sub={home.sub}
+            actions={
+              <a class={button()} href="/launch">
+                Launch a feature
+              </a>
+            }
+          />
           <div class="grid gap-x-10 min-[1100px]:grid-cols-[minmax(0,1fr)_20rem]">
             <div>
               <Inbox home={home} onQueued={onQueued} />

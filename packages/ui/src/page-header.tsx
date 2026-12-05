@@ -1,27 +1,51 @@
 import type { JSX } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { Show } from "solid-js";
 
 /**
- * The lead of a page: an optional mobile link back to the sections list, then a one-line purpose.
- * @primitive PageHeader
+ * The bar every page opens with: crumb and title, a one-line summary, actions on the right and
+ * optional tabs on a hairline beneath.
+ * @primitive PageBar
  */
-export function PageHeader(props: { back?: string; class?: string; children?: JSX.Element }) {
-  const purpose = children(() => props.children);
+export function PageBar(props: {
+  title: JSX.Element;
+  crumb?: JSX.Element;
+  sub?: JSX.Element;
+  actions?: JSX.Element;
+  tabs?: JSX.Element;
+  mono?: boolean;
+  class?: string;
+}) {
   return (
-    <>
-      <Show when={props.back}>
-        {(href) => (
-          <a
-            class="mb-3 hidden min-h-(--hit-min) items-center text-fg-2 max-phone:inline-flex"
-            href={href()}
+    <header
+      class={[
+        "sticky top-0 z-10 -mx-8 -mt-8 mb-5 bg-canvas after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:-mx-4 max-phone:-mt-4",
+        props.class,
+      ]}
+    >
+      <div class="flex min-h-(--bar-h) items-center gap-2 py-2 pr-3 pl-8 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-4">
+        <div class="flex min-w-0 flex-1 items-baseline gap-3">
+          <Show when={props.crumb}>
+            <span class="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-muted">{props.crumb}</span>
+          </Show>
+          <h1
+            class={[
+              "m-0 text-title font-semibold tracking-[-0.012em] whitespace-nowrap max-phone:text-md",
+              { "font-mono": props.mono },
+            ]}
           >
-            ‹ Sections
-          </a>
-        )}
+            {props.title}
+          </h1>
+          <Show when={props.sub}>
+            <p class="m-0 min-w-0 truncate text-sm text-meta max-phone:hidden">{props.sub}</p>
+          </Show>
+        </div>
+        <Show when={props.actions}>
+          <div class="flex flex-none items-center gap-1.5">{props.actions}</div>
+        </Show>
+      </div>
+      <Show when={props.tabs}>
+        <div class="border-b border-border-soft px-8 max-phone:overflow-x-auto max-phone:px-3">{props.tabs}</div>
       </Show>
-      <Show when={purpose()}>
-        <p class={["mb-5 text-sm text-muted", props.class]}>{purpose()}</p>
-      </Show>
-    </>
+    </header>
   );
 }

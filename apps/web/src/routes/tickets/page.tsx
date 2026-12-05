@@ -7,7 +7,7 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { Checkbox } from "@cc/ui/checkbox.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
-import { PageHeader } from "@cc/ui/page-header.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
@@ -268,13 +268,22 @@ function Content(props: { board: Board }) {
 
   return (
     <>
-      <h1>All tickets</h1>
-      <PageHeader>
-        {props.board.open_count} open across {props.board.feature_count}{" "}
-        {plural(props.board.feature_count, "feature", "features")} in {props.board.project_count}{" "}
-        {plural(props.board.project_count, "project", "projects")}.
-      </PageHeader>
-      <TabLinks label="ticket filters" links={filterLinks(props.board.tabs)} />
+      <PageBar
+        title="All tickets"
+        sub={
+          <>
+            {props.board.open_count} open across {props.board.feature_count}{" "}
+            {plural(props.board.feature_count, "feature", "features")} in {props.board.project_count}{" "}
+            {plural(props.board.project_count, "project", "projects")}.
+          </>
+        }
+        actions={
+          <a class={button()} href="/launch">
+            Launch a feature
+          </a>
+        }
+        tabs={<TabLinks label="ticket filters" links={filterLinks(props.board.tabs)} />}
+      />
       <div class="mb-3 flex flex-wrap items-center gap-3">
         <ToggleGroup label="group by" options={groupOptions} value={groupBy()} onChange={setGroupBy} />
         <SearchInput

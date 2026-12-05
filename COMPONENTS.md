@@ -646,23 +646,28 @@ Stories:
 - `needs-card--failed` (Failed): a run that failed, with the verbs that recover it.
 - `needs-card--quiet` (Quiet): a session that is finished and only needs tidying, so the card stays calm.
 
-## PageHeader
+## PageBar
 
-The lead of a page: an optional mobile link back to the sections list, then a one-line purpose.
+The bar every page opens with: crumb and title, a one-line summary, actions on the right and optional tabs on a hairline beneath.
 
 Source: `packages/ui/src/page-header.tsx`
-Primitive: `PageHeader`
+Primitive: `PageBar`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `back` | `string` | no |  |
+| `title` | `JSX.Element` | yes |  |
+| `crumb` | `JSX.Element` | no |  |
+| `sub` | `JSX.Element` | no |  |
+| `actions` | `JSX.Element` | no |  |
+| `tabs` | `JSX.Element` | no |  |
+| `mono` | `boolean` | no |  |
 | `class` | `string` | no |  |
-| `children` | `JSX.Element` | no |  |
 
 Stories:
 
-- `page-header--purpose` (Purpose): a page opens with one line saying what it is for.
-- `page-header--with-back-link` (With Back Link): on a narrow screen the rail is hidden, so the page links back to the sections list.
+- `page-bar--plain` (Plain): a page opens with its name and one line saying what it is for.
+- `page-bar--with-actions` (With Actions): the page's main action sits on the right of the bar.
+- `page-bar--with-crumb-and-tabs` (With Crumb And Tabs): a page with views shows them as underline tabs on a hairline under the bar.
 
 ## Popover
 
@@ -901,7 +906,7 @@ Stories:
 
 ## TabLinks
 
-A row of pill links for switching between sibling pages, marking the current one.
+Underline links for switching between sibling views of a page, marking the current one.
 
 Source: `packages/ui/src/tabs.tsx`
 
