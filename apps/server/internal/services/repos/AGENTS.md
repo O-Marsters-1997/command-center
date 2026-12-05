@@ -1,7 +1,7 @@
 # Repos service
 
 Owns the tracked repos and the projects that group them: their phase, refusal and settings read,
-and the project rules (name pattern, hue range, membership).
+and the project rules (name pattern, membership).
 
 ## Interface
 
@@ -12,7 +12,7 @@ and the project rules (name pattern, hue range, membership).
 | `UpsertRepo(ctx, repo)`                 | loop; `cc demo` seeding |
 | `SetRepoState(ctx, repo)`               | loop only |
 | `CreateProject(ctx, project)`           | `Routes`  |
-| `EditProject(ctx, name, newName, hue)`  | `Routes`  |
+| `EditProject(ctx, name, newName)`       | `Routes`  |
 | `DeleteProject(ctx, name)`              | `Routes`  |
 | `SetRepoProject(ctx, repo, project)`    | `Routes`  |
 | `FeatureTickets(ctx, feature, onlyRepo, settings)` | loop |

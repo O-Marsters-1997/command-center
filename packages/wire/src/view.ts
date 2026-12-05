@@ -708,8 +708,6 @@ export interface RepoGroup {
   rows: RepoRow[];
 }
 export interface NewProjectForm {
-  default_hue: number /* int */;
-  hues: number /* int */[];
   repos: string[];
 }
 export interface ProjectsPane {

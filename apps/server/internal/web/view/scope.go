@@ -106,25 +106,3 @@ func compareMarks(a, b viewkit.ProjectMark) int {
 }
 
 func compareFold(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) }
-
-func hues() []int {
-	var all []int
-	for hue := repos.MinHue; hue <= repos.MaxHue; hue++ {
-		all = append(all, hue)
-	}
-	return all
-}
-
-func leastUsedHue(projects []repos.Project) int {
-	var uses [repos.MaxHue + 1]int
-	for _, p := range projects {
-		uses[p.Hue]++
-	}
-	best := repos.MinHue
-	for hue := repos.MinHue; hue <= repos.MaxHue; hue++ {
-		if uses[hue] < uses[best] {
-			best = hue
-		}
-	}
-	return best
-}

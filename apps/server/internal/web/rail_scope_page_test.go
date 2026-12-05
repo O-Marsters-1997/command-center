@@ -26,10 +26,12 @@ func testRailProjectScope(t *testing.T) {
 		{URL: solo, Repo: "acme/solo", Branch: "s-4"},
 	}
 	reconciletest.Tickets(t, st, tickets...)
-	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).CreateProject(t.Context(), repos.NewProject{
-		Name: "acme", Hue: 1, Repos: []string{"acme/alpha"}, At: testNow,
-	}); err != nil {
+	module := repos.New(cctest.Pool(st), nil, nil, nil, nil)
+	if err := module.CreateProject(t.Context(), repos.NewProject{Name: "acme", At: testNow}); err != nil {
 		t.Fatalf("CreateProject: %v", err)
+	}
+	if err := module.SetRepoProject(t.Context(), "acme/alpha", "acme"); err != nil {
+		t.Fatalf("SetRepoProject: %v", err)
 	}
 	obs := derive.Observation{ObservedAt: testNow, Runs: map[derive.TicketURL]derive.RunObservation{}}
 	for i, u := range []string{alpha, solo} {

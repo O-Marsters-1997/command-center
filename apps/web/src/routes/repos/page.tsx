@@ -7,7 +7,7 @@ import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon, icon } from "@cc/ui/icon.tsx";
-import { Swatches } from "../../components/layout/swatches.tsx";
+import { Toast } from "@cc/ui/toast.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Input } from "@cc/ui/input.tsx";
@@ -101,6 +101,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
       <form
         method="post"
         class="flex items-center gap-2 px-2 py-1"
+        onChange={(e) => e.currentTarget.requestSubmit()}
         onSubmit={(e) =>
           sendForm(e, props.submit, `/api/repos/${props.row.full_name}/project`, { return: "/repos" })
         }
@@ -111,9 +112,6 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
           value={props.row.project}
           options={[{ value: "", label: "No project" }, ...props.projects.map((p) => ({ value: p.name, label: p.name }))]}
         />
-        <Button small type="submit" disabled={props.busy}>
-          Move
-        </Button>
       </form>
       <Show when={props.row.offers.length}>
         <ul class="m-0 list-none rounded-lg border border-border-soft p-0" aria-label={`features of ${props.row.full_name}`}>
@@ -142,6 +140,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
           <form
             method="post"
             class="mt-2 flex flex-wrap items-center gap-2"
+            onChange={(e) => e.currentTarget.requestSubmit()}
             onSubmit={(e) =>
               sendForm(e, props.submit, `/api/projects/${encodeURIComponent(props.group.scope.value)}`)
             }
@@ -154,10 +153,6 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
               autocomplete="off"
               aria-label={`name of ${props.group.scope.value}`}
             />
-            <Swatches hues={props.page.new_project.hues} checked={props.page.new_project.default_hue} />
-            <Button small type="submit" disabled={props.busy}>
-              Save
-            </Button>
           </form>
           <form
             method="post"
@@ -198,7 +193,6 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
           autocomplete="off"
           aria-label="project name"
         />
-        <Swatches hues={props.page.new_project.hues} checked={props.page.new_project.default_hue} />
         <fieldset class="flex flex-col gap-1">
           <legend class="text-muted text-xs">repos</legend>
           <For each={props.page.new_project.repos}>
@@ -314,6 +308,14 @@ function Content(props: { submit: Submit; busy: boolean }) {
           {page.last_import_error?.message}
         </Alert>
       </Show>
+      <For each={page.groups.flatMap((g) => g.rows.filter((r) => r.glyph === "failed"))}>
+        {(row) => (
+          <Alert word="failed">
+            {row.full_name} is refused. {row.status}.{" "}
+            <a href={row.path}>Open the repo to fix it</a>
+          </Alert>
+        )}
+      </For>
       <RepoSearchBox submit={props.submit} busy={props.busy} />
       <p class="text-muted text-xs mt-1 mb-3">
         Search runs as this machine's <code>gh</code> identity.
@@ -352,11 +354,17 @@ function Content(props: { submit: Submit; busy: boolean }) {
 export default function ReposPage() {
   const [pending, setPending] = createSignal(0);
   const [error, setError] = createSignal("");
+  const [saved, setSaved] = createSignal(false, { name: "repos-saved" });
+  let savedTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(savedTimer));
   const submit: Submit = async (path, fields) => {
     setPending((n) => n + 1);
     setError("");
     try {
       await post(path, fields);
+      setSaved(true);
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => setSaved(false), 4000);
       return true;
     } catch (err) {
       setError(String(err));
@@ -374,6 +382,9 @@ export default function ReposPage() {
       </PageHeader>
       <Show when={error()}>
         <Alert word="failed">{error()}</Alert>
+      </Show>
+      <Show when={saved()}>
+        <Toast>Saved</Toast>
       </Show>
       <Errored fallback={(err) => <Alert word="failed">could not load projects: {String(err)}</Alert>}>
         <Loading fallback={<Skeleton label="Loading projects" />}>

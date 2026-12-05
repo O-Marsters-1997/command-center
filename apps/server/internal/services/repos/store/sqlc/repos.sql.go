@@ -13,7 +13,7 @@ import (
 
 const listRepos = `-- name: ListRepos :many
 SELECT r.name, r.remote, r.state, r.refusal_kind, r.refusal, r.settings_source, r.settings_read_at, r.tracked_at, r.seed_path,
-    p.name AS project, p.hue AS project_hue
+    p.name AS project
 FROM repos r LEFT JOIN projects p ON p.id = r.project_id ORDER BY r.name
 `
 
@@ -28,7 +28,6 @@ type ListReposRow struct {
 	TrackedAt      pgtype.Timestamptz
 	SeedPath       pgtype.Text
 	Project        pgtype.Text
-	ProjectHue     pgtype.Int2
 }
 
 func (q *Queries) ListRepos(ctx context.Context) ([]ListReposRow, error) {
@@ -51,7 +50,6 @@ func (q *Queries) ListRepos(ctx context.Context) ([]ListReposRow, error) {
 			&i.TrackedAt,
 			&i.SeedPath,
 			&i.Project,
-			&i.ProjectHue,
 		); err != nil {
 			return nil, err
 		}

@@ -18,27 +18,18 @@ type Repo struct {
 	SettingsReadAt time.Time
 	TrackedAt      time.Time
 	Project        string
-	Hue            int
 	SeedPath       string
 }
 
 type Project struct {
 	Name  string
-	Hue   int
 	Repos []string
 }
 
 type NewProject struct {
-	Name  string
-	Hue   int
-	Repos []string
-	At    time.Time
+	Name string
+	At   time.Time
 }
-
-const (
-	MinHue = 1
-	MaxHue = 3
-)
 
 var ProjectNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$`)
 
@@ -48,9 +39,7 @@ var (
 	ErrNotFound       = apperr.NotFound("not found")
 )
 
-func ValidProject(name string, hue int) bool {
-	return ProjectNamePattern.MatchString(name) && hue >= MinHue && hue <= MaxHue
-}
+func ValidProject(name string) bool { return ProjectNamePattern.MatchString(name) }
 
 func Group(projects []Project, repos []Repo) []Project {
 	index := make(map[string]int, len(projects))
