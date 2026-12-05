@@ -35,11 +35,12 @@ func (f *Factory) fillQueue(snap derive.Snapshot, fiveHour Limit, all, scoped []
 }
 
 func factoryKPIs(slots Slots, queue []QueueRow, load derive.Load, caps derive.Caps, fiveHour Limit, rows []Row) []FactoryKPI {
-	var ready, armed int
+	var ready, armed, running int
 	projects := map[string]bool{}
 	for _, r := range rows {
 		switch {
 		case r.Alive:
+			running++
 			projects[r.Project] = true
 		case r.Glyph == derive.GlyphReady:
 			ready++
@@ -50,7 +51,7 @@ func factoryKPIs(slots Slots, queue []QueueRow, load derive.Load, caps derive.Ca
 			armed++
 		}
 	}
-	working := FactoryKPI{Label: "Agents working", Value: strconv.Itoa(len(slots.Running))}
+	working := FactoryKPI{Label: "Agents working", Value: strconv.Itoa(running)}
 	if n := len(projects); n > 0 {
 		working.Sub = fmt.Sprintf("across %d %s", n, plural(n, "project", "projects"))
 	} else {
