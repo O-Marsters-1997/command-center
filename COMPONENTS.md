@@ -434,6 +434,7 @@ Primitive: `CommandPalette`
 Stories:
 
 - `command-palette--search` (Search): jump to any ticket or repo from the keyboard without leaving the page.
+- `command-palette--enter-picks-first-match` (Enter Picks First Match): typing part of a name and pressing Enter lands on the first match without arrowing.
 
 ## DescriptionList
 

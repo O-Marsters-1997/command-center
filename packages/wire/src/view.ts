@@ -641,6 +641,25 @@ export interface MemoryChart {
 }
 
 //////////
+// source: palette.go
+
+export type PaletteKind = string;
+export const PaletteSession: PaletteKind = "session";
+export const PaletteFeature: PaletteKind = "feature";
+export const PaletteRepo: PaletteKind = "repo";
+export const PalettePage: PaletteKind = "page";
+export interface PaletteEntry {
+  kind: PaletteKind;
+  glyph: plan.GlyphWord;
+  title: string;
+  meta: string;
+  path: string;
+}
+export interface Palette {
+  entries: PaletteEntry[];
+}
+
+//////////
 // source: params.go
 
 export interface Params {
