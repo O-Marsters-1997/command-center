@@ -140,6 +140,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
   const [stored, setStored] = persisted<ViewedRecord>(viewedKey(untrack(() => props.view.ticket)),{ tip: "", files: {} });
   const [closed, setClosed] = createStore<Record<string, boolean>>({});
   const [opened, setOpened] = createStore<Record<string, Opened>>({});
+  const [pageIdx, setPageIdx] = createSignal(0, { name: "changes-page" });
   const [focus, setFocus] = createSignal("");
   const [active, setActive] = createSignal("");
   const [filter, setFilter] = createSignal("");
@@ -930,7 +931,34 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             onClick={() => setTreeOpen(false)}
           />
           <div class="grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0 p-4 max-phone:p-2">
-            <For each={props.view.files}>{(file) => <FileCard file={file} />}</For>
+            <For each={props.view.files}>
+              {(file, i) => (
+                <div class={i() === pageIdx() ? "contents" : "max-phone:hidden"}>
+                  <FileCard file={file} />
+                </div>
+              )}
+            </For>
+            <nav class="hidden items-center justify-between gap-2 max-phone:flex" aria-label="File pager">
+              <button
+                class={button({ class: "max-phone:min-h-(--hit-min)" })}
+                type="button"
+                disabled={pageIdx() === 0}
+                onClick={() => setPageIdx(pageIdx() - 1)}
+              >
+                Previous
+              </button>
+              <span class="text-xs text-muted tabular-nums">
+                {pageIdx() + 1} of {total()}
+              </span>
+              <button
+                class={button({ class: "max-phone:min-h-(--hit-min)" })}
+                type="button"
+                disabled={pageIdx() >= total() - 1}
+                onClick={() => setPageIdx(pageIdx() + 1)}
+              >
+                Next
+              </button>
+            </nav>
           </div>
         </div>
       </Show>

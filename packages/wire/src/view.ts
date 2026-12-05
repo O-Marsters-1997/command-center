@@ -856,7 +856,9 @@ export interface SessionPage {
   insights_on: boolean;
   insights: SessionInsights;
   actions: VerbButton[];
-  callout: boolean;
+  card: Option<NeedsCard>;
+  results: ResultCard[];
+  review: boolean;
   prurl: string;
   pending_messages: string[];
   model: string;
@@ -874,6 +876,23 @@ export interface SessionPage {
   has_log: boolean;
   worked: transcripts.WorkedLine;
   protected_links: ProtectedLink[];
+}
+export type CardTone = string;
+export const ToneAttention: CardTone = "attention";
+export const ToneFailed: CardTone = "failed";
+export const ToneQuiet: CardTone = "quiet";
+export interface NeedsCard {
+  tone: CardTone;
+  word: string;
+  title: string;
+  why: string;
+  actions: Action[];
+}
+export interface ResultCard {
+  run_id: number /* int64 */;
+  summary: string; // "42m · 21 tool calls · $2.61"
+  prurl: string;
+  pr_label: string;
 }
 export interface StepCell {
   step: string;

@@ -46,22 +46,24 @@ type Confirm struct {
 }
 
 type SessionPage struct {
-	Row            Row                `json:"row"`
-	Stack          Stack              `json:"stack"`
-	Ref            string             `json:"ref"`
-	Prompt         Prompt             `json:"prompt"`
-	Turns          []Turn             `json:"turns"`
-	Raw            bool               `json:"raw"`
-	RawLog         transcripts.RawLog `json:"raw_log"`
-	TranscriptPath string             `json:"transcript_path"`
-	RawPath        string             `json:"raw_path"`
-	ChangesPath    string             `json:"changes_path"`
-	InsightsPath   string             `json:"insights_path"`
-	InsightsOn     bool               `json:"insights_on"`
-	Insights       SessionInsights    `json:"insights"`
-	Actions        []VerbButton       `json:"actions"`
-	Callout        bool               `json:"callout"`
-	PRURL          string             `json:"prurl"`
+	Row            Row                      `json:"row"`
+	Stack          Stack                    `json:"stack"`
+	Ref            string                   `json:"ref"`
+	Prompt         Prompt                   `json:"prompt"`
+	Turns          []Turn                   `json:"turns"`
+	Raw            bool                     `json:"raw"`
+	RawLog         transcripts.RawLog       `json:"raw_log"`
+	TranscriptPath string                   `json:"transcript_path"`
+	RawPath        string                   `json:"raw_path"`
+	ChangesPath    string                   `json:"changes_path"`
+	InsightsPath   string                   `json:"insights_path"`
+	InsightsOn     bool                     `json:"insights_on"`
+	Insights       SessionInsights          `json:"insights"`
+	Actions        []VerbButton             `json:"actions"`
+	Card           option.Option[NeedsCard] `json:"card"`
+	Results        []ResultCard             `json:"results"`
+	Review         bool                     `json:"review"`
+	PRURL          string                   `json:"prurl"`
 
 	PendingMessages []string                `json:"pending_messages"`
 	Model           string                  `json:"model"`
@@ -80,6 +82,79 @@ type SessionPage struct {
 	HasLog         bool                   `json:"has_log"`
 	Worked         transcripts.WorkedLine `json:"worked"`
 	ProtectedLinks []ProtectedLink        `json:"protected_links"`
+}
+
+type CardTone string
+
+const (
+	ToneAttention CardTone = "attention"
+	ToneFailed    CardTone = "failed"
+	ToneQuiet     CardTone = "quiet"
+)
+
+type NeedsCard struct {
+	Tone    CardTone `json:"tone"`
+	Word    string   `json:"word"`
+	Title   string   `json:"title"`
+	Why     string   `json:"why"`
+	Actions []Action `json:"actions"`
+}
+
+type ResultCard struct {
+	RunID   int64  `json:"run_id"`
+	Summary string `json:"summary"`
+	PRURL   string `json:"prurl"`
+	PRLabel string `json:"pr_label"`
+}
+
+func buildCard(row Row) option.Option[NeedsCard] {
+	card := NeedsCard{Word: row.Label, Why: cmp.Or(row.Detail, row.Question), Actions: []Action{}}
+	switch {
+	case row.Glyph == rderive.GlyphFailed:
+		card.Tone, card.Title = ToneFailed, "This run failed"
+	case row.Glyph == rderive.GlyphAttention:
+		card.Tone, card.Title = ToneAttention, "Needs you"
+	case row.AwaitingInput():
+		card.Tone, card.Title = ToneQuiet, "The agent asked a question"
+	default:
+		return option.None[NeedsCard]()
+	}
+	for _, b := range row.Buttons {
+		if b.Available && b.Section == SectionRun {
+			card.Actions = append(card.Actions, Action{Label: string(b.Verb), Verb: b.Verb, Primary: len(card.Actions) == 0})
+		}
+	}
+	return option.Some(card)
+}
+
+func buildResults(row Row, runs []reconcile.SessionRun) []ResultCard {
+	label := ""
+	if row.PRNumber > 0 {
+		label = "#" + strconv.Itoa(row.PRNumber)
+	}
+	cards := []ResultCard{}
+	for i, r := range runs {
+		m, ok := r.Metrics.Get()
+		if !ok || (i == len(runs)-1 && row.Alive) {
+			continue
+		}
+		calls := 0
+		for _, n := range m.Tools {
+			calls += n
+		}
+		var parts []string
+		if wall, ok := m.Wall.Get(); ok {
+			parts = append(parts, transcripts.FormatShort(wall))
+		}
+		parts = append(parts, strconv.Itoa(calls)+" tool calls")
+		if cost, ok := r.Cost.Get(); ok && formatUSD(cost) != "" {
+			parts = append(parts, formatUSD(cost))
+		}
+		cards = append(cards, ResultCard{
+			RunID: r.ID, Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
+		})
+	}
+	return cards
 }
 
 type StepCell struct {
@@ -283,7 +358,8 @@ func (r *Reader) Session(
 		HasLog:         row.LogPath != "",
 		Worked:         row.Log.Worked,
 		ProtectedLinks: row.ProtectedLinks(),
-		Callout:        row.Glyph == rderive.GlyphFailed || row.Glyph == rderive.GlyphAttention,
+		Card:           buildCard(row),
+		Results:        buildResults(row, runs),
 		PRURL:          row.PRURL,
 		Row:            row,
 		Stack:          buildStack(board, row),

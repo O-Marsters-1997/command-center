@@ -420,17 +420,18 @@ func TestSessionPage(t *testing.T) {
 			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomeFailed,
 		})
 		page, _ := getSession(t, failed, "/s/acme/web/1")
-		if !page.Callout || strings.TrimSpace(page.Row.Detail) == "" || page.AgentRunning {
-			t.Errorf("failed callout = %t detail = %q running = %t, want a reason and no run",
-				page.Callout, page.Row.Detail, page.AgentRunning)
+		card, ok := page.Card.Get()
+		if !ok || card.Tone != view.ToneFailed || strings.TrimSpace(card.Why) == "" || page.AgentRunning {
+			t.Errorf("failed card = %+v running = %t, want a failed card with a reason and no run",
+				card, page.AgentRunning)
 		}
 		if rerun, ok := verbOf(page, derive.VerbReRun); !ok || rerun.Key != "r" {
 			t.Errorf("re-run = %+v, want it keyed r", rerun)
 		}
 
 		running, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		if page, _ := getSession(t, running, "/s/acme/web/1"); page.Callout {
-			t.Errorf("running session is a callout: %q", page.Row.Detail)
+		if page, _ := getSession(t, running, "/s/acme/web/1?review=1"); page.Card.IsSome() || !page.Review {
+			t.Errorf("running session card = %+v review = %t, want no card and review set", page.Card, page.Review)
 		}
 	})
 

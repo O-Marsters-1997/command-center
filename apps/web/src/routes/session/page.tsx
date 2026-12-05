@@ -20,15 +20,15 @@ import { Textarea } from "@cc/ui/textarea.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
-import { Rightbar } from "../../components/layout/rightbar.tsx";
+import { DetailsPanel } from "../../components/layout/details-panel.tsx";
+import { ChangesPage } from "../changes/page.tsx";
 import { useView } from "../../api/views.ts";
 import { postVerb } from "../../api/actions.ts";
 import { get } from "../../api/client.ts";
 import { openLogStream } from "../../api/log-stream.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
-import { hasRightbar } from "../../lib/page-styles.ts";
 import type { LogLine } from "@cc/wire/transcripts.ts";
-import type { Confirm, SessionPage, StackLink, VerbSection } from "@cc/wire/view.ts";
+import type { ChangesPage as ChangesView, Confirm, NeedsCard, SessionPage, StackLink, VerbSection } from "@cc/wire/view.ts";
 
 const verbSections: VerbSection[] = ["run", "pr", "launch", "danger"];
 
@@ -755,13 +755,100 @@ function StackActivity(props: { page: SessionPage }) {
   );
 }
 
+function DiffTab(props: { page: SessionPage }) {
+  const changes = useView<ChangesView>(() => props.page.changes_path, "id");
+  return (
+    <Errored fallback={<p class="m-0 text-xs text-meta">This ticket has no diff to review.</p>}>
+      <Loading fallback={<Skeleton label="Loading diff" class="h-24" />}>
+        <Show when={changes.ticket}>
+          <p class="m-0 font-mono text-xs">
+            {changes.files.length} files <span class="text-s-done">+{changes.added}</span>{" "}
+            <span class="text-s-failed">−{changes.deleted}</span>
+          </p>
+          <ul class="m-0 flex list-none flex-col p-0 text-xs">
+            <For each={changes.files}>
+              {(f) => (
+                <li class="flex items-baseline gap-2 py-0.5">
+                  <span class="min-w-0 flex-1 overflow-hidden font-mono text-ellipsis whitespace-nowrap">{f.Path}</span>
+                  <span class="flex-none font-mono text-s-done">+{f.Added}</span>
+                  <span class="flex-none font-mono text-s-failed">−{f.Deleted}</span>
+                </li>
+              )}
+            </For>
+          </ul>
+          <a class={button()} href={props.page.changes_path}>
+            Open review
+          </a>
+        </Show>
+      </Loading>
+    </Errored>
+  );
+}
+
 function StackPanel(props: { page: SessionPage }) {
   return (
-    <Rightbar
-      inProgress={props.page.stack.in_flight.length}
-      details={<StackDetails page={props.page} />}
-      activity={<StackActivity page={props.page} />}
+    <DetailsPanel
+      overview={
+        <>
+          <StackDetails page={props.page} />
+          <StackActivity page={props.page} />
+        </>
+      }
+      diff={<DiffTab page={props.page} />}
     />
+  );
+}
+
+const cardTone: Record<string, string> = {
+  attention: "border-accent-line bg-accent-soft",
+  failed: "border-s-failed bg-s-failed-soft",
+  quiet: "border-border bg-surface",
+};
+
+function NeedsCardView(props: {
+  card: NeedsCard;
+  onAction: (verb: string) => void;
+}) {
+  return (
+    <section class={["flex flex-col gap-2 rounded-lg border px-4 py-3", cardTone[props.card.tone]]} aria-label={props.card.title}>
+      <h2 class="m-0 flex items-center gap-2 text-sm font-semibold">
+        <StatusDot word={props.card.word} />
+        {props.card.title}
+      </h2>
+      <Show when={props.card.why}>
+        <p class="m-0 text-sm text-fg-2">{props.card.why}</p>
+      </Show>
+      <div class="flex flex-wrap gap-2">
+        <For each={props.card.actions}>
+          {(a) => (
+            <button
+              class={button({ variant: a.primary ? "primary" : "default" })}
+              type="button"
+              onClick={() => props.onAction(a.verb)}
+            >
+              {a.label}
+            </button>
+          )}
+        </For>
+      </div>
+    </section>
+  );
+}
+
+function ResultCards(props: { page: SessionPage }) {
+  return (
+    <For each={props.page.results}>
+      {(r) => (
+        <section class="flex items-center gap-3 rounded-lg border border-border-soft bg-surface px-4 py-3 text-sm" aria-label="Run result">
+          <span class="min-w-0 flex-1 font-mono text-xs tabular-nums">{r.summary}</span>
+          <Show when={r.prurl}>
+            <a class="flex-none rounded-full border border-border px-2 font-mono text-xs" href={r.prurl} target="_blank" rel="noopener">
+              {r.pr_label || "PR"}
+            </a>
+          </Show>
+        </section>
+      )}
+    </For>
   );
 }
 
@@ -876,17 +963,16 @@ function Actions(props: { page: SessionPage }) {
     }
   };
 
+  const act = (verb: string) => {
+    const confirm = props.page.actions.find((a) => a.verb === verb)?.confirm;
+    if (confirm) setConfirming({ verb, confirm });
+    else void run({ verb });
+  };
+
   return (
     <div class="flex flex-col gap-3">
-      <div
-        class={[
-          "flex flex-wrap gap-2",
-          props.page.callout
-            ? "rounded-lg border border-border bg-surface px-4 py-3 data-[glyph=attention]:border-accent-line data-[glyph=attention]:bg-[color-mix(in_oklab,var(--color-accent-soft),var(--color-surface)_40%)] data-[glyph=failed]:border-[color-mix(in_oklab,var(--color-s-failed),var(--color-surface)_70%)] data-[glyph=failed]:bg-[color-mix(in_oklab,var(--color-s-failed-soft),var(--color-surface)_40%)]"
-            : "",
-        ]}
-        data-glyph={props.page.row.glyph}
-      >
+      <Show when={props.page.card}>{(card) => <NeedsCardView card={card()} onAction={act} />}</Show>
+      <div class="flex flex-wrap gap-2" data-glyph={props.page.row.glyph}>
         <For each={verbSections}>
           {(section) => (
             <Show when={props.page.actions.some((a) => a.section === section)}>
@@ -1033,8 +1119,9 @@ function Actions(props: { page: SessionPage }) {
 function SessionBody(props: { page: SessionPage }) {
   const row = () => props.page.row;
   return (
-    <article class={hasRightbar} data-session={row().url}>
-      <div class="mx-auto flex w-full max-w-[720px] min-w-0 flex-col gap-4 max-[1179px]:[grid-row:2]">
+    <article class="flex flex-col gap-4" data-session={row().url}>
+      <StackPanel page={props.page} />
+      <div class={["mx-auto flex w-full min-w-0 flex-col gap-4", props.page.review ? "" : "max-w-[720px]"]}>
         <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 class="m-0 min-w-0 text-display leading-[1.25] font-semibold tracking-display text-balance">
             {row().title || props.page.ref}
@@ -1064,9 +1151,6 @@ function SessionBody(props: { page: SessionPage }) {
               </span>
             </Show>
           </p>
-          <Show when={props.page.callout && row().detail}>
-            <p class="m-0 basis-full text-sm text-fg-2">{row().detail}</p>
-          </Show>
           <Show when={props.page.protected_links.length}>
             <section aria-label="Protected changes">
               <h2 class="text-sm font-medium">Protected changes</h2>
@@ -1155,33 +1239,46 @@ function SessionBody(props: { page: SessionPage }) {
           >
             Insights
           </a>
-          <a class={pillTab()} href={props.page.changes_path}>
-            Changes
+          <a
+            class={pillTab()}
+            href={props.page.review ? props.page.transcript_path : props.page.changes_path}
+            data-key="d"
+            aria-current={props.page.review ? "page" : undefined}
+          >
+            Review
           </a>
         </nav>
         <Show
-          when={props.page.insights_on}
-          fallback={
-            <Show when={props.page.raw} fallback={<Transcript page={props.page} />}>
-              <RawLogTable page={props.page} />
-            </Show>
-          }
+          when={!props.page.review}
+          fallback={<ChangesPage />}
         >
-          <Insights page={props.page} />
+          <Show
+            when={props.page.insights_on}
+            fallback={
+              <Show when={props.page.raw} fallback={<Transcript page={props.page} />}>
+                <RawLogTable page={props.page} />
+              </Show>
+            }
+          >
+            <Insights page={props.page} />
+          </Show>
+          <ResultCards page={props.page} />
+          <Actions page={props.page} />
+          <Composer page={props.page} />
         </Show>
-        <Actions page={props.page} />
-        <Composer page={props.page} />
       </div>
-      <StackPanel page={props.page} />
     </article>
   );
 }
 
-export default function Session() {
+export default function Session(props: { review?: boolean }) {
   const params = useParams();
   const location = useLocation();
   const page = useView<SessionPage>(
-    () => `/s/${params.owner}/${params.name}/${params.n}${location.search}`,
+    () =>
+      `/s/${params.owner}/${params.name}/${params.n}${location.search}${
+        props.review ? `${location.search ? "&" : "?"}review=1` : ""
+      }`,
     "url",
   );
   return (
