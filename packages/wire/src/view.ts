@@ -770,6 +770,7 @@ export interface Board extends Chrome {
   facts: viewkit.Figure[];
   recent: FeatureEvent[];
   features: FeatureProgress[];
+  wave_line: string;
 }
 export interface Reader {
 }

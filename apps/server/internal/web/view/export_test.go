@@ -7,6 +7,8 @@ var (
 	ApplyActivities = applyActivities
 	BuildTray       = buildTray
 	FeatureRecent   = featureRecent
+	FeatureChoices  = featureChoices
+	WaveLine        = waveLine
 	FilterTabs      = filterTabs
 	BuildStack      = buildStack
 	BuildFloor      = buildFloor
