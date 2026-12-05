@@ -130,8 +130,8 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
   )!;
   await interact("press kill", async () => kill.click());
   expect(posts).toEqual([]);
-  await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).not.toBeNull());
-  const dialog = document.querySelector("[role=dialog]")!;
+  await vi.waitFor(() => expect(document.querySelector("[role=alertdialog]")).not.toBeNull());
+  const dialog = document.querySelector("[role=alertdialog]")!;
   expect(dialog.textContent).toContain("kill on sandbox://CC-1");
 
   const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Confirm")!;
