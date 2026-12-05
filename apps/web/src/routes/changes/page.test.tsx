@@ -5,6 +5,7 @@ import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "../../app.tsx";
 import { invalidate } from "../../api/stream.ts";
+import fixture from "../session/testdata/session.json";
 
 const line = (Kind: string, OldLine: number, NewLine: number, Text: string) => ({ Kind, OldLine, NewLine, Text });
 const file = (id: string, Path: string, hash: string) => ({
@@ -65,7 +66,9 @@ const page = () => ({
 });
 
 const sessionPage = () => ({
+  ...fixture,
   row: {
+    ...fixture.row,
     url: "t://1",
     title: "A ticket",
     glyph: "attention",

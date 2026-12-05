@@ -15,6 +15,8 @@ export interface Page {
   cost: insight.Cost;
   limits: viewkit.Gauge[];
   chart_src: string;
+  week_src: string;
+  kpis: KPIView[];
   hotspots: HotspotView[];
   pairs: PairView[];
   rework: insight.Rework;
@@ -91,6 +93,11 @@ export interface TileView extends insight.Tile {
   chip: string;
   path: string;
   spark: string;
+}
+export interface KPIView {
+  label: string;
+  value: string;
+  sub: string;
 }
 
 //////////

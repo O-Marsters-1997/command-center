@@ -12,7 +12,7 @@ export function ToolRow(props: { verb: string; target: JSX.Element; meta?: JSX.E
       <Show when={props.failed}>
         <StatusDot word="failed" title="Failed" />
       </Show>
-      <span class="w-[3.6em] flex-none">{props.verb}</span>
+      <span class="min-w-[3.6em] flex-none whitespace-nowrap">{props.verb}</span>
       <span class="min-w-0 flex-1 truncate font-mono text-xs tracking-normal [font-variant-ligatures:none] max-phone:text-[11px]">
         {props.target}
       </span>

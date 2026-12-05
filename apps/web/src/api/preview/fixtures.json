@@ -12094,6 +12094,29 @@
     }
    ],
    "chart_src": "/api/insights/chart",
+   "week_src": "/api/insights/chart?view=week",
+   "kpis": [
+    {
+     "label": "Tokens spent",
+     "value": "0",
+     "sub": "0 in the prior 30 days"
+    },
+    {
+     "label": "Merged tickets",
+     "value": "0",
+     "sub": "0 in the prior 30 days"
+    },
+    {
+     "label": "Tokens per merged ticket",
+     "value": "—",
+     "sub": "No merged tickets"
+    },
+    {
+     "label": "First push green",
+     "value": "—",
+     "sub": "No merged tickets"
+    }
+   ],
    "hotspots": [],
    "pairs": [],
    "rework": {
@@ -12670,6 +12693,8 @@
      },
      "anchor": "p-",
      "count": 3,
+     "tickets": 12,
+     "running": 0,
      "rows": [
       {
        "full_name": "acme/api",
@@ -12681,6 +12706,9 @@
        "status": "Checks passed",
        "open_tickets": 5,
        "count": "5 open",
+       "base": "main",
+       "worktrees": 1,
+       "synced": "15s ago",
        "badge": "Ready",
        "steps": [],
        "offers": [
@@ -12705,6 +12733,9 @@
        "status": "Checks passed",
        "open_tickets": 7,
        "count": "7 open",
+       "base": "main",
+       "worktrees": 1,
+       "synced": "15s ago",
        "badge": "Ready",
        "steps": [],
        "offers": [
@@ -12729,6 +12760,9 @@
        "status": "Checks passed",
        "open_tickets": 0,
        "count": "No open tickets",
+       "base": "main",
+       "worktrees": 1,
+       "synced": "15s ago",
        "badge": "Ready",
        "steps": [],
        "offers": []
@@ -15065,8 +15099,33 @@
    "insights_path": "/s/acme/api/1?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/1/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -16036,8 +16095,33 @@
    "insights_path": "/s/acme/api/3?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/3/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -16985,8 +17069,33 @@
    "insights_path": "/s/acme/api/4?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/4/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -17921,8 +18030,33 @@
    "insights_path": "/s/acme/api/5?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/5/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -18857,8 +18991,33 @@
    "insights_path": "/s/acme/api/9?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/9/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -27570,8 +27729,33 @@
    "insights_path": "/s/acme/web/2?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/2/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -28561,8 +28745,33 @@
    "insights_path": "/s/acme/web/6?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/6/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -29530,8 +29739,33 @@
    "insights_path": "/s/acme/web/7?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/7/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -30493,8 +30727,33 @@
    "insights_path": "/s/acme/web/8?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/8/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -31449,8 +31708,33 @@
    "insights_path": "/s/acme/web/10?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/10/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -32418,8 +32702,33 @@
    "insights_path": "/s/acme/web/11?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/11/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -33374,8 +33683,33 @@
    "insights_path": "/s/acme/web/12?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/12/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -33958,7 +34292,7 @@
   },
   "/repos/acme/api": {
    "title": "acme/api",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/origins/acme/api.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/origins/acme/api.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -34033,7 +34367,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/api",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/repos/acme/api",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -36512,7 +36846,7 @@
   },
   "/repos/acme/web": {
    "title": "acme/web",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/origins/acme/web.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/origins/acme/web.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -36587,7 +36921,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/repos/acme/web",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -39797,7 +40131,7 @@
   },
   "/repos/acme/worker": {
    "title": "acme/worker",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/origins/acme/worker.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/origins/acme/worker.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -39872,7 +40206,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/worker",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/repos/acme/worker",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -40493,6 +40827,13 @@
   "/insights/chart": {
    "unit": "tokens",
    "view": "ticket",
+   "dots": [],
+   "buckets": [],
+   "range_median": 0
+  },
+  "/insights/chart?view=week": {
+   "unit": "tokens",
+   "view": "week",
    "dots": [],
    "buckets": [],
    "range_median": 0
@@ -42040,24 +42381,24 @@
     "feature": "health",
     "project": "",
     "title": "Add the config loader",
-    "state": "queued",
+    "state": "ready",
     "stage": "ready",
     "step": "",
-    "reason": "waiting for a slot",
-    "label": "Queued",
-    "detail": "waiting for a slot",
+    "reason": "no blockers",
+    "label": "Ready to launch",
+    "detail": "no blockers",
     "updated": {
-     "stamp": "2026-10-05T12:00:15Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
     "last": "",
     "question": "",
-    "glyph": "pending",
+    "glyph": "ready",
     "alive": false,
     "verbs": [
-     "cancel"
+     "launch"
     ],
     "branch": "cc-1-add-the-config-loader",
     "blocked_by": [],
@@ -42089,8 +42430,8 @@
     "spend_pct_week": 0,
     "cost": "",
     "protected": [],
-    "launchable": false,
-    "selectable": false,
+    "launchable": true,
+    "selectable": true,
     "armed": false,
     "feature_title": "health",
     "buttons": [
@@ -42100,7 +42441,7 @@
       "key": "r",
       "section": "run",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42110,7 +42451,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42120,7 +42461,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42130,7 +42471,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42140,7 +42481,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42149,8 +42490,8 @@
       "label": "disarm",
       "key": "",
       "section": "run",
-      "available": true,
-      "why": "",
+      "available": false,
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42160,7 +42501,7 @@
       "key": "",
       "section": "pr",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42170,7 +42511,7 @@
       "key": "",
       "section": "pr",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -42195,7 +42536,7 @@
       "key": "e",
       "section": "danger",
       "available": false,
-      "why": "not offered while Queued",
+      "why": "not offered while Ready to launch",
       "confirm": {
        "title": "remove-worktree #1?",
        "body": "remove-worktree on https://github.com/acme/api/issues/1 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
@@ -42240,22 +42581,22 @@
     "merged_percent": 0,
     "graph_path": "/f/health/graph",
     "board_path": "/f/health",
-    "in_flight": [
-     {
-      "ref": "#1",
-      "title": "Add the config loader",
-      "glyph": "pending",
-      "label": "Queued",
-      "path": "/s/acme/api/1",
-      "metric": "",
-      "wave": 1,
-      "current": true
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#1",
+        "title": "Add the config loader",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/api/1",
+        "metric": "",
+        "wave": 1,
+        "current": true
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -42358,41 +42699,11 @@
           },
           "folded": false,
           "first_fail": false
-         },
-         {
-          "kind": "record",
-          "line": {
-           "kind": "record",
-           "shape": "record",
-           "blocks": [],
-           "verb": "state_entered",
-           "arg": "queued: waiting for a slot",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "state_entered",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
          }
         ]
        }
       ],
-      "stream_path": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0&records=26",
+      "stream_path": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0&records=1",
       "worked": {
        "label": "Worked for 0s",
        "stats": ""
@@ -42423,8 +42734,33 @@
    "insights_path": "/s/acme/api/1?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/1/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -42437,7 +42773,7 @@
      "key": "r",
      "section": "run",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42447,7 +42783,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42457,7 +42793,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42467,7 +42803,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42477,7 +42813,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42486,8 +42822,8 @@
      "label": "Disarm",
      "key": "",
      "section": "run",
-     "available": true,
-     "why": "",
+     "available": false,
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42497,7 +42833,7 @@
      "key": "",
      "section": "pr",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42507,7 +42843,7 @@
      "key": "",
      "section": "pr",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -42532,7 +42868,7 @@
      "key": "e",
      "section": "danger",
      "available": false,
-     "why": "not offered while Queued",
+     "why": "not offered while Ready to launch",
      "confirm": {
       "title": "remove-worktree #1?",
       "body": "remove-worktree on https://github.com/acme/api/issues/1 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
@@ -42558,9 +42894,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -42700,8 +43034,8 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -42750,8 +43084,8 @@
        "ref": "#2",
        "title": "Add the metrics endpoint",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -42780,8 +43114,8 @@
        "ref": "#8",
        "title": "Document the feature flags",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -42835,7 +43169,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:15Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -42888,7 +43222,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -42944,7 +43278,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -42965,7 +43299,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
@@ -42979,7 +43313,7 @@
     },
     {
      "kind": "feature",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -43006,6 +43340,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/api/1/insights/chart": {
+   "steps": []
   },
   "/s/acme/api/3?review=1": {
    "row": {
@@ -43194,8 +43531,8 @@
      {
       "ref": "#1",
       "title": "Add the config loader",
-      "glyph": "pending",
-      "label": "Queued",
+      "glyph": "ready",
+      "label": "Ready to launch",
       "path": "/s/acme/api/1",
       "metric": "",
       "wave": 0,
@@ -43243,22 +43580,22 @@
     "merged_percent": 0,
     "graph_path": "/f/health/graph",
     "board_path": "/f/health",
-    "in_flight": [
-     {
-      "ref": "#1",
-      "title": "Add the config loader",
-      "glyph": "pending",
-      "label": "Queued",
-      "path": "/s/acme/api/1",
-      "metric": "",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#1",
+        "title": "Add the config loader",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/api/1",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -43396,8 +43733,33 @@
    "insights_path": "/s/acme/api/3?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/3/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -43531,9 +43893,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -43673,8 +44033,8 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -43723,8 +44083,8 @@
        "ref": "#2",
        "title": "Add the metrics endpoint",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -43753,8 +44113,8 @@
        "ref": "#8",
        "title": "Document the feature flags",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -43808,7 +44168,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:15Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -43861,7 +44221,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -43917,7 +44277,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -43938,7 +44298,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
@@ -43952,7 +44312,7 @@
     },
     {
      "kind": "feature",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -43979,6 +44339,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/api/3/insights/chart": {
+   "steps": []
   },
   "/s/acme/api/4?review=1": {
    "row": {
@@ -44166,8 +44529,8 @@
      {
       "ref": "#1",
       "title": "Add the config loader",
-      "glyph": "pending",
-      "label": "Queued",
+      "glyph": "ready",
+      "label": "Ready to launch",
       "path": "/s/acme/api/1",
       "metric": "",
       "wave": 0,
@@ -44194,22 +44557,22 @@
     "merged_percent": 0,
     "graph_path": "/f/health/graph",
     "board_path": "/f/health",
-    "in_flight": [
-     {
-      "ref": "#1",
-      "title": "Add the config loader",
-      "glyph": "pending",
-      "label": "Queued",
-      "path": "/s/acme/api/1",
-      "metric": "",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#1",
+        "title": "Add the config loader",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/api/1",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -44347,8 +44710,33 @@
    "insights_path": "/s/acme/api/4?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/4/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -44482,9 +44870,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -44624,8 +45010,8 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -44674,8 +45060,8 @@
        "ref": "#2",
        "title": "Add the metrics endpoint",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -44704,8 +45090,8 @@
        "ref": "#8",
        "title": "Document the feature flags",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -44759,7 +45145,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:15Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -44812,7 +45198,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -44868,7 +45254,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -44889,7 +45275,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
@@ -44903,7 +45289,7 @@
     },
     {
      "kind": "feature",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -44930,6 +45316,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/api/4/insights/chart": {
+   "steps": []
   },
   "/s/acme/api/5?review=1": {
    "row": {
@@ -45132,22 +45521,22 @@
     "merged_percent": 0,
     "graph_path": "/f/health/graph",
     "board_path": "/f/health",
-    "in_flight": [
-     {
-      "ref": "#1",
-      "title": "Add the config loader",
-      "glyph": "pending",
-      "label": "Queued",
-      "path": "/s/acme/api/1",
-      "metric": "",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#1",
+        "title": "Add the config loader",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/api/1",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -45285,8 +45674,33 @@
    "insights_path": "/s/acme/api/5?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/5/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -45420,9 +45834,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -45562,8 +45974,8 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -45612,8 +46024,8 @@
        "ref": "#2",
        "title": "Add the metrics endpoint",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -45642,8 +46054,8 @@
        "ref": "#8",
        "title": "Document the feature flags",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Queued",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -45697,7 +46109,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:15Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -45750,7 +46162,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -45806,7 +46218,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -45827,7 +46239,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
@@ -45841,7 +46253,7 @@
     },
     {
      "kind": "feature",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -45868,6 +46280,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/api/5/insights/chart": {
+   "steps": []
   },
   "/s/acme/api/9?review=1": {
    "row": {
@@ -46070,22 +46485,22 @@
     "merged_percent": 0,
     "graph_path": "/f/health/graph",
     "board_path": "/f/health",
-    "in_flight": [
-     {
-      "ref": "#1",
-      "title": "Add the config loader",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/api/1",
-      "metric": "15s",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#1",
+        "title": "Add the config loader",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/api/1",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -46223,8 +46638,33 @@
    "insights_path": "/s/acme/api/9?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/api/9/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -46358,9 +46798,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -46393,7 +46831,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "9 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -46446,7 +46884,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "3 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -46455,7 +46893,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "3 running",
+      "running": "",
       "current": true
      },
      {
@@ -46464,7 +46902,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -46473,7 +46911,7 @@
       "value": "acme/web",
       "path": "/tickets?repo=acme%2Fweb",
       "key": "⌘2",
-      "running": "2 running",
+      "running": "",
       "current": false
      },
      {
@@ -46489,9 +46927,9 @@
    },
    "groups": [
     {
-     "key": "running",
-     "title": "Running",
-     "count": "3",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -46500,38 +46938,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
-      {
-       "url": "https://github.com/acme/web/issues/2",
-       "path": "/s/acme/web/2",
-       "ref": "#2",
-       "title": "Add the metrics endpoint",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      },
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "9",
-     "open": true,
-     "rows": [
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -46573,6 +46983,16 @@
        "current": false
       },
       {
+       "url": "https://github.com/acme/web/issues/2",
+       "path": "/s/acme/web/2",
+       "ref": "#2",
+       "title": "Add the metrics endpoint",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
+       "current": false
+      },
+      {
        "url": "https://github.com/acme/web/issues/6",
        "path": "/s/acme/web/6",
        "ref": "#6",
@@ -46590,6 +47010,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -46643,7 +47073,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -46696,7 +47126,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -46752,7 +47182,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -46773,21 +47203,21 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -46815,6 +47245,9 @@
     }
    ]
   },
+  "/s/acme/api/9/insights/chart": {
+   "steps": []
+  },
   "/rail?current=%2Ff%2Fbilling%2Fgraph": {
    "nav": {
     "items": [
@@ -46832,7 +47265,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "9 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -46885,7 +47318,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "3 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -46894,7 +47327,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "3 running",
+      "running": "",
       "current": true
      },
      {
@@ -46903,7 +47336,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -46912,7 +47345,7 @@
       "value": "acme/web",
       "path": "/tickets?repo=acme%2Fweb",
       "key": "⌘2",
-      "running": "2 running",
+      "running": "",
       "current": false
      },
      {
@@ -46928,9 +47361,9 @@
    },
    "groups": [
     {
-     "key": "running",
-     "title": "Running",
-     "count": "3",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -46939,38 +47372,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
-      {
-       "url": "https://github.com/acme/web/issues/2",
-       "path": "/s/acme/web/2",
-       "ref": "#2",
-       "title": "Add the metrics endpoint",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      },
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "9",
-     "open": true,
-     "rows": [
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -47012,6 +47417,16 @@
        "current": false
       },
       {
+       "url": "https://github.com/acme/web/issues/2",
+       "path": "/s/acme/web/2",
+       "ref": "#2",
+       "title": "Add the metrics endpoint",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
+       "current": false
+      },
+      {
        "url": "https://github.com/acme/web/issues/6",
        "path": "/s/acme/web/6",
        "ref": "#6",
@@ -47029,6 +47444,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -47082,7 +47507,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -47135,7 +47560,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -47191,7 +47616,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -47212,21 +47637,21 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -47254,61 +47679,6 @@
     }
    ]
   },
-  "/s/acme/web/2/changes": {
-   "ticket": "https://github.com/acme/web/issues/2",
-   "base": "main",
-   "tip": "026c96070b1ce8782aed194bc23d7038cdfe4e08",
-   "state": "running",
-   "pr": null,
-   "files": [],
-   "added": 0,
-   "deleted": 0,
-   "comments": {},
-   "can_follow_up": true,
-   "can_raise": false,
-   "session_path": "/s/acme/web/2",
-   "tree": {
-    "name": "",
-    "path": "",
-    "dirs": [],
-    "files": []
-   },
-   "reason": "agent running",
-   "request": {
-    "session_path": "/s/acme/web/2",
-    "tip": "026c96070b1ce8782aed194bc23d7038cdfe4e08",
-    "note": "",
-    "prompt": {
-     "Message": "",
-     "Comments": 0,
-     "Attachment": "<run id>.review-comments.json",
-     "Resume": null,
-     "AskPath": ""
-    },
-    "preview": {
-     "before": "You were not given a fresh worktree. This one already carries a branch, a diff and a git history a prior run produced; nothing remembers what that run was thinking, only what it committed. Run `git status`, `git diff` and `git log -5`, and read the PR description if one exists, before you touch anything.\n\nBelow is the operator's own instruction, typed for this run. It is the whole of your task, not a restatement of the original ticket, and the ticket's acceptance criteria are not automatically still the bar.\n\nCarry it out, run the checks the repo defines for the code you touched, and commit each distinct change separately. Do not push: the daemon that spawned you reads this worktree's commits to decide when to push, and an uncommitted fix reads as a run that did nothing. If the instruction asks for something your settings deny, do the rest, commit it, and say in your final message what you could not do and why.\n\nYour instruction:\n\n",
-     "note": "",
-     "after": ""
-    },
-    "comments": [],
-    "attachment": "[]",
-    "models": [
-     "claude-sonnet-5-5",
-     "opus",
-     "sonnet",
-     "haiku"
-    ],
-    "model": "claude-sonnet-5-5",
-    "efforts": [
-     "low",
-     "medium",
-     "high"
-    ],
-    "effort": "",
-    "can_send": false,
-    "why": "Write what to change, or comment on the diff first."
-   }
-  },
   "/s/acme/web/2?review=1": {
    "row": {
     "url": "https://github.com/acme/web/issues/2",
@@ -47317,25 +47687,24 @@
     "feature": "billing",
     "project": "",
     "title": "Add the metrics endpoint",
-    "state": "running",
-    "stage": "working",
-    "step": "implement",
-    "reason": "agent running",
-    "label": "Agent running",
-    "detail": "agent running",
+    "state": "ready",
+    "stage": "ready",
+    "step": "",
+    "reason": "no blockers",
+    "label": "Ready to launch",
+    "detail": "no blockers",
     "updated": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "in_stage": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "last": "",
     "question": "",
-    "glyph": "running",
-    "alive": true,
+    "glyph": "ready",
+    "alive": false,
     "verbs": [
-     "kill",
-     "follow-up"
+     "launch"
     ],
     "branch": "cc-2-add-the-metrics-endpoint",
     "blocked_by": [],
@@ -47353,13 +47722,13 @@
      "#6",
      "#7"
     ],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-2-add-the-metrics-endpoint",
+    "worktree": "",
     "pr_number": 0,
     "pr_url": "",
-    "pgid": "2",
-    "elapsed": "15s",
-    "started": "2026-10-05T12:00:15Z",
-    "spend_tokens": 988,
+    "pgid": "",
+    "elapsed": "",
+    "started": "",
+    "spend_tokens": 0,
     "checks_passed": 0,
     "checks_total": 0,
     "checks": [],
@@ -47367,8 +47736,8 @@
     "spend_pct_week": 0,
     "cost": "",
     "protected": [],
-    "launchable": false,
-    "selectable": false,
+    "launchable": true,
+    "selectable": true,
     "armed": false,
     "feature_title": "billing",
     "buttons": [
@@ -47378,7 +47747,7 @@
       "key": "r",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47388,7 +47757,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47398,7 +47767,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47408,7 +47777,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47418,7 +47787,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47428,7 +47797,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47438,7 +47807,7 @@
       "key": "",
       "section": "pr",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47448,7 +47817,7 @@
       "key": "",
       "section": "pr",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -47457,21 +47826,12 @@
       "label": "kill",
       "key": "",
       "section": "danger",
-      "available": true,
-      "why": "",
+      "available": false,
+      "why": "no live agent run",
       "confirm": {
        "title": "kill #2?",
        "body": "kill on https://github.com/acme/web/issues/2 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-       "risk": [
-        {
-         "label": "pgid",
-         "value": "2"
-        },
-        {
-         "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-2-add-the-metrics-endpoint"
-        }
-       ],
+       "risk": [],
        "action": "kill"
       },
       "pending": false
@@ -47482,16 +47842,11 @@
       "key": "e",
       "section": "danger",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": {
        "title": "remove-worktree #2?",
        "body": "remove-worktree on https://github.com/acme/web/issues/2 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-       "risk": [
-        {
-         "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-2-add-the-metrics-endpoint"
-        }
-       ],
+       "risk": [],
        "action": "remove-worktree"
       },
       "pending": false
@@ -47532,32 +47887,32 @@
     "merged_percent": 0,
     "graph_path": "/f/billing/graph",
     "board_path": "/f/billing",
-    "in_flight": [
-     {
-      "ref": "#2",
-      "title": "Add the metrics endpoint",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/2",
-      "metric": "15s",
-      "wave": 1,
-      "current": true
-     },
-     {
-      "ref": "#8",
-      "title": "Document the feature flags",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/8",
-      "metric": "15s",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#2",
+        "title": "Add the metrics endpoint",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/2",
+        "metric": "",
+        "wave": 1,
+        "current": true
+       },
+       {
+        "ref": "#8",
+        "title": "Document the feature flags",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/8",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -47622,68 +47977,25 @@
    },
    "ref": "#2",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/2\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/state/runs/2.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
-    "lead": "/implement https://github.com/acme/web/issues/2",
-    "kept": true
+    "text": "",
+    "lead": "",
+    "kept": false
    },
    "turns": [
     {
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/state/runs/2.jsonl",
-      "streaming": true,
-      "lines": 2,
-      "phase_count": 1,
+      "path": "",
+      "streaming": false,
+      "lines": 0,
+      "phase_count": 0,
       "phases": [
        {
         "skill": "",
         "note": "",
         "at": "+00:00",
         "items": [
-         {
-          "kind": "say",
-          "line": {
-           "kind": "say",
-           "shape": "say",
-           "blocks": [
-            {
-             "list": false,
-             "items": [
-              [
-               {
-                "text": "working on Add the metrics endpoint",
-                "code": false,
-                "strong": false
-               }
-              ]
-             ]
-            }
-           ],
-           "verb": "",
-           "arg": "",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
-         },
          {
           "kind": "record",
           "line": {
@@ -47713,108 +48025,18 @@
           },
           "folded": false,
           "first_fail": false
-         },
-         {
-          "kind": "record",
-          "line": {
-           "kind": "record",
-           "shape": "record",
-           "blocks": [],
-           "verb": "state_entered",
-           "arg": "queued: waiting for a slot",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "state_entered",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
-         },
-         {
-          "kind": "record",
-          "line": {
-           "kind": "record",
-           "shape": "record",
-           "blocks": [],
-           "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-2-add-the-metrics-endpoint from base @ 026c960",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "run_launched",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
-         },
-         {
-          "kind": "record",
-          "line": {
-           "kind": "record",
-           "shape": "record",
-           "blocks": [],
-           "verb": "state_entered",
-           "arg": "running: agent running",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "state_entered",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
          }
         ]
        }
       ],
-      "stream_path": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fweb%2Fissues%2F2/log?from=285&records=34",
+      "stream_path": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fweb%2Fissues%2F2/log?from=0&records=17",
       "worked": {
        "label": "Worked for 0s",
-       "stats": "· 1 turn"
+       "stats": ""
       },
       "summary": {
        "wall": "0s",
-       "turns": 1
+       "turns": 0
       },
       "final": null
      },
@@ -47838,8 +48060,33 @@
    "insights_path": "/s/acme/web/2?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/2/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -47852,7 +48099,7 @@
      "key": "r",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47862,7 +48109,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47872,7 +48119,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47882,7 +48129,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47892,7 +48139,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47902,7 +48149,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47912,7 +48159,7 @@
      "key": "",
      "section": "pr",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47922,7 +48169,7 @@
      "key": "",
      "section": "pr",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -47931,21 +48178,12 @@
      "label": "Kill",
      "key": "",
      "section": "danger",
-     "available": true,
-     "why": "",
+     "available": false,
+     "why": "no live agent run",
      "confirm": {
       "title": "kill #2?",
       "body": "kill on https://github.com/acme/web/issues/2 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-      "risk": [
-       {
-        "label": "pgid",
-        "value": "2"
-       },
-       {
-        "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-2-add-the-metrics-endpoint"
-       }
-      ],
+      "risk": [],
       "action": "kill"
      },
      "pending": false
@@ -47956,16 +48194,11 @@
      "key": "e",
      "section": "danger",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": {
       "title": "remove-worktree #2?",
       "body": "remove-worktree on https://github.com/acme/web/issues/2 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-      "risk": [
-       {
-        "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-2-add-the-metrics-endpoint"
-       }
-      ],
+      "risk": [],
       "action": "remove-worktree"
      },
      "pending": false
@@ -47987,43 +48220,19 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
-   "steps": [
-    {
-     "step": "implement",
-     "round": 0,
-     "glyph": "running",
-     "model": "claude-sonnet-5-5",
-     "wall": "0s",
-     "pct_week": 0,
-     "turns": 1,
-     "live": true,
-     "run_id": 2
-    }
-   ],
-   "selected": {
-    "step": "implement",
-    "round": 0,
-    "glyph": "running",
-    "model": "claude-sonnet-5-5",
-    "wall": "0s",
-    "pct_week": 0,
-    "turns": 1,
-    "live": true,
-    "run_id": 2
-   },
+   "launched": null,
+   "steps": [],
+   "selected": null,
    "empty": false,
-   "agent_running": true,
+   "agent_running": false,
    "awaiting_input": false,
-   "follow_up": true,
+   "follow_up": false,
    "fix_ci": false,
    "fix_ci_prompt": "CI is failing on this branch. Fix the failing checks:\n\n\nReproduce each failure locally, fix its cause and commit.",
-   "has_log": true,
+   "has_log": false,
    "worked": {
     "label": "Worked for 0s",
-    "stats": "· 1 turn"
+    "stats": ""
    },
    "protected_links": []
   },
@@ -48044,7 +48253,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "9 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -48097,7 +48306,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "3 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -48106,7 +48315,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "3 running",
+      "running": "",
       "current": true
      },
      {
@@ -48115,7 +48324,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -48124,7 +48333,7 @@
       "value": "acme/web",
       "path": "/tickets?repo=acme%2Fweb",
       "key": "⌘2",
-      "running": "2 running",
+      "running": "",
       "current": false
      },
      {
@@ -48140,9 +48349,9 @@
    },
    "groups": [
     {
-     "key": "running",
-     "title": "Running",
-     "count": "3",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -48151,38 +48360,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
-      {
-       "url": "https://github.com/acme/web/issues/2",
-       "path": "/s/acme/web/2",
-       "ref": "#2",
-       "title": "Add the metrics endpoint",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      },
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "9",
-     "open": true,
-     "rows": [
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -48224,6 +48405,16 @@
        "current": false
       },
       {
+       "url": "https://github.com/acme/web/issues/2",
+       "path": "/s/acme/web/2",
+       "ref": "#2",
+       "title": "Add the metrics endpoint",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
+       "current": false
+      },
+      {
        "url": "https://github.com/acme/web/issues/6",
        "path": "/s/acme/web/6",
        "ref": "#6",
@@ -48241,6 +48432,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -48294,7 +48495,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -48347,7 +48548,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -48403,7 +48604,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -48424,21 +48625,21 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -48465,6 +48666,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/web/2/insights/chart": {
+   "steps": []
   },
   "/s/acme/web/6?review=1": {
    "row": {
@@ -48653,10 +48857,10 @@
      {
       "ref": "#2",
       "title": "Add the metrics endpoint",
-      "glyph": "running",
-      "label": "Agent running",
+      "glyph": "ready",
+      "label": "Ready to launch",
       "path": "/s/acme/web/2",
-      "metric": "15s",
+      "metric": "",
       "wave": 0,
       "current": false
      }
@@ -48702,32 +48906,32 @@
     "merged_percent": 0,
     "graph_path": "/f/billing/graph",
     "board_path": "/f/billing",
-    "in_flight": [
-     {
-      "ref": "#2",
-      "title": "Add the metrics endpoint",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/2",
-      "metric": "15s",
-      "wave": 1,
-      "current": false
-     },
-     {
-      "ref": "#8",
-      "title": "Document the feature flags",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/8",
-      "metric": "15s",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#2",
+        "title": "Add the metrics endpoint",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/2",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       },
+       {
+        "ref": "#8",
+        "title": "Document the feature flags",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/8",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -48875,8 +49079,33 @@
    "insights_path": "/s/acme/web/6?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/6/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -49010,9 +49239,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -49045,7 +49272,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "9 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -49098,7 +49325,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "3 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -49107,7 +49334,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "3 running",
+      "running": "",
       "current": true
      },
      {
@@ -49116,7 +49343,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -49125,7 +49352,7 @@
       "value": "acme/web",
       "path": "/tickets?repo=acme%2Fweb",
       "key": "⌘2",
-      "running": "2 running",
+      "running": "",
       "current": false
      },
      {
@@ -49141,9 +49368,9 @@
    },
    "groups": [
     {
-     "key": "running",
-     "title": "Running",
-     "count": "3",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -49152,38 +49379,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
-      {
-       "url": "https://github.com/acme/web/issues/2",
-       "path": "/s/acme/web/2",
-       "ref": "#2",
-       "title": "Add the metrics endpoint",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      },
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "9",
-     "open": true,
-     "rows": [
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -49225,6 +49424,16 @@
        "current": false
       },
       {
+       "url": "https://github.com/acme/web/issues/2",
+       "path": "/s/acme/web/2",
+       "ref": "#2",
+       "title": "Add the metrics endpoint",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
+       "current": false
+      },
+      {
        "url": "https://github.com/acme/web/issues/6",
        "path": "/s/acme/web/6",
        "ref": "#6",
@@ -49242,6 +49451,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -49295,7 +49514,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -49348,7 +49567,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -49404,7 +49623,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -49425,21 +49644,21 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -49466,6 +49685,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/web/6/insights/chart": {
+   "steps": []
   },
   "/s/acme/web/7?review=1": {
    "row": {
@@ -49653,10 +49875,10 @@
      {
       "ref": "#2",
       "title": "Add the metrics endpoint",
-      "glyph": "running",
-      "label": "Agent running",
+      "glyph": "ready",
+      "label": "Ready to launch",
       "path": "/s/acme/web/2",
-      "metric": "15s",
+      "metric": "",
       "wave": 0,
       "current": false
      },
@@ -49681,32 +49903,32 @@
     "merged_percent": 0,
     "graph_path": "/f/billing/graph",
     "board_path": "/f/billing",
-    "in_flight": [
-     {
-      "ref": "#2",
-      "title": "Add the metrics endpoint",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/2",
-      "metric": "15s",
-      "wave": 1,
-      "current": false
-     },
-     {
-      "ref": "#8",
-      "title": "Document the feature flags",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/8",
-      "metric": "15s",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#2",
+        "title": "Add the metrics endpoint",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/2",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       },
+       {
+        "ref": "#8",
+        "title": "Document the feature flags",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/8",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -49854,8 +50076,33 @@
    "insights_path": "/s/acme/web/7?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/7/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -49989,9 +50236,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -50024,7 +50269,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "9 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -50077,7 +50322,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "3 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -50086,7 +50331,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "3 running",
+      "running": "",
       "current": true
      },
      {
@@ -50095,7 +50340,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -50104,7 +50349,7 @@
       "value": "acme/web",
       "path": "/tickets?repo=acme%2Fweb",
       "key": "⌘2",
-      "running": "2 running",
+      "running": "",
       "current": false
      },
      {
@@ -50120,9 +50365,9 @@
    },
    "groups": [
     {
-     "key": "running",
-     "title": "Running",
-     "count": "3",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -50131,38 +50376,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
-      {
-       "url": "https://github.com/acme/web/issues/2",
-       "path": "/s/acme/web/2",
-       "ref": "#2",
-       "title": "Add the metrics endpoint",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      },
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "9",
-     "open": true,
-     "rows": [
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -50204,6 +50421,16 @@
        "current": false
       },
       {
+       "url": "https://github.com/acme/web/issues/2",
+       "path": "/s/acme/web/2",
+       "ref": "#2",
+       "title": "Add the metrics endpoint",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
+       "current": false
+      },
+      {
        "url": "https://github.com/acme/web/issues/6",
        "path": "/s/acme/web/6",
        "ref": "#6",
@@ -50221,6 +50448,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -50274,7 +50511,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -50327,7 +50564,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -50383,7 +50620,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -50404,21 +50641,21 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -50446,60 +50683,8 @@
     }
    ]
   },
-  "/s/acme/web/8/changes": {
-   "ticket": "https://github.com/acme/web/issues/8",
-   "base": "main",
-   "tip": "026c96070b1ce8782aed194bc23d7038cdfe4e08",
-   "state": "running",
-   "pr": null,
-   "files": [],
-   "added": 0,
-   "deleted": 0,
-   "comments": {},
-   "can_follow_up": true,
-   "can_raise": false,
-   "session_path": "/s/acme/web/8",
-   "tree": {
-    "name": "",
-    "path": "",
-    "dirs": [],
-    "files": []
-   },
-   "reason": "agent running",
-   "request": {
-    "session_path": "/s/acme/web/8",
-    "tip": "026c96070b1ce8782aed194bc23d7038cdfe4e08",
-    "note": "",
-    "prompt": {
-     "Message": "",
-     "Comments": 0,
-     "Attachment": "<run id>.review-comments.json",
-     "Resume": null,
-     "AskPath": ""
-    },
-    "preview": {
-     "before": "You were not given a fresh worktree. This one already carries a branch, a diff and a git history a prior run produced; nothing remembers what that run was thinking, only what it committed. Run `git status`, `git diff` and `git log -5`, and read the PR description if one exists, before you touch anything.\n\nBelow is the operator's own instruction, typed for this run. It is the whole of your task, not a restatement of the original ticket, and the ticket's acceptance criteria are not automatically still the bar.\n\nCarry it out, run the checks the repo defines for the code you touched, and commit each distinct change separately. Do not push: the daemon that spawned you reads this worktree's commits to decide when to push, and an uncommitted fix reads as a run that did nothing. If the instruction asks for something your settings deny, do the rest, commit it, and say in your final message what you could not do and why.\n\nYour instruction:\n\n",
-     "note": "",
-     "after": ""
-    },
-    "comments": [],
-    "attachment": "[]",
-    "models": [
-     "claude-sonnet-5-5",
-     "opus",
-     "sonnet",
-     "haiku"
-    ],
-    "model": "claude-sonnet-5-5",
-    "efforts": [
-     "low",
-     "medium",
-     "high"
-    ],
-    "effort": "",
-    "can_send": false,
-    "why": "Write what to change, or comment on the diff first."
-   }
+  "/s/acme/web/7/insights/chart": {
+   "steps": []
   },
   "/s/acme/web/8?review=1": {
    "row": {
@@ -50509,25 +50694,24 @@
     "feature": "billing",
     "project": "",
     "title": "Document the feature flags",
-    "state": "running",
-    "stage": "working",
-    "step": "implement",
-    "reason": "agent running",
-    "label": "Agent running",
-    "detail": "agent running",
+    "state": "ready",
+    "stage": "ready",
+    "step": "",
+    "reason": "no blockers",
+    "label": "Ready to launch",
+    "detail": "no blockers",
     "updated": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "in_stage": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "last": "",
     "question": "",
-    "glyph": "running",
-    "alive": true,
+    "glyph": "ready",
+    "alive": false,
     "verbs": [
-     "kill",
-     "follow-up"
+     "launch"
     ],
     "branch": "cc-8-document-the-feature-flags",
     "blocked_by": [],
@@ -50545,13 +50729,13 @@
      "#10",
      "#11"
     ],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-8-document-the-feature-flags",
+    "worktree": "",
     "pr_number": 0,
     "pr_url": "",
-    "pgid": "3",
-    "elapsed": "15s",
-    "started": "2026-10-05T12:00:15Z",
-    "spend_tokens": 821,
+    "pgid": "",
+    "elapsed": "",
+    "started": "",
+    "spend_tokens": 0,
     "checks_passed": 0,
     "checks_total": 0,
     "checks": [],
@@ -50559,8 +50743,8 @@
     "spend_pct_week": 0,
     "cost": "",
     "protected": [],
-    "launchable": false,
-    "selectable": false,
+    "launchable": true,
+    "selectable": true,
     "armed": false,
     "feature_title": "billing",
     "buttons": [
@@ -50570,7 +50754,7 @@
       "key": "r",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50580,7 +50764,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50590,7 +50774,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50600,7 +50784,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50610,7 +50794,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50620,7 +50804,7 @@
       "key": "",
       "section": "run",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50630,7 +50814,7 @@
       "key": "",
       "section": "pr",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50640,7 +50824,7 @@
       "key": "",
       "section": "pr",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": null,
       "pending": false
      },
@@ -50649,21 +50833,12 @@
       "label": "kill",
       "key": "",
       "section": "danger",
-      "available": true,
-      "why": "",
+      "available": false,
+      "why": "no live agent run",
       "confirm": {
        "title": "kill #8?",
        "body": "kill on https://github.com/acme/web/issues/8 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-       "risk": [
-        {
-         "label": "pgid",
-         "value": "3"
-        },
-        {
-         "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-8-document-the-feature-flags"
-        }
-       ],
+       "risk": [],
        "action": "kill"
       },
       "pending": false
@@ -50674,16 +50849,11 @@
       "key": "e",
       "section": "danger",
       "available": false,
-      "why": "not offered while Agent running",
+      "why": "not offered while Ready to launch",
       "confirm": {
        "title": "remove-worktree #8?",
        "body": "remove-worktree on https://github.com/acme/web/issues/8 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-       "risk": [
-        {
-         "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-8-document-the-feature-flags"
-        }
-       ],
+       "risk": [],
        "action": "remove-worktree"
       },
       "pending": false
@@ -50724,32 +50894,32 @@
     "merged_percent": 0,
     "graph_path": "/f/billing/graph",
     "board_path": "/f/billing",
-    "in_flight": [
-     {
-      "ref": "#2",
-      "title": "Add the metrics endpoint",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/2",
-      "metric": "15s",
-      "wave": 1,
-      "current": false
-     },
-     {
-      "ref": "#8",
-      "title": "Document the feature flags",
-      "glyph": "running",
-      "label": "Agent running",
-      "path": "/s/acme/web/8",
-      "metric": "15s",
-      "wave": 1,
-      "current": true
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#2",
+        "title": "Add the metrics endpoint",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/2",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       },
+       {
+        "ref": "#8",
+        "title": "Document the feature flags",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/8",
+        "metric": "",
+        "wave": 1,
+        "current": true
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -50814,68 +50984,25 @@
    },
    "ref": "#8",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/8\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/state/runs/3.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
-    "lead": "/implement https://github.com/acme/web/issues/8",
-    "kept": true
+    "text": "",
+    "lead": "",
+    "kept": false
    },
    "turns": [
     {
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/state/runs/3.jsonl",
-      "streaming": true,
-      "lines": 2,
-      "phase_count": 1,
+      "path": "",
+      "streaming": false,
+      "lines": 0,
+      "phase_count": 0,
       "phases": [
        {
         "skill": "",
         "note": "",
         "at": "+00:00",
         "items": [
-         {
-          "kind": "say",
-          "line": {
-           "kind": "say",
-           "shape": "say",
-           "blocks": [
-            {
-             "list": false,
-             "items": [
-              [
-               {
-                "text": "working on Document the feature flags",
-                "code": false,
-                "strong": false
-               }
-              ]
-             ]
-            }
-           ],
-           "verb": "",
-           "arg": "",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
-         },
          {
           "kind": "record",
           "line": {
@@ -50905,108 +51032,18 @@
           },
           "folded": false,
           "first_fail": false
-         },
-         {
-          "kind": "record",
-          "line": {
-           "kind": "record",
-           "shape": "record",
-           "blocks": [],
-           "verb": "state_entered",
-           "arg": "queued: waiting for a slot",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "state_entered",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
-         },
-         {
-          "kind": "record",
-          "line": {
-           "kind": "record",
-           "shape": "record",
-           "blocks": [],
-           "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-8-document-the-feature-flags from base @ 026c960",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "run_launched",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
-         },
-         {
-          "kind": "record",
-          "line": {
-           "kind": "record",
-           "shape": "record",
-           "blocks": [],
-           "verb": "state_entered",
-           "arg": "running: agent running",
-           "href": "",
-           "result": "",
-           "failed": false,
-           "output": "",
-           "diff": [],
-           "added": 0,
-           "removed": 0,
-           "anchor": false,
-           "call_id": "",
-           "replace": false,
-           "record": "state_entered",
-           "checks": []
-          },
-          "group": {
-           "calls": 0,
-           "failed": 0,
-           "mix": "",
-           "lines": []
-          },
-          "folded": false,
-          "first_fail": false
          }
         ]
        }
       ],
-      "stream_path": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fweb%2Fissues%2F8/log?from=289&records=36",
+      "stream_path": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fweb%2Fissues%2F8/log?from=0&records=23",
       "worked": {
        "label": "Worked for 0s",
-       "stats": "· 1 turn"
+       "stats": ""
       },
       "summary": {
        "wall": "0s",
-       "turns": 1
+       "turns": 0
       },
       "final": null
      },
@@ -51030,8 +51067,33 @@
    "insights_path": "/s/acme/web/8?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/8/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -51044,7 +51106,7 @@
      "key": "r",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51054,7 +51116,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51064,7 +51126,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51074,7 +51136,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51084,7 +51146,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51094,7 +51156,7 @@
      "key": "",
      "section": "run",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51104,7 +51166,7 @@
      "key": "",
      "section": "pr",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51114,7 +51176,7 @@
      "key": "",
      "section": "pr",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": null,
      "pending": false
     },
@@ -51123,21 +51185,12 @@
      "label": "Kill",
      "key": "",
      "section": "danger",
-     "available": true,
-     "why": "",
+     "available": false,
+     "why": "no live agent run",
      "confirm": {
       "title": "kill #8?",
       "body": "kill on https://github.com/acme/web/issues/8 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-      "risk": [
-       {
-        "label": "pgid",
-        "value": "3"
-       },
-       {
-        "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-8-document-the-feature-flags"
-       }
-      ],
+      "risk": [],
       "action": "kill"
      },
      "pending": false
@@ -51148,16 +51201,11 @@
      "key": "e",
      "section": "danger",
      "available": false,
-     "why": "not offered while Agent running",
+     "why": "not offered while Ready to launch",
      "confirm": {
       "title": "remove-worktree #8?",
       "body": "remove-worktree on https://github.com/acme/web/issues/8 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-      "risk": [
-       {
-        "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1734905346/repos/acme/web-cc-8-document-the-feature-flags"
-       }
-      ],
+      "risk": [],
       "action": "remove-worktree"
      },
      "pending": false
@@ -51179,43 +51227,19 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
-   "steps": [
-    {
-     "step": "implement",
-     "round": 0,
-     "glyph": "running",
-     "model": "claude-sonnet-5-5",
-     "wall": "0s",
-     "pct_week": 0,
-     "turns": 1,
-     "live": true,
-     "run_id": 3
-    }
-   ],
-   "selected": {
-    "step": "implement",
-    "round": 0,
-    "glyph": "running",
-    "model": "claude-sonnet-5-5",
-    "wall": "0s",
-    "pct_week": 0,
-    "turns": 1,
-    "live": true,
-    "run_id": 3
-   },
+   "launched": null,
+   "steps": [],
+   "selected": null,
    "empty": false,
-   "agent_running": true,
+   "agent_running": false,
    "awaiting_input": false,
-   "follow_up": true,
+   "follow_up": false,
    "fix_ci": false,
    "fix_ci_prompt": "CI is failing on this branch. Fix the failing checks:\n\n\nReproduce each failure locally, fix its cause and commit.",
-   "has_log": true,
+   "has_log": false,
    "worked": {
     "label": "Worked for 0s",
-    "stats": "· 1 turn"
+    "stats": ""
    },
    "protected_links": []
   },
@@ -51236,7 +51260,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "9 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -51289,7 +51313,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "3 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -51298,7 +51322,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "3 running",
+      "running": "",
       "current": true
      },
      {
@@ -51307,7 +51331,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -51316,7 +51340,7 @@
       "value": "acme/web",
       "path": "/tickets?repo=acme%2Fweb",
       "key": "⌘2",
-      "running": "2 running",
+      "running": "",
       "current": false
      },
      {
@@ -51332,9 +51356,9 @@
    },
    "groups": [
     {
-     "key": "running",
-     "title": "Running",
-     "count": "3",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -51343,38 +51367,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
-      {
-       "url": "https://github.com/acme/web/issues/2",
-       "path": "/s/acme/web/2",
-       "ref": "#2",
-       "title": "Add the metrics endpoint",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      },
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "running",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "9",
-     "open": true,
-     "rows": [
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -51416,6 +51412,16 @@
        "current": false
       },
       {
+       "url": "https://github.com/acme/web/issues/2",
+       "path": "/s/acme/web/2",
+       "ref": "#2",
+       "title": "Add the metrics endpoint",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
+       "current": false
+      },
+      {
        "url": "https://github.com/acme/web/issues/6",
        "path": "/s/acme/web/6",
        "ref": "#6",
@@ -51433,6 +51439,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -51486,7 +51502,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:30Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -51539,7 +51555,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -51595,7 +51611,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -51616,21 +51632,21 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -51657,6 +51673,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/web/8/insights/chart": {
+   "steps": []
   },
   "/s/acme/web/10?review=1": {
    "row": {
@@ -51841,8 +51860,8 @@
      {
       "ref": "#8",
       "title": "Document the feature flags",
-      "glyph": "failed",
-      "label": "Failed",
+      "glyph": "ready",
+      "label": "Ready to launch",
       "path": "/s/acme/web/8",
       "metric": "",
       "wave": 0,
@@ -51859,22 +51878,32 @@
     "merged_percent": 0,
     "graph_path": "/f/billing/graph",
     "board_path": "/f/billing",
-    "in_flight": [
-     {
-      "ref": "#2",
-      "title": "Add the metrics endpoint",
-      "glyph": "pending",
-      "label": "Waiting to push",
-      "path": "/s/acme/web/2",
-      "metric": "",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#2",
+        "title": "Add the metrics endpoint",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/2",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       },
+       {
+        "ref": "#8",
+        "title": "Document the feature flags",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/8",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -52022,8 +52051,33 @@
    "insights_path": "/s/acme/web/10?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/10/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -52157,9 +52211,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -52183,7 +52235,7 @@
       "path": "/",
       "key": "g h",
       "icon": "home",
-      "badge": "1",
+      "badge": "0",
       "warn": false,
       "current": false
      },
@@ -52192,7 +52244,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "10 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -52245,7 +52297,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "1 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -52254,7 +52306,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "1 running",
+      "running": "",
       "current": true
      },
      {
@@ -52263,7 +52315,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -52288,27 +52340,9 @@
    },
    "groups": [
     {
-     "key": "needs_you",
-     "title": "Needs you",
-     "count": "1",
-     "open": true,
-     "rows": [
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "failed",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "running",
-     "title": "Running",
-     "count": "1",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -52317,18 +52351,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "10",
-     "open": true,
-     "rows": [
+      },
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -52375,8 +52401,8 @@
        "ref": "#2",
        "title": "Add the metrics endpoint",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Waiting to push",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -52397,6 +52423,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -52450,7 +52486,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:45Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -52503,7 +52539,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -52559,7 +52595,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -52580,21 +52616,21 @@
     },
     {
      "kind": "session",
-     "glyph": "failed",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "failed",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -52621,6 +52657,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/web/10/insights/chart": {
+   "steps": []
   },
   "/s/acme/web/11?review=1": {
    "row": {
@@ -52818,8 +52857,8 @@
      {
       "ref": "#8",
       "title": "Document the feature flags",
-      "glyph": "failed",
-      "label": "Failed",
+      "glyph": "ready",
+      "label": "Ready to launch",
       "path": "/s/acme/web/8",
       "metric": "",
       "wave": 0,
@@ -52836,22 +52875,32 @@
     "merged_percent": 0,
     "graph_path": "/f/billing/graph",
     "board_path": "/f/billing",
-    "in_flight": [
-     {
-      "ref": "#2",
-      "title": "Add the metrics endpoint",
-      "glyph": "pending",
-      "label": "Waiting to push",
-      "path": "/s/acme/web/2",
-      "metric": "",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#2",
+        "title": "Add the metrics endpoint",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/2",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       },
+       {
+        "ref": "#8",
+        "title": "Document the feature flags",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/8",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -52999,8 +53048,33 @@
    "insights_path": "/s/acme/web/11?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/11/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -53134,9 +53208,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -53160,7 +53232,7 @@
       "path": "/",
       "key": "g h",
       "icon": "home",
-      "badge": "1",
+      "badge": "0",
       "warn": false,
       "current": false
      },
@@ -53169,7 +53241,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "10 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -53222,7 +53294,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "1 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -53231,7 +53303,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "1 running",
+      "running": "",
       "current": true
      },
      {
@@ -53240,7 +53312,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -53265,27 +53337,9 @@
    },
    "groups": [
     {
-     "key": "needs_you",
-     "title": "Needs you",
-     "count": "1",
-     "open": true,
-     "rows": [
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "failed",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "running",
-     "title": "Running",
-     "count": "1",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -53294,18 +53348,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "10",
-     "open": true,
-     "rows": [
+      },
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -53352,8 +53398,8 @@
        "ref": "#2",
        "title": "Add the metrics endpoint",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Waiting to push",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -53374,6 +53420,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -53427,7 +53483,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:45Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -53480,7 +53536,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -53536,7 +53592,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -53557,21 +53613,21 @@
     },
     {
      "kind": "session",
-     "glyph": "failed",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "failed",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -53598,6 +53654,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/web/11/insights/chart": {
+   "steps": []
   },
   "/s/acme/web/12?review=1": {
    "row": {
@@ -53800,22 +53859,32 @@
     "merged_percent": 0,
     "graph_path": "/f/billing/graph",
     "board_path": "/f/billing",
-    "in_flight": [
-     {
-      "ref": "#2",
-      "title": "Add the metrics endpoint",
-      "glyph": "pending",
-      "label": "Waiting to push",
-      "path": "/s/acme/web/2",
-      "metric": "",
-      "wave": 1,
-      "current": false
-     }
-    ],
+    "in_flight": [],
     "folds": [
      {
       "label": "Ready to launch",
-      "links": []
+      "links": [
+       {
+        "ref": "#2",
+        "title": "Add the metrics endpoint",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/2",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       },
+       {
+        "ref": "#8",
+        "title": "Document the feature flags",
+        "glyph": "ready",
+        "label": "Ready to launch",
+        "path": "/s/acme/web/8",
+        "metric": "",
+        "wave": 1,
+        "current": false
+       }
+      ]
      },
      {
       "label": "Blocked",
@@ -53963,8 +54032,33 @@
    "insights_path": "/s/acme/web/12?log=insights",
    "insights_on": false,
    "insights": {
-    "figures": [],
-    "chart_src": "",
+    "figures": [
+     {
+      "label": "Launch to merge",
+      "value": "—"
+     },
+     {
+      "label": "Agents working so far",
+      "value": "0s"
+     },
+     {
+      "label": "Tokens so far",
+      "value": "0"
+     },
+     {
+      "label": "% of week so far",
+      "value": "Calibrating"
+     },
+     {
+      "label": "Tool calls so far",
+      "value": "0"
+     },
+     {
+      "label": "Pushes to green so far",
+      "value": "—"
+     }
+    ],
+    "chart_src": "/api/s/acme/web/12/insights/chart",
     "spent": false,
     "tools": [],
     "stages": [],
@@ -54098,9 +54192,7 @@
     "medium",
     "high"
    ],
-   "launched": {
-    "stamp": "2026-10-05T12:00:15Z"
-   },
+   "launched": null,
    "steps": [],
    "selected": null,
    "empty": false,
@@ -54124,7 +54216,7 @@
       "path": "/",
       "key": "g h",
       "icon": "home",
-      "badge": "1",
+      "badge": "0",
       "warn": false,
       "current": false
      },
@@ -54133,7 +54225,7 @@
       "path": "/factory",
       "key": "g f",
       "icon": "factory",
-      "badge": "10 queued",
+      "badge": "12 queued",
       "warn": false,
       "current": false
      },
@@ -54186,7 +54278,7 @@
      }
     ],
     "scope": "All projects",
-    "running": "1 running",
+    "running": "",
     "unscoped": true,
     "scopes": [
      {
@@ -54195,7 +54287,7 @@
       "value": "",
       "path": "/tickets",
       "key": "⌘0",
-      "running": "1 running",
+      "running": "",
       "current": true
      },
      {
@@ -54204,7 +54296,7 @@
       "value": "acme/api",
       "path": "/tickets?repo=acme%2Fapi",
       "key": "⌘1",
-      "running": "1 running",
+      "running": "",
       "current": false
      },
      {
@@ -54229,27 +54321,9 @@
    },
    "groups": [
     {
-     "key": "needs_you",
-     "title": "Needs you",
-     "count": "1",
-     "open": true,
-     "rows": [
-      {
-       "url": "https://github.com/acme/web/issues/8",
-       "path": "/s/acme/web/8",
-       "ref": "#8",
-       "title": "Document the feature flags",
-       "feature": "billing",
-       "glyph": "failed",
-       "trail": "now",
-       "current": false
-      }
-     ]
-    },
-    {
-     "key": "running",
-     "title": "Running",
-     "count": "1",
+     "key": "queued",
+     "title": "Queued",
+     "count": "12",
      "open": true,
      "rows": [
       {
@@ -54258,18 +54332,10 @@
        "ref": "#1",
        "title": "Add the config loader",
        "feature": "health",
-       "glyph": "running",
-       "trail": "now",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
-      }
-     ]
-    },
-    {
-     "key": "queued",
-     "title": "Queued",
-     "count": "10",
-     "open": true,
-     "rows": [
+      },
       {
        "url": "https://github.com/acme/api/issues/3",
        "path": "/s/acme/api/3",
@@ -54316,8 +54382,8 @@
        "ref": "#2",
        "title": "Add the metrics endpoint",
        "feature": "billing",
-       "glyph": "pending",
-       "trail": "Waiting to push",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -54338,6 +54404,16 @@
        "feature": "billing",
        "glyph": "blocked",
        "trail": "Blocked",
+       "current": false
+      },
+      {
+       "url": "https://github.com/acme/web/issues/8",
+       "path": "/s/acme/web/8",
+       "ref": "#8",
+       "title": "Document the feature flags",
+       "feature": "billing",
+       "glyph": "ready",
+       "trail": "Ready",
        "current": false
       },
       {
@@ -54391,7 +54467,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:00:45Z"
+     "stamp": "2026-10-05T12:00:00Z"
     },
     "stale": false,
     "error": null
@@ -54444,7 +54520,7 @@
     },
     {
      "kind": "session",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "Add the config loader",
      "meta": "#1",
      "path": "/s/acme/api/1"
@@ -54500,7 +54576,7 @@
     },
     {
      "kind": "session",
-     "glyph": "pending",
+     "glyph": "ready",
      "title": "Add the metrics endpoint",
      "meta": "#2",
      "path": "/s/acme/web/2"
@@ -54521,21 +54597,21 @@
     },
     {
      "kind": "session",
-     "glyph": "failed",
+     "glyph": "ready",
      "title": "Document the feature flags",
      "meta": "#8",
      "path": "/s/acme/web/8"
     },
     {
      "kind": "feature",
-     "glyph": "failed",
+     "glyph": "blocked",
      "title": "billing",
      "meta": "feature",
      "path": "/f/billing"
     },
     {
      "kind": "feature",
-     "glyph": "running",
+     "glyph": "ready",
      "title": "health",
      "meta": "feature",
      "path": "/f/health"
@@ -54562,6 +54638,9 @@
      "path": "/repos/acme/worker"
     }
    ]
+  },
+  "/s/acme/web/12/insights/chart": {
+   "steps": []
   }
  }
 }

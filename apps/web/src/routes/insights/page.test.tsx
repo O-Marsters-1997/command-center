@@ -27,7 +27,12 @@ const page = {
     { label: "5h", pct: 0, no_reading: true, stale: false, resets_in: "", read_ago: "" },
     { label: "7d", pct: 42, no_reading: false, stale: false, resets_in: "in 2h 00m", resets_at: "2026-01-01T00:00:00Z" },
   ],
-  chart_src: "/api/insights/chart",
+  chart_src: "/api/insights/chart?view=ticket",
+  week_src: "/api/insights/chart?view=week",
+  kpis: [
+    { label: "Tokens spent", value: "30.0k", sub: "20.0k in the prior 30 days" },
+    { label: "Merged tickets", value: "3", sub: "2 in the prior 30 days" },
+  ],
   rework: { Selected: "green", Weeks: [] },
   rework_src: "/api/insights/rework",
   rework_view: [],
@@ -71,6 +76,8 @@ test("the insights page renders its sections, limits and chart from the view mod
   expect(limits).toContain("42%");
   expect(container.querySelector('nav[aria-label="Metric"] a[aria-current="page"]')?.textContent).toContain("1.2k");
   expect(container.querySelector('[aria-label="Range"] [data-pressed]')?.textContent).toBe("30d");
-  expect(container.querySelector('[aria-label="Grouping"] [data-pressed]')?.textContent).toBe("Each ticket");
+  const kpis = container.querySelector('dl[aria-label="Key figures"]')?.textContent ?? "";
+  expect(kpis).toContain("30.0k");
+  expect(kpis).toContain("2 in the prior 30 days");
   expect(container.textContent).toContain("1 earlier ticket was not recorded");
 }, 30_000);
