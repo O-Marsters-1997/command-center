@@ -48,7 +48,9 @@ const chart = (over: Partial<MemoryChart> = {}): MemoryChart => ({
 });
 
 let body: MemoryChart;
+const tray = { glyph: "done", in_progress: [], recent: [] };
 const activity = {
+  tray,
   params: { query: "", outcome: "", verb: "", project: "", feature: "", range: "", page: 1 },
   days: [],
   tabs: [],
@@ -58,7 +60,6 @@ const activity = {
   clear_path: "/activity",
   read_error: "",
 };
-const tray = { glyph: "done", in_progress: [], recent: [] };
 const serve = async (url: string) => {
   if (url.startsWith("/api/memory")) return Response.json(body);
   if (url.startsWith("/api/rail")) return Response.json(emptyRail);

@@ -2,6 +2,7 @@ import { Errored, For, Loading, onCleanup, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { activitySearch, clockTime } from "../../lib/activity-query.ts";
 import { Memory } from "./memory/memory.tsx";
+import { InProgress } from "./in-progress.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
@@ -267,6 +268,7 @@ export default function Activity() {
           <Show when={view.read_error}>
             <Alert word="failed">{view.read_error}</Alert>
           </Show>
+          <InProgress items={view.tray.in_progress} />
           <Memory />
           <Filters page={view} />
         </Loading>
