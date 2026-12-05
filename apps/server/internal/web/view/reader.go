@@ -51,6 +51,7 @@ type Board struct {
 	Pct              int                `json:"pct"`
 	Facts            []viewkit.Figure   `json:"facts"`
 	Recent           []FeatureEvent     `json:"recent"`
+	Features         []FeatureProgress  `json:"features"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -271,14 +272,17 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		pct = merged * 100 / len(scoped)
 	}
 	recent := []FeatureEvent{}
+	features := []FeatureProgress{}
 	if params.Feature != "" {
+		features = homeFeatures(rows)
 		recent = featureRecent(f.history, f.in.Runs, scoped, now)
 	}
 	return Board{
-		Recent: recent,
-		Waves:  waves,
-		Sub:    fmt.Sprintf("%d of %d merged", merged, len(scoped)),
-		Pct:    pct,
+		Recent:   recent,
+		Features: features,
+		Waves:    waves,
+		Sub:      fmt.Sprintf("%d of %d merged", merged, len(scoped)),
+		Pct:      pct,
 		Facts: []viewkit.Figure{
 			{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
 			{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},

@@ -89,6 +89,19 @@ func TestNewActivityPage(t *testing.T) {
 		}
 	})
 
+	t.Run("day groups carry the full date only for today and yesterday", func(t *testing.T) {
+		t.Parallel()
+		all := append([]view.ActivityRow{row(5, 24*time.Hour, derive.IntentDone, "y")}, rows...)
+
+		page := view.NewActivityPage(view.Chrome{}, view.ActivityParams{Page: 1}, all, nil, testNow)
+
+		first, last := page.Days[0], page.Days[len(page.Days)-1]
+		if first.Label != "Yesterday" || first.Sub == "" || last.Sub != "" {
+			t.Errorf("days = %q/%q ... %q/%q, want Yesterday with a date and no sub on the oldest",
+				first.Label, first.Sub, last.Label, last.Sub)
+		}
+	})
+
 	t.Run("search matches the title case-insensitively", func(t *testing.T) {
 		t.Parallel()
 

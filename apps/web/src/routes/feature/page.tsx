@@ -1,5 +1,6 @@
 import { Errored, For, Loading, Match, Show, Switch } from "solid-js";
-import { useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
+import { DropdownMenu } from "@cc/ui/dropdown-menu.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
@@ -184,11 +185,12 @@ function FeatureDetails(props: { board: Board }) {
 
 export function FeaturePage(props: { mode: Mode }) {
   const params = useParams<{ feature: string }>();
+  const navigate = useNavigate();
   const feature = () => encodeURIComponent(params.feature ?? "");
   const board = useView<Board>(() => `/f/${feature()}`, "url");
 
   return (
-    <section data-route={props.mode === "graph" ? "feature-graph" : "feature"} class={hasRightbar}>
+    <section data-route="feature" class={hasRightbar}>
       <Errored
         fallback={(err) => (
           <div class={rbMain}>
@@ -205,7 +207,17 @@ export function FeaturePage(props: { mode: Mode }) {
         >
           <PageBar
             class="col-span-full"
-            title={board.feature_scope}
+            title={
+              <DropdownMenu
+                label={board.feature_scope}
+                triggerClass="m-0 cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] tracking-[inherit] text-fg"
+                items={board.features.map((f) => ({
+                  label: f.name,
+                  hint: f.line,
+                  onSelect: () => navigate(f.path),
+                }))}
+              />
+            }
             crumb={
               <Show when={board.project_scope}>
                 <a href={`/tickets?project=${encodeURIComponent(board.project_scope)}`}>{board.project_scope}</a> ›
@@ -213,9 +225,12 @@ export function FeaturePage(props: { mode: Mode }) {
             }
             sub={<FeatureSub board={board} />}
             actions={
-              <a class={button()} href={`/f/${feature()}/launch`} data-key="c">
-                Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
-              </a>
+              <>
+                <Progress percent={board.pct} label={`${board.pct}% merged`} />
+                <a class={button({ variant: "primary" })} href={`/f/${feature()}/launch`} data-key="c">
+                  Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
+                </a>
+              </>
             }
             tabs={
               <nav class={barTabs()} aria-label="feature views">
@@ -250,7 +265,9 @@ export function FeaturePage(props: { mode: Mode }) {
                 <FeatureBoard sections={board.sections} />
               </Match>
             </Switch>
-            <Recent events={board.recent} />
+            <Show when={props.mode === "graph"}>
+              <Recent events={board.recent} />
+            </Show>
           </div>
           <Rightbar
             inProgress={board.tray.in_progress.length}
