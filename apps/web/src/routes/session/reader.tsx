@@ -1,36 +1,32 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { DropdownMenu, type MenuItem } from "@cc/ui/dropdown-menu.tsx";
+import { Bubble } from "@cc/ui/bubble.tsx";
+import { Button, button } from "@cc/ui/button.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
+import { DropdownMenu, type MenuItem } from "@cc/ui/dropdown-menu.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
+import { iconButton } from "@cc/ui/icon-button.tsx";
+import { NeedsCard } from "@cc/ui/needs-card.tsx";
+import { PRChip } from "@cc/ui/pr-chip.tsx";
+import { ResultCard } from "@cc/ui/result-card.tsx";
+import { RunMark } from "@cc/ui/run-mark.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Textarea } from "@cc/ui/textarea.tsx";
-import { Button } from "@cc/ui/button.tsx";
+import { ToolGroup, toolRule } from "@cc/ui/tool-group.tsx";
+import { ToolRow } from "@cc/ui/tool-row.tsx";
 import { detailsPanelId } from "../../components/layout/details-panel.tsx";
 import { stampAgo } from "../../components/layout/rail-state.ts";
 import { launchActions, launchFlight } from "../../lib/launch-styles.ts";
 import { now } from "../../primitives/clock.ts";
 import { postVerb } from "../../api/actions.ts";
 import { draftFor, saveDraft } from "./session-log.ts";
-import {
-  btnPrimary,
-  btnQuiet,
-  btnSecondary,
-  iconBtn,
-  prose,
-  raisedCard,
-  toolMeta,
-  toolRow,
-  toolRule,
-  toolTarget,
-  toolVerb,
-} from "./styles.ts";
 import type { CallGroup, LogLine } from "@cc/wire/transcripts.ts";
-import type { Confirm, NeedsCard, ResultCard, SessionPage } from "@cc/wire/view.ts";
+import type { Confirm, SessionPage, Turn } from "@cc/wire/view.ts";
 
+const prose = "max-w-[70ch] text-read leading-read text-pretty text-fg";
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 const diffRow: Record<string, string> = {
   add: "bg-add-soft shadow-[inset_2px_0_var(--color-add)]",
@@ -73,42 +69,53 @@ function Spans(props: { spans: { text: string; code: boolean; strong?: boolean }
             </Show>
           }
         >
-          <code class="rounded-xs bg-code-bg px-[0.3em] py-[0.05em] font-mono text-[0.92em] text-fg-2">{s.text}</code>
+          <code class="rounded-xs bg-code-bg px-[0.3em] py-[0.05em] font-mono text-[0.92em] tracking-normal text-fg-2 [font-variant-ligatures:none]">
+            {s.text}
+          </code>
         </Show>
       )}
     </For>
   );
 }
 
-function ToolMeta(props: { line: LogLine }) {
+function SayBlocks(props: { line: LogLine }) {
   return (
-    <span class={`${toolMeta} group-data-[glyph=failed]/tr:text-s-failed-ink`}>
-      <Show when={!props.line.failed && (props.line.added || props.line.removed)} fallback={props.line.result}>
-        <span class="text-add">+{props.line.added}</span> <span class="text-del">−{props.line.removed}</span>
-      </Show>
-    </span>
+    <For each={props.line.blocks}>
+      {(b) => (
+        <Show
+          when={b.list}
+          fallback={
+            <For each={b.items}>
+              {(item) => (
+                <p class="m-0">
+                  <Spans spans={item} />
+                </p>
+              )}
+            </For>
+          }
+        >
+          <ul>
+            <For each={b.items}>
+              {(item) => (
+                <li>
+                  <Spans spans={item} />
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      )}
+    </For>
   );
 }
 
-function ToolRowHead(props: { line: LogLine }) {
-  return (
-    <>
-      <Show when={props.line.failed}>
-        <StatusDot word="failed" />
-      </Show>
-      <span class={`${toolVerb} group-data-[glyph=failed]/tr:text-s-failed-ink`}>{props.line.verb}</span>
-      <code class={`${toolTarget} group-data-[glyph=failed]/tr:text-s-failed-ink`}>{props.line.arg}</code>
-      <ToolMeta line={props.line} />
-    </>
-  );
+function callMeta(line: LogLine) {
+  if (line.failed || !(line.added || line.removed)) return line.result;
+  return [line.added && `+${line.added}`, line.removed && `−${line.removed}`].filter(Boolean).join(" ");
 }
 
-function ToolRowStatic(props: { line: LogLine }) {
-  return (
-    <div class={`group/tr ${toolRow}`} data-glyph={props.line.failed ? "failed" : undefined}>
-      <ToolRowHead line={props.line} />
-    </div>
-  );
+function CallRow(props: { line: LogLine }) {
+  return <ToolRow verb={props.line.verb} target={props.line.arg} meta={callMeta(props.line)} failed={props.line.failed} />;
 }
 
 export function LogLineView(props: { line: LogLine }) {
@@ -120,24 +127,24 @@ export function LogLineView(props: { line: LogLine }) {
           when={props.line.shape === "call"}
           fallback={
             <div class="line line-record">
-              <div class={toolRow}>
-                <span class={toolVerb}>{props.line.verb}</span>
-                <span class={toolTarget}>
+              <ToolRow
+                verb={props.line.verb}
+                target={
                   <Show when={props.line.href} fallback={props.line.arg}>
                     <a href={props.line.href} target="_blank" rel="noopener">
                       {props.line.arg}
                     </a>
                   </Show>
-                </span>
-                <span class={toolMeta}>{props.line.result}</span>
-              </div>
+                }
+                meta={props.line.result}
+              />
               <Show when={props.line.checks.length}>
                 <ul class={`${toolRule} m-0 list-none p-0`}>
                   <For each={props.line.checks}>
                     {(c) => (
-                      <li class={toolRow} data-glyph={c.conclusion}>
+                      <li class="flex h-[22px] items-center gap-2 text-[12.5px] text-muted" data-glyph={c.conclusion}>
                         <span class="min-w-0 flex-1 truncate">{c.name}</span>
-                        <span class={toolMeta}>{c.elapsed}</span>
+                        <span class="font-mono text-[11px] text-meta tabular-nums">{c.elapsed}</span>
                         <Show when={c.details_url}>
                           <a href={c.details_url} target="_blank" rel="noopener">
                             output
@@ -151,13 +158,18 @@ export function LogLineView(props: { line: LogLine }) {
             </div>
           }
         >
-          <details class="line call group/tr" data-glyph={props.line.failed ? "failed" : undefined}>
-            <summary class={`${toolRow} cursor-pointer rounded-sm hover:text-fg ${detailsMarker}`}>
-              <ToolRowHead line={props.line} />
+          <details class="line call">
+            <summary class={`cursor-pointer rounded-sm hover:[&>span]:text-fg ${detailsMarker}`}>
+              <CallRow line={props.line} />
             </summary>
             <div class="mt-0.5 mb-2">
               <Show when={props.line.output}>
-                <pre class="my-1 rounded-sm bg-code-bg px-3 py-2 font-mono text-xs whitespace-pre-wrap text-fg-2 group-data-[glyph=failed]/tr:text-s-failed-ink [overflow-wrap:anywhere]">
+                <pre
+                  class={[
+                    "my-1 rounded-sm bg-code-bg px-3 py-2 font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]",
+                    props.line.failed ? "text-s-failed-ink" : "text-fg-2",
+                  ]}
+                >
                   {props.line.output}
                 </pre>
               </Show>
@@ -174,120 +186,65 @@ export function LogLineView(props: { line: LogLine }) {
       }
     >
       <div class={`line line-say ${prose} [&_li::marker]:text-muted [&_p+p]:mt-[18px] [&_ul]:my-[18px] [&_ul]:list-disc [&_ul]:pl-5`}>
-        <For each={props.line.blocks}>
-          {(b) => (
-            <Show
-              when={b.list}
-              fallback={
-                <For each={b.items}>
-                  {(item) => (
-                    <p class="m-0">
-                      <Spans spans={item} />
-                    </p>
-                  )}
-                </For>
-              }
-            >
-              <ul>
-                <For each={b.items}>
-                  {(item) => (
-                    <li>
-                      <Spans spans={item} />
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </Show>
-          )}
-        </For>
+        <SayBlocks line={props.line} />
       </div>
     </Show>
   );
 }
 
-function ToolGroup(props: { group: CallGroup }) {
+function CallGroupView(props: { group: CallGroup }) {
   return (
-    <details class="group/tg -my-0.5">
-      <summary class={`flex cursor-pointer flex-col ${detailsMarker}`}>
-        <span class="-ml-0.5 inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-sm pr-1.5 pl-0.5 text-muted hover:bg-hover hover:text-fg">
-          <Icon name="chev" class="size-3.5 transition-[rotate] duration-(--motion-base) ease-out group-open/tg:rotate-90" />
-          <span class="truncate">{props.group.mix}</span>
-          <Show when={props.group.failed}>
-            <span class="text-s-failed-ink tabular-nums">· {props.group.failed} failed</span>
-          </Show>
-        </span>
-        <span class={`${toolRule} block opacity-85 group-open/tg:hidden`}>
-          <For each={props.group.lines.slice(-2)}>{(l) => <ToolRowStatic line={l} />}</For>
-        </span>
-      </summary>
-      <div class={`${toolRule} py-0.5`}>
-        <For each={props.group.lines}>{(l) => <LogLineView line={l} />}</For>
-      </div>
-    </details>
+    <ToolGroup
+      summary={props.group.mix}
+      failed={props.group.failed ? `${props.group.failed} failed` : ""}
+      tail={<For each={props.group.lines.slice(-2)}>{(l) => <CallRow line={l} />}</For>}
+    >
+      <For each={props.group.lines}>{(l) => <LogLineView line={l} />}</For>
+    </ToolGroup>
   );
 }
 
-function Bubble(props: { text: string; meta: string; queued?: boolean }) {
+function RunItems(props: { turn: Turn }) {
   return (
-    <div class="my-1 flex flex-col items-end gap-1" data-queued={props.queued ? "" : undefined}>
-      <div
-        class={[
-          "max-w-[min(82%,560px)] rounded-lg px-3.5 py-2.5 text-read leading-read",
-          props.queued ? "text-fg-2 shadow-[inset_0_0_0_1px_var(--color-border)]" : "bg-bubble-bg",
-        ]}
-      >
-        <p class="m-0 line-clamp-6 whitespace-pre-wrap [overflow-wrap:anywhere]" title={props.text}>
-          {props.text}
-        </p>
-      </div>
-      <span class="flex items-center gap-2 text-sm text-meta">
-        <Show when={props.queued}>
-          <StatusDot word="pending" />
-        </Show>
-        {props.meta}
-      </span>
-    </div>
-  );
-}
-
-function RunMark(props: { label: string }) {
-  return (
-    <div class="flex items-center gap-2.5 text-sm font-medium text-meta after:h-px after:flex-1 after:bg-border-soft after:content-['']">
-      {props.label}
-    </div>
-  );
-}
-
-function ResultCardView(props: { label: string; final: LogLine | null; result: ResultCard | null }) {
-  return (
-    <section class={`${raisedCard} flex flex-col gap-2.5 px-4 py-3.5`} aria-label="Run result">
-      <div class="flex items-center gap-2.5">
-        <span class="font-semibold">{props.label}</span>
-        <Show when={props.result}>
-          {(r) => <span class="ml-auto text-sm tabular-nums text-meta max-phone:hidden">{r().summary}</span>}
-        </Show>
-      </div>
-      <Show when={props.final}>
-        {(line) => (
-          <div class="[&_.line-say]:text-md [&_.line-say]:leading-[1.6] [&_.line-say]:text-fg-2">
-            <LogLineView line={line()} />
-          </div>
-        )}
-      </Show>
-      <Show when={props.result?.prurl}>
-        <div class="flex items-center gap-3 border-t border-border-soft pt-2.5">
-          <a
-            class="inline-flex h-[22px] items-center gap-1 rounded-sm bg-raised px-[7px] text-sm tabular-nums text-fg-2 no-underline shadow-[inset_0_0_0_1px_var(--color-border)] hover:text-fg hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)]"
-            href={props.result?.prurl}
-            target="_blank"
-            rel="noopener"
-          >
-            <Icon name="pr" class="size-[13px]" />
-            {props.result?.pr_label || "PR"}
-          </a>
+    <For each={props.turn.log.phases}>
+      {(phase) => (
+        <div class="flex flex-col gap-[18px] [&>.line:not(.line-say)+.line:not(.line-say)]:-mt-[18px]">
+          <For each={phase.items}>
+            {(item) => (
+              <Show
+                when={item.folded}
+                fallback={
+                  <Show when={!item.first_fail}>
+                    <LogLineView line={item.line} />
+                  </Show>
+                }
+              >
+                <CallGroupView group={item.group} />
+              </Show>
+            )}
+          </For>
         </div>
-      </Show>
-    </section>
+      )}
+    </For>
+  );
+}
+
+function TurnResult(props: { turn: Turn; run?: JSX.Element }) {
+  return (
+    <ResultCard
+      label={props.turn.run || "Result"}
+      glyph={props.turn.result?.glyph}
+      word={props.turn.result?.word}
+      meta={props.turn.result?.summary}
+      run={props.run}
+      foot={
+        <Show when={props.turn.result?.prurl}>
+          <PRChip href={props.turn.result?.prurl ?? ""} label={props.turn.result?.pr_label || "PR"} />
+        </Show>
+      }
+    >
+      <Show when={props.turn.log.final}>{(line) => <SayBlocks line={line()} />}</Show>
+    </ResultCard>
   );
 }
 
@@ -297,10 +254,11 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
       .slice()
       .reverse()
       .find((t) => t.log.stream_path)?.log.stream_path ?? "";
+  const latest = (turn: Turn) => props.page.turns[props.page.turns.length - 1] === turn;
   return (
     <div class="flex flex-col gap-[18px]">
       <Show when={props.page.prompt.kept}>
-        <Bubble text={props.page.prompt.text} meta="You" />
+        <Bubble meta="You">{props.page.prompt.text}</Bubble>
       </Show>
       <Show when={props.page.empty}>
         <EmptyState>Nothing to show yet: no run has written a log.</EmptyState>
@@ -309,33 +267,23 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
         {(turn) => (
           <>
             <Show when={turn.you}>
-              <Bubble text={turn.you} meta="You" />
+              <Bubble meta="You">{turn.you}</Bubble>
             </Show>
-            <Show when={turn.run}>
-              <RunMark label={turn.run} />
-            </Show>
-            <For each={turn.log.phases}>
-              {(phase) => (
-                <div class="flex flex-col [&>.line-say:first-child]:mt-0 [&>.line-say:last-child]:mb-0 [&>.line-say]:my-[9px]">
-                <For each={phase.items}>
-                  {(item) => (
-                    <Show
-                      when={item.folded}
-                      fallback={
-                        <Show when={!item.first_fail}>
-                          <LogLineView line={item.line} />
-                        </Show>
-                      }
-                    >
-                      <ToolGroup group={item.group} />
-                    </Show>
-                  )}
-                </For>
-                </div>
-              )}
-            </For>
-            <Show when={turn.log.final || turn.result}>
-              <ResultCardView label={turn.run || "Result"} final={turn.log.final} result={turn.result} />
+            <Show
+              when={turn.result && !latest(turn)}
+              fallback={
+                <>
+                  <Show when={turn.run}>
+                    <RunMark>{turn.run}</RunMark>
+                  </Show>
+                  <RunItems turn={turn} />
+                  <Show when={turn.log.final || turn.result}>
+                    <TurnResult turn={turn} />
+                  </Show>
+                </>
+              }
+            >
+              <TurnResult turn={turn} run={<RunItems turn={turn} />} />
             </Show>
             <Show when={turn.ask}>
               <p class={`m-0 ${prose}`}>{turn.ask}</p>
@@ -346,7 +294,13 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
       <Show when={stream()} keyed>
         {(path) => props.live(path)}
       </Show>
-      <For each={props.page.pending_messages}>{(m) => <Bubble text={m} meta="Queued for when this run ends" queued />}</For>
+      <For each={props.page.pending_messages}>
+        {(m) => (
+          <Bubble meta="Queued for when this run ends" queued>
+            {m}
+          </Bubble>
+        )}
+      </For>
     </div>
   );
 }
@@ -373,8 +327,8 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
     { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
   ];
   return (
-    <header class="sticky top-0 z-10 flex min-h-(--bar-h) items-center gap-1.5 bg-canvas py-2 pr-3 pl-8 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
-      <a class={`${iconBtn} min-phone:hidden`} href="/" aria-label="Back to sessions">
+    <header class="sticky top-0 z-10 flex min-h-(--bar-h) items-center gap-1.5 bg-canvas py-2 pr-3 pl-8 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+      <a class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
         <Icon name="back" />
       </a>
       <div class="min-w-0 flex-1">
@@ -382,11 +336,13 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
           <h1 class="m-0 truncate text-title font-semibold tracking-[-0.012em] max-phone:text-md">
             {row().title || props.page.ref}
           </h1>
-          <StatusDot word={row().glyph} pulse={row().alive}>
-            <span class="max-phone:text-sm">{row().label}</span>
-          </StatusDot>
+          <span class="max-phone:text-sm">
+            <StatusDot word={row().glyph} pulse={row().alive}>
+              {row().label}
+            </StatusDot>
+          </span>
         </div>
-        <div class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs whitespace-nowrap text-meta max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
+        <div class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
           <span>
             {row().repo} {props.page.ref}
           </span>
@@ -400,13 +356,15 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
           </Show>
           <Show when={props.page.launched}>
             {(at) => (
-              <span class="flex-none font-sans before:content-['·']!">Launched {stampAgo(at().stamp, now())}</span>
+              <span class="flex-none font-sans tracking-[-0.006em] before:content-['·']!">
+                Launched {stampAgo(at().stamp, now())}
+              </span>
             )}
           </Show>
         </div>
       </div>
       <a
-        class={`${btnQuiet} mr-0.5 max-phone:px-2`}
+        class={[button({ variant: "ghost" }), "mr-0.5 max-phone:px-2"]}
         href={props.page.review ? props.page.transcript_path : props.page.changes_path}
         data-key="d"
         title="Open the review  D"
@@ -415,10 +373,10 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
         <Icon name="diff" />
         <span class="max-phone:hidden">Review</span>
       </a>
-      <button type="button" class={iconBtn} popovertarget={detailsPanelId} aria-label="Details" title="Details  \">
+      <button type="button" class={iconButton} popovertarget={detailsPanelId} aria-label="Details" title="Details  \">
         <Icon name="panel" />
       </button>
-      <DropdownMenu label="Session actions" icon="more" triggerClass={iconBtn} items={items()} />
+      <DropdownMenu label="Session actions" icon="more" triggerClass={iconButton} items={items()} />
       <div class="sr-only" aria-hidden="true">
         <For each={props.page.actions.filter((a) => a.key)}>
           {(a) => (
@@ -439,43 +397,6 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
         </Show>
       </div>
     </header>
-  );
-}
-
-const cardTone: Record<string, string> = {
-  attention:
-    "bg-[color-mix(in_oklab,var(--color-accent),var(--color-raised)_95%)] shadow-[0_0_0_1px_var(--color-accent-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)] [&_[data-card=head]]:text-accent-ink",
-  failed:
-    "bg-[color-mix(in_oklab,var(--color-s-failed),var(--color-raised)_95%)] shadow-[0_0_0_1px_var(--color-s-failed-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)] [&_[data-card=head]]:text-s-failed-ink",
-  quiet: "bg-raised shadow-raised [&_[data-card=head]]:text-fg-2",
-};
-
-function NeedsCardView(props: { card: NeedsCard; glyph: SessionPage["row"]["glyph"]; onAction: (verb: string) => void }) {
-  return (
-    <section class={["flex flex-col gap-1.5 rounded-lg px-4 pt-3.5 pb-4", cardTone[props.card.tone]]} aria-label={props.card.word}>
-      <StatusDot word={props.glyph}>
-        <span class="text-sm font-semibold" data-card="head">
-          {props.card.word}
-        </span>
-      </StatusDot>
-      <h2 class="m-0 text-title font-semibold tracking-[-0.01em] text-balance text-fg">{props.card.title}</h2>
-      <Show when={props.card.why}>
-        <p class="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-pretty text-fg-2">{props.card.why}</p>
-      </Show>
-      <div class="mt-2 flex flex-wrap gap-2 max-phone:flex-col max-phone:items-stretch">
-        <For each={props.card.actions}>
-          {(a) => (
-            <button
-              class={[a.primary ? btnPrimary : btnSecondary, "max-phone:h-11 max-phone:text-md"]}
-              type="button"
-              onClick={() => props.onAction(a.verb)}
-            >
-              {a.label}
-            </button>
-          )}
-        </For>
-      </div>
-    </section>
   );
 }
 
@@ -501,14 +422,14 @@ function Composer(props: { page: SessionPage }) {
 
   return (
     <form
-      class={`${raisedCard} flex flex-col focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_8px_24px_-10px_oklch(0.2_0.01_90/0.18)]`}
+      class="flex flex-col rounded-lg bg-raised shadow-raised transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_8px_24px_-10px_oklch(0.2_0.01_90/0.18)]"
       onSubmit={(e) => {
         e.preventDefault();
         void send();
       }}
     >
       <textarea
-        class="block min-h-[46px] w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-1.5 text-read leading-normal text-fg placeholder:text-meta focus-visible:outline-none"
+        class="block min-h-[46px] w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-1.5 text-read leading-normal text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
         rows={1}
         data-key="enter"
         value={text()}
@@ -535,7 +456,7 @@ function Composer(props: { page: SessionPage }) {
           options={[{ value: "", label: "Default effort" }, ...props.page.efforts.map((f) => ({ value: f, label: `${f} effort` }))]}
         />
         <button
-          class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta max-phone:size-9"
+          class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta"
           type="submit"
           aria-label={props.page.awaiting_input ? "Reply" : "Send"}
           disabled={text().trim() === ""}
@@ -554,9 +475,19 @@ function Composer(props: { page: SessionPage }) {
 
 export function Dock(props: { page: SessionPage; verbs: Verbs }) {
   return (
-    <div class="sticky bottom-0 z-10 mx-auto flex w-full max-w-(--col-w) flex-col gap-2 bg-canvas px-8 pt-2 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
+    <div class="sticky bottom-0 z-10 mx-auto flex w-full max-w-(--col-w) flex-col gap-2 bg-canvas px-8 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
       <Show when={props.page.card}>
-        {(card) => <NeedsCardView card={card()} glyph={props.page.row.glyph} onAction={props.verbs.act} />}
+        {(card) => (
+          <NeedsCard tone={card().tone} glyph={props.page.row.glyph} word={card().word} title={card().title} why={card().why}>
+            <For each={card().actions}>
+              {(a) => (
+                <Button variant={a.primary ? "primary" : "default"} onClick={() => props.verbs.act(a.verb)}>
+                  {a.label}
+                </Button>
+              )}
+            </For>
+          </NeedsCard>
+        )}
       </Show>
       <For each={props.page.actions.filter((a) => a.pending)}>
         {(a) => (

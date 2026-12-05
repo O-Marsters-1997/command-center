@@ -1,0 +1,28 @@
+import type { JSX } from "@solidjs/web";
+import { Icon, type IconName } from "./icon.tsx";
+
+export const iconButton =
+  "inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent text-muted no-underline transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg focus-visible:shadow-focus focus-visible:outline-none aria-expanded:bg-hover aria-expanded:text-fg aria-pressed:bg-hover aria-pressed:text-fg max-phone:size-9";
+
+/** A square, label-less button for a bar or a card; `label` names it for assistive tech. */
+export function IconButton(props: {
+  icon: IconName;
+  label: string;
+  title?: string;
+  class?: string;
+  popovertarget?: string;
+  onClick?: JSX.EventHandler<HTMLButtonElement, MouseEvent>;
+}) {
+  return (
+    <button
+      type="button"
+      class={[iconButton, props.class]}
+      aria-label={props.label}
+      title={props.title}
+      popovertarget={props.popovertarget}
+      onClick={(e) => props.onClick?.(e)}
+    >
+      <Icon name={props.icon} />
+    </button>
+  );
+}

@@ -94,6 +94,23 @@ Stories:
 - `badge--flag` (Flag): a neutral fact about a row, such as that it runs automatically.
 - `badge--warning` (Warning): a constraint the operator could trip over, such as a protected branch.
 
+## Bubble
+
+The owner's message in a transcript, right-aligned; `queued` outlines one not yet sent.
+
+Source: `packages/ui/src/bubble.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `meta` | `JSX.Element` | yes |  |
+| `queued` | `boolean` | no |  |
+| `children` | `JSX.Element` | yes |  |
+
+Stories:
+
+- `bubble--default` (Default): what the owner said to the agent, set apart from what the agent said back.
+- `bubble--queued` (Queued): a follow-up written while a run is going, outlined until the loop sends it.
+
 ## Button
 
 The house button, with an inline error message slot.
@@ -517,6 +534,29 @@ Stories:
 
 - `empty-state--default` (Default): an empty result says so, and is not mistaken for a load still running.
 
+## IconButton
+
+A square, label-less button for a bar or a card; `label` names it for assistive tech.
+
+Source: `packages/ui/src/icon-button.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `icon` | `IconName` | yes |  |
+| `label` | `string` | yes |  |
+| `title` | `string` | no |  |
+| `class` | `string` | no |  |
+| `popovertarget` | `string` | no |  |
+| `onClick` | `JSX.EventHandler<HTMLButtonElement, MouseEvent>` | no |  |
+
+Variants:
+
+- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+
+Stories:
+
+- `icon-button--default` (Default): a bar control whose icon is familiar enough to carry no label, like the details toggle.
+
 ## Icon
 
 A decorative line icon, hidden from assistive technology.
@@ -584,6 +624,27 @@ Stories:
 - `kbd--default` (Default): a shortcut the operator can press instead of clicking.
 - `kbd--chord` (Chord): a modifier chord that sits on one keycap.
 
+## NeedsCard
+
+The one decision a session is waiting on: what it is, why, and the actions that settle it.
+
+Source: `packages/ui/src/needs-card.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `tone` | `string` | no |  |
+| `glyph` | `GlyphWord` | yes |  |
+| `word` | `string` | yes |  |
+| `title` | `string` | yes |  |
+| `why` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `needs-card--attention` (Attention): the agent asked a question only the owner can answer, docked above the composer.
+- `needs-card--failed` (Failed): a run that failed, with the verbs that recover it.
+- `needs-card--quiet` (Quiet): a session that is finished and only needs tidying, so the card stays calm.
+
 ## PageHeader
 
 The lead of a page: an optional mobile link back to the sections list, then a one-line purpose.
@@ -622,6 +683,21 @@ Stories:
 
 - `popover--activity` (Activity): a glanceable summary lives behind a button, away from the page it floats over.
 
+## PRChip
+
+A link to a pull request, shown as its number.
+
+Source: `packages/ui/src/pr-chip.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `href` | `string` | yes |  |
+| `label` | `string` | yes |  |
+
+Stories:
+
+- `prchip--default` (Default): the pull request a run opened, one click from the card that reports it.
+
 ## Progress
 
 A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments.
@@ -641,6 +717,42 @@ Stories:
 - `progress--running` (Running): live usage of a bounded resource, such as context.
 - `progress--stale` (Stale): a reading that has stopped updating must not look current.
 - `progress--segmented` (Segmented): a feature's tickets by state, widest where the work is.
+
+## ResultCard
+
+What one finished run did: its outcome, its last message, its links, and the run itself folded away.
+
+Source: `packages/ui/src/result-card.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `glyph` | `GlyphWord \| undefined` | no |  |
+| `word` | `string \| undefined` | no |  |
+| `meta` | `string \| undefined` | no |  |
+| `foot` | `JSX.Element` | no |  |
+| `run` | `JSX.Element` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `result-card--default` (Default): a finished run reduced to what it did, so the latest run leads the transcript.
+- `result-card--with-run` (With Run): a finished run whose transcript can be reopened in place without leaving the card.
+- `result-card--failed` (Failed): a run that ended badly, so the outcome reads before the message.
+
+## RunMark
+
+A rule that starts a run in a transcript, labelled on its left.
+
+Source: `packages/ui/src/run-mark.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `JSX.Element` | yes |  |
+
+Stories:
+
+- `run-mark--default` (Default): where one agent run ends and the next begins in a long transcript.
 
 ## SearchInput
 
@@ -899,6 +1011,42 @@ Primitive: `ToggleGroup`
 Stories:
 
 - `toggle-group--diff-layout` (Diff Layout): two or three views of the same data, one shown at a time.
+
+## ToolGroup
+
+A fold of tool calls: closed it shows its summary and its last rows, open it shows every row.
+
+Source: `packages/ui/src/tool-group.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `summary` | `string` | yes |  |
+| `failed` | `string` | no |  |
+| `tail` | `JSX.Element` | yes |  |
+| `children` | `JSX.Element` | yes |  |
+
+Stories:
+
+- `tool-group--default` (Default): a run of tool calls between two things the agent said, folded so the prose stays readable.
+- `tool-group--failed` (Failed): a fold where a call failed, so the count and the row read red before it is opened.
+
+## ToolRow
+
+One tool call in a transcript: its verb, its mono target and an optional trailing meta.
+
+Source: `packages/ui/src/tool-row.tsx`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `verb` | `string` | yes |  |
+| `target` | `JSX.Element` | yes |  |
+| `meta` | `JSX.Element` | no |  |
+| `failed` | `boolean` | no |  |
+
+Stories:
+
+- `tool-row--default` (Default): one tool call in a transcript, quiet enough that the agent's prose leads.
+- `tool-row--failed` (Failed): a call that failed, marked so it is found without opening its output.
 
 ## Tooltip
 

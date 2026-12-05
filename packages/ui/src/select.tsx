@@ -12,18 +12,18 @@ const noValue = "\u0000none";
 export const select = tv({
   slots: {
     trigger:
-      "inline-flex cursor-pointer items-center justify-between gap-1.5 whitespace-nowrap text-fg focus-visible:shadow-focus",
+      "inline-flex cursor-pointer items-center justify-between whitespace-nowrap focus-visible:shadow-focus",
     icon: "size-3",
     content: "z-50 max-h-72 overflow-auto rounded-sm border border-border bg-surface p-1 shadow-overlay",
     item: "flex min-h-7 cursor-pointer items-center rounded-sm px-2 text-xs outline-none data-highlighted:bg-surface-2 data-selected:font-medium",
   },
   variants: {
     variant: {
-      field: { trigger: "min-h-[30px] rounded-sm border border-border bg-surface px-2 text-xs" },
-      bare: { trigger: "h-full border-0 bg-transparent p-0 text-[inherit] [font:inherit]" },
+      field: { trigger: "min-h-[30px] gap-1.5 rounded-sm border border-border bg-surface px-2 text-xs text-fg" },
+      bare: { trigger: "h-full gap-1.5 border-0 bg-transparent p-0 text-[inherit] [font:inherit]" },
       chip: {
         trigger:
-          "h-[26px] gap-1 rounded-sm border-0 bg-transparent pr-2 pl-2 text-sm text-muted hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",
+          "h-[26px] gap-[3px] rounded-sm border-0 bg-transparent pr-1.5 pl-2 text-sm text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",
       },
     },
   },

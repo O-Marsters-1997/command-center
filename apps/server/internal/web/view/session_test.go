@@ -101,8 +101,14 @@ func TestReader_Session(t *testing.T) {
 		if got := page.Selected.Unwrap(); got.RunID != runIDs[1] {
 			t.Errorf("Session(acme/web/1) selected run = %d, want latest %d", got.RunID, runIDs[1])
 		}
+		results := []struct {
+			glyph derive.GlyphWord
+			word  string
+		}{{derive.GlyphDone, "Done"}, {derive.GlyphFailed, "Failed"}}
 		for i, turn := range page.Turns {
-			want := view.ResultCard{RunID: int64(runIDs[i]), Summary: "1m 30s · 0 tool calls"}
+			want := view.ResultCard{
+				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Summary: "1m 30s · 0 tool calls",
+			}
 			if diff := cmp.Diff(want, turn.Result.Unwrap()); diff != "" {
 				t.Errorf("Session(acme/web/1) turn %d result mismatch (-want +got):\n%s", i, diff)
 			}

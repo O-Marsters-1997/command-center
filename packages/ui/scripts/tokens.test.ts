@@ -45,6 +45,7 @@ test("splits composite typography into font, size and the rest", () => {
   expect(css).toContain("--text-sm: 13px;");
   expect(css).toContain("--type-sm-weight: 400;");
   expect(css).toContain("--type-sm-leading: 1.45;");
+  expect(css).toContain("--text-sm--line-height: 1.45;");
   expect(css).toContain("--type-sm-tracking: -0.006em;");
   expect(css).toContain('--type-sm-feature: "cv01";');
   expect(css).not.toContain("--type-mono-leading");

@@ -39,7 +39,9 @@ const typography = (entries: Record<string, Typography>) => {
     }
     families.set(family, t.fontFamily);
     lines.push(`  --text-${key}: ${t.fontSize};`, `  --type-${key}-weight: ${t.fontWeight};`);
-    if (t.lineHeight !== undefined) lines.push(`  --type-${key}-leading: ${t.lineHeight};`);
+    if (t.lineHeight !== undefined) {
+      lines.push(`  --type-${key}-leading: ${t.lineHeight};`, `  --text-${key}--line-height: ${t.lineHeight};`);
+    }
     if (t.letterSpacing !== undefined) lines.push(`  --type-${key}-tracking: ${t.letterSpacing};`);
     if (t.fontFeature !== undefined) lines.push(`  --type-${key}-feature: ${t.fontFeature};`);
   }

@@ -988,6 +988,8 @@ export interface NeedsCard {
 }
 export interface ResultCard {
   run_id: number /* int64 */;
+  glyph: plan.GlyphWord;
+  word: string;
   summary: string;
   prurl: string;
   pr_label: string;

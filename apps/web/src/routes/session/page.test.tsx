@@ -39,14 +39,26 @@ test("the session reads as a conversation under one header bar", async () => {
 
   expect(article?.querySelector("header h1")?.textContent).toBe(page.row.title);
   expect(article?.querySelector("header .glyph")?.getAttribute("data-glyph")).toBe("attention");
-  expect([...container.querySelectorAll("article [aria-label='Run result']")].map((el) => el.textContent)).toEqual([
-    "Run 11m 30s · 3 tool calls#9",
-  ]);
+  const card = container.querySelector("section[aria-label='Run 1 result']");
+  expect(card?.textContent).toContain("1m 30s · 3 tool calls");
+  expect(card?.querySelector("a")?.textContent).toBe("#9");
   const marks = [...container.querySelectorAll("article div")].filter((el) => /^Run \d$/.test(el.textContent ?? ""));
-  expect(marks.map((el) => el.textContent)).toEqual(["Run 1", "Run 2"]);
-  expect(container.querySelector("details.group\\/tg summary")?.textContent).toContain("Read 2 files, edited 1 file");
+  expect(marks.map((el) => el.textContent)).toEqual(["Run 2"]);
   expect(container.querySelector("[data-queued]")?.textContent).toContain("Also add a test");
   expect(container.querySelector("section[aria-label='Needs you'] h2")?.textContent).toBe(page.card?.title);
+});
+
+test("a finished run folds into its result card until it is shown", async () => {
+  const { container, getByRole } = await mount();
+  expect(container.querySelector("details.group\\/tg")).toBeNull();
+
+  await interact("show the first run", async () => {
+    getByRole("button", { name: "Show run" }).click();
+    flush();
+  });
+
+  expect(container.querySelector("details.group\\/tg summary")?.textContent).toContain("Read 2 files, edited 1 file");
+  expect(getByRole("button", { name: "Hide run" }).getAttribute("aria-expanded")).toBe("true");
 });
 
 test("the verbs live behind the actions menu with their reasons", async () => {

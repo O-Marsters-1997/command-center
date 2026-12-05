@@ -100,10 +100,18 @@ type NeedsCard struct {
 }
 
 type ResultCard struct {
-	RunID   int64  `json:"run_id"`
-	Summary string `json:"summary"`
-	PRURL   string `json:"prurl"`
-	PRLabel string `json:"pr_label"`
+	RunID   int64             `json:"run_id"`
+	Glyph   rderive.GlyphWord `json:"glyph"`
+	Word    string            `json:"word"`
+	Summary string            `json:"summary"`
+	PRURL   string            `json:"prurl"`
+	PRLabel string            `json:"pr_label"`
+}
+
+var resultWords = map[rderive.GlyphWord]string{
+	rderive.GlyphDone:      "Done",
+	rderive.GlyphAttention: "Asked",
+	rderive.GlyphFailed:    "Failed",
 }
 
 func buildCard(row Row) option.Option[NeedsCard] {
@@ -148,8 +156,13 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 	if row.PRNumber > 0 {
 		label = "#" + strconv.Itoa(row.PRNumber)
 	}
+	glyph := rderive.GlyphFailed
+	if outcome, err := rderive.ParseOutcome(r.Outcome); err == nil {
+		glyph = outcome.Glyph()
+	}
 	return option.Some(ResultCard{
-		RunID: r.ID, Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
+		RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
+		Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
 	})
 }
 

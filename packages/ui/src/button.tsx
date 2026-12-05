@@ -4,18 +4,17 @@ import type { JSX } from "@solidjs/web";
 import { tv, type VariantProps } from "tailwind-variants";
 
 export const button = tv({
-  base: "inline-flex items-center justify-center gap-1.5 h-7 px-2.5 border border-border rounded-sm bg-surface text-fg text-sm font-medium no-underline whitespace-nowrap shadow-[0_1px_0_var(--color-shadow-hairline)] transition-[background,border-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-surface-2 hover:no-underline active:bg-surface-3 focus-visible:shadow-focus data-disabled:opacity-45 data-disabled:pointer-events-none aria-disabled:opacity-55 aria-disabled:cursor-not-allowed max-phone:h-auto max-phone:min-h-(--hit-min)",
+  base: "inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-sm border-0 px-3 text-ui font-medium no-underline whitespace-nowrap transition-[background-color,box-shadow,color] duration-(--motion-fast) ease-(--ease-out) hover:no-underline focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-default data-disabled:pointer-events-none data-disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 [&_kbd]:border-transparent [&_kbd]:bg-transparent [&_kbd]:p-0 [&_kbd]:text-inherit [&_kbd]:opacity-70",
   variants: {
     variant: {
-      default: "",
-      primary:
-        "border-transparent bg-accent text-accent-on shadow-[inset_0_1px_0_var(--color-sheen)] hover:bg-accent-hover active:bg-accent-hover [&_kbd]:border-transparent [&_kbd]:bg-sheen-strong [&_kbd]:text-inherit",
-      ghost:
-        "border-transparent bg-transparent text-muted shadow-none hover:bg-surface-2 hover:text-fg",
+      default:
+        "bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)]",
+      primary: "bg-accent text-accent-on hover:bg-accent-hover disabled:bg-hover disabled:text-meta",
+      ghost: "bg-transparent text-muted hover:bg-hover hover:text-fg",
       danger:
-        "hover:border-[color-mix(in_oklab,var(--color-s-failed),var(--color-surface)_60%)] hover:bg-[color-mix(in_oklab,var(--color-s-failed),var(--color-surface)_90%)] hover:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_22%)]",
+        "bg-raised text-s-failed-ink shadow-[inset_0_0_0_1px_var(--color-s-failed-line)] hover:bg-s-failed-soft",
     },
-    small: { true: "h-6 px-2 text-xs" },
+    small: { true: "h-7 px-2.5 text-sm max-phone:h-9" },
   },
   defaultVariants: { variant: "default" },
 });
