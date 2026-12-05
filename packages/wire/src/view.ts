@@ -796,6 +796,9 @@ export interface RepoRow {
   status: string;
   open_tickets: number /* int */;
   count: string;
+  base: string;
+  worktrees: number /* int */;
+  synced: string;
   badge: string;
   steps: CheckStep[];
   offers: FeatureOffer[];
@@ -807,6 +810,8 @@ export interface RepoGroup {
   scope: ScopeEntry;
   anchor: string;
   count: number /* int */;
+  tickets: number /* int */;
+  running: number /* int */;
   rows: RepoRow[];
 }
 export interface NewProjectForm {
