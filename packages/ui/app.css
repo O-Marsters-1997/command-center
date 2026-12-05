@@ -120,7 +120,7 @@
 
 @layer components {
   .meter {
-    --glyph: var(--color-s-queued);
+    --glyph: var(--color-border-strong);
   }
 
   .glyph {
@@ -281,9 +281,9 @@
     display: block;
     overflow: hidden;
     width: 6rem;
-    height: 0.4rem;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--color-border) 70%, var(--color-surface));
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-hover);
   }
 
   .meter-fill {

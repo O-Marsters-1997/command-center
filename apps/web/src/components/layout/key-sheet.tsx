@@ -24,7 +24,9 @@ export function KeySheet() {
       >
         <Icon name="keys" />
         <span class={`flex-1 ${railText}`}>Shortcuts</span>
-        <Kbd class={navCount(false)}>?</Kbd>
+        <span class={navCount(false)}>
+          <Kbd small>?</Kbd>
+        </span>
       </button>
       <dialog
         ref={dialog}

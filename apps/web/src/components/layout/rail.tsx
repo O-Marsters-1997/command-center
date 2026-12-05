@@ -25,6 +25,7 @@ import {
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
+import { iconButton } from "@cc/ui/icon-button.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
@@ -80,7 +81,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
     >
       <summary class={railGroupHead}>
         <span>{props.group.title}</span>
-        <span class="font-normal tabular-nums text-meta" data-rail="count">
+        <span class="tabular-nums text-meta" data-rail="count">
           {props.group.count}
         </span>
         <Icon
@@ -163,11 +164,7 @@ function Head(props: { state: RailState; nav: RailNav }) {
       </details>
       <button
         type="button"
-        class={button({
-          variant: "ghost",
-          small: true,
-          class: "size-[30px] flex-none px-0 text-muted hover:text-fg max-phone:hidden min-phone:group-data-[collapsed]/app:[&_svg]:-scale-x-100",
-        })}
+        class={[iconButton, "max-phone:hidden min-phone:group-data-[collapsed]/app:[&_svg]:-scale-x-100"]}
         data-key="["
         aria-controls="sidebar"
         aria-expanded={props.state.collapsed() ? "false" : "true"}

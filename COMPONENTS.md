@@ -616,6 +616,7 @@ Primitive: `Kbd`
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `class` | `string` | no |  |
+| `small` | `boolean` | no |  |
 | `aria-hidden` | `"true"` | no |  |
 | `children` | `JSX.Element` | no |  |
 
