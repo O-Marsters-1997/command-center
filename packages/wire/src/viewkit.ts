@@ -12,7 +12,6 @@ export interface ScopeTab {
 }
 export interface ProjectMark {
   name: string;
-  hue: number /* int */;
 }
 export interface Figure {
   label: string;

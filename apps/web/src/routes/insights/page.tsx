@@ -8,7 +8,7 @@ import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart
 import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
-import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Table } from "@cc/ui/table.tsx";
@@ -28,14 +28,14 @@ import type { Gauge, ScopeTab } from "@cc/wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
 const pulseCard =
-  "rounded-card border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
+  "rounded-lg border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseChip =
   "inline-flex items-center whitespace-nowrap rounded-sm bg-surface-2 px-1.5 py-px font-mono text-[11.5px] tabular-nums text-muted data-[tone=good]:bg-s-done-soft data-[tone=good]:text-[color-mix(in_oklab,var(--color-s-done),var(--color-ink)_28%)] data-[tone=bad]:bg-s-failed-soft data-[tone=bad]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_20%)]";
 const limitList = "mt-4 grid list-none gap-4 p-0";
 const limitItem = "grid gap-1.5 text-sm";
 const limitMeter = "h-1.5 w-auto";
 const ledgerBar = "h-1.5 w-16 overflow-hidden rounded-sm bg-surface-2";
-const ledgerFill = "block h-full bg-viz";
+const ledgerFill = "block h-full bg-chart-1";
 
 function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href: string) => void }) {
   const definition = createMemo(
@@ -76,12 +76,12 @@ function Spark(props: { id: string; path: string }) {
     <svg class="block flex-none overflow-visible" width="72" height="28" viewBox="0 0 72 28" aria-hidden="true">
       <defs>
         <linearGradient id={`spark-${props.id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop class="[stop-color:var(--color-viz)] [stop-opacity:0.25]" offset="0" />
-          <stop class="[stop-color:var(--color-viz)] [stop-opacity:0]" offset="1" />
+          <stop class="[stop-color:var(--color-chart-1)] [stop-opacity:0.25]" offset="0" />
+          <stop class="[stop-color:var(--color-chart-1)] [stop-opacity:0]" offset="1" />
         </linearGradient>
       </defs>
       <path d={`${props.path} V28 H0 Z`} fill={`url(#spark-${props.id})`} />
-      <path class="fill-none stroke-viz stroke-[1.5]" d={props.path} />
+      <path class="fill-none stroke-chart-1 stroke-[1.5]" d={props.path} />
     </svg>
   );
 }
@@ -110,7 +110,7 @@ function Tiles(props: { tiles: TileView[]; label: string; selected: string; cols
       <For each={props.tiles}>
         {(t) => (
           <a
-            class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-viz-soft"
+            class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-selected"
             href={t.path}
             aria-current={String(t.Metric) === props.selected ? "page" : undefined}
           >
@@ -131,17 +131,14 @@ function Tiles(props: { tiles: TileView[]; label: string; selected: string; cols
   );
 }
 
-function PillTabs(props: { label: string; tabs: ScopeTab[] }) {
+function RangeToggle(props: { tabs: ScopeTab[]; onPick: (path: string) => void }) {
   return (
-    <nav class={pillTabs({ class: "mb-0 self-auto" })} aria-label={props.label}>
-      <For each={props.tabs}>
-        {(tab) => (
-          <a class={pillTab()} href={tab.path} aria-current={tab.current ? "page" : undefined}>
-            {tab.label}
-          </a>
-        )}
-      </For>
-    </nav>
+    <ToggleGroup
+      label="Range"
+      options={props.tabs.map((t) => ({ value: t.path, label: t.label }))}
+      value={props.tabs.find((t) => t.current)?.path ?? ""}
+      onChange={props.onPick}
+    />
   );
 }
 
@@ -557,7 +554,7 @@ export function Insights() {
                 options={page.repos}
                 onPick={pick("repo")}
               />
-              <PillTabs label="Range" tabs={page.ranges} />
+              <RangeToggle tabs={page.ranges} onPick={navigate} />
             </div>
           </header>
           <div class="grid grid-cols-1 gap-4">
@@ -587,22 +584,15 @@ export function Insights() {
                   options={page.features}
                   onPick={pick("feature")}
                 />
-                <nav class={pillTabs()} aria-label="Grouping">
-                  <a
-                    class={pillTab()}
-                    href={pathWith(location.search, "view", "ticket")}
-                    aria-current={page.params.view === "ticket" ? "page" : undefined}
-                  >
-                    Each ticket
-                  </a>
-                  <a
-                    class={pillTab()}
-                    href={pathWith(location.search, "view", "week")}
-                    aria-current={page.params.view === "week" ? "page" : undefined}
-                  >
-                    By week
-                  </a>
-                </nav>
+                <ToggleGroup
+                  label="Grouping"
+                  options={[
+                    { value: "ticket", label: "Each ticket" },
+                    { value: "week", label: "By week" },
+                  ]}
+                  value={page.params.view}
+                  onChange={(view) => navigate(pathWith(location.search, "view", view))}
+                />
               </div>
               <div class="mt-4">
                 <Show

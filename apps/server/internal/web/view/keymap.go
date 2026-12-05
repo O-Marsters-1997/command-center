@@ -19,8 +19,8 @@ var Keymap = []KeyGroup{
 		{"⌘K", "Search sessions, refs, repos and features"},
 		{"J / K", "Next / previous session in the rail"},
 		{"G H · G F · G T · G I · G R", "Home · Factory · All tickets · Insights · Repos"},
-		{"G 1 – G 9", "Scope to project 1–9"},
-		{"G 0", "All projects"},
+		{"⌘1 – ⌘9", "Scope to project 1–9"},
+		{"⌘0", "All projects"},
 		{"C", "Launch a feature"},
 		{"[", "Collapse or expand the sidebar"},
 		{"?", "Show this sheet"},
@@ -28,6 +28,7 @@ var Keymap = []KeyGroup{
 	}},
 	{"In a session", []KeyRow{
 		{"F", "Open the feature graph"},
+		{"D", "Open or close review"},
 		verbKeyRow(derive.VerbRemoveWorktree, "Settle a merged session (removes its worktree)"),
 		verbKeyRow(derive.VerbReRun, "Re-run"),
 		{"I", "Fix CI: edit the prompt and send it"},

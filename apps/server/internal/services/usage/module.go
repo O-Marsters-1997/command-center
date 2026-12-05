@@ -79,6 +79,14 @@ func (m *Module) Prune(ctx context.Context, now time.Time) error {
 	return nil
 }
 
+func (m *Module) CostUSD(ctx context.Context, now time.Time) (map[agentlog.Window]float64, error) {
+	cost, err := m.deps.Store.CCCostUSD(ctx, now)
+	if err != nil {
+		return nil, fmt.Errorf("read cc cost: %w", err)
+	}
+	return cost, nil
+}
+
 // Spend is what a shell needs for gauges, the pause check and the weekly fit.
 type Spend struct {
 	Readings map[agentlog.Window]agentlog.Reading // latest per window; absent when none

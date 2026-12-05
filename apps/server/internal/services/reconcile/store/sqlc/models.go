@@ -56,6 +56,11 @@ type LaunchMember struct {
 	PromptHash string
 }
 
+type LaunchPause struct {
+	ID       bool
+	PausedAt time.Time
+}
+
 type MemoryProcess struct {
 	SampleID int64
 	RunID    int64

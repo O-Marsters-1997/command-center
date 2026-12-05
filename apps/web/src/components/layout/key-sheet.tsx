@@ -1,6 +1,7 @@
 import { createMemo, Errored, For, Loading } from "solid-js";
 import { get } from "../../api/client.ts";
-import { sidebarItem } from "./styles.ts";
+import { navCount, navLink, railText } from "./styles.ts";
+import { Icon } from "@cc/ui/icon.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { DescriptionList } from "@cc/ui/description-list.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
@@ -17,17 +18,18 @@ export function KeySheet() {
     <>
       <button
         type="button"
-        class={sidebarItem}
+        class={`${navLink} w-full cursor-pointer border-0 bg-transparent text-left`}
         data-key="?"
         onClick={() => dialog?.showModal()}
       >
-        <span class="min-[760px]:group-data-[collapsed]/app:sr-only">Shortcuts</span>
-        <Kbd class="ml-auto text-meta min-[760px]:group-data-[collapsed]/app:hidden">?</Kbd>
+        <Icon name="keys" />
+        <span class={railText}>Shortcuts</span>
+        <Kbd class={navCount(false)}>?</Kbd>
       </button>
       <dialog
         ref={dialog}
         id="key-sheet"
-        class="w-[min(480px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-xl shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
+        class="w-[min(480px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-lg shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
         aria-labelledby="key-sheet-title"
       >
         <form

@@ -19,7 +19,7 @@ attention, not by dependency.
   buttons and the help sheet's session-verb keys both read it, so a binding is written once. `plan`
   has no verb table.
 - The client maps the word the view model supplies to the named classes in `packages/ui/src`:
-  `glyph glyph-{word}`, `data-glyph` and `data-hue`. It never chooses the word and never writes a
+  `glyph glyph-{word}` and `data-glyph`. It never chooses the word and never writes a
   colour. Segbars, meters, ribbons and banners colour by glyph too.
 - The rail groups by glyph: `failed` and `attention` are Needs you, `done` is Settled, everything else
   is In flight.

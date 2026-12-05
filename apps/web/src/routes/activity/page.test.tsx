@@ -30,6 +30,7 @@ const tray: Tray = {
 };
 
 const page = {
+  tray,
   params: { query: "", outcome: "", verb: "", project: "", feature: "", range: "", page: 1 },
   days: [
     {
@@ -61,7 +62,7 @@ const page = {
   tabs: [{ label: "All", value: "", glyph: "pending", count: 1, current: true }],
   verbs: ["re-run"],
   features: ["feat-a"],
-  scope_menu: [],
+  projects: [],
   total: 1,
   page: 1,
   pages: 1,
@@ -118,4 +119,22 @@ test("the activity page renders its rows and the tray ages follow the clock with
   expect(item()).toContain("held · 2m");
   expect(fetchMock.mock.calls.length).toBe(fetched);
   stop();
+});
+
+test("withdrawing an in-progress intent asks first, then posts the undo", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date", "setTimeout", "clearTimeout"] });
+  vi.stubGlobal("fetch", fetchMock);
+  const App = createApp(memoryHistory("/activity"));
+  const { container } = render(() => <App />);
+  await settle();
+
+  container.querySelector<HTMLButtonElement>("#in-progress button")?.click();
+  await settle();
+  expect(fetchMock.mock.calls.some(([url]) => url === "/api/verb/undo")).toBe(false);
+  [...document.querySelectorAll<HTMLButtonElement>("[role=alertdialog] button")]
+    .find((b) => b.textContent === "Withdraw")
+    ?.click();
+  await settle();
+
+  expect(fetchMock.mock.calls.some(([url]) => url === "/api/verb/undo")).toBe(true);
 });

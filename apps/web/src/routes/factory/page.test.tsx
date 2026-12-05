@@ -15,7 +15,7 @@ beforeAll(() => {
   };
 });
 
-const tab = { label: "All", path: "/factory", count: 1, current: true, mark: { name: "", hue: 0 } };
+const tab = { label: "All", path: "/factory", count: 1, current: true, mark: { name: "" } };
 const card = {
   url: "sandbox://CC-1",
   ref: "#CC-1",
@@ -23,7 +23,6 @@ const card = {
   repo: "r",
   feature: "project:alpha",
   project: "alpha",
-  project_hue: 1,
   glyph: "running",
   alive: true,
   step: "build",
@@ -44,7 +43,18 @@ const card = {
   feature_title: "alpha",
   launchable: false,
   pending_verbs: [],
-  buttons: [{ verb: "kill", label: "kill", key: "k", confirm: "kill on sandbox://CC-1", pending: false }],
+  buttons: [
+    {
+      verb: "kill",
+      label: "kill",
+      key: "k",
+      section: "danger",
+      available: true,
+      why: "",
+      confirm: { title: "kill #1?", body: "kill on sandbox://CC-1", risk: [], action: "kill" },
+      pending: false,
+    },
+  ],
 };
 const column = (stage: string, cards: object[]) => ({
   stage,
@@ -60,7 +70,22 @@ const column = (stage: string, cards: object[]) => ({
   oldest: null,
   pressure: false,
 });
+const pause = {
+  cause: "",
+  line: "Launching",
+  action: { label: "Pause launching", verb: "", path: "/api/launch/pause", primary: false },
+};
+const queueRow = { ...card, title: "Next up", alive: false, glyph: "ready", label: "Ready" };
 const model = {
+  tab: "pipeline",
+  sub: "",
+  kpis: [],
+  queue: [{ pos: 1, row: queueRow, line: "Takes the free slot next" }],
+  waiting: [],
+  slots: { aside: "1 of 2 in use", free: 1, pct: 50, refs: ["#CC-1"] },
+  waves: [],
+  paused: null,
+  pause,
   scope: { all_projects: tab, projects: [], features: [], repos: [], clear: "" },
   counts: { working: 1, needs_you: 0, reviewing: 0, merged: 0 },
   lane_tabs: [tab],
@@ -70,7 +95,7 @@ const model = {
     {
       key: "",
       name: "",
-      mark: { name: "", hue: 0 },
+      mark: { name: "" },
       columns: [column("ready", []), column("working", [card])],
       segments: [],
       count: 1,
@@ -105,11 +130,34 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
   )!;
   await interact("press kill", async () => kill.click());
   expect(posts).toEqual([]);
-  await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).not.toBeNull());
-  const dialog = document.querySelector("[role=dialog]")!;
+  await vi.waitFor(() => expect(document.querySelector("[role=alertdialog]")).not.toBeNull());
+  const dialog = document.querySelector("[role=alertdialog]")!;
   expect(dialog.textContent).toContain("kill on sandbox://CC-1");
 
   const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Confirm")!;
   await interact("confirm kill", async () => confirm.click());
   await vi.waitFor(() => expect(posts).toEqual(["/api/verb ticket=sandbox%3A%2F%2FCC-1&verb=kill"]));
+});
+
+test("the queue tab lists up next and pausing posts to the launch pause path", async () => {
+  const posts: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      posts.push(url);
+      return new Response(null, { status: 200 });
+    }
+    const paused = { ...pause, cause: "usage", line: "Launching paused by usage until spend drops" };
+    return Response.json(url.startsWith("/api/factory") ? { ...model, tab: "queue", paused } : []);
+  });
+  const { container } = render(() => createApp(memoryHistory("/factory"))());
+  await interact("load the queue", async () => {
+    await vi.waitFor(() => expect(container.textContent).toContain("Takes the free slot next"));
+  });
+  expect(container.textContent).toContain("Launching paused by usage until spend drops");
+
+  const pauseButton = [...container.querySelectorAll("button")].find(
+    (b) => b.textContent === "Pause launching",
+  )!;
+  await interact("pause launching", async () => pauseButton.click());
+  await vi.waitFor(() => expect(posts).toEqual(["/api/launch/pause"]));
 });

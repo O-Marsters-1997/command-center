@@ -95,6 +95,15 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			},
 			want: []derive.TicketURL{first.URL},
 		},
+		{
+			name:  "the owner's pause stops every launch below the usage limit",
+			rules: derive.Rules{MaxAgents: 2, SpendLimit5h: 80},
+			in: derive.Input{
+				Tickets:      []derive.Ticket{first},
+				Memberships:  map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first)},
+				LaunchPaused: option.Some(time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)),
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -122,6 +131,29 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			t.Errorf("LaunchAfter(spawned first) = %v, want none", got)
 		}
 	})
+}
+
+func TestSnapshot_LaunchQueue(t *testing.T) {
+	t.Parallel()
+
+	first := ticket("1", "cc-1-first")
+	second := ticket("2", "cc-2-second")
+	in := derive.Input{
+		Tickets: []derive.Ticket{first, second},
+		Memberships: map[derive.TicketURL]derive.LaunchMembership{
+			first.URL: authorised(first), second.URL: authorised(second),
+		},
+		LaunchPaused: option.Some(time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)),
+	}
+	snap := derive.Rules{MaxAgents: 1}.Derive(in)
+
+	if diff := cmp.Diff([]derive.TicketURL{first.URL, second.URL}, snap.LaunchQueue()); diff != "" {
+		t.Errorf("LaunchQueue() mismatch (-want +got):\n%s", diff)
+	}
+	open := derive.Rules{MaxAgents: 2}.Derive(derive.Input{Tickets: in.Tickets, Memberships: in.Memberships})
+	if diff := cmp.Diff(open.LaunchAfter(nil), open.LaunchQueue()); diff != "" {
+		t.Errorf("LaunchQueue() differs from the order LaunchAfter(nil) launches (-want +got):\n%s", diff)
+	}
 }
 
 func TestSnapshot_RedBlocker(t *testing.T) {
@@ -322,4 +354,42 @@ func TestSnapshot_Entry(t *testing.T) {
 			t.Error("Entry(sandbox://CC-404) ok = true, want false")
 		}
 	})
+}
+
+func TestSnapshot_Pause(t *testing.T) {
+	t.Parallel()
+
+	since := time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)
+	rules := derive.Rules{SpendLimit5h: 80}
+	tests := []struct {
+		name string
+		in   derive.Input
+		want option.Option[derive.Pause]
+	}{
+		{name: "neither pause is set", want: option.None[derive.Pause]()},
+		{
+			name: "usage at the limit",
+			in:   derive.Input{FiveHour: 0.8},
+			want: option.Some(derive.Pause{Cause: derive.PauseUsage}),
+		},
+		{
+			name: "owner only",
+			in:   derive.Input{LaunchPaused: option.Some(since)},
+			want: option.Some(derive.Pause{Cause: derive.PauseOwner, Since: since}),
+		},
+		{
+			name: "owner outranks usage",
+			in:   derive.Input{FiveHour: 0.9, LaunchPaused: option.Some(since)},
+			want: option.Some(derive.Pause{Cause: derive.PauseOwner, Since: since}),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := deriveSnap(rules, tt.in).Pause()
+			if got.IsSome() != tt.want.IsSome() || got.UnwrapOr(derive.Pause{}) != tt.want.UnwrapOr(derive.Pause{}) {
+				t.Errorf("Pause() = %v, want %v", got, tt.want)
+			}
+		})
+	}
 }

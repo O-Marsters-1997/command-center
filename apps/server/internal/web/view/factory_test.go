@@ -15,11 +15,11 @@ import (
 
 func scopeRows() []view.Row {
 	return []view.Row{
-		{Project: "beta", ProjectHue: 2, Feature: "project:zeta", Repo: "api", State: derive.PRMerged},
-		{Project: "Acme", ProjectHue: 1, Feature: "project:alpha", Repo: "web", State: derive.PRMerged},
-		{Project: "Acme", ProjectHue: 1, Feature: "project:alpha", Repo: "web"},
-		{Project: "Acme", ProjectHue: 1, Feature: "project:Beta", Repo: "api"},
-		{Project: "Acme", ProjectHue: 1, Repo: "api"},
+		{Project: "beta", Feature: "project:zeta", Repo: "api", State: derive.PRMerged},
+		{Project: "Acme", Feature: "project:alpha", Repo: "web", State: derive.PRMerged},
+		{Project: "Acme", Feature: "project:alpha", Repo: "web"},
+		{Project: "Acme", Feature: "project:Beta", Repo: "api"},
+		{Project: "Acme", Repo: "api"},
 		{Repo: "loose"},
 	}
 }
@@ -27,8 +27,8 @@ func scopeRows() []view.Row {
 func TestBuildScopeBar(t *testing.T) {
 	t.Parallel()
 
-	acme := viewkit.ProjectMark{Name: "Acme", Hue: 1}
-	beta := viewkit.ProjectMark{Name: "beta", Hue: 2}
+	acme := viewkit.ProjectMark{Name: "Acme"}
+	beta := viewkit.ProjectMark{Name: "beta"}
 	tests := []struct {
 		name  string
 		query string
@@ -118,6 +118,56 @@ func TestCard_TransitionName(t *testing.T) {
 		if !ident.MatchString(name) {
 			t.Errorf("TransitionName() = %q, want a CSS ident", name)
 		}
+	}
+}
+
+func TestBuildQueue(t *testing.T) {
+	t.Parallel()
+
+	row := func(n string, alive bool) view.Row { return view.Row{URL: "sandbox://CC-" + n, Alive: alive} }
+	rows := []view.Row{row("1", false), row("2", false), row("3", false), row("4", true)}
+	order := []derive.TicketURL{"sandbox://CC-3", "sandbox://CC-4", "sandbox://CC-1", "sandbox://CC-9"}
+
+	type got struct {
+		URL  string
+		Pos  int
+		Line string
+	}
+	tests := []struct {
+		name   string
+		free   int
+		paused bool
+		want   []got
+	}{
+		{
+			name: "follows the launch order and the free slots take the first rows",
+			free: 1,
+			want: []got{
+				{"sandbox://CC-3", 1, "Takes the free slot next"},
+				{"sandbox://CC-1", 2, "Waits for a free slot"},
+			},
+		},
+		{
+			name:   "paused rows say so",
+			free:   1,
+			paused: true,
+			want: []got{
+				{"sandbox://CC-3", 1, "Held while launching is paused"},
+				{"sandbox://CC-1", 2, "Held while launching is paused"},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var gotRows []got
+			for _, q := range view.BuildQueue(order, rows, tt.free, tt.paused) {
+				gotRows = append(gotRows, got{q.Row.URL, q.Pos, q.Line})
+			}
+			if diff := cmp.Diff(tt.want, gotRows); diff != "" {
+				t.Errorf("BuildQueue() mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 

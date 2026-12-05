@@ -98,7 +98,7 @@ func buildStack(board Board, row Row) Stack {
 	foldOf := map[derive.GlyphWord]*StackFold{
 		derive.GlyphReady: &s.Folds[0], derive.GlyphBlocked: &s.Folds[1], derive.GlyphDone: &s.Folds[2],
 	}
-	wave := derive.Waves(blocking)
+	wave := derive.WaveNumbers(blocking)
 	for _, r := range members {
 		member := link(r.URL)
 		member.Wave = wave[derive.TicketURL(r.URL)]

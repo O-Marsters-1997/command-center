@@ -35,6 +35,7 @@ export interface ActivityPage extends Chrome {
   empty: string;
   tabs: ActivityTab[];
   features: string[];
+  projects: string[];
   read_error: string;
   first: number /* int */;
   last: number /* int */;
@@ -130,8 +131,6 @@ export interface Row {
   repo: string;
   feature: string;
   project: string;
-  project_hue: number /* int */;
-  project_initial: string;
   title: string;
   state: plan.State;
   stage: plan.Stage;
@@ -171,6 +170,7 @@ export interface Row {
   checks: transcripts.Check[];
   red_checks: plan.RedCheck[];
   spend_pct_week: number /* float64 */;
+  cost: string;
   protected: plan.PathMatch[];
   launchable: boolean;
   selectable: boolean;
@@ -283,11 +283,10 @@ export interface RaiseResult {
 // source: chrome.go
 
 export interface Chrome {
-  running: number /* int */;
   observe: Age;
   observe_stale: boolean;
   last_error: Option<TickError>;
-  gauges: viewkit.Gauge[];
+  limits: Limit[];
   spend_paused: Option<SpendPaused>;
   refused_repos: RefusedRepo[];
   open_tickets: number /* int */;
@@ -297,16 +296,18 @@ export interface Chrome {
   repo_scope: string;
   feature_scope: string;
   project_scope: string;
-  project_hue: number /* int */;
-  project_initial: string;
-  scope_menu: ScopeChoice[];
-  launch_nav: NavItem;
   nav: NavItem[];
   tray: Tray;
 }
-export interface Sidebar {
-  width: number /* int */;
-  collapsed: boolean;
+export interface Home extends Chrome {
+  sub: string;
+  needs: InboxItem[];
+  running: RunningItem[];
+  next: NextItem[];
+  usage: Usage;
+  features: FeatureProgress[];
+  merged: MergedItem[];
+  empty: HomeEmpty;
 }
 export interface Crumb {
   label: string;
@@ -334,6 +335,13 @@ export interface RefusedRepo {
 export interface TickError {
   age: Age;
   message: string;
+}
+export interface Limit {
+  label: string;
+  pct: number /* int */;
+  value: string;
+  reset: string;
+  warn: boolean;
 }
 export interface SpendPaused {
   pct: number /* int */;
@@ -372,7 +380,22 @@ export const LaneByProject = "project";
 export const LaneByFeature = "feature";
 export const LaneByRepo = "repo";
 export type LaneBy = typeof LaneByNone | typeof LaneByProject | typeof LaneByFeature | typeof LaneByRepo;
+export type FactoryTab = string;
+export const TabQueue: FactoryTab = "queue";
+export const TabPipeline: FactoryTab = "pipeline";
+export interface QueueRow {
+  pos: number /* int */;
+  row: Row;
+  line: string;
+}
+export interface Slots {
+  aside: string;
+  free: number /* int */;
+  pct: number /* int */;
+  refs: string[];
+}
 export interface FactoryParams extends Params {
+  tab: FactoryTab;
   blocked_all: boolean;
   by: LaneBy;
   closed: string[];
@@ -380,12 +403,29 @@ export interface FactoryParams extends Params {
 export interface Factory {
   scope: ScopeBar;
   counts: FactoryCounts;
+  pause: PauseView;
   lanes: Lane[];
   lane_tabs: viewkit.ScopeTab[];
   expand_all: string;
   collapse_all: string;
   floor_path: string;
   poll_seconds: number /* int */;
+  tab: FactoryTab;
+  sub: string;
+  kpis: viewkit.Figure[];
+  queue: QueueRow[];
+  waiting: Row[];
+  slots: Slots;
+  waves: WaveView[];
+  paused: Option<PauseView>;
+}
+export interface PauseView {
+  cause: "owner" | "usage" | "";
+  line: string;
+  action: Action;
+}
+export interface PauseResult {
+  toast: string;
 }
 export interface Lane {
   key: string;
@@ -439,8 +479,71 @@ export interface ScopeBar {
 }
 
 //////////
+// source: factory_queue.go
+
+
+//////////
 // source: frame.go
 
+
+//////////
+// source: home.go
+
+export interface Action {
+  label: string;
+  verb: plan.Verb;
+  path: string;
+  primary: boolean;
+}
+export interface InboxItem {
+  ref: string;
+  path: string;
+  glyph: plan.GlyphWord;
+  word: string;
+  title: string;
+  reason: string;
+  meta: string[];
+  actions: Action[];
+}
+export interface RunningItem {
+  ref: string;
+  path: string;
+  title: string;
+  tail: string;
+  elapsed: string;
+  cost: string;
+}
+export interface NextItem {
+  ref: string;
+  path: string;
+  title: string;
+  glyph: plan.GlyphWord;
+  word: string;
+  detail: string;
+  actions: Action[];
+}
+export interface FeatureProgress {
+  name: string;
+  path: string;
+  line: string;
+  pct: number /* int */;
+  running: string;
+}
+export interface MergedItem {
+  ref: string;
+  path: string;
+  title: string;
+  meta: string;
+}
+export interface Usage {
+  spend: viewkit.Figure[];
+  limits: Limit[];
+}
+export interface HomeEmpty {
+  needs: string;
+  running: string;
+  next: string;
+}
 
 //////////
 // source: keymap.go
@@ -452,6 +555,32 @@ export interface KeyRow {
 export interface KeyGroup {
   title: string;
   rows: KeyRow[];
+}
+
+//////////
+// source: launch.go
+
+export interface LaunchPreviewView {
+  summary: string;
+  button: string;
+  slots: string;
+  usage: string;
+  warn: string;
+  picks: PreviewPickRow[];
+  then: viewkit.Figure[];
+}
+export interface PreviewPickRow {
+  url: string;
+  word: string;
+  refusal: string;
+}
+export interface WaveView {
+  name: string;
+  glyph: plan.GlyphWord;
+  word: string;
+  line: string;
+  note: string;
+  tickets: Row[];
 }
 
 //////////
@@ -512,6 +641,25 @@ export interface MemoryChart {
 }
 
 //////////
+// source: palette.go
+
+export type PaletteKind = string;
+export const PaletteSession: PaletteKind = "session";
+export const PaletteFeature: PaletteKind = "feature";
+export const PaletteRepo: PaletteKind = "repo";
+export const PalettePage: PaletteKind = "page";
+export interface PaletteEntry {
+  kind: PaletteKind;
+  glyph: plan.GlyphWord;
+  title: string;
+  meta: string;
+  path: string;
+}
+export interface Palette {
+  entries: PaletteEntry[];
+}
+
+//////////
 // source: params.go
 
 export interface Params {
@@ -526,64 +674,40 @@ export interface Params {
 //////////
 // source: rail.go
 
-export const RailClosedSeparator = "|";
-export interface Home extends Chrome {
-  target: string;
+export type RailGroupKey = string;
+export const RailNeedsYou: RailGroupKey = "needs_you";
+export const RailRunning: RailGroupKey = "running";
+export const RailQueued: RailGroupKey = "queued";
+export const RailDone: RailGroupKey = "done";
+export interface RailGroup {
+  key: RailGroupKey;
+  title: string;
+  count: string;
+  open: boolean;
+  rows: RailRow[];
+}
+export interface RailRow {
+  url: string;
+  path: string;
+  ref: string;
+  title: string;
+  feature: string;
+  glyph: plan.GlyphWord;
+  trail: string;
+  current: boolean;
 }
 export interface Rail {
   nav: RailNav;
-  needs_you: RailItem[];
-  features: RailFeature[];
-  settled: RailSettled;
-  gauges: viewkit.Gauge[];
+  groups: RailGroup[];
+  limits: Limit[];
   health: RailHealth;
-  query: string;
-}
-export interface RailItem {
-  url: string;
-  ref: string;
-  title: string;
-  repo: string;
-  feature: string;
-  project: viewkit.ProjectMark;
-  glyph: plan.GlyphWord;
-  label: string;
-  detail: string;
-  verb: plan.Verb;
-  pending: boolean;
-  refusal: string;
-  reply: boolean;
-  path: string;
-  selected: boolean;
-  started: string;
-  updated: Age;
-  last: string;
-  protected: boolean;
-  prurl: string;
-}
-export interface RailFeature {
-  key: string;
-  name: string;
-  open: boolean;
-  marks: viewkit.ProjectMark[];
-  working: RailItem[];
-  waiting: RailItem[];
-  blocked: number /* int */;
-  ready: number /* int */;
-  merged: number /* int */;
-  total: number /* int */;
-}
-export interface RailSettled {
-  key: string;
-  open: boolean;
-  items: RailItem[];
+  collapsed: boolean;
 }
 export interface RailNav {
   items: NavItem[];
-  launch: NavItem;
+  foot: NavItem[];
   scope: string;
-  project: Option<viewkit.ProjectMark>;
-  running: number /* int */;
+  running: string;
   unscoped: boolean;
   scopes: ScopeChoice[];
 }
@@ -594,11 +718,10 @@ export interface RailHealth {
 }
 export interface RailParams {
   sel: string;
-  closed: string[];
-  query: string;
   project: string;
   repo: string;
   nav_key: string;
+  collapsed: boolean;
   project_repos: string[];
 }
 
@@ -619,6 +742,11 @@ export interface Board extends Chrome {
   project_count: number /* int */;
   wave_count: number /* int */;
   launch_count: number /* int */;
+  preview: LaunchPreviewView;
+  waves: WaveView[];
+  sub: string;
+  pct: number /* int */;
+  facts: viewkit.Figure[];
 }
 export interface Reader {
 }
@@ -626,6 +754,10 @@ export interface ReaderSettings {
   board_poll_seconds: number /* int */;
   spend_limit5h: number /* int */;
 }
+
+//////////
+// source: repodetail.go
+
 
 //////////
 // source: repos.go
@@ -677,8 +809,6 @@ export interface RepoGroup {
   rows: RepoRow[];
 }
 export interface NewProjectForm {
-  default_hue: number /* int */;
-  hues: number /* int */[];
   repos: string[];
 }
 export interface ProjectsPane {
@@ -691,6 +821,19 @@ export interface RepoSearch {
   rows: RepoRow[];
   search_error: string;
 }
+export interface WorktreeRow {
+  path: string;
+  ref: string;
+  glyph: plan.GlyphWord;
+  size: string;
+  age: string;
+  session: string;
+}
+export interface Setting {
+  label: string;
+  value: string;
+  mono: boolean;
+}
 export interface RepoPage {
   title: string;
   remote: string;
@@ -698,8 +841,15 @@ export interface RepoPage {
   ready: boolean;
   banner: Banner;
   project: viewkit.ProjectMark;
-  open_tickets: number /* int */;
-  base: string;
+  glyph: plan.GlyphWord;
+  status: string;
+  kpis: viewkit.Figure[];
+  checks: CheckStep[];
+  worktrees: WorktreeRow[];
+  protected: string[];
+  settings: Setting[];
+  offers: FeatureOffer[];
+  remove_risk: Confirm;
   last_import_error: Option<ImportError>;
   tickets: Board;
 }
@@ -741,19 +891,18 @@ export interface SentRequest {
 
 export const ScopeProject = "project";
 export const ScopeRepo = "repo";
-export type Scope = typeof ScopeProject | typeof ScopeRepo;
+export const ScopeAll = "all";
+export type Scope = typeof ScopeProject | typeof ScopeRepo | typeof ScopeAll;
 export interface ScopeEntry {
   label: string;
   kind: string;
   value: string;
-  hue: number /* int */;
-  initial: string;
   path: string;
 }
 export interface ScopeChoice extends ScopeEntry {
   key: string;
+  running: string;
   current: boolean;
-  avatar: boolean;
 }
 
 //////////
@@ -780,6 +929,17 @@ export interface FilterTab {
 //////////
 // source: session.go
 
+export type VerbSection = string;
+export const SectionRun: VerbSection = "run";
+export const SectionPR: VerbSection = "pr";
+export const SectionLaunch: VerbSection = "launch";
+export const SectionDanger: VerbSection = "danger";
+export interface Confirm {
+  title: string;
+  body: string;
+  risk: viewkit.Figure[];
+  action: string;
+}
 export interface SessionPage {
   row: Row;
   stack: Stack;
@@ -795,7 +955,9 @@ export interface SessionPage {
   insights_on: boolean;
   insights: SessionInsights;
   actions: VerbButton[];
-  callout: boolean;
+  card: Option<NeedsCard>;
+  results: ResultCard[];
+  review: boolean;
   prurl: string;
   pending_messages: string[];
   model: string;
@@ -813,6 +975,23 @@ export interface SessionPage {
   has_log: boolean;
   worked: transcripts.WorkedLine;
   protected_links: ProtectedLink[];
+}
+export type CardTone = string;
+export const ToneAttention: CardTone = "attention";
+export const ToneFailed: CardTone = "failed";
+export const ToneQuiet: CardTone = "quiet";
+export interface NeedsCard {
+  tone: CardTone;
+  word: string;
+  title: string;
+  why: string;
+  actions: Action[];
+}
+export interface ResultCard {
+  run_id: number /* int64 */;
+  summary: string; // "42m · 21 tool calls · $2.61"
+  prurl: string;
+  pr_label: string;
 }
 export interface StepCell {
   step: string;
@@ -855,6 +1034,7 @@ export interface RunRow {
   start: string;
   duration: string;
   tokens: string;
+  cost: string;
   outcome: string;
   tool_calls: number /* int */;
   mix: string;
@@ -909,7 +1089,10 @@ export interface VerbButton {
   verb: plan.Verb;
   label: string;
   key: string;
-  confirm: string;
+  section: VerbSection;
+  available: boolean;
+  why: string;
+  confirm: Option<Confirm>;
   pending: boolean;
 }
 

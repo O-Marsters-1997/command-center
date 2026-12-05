@@ -12,7 +12,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const names = ["chev", "x", "broom", "search", "panel", "term", "plus", "zap", "inbox", "chart", "repo"] as const;
+const names = ["chev", "x", "broom", "search", "panel", "term", "plus", "zap", "inbox", "chart", "repo", "home", "activity", "keys"] as const;
 
 export const All: Story = {
   args: { name: "chev" },

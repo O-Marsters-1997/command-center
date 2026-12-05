@@ -353,6 +353,23 @@ func TestLaunch(t *testing.T) {
 		}
 	})
 
+	t.Run("the owner's pause stops launching until it is lifted", func(t *testing.T) {
+		t.Parallel()
+		f := newLoopFixture(t)
+		f.AuthoriseAll(t)
+		var got []int
+		for _, paused := range []bool{true, false} {
+			if err := f.Store.SetLaunchPause(t.Context(), paused, testAt); err != nil {
+				t.Fatalf("SetLaunchPause(%v): %v", paused, err)
+			}
+			f.Tick(t)
+			got = append(got, len(f.Fake.Spawns()))
+		}
+		if diff := cmp.Diff([]int{0, 1}, got); diff != "" {
+			t.Errorf("spawns after pausing then resuming mismatch (-want +got):\n%s", diff)
+		}
+	})
+
 	t.Run("the spend pause leaves a live run running", func(t *testing.T) {
 		t.Parallel()
 		f := newRunFixture(t)

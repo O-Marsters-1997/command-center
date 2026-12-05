@@ -28,7 +28,7 @@ function ago(stamp: string): string {
 function FeatureHead(props: { board: Board }) {
   return (
     <header class="mb-[22px] max-w-[1100px]">
-      <h1 class="mb-1 text-xl font-semibold tracking-display">{props.board.feature_scope}</h1>
+      <h1 class="mb-1 text-display font-semibold tracking-display">{props.board.feature_scope}</h1>
       <p class="mb-3.5 text-sm text-muted">
         <Show when={props.board.project_scope}>{props.board.project_scope} · </Show>
         <Show when={props.board.launched}>
@@ -53,6 +53,77 @@ function FeatureHead(props: { board: Board }) {
       </div>
     </header>
   );
+}
+
+function WaveSummaries(props: { board: Board }) {
+  return (
+    <ol class="mb-4 flex max-w-[1100px] flex-col gap-1 text-xs text-fg-2" aria-label="waves">
+      <For each={props.board.waves} keyed={(wave) => wave.name}>
+        {(wave) => (
+          <li class="flex flex-wrap items-center gap-x-3">
+            <StatusDot word={wave().glyph}>
+              <b class="font-medium">{wave().name}</b> {wave().word}
+            </StatusDot>
+            <span class="text-muted">{wave().line}</span>
+            <Show when={wave().note}>
+              <span class="text-muted">{wave().note}</span>
+            </Show>
+          </li>
+        )}
+      </For>
+    </ol>
+  );
+}
+
+function FeatureWaves(props: { board: Board }) {
+  return (
+    <div class="grid max-w-[1100px] gap-5" data-waves>
+      <For each={props.board.waves} keyed={(wave) => wave.name} fallback={<p class="text-sm text-muted">No waves yet.</p>}>
+        {(wave) => (
+          <section class="grid gap-1" aria-label={wave().name}>
+            <h2 class="flex flex-wrap items-center gap-x-3 text-sm">
+              <StatusDot word={wave().glyph}>
+                <b class="font-medium">{wave().name}</b> {wave().word}
+              </StatusDot>
+              <span class="text-xs font-normal text-muted">{wave().line}</span>
+              <Show when={wave().note}>
+                <span class="text-xs font-normal text-muted">{wave().note}</span>
+              </Show>
+            </h2>
+            <ul class="m-0 grid list-none p-0">
+              <For each={wave().tickets} keyed={(row) => row.url}>
+                {(row) => (
+                  <li>
+                    <a
+                      class="flex min-h-[38px] items-center gap-3 border-b border-border-soft px-2 text-sm text-inherit no-underline hover:bg-surface-2"
+                      href={row().session_path}
+                    >
+                      <StatusDot word={row().glyph} pulse={row().alive} title={row().label} />
+                      <span class="font-mono text-xs text-meta">{row().ref}</span>
+                      <span class="min-w-0 flex-1 truncate">{row().title || "untitled"}</span>
+                      <span class="truncate text-xs text-muted">{row().label}</span>
+                    </a>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </section>
+        )}
+      </For>
+    </div>
+  );
+}
+
+const views = [
+  { mode: "graph", label: "Graph", path: "/graph" },
+  { mode: "board", label: "Board", path: "" },
+  { mode: "waves", label: "Waves", path: "/waves" },
+] as const;
+
+type Mode = (typeof views)[number]["mode"];
+
+function nextView(mode: Mode): Mode {
+  return views[(views.findIndex((v) => v.mode === mode) + 1) % views.length]?.mode ?? "graph";
 }
 
 function FeatureDetails(props: { board: Board }) {
@@ -81,7 +152,7 @@ function FeatureDetails(props: { board: Board }) {
   );
 }
 
-export function FeaturePage(props: { mode: "board" | "graph" }) {
+export function FeaturePage(props: { mode: Mode }) {
   const params = useParams<{ feature: string }>();
   const feature = () => encodeURIComponent(params.feature ?? "");
   const board = useView<Board>(() => `/f/${feature()}`, "url");
@@ -105,31 +176,33 @@ export function FeaturePage(props: { mode: "board" | "graph" }) {
           <div class={rbMain}>
             <div class="flex items-center justify-between gap-2">
               <nav class={pillTabs()} aria-label="feature views">
-                <a
-                  class={pillTab()}
-                  href={`/f/${feature()}/graph`}
-                  data-key={props.mode === "board" ? "v" : undefined}
-                  aria-current={props.mode === "graph" ? "page" : undefined}
-                >
-                  Graph
-                </a>
-                <a
-                  class={pillTab()}
-                  href={`/f/${feature()}`}
-                  data-key={props.mode === "graph" ? "v" : undefined}
-                  aria-current={props.mode === "board" ? "page" : undefined}
-                >
-                  Board
-                </a>
+                <For each={views}>
+                  {(view) => (
+                    <a
+                      class={pillTab()}
+                      href={`/f/${feature()}${view.path}`}
+                      data-key={nextView(props.mode) === view.mode ? "v" : undefined}
+                      aria-current={props.mode === view.mode ? "page" : undefined}
+                    >
+                      {view.label}
+                    </a>
+                  )}
+                </For>
               </nav>
               <a class={button()} href={`/f/${feature()}/launch`} data-key="c">
                 Launch{board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
               </a>
             </div>
             <FeatureHead board={board} />
+            <Show when={props.mode !== "waves"}>
+              <WaveSummaries board={board} />
+            </Show>
             <Switch>
               <Match when={props.mode === "graph"}>
                 <FeatureGraph groups={board.groups} />
+              </Match>
+              <Match when={props.mode === "waves"}>
+                <FeatureWaves board={board} />
               </Match>
               <Match when={props.mode === "board"}>
                 <FeatureBoard sections={board.sections} />

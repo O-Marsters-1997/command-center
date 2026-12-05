@@ -329,7 +329,7 @@ func getSessionAt(t *testing.T, st *storepkg.Store, now time.Time, path string) 
 }
 
 func verbOf(page sessionDoc, verb derive.Verb) (view.VerbButton, bool) {
-	i := slices.IndexFunc(page.Actions, func(b view.VerbButton) bool { return b.Verb == verb })
+	i := slices.IndexFunc(page.Actions, func(b view.VerbButton) bool { return b.Verb == verb && b.Available })
 	if i < 0 {
 		return view.VerbButton{}, false
 	}
@@ -343,14 +343,9 @@ func TestProtectedChanges(t *testing.T) {
 		Path: ".github/ci.yml", Rule: ".github/**", Tier: delivery.TierProtected, Added: 3, Deleted: 1,
 	}}
 
-	t.Run("flags the board and rail and links the paths on the session page", func(t *testing.T) {
+	t.Run("links the paths on the session page", func(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, matches)
-		server := newServer(st, testNow)
-
-		if got := protectedRailItems(railJSON(t, server, "/api/rail")); got == 0 {
-			t.Error("GET /api/rail flags no item protected, want one")
-		}
 
 		page, _ := getSession(t, st, "/s/acme/web/1")
 		sum := sha256.Sum256([]byte(".github/ci.yml"))
@@ -367,9 +362,6 @@ func TestProtectedChanges(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, nil)
 
-		if got := protectedRailItems(railJSON(t, newServer(st, testNow), "/api/rail")); got != 0 {
-			t.Errorf("GET /api/rail flags %d items protected, want none", got)
-		}
 		if page, _ := getSession(t, st, "/s/acme/web/1"); len(page.ProtectedLinks) != 0 {
 			t.Errorf("GET /api/s/acme/web/1 protected links = %v, want none", page.ProtectedLinks)
 		}
@@ -414,7 +406,7 @@ func TestSessionPage(t *testing.T) {
 			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
 		}
 		kill, ok := verbOf(page, derive.VerbKill)
-		if !ok || kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+		if !ok || kill.Pending || !strings.Contains(kill.Confirm.UnwrapOr(view.Confirm{}).Body, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want an unqueued verb that asks to confirm", kill)
 		}
 		if _, ok := verbOf(page, derive.VerbReRun); ok {
@@ -428,17 +420,18 @@ func TestSessionPage(t *testing.T) {
 			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomeFailed,
 		})
 		page, _ := getSession(t, failed, "/s/acme/web/1")
-		if !page.Callout || strings.TrimSpace(page.Row.Detail) == "" || page.AgentRunning {
-			t.Errorf("failed callout = %t detail = %q running = %t, want a reason and no run",
-				page.Callout, page.Row.Detail, page.AgentRunning)
+		card, ok := page.Card.Get()
+		if !ok || card.Tone != view.ToneFailed || strings.TrimSpace(card.Why) == "" || page.AgentRunning {
+			t.Errorf("failed card = %+v running = %t, want a failed card with a reason and no run",
+				card, page.AgentRunning)
 		}
 		if rerun, ok := verbOf(page, derive.VerbReRun); !ok || rerun.Key != "r" {
 			t.Errorf("re-run = %+v, want it keyed r", rerun)
 		}
 
 		running, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true, Alive: true})
-		if page, _ := getSession(t, running, "/s/acme/web/1"); page.Callout {
-			t.Errorf("running session is a callout: %q", page.Row.Detail)
+		if page, _ := getSession(t, running, "/s/acme/web/1?review=1"); page.Card.IsSome() || !page.Review {
+			t.Errorf("running session card = %+v review = %t, want no card and review set", page.Card, page.Review)
 		}
 	})
 
@@ -725,7 +718,7 @@ func TestSessionPage(t *testing.T) {
 		}
 		page, _ := getSession(t, st, "/s/acme/web/1")
 		kill, ok := verbOf(page, derive.VerbKill)
-		if !ok || !kill.Pending || !strings.Contains(kill.Confirm, "kill on "+sessionTicket) {
+		if !ok || !kill.Pending || !strings.Contains(kill.Confirm.UnwrapOr(view.Confirm{}).Body, "kill on "+sessionTicket) {
 			t.Errorf("kill = %+v, want a pending verb that names its target", kill)
 		}
 	})

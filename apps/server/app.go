@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -46,6 +48,7 @@ type App struct {
 	repos     *repos.Module
 	loop      *loop.Loop
 	sampler   *loop.Sampler
+	disk      *loop.DiskSampler
 	server    *web.Server
 	usage     *usage.Module
 	review    *review.Module
@@ -146,8 +149,9 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	})
 	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
 	reader := view.NewReader(reconcileModule, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
+	diskReadings := published.NewDiskReadings()
 	server := web.NewServer(web.Deps{
-		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(),
+		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(), Disk: diskReadings,
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
 		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
@@ -167,10 +171,22 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: seams.Meter,
 			Clock: seams.Clock, Publisher: hub,
 		},
+		disk: &loop.DiskSampler{
+			Logger: logger, Disk: git.Du{}, Readings: diskReadings, Clock: seams.Clock, Publisher: hub,
+			Paths: func() []string { return worktreePaths(board) },
+		},
 		server: server,
 		usage:  usageModule,
 		review: reviewModule,
 	}, nil
+}
+
+func worktreePaths(board *published.Board) []string {
+	latest, ok := board.Latest()
+	if !ok {
+		return nil
+	}
+	return slices.Sorted(maps.Values(latest.Frame.Input.Obs.Worktrees))
 }
 
 func (a *App) RunOnce(ctx context.Context) error {
@@ -221,6 +237,13 @@ func (a *App) Run(ctx context.Context) error {
 		defer stop()
 		if err := a.sampler.Run(ctx); err != nil {
 			return fmt.Errorf("run sampler: %w", err)
+		}
+		return nil
+	})
+	g.Go(func() error {
+		defer stop()
+		if err := a.disk.Run(ctx); err != nil {
+			return fmt.Errorf("run disk sampler: %w", err)
 		}
 		return nil
 	})

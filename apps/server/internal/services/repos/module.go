@@ -22,11 +22,6 @@ type (
 	NewProject = derive.NewProject
 )
 
-const (
-	MinHue = derive.MinHue
-	MaxHue = derive.MaxHue
-)
-
 var (
 	ProjectNamePattern = derive.ProjectNamePattern
 	ErrProjectExists   = derive.ErrProjectExists
@@ -101,8 +96,8 @@ func (m *Module) CreateProject(ctx context.Context, p NewProject) error {
 	return nil
 }
 
-func (m *Module) EditProject(ctx context.Context, name, newName string, hue int) error {
-	if err := m.deps.Store.EditProject(ctx, name, newName, hue); err != nil {
+func (m *Module) EditProject(ctx context.Context, name, newName string) error {
+	if err := m.deps.Store.EditProject(ctx, name, newName); err != nil {
 		return fmt.Errorf("write project edit: %w", err)
 	}
 	return nil

@@ -50,6 +50,7 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { pillTab } from "@cc/ui/tabs.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
+import { Toast } from "@cc/ui/toast.tsx";
 import { useView } from "../../api/views.ts";
 import type { DiffLine } from "@cc/wire/git.ts";
 import type {
@@ -73,8 +74,6 @@ const lineNoCell =
 const treeRow = "flex items-center gap-1.5 min-h-7 px-2 rounded-xs";
 const treeName = "flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-inherit no-underline";
 const changesStat = "ml-auto text-fg-2 font-mono text-xs whitespace-nowrap";
-const toastBox =
-  "fixed bottom-18 left-1/2 z-60 flex items-center gap-3 min-h-[38px] max-w-[min(36rem,calc(100vw-2rem))] m-0 px-3.5 py-2 -translate-x-1/2 rounded-lg bg-fg text-surface text-sm shadow-overlay animate-[toast-out_4s_forwards] empty:hidden has-[button]:pr-1.5 [&_button]:h-[26px] [&_button]:px-2 [&_button]:border-0 [&_button]:rounded-sm [&_button]:bg-[color-mix(in_oklab,var(--color-surface)_12%,transparent)] [&_button]:text-inherit [&_button]:font-[500]";
 const kindDot: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", renamed: "bg-s-attention" };
 const barCell: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", "": "bg-surface-3" };
 const lineRow: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft" };
@@ -93,10 +92,10 @@ const chip =
   "inline-block min-w-5 px-[5px] rounded-full bg-s-running-soft shadow-[inset_0_0_0_1px_var(--color-s-running)] text-fg text-xs text-center";
 const chipOnPrimary =
   "inline-block min-w-5 ml-0.5 px-[5px] rounded-full bg-accent-on text-accent text-xs font-semibold text-center";
-const btnLg = "min-h-9 px-4 py-0 max-[760px]:min-h-10";
+const btnLg = "min-h-9 px-4 py-0 max-phone:min-h-10";
 const threadCell = "h-auto px-3 pt-2 pb-3 border-y border-border-soft bg-canvas align-top whitespace-normal";
 const reviewBox =
-  "grid gap-2 max-w-184 ml-17 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-[759px]:[&_:is(button,a)]:min-h-(--hit-min)";
+  "grid gap-2 max-w-184 ml-17 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-phone:[&_:is(button,a)]:min-h-(--hit-min)";
 const gapBtn =
   "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:text-fg";
 const chevron = "size-4 flex-none text-muted [transition:rotate_var(--motion-fast)] motion-reduce:transition-none";
@@ -141,6 +140,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
   const [stored, setStored] = persisted<ViewedRecord>(viewedKey(untrack(() => props.view.ticket)),{ tip: "", files: {} });
   const [closed, setClosed] = createStore<Record<string, boolean>>({});
   const [opened, setOpened] = createStore<Record<string, Opened>>({});
+  const [pageIdx, setPageIdx] = createSignal(0, { name: "changes-page" });
   const [focus, setFocus] = createSignal("");
   const [active, setActive] = createSignal("");
   const [filter, setFilter] = createSignal("");
@@ -388,7 +388,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               type="button"
               class={[
                 "absolute top-px left-1 z-1 place-items-center size-6 p-0 border rounded-xs bg-surface cursor-pointer",
-                "max-[759px]:-top-0.5 max-[759px]:left-0 max-[759px]:size-7",
+                "max-phone:-top-0.5 max-phone:left-0 max-phone:size-7",
                 "group-hover/line:grid group-[.is-focus]/line:grid focus-visible:grid",
                 comments().length > 0
                   ? "grid border-s-running bg-s-running-soft text-s-running"
@@ -736,7 +736,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       data-ticket={props.view.ticket}
       data-tip={props.view.tip}
     >
-      <header class="sticky top-0 z-20 flex items-center gap-3 min-h-(--changes-bar) px-4 py-2 border-b border-border bg-canvas max-[760px]:gap-2 max-[760px]:px-3">
+      <header class="sticky top-0 z-20 flex items-center gap-3 min-h-(--changes-bar) px-4 py-2 border-b border-border bg-canvas max-phone:gap-2 max-phone:px-3">
         <Show when={total() > 0}>
           <button
             class={button({ variant: "ghost", small: true, class: "w-6 px-0 hidden max-[960px]:inline-flex" })}
@@ -752,11 +752,11 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
         <a class={pillTab()} href={props.view.session_path}>
           ‹ Session
         </a>
-        <span class="max-[760px]:hidden font-mono text-sm">
+        <span class="max-phone:hidden font-mono text-sm">
           {plural(total(), "file", "files")} <span class="text-s-done">+{props.view.added}</span>{" "}
           <span class="text-s-failed">−{props.view.deleted}</span>
         </span>
-        <span class="max-[760px]:hidden text-muted text-sm">
+        <span class="max-phone:hidden text-muted text-sm">
           against <code>origin/{props.view.base}</code>
         </span>
         <Show when={props.view.pr}>
@@ -766,11 +766,11 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </a>
           )}
         </Show>
-        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-[760px]:hidden">
+        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-phone:hidden">
           <input id="changes-ws" type="checkbox" checked={ws() === true} onChange={(e) => setWs(e.currentTarget.checked)} /> Ignore
           whitespace
         </label>
-        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-[760px]:hidden">
+        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-phone:hidden">
           <input id="changes-wrap" type="checkbox" checked={wrap() === true} onChange={(e) => setWrap(e.currentTarget.checked)} /> Wrap
           lines
         </label>
@@ -836,16 +836,13 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       </Show>
       <Show when={undo()}>
         {(c) => (
-          <div class={toastBox} role="status">
+          <Toast action="Undo" onAction={() => void restoreComment(c())}>
             Comment on{" "}
             <span class="font-mono">
               {c().path}:{c().line}
             </span>{" "}
             deleted
-            <button type="button" onClick={() => void restoreComment(c())}>
-              Undo
-            </button>
-          </div>
+          </Toast>
         )}
       </Show>
 
@@ -914,7 +911,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                   e.currentTarget.blur();
                 }}
               />
-              <Kbd class="border-0 bg-surface-3 px-[5px] text-fg-2 text-2xs" aria-hidden="true">/</Kbd>
+              <Kbd class="border-0 bg-surface-3 px-[5px] text-fg-2 text-xs" aria-hidden="true">/</Kbd>
             </label>
             <nav class="flex-1 overflow-auto px-1 pb-3 text-sm" aria-label="Changed files tree">
               <TreeLevel dir={props.view.tree} />
@@ -933,8 +930,35 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             class="hidden bg-scrim max-[960px]:peer-data-open:fixed max-[960px]:peer-data-open:inset-0 max-[960px]:peer-data-open:z-35 max-[960px]:peer-data-open:block"
             onClick={() => setTreeOpen(false)}
           />
-          <div class="grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0 p-4 max-[760px]:p-2">
-            <For each={props.view.files}>{(file) => <FileCard file={file} />}</For>
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0 p-4 max-phone:p-2">
+            <For each={props.view.files}>
+              {(file, i) => (
+                <div class={i() === pageIdx() ? "contents" : "max-phone:hidden"}>
+                  <FileCard file={file} />
+                </div>
+              )}
+            </For>
+            <nav class="hidden items-center justify-between gap-2 max-phone:flex" aria-label="File pager">
+              <button
+                class={button({ class: "max-phone:min-h-(--hit-min)" })}
+                type="button"
+                disabled={pageIdx() === 0}
+                onClick={() => setPageIdx(pageIdx() - 1)}
+              >
+                Previous
+              </button>
+              <span class="text-xs text-muted tabular-nums">
+                {pageIdx() + 1} of {total()}
+              </span>
+              <button
+                class={button({ class: "max-phone:min-h-(--hit-min)" })}
+                type="button"
+                disabled={pageIdx() >= total() - 1}
+                onClick={() => setPageIdx(pageIdx() + 1)}
+              >
+                Next
+              </button>
+            </nav>
           </div>
         </div>
       </Show>

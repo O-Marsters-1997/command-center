@@ -26,7 +26,7 @@ const page = (soloProject: string): ReposView =>
     last_import_error: null,
     groups: [
       {
-        scope: { label: "acme", kind: "project", value: "acme", hue: 1, initial: "A", path: "" },
+        scope: { label: "acme", kind: "project", value: "acme", path: "" },
         anchor: "p-acme",
         count: 1,
         rows: [
@@ -39,7 +39,7 @@ const page = (soloProject: string): ReposView =>
         ],
       },
       {
-        scope: { label: "No project", kind: "repo", value: "", hue: 0, initial: "", path: "" },
+        scope: { label: "No project", kind: "repo", value: "", path: "" },
         anchor: "p-",
         count: 1,
         rows: [
@@ -52,8 +52,8 @@ const page = (soloProject: string): ReposView =>
         ],
       },
     ],
-    projects: [{ name: "acme", hue: 1 }],
-    new_project: { default_hue: 2, hues: [1, 2, 3], repos: ["acme/alpha", "acme/solo"] },
+    projects: [{ name: "acme" }],
+    new_project: { repos: ["acme/alpha", "acme/solo"] },
   }) as unknown as ReposView;
 
 const hit = (full_name: string, extra: Partial<RepoRow> = {}): RepoRow =>
@@ -96,13 +96,14 @@ test("renders groups, rows, offers and the new project form from the view model"
   expect(container.querySelector("[data-scope=repo] h2")?.textContent).toContain("No project");
   expect(container.querySelector("[data-scope=repo] [data-hue]")).toBeNull();
   expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("2 open");
-  expect(container.querySelector("a[href='/repos/acme/solo']")?.textContent).toContain("Refused");
+  expect(container.querySelector("[data-scope=repo] a[href='/repos/acme/solo']")?.textContent).toContain("Refused");
   const offers = container.querySelector("ul[aria-label='features of acme/alpha']")!;
   expect(offers.textContent).toContain("Import 2 tickets");
   expect(offers.textContent).toContain("Imported");
   expect(offers.querySelector("a[href='/f/project:x/launch']")?.textContent).toBe("Launch 1 ready");
-  expect(container.querySelector<HTMLInputElement>("#new-project input[type=radio][value='2']")?.checked).toBe(true);
+  expect(container.querySelector("#new-project input[type=radio]")).toBeNull();
   expect(container.querySelectorAll("#new-project input[name=repo]").length).toBe(2);
+  expect(container.querySelector("[role=alert] a[href='/repos/acme/solo']")?.textContent).toContain("fix it");
 });
 
 test("moving a repo posts the project and the refetched row shows it", async () => {
@@ -123,6 +124,7 @@ test("moving a repo posts the project and the refetched row shows it", async () 
   expect(Object.fromEntries(posts[0]!.body)).toEqual({ project: "acme", return: "/repos" });
   const trigger = container.querySelector<HTMLButtonElement>("button[aria-label='project of acme/solo']")!;
   expect(trigger.textContent).toBe("acme");
+  expect(container.querySelector("[role=status]")?.textContent).toBe("Saved");
 });
 
 test("searching lists hits and Track posts the repo", async () => {

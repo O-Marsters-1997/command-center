@@ -20,15 +20,17 @@ import { Textarea } from "@cc/ui/textarea.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
-import { Rightbar } from "../../components/layout/rightbar.tsx";
+import { DetailsPanel } from "../../components/layout/details-panel.tsx";
+import { ChangesPage } from "../changes/page.tsx";
 import { useView } from "../../api/views.ts";
 import { postVerb } from "../../api/actions.ts";
 import { get } from "../../api/client.ts";
 import { openLogStream } from "../../api/log-stream.ts";
 import { appendBoundary, appendLive, draftFor, isPinned, saveDraft, type LiveItem } from "./session-log.ts";
-import { hasRightbar } from "../../lib/page-styles.ts";
 import type { LogLine } from "@cc/wire/transcripts.ts";
-import type { SessionPage, StackLink } from "@cc/wire/view.ts";
+import type { ChangesPage as ChangesView, Confirm, NeedsCard, SessionPage, StackLink, VerbSection } from "@cc/wire/view.ts";
+
+const verbSections: VerbSection[] = ["run", "pr", "launch", "danger"];
 
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 const skillPill =
@@ -38,14 +40,14 @@ const diffRow: Record<string, string> = {
   del: "bg-s-failed-soft shadow-[inset_2px_0_var(--color-s-failed)]",
 };
 const pulseCard =
-  "rounded-card border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
+  "rounded-lg border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseLimits = "mt-4 grid list-none gap-4 p-0";
 const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
 const stackRowBase =
   "flex min-h-[30px] items-center gap-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
 const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
 const stackFoldRow = `${stackRowBase} text-muted`;
-const stackLink = "max-[759px]:inline-flex max-[759px]:min-h-(--hit-min)";
+const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
 const stackHeading = "mb-1 flex items-center gap-1.5 text-xs font-medium text-muted";
 const stackCount = "font-normal text-meta tabular-nums";
@@ -95,11 +97,11 @@ export function LogLineView(props: { line: LogLine }) {
                       {props.line.verb}
                     </span>
                     <Show when={props.line.arg}>
-                      <code class="min-w-0 flex-1 overflow-hidden text-2xs text-ellipsis whitespace-nowrap text-meta group-hover/head:text-fg-2 group-open/call:text-fg-2">
+                      <code class="min-w-0 flex-1 overflow-hidden text-xs text-ellipsis whitespace-nowrap text-meta group-hover/head:text-fg-2 group-open/call:text-fg-2">
                         {props.line.arg}
                       </code>
                     </Show>
-                    <span class="ml-auto flex-none font-mono text-2xs whitespace-nowrap text-muted group-data-[glyph=failed]/call:text-s-failed max-[640px]:ml-0">
+                    <span class="ml-auto flex-none font-mono text-xs whitespace-nowrap text-muted group-data-[glyph=failed]/call:text-s-failed max-[640px]:ml-0">
                       <Show
                         when={!props.line.failed && (props.line.added || props.line.removed)}
                         fallback={props.line.result}
@@ -417,7 +419,7 @@ function RawLogTable(props: { page: SessionPage }) {
                     <td class="font-mono">{l.Tool}</td>
                     <td>
                       <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
-                        <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-2xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
                           {l.JSON}
                         </pre>
                       </Collapsible>
@@ -543,6 +545,7 @@ function Insights(props: { page: SessionPage }) {
                   <th scope="col">start</th>
                   <th scope="col">duration</th>
                   <th scope="col">tokens</th>
+                  <th scope="col">cost</th>
                   <th scope="col">tool calls</th>
                   <th scope="col">outcome</th>
                 </tr>
@@ -560,6 +563,7 @@ function Insights(props: { page: SessionPage }) {
                       <td class="font-mono">{r.start}</td>
                       <td class="font-mono">{r.duration}</td>
                       <td class="font-mono">{r.tokens}</td>
+                      <td class="font-mono">{r.cost || "—"}</td>
                       <td class="font-mono">{r.tool_calls}</td>
                       <td>{r.outcome}</td>
                     </tr>
@@ -605,11 +609,11 @@ function StackRow(props: { link: StackLink }) {
       <Show when={props.link.glyph}>
         <StatusDot word={props.link.glyph} />
       </Show>
-      <span class="flex-none font-mono text-2xs text-meta tabular-nums">{props.link.ref}</span>
+      <span class="flex-none font-mono text-xs text-meta tabular-nums">{props.link.ref}</span>
       <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
         {props.link.title || props.link.ref}
       </span>
-      <span class="flex-none font-mono text-2xs text-meta tabular-nums">
+      <span class="flex-none font-mono text-xs text-meta tabular-nums">
         {props.link.metric || (props.link.wave ? `wave ${props.link.wave}` : "")}
       </span>
       <Show when={props.link.label}>
@@ -658,11 +662,11 @@ function StackDetails(props: { page: SessionPage }) {
           This ticket
         </h3>
         <Show when={stack().blockers.length}>
-          <p class="mt-1.5 text-2xs text-meta">Blocked by</p>
+          <p class="mt-1.5 text-xs text-meta">Blocked by</p>
           <StackList links={stack().blockers} />
         </Show>
         <Show when={stack().unlocks.length}>
-          <p class="mt-1.5 text-2xs text-meta">Merging it unlocks</p>
+          <p class="mt-1.5 text-xs text-meta">Merging it unlocks</p>
           <StackList links={stack().unlocks} />
         </Show>
         <Show when={!stack().blockers.length && !stack().unlocks.length}>
@@ -690,13 +694,15 @@ function StackDetails(props: { page: SessionPage }) {
             {props.page.row.spend_pct_week.toFixed(2)}% of week
           </Show>
         </dd>
+        <dt>Cost</dt>
+        <dd class="font-mono">{props.page.row.cost || "—"}</dd>
       </DescriptionList>
       <details>
         <summary class={stackFoldSummary}>Edit blockers</summary>
         <form
           method="post"
           action="/api/ticket"
-          class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-[759px]:[&_button]:min-h-(--hit-min) max-[759px]:[&_input]:min-h-(--hit-min) max-[759px]:[&_input]:w-full"
+          class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
         >
           <input type="hidden" name="ticket" value={props.page.row.url} />
           <input type="hidden" name="branch" value={props.page.row.branch} />
@@ -749,13 +755,100 @@ function StackActivity(props: { page: SessionPage }) {
   );
 }
 
+function DiffTab(props: { page: SessionPage }) {
+  const changes = useView<ChangesView>(() => props.page.changes_path, "id");
+  return (
+    <Errored fallback={<p class="m-0 text-xs text-meta">This ticket has no diff to review.</p>}>
+      <Loading fallback={<Skeleton label="Loading diff" class="h-24" />}>
+        <Show when={changes.ticket}>
+          <p class="m-0 font-mono text-xs">
+            {changes.files.length} files <span class="text-s-done">+{changes.added}</span>{" "}
+            <span class="text-s-failed">−{changes.deleted}</span>
+          </p>
+          <ul class="m-0 flex list-none flex-col p-0 text-xs">
+            <For each={changes.files}>
+              {(f) => (
+                <li class="flex items-baseline gap-2 py-0.5">
+                  <span class="min-w-0 flex-1 overflow-hidden font-mono text-ellipsis whitespace-nowrap">{f.Path}</span>
+                  <span class="flex-none font-mono text-s-done">+{f.Added}</span>
+                  <span class="flex-none font-mono text-s-failed">−{f.Deleted}</span>
+                </li>
+              )}
+            </For>
+          </ul>
+          <a class={button()} href={props.page.changes_path}>
+            Open review
+          </a>
+        </Show>
+      </Loading>
+    </Errored>
+  );
+}
+
 function StackPanel(props: { page: SessionPage }) {
   return (
-    <Rightbar
-      inProgress={props.page.stack.in_flight.length}
-      details={<StackDetails page={props.page} />}
-      activity={<StackActivity page={props.page} />}
+    <DetailsPanel
+      overview={
+        <>
+          <StackDetails page={props.page} />
+          <StackActivity page={props.page} />
+        </>
+      }
+      diff={<DiffTab page={props.page} />}
     />
+  );
+}
+
+const cardTone: Record<string, string> = {
+  attention: "border-accent-line bg-accent-soft",
+  failed: "border-s-failed bg-s-failed-soft",
+  quiet: "border-border bg-surface",
+};
+
+function NeedsCardView(props: {
+  card: NeedsCard;
+  onAction: (verb: string) => void;
+}) {
+  return (
+    <section class={["flex flex-col gap-2 rounded-lg border px-4 py-3", cardTone[props.card.tone]]} aria-label={props.card.title}>
+      <h2 class="m-0 flex items-center gap-2 text-sm font-semibold">
+        <StatusDot word={props.card.word} />
+        {props.card.title}
+      </h2>
+      <Show when={props.card.why}>
+        <p class="m-0 text-sm text-fg-2">{props.card.why}</p>
+      </Show>
+      <div class="flex flex-wrap gap-2">
+        <For each={props.card.actions}>
+          {(a) => (
+            <button
+              class={button({ variant: a.primary ? "primary" : "default" })}
+              type="button"
+              onClick={() => props.onAction(a.verb)}
+            >
+              {a.label}
+            </button>
+          )}
+        </For>
+      </div>
+    </section>
+  );
+}
+
+function ResultCards(props: { page: SessionPage }) {
+  return (
+    <For each={props.page.results}>
+      {(r) => (
+        <section class="flex items-center gap-3 rounded-lg border border-border-soft bg-surface px-4 py-3 text-sm" aria-label="Run result">
+          <span class="min-w-0 flex-1 font-mono text-xs tabular-nums">{r.summary}</span>
+          <Show when={r.prurl}>
+            <a class="flex-none rounded-full border border-border px-2 font-mono text-xs" href={r.prurl} target="_blank" rel="noopener">
+              {r.pr_label || "PR"}
+            </a>
+          </Show>
+        </section>
+      )}
+    </For>
   );
 }
 
@@ -838,7 +931,7 @@ function Composer(props: { page: SessionPage }) {
             Worktree
           </span>
           <button
-            class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent text-md text-accent-on hover:bg-accent-hover focus-visible:shadow-focus max-[759px]:size-(--hit-min)"
+            class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent text-md text-accent-on hover:bg-accent-hover focus-visible:shadow-focus max-phone:size-(--hit-min)"
             type="submit"
             aria-label={props.page.awaiting_input ? "Reply" : "Send"}
           >
@@ -856,7 +949,7 @@ function Composer(props: { page: SessionPage }) {
 }
 
 function Actions(props: { page: SessionPage }) {
-  const [confirming, setConfirming] = createSignal<{ verb: string; text: string } | null>(null);
+  const [confirming, setConfirming] = createSignal<{ verb: string; confirm: Confirm } | null>(null);
   const [fixing, setFixing] = createSignal(false);
   const [fixPrompt, setFixPrompt] = createSignal(() => props.page.fix_ci_prompt);
   const [error, setError] = createSignal("");
@@ -870,37 +963,50 @@ function Actions(props: { page: SessionPage }) {
     }
   };
 
+  const act = (verb: string) => {
+    const confirm = props.page.actions.find((a) => a.verb === verb)?.confirm;
+    if (confirm) setConfirming({ verb, confirm });
+    else void run({ verb });
+  };
+
   return (
     <div class="flex flex-col gap-3">
-      <div
-        class={[
-          "flex flex-wrap gap-2",
-          props.page.callout
-            ? "rounded-lg border border-border bg-surface px-4 py-3 data-[glyph=attention]:border-accent-line data-[glyph=attention]:bg-[color-mix(in_oklab,var(--color-accent-soft),var(--color-surface)_40%)] data-[glyph=failed]:border-[color-mix(in_oklab,var(--color-s-failed),var(--color-surface)_70%)] data-[glyph=failed]:bg-[color-mix(in_oklab,var(--color-s-failed-soft),var(--color-surface)_40%)]"
-            : "",
-        ]}
-        data-glyph={props.page.row.glyph}
-      >
-        <For each={props.page.actions}>
-          {(a) => (
-            <span>
-              <button
-                class={button()}
-                type="button"
-                data-key={a.key || undefined}
-                disabled={a.pending}
-                onClick={() =>
-                  a.confirm ? setConfirming({ verb: a.verb, text: a.confirm }) : void run({ verb: a.verb })
-                }
-              >
-                {a.label}
-              </button>
-              <Show when={a.pending}>
-                <span class={pendingMark} data-glyph="pending">
-                  queued
-                </span>
-              </Show>
-            </span>
+      <Show when={props.page.card}>{(card) => <NeedsCardView card={card()} onAction={act} />}</Show>
+      <div class="flex flex-wrap gap-2" data-glyph={props.page.row.glyph}>
+        <For each={verbSections}>
+          {(section) => (
+            <Show when={props.page.actions.some((a) => a.section === section)}>
+              <div class="flex flex-wrap gap-2" role="group" data-section={section}>
+                <For each={props.page.actions.filter((a) => a.section === section)}>
+                  {(a) => (
+                    <span>
+                      <button
+                        class={button()}
+                        type="button"
+                        data-key={a.key || undefined}
+                        disabled={a.pending || !a.available}
+                        title={a.available ? undefined : a.why}
+                        onClick={() => {
+                          const confirm = a.confirm;
+                          if (confirm) setConfirming({ verb: a.verb, confirm });
+                          else void run({ verb: a.verb });
+                        }}
+                      >
+                        {a.label}
+                      </button>
+                      <Show when={!a.available}>
+                        <span class="text-muted text-xs">{a.why}</span>
+                      </Show>
+                      <Show when={a.pending}>
+                        <span class={pendingMark} data-glyph="pending">
+                          queued
+                        </span>
+                      </Show>
+                    </span>
+                  )}
+                </For>
+              </div>
+            </Show>
           )}
         </For>
         <Show when={props.page.fix_ci}>
@@ -937,8 +1043,22 @@ function Actions(props: { page: SessionPage }) {
           </p>
         )}
       </For>
-      <Dialog open={confirming() !== null} title="Confirm" onClose={() => setConfirming(null)}>
-        <p>{confirming()?.text}</p>
+      <Dialog
+        open={confirming() !== null}
+        title={confirming()?.confirm.title ?? "Confirm"}
+        onClose={() => setConfirming(null)}
+      >
+        <p>{confirming()?.confirm.body}</p>
+        <dl>
+          <For each={confirming()?.confirm.risk ?? []}>
+            {(r) => (
+              <div class="flex gap-2">
+                <dt class="text-muted">{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
         <div class={launchActions}>
           <Button variant="ghost" onClick={() => setConfirming(null)}>
             Cancel
@@ -951,7 +1071,7 @@ function Actions(props: { page: SessionPage }) {
               if (c) void run({ verb: c.verb });
             }}
           >
-            Confirm
+            {confirming()?.confirm.action ?? "Confirm"}
           </Button>
         </div>
       </Dialog>
@@ -999,10 +1119,11 @@ function Actions(props: { page: SessionPage }) {
 function SessionBody(props: { page: SessionPage }) {
   const row = () => props.page.row;
   return (
-    <article class={hasRightbar} data-session={row().url}>
-      <div class="mx-auto flex w-full max-w-[720px] min-w-0 flex-col gap-4 max-[1179px]:[grid-row:2]">
+    <article class="flex flex-col gap-4" data-session={row().url}>
+      <StackPanel page={props.page} />
+      <div class={["mx-auto flex w-full min-w-0 flex-col gap-4", props.page.review ? "" : "max-w-[720px]"]}>
         <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 class="m-0 min-w-0 text-xl leading-[1.25] font-semibold tracking-display text-balance">
+          <h1 class="m-0 min-w-0 text-display leading-[1.25] font-semibold tracking-display text-balance">
             {row().title || props.page.ref}
           </h1>
           <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted [&_[title]]:cursor-help [&_a]:text-inherit [&_a]:underline-offset-[3px] [&>*+*]:before:mr-2 [&>*+*]:before:inline-block [&>*+*]:before:size-[3px] [&>*+*]:before:rounded-full [&>*+*]:before:bg-border-strong [&>*+*]:before:align-middle [&>*+*]:before:content-['']">
@@ -1030,9 +1151,6 @@ function SessionBody(props: { page: SessionPage }) {
               </span>
             </Show>
           </p>
-          <Show when={props.page.callout && row().detail}>
-            <p class="m-0 basis-full text-sm text-fg-2">{row().detail}</p>
-          </Show>
           <Show when={props.page.protected_links.length}>
             <section aria-label="Protected changes">
               <h2 class="text-sm font-medium">Protected changes</h2>
@@ -1121,33 +1239,46 @@ function SessionBody(props: { page: SessionPage }) {
           >
             Insights
           </a>
-          <a class={pillTab()} href={props.page.changes_path}>
-            Changes
+          <a
+            class={pillTab()}
+            href={props.page.review ? props.page.transcript_path : props.page.changes_path}
+            data-key="d"
+            aria-current={props.page.review ? "page" : undefined}
+          >
+            Review
           </a>
         </nav>
         <Show
-          when={props.page.insights_on}
-          fallback={
-            <Show when={props.page.raw} fallback={<Transcript page={props.page} />}>
-              <RawLogTable page={props.page} />
-            </Show>
-          }
+          when={!props.page.review}
+          fallback={<ChangesPage />}
         >
-          <Insights page={props.page} />
+          <Show
+            when={props.page.insights_on}
+            fallback={
+              <Show when={props.page.raw} fallback={<Transcript page={props.page} />}>
+                <RawLogTable page={props.page} />
+              </Show>
+            }
+          >
+            <Insights page={props.page} />
+          </Show>
+          <ResultCards page={props.page} />
+          <Actions page={props.page} />
+          <Composer page={props.page} />
         </Show>
-        <Actions page={props.page} />
-        <Composer page={props.page} />
       </div>
-      <StackPanel page={props.page} />
     </article>
   );
 }
 
-export default function Session() {
+export default function Session(props: { review?: boolean }) {
   const params = useParams();
   const location = useLocation();
   const page = useView<SessionPage>(
-    () => `/s/${params.owner}/${params.name}/${params.n}${location.search}`,
+    () =>
+      `/s/${params.owner}/${params.name}/${params.n}${location.search}${
+        props.review ? `${location.search ? "&" : "?"}review=1` : ""
+      }`,
     "url",
   );
   return (

@@ -11,6 +11,74 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
+func TestWaves(t *testing.T) {
+	t.Parallel()
+
+	a := ticket("1", "cc-1-a")
+	b := ticket("2", "cc-2-b", a.URL)
+	c := ticket("3", "cc-3-c", a.URL, b.URL)
+	other := ticket("4", "cc-4-other")
+	for _, tk := range []*derive.Ticket{&a, &b, &c} {
+		tk.Feature = "f"
+	}
+	other.Feature = "g"
+
+	tests := []struct {
+		name    string
+		merged  []derive.Ticket
+		feature string
+		want    []derive.Wave
+	}{
+		{
+			name:    "unmerged blockers gate the next wave",
+			feature: "f",
+			want: []derive.Wave{
+				{N: 1, Tickets: []derive.TicketURL{a.URL}},
+				{N: 2, Tickets: []derive.TicketURL{b.URL}, Waits: []derive.TicketURL{a.URL}},
+				{N: 3, Tickets: []derive.TicketURL{c.URL}, Waits: []derive.TicketURL{a.URL, b.URL}},
+			},
+		},
+		{
+			name:    "a merged blocker drops out of the waits",
+			feature: "f",
+			merged:  []derive.Ticket{a},
+			want: []derive.Wave{
+				{N: 1, Tickets: []derive.TicketURL{a.URL}},
+				{N: 2, Tickets: []derive.TicketURL{b.URL}},
+				{N: 3, Tickets: []derive.TicketURL{c.URL}, Waits: []derive.TicketURL{b.URL}},
+			},
+		},
+		{name: "an unknown feature has no waves", feature: "none"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			prs := openPRs(a, b, c)
+			runs := map[derive.TicketURL]derive.RunSummary{}
+			for _, m := range tt.merged {
+				prs[key(m.Branch)] = derive.PR{Number: 1, State: derive.Merged}
+				runs[m.URL] = derive.RunSummary{}
+			}
+			snap := deriveSnap(derive.Rules{}, derive.Input{
+				Tickets: []derive.Ticket{a, b, c, other}, Runs: runs, Obs: derive.Observation{PRs: prs},
+			})
+			got := derive.Waves(tt.feature, snap)
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("Waves(%q) mismatch (-want +got):\n%s", tt.feature, diff)
+			}
+			numbers := derive.WaveNumbers(map[derive.TicketURL][]derive.TicketURL{a.URL: nil, b.URL: {a.URL}, c.URL: {a.URL, b.URL}})
+			for _, w := range got {
+				for _, url := range w.Tickets {
+					if numbers[url] != w.N {
+						t.Errorf("%s in wave %d, WaveNumbers says %d", url, w.N, numbers[url])
+					}
+				}
+			}
+		})
+	}
+}
+
 func runStep(command bool) workflow.Next {
 	return workflow.Next{Kind: workflow.NextRun, Step: option.Some(workflow.Step{Name: "s", Command: command})}
 }

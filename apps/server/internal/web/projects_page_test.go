@@ -49,12 +49,12 @@ func TestProjectsPage(t *testing.T) {
 	t.Parallel()
 
 	for name, run := range map[string]func(*testing.T){
-		"create groups its repos under a square":   testCreateProjectGroups,
-		"a loose repo has no square":               testLooseRepo,
-		"new project form preselects the free hue": testNewProjectFormHue,
-		"edit renames and keeps repos and hue":     testEditProjectRenames,
-		"delete leaves repos loose":                testDeleteProject,
-		"repo select moves and loosens a repo":     testRepoSelectMoves,
+		"create groups its repos under a square": testCreateProjectGroups,
+		"a loose repo has no square":             testLooseRepo,
+		"new project form lists tracked repos":   testNewProjectFormRepos,
+		"edit renames and keeps repos":           testEditProjectRenames,
+		"delete leaves repos loose":              testDeleteProject,
+		"repo select moves and loosens a repo":   testRepoSelectMoves,
 	} {
 		t.Run(name, run)
 	}
@@ -65,7 +65,7 @@ func testCreateProjectGroups(t *testing.T) {
 	t.Parallel()
 	server := projectsServer(t)
 
-	form := url.Values{"name": {"acme"}, "hue": {"1"}, "repo": {"acme/alpha", "acme/beta"}}
+	form := url.Values{"name": {"acme"}, "repo": {"acme/alpha", "acme/beta"}}
 	rec := do(t, server, http.MethodPost, "/api/projects", req{Form: form})
 
 	if rec.Code != http.StatusSeeOther {
@@ -76,8 +76,8 @@ func testCreateProjectGroups(t *testing.T) {
 	if !ok {
 		t.Fatalf("no project group acme in %+v", page.Groups)
 	}
-	if group.Scope.Hue != 1 || group.Scope.Initial != "A" || group.Count != 2 {
-		t.Errorf("project group = %+v, want hue 1, initial A, two repos", group.Scope)
+	if group.Count != 2 {
+		t.Errorf("project group = %+v count %d, want two repos", group.Scope, group.Count)
 	}
 	if diff := cmp.Diff([]string{"acme/alpha", "acme/beta"}, groupRepos(group)); diff != "" {
 		t.Errorf("project repos mismatch (-want +got):\n%s", diff)
@@ -98,35 +98,18 @@ func testLooseRepo(t *testing.T) {
 		t.Fatalf("groups = %+v, want only the loose group", page.Groups)
 	}
 	loose := page.Groups[0]
-	if loose.Scope.Kind != view.ScopeRepo || loose.Scope.Label != "No project" || loose.Scope.Initial != "" {
-		t.Errorf("loose group scope = %+v, want repo kind, No project, no square", loose.Scope)
+	if loose.Scope.Kind != view.ScopeRepo || loose.Scope.Label != "No project" {
+		t.Errorf("loose group scope = %+v, want repo kind and No project", loose.Scope)
 	}
 	if got := repoRow(t, page, "acme/solo").Project; got != "" {
 		t.Errorf("loose repo project = %q, want none", got)
 	}
 }
 
-func testNewProjectFormHue(t *testing.T) {
+func testNewProjectFormRepos(t *testing.T) {
 	t.Helper()
-	server := projectsServer(t)
-	for _, tt := range []struct {
-		name string
-		form url.Values
-	}{
-		{name: "first hue", form: url.Values{"name": {"one"}, "hue": {"1"}}},
-		{name: "second hue", form: url.Values{"name": {"two"}, "hue": {"2"}}},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			if rec := do(t, server, http.MethodPost, "/api/projects", req{Form: tt.form}); rec.Code != http.StatusSeeOther {
-				t.Fatalf("create %v = %d", tt.form, rec.Code)
-			}
-		})
-	}
-
-	form := apiRepos(t, server).NewProject
-	if form.DefaultHue != 3 {
-		t.Errorf("default hue = %d, want the free hue 3", form.DefaultHue)
-	}
+	t.Parallel()
+	form := apiRepos(t, projectsServer(t)).NewProject
 	if diff := cmp.Diff([]string{"acme/alpha", "acme/beta", "acme/solo"}, form.Repos); diff != "" {
 		t.Errorf("new project repos mismatch (-want +got):\n%s", diff)
 	}
@@ -136,10 +119,10 @@ func testEditProjectRenames(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 	server := projectsServer(t)
-	form := url.Values{"name": {"acme"}, "hue": {"2"}, "repo": {"acme/alpha"}}
+	form := url.Values{"name": {"acme"}, "repo": {"acme/alpha"}}
 	do(t, server, http.MethodPost, "/api/projects", req{Form: form})
 
-	rec := do(t, server, http.MethodPost, "/api/projects/acme", req{Form: url.Values{"name": {"acme-co"}, "hue": {"2"}}})
+	rec := do(t, server, http.MethodPost, "/api/projects/acme", req{Form: url.Values{"name": {"acme-co"}}})
 
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("POST /api/projects/acme = %d, want 303", rec.Code)
@@ -152,8 +135,8 @@ func testEditProjectRenames(t *testing.T) {
 	if !ok {
 		t.Fatalf("no group acme-co in %+v", page.Groups)
 	}
-	if group.Scope.Hue != 2 || group.Scope.Initial != "A" || group.Count != 1 {
-		t.Errorf("renamed project = %+v count %d, want hue 2, initial A, one repo", group.Scope, group.Count)
+	if group.Count != 1 {
+		t.Errorf("renamed project = %+v count %d, want one repo", group.Scope, group.Count)
 	}
 }
 
@@ -161,7 +144,7 @@ func testDeleteProject(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 	server := projectsServer(t)
-	form := url.Values{"name": {"acme"}, "hue": {"1"}, "repo": {"acme/alpha"}}
+	form := url.Values{"name": {"acme"}, "repo": {"acme/alpha"}}
 	do(t, server, http.MethodPost, "/api/projects", req{Form: form})
 
 	if rec := do(t, server, http.MethodPost, "/api/projects/acme/delete", req{}); rec.Code != http.StatusSeeOther {
@@ -181,7 +164,7 @@ func testRepoSelectMoves(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 	server := projectsServer(t)
-	do(t, server, http.MethodPost, "/api/projects", req{Form: url.Values{"name": {"acme"}, "hue": {"1"}}})
+	do(t, server, http.MethodPost, "/api/projects", req{Form: url.Values{"name": {"acme"}}})
 
 	move := url.Values{"project": {"acme"}, "return": {"/repos/acme/solo"}}
 	moveRec := do(t, server, http.MethodPost, "/api/repos/acme/solo/project", req{Form: move})

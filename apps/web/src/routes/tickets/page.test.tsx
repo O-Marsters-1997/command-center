@@ -14,7 +14,6 @@ const row = (over: object) => ({
   feature: "project:auth",
   feature_title: "auth",
   project: "acme",
-  project_hue: 1,
   title: "First",
   glyph: "ready",
   label: "Ready to launch",
@@ -32,6 +31,7 @@ const row = (over: object) => ({
   selectable: true,
   armed: false,
   session_path: "/s/acme/web/1",
+  buttons: [],
   ...over,
 });
 
@@ -64,6 +64,7 @@ async function open(body: object) {
       "/api/rail": emptyRail,
       "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
       "/api/tickets": body,
+      "/api/launch/preview": { summary: "Launches 1 now", button: "Launch 1 now", warn: "", picks: [], then: [] },
     }),
   );
   const { container } = render(() => {
@@ -89,7 +90,47 @@ test("renders the purpose line, filter tabs and a row per ticket", async () => {
   expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/s/acme/web/1", "/s/acme/web/1"]);
   expect(rows[1]?.textContent).toContain("untitled");
   expect(rows[1]?.textContent).toContain("Locks 1 ticket.");
-  expect(page.querySelectorAll("input[data-select][data-armed]").length).toBe(1);
+  expect(page.querySelectorAll("[data-armed]").length).toBe(1);
+});
+
+test("selecting a row shows the server's bulk bar label and launch link", async () => {
+  const page = await open(board);
+  expect(page.querySelector("#select-bar")).toBeNull();
+
+  await interact("tick the first row", async () => {
+    page.querySelector<HTMLInputElement>("[data-row] input[type=checkbox]")?.click();
+    await vi.waitFor(() => expect(page.querySelector("[data-select-launch]")?.textContent).toBe("Launch 1 now"));
+  });
+
+  expect(page.querySelector("#select-bar")?.textContent).toContain("Launches 1 now");
+  expect(page.querySelector("[data-select-launch]")?.getAttribute("href")).toBe(
+    "/launch?ticket=https%3A%2F%2Fgithub.com%2Facme%2Fweb%2Fissues%2F1",
+  );
+});
+
+test("search narrows the rows", async () => {
+  const page = await open(board);
+
+  await interact("search for first", async () => {
+    const input = page.querySelector<HTMLInputElement>("input[type=search]");
+    if (!input) throw new Error("no search field");
+    input.value = "first";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => expect(page.querySelectorAll("a[data-ref]").length).toBe(1));
+  });
+});
+
+test("groups by feature when asked", async () => {
+  const page = await open(board);
+
+  await interact("group by feature", async () => {
+    page.querySelector<HTMLElement>("[aria-label='group by'] button:last-child")?.click();
+    await vi.waitFor(() =>
+      expect([...page.querySelectorAll("section[data-section]")].map((s) => s.getAttribute("data-section"))).toEqual([
+        "project:auth",
+      ]),
+    );
+  });
 });
 
 test("says so when no ticket matches the view", async () => {

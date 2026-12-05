@@ -100,9 +100,9 @@ describe("bindingFor", () => {
     expect(bindingFor(press("k", { metaKey: true }), false)).toBeNull();
   });
 
-  test("mod plus a digit picks the scope like the g chord", () => {
-    expect(bindingFor(press("0", { metaKey: true }), true)).toBe("g 0");
-    expect(bindingFor(press("3", { ctrlKey: true }), false)).toBe("g 3");
+  test("mod plus a digit picks the scope", () => {
+    expect(bindingFor(press("0", { metaKey: true }), true)).toBe("⌘0");
+    expect(bindingFor(press("3", { ctrlKey: true }), false)).toBe("⌘3");
     expect(bindingFor(press("3", { ctrlKey: true }), true)).toBeNull();
   });
 

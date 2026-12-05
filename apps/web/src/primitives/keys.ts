@@ -1,4 +1,5 @@
 import { initSelection } from "./select-dom";
+import { initStoreSelection } from "./select-store";
 
 export interface KeyInfo {
   readonly key: string;
@@ -56,7 +57,7 @@ export function bindingFor(e: KeyInfo, apple: boolean): string | null {
   const mod = apple ? e.metaKey : e.ctrlKey;
   if (!mod) return name;
   if (name === "k") return "mod+k";
-  return /^[0-9]$/.test(name) ? `g ${name}` : null;
+  return /^[0-9]$/.test(name) ? `⌘${name}` : null;
 }
 
 function createChord(timers: Timers) {
@@ -178,7 +179,9 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
     },
   });
 
-  const selection = initSelection(doc, signal);
+  const domSelection = initSelection(doc, signal);
+  const storeSelection = initStoreSelection(doc);
+  const activeSelection = () => (storeSelection.hasList() ? storeSelection : domSelection);
 
   doc.addEventListener(
     "keydown",
@@ -194,6 +197,7 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
       }
       const binding = state.lookup(e, doc.activeElement);
       if (binding === null) return;
+      const selection = activeSelection();
       if (selection.hasList()) {
         const step = binding === "j" ? 1 : binding === "k" ? -1 : 0;
         if (step !== 0) {

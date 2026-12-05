@@ -40,6 +40,20 @@ test("the rail survives navigation", async ({ page }) => {
   expect(await board.rail.isMarked()).toBe(true);
 });
 
+test("the rail groups sessions and the collapse survives a reload", async ({ page }) => {
+  const board = new BoardPage(page);
+  await board.goto();
+  await expect(board.rail.links.first()).toBeVisible();
+  expect(await board.rail.groupKeys()).toContain("running");
+  await expect(board.rail.scopeSummary).toBeVisible();
+
+  await board.rail.collapseToggle.click();
+  expect(await board.rail.isCollapsed()).toBe(true);
+  await page.reload();
+  await expect(board.rail.links.first()).toBeAttached();
+  expect(await board.rail.isCollapsed()).toBe(true);
+});
+
 test("a verb shows pending, then its outcome after the tick", async ({ page }) => {
   const session = new SessionPage(page);
   await session.goto();

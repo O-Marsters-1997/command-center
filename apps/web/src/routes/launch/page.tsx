@@ -1,7 +1,8 @@
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
-import { createMemo, createSignal, Errored, flush, For, Loading, Match, onSettled, Show, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, Errored, flush, For, Loading, Match, onSettled, Show, Switch } from "solid-js";
+import { fetchLaunchPreview } from "../../api/actions.ts";
 import type { JSX } from "@solidjs/web";
-import { type Candidate, cancelHref, initialTicked, launchLabel, REFUSED, sectionsFor, toggleResult, whenLabel } from "./logic.ts";
+import { type Candidate, cancelHref, initialTicked, REFUSED, sectionsFor, toggleResult, whenLabel } from "./logic.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
@@ -28,12 +29,12 @@ import { Separator } from "@cc/ui/separator.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { postLaunch } from "../../api/actions.ts";
 import type { GlyphWord } from "@cc/wire/plan.ts";
-import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";
+import type { LaunchModal, LaunchPicker, LaunchPreviewView } from "@cc/wire/view.ts";
 import { useView } from "../../api/views.ts";
 
-const rowRef = "flex-none font-mono text-xs text-meta max-[759px]:hidden";
+const rowRef = "flex-none font-mono text-xs text-meta max-phone:hidden";
 const rowTitle = "min-w-0 truncate";
-const rowMeta = "ml-auto max-w-[55%] flex-none truncate text-xs text-meta max-[759px]:max-w-1/2";
+const rowMeta = "ml-auto max-w-[55%] flex-none truncate text-xs text-meta max-phone:max-w-1/2";
 const optionList = "m-0 grid list-none gap-0.5 p-0";
 
 const closeIcon = <Icon name="x" />;
@@ -59,7 +60,7 @@ function Section(props: {
         <ul class={optionList}>
           <For each={props.rows}>
             {(c) => (
-              <li class="flex min-h-[38px] items-center gap-2.5 rounded-sm px-2 text-sm hover:bg-surface-2 max-[759px]:min-h-12">
+              <li class="flex min-h-[38px] items-center gap-2.5 rounded-sm px-2 text-sm hover:bg-surface-2 max-phone:min-h-12">
                 <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 [&_input]:m-0 [&_input]:size-[15px] [&_input]:accent-accent">
                   <input
                     type="checkbox"
@@ -98,7 +99,7 @@ function Picks(props: { picker: LaunchPicker }) {
                 href={f.path}
               >
                 <Show when={f.project.name}>
-                  <Avatar initial={f.project.name.charAt(0).toUpperCase()} hue={f.project.hue as 1 | 2 | 3} />
+                  <Avatar initial={f.project.name.charAt(0).toUpperCase()} />
                 </Show>
                 <span class="min-w-0 flex-1 font-medium">{f.name}</span>
                 <span class="text-xs text-fg-2">
@@ -197,6 +198,48 @@ function Composer(props: { modal: LaunchModal }) {
   );
 }
 
+function PreviewPanel(props: { preview: LaunchPreviewView | null }) {
+  return (
+    <Show when={props.preview}>
+      {(preview) => (
+        <div class="mb-3 grid gap-2 text-sm" data-launch-preview>
+          <Show when={preview().warn}>
+            <Alert word="attention">{preview().warn}</Alert>
+          </Show>
+          <p class="flex flex-wrap gap-x-4 text-xs text-fg-2">
+            <span>{preview().slots}</span>
+            <Show when={preview().usage}>
+              <span>{preview().usage}</span>
+            </Show>
+          </p>
+          <Show when={preview().picks.some((p) => p.refusal)}>
+            <ul class="m-0 grid list-none gap-0.5 p-0 text-xs text-fg-2" aria-label="refused picks">
+              <For each={preview().picks.filter((p) => p.refusal)}>
+                {(pick) => (
+                  <li>
+                    <b class="font-medium">{pick.word}</b> <span class="text-muted">{pick.refusal}</span>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+          <Show when={preview().then.length > 0}>
+            <ol class="m-0 grid list-none gap-0.5 p-0 text-xs text-fg-2" aria-label="wave timeline">
+              <For each={preview().then}>
+                {(step) => (
+                  <li>
+                    <b class="font-medium">{step.label}</b> <span class="text-muted">{step.value}</span>
+                  </li>
+                )}
+              </For>
+            </ol>
+          </Show>
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function Form(props: { modal: LaunchModal; feature: string }) {
   const navigate = useNavigate();
   const [touched, setTouched] = createSignal<Set<string> | null>(null);
@@ -206,7 +249,22 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 
   const ticked = createMemo(() => touched() ?? initialTicked(props.modal.candidates));
   const sections = createMemo(() => sectionsFor(props.modal.candidates));
-  const label = createMemo(() => launchLabel(props.modal.candidates, ticked()));
+  const [preview, setPreview] = createSignal<LaunchPreviewView | null>(null, { name: "launch-preview" });
+  let previewSeq = 0;
+  createEffect(
+    () => [...ticked()],
+    (picks) => {
+      const seq = ++previewSeq;
+      if (picks.length === 0) return;
+      void fetchLaunchPreview(picks)
+        .then((next) => {
+          if (seq === previewSeq) setPreview(next);
+        })
+        .catch(() => undefined);
+    },
+  );
+  const label = () => (ticked().size === 0 ? "Select tickets to launch" : (preview()?.button ?? "Launch"));
+  const shown = () => (ticked().size === 0 ? null : preview());
 
   function toggle(c: Candidate, box: HTMLInputElement) {
     const result = toggleResult(props.modal.candidates, ticked(), c.url);
@@ -224,8 +282,9 @@ function Form(props: { modal: LaunchModal; feature: string }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const body = new URLSearchParams();
+    const refused = new Set(shown()?.picks.filter((p) => p.refusal).map((p) => p.url));
     for (const c of props.modal.candidates) {
-      if (!ticked().has(c.url)) continue;
+      if (!ticked().has(c.url) || refused.has(c.url)) continue;
       body.append("ticket", c.url);
       body.append("hash", `${c.url} ${c.prompt_hash}`);
     }
@@ -293,8 +352,12 @@ function Form(props: { modal: LaunchModal; feature: string }) {
         </Show>
       </div>
       <div class={launchFoot}>
+        <PreviewPanel preview={shown()} />
         <Composer modal={props.modal} />
         <div class={launchActions}>
+          <span class="mr-auto text-sm text-muted" data-launch-summary aria-live="polite">
+            {shown()?.summary ?? ""}
+          </span>
           <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
             Cancel
           </a>
@@ -323,7 +386,7 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
       <header class={launchHead}>
         <Show when={props.modal.project.name}>
           <span class="inline-flex flex-none items-center gap-1.5 border-r border-border-soft pr-2.5 text-sm text-fg-2">
-            <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} hue={props.modal.project.hue as 1 | 2 | 3} />
+            <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} />
             {props.modal.project.name}
           </span>
         </Show>

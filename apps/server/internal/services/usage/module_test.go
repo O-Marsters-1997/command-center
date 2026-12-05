@@ -202,6 +202,25 @@ func TestModule_Prune(t *testing.T) {
 	})
 }
 
+func TestModule_CostUSD(t *testing.T) {
+	t.Parallel()
+	st := cctest.Store(t)
+	m := usage.New(cctest.Pool(st), nil)
+	reconciletest.FeatureTicket(t, st, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	now := start.Add(12 * time.Hour)
+	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-time.Hour), 2)
+	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), now.Add(-6*time.Hour), 3)
+
+	got, err := m.CostUSD(t.Context(), now)
+	if err != nil {
+		t.Fatalf("CostUSD: %v", err)
+	}
+	want := map[agentlog.Window]float64{agentlog.FiveHour: 2, agentlog.SevenDay: 5}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("CostUSD mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestModule_Spend(t *testing.T) {
 	t.Parallel()
 

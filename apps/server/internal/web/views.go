@@ -89,6 +89,18 @@ func (s *Server) launchPicker(ctx context.Context, _ noQuery) (view.LaunchPicker
 	return page, nil
 }
 
+type launchPreviewForm struct {
+	Picks []string `form:"picks"`
+}
+
+func (s *Server) launchPreview(_ context.Context, in launchPreviewForm) (view.LaunchPreviewView, error) {
+	preview, err := s.view.LaunchPreview(in.Picks)
+	if err != nil {
+		return view.LaunchPreviewView{}, fmt.Errorf("preview launch: %w", err)
+	}
+	return preview, nil
+}
+
 func (s *Server) tray(ctx context.Context, _ noQuery) (view.Tray, error) {
 	tray, err := s.view.Tray(ctx, s.clock.Now())
 	if err != nil {
@@ -118,7 +130,7 @@ func (s *Server) repo(ctx context.Context, q repoQuery) (view.RepoPage, error) {
 	if !validRepo(scope) {
 		return view.RepoPage{}, handlers.Errorf(http.StatusNotFound, "repo %q is not owner/name", scope)
 	}
-	page, err := s.view.RepoPage(ctx, s.clock.Now(), scope)
+	page, err := s.view.RepoPage(ctx, s.clock.Now(), scope, s.importOffers(ctx))
 	if err != nil {
 		return view.RepoPage{}, fmt.Errorf("load repo page: %w", err)
 	}

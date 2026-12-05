@@ -32,7 +32,7 @@ func (l PreviewLabel) String() string {
 	}
 }
 
-func Preview(
+func LabelFor(
 	unlock Unlock, slice map[TicketURL]bool, activeLaunchID int64, conflictedBase string,
 ) (PreviewLabel, Reason) {
 	if activeLaunchID != 0 {
@@ -91,7 +91,7 @@ func (s Snapshot) Preview(selection []TicketURL, launchContext string) ([]Previe
 
 	rows := make([]PreviewRow, 0, len(entries))
 	for _, e := range entries {
-		label, reason := Preview(e.Unlock, slice, e.LaunchID, e.ConflictedBase)
+		label, reason := LabelFor(e.Unlock, slice, e.LaunchID, e.ConflictedBase)
 		launched := e.Ticket
 		launched.LaunchContext = launchContext
 		prompt := workflow.Compose(launched)

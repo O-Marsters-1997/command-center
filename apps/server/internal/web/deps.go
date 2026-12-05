@@ -32,6 +32,7 @@ type Deps struct {
 	AgentCommand     []string
 	Hub              *stream.Hub
 	Board            *published.Board
+	Disk             *published.DiskReadings
 	Insights         *insights.Module
 	Usage            view.Spender
 	Reconcile        *reconcile.Module

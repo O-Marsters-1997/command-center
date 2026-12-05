@@ -64,11 +64,60 @@ const page = () => ({
   ...body,
 });
 
+const sessionPage = () => ({
+  row: {
+    url: "t://1",
+    title: "A ticket",
+    glyph: "attention",
+    label: "needs you",
+    alive: false,
+    repo: "o/r",
+    branch: "b",
+    worktree: "",
+    pr_number: 0,
+    blocked_by: [],
+    checks_total: 0,
+    spend_pct_week: 0,
+    cost: "",
+  },
+  ref: "o/r#7",
+  prurl: "",
+  worked: { label: "", stats: "" },
+  protected_links: [],
+  prompt: { text: "", lead: "", kept: false },
+  has_log: false,
+  steps: [],
+  transcript_path: "/s/o/r/7",
+  raw_path: "/s/o/r/7?log=raw",
+  insights_path: "/s/o/r/7?log=insights",
+  changes_path: "/s/o/r/7/changes",
+  review: true,
+  raw: false,
+  insights_on: false,
+  results: [],
+  card: null,
+  actions: [],
+  turns: [],
+  pending_messages: [],
+  models: [],
+  efforts: [],
+  launched: null,
+  selected: null,
+  follow_up: false,
+  fix_ci: false,
+  stack: { feature: "", blockers: [], unlocks: [], in_flight: [], folds: [] },
+});
+
+const apiBody = (url: string) => {
+  if (url === "/api/keymap") return [];
+  return url.includes("/changes") ? page() : sessionPage();
+};
+
 beforeEach(() => {
   body = {};
   Element.prototype.scrollIntoView = vi.fn();
   localStorage.clear();
-  vi.stubGlobal("fetch", async (url: string) => Response.json(url === "/api/keymap" ? [] : page()));
+  vi.stubGlobal("fetch", async (url: string) => Response.json(apiBody(url)));
 });
 afterEach(() => {
   cleanup();
@@ -153,9 +202,23 @@ test("a refetch with one comment changed re-renders only that thread", async () 
 
 test("a ticket with no local tip shows an empty state, not an error", async () => {
   vi.stubGlobal("fetch", async (url: string) =>
-    url === "/api/keymap" ? Response.json([]) : new Response("not found", { status: 404 }),
+    url.includes("/changes") ? new Response("not found", { status: 404 }) : Response.json(apiBody(url)),
   );
   const { container } = await mount();
   expect(container.textContent).toContain("no diff to review");
   expect(container.querySelector("[data-route=changes] [role=alert]")).toBeNull();
+});
+
+test("review opens inside the session and pages one file at a time on a phone", async () => {
+  const { container } = await mount();
+  expect(container.querySelector("[data-session] [data-route=changes]")).not.toBeNull();
+  expect(container.querySelector("a[data-key=d]")?.getAttribute("href")).toBe("/s/o/r/7");
+  const shown = () =>
+    [...container.querySelectorAll("[data-route=changes] details.diff-file")].filter(
+      (d) => d.closest(String.raw`.max-phone\:hidden`) === null,
+    );
+  expect(shown()).toHaveLength(1);
+  container.querySelector<HTMLButtonElement>("nav[aria-label='File pager'] button:last-child")!.click();
+  await settle();
+  expect(shown()[0]?.id).toBe("f-1");
 });

@@ -6,8 +6,8 @@ import { Badge } from "@cc/ui/badge.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
-import { Icon, icon } from "@cc/ui/icon.tsx";
-import { Swatches } from "../../components/layout/swatches.tsx";
+import { icon } from "@cc/ui/icon.tsx";
+import { Toast } from "@cc/ui/toast.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Input } from "@cc/ui/input.tsx";
@@ -76,73 +76,74 @@ function OfferRow(props: { offer: FeatureOffer; submit: Submit; busy: boolean })
 
 function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: Submit; busy: boolean }) {
   return (
-    <div class="mb-2">
-      <a
-        class="grid min-h-[52px] grid-cols-[14px_minmax(0,1fr)_110px_14px] items-center gap-3 border-b border-border-soft px-2 py-1.5 text-sm text-inherit hover:bg-surface-2 max-[759px]:min-h-[60px] max-[759px]:grid-cols-[14px_minmax(0,1fr)_14px]"
-        href={props.row.path}
-      >
-        <StatusDot word={props.row.glyph}>
-          <span class="sr-only">{props.row.status}</span>
-        </StatusDot>
-        <span class="grid min-w-0">
-          <b class="font-mono text-[12.5px] font-medium">{props.row.full_name}</b>
-          <span
-            class={[
-              "truncate text-xs",
-              { "text-s-failed": props.row.glyph === "failed", "text-muted": props.row.glyph !== "failed" },
-            ]}
-          >
-            {props.row.status}
+    <li class="not-first:border-t not-first:border-border-soft">
+      <div class="grid min-h-14 grid-cols-[14px_minmax(0,1fr)_200px_auto] items-center gap-x-3 gap-y-1 py-2 pr-2 pl-3.5 text-sm hover:bg-surface-2 max-phone:grid-cols-[14px_minmax(0,1fr)]">
+        <a class="contents text-inherit no-underline" href={props.row.path}>
+          <StatusDot word={props.row.glyph}>
+            <span class="sr-only">{props.row.status}</span>
+          </StatusDot>
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <b class="truncate font-mono text-[12.5px] font-medium text-fg">{props.row.full_name}</b>
+            <span class="flex min-w-0 gap-1.5 text-xs whitespace-nowrap text-muted">
+              <b class={["flex-none font-medium", props.row.glyph === "failed" ? "text-s-failed-ink" : "text-fg-2"]}>
+                {props.row.badge}
+              </b>
+              <span class="truncate">{props.row.status}</span>
+            </span>
           </span>
-        </span>
-        <span class="text-right text-xs text-muted max-[759px]:hidden">{props.row.count}</span>
-        <Icon name="chev" class="text-meta" />
-      </a>
-      <form
-        method="post"
-        class="flex items-center gap-2 px-2 py-1"
-        onSubmit={(e) =>
-          sendForm(e, props.submit, `/api/repos/${props.row.full_name}/project`, { return: "/repos" })
-        }
-      >
-        <Select
-          name="project"
-          label={`project of ${props.row.full_name}`}
-          value={props.row.project}
-          options={[{ value: "", label: "No project" }, ...props.projects.map((p) => ({ value: p.name, label: p.name }))]}
-        />
-        <Button small type="submit" disabled={props.busy}>
-          Move
-        </Button>
-      </form>
+          <span class="text-xs tabular-nums text-fg-2 max-phone:col-start-2">{props.row.count}</span>
+        </a>
+        <form
+          method="post"
+          class="flex items-center justify-end gap-2 max-phone:col-start-2 max-phone:justify-start"
+          onChange={(e) => e.currentTarget.requestSubmit()}
+          onSubmit={(e) =>
+            sendForm(e, props.submit, `/api/repos/${props.row.full_name}/project`, { return: "/repos" })
+          }
+        >
+          <Select
+            name="project"
+            label={`project of ${props.row.full_name}`}
+            value={props.row.project}
+            options={[{ value: "", label: "No project" }, ...props.projects.map((p) => ({ value: p.name, label: p.name }))]}
+          />
+        </form>
+      </div>
       <Show when={props.row.offers.length}>
-        <ul class="m-0 list-none rounded-lg border border-border-soft p-0" aria-label={`features of ${props.row.full_name}`}>
+        <ul
+          class="m-0 list-none border-t border-border-soft p-0"
+          aria-label={`features of ${props.row.full_name}`}
+        >
           <For each={props.row.offers}>
             {(offer) => <OfferRow offer={offer} submit={props.submit} busy={props.busy} />}
           </For>
         </ul>
       </Show>
-    </div>
+    </li>
   );
 }
+
+const panel = "m-0 list-none overflow-hidden rounded-lg bg-surface p-0 shadow-raised";
 
 function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit; busy: boolean }) {
   const isProject = () => props.group.scope.kind === "project";
   return (
-    <section class="mt-[22px]" data-scope={props.group.scope.kind} id={props.group.anchor}>
-      <h2 class="m-0 mb-1 flex items-center gap-2 px-1 text-sm">
-        <Avatar
-          initial={props.group.scope.initial}
-          hue={props.group.scope.initial ? props.group.scope.hue : undefined}
-        />
-        {props.group.scope.label}
-        <span class="text-muted">{plural(props.group.count, "repo")}</span>
-      </h2>
+    <section data-scope={props.group.scope.kind} id={props.group.anchor}>
+      <div class="mb-2 flex min-h-7 items-center gap-2.5">
+        <h2 class="m-0 flex items-center gap-2 text-sm font-semibold">
+          <Show when={isProject()}>
+            <Avatar initial={props.group.scope.label.charAt(0).toUpperCase()} />
+          </Show>
+          {props.group.scope.label}
+          <span class="font-normal text-meta">{plural(props.group.count, "repo")}</span>
+        </h2>
+      </div>
       <Show when={isProject()}>
         <Collapsible class="mb-2" summary="Edit project">
           <form
             method="post"
             class="mt-2 flex flex-wrap items-center gap-2"
+            onChange={(e) => e.currentTarget.requestSubmit()}
             onSubmit={(e) =>
               sendForm(e, props.submit, `/api/projects/${encodeURIComponent(props.group.scope.value)}`)
             }
@@ -155,10 +156,6 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
               autocomplete="off"
               aria-label={`name of ${props.group.scope.value}`}
             />
-            <Swatches hues={props.page.new_project.hues} checked={props.group.scope.hue} />
-            <Button small type="submit" disabled={props.busy}>
-              Save
-            </Button>
           </form>
           <form
             method="post"
@@ -173,22 +170,32 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
           </form>
         </Collapsible>
       </Show>
-      <For each={props.group.rows}>
-        {(row) => (
-          <RepoCard row={row} projects={props.page.projects} submit={props.submit} busy={props.busy} />
-        )}
-      </For>
+      <ul class={panel}>
+        <For each={props.group.rows}>
+          {(row) => (
+            <RepoCard row={row} projects={props.page.projects} submit={props.submit} busy={props.busy} />
+          )}
+        </For>
+        <Show when={props.group.rows.length === 0}>
+          <li class="px-3.5 py-4 text-sm text-muted">
+            <b class="block text-fg">No repos in {props.group.scope.label} yet.</b>
+            Move a repo here with the project select on its row, or track a new one above.
+          </li>
+        </Show>
+      </ul>
     </section>
   );
 }
 
 function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
   return (
-    <section class="mt-6 [&>h2]:mb-2.5" id="new-project" aria-labelledby="new-project-h">
-      <h2 id="new-project-h">New project</h2>
+    <section id="new-project" aria-labelledby="new-project-h">
+      <h2 id="new-project-h" class="m-0 mb-2 text-sm font-semibold">
+        New project
+      </h2>
       <form
         method="post"
-        class="flex flex-col gap-3"
+        class={[panel, "flex flex-col gap-3 p-3.5"]}
         onSubmit={(e) => sendForm(e, props.submit, "/api/projects", { return: "/repos" })}
       >
         <Input
@@ -199,7 +206,6 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
           autocomplete="off"
           aria-label="project name"
         />
-        <Swatches hues={props.page.new_project.hues} checked={props.page.new_project.default_hue} />
         <fieldset class="flex flex-col gap-1">
           <legend class="text-muted text-xs">repos</legend>
           <For each={props.page.new_project.repos}>
@@ -263,7 +269,7 @@ function SearchResults(props: { query: string; submit: Submit; busy: boolean }) 
         <Show when={search.search_error}>
           <Alert word="failed">gh search failed: {search.search_error}</Alert>
         </Show>
-        <div class="rounded-lg bg-surface p-1 shadow-float" aria-label="repos found">
+        <div class="rounded-lg bg-surface p-1 shadow-raised" aria-label="repos found">
           <For each={search.rows}>
             {(row) => <SearchHit row={row} submit={props.submit} busy={props.busy} />}
           </For>
@@ -308,57 +314,60 @@ function RepoSearchBox(props: { submit: Submit; busy: boolean }) {
 function Content(props: { submit: Submit; busy: boolean }) {
   const page = useView<ReposView>(() => "/repos", "full_name");
   return (
-    <>
+    <div class="flex flex-col gap-8">
       <Show when={page.last_import_error}>
-        <Alert word="failed">
+        <Alert word="failed" class="rounded-lg">
           import of {page.last_import_error?.feature} refused {shortAge(page.last_import_error?.at ?? 0)}.{" "}
           {page.last_import_error?.message}
         </Alert>
       </Show>
-      <RepoSearchBox submit={props.submit} busy={props.busy} />
-      <p class="text-muted text-xs mt-1 mb-3">
-        Search runs as this machine's <code>gh</code> identity.
-      </p>
-      <div class="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="projects" class="flex flex-col gap-1 md:sticky md:top-2 md:self-start">
-          <For each={page.groups}>
-            {(group) => (
-              <a class="flex items-center gap-2 px-2 py-1" href={`#${group.anchor}`}>
-                <Avatar
-                  initial={group.scope.initial}
-                  hue={group.scope.initial ? group.scope.hue : undefined}
-                />
-                <span class="truncate">{group.scope.label}</span>
-                <span class="ml-auto text-muted text-xs">{group.count}</span>
-              </a>
-            )}
-          </For>
-          <a class="px-2 py-1" href="#new-project">
-            New project
-          </a>
-        </nav>
-        <div>
-          <For each={page.groups}>
-            {(group) => <GroupSection group={group} page={page} submit={props.submit} busy={props.busy} />}
-          </For>
-          <Show when={page.groups.length === 0}>
-            <EmptyState>no repos tracked.</EmptyState>
-          </Show>
-          <NewProject page={page} submit={props.submit} busy={props.busy} />
-        </div>
-      </div>
-    </>
+      <For each={page.groups.flatMap((g) => g.rows.filter((r) => r.glyph === "failed"))}>
+        {(row) => (
+          <Alert word="failed" class="flex items-start gap-3 rounded-lg">
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <b>{row.full_name} was refused</b>
+              <span>{row.status}</span>
+            </span>
+            <a class={button({ variant: "primary", small: true })} href={row.path}>
+              Open the repo to fix it
+            </a>
+          </Alert>
+        )}
+      </For>
+      <section aria-labelledby="track-h">
+        <h2 id="track-h" class="m-0 mb-2 text-sm font-semibold">
+          Track a repo
+        </h2>
+        <RepoSearchBox submit={props.submit} busy={props.busy} />
+        <p class="mt-1.5 mb-0 text-xs text-meta">
+          Search runs as this machine's <code>gh</code> identity.
+        </p>
+      </section>
+      <For each={page.groups}>
+        {(group) => <GroupSection group={group} page={page} submit={props.submit} busy={props.busy} />}
+      </For>
+      <Show when={page.groups.length === 0}>
+        <EmptyState>No repos tracked. Track a repo above to start launching agents in it.</EmptyState>
+      </Show>
+      <NewProject page={page} submit={props.submit} busy={props.busy} />
+    </div>
   );
 }
 
 export default function ReposPage() {
   const [pending, setPending] = createSignal(0);
   const [error, setError] = createSignal("");
+  const [saved, setSaved] = createSignal(false, { name: "repos-saved" });
+  let savedTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(savedTimer));
   const submit: Submit = async (path, fields) => {
     setPending((n) => n + 1);
     setError("");
     try {
       await post(path, fields);
+      setSaved(true);
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => setSaved(false), 4000);
       return true;
     } catch (err) {
       setError(String(err));
@@ -376,6 +385,9 @@ export default function ReposPage() {
       </PageHeader>
       <Show when={error()}>
         <Alert word="failed">{error()}</Alert>
+      </Show>
+      <Show when={saved()}>
+        <Toast>Saved</Toast>
       </Show>
       <Errored fallback={(err) => <Alert word="failed">could not load projects: {String(err)}</Alert>}>
         <Loading fallback={<Skeleton label="Loading projects" />}>

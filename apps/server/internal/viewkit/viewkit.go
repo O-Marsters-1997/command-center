@@ -16,7 +16,6 @@ type ScopeTab struct {
 
 type ProjectMark struct {
 	Name string `json:"name"`
-	Hue  int    `json:"hue"`
 }
 
 func (m ProjectMark) Initial() string {

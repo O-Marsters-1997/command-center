@@ -136,6 +136,7 @@ type ActivityPage struct {
 	Empty     string                       `json:"empty"`
 	Tabs      []ActivityTab                `json:"tabs"`
 	Features  []string                     `json:"features"`
+	Projects  []string                     `json:"projects"`
 	ReadError string                       `json:"read_error"`
 	First     int                          `json:"first"`
 	Last      int                          `json:"last"`
@@ -266,7 +267,7 @@ func NewActivityPage(
 	chrome Chrome, p ActivityParams, rows []ActivityRow, features []string, now time.Time,
 ) ActivityPage {
 	page := ActivityPage{Chrome: chrome, Params: p, Counts: map[derive.IntentOutcome]int{},
-		Features: slices.Concat([]string{}, features), Verbs: []derive.Verb{}}
+		Features: slices.Concat([]string{}, features), Projects: []string{}, Verbs: []derive.Verb{}}
 	var matched []ActivityRow
 	for _, r := range rows {
 		if !slices.Contains(page.Verbs, derive.Verb(r.Action)) {
@@ -418,6 +419,10 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		return cmp.Or(b.Queued.Compare(a.Queued), cmp.Compare(b.ID, a.ID))
 	})
 	page := NewActivityPage(chrome, params, rows, distinctFeatures(f.tickets), now)
+	for _, p := range f.projectList {
+		page.Projects = append(page.Projects, p.Name)
+	}
+	slices.SortFunc(page.Projects, compareFold)
 	if peaksErr != nil {
 		page.ReadError = fmt.Sprintf("Could not load memory: %v", peaksErr)
 	}

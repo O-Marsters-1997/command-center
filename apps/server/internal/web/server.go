@@ -43,7 +43,6 @@ type Server struct {
 	nudger     Nudger
 	pushable   pushableCache
 	agentCmd   []string
-	build      buildSource
 	hub        *stream.Hub
 	heartbeat  time.Duration
 }
@@ -86,8 +85,6 @@ func NewServer(d Deps, opts ...Option) *Server {
 		hub:        cmp.Or(d.Hub, stream.NewHub()),
 		heartbeat:  streamHeartbeat,
 	}
-	s.build.rev, s.build.repo = readBuild()
-	s.build.aheadOf = gh.CLI{}.MainAheadOf
 	for _, opt := range opts {
 		opt(s)
 	}
@@ -95,6 +92,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}
 	s.view = view.NewReader(d.Reconcile, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
+	s.view.UseDisk(d.Disk)
 	mux := http.NewServeMux()
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", viewRoute(s, s.expand))
@@ -112,7 +110,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/launch", viewRoute(s, s.launchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
-	mux.Handle("GET /api/build", s.handle(s.handleBuild))
+	mux.Handle("GET /api/palette", s.handle(s.handlePalette))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
@@ -133,8 +131,11 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/events", s.handle(s.handleEvents))
 	mux.Handle("POST /api/launch/open", s.handle(s.handleLaunchOpen))
 	mux.Handle("POST /api/launch", s.handle(s.handleLaunch))
+	mux.Handle("POST /api/launch/preview", formRoute(s, s.launchPreview))
 	mux.Handle("POST /api/verb", s.handle(handlers.ServeFunc(handlers.DecodeForm[verbForm], s.verb, respondVerb)))
 	mux.Handle("POST /api/verb/undo", formRoute(s, s.verbUndo))
+	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
+	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
 	mux.Handle("POST /api/ticket", s.handle(s.handleTicket))
 	if d.Insights != nil {
 		s.view.UseInsights(d.Insights)
@@ -218,16 +219,28 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 	return board, nil
 }
 
-func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
+func railParams(r *http.Request) view.RailParams {
 	q := r.URL.Query()
 	current := q.Get("current")
 	params := view.RailParams{
-		Sel:    view.RailSelection(current),
-		Query:  strings.TrimSpace(q.Get("q")),
-		Closed: q["closed"],
-		NavKey: view.RailNavKey(current),
+		Sel:       view.RailSelection(current),
+		NavKey:    view.RailNavKey(current),
+		Collapsed: q.Get("collapsed") == "1",
 	}
 	params.Project, params.Repo = view.RailScope(current)
+	return params
+}
+
+func (s *Server) handlePalette(w http.ResponseWriter, r *http.Request) error {
+	palette, err := s.view.Palette(r.Context(), s.clock.Now(), railParams(r))
+	if err != nil {
+		return fmt.Errorf("load palette: %w", err)
+	}
+	return writeView(w, r, palette)
+}
+
+func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
+	params := railParams(r)
 	rail, err := s.view.Rail(r.Context(), s.clock.Now(), params)
 	if err != nil {
 		return fmt.Errorf("load rail: %w", err)
