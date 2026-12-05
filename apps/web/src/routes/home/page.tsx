@@ -16,10 +16,15 @@ const TOAST_MS = 4000;
 type RowKey = { ref?: string; name?: string; label?: string; title?: string };
 const rowKey = (item: RowKey) => item.ref ?? item.name ?? item.label ?? item.title;
 
-function Block(props: { title: string; label: string; children?: JSX.Element }) {
+function Block(props: { title: string; label: string; aside?: string; children?: JSX.Element }) {
   return (
     <section class="mb-8" data-block={props.label} aria-label={props.title}>
-      <h2 class="mb-2 text-sm font-semibold text-fg">{props.title}</h2>
+      <div class="mb-2 flex items-baseline justify-between gap-3">
+        <h2 class="text-sm font-semibold text-fg">{props.title}</h2>
+        <Show when={props.aside}>
+          <span class="text-xs text-meta">{props.aside}</span>
+        </Show>
+      </div>
       {props.children}
     </section>
   );
@@ -62,6 +67,7 @@ function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => 
     >
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <StatusDot word={props.item.glyph}>{props.item.word}</StatusDot>
+        <span class="text-xs text-meta tabular-nums">{props.item.ref}</span>
         <a class="font-medium text-fg max-phone:inline-flex max-phone:min-h-(--hit-min) max-phone:items-center" href={props.item.path}>
           {props.item.title}
         </a>
@@ -99,7 +105,7 @@ function Inbox(props: { home: HomeView; onQueued: () => void }) {
 
 function Running(props: { home: HomeView }) {
   return (
-    <Block title="Running" label="running">
+    <Block title="Running" label="running" aside="Newest output first">
       <Show when={props.home.running.length} fallback={<EmptyState>{props.home.empty.running}</EmptyState>}>
         <ul class="flex flex-col divide-y divide-border-soft rounded-md border border-border">
           <For each={props.home.running}>
@@ -108,10 +114,13 @@ function Running(props: { home: HomeView }) {
                 <a class="font-medium text-fg" href={item.path}>
                   {item.title}
                 </a>
-                <span class="text-xs text-meta tabular-nums">{item.elapsed}</span>
-                <Show when={item.cost}>
-                  <span class="text-xs text-meta tabular-nums">{item.cost}</span>
-                </Show>
+                <span class="text-xs text-meta tabular-nums">{item.ref}</span>
+                <span class="ml-auto flex gap-3 text-xs text-meta tabular-nums">
+                  <Show when={item.cost}>
+                    <span>{item.cost}</span>
+                  </Show>
+                  <span>{item.elapsed}</span>
+                </span>
                 <Show when={item.tail}>
                   <span class="w-full truncate font-mono text-xs text-muted">{item.tail}</span>
                 </Show>
@@ -126,7 +135,7 @@ function Running(props: { home: HomeView }) {
 
 function Next(props: { home: HomeView; onQueued: () => void }) {
   return (
-    <Block title="Next up" label="next">
+    <Block title="Up next" label="next">
       <Show when={props.home.next.length} fallback={<EmptyState>{props.home.empty.next}</EmptyState>}>
         <ul class="flex flex-col divide-y divide-border-soft rounded-md border border-border">
           <For each={props.home.next}>
@@ -182,7 +191,7 @@ function Usage(props: { home: HomeView }) {
 function Features(props: { home: HomeView }) {
   return (
     <Show when={props.home.features.length}>
-      <Block title="Features" label="features">
+      <Block title="Features in flight" label="features">
         <ul class="flex flex-col gap-3">
           <For each={props.home.features}>
             {(f) => (
