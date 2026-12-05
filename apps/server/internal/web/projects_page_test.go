@@ -76,8 +76,8 @@ func testCreateProjectGroups(t *testing.T) {
 	if !ok {
 		t.Fatalf("no project group acme in %+v", page.Groups)
 	}
-	if group.Scope.Hue != 1 || group.Scope.Initial != "A" || group.Count != 2 {
-		t.Errorf("project group = %+v, want hue 1, initial A, two repos", group.Scope)
+	if group.Count != 2 {
+		t.Errorf("project group = %+v count %d, want two repos", group.Scope, group.Count)
 	}
 	if diff := cmp.Diff([]string{"acme/alpha", "acme/beta"}, groupRepos(group)); diff != "" {
 		t.Errorf("project repos mismatch (-want +got):\n%s", diff)
@@ -98,8 +98,8 @@ func testLooseRepo(t *testing.T) {
 		t.Fatalf("groups = %+v, want only the loose group", page.Groups)
 	}
 	loose := page.Groups[0]
-	if loose.Scope.Kind != view.ScopeRepo || loose.Scope.Label != "No project" || loose.Scope.Initial != "" {
-		t.Errorf("loose group scope = %+v, want repo kind, No project, no square", loose.Scope)
+	if loose.Scope.Kind != view.ScopeRepo || loose.Scope.Label != "No project" {
+		t.Errorf("loose group scope = %+v, want repo kind and No project", loose.Scope)
 	}
 	if got := repoRow(t, page, "acme/solo").Project; got != "" {
 		t.Errorf("loose repo project = %q, want none", got)
@@ -152,8 +152,8 @@ func testEditProjectRenames(t *testing.T) {
 	if !ok {
 		t.Fatalf("no group acme-co in %+v", page.Groups)
 	}
-	if group.Scope.Hue != 2 || group.Scope.Initial != "A" || group.Count != 1 {
-		t.Errorf("renamed project = %+v count %d, want hue 2, initial A, one repo", group.Scope, group.Count)
+	if group.Count != 1 {
+		t.Errorf("renamed project = %+v count %d, want one repo", group.Scope, group.Count)
 	}
 }
 

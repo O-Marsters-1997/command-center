@@ -36,8 +36,8 @@ func TestAPIPages(t *testing.T) {
 		{"/api/insights", []string{"params", "tiles"}},
 		{"/api/repos", []string{"groups", "projects"}},
 		{"/api/launch", []string{"features"}},
-		{"/api/rail", []string{"needs_you", "features"}},
-		{"/api/rail?current=/tickets&closed=cc-sandbox", []string{"needs_you", "features"}},
+		{"/api/rail", []string{"groups", "limits"}},
+		{"/api/rail?current=/tickets", []string{"groups", "limits"}},
 		{"/api/launch/candidates?ticket=sandbox://CC-1", []string{"models"}},
 	}
 	for _, tt := range tests {

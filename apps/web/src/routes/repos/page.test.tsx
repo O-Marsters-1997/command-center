@@ -26,7 +26,7 @@ const page = (soloProject: string): ReposView =>
     last_import_error: null,
     groups: [
       {
-        scope: { label: "acme", kind: "project", value: "acme", hue: 1, initial: "A", path: "" },
+        scope: { label: "acme", kind: "project", value: "acme", path: "" },
         anchor: "p-acme",
         count: 1,
         rows: [
@@ -39,7 +39,7 @@ const page = (soloProject: string): ReposView =>
         ],
       },
       {
-        scope: { label: "No project", kind: "repo", value: "", hue: 0, initial: "", path: "" },
+        scope: { label: "No project", kind: "repo", value: "", path: "" },
         anchor: "p-",
         count: 1,
         rows: [
@@ -52,7 +52,7 @@ const page = (soloProject: string): ReposView =>
         ],
       },
     ],
-    projects: [{ name: "acme", hue: 1 }],
+    projects: [{ name: "acme" }],
     new_project: { default_hue: 2, hues: [1, 2, 3], repos: ["acme/alpha", "acme/solo"] },
   }) as unknown as ReposView;
 

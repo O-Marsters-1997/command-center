@@ -158,7 +158,7 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 		Stages:   settings[f.params.Repo].Insights.Stages,
 		Rollups:  rollupChecks(f.repos, settings),
 		Fit:      f.spent.Fits[agentlog.SevenDay],
-		Limits:   f.chrome.Gauges,
+		Limits:   deriveGauges(f.spent, f.now),
 	}, nil
 }
 
@@ -333,7 +333,7 @@ func projectMarks(repos []repos.Repo) map[string]viewkit.ProjectMark {
 	marks := make(map[string]viewkit.ProjectMark, len(repos))
 	for _, repo := range repos {
 		if repo.Project != "" {
-			marks[repo.Name] = viewkit.ProjectMark{Name: repo.Project, Hue: repo.Hue}
+			marks[repo.Name] = viewkit.ProjectMark{Name: repo.Project}
 		}
 	}
 	return marks
@@ -355,16 +355,15 @@ func (r *Reader) buildChrome(f frame) Chrome {
 	c := Chrome{
 		Observe:      Age{Age: "never"},
 		ObserveStale: true,
-		Gauges:       deriveGauges(f.spent, now),
+		Limits:       deriveLimits(f.spent, now),
 		PageTitle:    appTitle,
 		Keymap:       Keymap,
-		Sidebar:      Sidebar{Width: sidebarInitial},
 		RepoScope:    params.Repo,
 		FeatureScope: params.Feature,
-		Launch:       NavItem{Path: params.withScope("/launch"), Key: keyLaunch},
 		Nav: []NavItem{
+			{Label: "Home", Path: params.withScope("/"), Key: keyHome, Icon: "home"},
 			{Label: "Factory", Path: params.withScope(factoryPath), Key: keyFactory, Icon: "zap"},
-			{Label: "All tickets", Path: params.withScope(ticketsPath), Key: keyTickets, Icon: "inbox", Badge: "0"},
+			{Label: "Tickets", Path: params.withScope(ticketsPath), Key: keyTickets, Icon: "inbox", Badge: "0"},
 			{
 				Label: "Insights", Key: keyInsights, Icon: "chart",
 				Path: withQuery("/insights", Params{Feature: params.Feature, Project: params.Project}.Query()),

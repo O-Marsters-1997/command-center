@@ -61,7 +61,7 @@ const page = {
   tabs: [{ label: "All", value: "", glyph: "pending", count: 1, current: true }],
   verbs: ["re-run"],
   features: ["feat-a"],
-  scope_menu: [],
+  projects: [],
   total: 1,
   page: 1,
   pages: 1,

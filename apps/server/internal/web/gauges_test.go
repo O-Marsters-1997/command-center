@@ -11,6 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
 func testRailLatestReading(t *testing.T) {
@@ -30,22 +31,13 @@ func testRailLatestReading(t *testing.T) {
 	usagetest.Readings(t, cctest.Pool(store), older, newer)
 
 	server := newServer(store, observedAt.Add(45*time.Second))
-	gauges := railJSON(t, server, "/api/rail").Gauges
-	if len(gauges) != 2 {
-		t.Fatalf("rail gauges = %d, want 2", len(gauges))
+	limits := railJSON(t, server, "/api/rail").Limits
+	want := []view.Limit{
+		{Label: "Five-hour", Pct: 42, Value: "42%", Reset: "Resets in 1h 59m"},
+		{Label: "Weekly", Value: "no reading"},
 	}
-	for i, want := range []struct {
-		label     string
-		pct       int
-		noReading bool
-	}{
-		{label: "five-hour", pct: 42},
-		{label: "weekly", noReading: true},
-	} {
-		if got := gauges[i]; got.Label != want.label || got.Pct != want.pct || got.NoReading != want.noReading {
-			t.Errorf("gauge %d = {%q %d%% noReading=%t}, want {%q %d%% noReading=%t}",
-				i, got.Label, got.Pct, got.NoReading, want.label, want.pct, want.noReading)
-		}
+	if diff := cmp.Diff(want, limits); diff != "" {
+		t.Errorf("rail limits mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -60,10 +52,9 @@ func testRailStaleReading(t *testing.T) {
 	usagetest.Readings(t, cctest.Pool(store), reading)
 
 	server := newServer(store, testNow)
-	gauge := railJSON(t, server, "/api/rail").Gauges[0]
-	if !gauge.Stale || gauge.Pct != 42 || !gauge.ReadAt.Equal(reading.At) {
-		t.Errorf("stale gauge = {stale=%t %d%% read %s}, want stale 42%% read %s",
-			gauge.Stale, gauge.Pct, gauge.ReadAt, reading.At)
+	limit := railJSON(t, server, "/api/rail").Limits[0]
+	if limit.Pct != 42 || limit.Value != "42% · read 3h ago" {
+		t.Errorf("stale limit = {%d%% %q}, want 42%% and %q", limit.Pct, limit.Value, "42% · read 3h ago")
 	}
 }
 
@@ -99,11 +90,11 @@ func testRailGaugesStable(t *testing.T) {
 	usagetest.Readings(t, cctest.Pool(store), reading)
 
 	server := newServer(store, observedAt.Add(45*time.Second))
-	first, second := railJSON(t, server, "/api/rail").Gauges, railJSON(t, server, "/api/rail").Gauges
+	first, second := railJSON(t, server, "/api/rail").Limits, railJSON(t, server, "/api/rail").Limits
 	if len(first) != 2 {
-		t.Fatalf("rail gauges = %d, want 2", len(first))
+		t.Fatalf("rail limits = %d, want 2", len(first))
 	}
 	if diff := cmp.Diff(first, second); diff != "" {
-		t.Errorf("GET /rail gauges changed between polls (-first +second):\n%s", diff)
+		t.Errorf("GET /rail limits changed between polls (-first +second):\n%s", diff)
 	}
 }

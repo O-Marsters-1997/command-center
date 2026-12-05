@@ -1,47 +1,43 @@
-import type { Rail, RailItem } from "@cc/wire/view.ts";
+import type { NavItem, Rail, RailGroup, RailRow } from "@cc/wire/view.ts";
+
+export function navItem(over: Partial<NavItem>): NavItem {
+  return { label: "", path: "/", key: "", icon: "inbox", badge: "", warn: false, current: false, ...over };
+}
 
 export const emptyRail: Rail = {
   nav: {
     items: [],
-    launch: { label: "", path: "/launch", key: "c", icon: "", badge: "", warn: false, current: false },
+    foot: [
+      navItem({ label: "Activity", path: "/activity", key: "g a", icon: "activity" }),
+      navItem({ label: "Shortcuts", path: "", key: "?", icon: "keys" }),
+    ],
     scope: "All projects",
-    project: null,
-    running: 0,
+    running: "",
     unscoped: true,
     scopes: [],
   },
-  needs_you: [],
-  features: [],
-  settled: { key: "settled", open: true, items: [] },
-  gauges: [],
+  groups: [],
+  limits: [],
   health: { observe: { stamp: "" }, stale: false, error: null },
-  query: "",
+  collapsed: false,
 };
 
-export function item(over: Partial<RailItem>): RailItem {
+export function row(over: Partial<RailRow>): RailRow {
   return {
     url: "sandbox://CC-1",
+    path: "/s/acme/repo/1",
     ref: "#1",
     title: "Export",
-    repo: "repo",
     feature: "billing",
-    project: { name: "acme", hue: 1 },
     glyph: "running",
-    label: "Running",
-    detail: "",
-    verb: "",
-    pending: false,
-    refusal: "",
-    reply: false,
-    path: "/s/acme/repo/1",
-    selected: false,
-    started: "",
-    updated: { stamp: "" },
-    last: "",
-    protected: false,
-    prurl: "",
+    trail: "12m",
+    current: false,
     ...over,
   };
+}
+
+export function group(over: Partial<RailGroup>): RailGroup {
+  return { key: "running", title: "Running", count: "1", open: true, rows: [row({})], ...over };
 }
 
 export function stubApi(routes: Record<string, unknown>) {

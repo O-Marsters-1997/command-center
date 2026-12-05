@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
 func testRailProjectScope(t *testing.T) {
@@ -45,9 +46,12 @@ func testRailProjectScope(t *testing.T) {
 
 	paths := func(current string) []string {
 		var got []string
-		for _, f := range railJSON(t, server, "/api/rail?current="+url.QueryEscape(current)).Features {
-			for _, item := range f.Working {
-				got = append(got, item.Path)
+		for _, g := range railJSON(t, server, "/api/rail?current="+url.QueryEscape(current)).Groups {
+			if g.Key != view.RailRunning {
+				continue
+			}
+			for _, row := range g.Rows {
+				got = append(got, row.Path)
 			}
 		}
 		slices.Sort(got)
@@ -59,5 +63,20 @@ func testRailProjectScope(t *testing.T) {
 	}
 	if diff := cmp.Diff([]string{"/s/acme/alpha/1", "/s/acme/solo/4"}, paths("/tickets")); diff != "" {
 		t.Errorf("unscoped rail paths mismatch (-want +got):\n%s", diff)
+	}
+
+	nav := railJSON(t, server, "/api/rail?current="+url.QueryEscape("/tickets?project=acme")).Nav
+	type choice struct{ Label, Key, Running string }
+	var got []choice
+	for _, s := range nav.Scopes {
+		if s.Current {
+			got = append(got, choice{s.Label, s.Key, s.Running})
+		}
+	}
+	if diff := cmp.Diff([]choice{{"acme", "⌘1", "1 running"}}, got); diff != "" {
+		t.Errorf("current scope choice mismatch (-want +got):\n%s", diff)
+	}
+	if nav.Scopes[0].Label != "All projects" || nav.Scopes[0].Key != "⌘0" || nav.Scopes[0].Running != "2 running" {
+		t.Errorf("first scope = %+v, want All projects on ⌘0 with 2 running", nav.Scopes[0])
 	}
 }

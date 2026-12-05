@@ -54,7 +54,7 @@ const activity = {
   tabs: [],
   verbs: [],
   features: [],
-  scope_menu: [],
+  projects: [],
   clear_path: "/activity",
   read_error: "",
 };

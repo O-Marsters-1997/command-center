@@ -227,7 +227,7 @@ func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]
 		NewProject: NewProjectForm{DefaultHue: leastUsedHue(f.projectList), Hues: hues()},
 	}
 	for _, p := range f.projectList {
-		pane.Projects = append(pane.Projects, viewkit.ProjectMark{Name: p.Name, Hue: p.Hue})
+		pane.Projects = append(pane.Projects, viewkit.ProjectMark{Name: p.Name})
 	}
 	for _, repo := range f.repos {
 		pane.NewProject.Repos = append(pane.NewProject.Repos, repo.Name)
@@ -365,7 +365,7 @@ func (r *Reader) RepoPage(
 	page.Remote = repo.Remote
 	page.Known = true
 	page.Ready = repo.Phase == derive.RepoReady
-	page.Project = viewkit.ProjectMark{Name: repo.Project, Hue: repo.Hue}
+	page.Project = viewkit.ProjectMark{Name: repo.Project}
 	page.LastImportError, err = r.importError(ctx, now)
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("import error: %w", err)

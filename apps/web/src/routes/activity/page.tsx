@@ -233,7 +233,7 @@ function Filters(props: { page: ActivityView }) {
           value={props.page.params.project}
           options={[
             { value: "", label: "All projects" },
-            ...props.page.scope_menu.filter((s) => s.avatar).map((s) => ({ value: s.value, label: s.label })),
+            ...props.page.projects.map((p) => ({ value: p, label: p })),
           ]}
         />
         <Select

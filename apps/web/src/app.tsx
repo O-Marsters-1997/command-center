@@ -1,4 +1,4 @@
-import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
+import { createRouter, defineRoutes, useLocation, type RouterHistory } from "@solidjs/router";
 import { onSettled, Show } from "solid-js";
 import Activity from "./routes/activity/page.tsx";
 import Session from "./routes/session/page.tsx";
@@ -34,6 +34,15 @@ const routes = defineRoutes([
   { path: "/repos/:owner/:name", component: RepoDetail },
 ]);
 
+function SessionBack() {
+  const location = useLocation();
+  return (
+    <Show when={location.pathname.startsWith("/s/")}>
+      <PageHeader back="/" />
+    </Show>
+  );
+}
+
 export function createApp(history?: RouterHistory) {
   const Router = createRouter(history ? { routes, history } : { routes });
   return () => {
@@ -46,7 +55,7 @@ export function createApp(history?: RouterHistory) {
         {(props) => (
           <Shell>
             <main id="main" class={pageContent}>
-              <PageHeader back="/" />
+              <SessionBack />
               <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
               {props.children}
             </main>

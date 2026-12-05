@@ -1,64 +1,49 @@
 package view
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
 type Chrome struct {
-	Running        int                        `json:"running"`
-	Observe        Age                        `json:"observe"`
-	ObserveStale   bool                       `json:"observe_stale"`
-	LastError      option.Option[TickError]   `json:"last_error"`
-	Gauges         []viewkit.Gauge            `json:"gauges"`
-	SpendPaused    option.Option[SpendPaused] `json:"spend_paused"`
-	RefusedRepos   []RefusedRepo              `json:"refused_repos"`
-	OpenTickets    int                        `json:"open_tickets"`
-	PageTitle      string                     `json:"page_title"`
-	Home           bool                       `json:"home"`
-	Keymap         []KeyGroup                 `json:"-"`
-	Crumbs         []Crumb                    `json:"crumbs"`
-	RepoScope      string                     `json:"repo_scope"`
-	FeatureScope   string                     `json:"feature_scope"`
-	ProjectScope   string                     `json:"project_scope"`
-	ProjectHue     int                        `json:"project_hue"`
-	ProjectInitial string                     `json:"project_initial"`
-	ScopeMenu      []ScopeChoice              `json:"scope_menu"`
-	Launch         NavItem                    `json:"launch_nav"`
-	Nav            []NavItem                  `json:"nav"`
-	Sidebar        Sidebar                    `json:"-"`
-	Tray           Tray                       `json:"tray"`
-}
-
-type Sidebar struct {
-	Width     int  `json:"width"`
-	Collapsed bool `json:"collapsed"`
+	Running      int                        `json:"running"`
+	Observe      Age                        `json:"observe"`
+	ObserveStale bool                       `json:"observe_stale"`
+	LastError    option.Option[TickError]   `json:"last_error"`
+	Limits       []Limit                    `json:"limits"`
+	SpendPaused  option.Option[SpendPaused] `json:"spend_paused"`
+	RefusedRepos []RefusedRepo              `json:"refused_repos"`
+	OpenTickets  int                        `json:"open_tickets"`
+	PageTitle    string                     `json:"page_title"`
+	Home         bool                       `json:"home"`
+	Keymap       []KeyGroup                 `json:"-"`
+	Crumbs       []Crumb                    `json:"crumbs"`
+	RepoScope    string                     `json:"repo_scope"`
+	FeatureScope string                     `json:"feature_scope"`
+	ProjectScope string                     `json:"project_scope"`
+	Nav          []NavItem                  `json:"nav"`
+	Tray         Tray                       `json:"tray"`
 }
 
 const (
-	sidebarMin     = 220
-	sidebarMax     = 440
-	sidebarInitial = 300
-)
-
-func (Sidebar) Min() int { return sidebarMin }
-func (Sidebar) Max() int { return sidebarMax }
-
-const (
+	keyHome     = "g h"
 	keyFactory  = "g f"
 	keyTickets  = "g t"
 	keyInsights = "g i"
 	keyRepos    = "g r"
-	keyLaunch   = "c"
+	keyActivity = "g a"
+	keyKeys     = "?"
 
-	appTitle = "Command Centre"
+	appTitle    = "Command Centre"
+	allProjects = "All projects"
 )
 
 type Crumb struct {
@@ -91,7 +76,6 @@ type NavItem struct {
 }
 
 func (c *Chrome) setCurrent(key string) {
-	c.Launch.Current = c.Launch.Key == key
 	for i := range c.Nav {
 		c.Nav[i].Current = c.Nav[i].Key == key
 	}
@@ -106,11 +90,6 @@ func (c *Chrome) badge(key, text string, warn bool) {
 }
 
 func (c *Chrome) titled(page string) { c.PageTitle = page + " · " + appTitle }
-
-func (c *Chrome) scopeToProject(p repos.Project) {
-	c.ProjectScope, c.ProjectHue = p.Name, p.Hue
-	c.ProjectInitial = initial(p.Name)
-}
 
 type Age struct {
 	Age   string `json:"-"`
@@ -129,6 +108,55 @@ type TickError struct {
 }
 
 const staleReadingAge = time.Hour
+
+type Limit struct {
+	Label string `json:"label"`
+	Pct   int    `json:"pct"`
+	Value string `json:"value"`
+	Reset string `json:"reset"`
+	Warn  bool   `json:"warn"`
+}
+
+const limitWarnPct = 80
+
+func deriveLimits(spent usage.Spend, now time.Time) []Limit {
+	gauges := deriveGauges(spent, now)
+	limits := make([]Limit, len(gauges))
+	for i, g := range gauges {
+		limits[i] = limitOf(g, now)
+	}
+	return limits
+}
+
+func limitOf(g viewkit.Gauge, now time.Time) Limit {
+	l := Limit{
+		Label: strings.ToUpper(g.Label[:1]) + g.Label[1:],
+		Pct:   g.Pct,
+		Value: fmt.Sprintf("%d%%", g.Pct),
+		Warn:  g.Pct >= limitWarnPct,
+	}
+	switch {
+	case g.NoReading:
+		l.Value, l.Warn = "no reading", false
+	case g.Stale:
+		l.Value += " · " + g.ReadAgo
+	}
+	if !g.ResetsAt.IsZero() {
+		l.Reset = resetText(now, g.ResetsAt)
+	}
+	return l
+}
+
+func resetText(now, at time.Time) string {
+	d := at.Sub(now).Round(time.Minute)
+	switch {
+	case d <= 0:
+		return "Resetting now"
+	case d >= 24*time.Hour:
+		return fmt.Sprintf("Resets in %dd %dh", int(d.Hours())/24, int(d.Hours())%24)
+	}
+	return fmt.Sprintf("Resets in %dh %02dm", int(d.Hours()), int(d.Minutes())%60)
+}
 
 func deriveGauges(spent usage.Spend, now time.Time) []viewkit.Gauge {
 	return []viewkit.Gauge{

@@ -131,7 +131,9 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
   return (
     <section class="mt-[22px]" data-scope={props.group.scope.kind} id={props.group.anchor}>
       <h2 class="m-0 mb-1 flex items-center gap-2 px-1 text-sm">
-        <Avatar initial={props.group.scope.initial} />
+        <Show when={isProject()}>
+          <Avatar initial={props.group.scope.label.charAt(0).toUpperCase()} />
+        </Show>
         {props.group.scope.label}
         <span class="text-muted">{plural(props.group.count, "repo")}</span>
       </h2>
@@ -152,7 +154,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
               autocomplete="off"
               aria-label={`name of ${props.group.scope.value}`}
             />
-            <Swatches hues={props.page.new_project.hues} checked={props.group.scope.hue} />
+            <Swatches hues={props.page.new_project.hues} checked={props.page.new_project.default_hue} />
             <Button small type="submit" disabled={props.busy}>
               Save
             </Button>
@@ -321,7 +323,9 @@ function Content(props: { submit: Submit; busy: boolean }) {
           <For each={page.groups}>
             {(group) => (
               <a class="flex items-center gap-2 px-2 py-1" href={`#${group.anchor}`}>
-                <Avatar initial={group.scope.initial} />
+                <Show when={group.scope.kind === "project"}>
+                  <Avatar initial={group.scope.label.charAt(0).toUpperCase()} />
+                </Show>
                 <span class="truncate">{group.scope.label}</span>
                 <span class="ml-auto text-muted text-xs">{group.count}</span>
               </a>

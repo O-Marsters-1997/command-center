@@ -343,14 +343,9 @@ func TestProtectedChanges(t *testing.T) {
 		Path: ".github/ci.yml", Rule: ".github/**", Tier: delivery.TierProtected, Added: 3, Deleted: 1,
 	}}
 
-	t.Run("flags the board and rail and links the paths on the session page", func(t *testing.T) {
+	t.Run("links the paths on the session page", func(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, matches)
-		server := newServer(st, testNow)
-
-		if got := protectedRailItems(railJSON(t, server, "/api/rail")); got == 0 {
-			t.Error("GET /api/rail flags no item protected, want one")
-		}
 
 		page, _ := getSession(t, st, "/s/acme/web/1")
 		sum := sha256.Sum256([]byte(".github/ci.yml"))
@@ -367,9 +362,6 @@ func TestProtectedChanges(t *testing.T) {
 		t.Parallel()
 		st := protectedPushStore(t, nil)
 
-		if got := protectedRailItems(railJSON(t, newServer(st, testNow), "/api/rail")); got != 0 {
-			t.Errorf("GET /api/rail flags %d items protected, want none", got)
-		}
 		if page, _ := getSession(t, st, "/s/acme/web/1"); len(page.ProtectedLinks) != 0 {
 			t.Errorf("GET /api/s/acme/web/1 protected links = %v, want none", page.ProtectedLinks)
 		}
