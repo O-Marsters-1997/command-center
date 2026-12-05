@@ -381,12 +381,21 @@ export interface FactoryParams extends Params {
 export interface Factory {
   scope: ScopeBar;
   counts: FactoryCounts;
+  pause: PauseView;
   lanes: Lane[];
   lane_tabs: viewkit.ScopeTab[];
   expand_all: string;
   collapse_all: string;
   floor_path: string;
   poll_seconds: number /* int */;
+}
+export interface PauseView {
+  cause: "owner" | "usage" | "";
+  line: string;
+  action: Action;
+}
+export interface PauseResult {
+  toast: string;
 }
 export interface Lane {
   key: string;

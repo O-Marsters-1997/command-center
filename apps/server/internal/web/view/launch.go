@@ -74,8 +74,11 @@ func launchPreviewView(snap derive.Snapshot, picks []derive.TicketURL) LaunchPre
 	if launch > 0 {
 		view.Usage = fmt.Sprintf("Starts %d now", launch)
 	}
-	if snap.SpendPaused() {
-		view.Warn = "Spend is paused, so nothing launches until it resumes"
+	if pause, ok := snap.Pause().Get(); ok {
+		view.Warn = "Launching is paused, so nothing launches until it resumes"
+		if pause.Cause == derive.PauseUsage {
+			view.Warn = "Spend is paused, so nothing launches until it resumes"
+		}
 	}
 	for _, step := range p.Then {
 		launches := make([]string, len(step.Launches))

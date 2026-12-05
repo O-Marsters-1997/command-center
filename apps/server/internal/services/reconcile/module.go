@@ -75,6 +75,9 @@ func (m *Module) Load(ctx context.Context) (derive.Input, error) {
 		return derive.Input{}, fmt.Errorf("load five-hour spend: %w", err)
 	}
 	in.FiveHour = spent.Readings[agentlog.FiveHour].Utilization
+	if in.LaunchPaused, err = m.LaunchPause(ctx); err != nil {
+		return derive.Input{}, fmt.Errorf("load launch pause: %w", err)
+	}
 	return in, nil
 }
 

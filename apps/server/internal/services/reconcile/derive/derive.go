@@ -102,6 +102,7 @@ type Input struct {
 	Held         map[TicketURL][]Intent
 	Removals     map[TicketURL]RemovalRefusal
 	FiveHour     float64
+	LaunchPaused option.Option[time.Time]
 	Passes       map[TicketURL][]workflow.StepRun
 	Auto         map[TicketURL]AutoHistory
 	Verifies     map[TicketURL]VerifyFact
@@ -187,27 +188,28 @@ func (e Entry) RedChecks(checks map[string]CheckState) []workflow.RedCheck {
 }
 
 type Snapshot struct {
-	Entries     []Entry
-	byURL       map[TicketURL]int
-	launch      []LaunchCandidate
-	load        Load
-	caps        Caps
-	spendPaused bool
-	intents     map[TicketURL][]Intent
-	held        map[TicketURL][]Intent
-	sessions    map[TicketURL]string
-	removals    map[TicketURL]Removal
-	refusals    map[TicketURL]RemovalRefusal
-	transitions []Transition
-	verdicts    map[TicketURL]string
-	repos       []RepoStatus
-	obs         Observation
-	refreshes   map[TicketURL]RefreshFact
-	auto        map[TicketURL]AutoHistory
-	runs        map[TicketURL]RunSummary
-	verifies    []Verify
-	verifyFacts map[TicketURL]VerifyFact
-	now         time.Time
+	Entries       []Entry
+	byURL         map[TicketURL]int
+	launch        []LaunchCandidate
+	load          Load
+	caps          Caps
+	spendPaused   bool
+	ownerPausedAt option.Option[time.Time]
+	intents       map[TicketURL][]Intent
+	held          map[TicketURL][]Intent
+	sessions      map[TicketURL]string
+	removals      map[TicketURL]Removal
+	refusals      map[TicketURL]RemovalRefusal
+	transitions   []Transition
+	verdicts      map[TicketURL]string
+	repos         []RepoStatus
+	obs           Observation
+	refreshes     map[TicketURL]RefreshFact
+	auto          map[TicketURL]AutoHistory
+	runs          map[TicketURL]RunSummary
+	verifies      []Verify
+	verifyFacts   map[TicketURL]VerifyFact
+	now           time.Time
 }
 
 func (s Snapshot) LaunchAfter(spawned []TicketURL) []TicketURL {
@@ -217,7 +219,7 @@ func (s Snapshot) LaunchAfter(spawned []TicketURL) []TicketURL {
 			load = load.charge(c.command())
 		}
 	}
-	return LaunchPlan(s.launch, load, s.caps, s.spendPaused)
+	return LaunchPlan(s.launch, load, s.caps, s.Pause().IsSome())
 }
 
 func (s Snapshot) SlotFree(command bool, started Load) bool {
@@ -290,22 +292,23 @@ func (r Rules) Derive(in Input) Snapshot {
 	peers := r.conflictingPeerHold(in.Tickets, byURL, prs, in.Obs)
 
 	snap := Snapshot{
-		Entries:     make([]Entry, 0, len(in.Tickets)),
-		byURL:       make(map[TicketURL]int, len(in.Tickets)),
-		caps:        Caps{Agents: r.MaxAgents, Commands: r.MaxVerifies},
-		spendPaused: spend.Paused(in.FiveHour, r.SpendLimit5h),
-		intents:     in.Intents,
-		held:        in.Held,
-		sessions:    make(map[TicketURL]string, len(in.Tickets)),
-		removals:    make(map[TicketURL]Removal, len(in.Tickets)),
-		refusals:    in.Removals,
-		repos:       in.Repos,
-		obs:         in.Obs,
-		refreshes:   in.Refreshes,
-		auto:        in.Auto,
-		runs:        in.Runs,
-		verifyFacts: in.Verifies,
-		now:         in.Now,
+		Entries:       make([]Entry, 0, len(in.Tickets)),
+		byURL:         make(map[TicketURL]int, len(in.Tickets)),
+		caps:          Caps{Agents: r.MaxAgents, Commands: r.MaxVerifies},
+		spendPaused:   spend.Paused(in.FiveHour, r.SpendLimit5h),
+		ownerPausedAt: in.LaunchPaused,
+		intents:       in.Intents,
+		held:          in.Held,
+		sessions:      make(map[TicketURL]string, len(in.Tickets)),
+		removals:      make(map[TicketURL]Removal, len(in.Tickets)),
+		refusals:      in.Removals,
+		repos:         in.Repos,
+		obs:           in.Obs,
+		refreshes:     in.Refreshes,
+		auto:          in.Auto,
+		runs:          in.Runs,
+		verifyFacts:   in.Verifies,
+		now:           in.Now,
 	}
 	unlocks := Unlocks(in.Tickets)
 	var parked, staged []Transition

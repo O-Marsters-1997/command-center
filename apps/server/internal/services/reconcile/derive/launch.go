@@ -3,7 +3,9 @@ package derive
 import (
 	"fmt"
 	"slices"
+	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
@@ -103,10 +105,30 @@ func (s Snapshot) LaunchPreview(picks []TicketURL) LaunchPreview {
 			candidates[i].Authorised, candidates[i].PromptHashMatches = true, true
 		}
 	}
-	return Preview(picks, candidates, s.load, s.caps, s.spendPaused)
+	return Preview(picks, candidates, s.load, s.caps, s.Pause().IsSome())
 }
 
-func (s Snapshot) SpendPaused() bool { return s.spendPaused }
+type PauseCause string
+
+const (
+	PauseOwner PauseCause = "owner"
+	PauseUsage PauseCause = "usage"
+)
+
+type Pause struct {
+	Cause PauseCause
+	Since time.Time
+}
+
+func (s Snapshot) Pause() option.Option[Pause] {
+	switch since, owner := s.ownerPausedAt.Get(); {
+	case owner:
+		return option.Some(Pause{Cause: PauseOwner, Since: since})
+	case s.spendPaused:
+		return option.Some(Pause{Cause: PauseUsage})
+	}
+	return option.None[Pause]()
+}
 
 type Wave struct {
 	N       int
