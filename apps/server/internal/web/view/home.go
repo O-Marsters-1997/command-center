@@ -115,7 +115,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		})
 	}
 	for _, row := range homeRows(f.rows, RailQueued) {
-		if row.Glyph == derive.GlyphReady && len(home.Next) < homeNextMax {
+		if (row.Glyph == derive.GlyphReady || row.Glyph == derive.GlyphBlocked) && len(home.Next) < homeNextMax {
 			home.Next = append(home.Next, NextItem{
 				Ref: row.Ticket(), Path: sessionPath(row), Title: row.Title, Glyph: row.Glyph, Word: row.Label,
 				Detail: cmp.Or(row.Detail, row.Label), Actions: rowActions(row),
