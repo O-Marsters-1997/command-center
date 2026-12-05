@@ -480,7 +480,7 @@ Stories:
 
 ## DropdownMenu
 
-A button that opens a list of actions.
+A button that opens a list of actions. With an icon, the label names the icon-only trigger.
 
 Source: `packages/ui/src/dropdown-menu.tsx`
 Primitive: `DropdownMenu`
@@ -489,10 +489,17 @@ Primitive: `DropdownMenu`
 | --- | --- | --- | --- |
 | `label` | `string` | yes |  |
 | `items` | `MenuItem[]` | yes |  |
+| `icon` | `IconName` | no |  |
+| `triggerClass` | `string` | no |  |
+
+Variants:
+
+- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
 
 Stories:
 
 - `dropdown-menu--actions` (Actions): a row's secondary verbs live behind one popover instead of a button each.
+- `dropdown-menu--sections` (Sections): the session's verbs menu: grouped sections, unavailable verbs disabled with their reason.
 
 ## EmptyState
 
@@ -523,7 +530,7 @@ Source: `packages/ui/src/icon.tsx`
 
 Variants:
 
-- `name`: `activity`, `broom`, `chart`, `chev`, `home`, `inbox`, `keys`, `panel`, `plus`, `repo`, `search`, `term`, `x`, `zap`
+- `name`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
 
 Stories:
 
@@ -678,19 +685,20 @@ Primitive: `Select`
 | `options` | `SelectOption[]` | yes |  |
 | `name` | `string` | no | Submits the selected value with the enclosing form under this name. |
 | `value` | `string` | no | The value the server holds; the control follows it, and follows the operator between changes. |
-| `variant` | `"field" \| "bare"` | no |  |
+| `variant` | `"field" \| "bare" \| "chip"` | no |  |
 | `class` | `string` | no |  |
 | `onChange` | `(value: string) => void` | no |  |
 
 Variants:
 
-- `variant`: `bare`, `field`
+- `variant`: `bare`, `chip`, `field`
 
 Stories:
 
 - `select--default` (Default): one choice from a short list that a filter or form submits.
 - `select--chosen` (Chosen): the form already holds a value, so the control opens on it.
 - `select--bare` (Bare): a picker inside a composer bar, where a bordered field would crowd the prompt.
+- `select--chip` (Chip): the composer's model and effort pickers: quiet text that only grounds on hover or open.
 
 ## Separator
 
