@@ -7087,20 +7087,29 @@
    "sub": "0 working · 0 up next · 9 waiting",
    "kpis": [
     {
-     "label": "Agents",
-     "value": "0 of 4 in use"
+     "label": "Slots in use",
+     "value": "0 of 4",
+     "sub": "4 free"
     },
     {
-     "label": "Up next",
-     "value": "0"
+     "label": "Agents working",
+     "value": "0",
+     "sub": "nothing running"
     },
     {
-     "label": "Waiting",
-     "value": "9"
+     "label": "Ready",
+     "value": "3",
+     "sub": "3 fit now"
     },
     {
-     "label": "Needs you",
-     "value": "0"
+     "label": "Armed",
+     "value": "0",
+     "sub": "none armed"
+    },
+    {
+     "label": "Five-hour",
+     "value": "no reading",
+     "sub": ""
     }
    ],
    "queue": [],
@@ -8728,2205 +8737,2224 @@
    "slots": {
     "aside": "0 of 4 in use",
     "free": 4,
+    "free_note": "",
     "pct": 0,
-    "refs": []
+    "running": []
    },
    "waves": [
     {
-     "name": "billing · Wave 1",
-     "glyph": "ready",
-     "word": "open",
-     "line": "0 of 2 merged",
-     "note": "",
-     "tickets": [
+     "name": "billing",
+     "path": "/f/billing",
+     "line": "Wave 1 of 3 · 0 of 7 merged",
+     "pct": 0,
+     "next": "",
+     "waves": [
       {
-       "url": "https://github.com/acme/web/issues/2",
-       "ref": "#2",
-       "repo": "acme/web",
-       "feature": "billing",
-       "project": "",
-       "title": "Add the metrics endpoint",
-       "state": "ready",
-       "stage": "ready",
-       "step": "",
-       "reason": "no blockers",
-       "label": "Ready to launch",
-       "detail": "no blockers",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
+       "name": "Wave 1",
        "glyph": "ready",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-2-add-the-metrics-endpoint",
-       "blocked_by": [],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "main",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [],
-       "locked_behind": 0,
-       "after": [],
-       "unlocks": [
-        "#6",
-        "#7"
-       ],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": false,
-       "feature_title": "billing",
-       "buttons": [
+       "word": "open",
+       "line": "0 of 2 merged",
+       "note": "",
+       "tickets": [
         {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #2?",
-          "body": "kill on https://github.com/acme/web/issues/2 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
+         "url": "https://github.com/acme/web/issues/2",
+         "ref": "#2",
+         "repo": "acme/web",
+         "feature": "billing",
+         "project": "",
+         "title": "Add the metrics endpoint",
+         "state": "ready",
+         "stage": "ready",
+         "step": "",
+         "reason": "no blockers",
+         "label": "Ready to launch",
+         "detail": "no blockers",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "ready",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-2-add-the-metrics-endpoint",
+         "blocked_by": [],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "main",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [],
+         "locked_behind": 0,
+         "after": [],
+         "unlocks": [
+          "#6",
+          "#7"
+         ],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": false,
+         "feature_title": "billing",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #2?",
+            "body": "kill on https://github.com/acme/web/issues/2 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": {
+            "title": "remove-worktree #2?",
+            "body": "remove-worktree on https://github.com/acme/web/issues/2 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/web/2"
         },
         {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": {
-          "title": "remove-worktree #2?",
-          "body": "remove-worktree on https://github.com/acme/web/issues/2 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
+         "url": "https://github.com/acme/web/issues/8",
+         "ref": "#8",
+         "repo": "acme/web",
+         "feature": "billing",
+         "project": "",
+         "title": "Document the feature flags",
+         "state": "ready",
+         "stage": "ready",
+         "step": "",
+         "reason": "no blockers",
+         "label": "Ready to launch",
+         "detail": "no blockers",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "ready",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-8-document-the-feature-flags",
+         "blocked_by": [],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "main",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [],
+         "locked_behind": 0,
+         "after": [],
+         "unlocks": [
+          "#10",
+          "#11"
+         ],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": false,
+         "feature_title": "billing",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #8?",
+            "body": "kill on https://github.com/acme/web/issues/8 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": {
+            "title": "remove-worktree #8?",
+            "body": "remove-worktree on https://github.com/acme/web/issues/8 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/web/8"
         }
-       ],
-       "session_path": "/s/acme/web/2"
+       ]
       },
       {
-       "url": "https://github.com/acme/web/issues/8",
-       "ref": "#8",
-       "repo": "acme/web",
-       "feature": "billing",
-       "project": "",
-       "title": "Document the feature flags",
-       "state": "ready",
-       "stage": "ready",
-       "step": "",
-       "reason": "no blockers",
-       "label": "Ready to launch",
-       "detail": "no blockers",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
+       "name": "Wave 2",
+       "glyph": "blocked",
+       "word": "blocked",
+       "line": "0 of 2 merged",
+       "note": "Unlocks when #8 and #2 merge",
+       "tickets": [
+        {
+         "url": "https://github.com/acme/web/issues/10",
+         "ref": "#10",
+         "repo": "acme/web",
+         "feature": "billing",
+         "project": "",
+         "title": "Retry the search index",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/web/issues/8: cc-8-document-the-feature-flags has no open or merged pull request",
+         "label": "Blocked",
+         "detail": "blocked by #8: cc-8-document-the-feature-flags has no open or merged pull request",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-10-retry-the-search-index",
+         "blocked_by": [
+          "https://github.com/acme/web/issues/8"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/web/issues/8"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#8"
+         ],
+         "unlocks": [],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "billing",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #10?",
+            "body": "kill on https://github.com/acme/web/issues/10 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #10?",
+            "body": "remove-worktree on https://github.com/acme/web/issues/10 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/web/10"
+        },
+        {
+         "url": "https://github.com/acme/web/issues/6",
+         "ref": "#6",
+         "repo": "acme/web",
+         "feature": "billing",
+         "project": "",
+         "title": "Add the rate limiter",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/web/issues/2: cc-2-add-the-metrics-endpoint has no open or merged pull request",
+         "label": "Blocked",
+         "detail": "blocked by #2: cc-2-add-the-metrics-endpoint has no open or merged pull request",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-6-add-the-rate-limiter",
+         "blocked_by": [
+          "https://github.com/acme/web/issues/2"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/web/issues/2"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#2"
+         ],
+         "unlocks": [
+          "#11",
+          "#12",
+          "#7"
+         ],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "billing",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #6?",
+            "body": "kill on https://github.com/acme/web/issues/6 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #6?",
+            "body": "remove-worktree on https://github.com/acme/web/issues/6 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/web/6"
+        }
+       ]
+      },
+      {
+       "name": "Wave 3",
+       "glyph": "blocked",
+       "word": "blocked",
+       "line": "0 of 3 merged",
+       "note": "Unlocks when #6, #8 and #2 merge",
+       "tickets": [
+        {
+         "url": "https://github.com/acme/web/issues/11",
+         "ref": "#11",
+         "repo": "acme/web",
+         "feature": "billing",
+         "project": "",
+         "title": "Document the config loader",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/web/issues/6, https://github.com/acme/web/issues/8, not yet merged",
+         "label": "Blocked",
+         "detail": "blocked by #6, #8, not yet merged",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-11-document-the-config-loader",
+         "blocked_by": [
+          "https://github.com/acme/web/issues/6",
+          "https://github.com/acme/web/issues/8"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/web/issues/6",
+          "https://github.com/acme/web/issues/8"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#6",
+          "#8"
+         ],
+         "unlocks": [],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "billing",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #11?",
+            "body": "kill on https://github.com/acme/web/issues/11 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #11?",
+            "body": "remove-worktree on https://github.com/acme/web/issues/11 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/web/11"
+        },
+        {
+         "url": "https://github.com/acme/web/issues/12",
+         "ref": "#12",
+         "repo": "acme/web",
+         "feature": "billing",
+         "project": "",
+         "title": "Add the metrics endpoint",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/web/issues/6: cc-6-add-the-rate-limiter has no open or merged pull request",
+         "label": "Blocked",
+         "detail": "blocked by #6: cc-6-add-the-rate-limiter has no open or merged pull request",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-12-add-the-metrics-endpoint",
+         "blocked_by": [
+          "https://github.com/acme/web/issues/6"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/web/issues/6"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#6"
+         ],
+         "unlocks": [],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "billing",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #12?",
+            "body": "kill on https://github.com/acme/web/issues/12 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #12?",
+            "body": "remove-worktree on https://github.com/acme/web/issues/12 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/web/12"
+        },
+        {
+         "url": "https://github.com/acme/web/issues/7",
+         "ref": "#7",
+         "repo": "acme/web",
+         "feature": "billing",
+         "project": "",
+         "title": "Wire the health probe",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/web/issues/2, https://github.com/acme/web/issues/6, not yet merged",
+         "label": "Blocked",
+         "detail": "blocked by #2, #6, not yet merged",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-7-wire-the-health-probe",
+         "blocked_by": [
+          "https://github.com/acme/web/issues/2",
+          "https://github.com/acme/web/issues/6"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/web/issues/2",
+          "https://github.com/acme/web/issues/6"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#2",
+          "#6"
+         ],
+         "unlocks": [],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "billing",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #7?",
+            "body": "kill on https://github.com/acme/web/issues/7 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #7?",
+            "body": "remove-worktree on https://github.com/acme/web/issues/7 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/web/7"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "health",
+     "path": "/f/health",
+     "line": "Wave 1 of 3 · 0 of 5 merged",
+     "pct": 0,
+     "next": "",
+     "waves": [
+      {
+       "name": "Wave 1",
        "glyph": "ready",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-8-document-the-feature-flags",
-       "blocked_by": [],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "main",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [],
-       "locked_behind": 0,
-       "after": [],
-       "unlocks": [
-        "#10",
-        "#11"
-       ],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": false,
-       "feature_title": "billing",
-       "buttons": [
+       "word": "open",
+       "line": "0 of 1 merged",
+       "note": "",
+       "tickets": [
         {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #8?",
-          "body": "kill on https://github.com/acme/web/issues/8 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
+         "url": "https://github.com/acme/api/issues/1",
+         "ref": "#1",
+         "repo": "acme/api",
+         "feature": "health",
+         "project": "",
+         "title": "Add the config loader",
+         "state": "ready",
+         "stage": "ready",
+         "step": "",
+         "reason": "no blockers",
+         "label": "Ready to launch",
+         "detail": "no blockers",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": {
-          "title": "remove-worktree #8?",
-          "body": "remove-worktree on https://github.com/acme/web/issues/8 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "ready",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-1-add-the-config-loader",
+         "blocked_by": [],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "main",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [],
+         "locked_behind": 0,
+         "after": [],
+         "unlocks": [
+          "#3",
+          "#4"
+         ],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": false,
+         "feature_title": "health",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #1?",
+            "body": "kill on https://github.com/acme/api/issues/1 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Ready to launch",
+           "confirm": {
+            "title": "remove-worktree #1?",
+            "body": "remove-worktree on https://github.com/acme/api/issues/1 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/api/1"
         }
-       ],
-       "session_path": "/s/acme/web/8"
-      }
-     ]
-    },
-    {
-     "name": "billing · Wave 2",
-     "glyph": "blocked",
-     "word": "blocked",
-     "line": "0 of 2 merged",
-     "note": "Unlocks when #8 and #2 merge",
-     "tickets": [
-      {
-       "url": "https://github.com/acme/web/issues/10",
-       "ref": "#10",
-       "repo": "acme/web",
-       "feature": "billing",
-       "project": "",
-       "title": "Retry the search index",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/web/issues/8: cc-8-document-the-feature-flags has no open or merged pull request",
-       "label": "Blocked",
-       "detail": "blocked by #8: cc-8-document-the-feature-flags has no open or merged pull request",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-10-retry-the-search-index",
-       "blocked_by": [
-        "https://github.com/acme/web/issues/8"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/web/issues/8"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#8"
-       ],
-       "unlocks": [],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "billing",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #10?",
-          "body": "kill on https://github.com/acme/web/issues/10 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #10?",
-          "body": "remove-worktree on https://github.com/acme/web/issues/10 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/web/10"
+       ]
       },
       {
-       "url": "https://github.com/acme/web/issues/6",
-       "ref": "#6",
-       "repo": "acme/web",
-       "feature": "billing",
-       "project": "",
-       "title": "Add the rate limiter",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/web/issues/2: cc-2-add-the-metrics-endpoint has no open or merged pull request",
-       "label": "Blocked",
-       "detail": "blocked by #2: cc-2-add-the-metrics-endpoint has no open or merged pull request",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
+       "name": "Wave 2",
        "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-6-add-the-rate-limiter",
-       "blocked_by": [
-        "https://github.com/acme/web/issues/2"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/web/issues/2"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#2"
-       ],
-       "unlocks": [
-        "#11",
-        "#12",
-        "#7"
-       ],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "billing",
-       "buttons": [
+       "word": "blocked",
+       "line": "0 of 1 merged",
+       "note": "Unlocks when #1 merges",
+       "tickets": [
         {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #6?",
-          "body": "kill on https://github.com/acme/web/issues/6 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
+         "url": "https://github.com/acme/api/issues/3",
+         "ref": "#3",
+         "repo": "acme/api",
+         "feature": "health",
+         "project": "",
+         "title": "Add the audit log",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/api/issues/1: cc-1-add-the-config-loader has no open or merged pull request",
+         "label": "Blocked",
+         "detail": "blocked by #1: cc-1-add-the-config-loader has no open or merged pull request",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #6?",
-          "body": "remove-worktree on https://github.com/acme/web/issues/6 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-3-add-the-audit-log",
+         "blocked_by": [
+          "https://github.com/acme/api/issues/1"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/api/issues/1"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#1"
+         ],
+         "unlocks": [
+          "#4",
+          "#5",
+          "#9"
+         ],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "health",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #3?",
+            "body": "kill on https://github.com/acme/api/issues/3 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #3?",
+            "body": "remove-worktree on https://github.com/acme/api/issues/3 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/api/3"
         }
-       ],
-       "session_path": "/s/acme/web/6"
-      }
-     ]
-    },
-    {
-     "name": "billing · Wave 3",
-     "glyph": "blocked",
-     "word": "blocked",
-     "line": "0 of 3 merged",
-     "note": "Unlocks when #6, #8 and #2 merge",
-     "tickets": [
-      {
-       "url": "https://github.com/acme/web/issues/11",
-       "ref": "#11",
-       "repo": "acme/web",
-       "feature": "billing",
-       "project": "",
-       "title": "Document the config loader",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/web/issues/6, https://github.com/acme/web/issues/8, not yet merged",
-       "label": "Blocked",
-       "detail": "blocked by #6, #8, not yet merged",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-11-document-the-config-loader",
-       "blocked_by": [
-        "https://github.com/acme/web/issues/6",
-        "https://github.com/acme/web/issues/8"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/web/issues/6",
-        "https://github.com/acme/web/issues/8"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#6",
-        "#8"
-       ],
-       "unlocks": [],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "billing",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #11?",
-          "body": "kill on https://github.com/acme/web/issues/11 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #11?",
-          "body": "remove-worktree on https://github.com/acme/web/issues/11 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/web/11"
+       ]
       },
       {
-       "url": "https://github.com/acme/web/issues/12",
-       "ref": "#12",
-       "repo": "acme/web",
-       "feature": "billing",
-       "project": "",
-       "title": "Add the metrics endpoint",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/web/issues/6: cc-6-add-the-rate-limiter has no open or merged pull request",
-       "label": "Blocked",
-       "detail": "blocked by #6: cc-6-add-the-rate-limiter has no open or merged pull request",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
+       "name": "Wave 3",
        "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-12-add-the-metrics-endpoint",
-       "blocked_by": [
-        "https://github.com/acme/web/issues/6"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/web/issues/6"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#6"
-       ],
-       "unlocks": [],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "billing",
-       "buttons": [
+       "word": "blocked",
+       "line": "0 of 3 merged",
+       "note": "Unlocks when #1 and #3 merge",
+       "tickets": [
         {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #12?",
-          "body": "kill on https://github.com/acme/web/issues/12 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
+         "url": "https://github.com/acme/api/issues/4",
+         "ref": "#4",
+         "repo": "acme/api",
+         "feature": "health",
+         "project": "",
+         "title": "Extract the session store",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/api/issues/1, https://github.com/acme/api/issues/3, not yet merged",
+         "label": "Blocked",
+         "detail": "blocked by #1, #3, not yet merged",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-4-extract-the-session-store",
+         "blocked_by": [
+          "https://github.com/acme/api/issues/1",
+          "https://github.com/acme/api/issues/3"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/api/issues/1",
+          "https://github.com/acme/api/issues/3"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#1",
+          "#3"
+         ],
+         "unlocks": [],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "health",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #4?",
+            "body": "kill on https://github.com/acme/api/issues/4 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #4?",
+            "body": "remove-worktree on https://github.com/acme/api/issues/4 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/api/4"
         },
         {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #12?",
-          "body": "remove-worktree on https://github.com/acme/web/issues/12 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
+         "url": "https://github.com/acme/api/issues/5",
+         "ref": "#5",
+         "repo": "acme/api",
+         "feature": "health",
+         "project": "",
+         "title": "Extract the export job",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/api/issues/3: cc-3-add-the-audit-log has no open or merged pull request",
+         "label": "Blocked",
+         "detail": "blocked by #3: cc-3-add-the-audit-log has no open or merged pull request",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
          },
-         "pending": false
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-5-extract-the-export-job",
+         "blocked_by": [
+          "https://github.com/acme/api/issues/3"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/api/issues/3"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#3"
+         ],
+         "unlocks": [],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "health",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #5?",
+            "body": "kill on https://github.com/acme/api/issues/5 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #5?",
+            "body": "remove-worktree on https://github.com/acme/api/issues/5 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/api/5"
+        },
+        {
+         "url": "https://github.com/acme/api/issues/9",
+         "ref": "#9",
+         "repo": "acme/api",
+         "feature": "health",
+         "project": "",
+         "title": "Retry the webhook sender",
+         "state": "blocked",
+         "stage": "blocked",
+         "step": "",
+         "reason": "blocked by https://github.com/acme/api/issues/3: cc-3-add-the-audit-log has no open or merged pull request",
+         "label": "Blocked",
+         "detail": "blocked by #3: cc-3-add-the-audit-log has no open or merged pull request",
+         "updated": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage": {
+          "stamp": "2026-10-05T12:00:00Z"
+         },
+         "in_stage_age": "now",
+         "last": "",
+         "question": "",
+         "glyph": "blocked",
+         "alive": false,
+         "verbs": [
+          "launch"
+         ],
+         "branch": "cc-9-retry-the-webhook-sender",
+         "blocked_by": [
+          "https://github.com/acme/api/issues/3"
+         ],
+         "pending_verbs": [],
+         "intent": null,
+         "queued": false,
+         "base": "",
+         "stack_depth": 0,
+         "merge_order": 1,
+         "refusal": "",
+         "blocking": [
+          "https://github.com/acme/api/issues/3"
+         ],
+         "locked_behind": 0,
+         "after": [
+          "#3"
+         ],
+         "unlocks": [],
+         "worktree": "",
+         "pr_number": 0,
+         "pr_url": "",
+         "pgid": "",
+         "elapsed": "",
+         "started": "",
+         "spend_tokens": 0,
+         "checks_passed": 0,
+         "checks_total": 0,
+         "checks": [],
+         "red_checks": [],
+         "spend_pct_week": 0,
+         "cost": "",
+         "protected": [],
+         "launchable": true,
+         "selectable": true,
+         "armed": true,
+         "feature_title": "health",
+         "buttons": [
+          {
+           "verb": "re-run",
+           "label": "re-run",
+           "key": "r",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "retry-push",
+           "label": "retry-push",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "refresh",
+           "label": "refresh",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "resolve",
+           "label": "resolve",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "abort",
+           "label": "abort",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "cancel",
+           "label": "disarm",
+           "key": "",
+           "section": "run",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "raise",
+           "label": "raise",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "adopt-head",
+           "label": "adopt-head",
+           "key": "",
+           "section": "pr",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": null,
+           "pending": false
+          },
+          {
+           "verb": "kill",
+           "label": "kill",
+           "key": "",
+           "section": "danger",
+           "available": false,
+           "why": "no live agent run",
+           "confirm": {
+            "title": "kill #9?",
+            "body": "kill on https://github.com/acme/api/issues/9 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
+            "risk": [],
+            "action": "kill"
+           },
+           "pending": false
+          },
+          {
+           "verb": "remove-worktree",
+           "label": "remove-worktree",
+           "key": "e",
+           "section": "danger",
+           "available": false,
+           "why": "not offered while Blocked",
+           "confirm": {
+            "title": "remove-worktree #9?",
+            "body": "remove-worktree on https://github.com/acme/api/issues/9 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
+            "risk": [],
+            "action": "remove-worktree"
+           },
+           "pending": false
+          }
+         ],
+         "session_path": "/s/acme/api/9"
         }
-       ],
-       "session_path": "/s/acme/web/12"
-      },
-      {
-       "url": "https://github.com/acme/web/issues/7",
-       "ref": "#7",
-       "repo": "acme/web",
-       "feature": "billing",
-       "project": "",
-       "title": "Wire the health probe",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/web/issues/2, https://github.com/acme/web/issues/6, not yet merged",
-       "label": "Blocked",
-       "detail": "blocked by #2, #6, not yet merged",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-7-wire-the-health-probe",
-       "blocked_by": [
-        "https://github.com/acme/web/issues/2",
-        "https://github.com/acme/web/issues/6"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/web/issues/2",
-        "https://github.com/acme/web/issues/6"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#2",
-        "#6"
-       ],
-       "unlocks": [],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "billing",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #7?",
-          "body": "kill on https://github.com/acme/web/issues/7 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #7?",
-          "body": "remove-worktree on https://github.com/acme/web/issues/7 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/web/7"
-      }
-     ]
-    },
-    {
-     "name": "health · Wave 1",
-     "glyph": "ready",
-     "word": "open",
-     "line": "0 of 1 merged",
-     "note": "",
-     "tickets": [
-      {
-       "url": "https://github.com/acme/api/issues/1",
-       "ref": "#1",
-       "repo": "acme/api",
-       "feature": "health",
-       "project": "",
-       "title": "Add the config loader",
-       "state": "ready",
-       "stage": "ready",
-       "step": "",
-       "reason": "no blockers",
-       "label": "Ready to launch",
-       "detail": "no blockers",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "ready",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-1-add-the-config-loader",
-       "blocked_by": [],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "main",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [],
-       "locked_behind": 0,
-       "after": [],
-       "unlocks": [
-        "#3",
-        "#4"
-       ],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": false,
-       "feature_title": "health",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #1?",
-          "body": "kill on https://github.com/acme/api/issues/1 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Ready to launch",
-         "confirm": {
-          "title": "remove-worktree #1?",
-          "body": "remove-worktree on https://github.com/acme/api/issues/1 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/api/1"
-      }
-     ]
-    },
-    {
-     "name": "health · Wave 2",
-     "glyph": "blocked",
-     "word": "blocked",
-     "line": "0 of 1 merged",
-     "note": "Unlocks when #1 merges",
-     "tickets": [
-      {
-       "url": "https://github.com/acme/api/issues/3",
-       "ref": "#3",
-       "repo": "acme/api",
-       "feature": "health",
-       "project": "",
-       "title": "Add the audit log",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/api/issues/1: cc-1-add-the-config-loader has no open or merged pull request",
-       "label": "Blocked",
-       "detail": "blocked by #1: cc-1-add-the-config-loader has no open or merged pull request",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-3-add-the-audit-log",
-       "blocked_by": [
-        "https://github.com/acme/api/issues/1"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/api/issues/1"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#1"
-       ],
-       "unlocks": [
-        "#4",
-        "#5",
-        "#9"
-       ],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "health",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #3?",
-          "body": "kill on https://github.com/acme/api/issues/3 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #3?",
-          "body": "remove-worktree on https://github.com/acme/api/issues/3 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/api/3"
-      }
-     ]
-    },
-    {
-     "name": "health · Wave 3",
-     "glyph": "blocked",
-     "word": "blocked",
-     "line": "0 of 3 merged",
-     "note": "Unlocks when #1 and #3 merge",
-     "tickets": [
-      {
-       "url": "https://github.com/acme/api/issues/4",
-       "ref": "#4",
-       "repo": "acme/api",
-       "feature": "health",
-       "project": "",
-       "title": "Extract the session store",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/api/issues/1, https://github.com/acme/api/issues/3, not yet merged",
-       "label": "Blocked",
-       "detail": "blocked by #1, #3, not yet merged",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-4-extract-the-session-store",
-       "blocked_by": [
-        "https://github.com/acme/api/issues/1",
-        "https://github.com/acme/api/issues/3"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/api/issues/1",
-        "https://github.com/acme/api/issues/3"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#1",
-        "#3"
-       ],
-       "unlocks": [],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "health",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #4?",
-          "body": "kill on https://github.com/acme/api/issues/4 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #4?",
-          "body": "remove-worktree on https://github.com/acme/api/issues/4 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/api/4"
-      },
-      {
-       "url": "https://github.com/acme/api/issues/5",
-       "ref": "#5",
-       "repo": "acme/api",
-       "feature": "health",
-       "project": "",
-       "title": "Extract the export job",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/api/issues/3: cc-3-add-the-audit-log has no open or merged pull request",
-       "label": "Blocked",
-       "detail": "blocked by #3: cc-3-add-the-audit-log has no open or merged pull request",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-5-extract-the-export-job",
-       "blocked_by": [
-        "https://github.com/acme/api/issues/3"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/api/issues/3"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#3"
-       ],
-       "unlocks": [],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "health",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #5?",
-          "body": "kill on https://github.com/acme/api/issues/5 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #5?",
-          "body": "remove-worktree on https://github.com/acme/api/issues/5 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/api/5"
-      },
-      {
-       "url": "https://github.com/acme/api/issues/9",
-       "ref": "#9",
-       "repo": "acme/api",
-       "feature": "health",
-       "project": "",
-       "title": "Retry the webhook sender",
-       "state": "blocked",
-       "stage": "blocked",
-       "step": "",
-       "reason": "blocked by https://github.com/acme/api/issues/3: cc-3-add-the-audit-log has no open or merged pull request",
-       "label": "Blocked",
-       "detail": "blocked by #3: cc-3-add-the-audit-log has no open or merged pull request",
-       "updated": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage": {
-        "stamp": "2026-10-05T12:00:00Z"
-       },
-       "in_stage_age": "now",
-       "last": "",
-       "question": "",
-       "glyph": "blocked",
-       "alive": false,
-       "verbs": [
-        "launch"
-       ],
-       "branch": "cc-9-retry-the-webhook-sender",
-       "blocked_by": [
-        "https://github.com/acme/api/issues/3"
-       ],
-       "pending_verbs": [],
-       "intent": null,
-       "queued": false,
-       "base": "",
-       "stack_depth": 0,
-       "merge_order": 1,
-       "refusal": "",
-       "blocking": [
-        "https://github.com/acme/api/issues/3"
-       ],
-       "locked_behind": 0,
-       "after": [
-        "#3"
-       ],
-       "unlocks": [],
-       "worktree": "",
-       "pr_number": 0,
-       "pr_url": "",
-       "pgid": "",
-       "elapsed": "",
-       "started": "",
-       "spend_tokens": 0,
-       "checks_passed": 0,
-       "checks_total": 0,
-       "checks": [],
-       "red_checks": [],
-       "spend_pct_week": 0,
-       "cost": "",
-       "protected": [],
-       "launchable": true,
-       "selectable": true,
-       "armed": true,
-       "feature_title": "health",
-       "buttons": [
-        {
-         "verb": "re-run",
-         "label": "re-run",
-         "key": "r",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "retry-push",
-         "label": "retry-push",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "refresh",
-         "label": "refresh",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "resolve",
-         "label": "resolve",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "abort",
-         "label": "abort",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "cancel",
-         "label": "disarm",
-         "key": "",
-         "section": "run",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "raise",
-         "label": "raise",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "adopt-head",
-         "label": "adopt-head",
-         "key": "",
-         "section": "pr",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": null,
-         "pending": false
-        },
-        {
-         "verb": "kill",
-         "label": "kill",
-         "key": "",
-         "section": "danger",
-         "available": false,
-         "why": "no live agent run",
-         "confirm": {
-          "title": "kill #9?",
-          "body": "kill on https://github.com/acme/api/issues/9 signals the process group of its live agent run, stopping it where it is. It cannot be undone.",
-          "risk": [],
-          "action": "kill"
-         },
-         "pending": false
-        },
-        {
-         "verb": "remove-worktree",
-         "label": "remove-worktree",
-         "key": "e",
-         "section": "danger",
-         "available": false,
-         "why": "not offered while Blocked",
-         "confirm": {
-          "title": "remove-worktree #9?",
-          "body": "remove-worktree on https://github.com/acme/api/issues/9 closes its GitHub issue, deletes its worktree from disk, and drops it from the board. It cannot be undone.",
-          "risk": [],
-          "action": "remove-worktree"
-         },
-         "pending": false
-        }
-       ],
-       "session_path": "/s/acme/api/9"
+       ]
       }
      ]
     }
@@ -34392,7 +34420,7 @@
   },
   "/repos/acme/api": {
    "title": "acme/api",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/origins/acme/api.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1711822111/origins/acme/api.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -34467,7 +34495,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/repos/acme/api",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1711822111/repos/acme/api",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -36956,7 +36984,7 @@
   },
   "/repos/acme/web": {
    "title": "acme/web",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/origins/acme/web.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1711822111/origins/acme/web.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -37031,7 +37059,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/repos/acme/web",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1711822111/repos/acme/web",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -40255,7 +40283,7 @@
   },
   "/repos/acme/worker": {
    "title": "acme/worker",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/origins/acme/worker.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1711822111/origins/acme/worker.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -40330,7 +40358,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/repos/acme/worker",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1711822111/repos/acme/worker",
      "ref": "main",
      "glyph": "",
      "size": "—",
