@@ -727,6 +727,7 @@
       "in_stage": {
        "stamp": "2026-10-05T12:00:00Z"
       },
+      "in_stage_age": "now",
       "last": "",
       "question": "",
       "glyph": "ready",
@@ -902,6 +903,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -1083,6 +1085,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -1263,6 +1266,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -1440,6 +1444,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -1620,6 +1625,7 @@
       "in_stage": {
        "stamp": "2026-10-05T12:00:00Z"
       },
+      "in_stage_age": "now",
       "last": "",
       "question": "",
       "glyph": "ready",
@@ -1795,6 +1801,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -1975,6 +1982,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -2152,6 +2160,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -2333,6 +2342,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -2516,6 +2526,7 @@
       "in_stage": {
        "stamp": "2026-10-05T12:00:00Z"
       },
+      "in_stage_age": "now",
       "last": "",
       "question": "",
       "glyph": "ready",
@@ -2691,6 +2702,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -2878,6 +2890,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -3052,6 +3065,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -3226,6 +3240,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -3408,6 +3423,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -3589,6 +3605,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -3769,6 +3786,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -3946,6 +3964,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -4123,6 +4142,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -4303,6 +4323,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -4480,6 +4501,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -4661,6 +4683,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -4841,6 +4864,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -5678,6 +5702,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
+         "in_stage_age": "now",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -5861,6 +5886,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
+         "in_stage_age": "now",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -6043,6 +6069,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
+         "in_stage_age": "now",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -6222,6 +6249,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
+         "in_stage_age": "now",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -6416,6 +6444,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
+         "in_stage_age": "now",
          "last": "",
          "question": "",
          "glyph": "ready",
@@ -6592,6 +6621,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
+         "in_stage_age": "now",
          "last": "",
          "question": "",
          "glyph": "ready",
@@ -6768,6 +6798,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
+         "in_stage_age": "now",
          "last": "",
          "question": "",
          "glyph": "ready",
@@ -7093,6 +7124,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -7274,6 +7306,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -7454,6 +7487,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -7631,6 +7665,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -7808,6 +7843,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -7988,6 +8024,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -8165,6 +8202,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -8346,6 +8384,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -8526,6 +8565,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
+     "in_stage_age": "now",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -8718,6 +8758,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -8892,6 +8933,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -9075,6 +9117,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -9252,6 +9295,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -9442,6 +9486,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -9622,6 +9667,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -9799,6 +9845,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -9988,6 +10035,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -10171,6 +10219,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -10361,6 +10410,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -10541,6 +10591,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -10718,6 +10769,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -14758,6 +14810,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "ready",
@@ -15726,6 +15779,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -16722,6 +16776,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -17696,6 +17751,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -18657,6 +18713,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -19709,6 +19766,7 @@
       "in_stage": {
        "stamp": "2026-10-05T12:00:00Z"
       },
+      "in_stage_age": "now",
       "last": "",
       "question": "",
       "glyph": "ready",
@@ -19884,6 +19942,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -20064,6 +20123,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -20241,6 +20301,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -20422,6 +20483,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -20605,6 +20667,7 @@
       "in_stage": {
        "stamp": "2026-10-05T12:00:00Z"
       },
+      "in_stage_age": "now",
       "last": "",
       "question": "",
       "glyph": "ready",
@@ -20780,6 +20843,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -20967,6 +21031,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -21141,6 +21206,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -21323,6 +21389,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -21503,6 +21570,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -21680,6 +21748,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -21861,6 +21930,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -22041,6 +22111,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -22320,6 +22391,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -22494,6 +22566,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -22677,6 +22750,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -22854,6 +22928,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -23044,6 +23119,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -23224,6 +23300,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -23401,6 +23478,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -24124,6 +24202,7 @@
       "in_stage": {
        "stamp": "2026-10-05T12:00:00Z"
       },
+      "in_stage_age": "now",
       "last": "",
       "question": "",
       "glyph": "ready",
@@ -24299,6 +24378,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -24480,6 +24560,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -24660,6 +24741,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -24837,6 +24919,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -25024,6 +25107,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -25206,6 +25290,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -25387,6 +25472,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -25567,6 +25653,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -25744,6 +25831,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -26009,6 +26097,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -26192,6 +26281,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -26382,6 +26472,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -26562,6 +26653,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -26739,6 +26831,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -27368,6 +27461,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "ready",
@@ -28356,6 +28450,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -29372,6 +29467,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -30366,6 +30462,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "ready",
@@ -31354,6 +31451,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -32335,6 +32433,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -33329,6 +33428,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -34292,7 +34392,7 @@
   },
   "/repos/acme/api": {
    "title": "acme/api",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/origins/acme/api.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/origins/acme/api.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -34367,7 +34467,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/repos/acme/api",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/repos/acme/api",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -34536,6 +34636,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -34711,6 +34812,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -34892,6 +34994,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -35072,6 +35175,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -35249,6 +35353,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -35436,6 +35541,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "ready",
@@ -35618,6 +35724,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -35799,6 +35906,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -35979,6 +36087,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -36156,6 +36265,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -36846,7 +36956,7 @@
   },
   "/repos/acme/web": {
    "title": "acme/web",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/origins/acme/web.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/origins/acme/web.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -36921,7 +37031,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/repos/acme/web",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/repos/acme/web",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -37095,6 +37205,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -37270,6 +37381,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -37450,6 +37562,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -37627,6 +37740,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -37808,6 +37922,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -37991,6 +38106,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
+       "in_stage_age": "now",
        "last": "",
        "question": "",
        "glyph": "ready",
@@ -38166,6 +38282,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -38353,6 +38470,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "ready",
@@ -38527,6 +38645,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "ready",
@@ -38709,6 +38828,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -38889,6 +39009,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -39066,6 +39187,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -39247,6 +39369,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -39427,6 +39550,7 @@
         "in_stage": {
          "stamp": "2026-10-05T12:00:00Z"
         },
+        "in_stage_age": "now",
         "last": "",
         "question": "",
         "glyph": "blocked",
@@ -40131,7 +40255,7 @@
   },
   "/repos/acme/worker": {
    "title": "acme/worker",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/origins/acme/worker.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/origins/acme/worker.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -40206,7 +40330,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3666261985/repos/acme/worker",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-382642586/repos/acme/worker",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -42393,6 +42517,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "ready",
@@ -43364,6 +43489,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -44363,6 +44489,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -45340,6 +45467,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -46304,6 +46432,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -47699,6 +47828,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "ready",
@@ -48690,6 +48820,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -49709,6 +49840,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -50706,6 +50838,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "ready",
@@ -51697,6 +51830,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -52681,6 +52815,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -53678,6 +53813,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
+    "in_stage_age": "now",
     "last": "",
     "question": "",
     "glyph": "blocked",

@@ -141,6 +141,7 @@ export interface Row {
   detail: string;
   updated: Age;
   in_stage: Option<Age>;
+  in_stage_age: string;
   last: string;
   question: string;
   glyph: plan.GlyphWord;
