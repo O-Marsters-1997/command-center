@@ -558,7 +558,31 @@ export function Insights() {
               </>
             }
           />
-          <div class="grid grid-cols-1 gap-4">
+          <dl class="m-0 mb-4 grid grid-cols-2 gap-3 min-[761px]:grid-cols-4" aria-label="Key figures">
+            <For each={page.kpis}>
+              {(kpi) => (
+                <div class="rounded-lg border border-border-soft bg-surface px-4 py-3">
+                  <dt class="text-xs text-muted">{kpi.label}</dt>
+                  <dd class="m-0 text-xl font-semibold tabular-nums">{kpi.value}</dd>
+                  <dd class="m-0 text-xs text-muted">{kpi.sub}</dd>
+                </div>
+              )}
+            </For>
+          </dl>
+          <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px]">
+            <div class="flex min-w-0 flex-col gap-4">
+            <section class={pulseCard} aria-labelledby="week-h">
+              <h2 id="week-h">Cost over time</h2>
+              <p class={sub}>Median per merged ticket, by week.</p>
+              <div class="mt-4">
+                <Show
+                  when={page.cost.Dots.length > 0}
+                  fallback={<EmptyState>No merged tickets in the last {days()} days</EmptyState>}
+                >
+                  <ChartPanel src={page.week_src} mode="cost" onOpen={navigate} />
+                </Show>
+              </div>
+            </section>
             <section class={pulseCard} aria-labelledby="cost-h">
               <h2 id="cost-h">Per merged ticket</h2>
               <p class={sub}>Median per ticket, from launch to merge.</p>
@@ -585,15 +609,6 @@ export function Insights() {
                   options={page.features}
                   onPick={pick("feature")}
                 />
-                <ToggleGroup
-                  label="Grouping"
-                  options={[
-                    { value: "ticket", label: "Each ticket" },
-                    { value: "week", label: "By week" },
-                  ]}
-                  value={page.params.view}
-                  onChange={(view) => navigate(pathWith(location.search, "view", view))}
-                />
               </div>
               <div class="mt-4">
                 <Show
@@ -604,7 +619,24 @@ export function Insights() {
                 </Show>
               </div>
             </section>
-            <div class="flex min-w-0 flex-col gap-4">
+            <section class={pulseCard} aria-labelledby="rework-h">
+              <h2 id="rework-h">Rework</h2>
+              <p class={sub}>
+                How many pushes merged tickets needed before CI went green, and what the extra pushes cost.
+              </p>
+              <Tiles tiles={page.rework_view} label="Rework metric" selected={page.rework.Selected} cols={3} />
+              <Show
+                when={page.rework.Weeks.length > 0}
+                fallback={<EmptyState class="mt-4 mb-0">No merged tickets in the last {days()} days</EmptyState>}
+              >
+                <div class="mt-4">
+                  <ChartPanel src={page.rework_src} mode="rework" onOpen={navigate} />
+                </div>
+                <Bands bands={page.bands} />
+              </Show>
+            </section>
+            </div>
+            <aside class="flex min-w-0 flex-col gap-4" aria-label="Limits and stages">
               <section class={pulseCard} aria-labelledby="limits-h">
                 <h2 id="limits-h">Limits</h2>
                 <ul class={limitList} aria-label="limits">
@@ -629,25 +661,7 @@ export function Insights() {
                 </Show>
                 <Unrecorded count={page.stages.Unrecorded} />
               </section>
-            </div>
-          </div>
-          <section class={[pulseCard, "mt-4"]} aria-labelledby="rework-h">
-            <h2 id="rework-h">Rework</h2>
-            <p class={sub}>
-              How many pushes merged tickets needed before CI went green, and what the extra pushes cost.
-            </p>
-            <Tiles tiles={page.rework_view} label="Rework metric" selected={page.rework.Selected} cols={3} />
-            <Show
-              when={page.rework.Weeks.length > 0}
-              fallback={<EmptyState class="mt-4 mb-0">No merged tickets in the last {days()} days</EmptyState>}
-            >
-              <div class="mt-4">
-                <ChartPanel src={page.rework_src} mode="rework" onOpen={navigate} />
-              </div>
-              <Bands bands={page.bands} />
-            </Show>
-          </section>
-          <section class={[pulseCard, "mt-4"]} aria-labelledby="bars-h">
+              <section class={pulseCard} aria-labelledby="bars-h">
             <h2 id="bars-h">Where a ticket's tokens go</h2>
             <p class={sub}>
               Each bar is 100% of the tokens that {page.params.repo ? "feature" : "repo"}'s tickets spent.
@@ -672,7 +686,9 @@ export function Insights() {
               <p class={["mt-3", sub]}>{page.stage_source}</p>
             </Show>
             <Unrecorded count={page.stages.Unrecorded} />
-          </section>
+              </section>
+            </aside>
+          </div>
           <Show
             when={page.params.repo}
             fallback={<EmptyState class="mt-4 mb-0">Pick a repo above to see its skills.</EmptyState>}
@@ -699,10 +715,4 @@ export function Insights() {
       </Errored>
     </section>
   );
-}
-
-function pathWith(search: string, key: string, value: string): string {
-  const query = new URLSearchParams(search);
-  query.set(key, value);
-  return `/insights?${query}`;
 }
