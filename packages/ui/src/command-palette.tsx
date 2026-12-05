@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js";
 import { Combobox as KCombobox } from "@kobalte/core/combobox";
 import { Dialog as KDialog } from "@kobalte/core/dialog";
 import type { GlyphWord } from "@cc/wire/plan.ts";
@@ -19,6 +20,7 @@ export type CommandPaletteProps = {
  */
 export function CommandPalette(props: CommandPaletteProps) {
   const slots = dialog();
+  const [text, setText] = createSignal("", { name: "palette-text" });
   return (
     <KDialog
       open={props.open}
@@ -37,6 +39,7 @@ export function CommandPalette(props: CommandPaletteProps) {
             optionTextValue="title"
             optionLabel="title"
             placeholder="Search"
+            onInputChange={setText}
             onChange={(item) => item && props.onPick(item)}
             itemComponent={(entry) => (
               <KCombobox.Item
@@ -51,7 +54,17 @@ export function CommandPalette(props: CommandPaletteProps) {
             )}
           >
             <KCombobox.Control aria-label="Search">
-              <KCombobox.Input class="box-border h-11 w-full border-0 border-b border-border bg-transparent px-[18px] text-md outline-none" />
+              <KCombobox.Input
+                class="box-border h-11 w-full border-0 border-b border-border bg-transparent px-[18px] text-md outline-none"
+                onKeyDown={(e) => {
+                  const query = text().trim().toLowerCase();
+                  if (e.key !== "Enter" || query === "" || e.currentTarget.hasAttribute("aria-activedescendant")) return;
+                  const first = props.items.find((item) => item.title.toLowerCase().includes(query));
+                  if (!first) return;
+                  e.preventDefault();
+                  props.onPick(first);
+                }}
+              />
             </KCombobox.Control>
             <KCombobox.Listbox class="m-0 max-h-[56vh] list-none overflow-y-auto p-0" />
           </KCombobox>

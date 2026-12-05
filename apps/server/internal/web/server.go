@@ -110,6 +110,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/launch", viewRoute(s, s.launchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
+	mux.Handle("GET /api/palette", s.handle(s.handlePalette))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
@@ -218,7 +219,7 @@ func (s *Server) featureBoard(r *http.Request) (view.Board, error) {
 	return board, nil
 }
 
-func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
+func railParams(r *http.Request) view.RailParams {
 	q := r.URL.Query()
 	current := q.Get("current")
 	params := view.RailParams{
@@ -227,6 +228,19 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 		Collapsed: q.Get("collapsed") == "1",
 	}
 	params.Project, params.Repo = view.RailScope(current)
+	return params
+}
+
+func (s *Server) handlePalette(w http.ResponseWriter, r *http.Request) error {
+	palette, err := s.view.Palette(r.Context(), s.clock.Now(), railParams(r))
+	if err != nil {
+		return fmt.Errorf("load palette: %w", err)
+	}
+	return writeView(w, r, palette)
+}
+
+func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
+	params := railParams(r)
 	rail, err := s.view.Rail(r.Context(), s.clock.Now(), params)
 	if err != nil {
 		return fmt.Errorf("load rail: %w", err)

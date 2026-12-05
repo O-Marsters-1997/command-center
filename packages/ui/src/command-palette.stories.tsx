@@ -41,3 +41,14 @@ export const Search: Story = {
     );
   },
 };
+
+export const EnterPicksFirstMatch: Story = {
+  ...Search,
+  parameters: why("typing part of a name and pressing Enter lands on the first match without arrowing."),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open palette" }));
+    const input = await within(document.body).findByRole("combobox");
+    await userEvent.type(input, "repo{Enter}");
+    await waitFor(() => expect(within(document.body).queryByRole("combobox")).toBeNull());
+  },
+};

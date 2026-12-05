@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { ActivityTray } from "./activity-tray.tsx";
 import { KeySheet } from "./key-sheet.tsx";
+import { PaletteMount } from "./palette.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { persisted } from "../../primitives/persisted.ts";
 import { railPath, stampAgo } from "./rail-state.ts";
@@ -33,7 +34,8 @@ function createRailState() {
   const [collapsed, setCollapsed] = persisted<boolean>("rail-collapsed", false);
   const [open, setOpen] = persisted<Record<string, boolean>>("rail-open", {});
   const [menu, setMenu] = createSignal(false, { name: "rail-menu" });
-  return { collapsed, setCollapsed, open, setOpen, menu, setMenu };
+  const [searching, setSearching] = createSignal(false, { name: "palette-open" });
+  return { collapsed, setCollapsed, open, setOpen, menu, setMenu, searching, setSearching };
 }
 
 type RailState = ReturnType<typeof createRailState>;
@@ -249,6 +251,16 @@ function Sidebar(props: { state: RailState }) {
           </nav>
         </Loading>
       </Errored>
+      <button
+        type="button"
+        class={`${navLink} w-full cursor-pointer border-0 bg-transparent text-left`}
+        data-key="mod+k"
+        onClick={() => props.state.setSearching(true)}
+      >
+        <Icon name="search" />
+        <span class={railText}>Search</span>
+        <Kbd class={navCount(false)}>⌘K</Kbd>
+      </button>
       <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto" id="rail">
         <Errored
           fallback={
@@ -308,6 +320,7 @@ export function Shell(props: { children?: JSX.Element }) {
     >
       <Sidebar state={state} />
       <MenuButton state={state} />
+      <PaletteMount open={state.searching()} onClose={() => state.setSearching(false)} />
       {props.children}
     </div>
   );
