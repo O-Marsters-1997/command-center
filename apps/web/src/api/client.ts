@@ -5,7 +5,18 @@ import { invalidate } from "./stream.ts";
 
 export type Fields = FormData | URLSearchParams | Record<string, string>;
 
+const previewKey = "cc-preview-data";
+
+export const previewing = () => import.meta.env.DEV && localStorage.getItem(previewKey) === "1";
+
+export function togglePreview() {
+  if (previewing()) localStorage.removeItem(previewKey);
+  else localStorage.setItem(previewKey, "1");
+  location.reload();
+}
+
 export async function request(path: string, init?: RequestInit): Promise<Response> {
+  if (import.meta.env.DEV && previewing()) return (await import("./preview/fixtures.ts")).previewResponse(path, init);
   const res = await fetch(path, init);
   if (res.status === 503) {
     const banner = (await res
