@@ -24,6 +24,7 @@ const routes = defineRoutes([
   { path: "/factory", component: FactoryPage },
   { path: "/f/:feature", component: () => <FeaturePage mode="board" /> },
   { path: "/f/:feature/graph", component: () => <FeaturePage mode="graph" /> },
+  { path: "/f/:feature/waves", component: () => <FeaturePage mode="waves" /> },
   { path: "/f/:feature/launch", component: LaunchPage },
   { path: "/launch", component: LaunchPage },
   { path: "/s/:owner/:name/:n", component: Session },
