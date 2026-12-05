@@ -13,7 +13,7 @@ import { Icon } from "@cc/ui/icon.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { useView } from "../../api/views.ts";
 import { sectionCount } from "../../lib/page-styles.ts";
-import { PageHeader } from "@cc/ui/page-header.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { postLaunch, postPause, postVerb } from "../../api/actions.ts";
@@ -262,10 +262,10 @@ export function FactoryPage() {
     <section data-route="factory" class="factory">
       <Errored fallback={<Alert word="failed">The factory failed to load.</Alert>}>
         <Loading fallback={<Skeleton label="Loading the factory" />}>
-          <header class="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <div>
-              <h1>Factory</h1>
-              <PageHeader class="flex flex-wrap gap-x-4 gap-y-1">
+          <PageBar
+            title="Factory"
+            sub={
+              <span class="inline-flex gap-x-4">
                 <StatusDot word="running" pulse={view.counts.working > 0}>
                   {view.counts.working} {plural(view.counts.working, "agent", "agents")} working
                 </StatusDot>
@@ -276,27 +276,30 @@ export function FactoryPage() {
                 </Show>
                 <StatusDot word="attention">{view.counts.reviewing} to review</StatusDot>
                 <StatusDot word="done">{view.counts.merged} merged</StatusDot>
-              </PageHeader>
-            </div>
-            <Button
-              variant={view.pause.action.primary ? "primary" : "default"}
-              disabled={pausing()}
-              onClick={() => void run(togglePause(view.pause.action.path))}
-            >
-              {view.pause.action.label}
-            </Button>
-          </header>
-
-          <TabLinks
-            label="Factory view"
-            links={[
-              { href: tabHref(location.search, TabQueue), label: "Queue", current: view.tab === TabQueue },
-              {
-                href: tabHref(location.search, TabPipeline),
-                label: "Pipeline",
-                current: view.tab === TabPipeline,
-              },
-            ]}
+              </span>
+            }
+            actions={
+              <Button
+                variant={view.pause.action.primary ? "primary" : "default"}
+                disabled={pausing()}
+                onClick={() => void run(togglePause(view.pause.action.path))}
+              >
+                {view.pause.action.label}
+              </Button>
+            }
+            tabs={
+              <TabLinks
+                label="Factory view"
+                links={[
+                  { href: tabHref(location.search, TabQueue), label: "Queue", current: view.tab === TabQueue },
+                  {
+                    href: tabHref(location.search, TabPipeline),
+                    label: "Pipeline",
+                    current: view.tab === TabPipeline,
+                  },
+                ]}
+              />
+            }
           />
 
           <Show when={view.paused}>

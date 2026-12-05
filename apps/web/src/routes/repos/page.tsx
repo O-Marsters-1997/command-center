@@ -11,7 +11,7 @@ import { Toast } from "@cc/ui/toast.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Input } from "@cc/ui/input.tsx";
-import { PageHeader } from "@cc/ui/page-header.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
@@ -378,11 +378,10 @@ export default function ReposPage() {
   };
   return (
     <section data-route="repos">
-      <h1>Projects</h1>
-      <PageHeader>
-        Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch
-        and a valid settings file. Import a feature from the repo that carries its label, then launch it.
-      </PageHeader>
+      <PageBar
+        title="Projects"
+        sub="Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch and a valid settings file."
+      />
       <Show when={error()}>
         <Alert word="failed">{error()}</Alert>
       </Show>

@@ -1,7 +1,6 @@
 import { createSignal, createUniqueId, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { tv } from "tailwind-variants";
-import { sectionCount } from "./styles.ts";
 
 const pill = tv({
   slots: {
@@ -12,19 +11,27 @@ const pill = tv({
 
 export const { tabs: pillTabs, tab: pillTab } = pill();
 
+const underline = tv({
+  slots: {
+    tabs: "flex items-center gap-1 max-phone:w-max",
+    tab: "relative inline-flex h-9 items-center gap-1.5 border-0 bg-transparent px-2 text-muted font-medium font-[inherit] no-underline whitespace-nowrap cursor-pointer hover:text-fg focus-visible:shadow-focus aria-[current=page]:text-fg aria-selected:text-fg aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[1.5px] aria-[current=page]:after:rounded-[1px] aria-[current=page]:after:bg-fg aria-[current=page]:after:content-[''] aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-px aria-selected:after:h-[1.5px] aria-selected:after:rounded-[1px] aria-selected:after:bg-fg aria-selected:after:content-[''] max-phone:min-h-(--hit-min)",
+  },
+});
+
+export const { tabs: barTabs, tab: barTab } = underline();
+
 export type TabLink = { href: string; label: string; count?: number; current?: boolean };
 
-/** A row of pill links for switching between sibling pages, marking the current one. */
+/** Underline links for switching between sibling views of a page, marking the current one. */
 export function TabLinks(props: { label: string; links: TabLink[] }) {
   return (
-    <nav class={pillTabs()} aria-label={props.label}>
+    <nav class={barTabs()} aria-label={props.label}>
       <For each={props.links}>
         {(link) => (
-          <a class={pillTab()} href={link.href} aria-current={link.current ? "page" : undefined}>
+          <a class={barTab()} href={link.href} aria-current={link.current ? "page" : undefined}>
             {link.label}
             <Show when={link.count !== undefined}>
-              {" "}
-              <span class={sectionCount}>{link.count}</span>
+              <span class="font-normal text-meta tabular-nums">{link.count}</span>
             </Show>
           </a>
         )}

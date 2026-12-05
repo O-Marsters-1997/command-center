@@ -5,16 +5,15 @@ import { Memory } from "./memory/memory.tsx";
 import { InProgress } from "./in-progress.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
-import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { barTab, barTabs } from "@cc/ui/tabs.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
-import { sectionCount } from "../../lib/page-styles.ts";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
-import { PageHeader } from "@cc/ui/page-header.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
@@ -136,16 +135,6 @@ function Pager(props: { page: ActivityView }) {
 function Results(props: { page: ActivityView }) {
   return (
     <div id="activity-results">
-      <div class={pillTabs({ class: "mt-3 mb-3 self-start" })} role="radiogroup" aria-label="Outcome">
-        <For each={props.page.tabs}>
-          {(tab) => (
-            <label class={pillTab()} aria-current={tab.current ? "page" : undefined}>
-              <input class="sr-only" type="radio" name="outcome" value={tab.value} checked={tab.current} />
-              {tab.label} <span class={sectionCount}>{tab.count}</span>
-            </label>
-          )}
-        </For>
-      </div>
       <Show when={props.page.days.length === 0}>
         <EmptyState>
           <span role="status">
@@ -207,7 +196,23 @@ function Filters(props: { page: ActivityView }) {
       }}
       onChange={(e) => apply(e.currentTarget)}
     >
-      <div class="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border-soft bg-surface py-2">
+      <PageBar
+        title="Activity"
+        sub="What was asked of command centre and how it ended, over the last 30 days."
+        tabs={
+          <div class={barTabs()} role="radiogroup" aria-label="Outcome">
+            <For each={props.page.tabs}>
+              {(tab) => (
+                <label class={barTab()} aria-current={tab.current ? "page" : undefined}>
+                  <input class="sr-only" type="radio" name="outcome" value={tab.value} checked={tab.current} />
+                  {tab.label} <span class="font-normal text-meta tabular-nums">{tab.count}</span>
+                </label>
+              )}
+            </For>
+          </div>
+        }
+      />
+      <div class="sticky top-[calc(var(--bar-h)+2.25rem)] z-10 flex flex-wrap items-center gap-2 border-b border-border-soft bg-surface py-2">
         <SearchInput
           id="activity-q"
           class="flex-1 px-2"
@@ -261,8 +266,6 @@ export default function Activity() {
 
   return (
     <>
-      <h1>Activity</h1>
-      <PageHeader>What was asked of command centre and how it ended, over the last 30 days.</PageHeader>
       <Errored fallback={<Alert word="failed">Activity failed to load.</Alert>}>
         <Loading fallback={<Skeleton label="Loading activity" />}>
           <Show when={view.read_error}>

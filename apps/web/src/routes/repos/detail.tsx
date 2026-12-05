@@ -4,6 +4,7 @@ import { Alert } from "@cc/ui/alert.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { DescriptionList } from "@cc/ui/description-list.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Table } from "@cc/ui/table.tsx";
@@ -173,6 +174,20 @@ function Offers(props: { page: RepoPage }) {
 function Body(props: { page: RepoPage }) {
   return (
     <>
+      <PageBar
+        title={props.page.title}
+        mono
+        crumb={
+          <>
+            <a href="/repos">Projects</a> ›
+          </>
+        }
+        sub={
+          <Show when={props.page.known}>
+            <StatusDot word={props.page.glyph}>{props.page.status}</StatusDot> · {props.page.remote}
+          </Show>
+        }
+      />
       <Show when={props.page.last_import_error}>
         {(err) => (
           <Alert word="failed">
@@ -184,10 +199,6 @@ function Body(props: { page: RepoPage }) {
         when={props.page.known}
         fallback={<Alert word={props.page.banner.glyph}>{props.page.banner.text}</Alert>}
       >
-        <h1 class="font-mono">{props.page.title}</h1>
-        <p class="mt-0 text-sm text-muted">
-          <StatusDot word={props.page.glyph}>{props.page.status}</StatusDot> · {props.page.remote}
-        </p>
         <Kpis page={props.page} />
         <Checks page={props.page} />
         <Worktrees page={props.page} />
