@@ -136,7 +136,7 @@ function Card(props: {
         <b class="line-clamp-2 text-sm leading-[1.35] font-medium">{props.card.title || "Untitled"}</b>
       </a>
       <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-        <Mark mark={{ name: props.card.project, hue: props.card.project_hue }} />
+        <Mark mark={{ name: props.card.project }} />
         <span class="truncate">
           {props.card.feature_title} ·{props.card.repo}
         </span>

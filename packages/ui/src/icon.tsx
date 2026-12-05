@@ -16,7 +16,10 @@ export type IconName =
   | "zap"
   | "inbox"
   | "chart"
-  | "repo";
+  | "repo"
+  | "home"
+  | "activity"
+  | "keys";
 
 /** A decorative line icon, hidden from assistive technology. */
 export function Icon(props: { name: IconName; class?: string }) {
@@ -63,6 +66,17 @@ export function Icon(props: { name: IconName; class?: string }) {
         <Match when={props.name === "repo"}>
           <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z" />
           <path d="M4 19a2 2 0 0 1 2-2h12" />
+        </Match>
+        <Match when={props.name === "home"}>
+          <path d="m3 11 9-8 9 8" />
+          <path d="M5 10v10h5v-6h4v6h5V10" />
+        </Match>
+        <Match when={props.name === "activity"}>
+          <path d="M3 12h4l3-8 4 16 3-8h4" />
+        </Match>
+        <Match when={props.name === "keys"}>
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" />
         </Match>
       </Switch>
     </svg>

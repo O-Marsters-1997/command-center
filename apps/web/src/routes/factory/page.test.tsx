@@ -15,7 +15,7 @@ beforeAll(() => {
   };
 });
 
-const tab = { label: "All", path: "/factory", count: 1, current: true, mark: { name: "", hue: 0 } };
+const tab = { label: "All", path: "/factory", count: 1, current: true, mark: { name: "" } };
 const card = {
   url: "sandbox://CC-1",
   ref: "#CC-1",
@@ -23,7 +23,6 @@ const card = {
   repo: "r",
   feature: "project:alpha",
   project: "alpha",
-  project_hue: 1,
   glyph: "running",
   alive: true,
   step: "build",
@@ -81,7 +80,7 @@ const model = {
     {
       key: "",
       name: "",
-      mark: { name: "", hue: 0 },
+      mark: { name: "" },
       columns: [column("ready", []), column("working", [card])],
       segments: [],
       count: 1,

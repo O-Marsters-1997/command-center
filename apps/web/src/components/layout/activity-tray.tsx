@@ -1,9 +1,10 @@
 import { Errored, For, Loading, Show } from "solid-js";
 import { clockTime } from "../../lib/activity-query.ts";
 import { shortAge } from "../../primitives/clock.ts";
-import { railHeading } from "./styles.ts";
-import { Button, button } from "@cc/ui/button.tsx";
+import { navCount, navLink, railText } from "./styles.ts";
+import { Button } from "@cc/ui/button.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Popover } from "@cc/ui/popover.tsx";
@@ -11,6 +12,8 @@ import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { createVerb } from "../../api/actions.ts";
 import { useView } from "../../api/views.ts";
 import type { Tray, TrayItem } from "@cc/wire/view.ts";
+
+const railHeading = "mx-2 mb-1 text-xs font-medium text-muted";
 
 function InProgress(props: { item: TrayItem }) {
   const undo = createVerb(() => ({
@@ -93,16 +96,14 @@ function ActivityPopover(props: { tray?: Tray; failed?: boolean }) {
   return (
     <Popover
       triggerId="activity-button"
-      triggerClass={button({ variant: "ghost", small: true })}
+      triggerClass={`${navLink} w-full cursor-pointer border-0 bg-transparent text-left`}
       label={count() > 0 ? `Activity, ${count()} in progress` : "Activity"}
       trigger={
         <>
-          <StatusDot word={count() > 0 ? (props.tray?.glyph ?? "done") : "done"} />
-          <span>Activity</span>
+          <Icon name="activity" />
+          <span class={railText}>Activity</span>
           <Show when={count() > 0}>
-            <span class="ml-auto text-xs font-normal whitespace-nowrap text-meta min-phone:group-data-[collapsed]/app:hidden">
-              {count()}
-            </span>
+            <span class={navCount(false)}>{count()}</span>
           </Show>
         </>
       }

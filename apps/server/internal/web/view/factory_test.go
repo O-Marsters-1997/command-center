@@ -15,11 +15,11 @@ import (
 
 func scopeRows() []view.Row {
 	return []view.Row{
-		{Project: "beta", ProjectHue: 2, Feature: "project:zeta", Repo: "api", State: derive.PRMerged},
-		{Project: "Acme", ProjectHue: 1, Feature: "project:alpha", Repo: "web", State: derive.PRMerged},
-		{Project: "Acme", ProjectHue: 1, Feature: "project:alpha", Repo: "web"},
-		{Project: "Acme", ProjectHue: 1, Feature: "project:Beta", Repo: "api"},
-		{Project: "Acme", ProjectHue: 1, Repo: "api"},
+		{Project: "beta", Feature: "project:zeta", Repo: "api", State: derive.PRMerged},
+		{Project: "Acme", Feature: "project:alpha", Repo: "web", State: derive.PRMerged},
+		{Project: "Acme", Feature: "project:alpha", Repo: "web"},
+		{Project: "Acme", Feature: "project:Beta", Repo: "api"},
+		{Project: "Acme", Repo: "api"},
 		{Repo: "loose"},
 	}
 }
@@ -27,8 +27,8 @@ func scopeRows() []view.Row {
 func TestBuildScopeBar(t *testing.T) {
 	t.Parallel()
 
-	acme := viewkit.ProjectMark{Name: "Acme", Hue: 1}
-	beta := viewkit.ProjectMark{Name: "beta", Hue: 2}
+	acme := viewkit.ProjectMark{Name: "Acme"}
+	beta := viewkit.ProjectMark{Name: "beta"}
 	tests := []struct {
 		name  string
 		query string

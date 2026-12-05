@@ -5,12 +5,10 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -63,12 +61,13 @@ func railJSON(t *testing.T, server http.Handler, target string) view.Rail {
 	return rail
 }
 
-func protectedRailItems(rail view.Rail) int {
-	items := slices.Clone(rail.NeedsYou)
-	for _, f := range rail.Features {
-		items = slices.Concat(items, f.Working, f.Waiting)
+func railRows(rail view.Rail, key view.RailGroupKey) []view.RailRow {
+	for _, g := range rail.Groups {
+		if g.Key == key {
+			return g.Rows
+		}
 	}
-	return len(slices.DeleteFunc(items, func(it view.RailItem) bool { return !it.Protected }))
+	return nil
 }
 
 func railHealth(t *testing.T, store *storepkg.Store, now time.Time) view.RailHealth {
@@ -85,42 +84,34 @@ func TestRail(t *testing.T) {
 
 	t.Run("drops a settled ticket once its worktree is gone", func(t *testing.T) {
 		t.Parallel()
-		with := railJSON(t, newServer(railStore(t, true), testNow), "/api/rail").Settled.Items
+		with := railRows(railJSON(t, newServer(railStore(t, true), testNow), "/api/rail"), view.RailDone)
 		if len(with) != 1 {
-			t.Fatalf("settled items = %d, want 1", len(with))
+			t.Fatalf("done rows = %d, want 1", len(with))
 		}
-		if got := with[0]; got.Verb != derive.VerbRemoveWorktree || got.Title != "Billing export" ||
-			got.PRURL != "https://github.com/acme/web/pull/1" {
-			t.Errorf("settled item = {verb %q title %q pr %q}, want remove-worktree on the merged PR",
-				got.Verb, got.Title, got.PRURL)
+		if got := with[0]; got.Title != "Billing export" || got.Trail != "#CC-1" {
+			t.Errorf("done row = {title %q trail %q}, want the merged PR's title and #CC-1", got.Title, got.Trail)
 		}
-		if without := railJSON(t, newServer(railStore(t, false), testNow), "/api/rail").Settled.Items; len(without) != 0 {
-			t.Errorf("settled items without a worktree = %d, want 0", len(without))
+		bare := railJSON(t, newServer(railStore(t, false), testNow), "/api/rail")
+		if without := railRows(bare, view.RailDone); len(without) != 0 {
+			t.Errorf("done rows without a worktree = %d, want 0", len(without))
 		}
 	})
 
-	t.Run("keeps the closed set and selection from the request", func(t *testing.T) {
+	t.Run("marks the open session current", func(t *testing.T) {
 		t.Parallel()
 		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Alive: true})
-		rail := railJSON(t, newServer(st, testNow), "/api/rail?current=/s/acme/web/1&closed=feature:checkout")
+		rail := railJSON(t, newServer(st, testNow), "/api/rail?current=/s/acme/web/1&collapsed=1")
 
-		var checkout *view.RailFeature
-		var selected int
-		for i, f := range rail.Features {
-			if f.Key == "feature:checkout" {
-				checkout = &rail.Features[i]
-			}
-			for _, item := range slices.Concat(f.Working, f.Waiting) {
-				if item.Selected {
-					selected++
+		var current int
+		for _, g := range rail.Groups {
+			for _, row := range g.Rows {
+				if row.Current {
+					current++
 				}
 			}
 		}
-		if checkout == nil || checkout.Open {
-			t.Errorf("checkout feature = %+v, want present and closed", checkout)
-		}
-		if selected != 1 {
-			t.Errorf("selected items = %d, want 1", selected)
+		if current != 1 || !rail.Collapsed {
+			t.Errorf("current rows = %d, collapsed = %t, want 1, true", current, rail.Collapsed)
 		}
 	})
 
@@ -137,50 +128,11 @@ func TestRail(t *testing.T) {
 		}
 	})
 
-	t.Run("a query narrows and forces open", func(t *testing.T) {
-		t.Parallel()
-		server := newServer(railStore(t, true), testNow)
-		rail := railJSON(t, server, "/api/rail?q=billing&closed=feature:project:billing&closed=settled")
-		if rail.Query != "billing" || !rail.Settled.Open || len(rail.Features) != 1 || !rail.Features[0].Open {
-			t.Errorf("GET /api/rail?q=billing = query %q settled open %t features %+v, want everything forced open",
-				rail.Query, rail.Settled.Open, rail.Features)
-		}
-		plain := railJSON(t, server, "/api/rail?closed=feature:project:billing")
-		if plain.Query != "" || plain.Features[0].Open {
-			t.Errorf("unqueried rail = query %q first feature open %t, want the closed set kept",
-				plain.Query, plain.Features[0].Open)
-		}
-	})
-
-	t.Run("a query with no match anywhere is empty and echoed", func(t *testing.T) {
-		t.Parallel()
-		rail := railJSON(t, newServer(railStore(t, true), testNow), "/api/rail?q=zzzz")
-		if rail.Query != "zzzz" || len(rail.NeedsYou)+len(rail.Features)+len(rail.Settled.Items) != 0 {
-			t.Errorf("GET /api/rail?q=zzzz = %+v, want an echoed query and no rows", rail)
-		}
-	})
-
-	t.Run("a needs-you card carries the reason before the last line", func(t *testing.T) {
-		t.Parallel()
-		failed, _ := sessionStoreEnding(t, sessionRunOpts{
-			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomeFailed,
-			LastMessage: option.Some("Tests are red."),
-		})
-		if err := failed.AppendEvent(t.Context(), storepkg.Event{
-			At: testNow, TicketURL: sessionTicket, Kind: storepkg.EventRunDisposed,
-		}); err != nil {
-			t.Fatalf("AppendEvent(%q): %v", sessionTicket, err)
-		}
-		needs := railJSON(t, newServer(failed, testNow), "/api/rail").NeedsYou
-		if len(needs) != 1 || needs[0].Detail == "" || needs[0].Last != "Tests are red." {
-			t.Errorf("needs you = %+v, want one card with a reason and the last line", needs)
-		}
-	})
-
-	t.Run("an empty needs-you section is absent", func(t *testing.T) {
+	t.Run("an empty needs-you group is absent", func(t *testing.T) {
 		t.Parallel()
 		now := testNow
-		if got := railJSON(t, newServer(shellStore(t, &now, ""), now), "/api/rail").NeedsYou; len(got) != 0 {
+		rail := railJSON(t, newServer(shellStore(t, &now, ""), now), "/api/rail")
+		if got := railRows(rail, view.RailNeedsYou); len(got) != 0 {
 			t.Errorf("needs you = %+v, want none", got)
 		}
 	})
@@ -194,9 +146,15 @@ func TestRail(t *testing.T) {
 				current = append(current, item.Label)
 			}
 		}
-		if !slices.Equal(current, []string{"Insights"}) || nav.Launch.Path == "" || !nav.Unscoped {
-			t.Errorf("nav on /insights = current %q launch %q unscoped %t, want Insights alone, a launch path, unscoped",
-				current, nav.Launch.Path, nav.Unscoped)
+		if !slices.Equal(current, []string{"Insights"}) || !nav.Unscoped {
+			t.Errorf("nav on /insights = current %q unscoped %t, want Insights alone, unscoped", current, nav.Unscoped)
+		}
+		var foot []string
+		for _, item := range nav.Foot {
+			foot = append(foot, item.Label)
+		}
+		if !slices.Equal(foot, []string{"Activity", "Shortcuts"}) {
+			t.Errorf("nav foot = %q, want Activity and Shortcuts", foot)
 		}
 	})
 
@@ -270,24 +228,15 @@ func TestRail(t *testing.T) {
 		}
 	})
 
-	t.Run("a queued verb keeps its refusal and drops the settled row", func(t *testing.T) {
+	t.Run("a queued removal shows on the done row's trail", func(t *testing.T) {
 		t.Parallel()
-		st := railStore(t, true)
-		if err := st.AppendEvent(t.Context(), storepkg.Event{
-			At: testNow, TicketURL: "sandbox://CC-1", Kind: storepkg.EventRemoveWorktreeRefused, Detail: "worktree is dirty",
-		}); err != nil {
-			t.Fatalf("AppendEvent(%q): %v", "sandbox://CC-1", err)
-		}
-		server := newServer(st, testNow)
-
-		before := railJSON(t, server, "/api/rail").Settled.Items
-		if len(before) != 1 || !strings.Contains(before[0].Refusal, "worktree is dirty") {
-			t.Fatalf("settled before the verb = %+v, want one row carrying the refusal", before)
-		}
+		server := newServer(railStore(t, true), testNow)
 
 		do(t, server, http.MethodPost, "/api/verb", req{Form: removeWorktreeForm()})
-		if after := railJSON(t, server, "/api/rail").Settled.Items; len(after) != 0 {
-			t.Errorf("settled after POST /verb = %+v, want the row gone", after)
+
+		rows := railRows(railJSON(t, server, "/api/rail"), view.RailDone)
+		if len(rows) != 1 || rows[0].Trail != "Remove worktree queued" {
+			t.Errorf("done rows after POST /verb = %+v, want one with the queued removal as its trail", rows)
 		}
 	})
 

@@ -56,7 +56,7 @@ export function bindingFor(e: KeyInfo, apple: boolean): string | null {
   const mod = apple ? e.metaKey : e.ctrlKey;
   if (!mod) return name;
   if (name === "k") return "mod+k";
-  return /^[0-9]$/.test(name) ? `g ${name}` : null;
+  return /^[0-9]$/.test(name) ? `⌘${name}` : null;
 }
 
 function createChord(timers: Timers) {

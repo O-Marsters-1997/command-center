@@ -29,7 +29,7 @@ function RowOwner(props: { row: Row; context: Board["context"] }) {
     <Show when={props.context === "feature"} fallback={props.row.repo}>
       <Badge variant="outline" tone="soft" class="max-w-full">
         <Show when={props.row.project}>
-          <Avatar initial={props.row.project_initial} title={props.row.project} />
+          <Avatar initial={props.row.project.charAt(0).toUpperCase()} title={props.row.project} />
         </Show>
         <span class="truncate">{props.row.feature_title}</span>
       </Badge>

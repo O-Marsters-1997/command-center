@@ -1,6 +1,7 @@
 import { createMemo, Errored, For, Loading } from "solid-js";
 import { get } from "../../api/client.ts";
-import { sidebarItem } from "./styles.ts";
+import { navCount, navLink, railText } from "./styles.ts";
+import { Icon } from "@cc/ui/icon.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { DescriptionList } from "@cc/ui/description-list.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
@@ -17,12 +18,13 @@ export function KeySheet() {
     <>
       <button
         type="button"
-        class={sidebarItem}
+        class={`${navLink} w-full cursor-pointer border-0 bg-transparent text-left`}
         data-key="?"
         onClick={() => dialog?.showModal()}
       >
-        <span class="min-phone:group-data-[collapsed]/app:sr-only">Shortcuts</span>
-        <Kbd class="ml-auto text-meta min-phone:group-data-[collapsed]/app:hidden">?</Kbd>
+        <Icon name="keys" />
+        <span class={railText}>Shortcuts</span>
+        <Kbd class={navCount(false)}>?</Kbd>
       </button>
       <dialog
         ref={dialog}

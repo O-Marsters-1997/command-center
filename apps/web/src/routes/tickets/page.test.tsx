@@ -14,7 +14,6 @@ const row = (over: object) => ({
   feature: "project:auth",
   feature_title: "auth",
   project: "acme",
-  project_hue: 1,
   title: "First",
   glyph: "ready",
   label: "Ready to launch",

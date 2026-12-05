@@ -520,7 +520,7 @@ Source: `packages/ui/src/icon.tsx`
 
 Variants:
 
-- `name`: `broom`, `chart`, `chev`, `inbox`, `panel`, `plus`, `repo`, `search`, `term`, `x`, `zap`
+- `name`: `activity`, `broom`, `chart`, `chev`, `home`, `inbox`, `keys`, `panel`, `plus`, `repo`, `search`, `term`, `x`, `zap`
 
 Stories:
 

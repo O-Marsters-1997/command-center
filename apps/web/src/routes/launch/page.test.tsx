@@ -30,7 +30,7 @@ const candidate = (over: Partial<Candidate> & { url: string }): Candidate => ({
 
 const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
   feature: "x",
-  project: { name: "acme", hue: 1 },
+  project: { name: "acme" },
   feature_query: "x",
   ticket_query: "",
   pending: false,
@@ -131,7 +131,7 @@ test("a ticket slice loads its candidates by ticket", async () => {
 
 test("the picker lists features with their counts", async () => {
   const picker: LaunchPicker = {
-    features: [{ name: "x", project: { name: "acme", hue: 1 }, path: "/f/x/launch", now: 2, on_unlock: 1 }],
+    features: [{ name: "x", project: { name: "acme" }, path: "/f/x/launch", now: 2, on_unlock: 1 }],
   } as LaunchPicker;
   serve({ "/api/launch": picker });
   const container = await mount("/launch");

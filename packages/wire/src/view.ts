@@ -35,6 +35,7 @@ export interface ActivityPage extends Chrome {
   empty: string;
   tabs: ActivityTab[];
   features: string[];
+  projects: string[];
   read_error: string;
   first: number /* int */;
   last: number /* int */;
@@ -130,8 +131,6 @@ export interface Row {
   repo: string;
   feature: string;
   project: string;
-  project_hue: number /* int */;
-  project_initial: string;
   title: string;
   state: plan.State;
   stage: plan.Stage;
@@ -288,7 +287,7 @@ export interface Chrome {
   observe: Age;
   observe_stale: boolean;
   last_error: Option<TickError>;
-  gauges: viewkit.Gauge[];
+  limits: Limit[];
   spend_paused: Option<SpendPaused>;
   refused_repos: RefusedRepo[];
   open_tickets: number /* int */;
@@ -298,16 +297,8 @@ export interface Chrome {
   repo_scope: string;
   feature_scope: string;
   project_scope: string;
-  project_hue: number /* int */;
-  project_initial: string;
-  scope_menu: ScopeChoice[];
-  launch_nav: NavItem;
   nav: NavItem[];
   tray: Tray;
-}
-export interface Sidebar {
-  width: number /* int */;
-  collapsed: boolean;
 }
 export interface Crumb {
   label: string;
@@ -335,6 +326,13 @@ export interface RefusedRepo {
 export interface TickError {
   age: Age;
   message: string;
+}
+export interface Limit {
+  label: string;
+  pct: number /* int */;
+  value: string;
+  reset: string;
+  warn: boolean;
 }
 export interface SpendPaused {
   pct: number /* int */;
@@ -572,64 +570,43 @@ export interface Params {
 //////////
 // source: rail.go
 
-export const RailClosedSeparator = "|";
 export interface Home extends Chrome {
   target: string;
 }
-export interface Rail {
-  nav: RailNav;
-  needs_you: RailItem[];
-  features: RailFeature[];
-  settled: RailSettled;
-  gauges: viewkit.Gauge[];
-  health: RailHealth;
-  query: string;
+export type RailGroupKey = string;
+export const RailNeedsYou: RailGroupKey = "needs_you";
+export const RailRunning: RailGroupKey = "running";
+export const RailQueued: RailGroupKey = "queued";
+export const RailDone: RailGroupKey = "done";
+export interface RailGroup {
+  key: RailGroupKey;
+  title: string;
+  count: string;
+  open: boolean;
+  rows: RailRow[];
 }
-export interface RailItem {
+export interface RailRow {
   url: string;
+  path: string;
   ref: string;
   title: string;
-  repo: string;
   feature: string;
-  project: viewkit.ProjectMark;
   glyph: plan.GlyphWord;
-  label: string;
-  detail: string;
-  verb: plan.Verb;
-  pending: boolean;
-  refusal: string;
-  reply: boolean;
-  path: string;
-  selected: boolean;
-  started: string;
-  updated: Age;
-  last: string;
-  protected: boolean;
-  prurl: string;
+  trail: string;
+  current: boolean;
 }
-export interface RailFeature {
-  key: string;
-  name: string;
-  open: boolean;
-  marks: viewkit.ProjectMark[];
-  working: RailItem[];
-  waiting: RailItem[];
-  blocked: number /* int */;
-  ready: number /* int */;
-  merged: number /* int */;
-  total: number /* int */;
-}
-export interface RailSettled {
-  key: string;
-  open: boolean;
-  items: RailItem[];
+export interface Rail {
+  nav: RailNav;
+  groups: RailGroup[];
+  limits: Limit[];
+  health: RailHealth;
+  collapsed: boolean;
 }
 export interface RailNav {
   items: NavItem[];
-  launch: NavItem;
+  foot: NavItem[];
   scope: string;
-  project: Option<viewkit.ProjectMark>;
-  running: number /* int */;
+  running: string;
   unscoped: boolean;
   scopes: ScopeChoice[];
 }
@@ -640,11 +617,10 @@ export interface RailHealth {
 }
 export interface RailParams {
   sel: string;
-  closed: string[];
-  query: string;
   project: string;
   repo: string;
   nav_key: string;
+  collapsed: boolean;
   project_repos: string[];
 }
 
@@ -816,19 +792,18 @@ export interface SentRequest {
 
 export const ScopeProject = "project";
 export const ScopeRepo = "repo";
-export type Scope = typeof ScopeProject | typeof ScopeRepo;
+export const ScopeAll = "all";
+export type Scope = typeof ScopeProject | typeof ScopeRepo | typeof ScopeAll;
 export interface ScopeEntry {
   label: string;
   kind: string;
   value: string;
-  hue: number /* int */;
-  initial: string;
   path: string;
 }
 export interface ScopeChoice extends ScopeEntry {
   key: string;
+  running: string;
   current: boolean;
-  avatar: boolean;
 }
 
 //////////

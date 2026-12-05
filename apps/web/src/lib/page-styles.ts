@@ -1,5 +1,5 @@
 export const pageContent =
-  "min-w-0 flex-1 border-l border-border bg-surface p-8 has-[>.changes]:overflow-visible has-[>.changes]:p-0 max-phone:p-4 max-phone:group-has-[[data-route=home]]/app:hidden";
+  "min-w-0 flex-1 border-l border-border bg-surface p-8 has-[>.changes]:overflow-visible has-[>.changes]:p-0 max-phone:p-4 max-phone:group-has-[[data-route=home]]/app:hidden max-phone:group-data-[menu]/app:hidden";
 
 export { sectionCount } from "@cc/ui/styles.ts";
 
