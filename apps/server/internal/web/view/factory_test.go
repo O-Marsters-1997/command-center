@@ -121,6 +121,56 @@ func TestCard_TransitionName(t *testing.T) {
 	}
 }
 
+func TestBuildQueue(t *testing.T) {
+	t.Parallel()
+
+	row := func(n string, alive bool) view.Row { return view.Row{URL: "sandbox://CC-" + n, Alive: alive} }
+	rows := []view.Row{row("1", false), row("2", false), row("3", false), row("4", true)}
+	order := []derive.TicketURL{"sandbox://CC-3", "sandbox://CC-4", "sandbox://CC-1", "sandbox://CC-9"}
+
+	type got struct {
+		URL  string
+		Pos  int
+		Line string
+	}
+	tests := []struct {
+		name   string
+		free   int
+		paused bool
+		want   []got
+	}{
+		{
+			name: "follows the launch order and the free slots take the first rows",
+			free: 1,
+			want: []got{
+				{"sandbox://CC-3", 1, "Takes the free slot next"},
+				{"sandbox://CC-1", 2, "Waits for a free slot"},
+			},
+		},
+		{
+			name:   "paused rows say so",
+			free:   1,
+			paused: true,
+			want: []got{
+				{"sandbox://CC-3", 1, "Held while launching is paused"},
+				{"sandbox://CC-1", 2, "Held while launching is paused"},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var gotRows []got
+			for _, q := range view.BuildQueue(order, rows, tt.free, tt.paused) {
+				gotRows = append(gotRows, got{q.Row.URL, q.Pos, q.Line})
+			}
+			if diff := cmp.Diff(tt.want, gotRows); diff != "" {
+				t.Errorf("BuildQueue() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func inStage(stamp string) option.Option[view.Age] {
 	return option.Some(view.Age{Age: "1h", Stamp: stamp})
 }

@@ -29,6 +29,7 @@ func (s *Server) handleFactory(w http.ResponseWriter, r *http.Request) error {
 	params := view.FactoryParams{
 		Params:     view.ParseParams(q),
 		BlockedAll: q.Get("blocked") == "all",
+		Tab:        view.FactoryTab(q.Get("tab")),
 		By:         view.LaneBy(q.Get("by")),
 		Closed:     q["closed"],
 	}

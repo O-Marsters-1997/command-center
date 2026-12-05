@@ -133,6 +133,29 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 	})
 }
 
+func TestSnapshot_LaunchQueue(t *testing.T) {
+	t.Parallel()
+
+	first := ticket("1", "cc-1-first")
+	second := ticket("2", "cc-2-second")
+	in := derive.Input{
+		Tickets: []derive.Ticket{first, second},
+		Memberships: map[derive.TicketURL]derive.LaunchMembership{
+			first.URL: authorised(first), second.URL: authorised(second),
+		},
+		LaunchPaused: option.Some(time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)),
+	}
+	snap := derive.Rules{MaxAgents: 1}.Derive(in)
+
+	if diff := cmp.Diff([]derive.TicketURL{first.URL, second.URL}, snap.LaunchQueue()); diff != "" {
+		t.Errorf("LaunchQueue() mismatch (-want +got):\n%s", diff)
+	}
+	open := derive.Rules{MaxAgents: 2}.Derive(derive.Input{Tickets: in.Tickets, Memberships: in.Memberships})
+	if diff := cmp.Diff(open.LaunchAfter(nil), open.LaunchQueue()); diff != "" {
+		t.Errorf("LaunchQueue() differs from the order LaunchAfter(nil) launches (-want +got):\n%s", diff)
+	}
+}
+
 func TestSnapshot_RedBlocker(t *testing.T) {
 	t.Parallel()
 

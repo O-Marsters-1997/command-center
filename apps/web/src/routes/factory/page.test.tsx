@@ -70,7 +70,22 @@ const column = (stage: string, cards: object[]) => ({
   oldest: null,
   pressure: false,
 });
+const pause = {
+  cause: "",
+  line: "Launching",
+  action: { label: "Pause launching", verb: "", path: "/api/launch/pause", primary: false },
+};
+const queueRow = { ...card, title: "Next up", alive: false, glyph: "ready", label: "Ready" };
 const model = {
+  tab: "pipeline",
+  sub: "",
+  kpis: [],
+  queue: [{ pos: 1, row: queueRow, line: "Takes the free slot next" }],
+  waiting: [],
+  slots: { aside: "1 of 2 in use", free: 1, pct: 50, refs: ["#CC-1"] },
+  waves: [],
+  paused: null,
+  pause,
   scope: { all_projects: tab, projects: [], features: [], repos: [], clear: "" },
   counts: { working: 1, needs_you: 0, reviewing: 0, merged: 0 },
   lane_tabs: [tab],
@@ -122,4 +137,27 @@ test("the factory renders its floor and a confirmed verb posts after the dialog"
   const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Confirm")!;
   await interact("confirm kill", async () => confirm.click());
   await vi.waitFor(() => expect(posts).toEqual(["/api/verb ticket=sandbox%3A%2F%2FCC-1&verb=kill"]));
+});
+
+test("the queue tab lists up next and pausing posts to the launch pause path", async () => {
+  const posts: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      posts.push(url);
+      return new Response(null, { status: 200 });
+    }
+    const paused = { ...pause, cause: "usage", line: "Launching paused by usage until spend drops" };
+    return Response.json(url.startsWith("/api/factory") ? { ...model, tab: "queue", paused } : []);
+  });
+  const { container } = render(() => createApp(memoryHistory("/factory"))());
+  await interact("load the queue", async () => {
+    await vi.waitFor(() => expect(container.textContent).toContain("Takes the free slot next"));
+  });
+  expect(container.textContent).toContain("Launching paused by usage until spend drops");
+
+  const pauseButton = [...container.querySelectorAll("button")].find(
+    (b) => b.textContent === "Pause launching",
+  )!;
+  await interact("pause launching", async () => pauseButton.click());
+  await vi.waitFor(() => expect(posts).toEqual(["/api/launch/pause"]));
 });

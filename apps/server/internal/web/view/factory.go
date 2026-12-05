@@ -31,23 +31,52 @@ const (
 	LaneByRepo    LaneBy = "repo"
 )
 
+type FactoryTab string
+
+const (
+	TabQueue    FactoryTab = "queue"
+	TabPipeline FactoryTab = "pipeline"
+)
+
+type QueueRow struct {
+	Pos  int    `json:"pos"`
+	Row  Row    `json:"row"`
+	Line string `json:"line"`
+}
+
+type Slots struct {
+	Aside string   `json:"aside"`
+	Free  int      `json:"free"`
+	Pct   int      `json:"pct"`
+	Refs  []string `json:"refs"`
+}
+
 type FactoryParams struct {
 	Params     `tstype:",extends"`
-	BlockedAll bool     `json:"blocked_all"`
-	By         LaneBy   `json:"by"`
-	Closed     []string `json:"closed"`
+	Tab        FactoryTab `json:"tab"`
+	BlockedAll bool       `json:"blocked_all"`
+	By         LaneBy     `json:"by"`
+	Closed     []string   `json:"closed"`
 }
 
 type Factory struct {
-	Scope       ScopeBar           `json:"scope"`
-	Counts      FactoryCounts      `json:"counts"`
-	Pause       PauseView          `json:"pause"`
-	Lanes       []Lane             `json:"lanes"`
-	LaneTabs    []viewkit.ScopeTab `json:"lane_tabs"`
-	ExpandAll   string             `json:"expand_all"`
-	CollapseAll string             `json:"collapse_all"`
-	FloorPath   string             `json:"floor_path"`
-	PollSeconds int                `json:"poll_seconds"`
+	Scope       ScopeBar                 `json:"scope"`
+	Counts      FactoryCounts            `json:"counts"`
+	Pause       PauseView                `json:"pause"`
+	Lanes       []Lane                   `json:"lanes"`
+	LaneTabs    []viewkit.ScopeTab       `json:"lane_tabs"`
+	ExpandAll   string                   `json:"expand_all"`
+	CollapseAll string                   `json:"collapse_all"`
+	FloorPath   string                   `json:"floor_path"`
+	PollSeconds int                      `json:"poll_seconds"`
+	Tab         FactoryTab               `json:"tab"`
+	Sub         string                   `json:"sub"`
+	KPIs        []viewkit.Figure         `json:"kpis"`
+	Queue       []QueueRow               `json:"queue"`
+	Waiting     []Row                    `json:"waiting"`
+	Slots       Slots                    `json:"slots"`
+	Waves       []WaveView               `json:"waves"`
+	Paused      option.Option[PauseView] `json:"paused"`
 }
 
 type PauseView struct {
@@ -188,6 +217,9 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 	}
 	fp := params
 	fp.Params = f.params
+	if fp.Tab != TabPipeline {
+		fp.Tab = TabQueue
+	}
 	switch fp.By {
 	case LaneByProject, LaneByFeature, LaneByRepo, LaneByNone:
 	default:
@@ -206,7 +238,9 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		LaneTabs:    fp.laneTabs(),
 		FloorPath:   fp.path(fp.BlockedAll, fp.Closed),
 		PollSeconds: r.boardPollSeconds,
+		Tab:         fp.Tab,
 	}
+	page.fillQueue(f.snap, rows, rowsIn(scopeGroups(rows, fp.Params, f.project)))
 	if fp.By != LaneByNone {
 		page.ExpandAll = fp.path(fp.BlockedAll, nil)
 		keys := make([]string, len(lanes))
@@ -225,6 +259,9 @@ func (fp FactoryParams) query(blockedAll bool, closed []string) url.Values {
 		if v != "" {
 			q.Set(k, v)
 		}
+	}
+	if fp.Tab == TabPipeline {
+		q.Set("tab", string(TabPipeline))
 	}
 	if blockedAll {
 		q.Set("blocked", "all")

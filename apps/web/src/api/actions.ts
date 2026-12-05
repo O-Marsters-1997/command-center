@@ -5,6 +5,8 @@ import { post, request } from "./client.ts";
 
 export const postVerb = async (fields: Record<string, string>) => void (await post("/api/verb", fields));
 
+export const postPause = async (path: string) => void (await post(path, {}));
+
 export const postUndo = async (fields: Record<string, string>) => void (await post("/api/verb/undo", fields));
 
 export const postLaunch = async (body: URLSearchParams) => void (await post("/api/launch", body));

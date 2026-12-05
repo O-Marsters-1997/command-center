@@ -2,6 +2,7 @@ package derive
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -189,6 +190,12 @@ func (c LaunchCandidate) command() bool {
 	step, ok := c.Next.Step.Get()
 	return c.Next.Kind == workflow.NextRun && ok && step.Command
 }
+
+func (s Snapshot) LaunchQueue() []TicketURL {
+	return LaunchPlan(s.launch, Load{}, Caps{Agents: math.MaxInt, Commands: math.MaxInt}, false)
+}
+
+func (s Snapshot) Concurrency() (Load, Caps) { return s.load, s.caps }
 
 func LaunchPlan(candidates []LaunchCandidate, load Load, caps Caps, spendPaused bool) []TicketURL {
 	if spendPaused {
