@@ -2,7 +2,6 @@ import { createRouter, defineRoutes, useLocation, type RouterHistory } from "@so
 import { onSettled, Show } from "solid-js";
 import Activity from "./routes/activity/page.tsx";
 import Session from "./routes/session/page.tsx";
-import { ChangesPage } from "./routes/changes/page.tsx";
 import { FactoryPage } from "./routes/factory/page.tsx";
 import { HomePage } from "./routes/home/page.tsx";
 import { notice, watchOnline } from "./primitives/connection.ts";
@@ -28,7 +27,7 @@ const routes = defineRoutes([
   { path: "/f/:feature/launch", component: LaunchPage },
   { path: "/launch", component: LaunchPage },
   { path: "/s/:owner/:name/:n", component: Session },
-  { path: "/s/:owner/:name/:n/changes", component: ChangesPage },
+  { path: "/s/:owner/:name/:n/changes", component: () => <Session review /> },
   { path: "/activity", component: Activity },
   { path: "/insights", component: Insights },
   { path: "/repos", component: ReposPage },

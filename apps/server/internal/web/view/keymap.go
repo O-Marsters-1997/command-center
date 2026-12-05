@@ -28,6 +28,7 @@ var Keymap = []KeyGroup{
 	}},
 	{"In a session", []KeyRow{
 		{"F", "Open the feature graph"},
+		{"D", "Open or close review"},
 		verbKeyRow(derive.VerbRemoveWorktree, "Settle a merged session (removes its worktree)"),
 		verbKeyRow(derive.VerbReRun, "Re-run"),
 		{"I", "Fix CI: edit the prompt and send it"},
