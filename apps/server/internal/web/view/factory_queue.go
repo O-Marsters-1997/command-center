@@ -8,7 +8,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
 const (
@@ -17,7 +16,7 @@ const (
 	queuePausedLine = "Held while launching is paused"
 )
 
-func (f *Factory) fillQueue(snap derive.Snapshot, all, scoped []Row) {
+func (f *Factory) fillQueue(snap derive.Snapshot, fiveHour Limit, all, scoped []Row) {
 	load, caps := snap.Concurrency()
 	pause := snap.Pause()
 	f.Slots = buildSlots(all, load, caps)
@@ -28,32 +27,72 @@ func (f *Factory) fillQueue(snap derive.Snapshot, all, scoped []Row) {
 		f.Paused = option.Some(f.Pause)
 	}
 
-	needsYou := 0
-	for _, r := range scoped {
-		if r.Glyph == derive.GlyphFailed || r.Glyph == derive.GlyphAttention {
-			needsYou++
+	if len(f.Queue) > 0 && f.Queue[0].Line == queueNextLine {
+		f.Slots.FreeNote = f.Queue[0].Row.Ticket() + " takes it next"
+	}
+	f.KPIs = factoryKPIs(f.Slots, f.Queue, load, caps, fiveHour, scoped)
+	f.Sub = fmt.Sprintf("%d working · %d up next · %d waiting", f.Counts.Working, len(f.Queue), len(f.Waiting))
+}
+
+func factoryKPIs(slots Slots, queue []QueueRow, load derive.Load, caps derive.Caps, fiveHour Limit, rows []Row) []FactoryKPI {
+	var ready, armed, running int
+	projects := map[string]bool{}
+	for _, r := range rows {
+		switch {
+		case r.Alive:
+			running++
+			projects[r.Project] = true
+		case r.Glyph == derive.GlyphReady:
+			ready++
 		}
 	}
-	f.KPIs = []viewkit.Figure{
-		{Label: "Agents", Value: f.Slots.Aside},
-		{Label: "Up next", Value: strconv.Itoa(len(f.Queue))},
-		{Label: "Waiting", Value: strconv.Itoa(len(f.Waiting))},
-		{Label: "Needs you", Value: strconv.Itoa(needsYou)},
+	for _, q := range queue {
+		if q.Row.Glyph == derive.GlyphBlocked {
+			armed++
+		}
 	}
-	f.Sub = fmt.Sprintf("%d working · %d up next · %d waiting", f.Counts.Working, len(f.Queue), len(f.Waiting))
+	working := FactoryKPI{Label: "Agents working", Value: strconv.Itoa(running)}
+	if n := len(projects); n > 0 {
+		working.Sub = fmt.Sprintf("across %d %s", n, plural(n, "project", "projects"))
+	} else {
+		working.Sub = "nothing running"
+	}
+	readyKPI := FactoryKPI{Label: "Ready", Value: strconv.Itoa(ready), Sub: "nothing ready"}
+	if ready > 0 {
+		readyKPI.Sub = fmt.Sprintf("%d fit now", min(ready, slots.Free))
+	}
+	armedKPI := FactoryKPI{Label: "Armed", Value: strconv.Itoa(armed), Sub: "none armed"}
+	if armed > 0 {
+		armedKPI.Sub = "launches on unlock"
+	}
+	return []FactoryKPI{
+		{Label: "Slots in use", Value: fmt.Sprintf("%d of %d", load.Agents, caps.Agents), Sub: fmt.Sprintf("%d free", slots.Free)},
+		working,
+		readyKPI,
+		armedKPI,
+		{Label: "Five-hour", Value: fiveHour.Value, Sub: fiveHour.Reset},
+	}
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }
 
 func buildSlots(rows []Row, load derive.Load, caps derive.Caps) Slots {
 	slots := Slots{
-		Aside: fmt.Sprintf("%d of %d in use", load.Agents, caps.Agents),
-		Free:  max(caps.Agents-load.Agents, 0),
+		Aside:   fmt.Sprintf("%d of %d in use", load.Agents, caps.Agents),
+		Free:    max(caps.Agents-load.Agents, 0),
+		Running: []Row{},
 	}
 	if caps.Agents > 0 {
 		slots.Pct = min(load.Agents*100/caps.Agents, 100)
 	}
 	for _, r := range rows {
 		if r.Alive {
-			slots.Refs = append(slots.Refs, r.Ticket())
+			slots.Running = append(slots.Running, r)
 		}
 	}
 	return slots
@@ -92,7 +131,7 @@ func waitingRows(rows []Row) []Row {
 	return waiting
 }
 
-func factoryWaves(snap derive.Snapshot, rows []Row) []WaveView {
+func factoryWaves(snap derive.Snapshot, rows []Row) []FeatureWaves {
 	titles := map[string]string{}
 	for _, r := range rows {
 		if r.Feature != "" {
@@ -104,15 +143,27 @@ func factoryWaves(snap derive.Snapshot, rows []Row) []WaveView {
 		features = append(features, feature)
 	}
 	slices.SortFunc(features, func(a, b string) int { return cmp.Compare(titles[a], titles[b]) })
-	waves := []WaveView{}
+	out := []FeatureWaves{}
 	for _, feature := range features {
-		for _, w := range waveViews(feature, snap, rows) {
-			if w.Glyph == derive.GlyphDone {
-				continue
+		waves := waveViews(feature, snap, rows)
+		fw := FeatureWaves{Name: titles[feature], Path: FeaturePath(feature), Waves: waves}
+		merged, total := 0, 0
+		for _, w := range waves {
+			total += len(w.Tickets)
+			for _, r := range w.Tickets {
+				if r.State == derive.PRMerged {
+					merged++
+				}
 			}
-			w.Name = titles[feature] + " · " + w.Name
-			waves = append(waves, w)
 		}
+		if total == 0 || merged == total {
+			continue
+		}
+		fw.Pct = merged * 100 / total
+		current := slices.IndexFunc(waves, func(w WaveView) bool { return w.Glyph != derive.GlyphDone })
+		fw.Line = fmt.Sprintf("Wave %d of %d · %d of %d merged", current+1, len(waves), merged, total)
+		fw.Next = waves[current].Note
+		out = append(out, fw)
 	}
-	return waves
+	return out
 }

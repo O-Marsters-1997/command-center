@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
@@ -45,10 +46,26 @@ type QueueRow struct {
 }
 
 type Slots struct {
-	Aside string   `json:"aside"`
-	Free  int      `json:"free"`
-	Pct   int      `json:"pct"`
-	Refs  []string `json:"refs"`
+	Aside    string `json:"aside"`
+	Free     int    `json:"free"`
+	FreeNote string `json:"free_note"`
+	Pct      int    `json:"pct"`
+	Running  []Row  `json:"running"`
+}
+
+type FactoryKPI struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+	Sub   string `json:"sub"`
+}
+
+type FeatureWaves struct {
+	Name  string     `json:"name"`
+	Path  string     `json:"path"`
+	Line  string     `json:"line"`
+	Pct   int        `json:"pct"`
+	Next  string     `json:"next"`
+	Waves []WaveView `json:"waves"`
 }
 
 type FactoryParams struct {
@@ -71,11 +88,11 @@ type Factory struct {
 	PollSeconds int                      `json:"poll_seconds"`
 	Tab         FactoryTab               `json:"tab"`
 	Sub         string                   `json:"sub"`
-	KPIs        []viewkit.Figure         `json:"kpis"`
+	KPIs        []FactoryKPI             `json:"kpis"`
 	Queue       []QueueRow               `json:"queue"`
 	Waiting     []Row                    `json:"waiting"`
 	Slots       Slots                    `json:"slots"`
-	Waves       []WaveView               `json:"waves"`
+	Waves       []FeatureWaves           `json:"waves"`
 	Paused      option.Option[PauseView] `json:"paused"`
 }
 
@@ -240,7 +257,7 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		PollSeconds: r.boardPollSeconds,
 		Tab:         fp.Tab,
 	}
-	page.fillQueue(f.snap, rows, rowsIn(scopeGroups(rows, fp.Params, f.project)))
+	page.fillQueue(f.snap, limitOf(deriveGauge("five-hour", agentlog.FiveHour, f.spent, f.now), f.now), rows, rowsIn(scopeGroups(rows, fp.Params, f.project)))
 	if fp.By != LaneByNone {
 		page.ExpandAll = fp.path(fp.BlockedAll, nil)
 		keys := make([]string, len(lanes))
