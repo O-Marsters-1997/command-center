@@ -21,6 +21,11 @@ export const Checked: Story = {
   parameters: why("the chosen state of that same choice."),
 };
 
+export const HiddenLabel: Story = {
+  args: { label: "select #12", checked: false, hideLabel: true },
+  parameters: why("a bare box in a dense row, still named for a screen reader."),
+};
+
 export const Indeterminate: Story = {
   args: { label: "All files", checked: false, indeterminate: true },
   parameters: why("a parent choice whose children are only partly chosen."),

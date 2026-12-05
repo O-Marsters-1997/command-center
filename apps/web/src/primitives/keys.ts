@@ -178,7 +178,7 @@ export function initKeys(doc: Document = document, nav: PlatformSource = navigat
     },
   });
 
-  const selection = initSelection(doc, signal);
+  const selection = initSelection(doc);
 
   doc.addEventListener(
     "keydown",
