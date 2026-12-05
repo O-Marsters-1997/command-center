@@ -51,7 +51,7 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
 
 function serve(routes: Record<string, unknown>) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === "/api/launch/preview") return Response.json({ summary: "Launches 1 now, arms 1 for later", button: "Launch 1 now · arm 1", picks: [], then: [] });
+    if (url === "/api/launch/preview") return Response.json({ summary: "Launches 1 now, arms 1 for later", button: "Launch 1 now · arm 1", slots: "Agents 1 of 4, commands 0 of 8", usage: "Starts 1 now", warn: "", picks: [{ url: "b", word: "Refused", refusal: "base conflicted" }], then: [{ label: "When a merges", value: "b launches" }] });
     if (init?.method === "POST") return new Response(null, { status: 204 });
     const body = url === "/api/keymap" ? [] : routes[url];
     return body === undefined ? new Response(null, { status: 404 }) : Response.json(body);
@@ -80,6 +80,10 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   );
   expect(container.querySelector("[data-launch-summary]")?.textContent).toBe("Launches 1 now, arms 1 for later");
   expect(container.querySelector("details summary")?.textContent).toBe("1 already in flight or refused");
+  const panel = container.querySelector("[data-launch-preview]")?.textContent ?? "";
+  expect(panel).toContain("Agents 1 of 4, commands 0 of 8");
+  expect(panel).toContain("When a merges");
+  expect(panel).toContain("base conflicted");
 
   await interact("clear the blocker while its dependant is ticked", async () => {
     boxes[0]?.click();

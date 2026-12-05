@@ -29,7 +29,7 @@ import { Separator } from "@cc/ui/separator.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { postLaunch } from "../../api/actions.ts";
 import type { GlyphWord } from "@cc/wire/plan.ts";
-import type { LaunchModal, LaunchPicker } from "@cc/wire/view.ts";
+import type { LaunchModal, LaunchPicker, LaunchPreviewView } from "@cc/wire/view.ts";
 import { useView } from "../../api/views.ts";
 
 const rowRef = "flex-none font-mono text-xs text-meta max-phone:hidden";
@@ -198,6 +198,48 @@ function Composer(props: { modal: LaunchModal }) {
   );
 }
 
+function PreviewPanel(props: { preview: LaunchPreviewView | null }) {
+  return (
+    <Show when={props.preview}>
+      {(preview) => (
+        <div class="mb-3 grid gap-2 text-sm" data-launch-preview>
+          <Show when={preview().warn}>
+            <Alert word="attention">{preview().warn}</Alert>
+          </Show>
+          <p class="flex flex-wrap gap-x-4 text-xs text-fg-2">
+            <span>{preview().slots}</span>
+            <Show when={preview().usage}>
+              <span>{preview().usage}</span>
+            </Show>
+          </p>
+          <Show when={preview().picks.some((p) => p.refusal)}>
+            <ul class="m-0 grid list-none gap-0.5 p-0 text-xs text-fg-2" aria-label="refused picks">
+              <For each={preview().picks.filter((p) => p.refusal)}>
+                {(pick) => (
+                  <li>
+                    <b class="font-medium">{pick.word}</b> <span class="text-muted">{pick.refusal}</span>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+          <Show when={preview().then.length > 0}>
+            <ol class="m-0 grid list-none gap-0.5 p-0 text-xs text-fg-2" aria-label="wave timeline">
+              <For each={preview().then}>
+                {(step) => (
+                  <li>
+                    <b class="font-medium">{step.label}</b> <span class="text-muted">{step.value}</span>
+                  </li>
+                )}
+              </For>
+            </ol>
+          </Show>
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function Form(props: { modal: LaunchModal; feature: string }) {
   const navigate = useNavigate();
   const [touched, setTouched] = createSignal<Set<string> | null>(null);
@@ -207,8 +249,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 
   const ticked = createMemo(() => touched() ?? initialTicked(props.modal.candidates));
   const sections = createMemo(() => sectionsFor(props.modal.candidates));
-  const [previewButton, setPreviewButton] = createSignal("Launch", { name: "launch-preview-button" });
-  const [previewSummary, setPreviewSummary] = createSignal("", { name: "launch-preview-summary" });
+  const [preview, setPreview] = createSignal<LaunchPreviewView | null>(null, { name: "launch-preview" });
   let previewSeq = 0;
   createEffect(
     () => [...ticked()],
@@ -216,15 +257,14 @@ function Form(props: { modal: LaunchModal; feature: string }) {
       const seq = ++previewSeq;
       if (picks.length === 0) return;
       void fetchLaunchPreview(picks)
-        .then((preview) => {
-          if (seq !== previewSeq) return;
-          setPreviewButton(preview.button);
-          setPreviewSummary(preview.summary);
+        .then((next) => {
+          if (seq === previewSeq) setPreview(next);
         })
         .catch(() => undefined);
     },
   );
-  const label = () => (ticked().size === 0 ? "Select tickets to launch" : previewButton());
+  const label = () => (ticked().size === 0 ? "Select tickets to launch" : (preview()?.button ?? "Launch"));
+  const shown = () => (ticked().size === 0 ? null : preview());
 
   function toggle(c: Candidate, box: HTMLInputElement) {
     const result = toggleResult(props.modal.candidates, ticked(), c.url);
@@ -242,8 +282,9 @@ function Form(props: { modal: LaunchModal; feature: string }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const body = new URLSearchParams();
+    const refused = new Set(shown()?.picks.filter((p) => p.refusal).map((p) => p.url));
     for (const c of props.modal.candidates) {
-      if (!ticked().has(c.url)) continue;
+      if (!ticked().has(c.url) || refused.has(c.url)) continue;
       body.append("ticket", c.url);
       body.append("hash", `${c.url} ${c.prompt_hash}`);
     }
@@ -311,10 +352,11 @@ function Form(props: { modal: LaunchModal; feature: string }) {
         </Show>
       </div>
       <div class={launchFoot}>
+        <PreviewPanel preview={shown()} />
         <Composer modal={props.modal} />
         <div class={launchActions}>
           <span class="mr-auto text-sm text-muted" data-launch-summary aria-live="polite">
-            {ticked().size === 0 ? "" : previewSummary()}
+            {shown()?.summary ?? ""}
           </span>
           <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
             Cancel
