@@ -76,9 +76,7 @@ type RepoGroup struct {
 }
 
 type NewProjectForm struct {
-	DefaultHue int      `json:"default_hue"`
-	Hues       []int    `json:"hues"`
-	Repos      []string `json:"repos"`
+	Repos []string `json:"repos"`
 }
 
 type ProjectsPane struct {
@@ -223,8 +221,7 @@ func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]
 		return ProjectsPane{}, fmt.Errorf("load pending imports: %w", err)
 	}
 	pane := ProjectsPane{
-		Groups:     repoGroups(f, intents, offers),
-		NewProject: NewProjectForm{DefaultHue: leastUsedHue(f.projectList), Hues: hues()},
+		Groups: repoGroups(f, intents, offers),
 	}
 	for _, p := range f.projectList {
 		pane.Projects = append(pane.Projects, viewkit.ProjectMark{Name: p.Name})

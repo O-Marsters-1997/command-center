@@ -2,6 +2,7 @@ package repos
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -18,7 +19,6 @@ type projectForm struct {
 	Owner   string   `path:"owner"`
 	Slug    string   `path:"name"`
 	Name    string   `form:"name"`
-	Hue     int      `form:"hue"`
 	Repos   []string `form:"repo"`
 	Project string   `form:"project"`
 }
@@ -33,7 +33,24 @@ func (m *Module) createProject(ctx context.Context, f projectForm) (struct{}, er
 			return struct{}{}, err
 		}
 	}
-	return struct{}{}, m.CreateProject(ctx, NewProject{Name: name, Hue: f.Hue, Repos: f.Repos, At: m.deps.Clock.Now()})
+	tracked, err := m.Repos(ctx)
+	if err != nil {
+		return struct{}{}, err
+	}
+	for _, repo := range f.Repos {
+		if !slices.ContainsFunc(tracked, func(r Repo) bool { return r.Name == repo }) {
+			return struct{}{}, fmt.Errorf("repo %q: %w", repo, ErrNotFound)
+		}
+	}
+	if err := m.CreateProject(ctx, NewProject{Name: name, At: m.deps.Clock.Now()}); err != nil {
+		return struct{}{}, err
+	}
+	for _, repo := range f.Repos {
+		if err := m.SetRepoProject(ctx, repo, name); err != nil {
+			return struct{}{}, err
+		}
+	}
+	return struct{}{}, nil
 }
 
 func (m *Module) editProject(ctx context.Context, f projectForm) (struct{}, error) {
@@ -41,7 +58,7 @@ func (m *Module) editProject(ctx context.Context, f projectForm) (struct{}, erro
 	if err != nil {
 		return struct{}{}, err
 	}
-	return struct{}{}, m.EditProject(ctx, f.Slug, name, f.Hue)
+	return struct{}{}, m.EditProject(ctx, f.Slug, name)
 }
 
 func (m *Module) deleteProject(ctx context.Context, f projectForm) (struct{}, error) {
@@ -66,9 +83,6 @@ func validProject(f projectForm) (string, error) {
 	name := strings.TrimSpace(f.Name)
 	if !ProjectNamePattern.MatchString(name) {
 		return "", handlers.Errorf(http.StatusBadRequest, "project name %q is malformed", name)
-	}
-	if f.Hue < MinHue || f.Hue > MaxHue {
-		return "", handlers.Errorf(http.StatusBadRequest, "hue %d is not %d to %d", f.Hue, MinHue, MaxHue)
 	}
 	return name, nil
 }

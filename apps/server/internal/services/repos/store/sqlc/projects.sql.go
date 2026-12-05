@@ -12,17 +12,16 @@ import (
 )
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (name, hue, created_at) VALUES ($1, $2, $3) RETURNING id
+INSERT INTO projects (name, hue, created_at) VALUES ($1, 1,$2) RETURNING id
 `
 
 type CreateProjectParams struct {
 	Name      string
-	Hue       int16
 	CreatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (int64, error) {
-	row := q.db.QueryRow(ctx, createProject, arg.Name, arg.Hue, arg.CreatedAt)
+	row := q.db.QueryRow(ctx, createProject, arg.Name, arg.CreatedAt)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -41,17 +40,16 @@ func (q *Queries) DeleteProject(ctx context.Context, name string) (int64, error)
 }
 
 const editProject = `-- name: EditProject :execrows
-UPDATE projects SET name = $1, hue = $2 WHERE lower(name) = lower($3)
+UPDATE projects SET name = $1 WHERE lower(name) = lower($2)
 `
 
 type EditProjectParams struct {
 	NewName string
-	Hue     int16
 	OldName string
 }
 
 func (q *Queries) EditProject(ctx context.Context, arg EditProjectParams) (int64, error) {
-	result, err := q.db.Exec(ctx, editProject, arg.NewName, arg.Hue, arg.OldName)
+	result, err := q.db.Exec(ctx, editProject, arg.NewName, arg.OldName)
 	if err != nil {
 		return 0, err
 	}
@@ -70,27 +68,22 @@ func (q *Queries) GetProjectID(ctx context.Context, name string) (int64, error) 
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT name, hue FROM projects ORDER BY lower(name)
+SELECT name FROM projects ORDER BY lower(name)
 `
 
-type ListProjectsRow struct {
-	Name string
-	Hue  int16
-}
-
-func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
+func (q *Queries) ListProjects(ctx context.Context) ([]string, error) {
 	rows, err := q.db.Query(ctx, listProjects)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListProjectsRow
+	var items []string
 	for rows.Next() {
-		var i ListProjectsRow
-		if err := rows.Scan(&i.Name, &i.Hue); err != nil {
+		var name string
+		if err := rows.Scan(&name); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, name)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

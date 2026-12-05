@@ -1,6 +1,6 @@
 -- name: ListRepos :many
 SELECT r.name, r.remote, r.state, r.refusal_kind, r.refusal, r.settings_source, r.settings_read_at, r.tracked_at, r.seed_path,
-    p.name AS project, p.hue AS project_hue
+    p.name AS project
 FROM repos r LEFT JOIN projects p ON p.id = r.project_id ORDER BY r.name;
 
 -- name: UpsertRepo :exec

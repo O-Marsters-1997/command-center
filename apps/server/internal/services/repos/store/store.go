@@ -85,31 +85,24 @@ func (s *Store) Projects(ctx context.Context) ([]derive.Project, error) {
 		return nil, err
 	}
 	projects := make([]derive.Project, len(rows))
-	for i, row := range rows {
-		projects[i] = derive.Project{Name: row.Name, Hue: int(row.Hue)}
+	for i, name := range rows {
+		projects[i] = derive.Project{Name: name}
 	}
 	return derive.Group(projects, repos), nil
 }
 
 func (s *Store) CreateProject(ctx context.Context, p derive.NewProject) error {
-	if !derive.ValidProject(p.Name, p.Hue) {
-		return fmt.Errorf("create project %q with hue %d: %w", p.Name, p.Hue, derive.ErrInvalidProject)
+	if !derive.ValidProject(p.Name) {
+		return fmt.Errorf("create project %q: %w", p.Name, derive.ErrInvalidProject)
 	}
-	return s.inTx(ctx, func(q *sqlc.Queries) error {
-		id, err := q.CreateProject(ctx, sqlc.CreateProjectParams{Name: p.Name, Hue: int16(p.Hue), CreatedAt: stamp(p.At)})
-		if isUniqueViolation(err, "projects_name_key") {
-			return fmt.Errorf("create project %q: %w", p.Name, derive.ErrProjectExists)
-		}
-		if err != nil {
-			return fmt.Errorf("create project %q: %w", p.Name, err)
-		}
-		for _, repo := range p.Repos {
-			if err := setRepoProjectID(ctx, q, repo, pgtype.Int8{Int64: id, Valid: true}); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	_, err := s.q.CreateProject(ctx, sqlc.CreateProjectParams{Name: p.Name, CreatedAt: stamp(p.At)})
+	if isUniqueViolation(err, "projects_name_key") {
+		return fmt.Errorf("create project %q: %w", p.Name, derive.ErrProjectExists)
+	}
+	if err != nil {
+		return fmt.Errorf("create project %q: %w", p.Name, err)
+	}
+	return nil
 }
 
 func (s *Store) SetRepoProject(ctx context.Context, repo, project string) error {
@@ -138,11 +131,11 @@ func setRepoProjectID(ctx context.Context, q *sqlc.Queries, repo string, id pgty
 	return nil
 }
 
-func (s *Store) EditProject(ctx context.Context, name, newName string, hue int) error {
-	if !derive.ValidProject(newName, hue) {
-		return fmt.Errorf("edit project %q to %q with hue %d: %w", name, newName, hue, derive.ErrInvalidProject)
+func (s *Store) EditProject(ctx context.Context, name, newName string) error {
+	if !derive.ValidProject(newName) {
+		return fmt.Errorf("edit project %q to %q: %w", name, newName, derive.ErrInvalidProject)
 	}
-	n, err := s.q.EditProject(ctx, sqlc.EditProjectParams{OldName: name, NewName: newName, Hue: int16(hue)})
+	n, err := s.q.EditProject(ctx, sqlc.EditProjectParams{OldName: name, NewName: newName})
 	if isUniqueViolation(err, "projects_name_key") {
 		return fmt.Errorf("edit project %q to %q: %w", name, newName, derive.ErrProjectExists)
 	}

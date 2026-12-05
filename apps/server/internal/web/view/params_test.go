@@ -136,7 +136,7 @@ func TestParams_Scoped(t *testing.T) {
 	t.Parallel()
 
 	tracked := []repos.Repo{{Name: "acme/support-app"}, {Name: "acme/services"}}
-	acme := repos.Project{Name: "acme", Hue: 2}
+	acme := repos.Project{Name: "acme"}
 	projects := []repos.Project{acme}
 	tickets := []store.Ticket{{Feature: "sqlc-migration"}, {Feature: "board-scope"}, {Feature: ""}}
 

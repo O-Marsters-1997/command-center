@@ -32,11 +32,15 @@ func track(t *testing.T, s *store.Store, names ...string) {
 	}
 }
 
-func create(t *testing.T, s *store.Store, p derive.NewProject) {
+func create(t *testing.T, s *store.Store, name string, members ...string) {
 	t.Helper()
-	p.At = trackedAt
-	if err := s.CreateProject(t.Context(), p); err != nil {
-		t.Fatalf("CreateProject(%s): %v", p.Name, err)
+	if err := s.CreateProject(t.Context(), derive.NewProject{Name: name, At: trackedAt}); err != nil {
+		t.Fatalf("CreateProject(%s): %v", name, err)
+	}
+	for _, repo := range members {
+		if err := s.SetRepoProject(t.Context(), repo, name); err != nil {
+			t.Fatalf("SetRepoProject(%s, %s): %v", repo, name, err)
+		}
 	}
 }
 
@@ -113,15 +117,15 @@ func TestStore_CreateProject(t *testing.T) {
 		t.Parallel()
 		s := open(t)
 		track(t, s, "acme/web", "acme/api", "acme/loose")
-		create(t, s, derive.NewProject{Name: "acme", Hue: 2, Repos: []string{"acme/web", "acme/api"}})
+		create(t, s, "acme", "acme/web", "acme/api")
 
-		want := []derive.Project{{Name: "acme", Hue: 2, Repos: []string{"acme/api", "acme/web"}}}
+		want := []derive.Project{{Name: "acme", Repos: []string{"acme/api", "acme/web"}}}
 		if diff := cmp.Diff(want, projects(t, s), cmpopts.EquateEmpty()); diff != "" {
 			t.Errorf("Projects() mismatch (-want +got):\n%s", diff)
 		}
 		for _, r := range repos(t, s) {
-			if r.Name == "acme/loose" && (r.Project != "" || r.Hue != 0) {
-				t.Errorf("Repos()[acme/loose] = project %q hue %d, want none", r.Project, r.Hue)
+			if r.Name == "acme/loose" && (r.Project != "") {
+				t.Errorf("Repos()[acme/loose] = project %q, want none", r.Project)
 			}
 		}
 	})
@@ -130,12 +134,12 @@ func TestStore_CreateProject(t *testing.T) {
 		t.Parallel()
 		s := open(t)
 		track(t, s, "acme/web", "acme/api")
-		create(t, s, derive.NewProject{Name: "old", Hue: 1, Repos: []string{"acme/web", "acme/api"}})
-		create(t, s, derive.NewProject{Name: "new", Hue: 3, Repos: []string{"acme/web"}})
+		create(t, s, "old", "acme/web", "acme/api")
+		create(t, s, "new", "acme/web")
 
 		want := []derive.Project{
-			{Name: "new", Hue: 3, Repos: []string{"acme/web"}},
-			{Name: "old", Hue: 1, Repos: []string{"acme/api"}},
+			{Name: "new", Repos: []string{"acme/web"}},
+			{Name: "old", Repos: []string{"acme/api"}},
 		}
 		if diff := cmp.Diff(want, projects(t, s), cmpopts.EquateEmpty()); diff != "" {
 			t.Errorf("Projects() mismatch (-want +got):\n%s", diff)
@@ -149,20 +153,13 @@ func TestStore_CreateProject(t *testing.T) {
 			project derive.NewProject
 			want    error
 		}{
-			{name: "empty name", project: derive.NewProject{Name: "", Hue: 1}, want: derive.ErrInvalidProject},
-			{name: "has a space", project: derive.NewProject{Name: "a b", Hue: 1}, want: derive.ErrInvalidProject},
-			{name: "leading dot", project: derive.NewProject{Name: ".acme", Hue: 1}, want: derive.ErrInvalidProject},
+			{name: "empty name", project: derive.NewProject{Name: ""}, want: derive.ErrInvalidProject},
+			{name: "has a space", project: derive.NewProject{Name: "a b"}, want: derive.ErrInvalidProject},
+			{name: "leading dot", project: derive.NewProject{Name: ".acme"}, want: derive.ErrInvalidProject},
 			{
 				name:    "too long",
-				project: derive.NewProject{Name: strings.Repeat("a", 41), Hue: 1},
+				project: derive.NewProject{Name: strings.Repeat("a", 41)},
 				want:    derive.ErrInvalidProject,
-			},
-			{name: "hue zero", project: derive.NewProject{Name: "acme", Hue: 0}, want: derive.ErrInvalidProject},
-			{name: "hue four", project: derive.NewProject{Name: "acme", Hue: 4}, want: derive.ErrInvalidProject},
-			{
-				name:    "unknown repo",
-				project: derive.NewProject{Name: "acme", Hue: 1, Repos: []string{"acme/ghost"}},
-				want:    derive.ErrNotFound,
 			},
 		}
 		for _, tt := range tests {
@@ -171,7 +168,7 @@ func TestStore_CreateProject(t *testing.T) {
 				s := open(t)
 				tt.project.At = trackedAt
 				if err := s.CreateProject(t.Context(), tt.project); !errors.Is(err, tt.want) {
-					t.Errorf("CreateProject(%q, %d) error = %v, want %v", tt.project.Name, tt.project.Hue, err, tt.want)
+					t.Errorf("CreateProject(%q) error = %v, want %v", tt.project.Name, err, tt.want)
 				}
 				if got := projects(t, s); len(got) != 0 {
 					t.Errorf("Projects() after a refused create = %+v, want none", got)
@@ -180,18 +177,17 @@ func TestStore_CreateProject(t *testing.T) {
 		}
 	})
 
-	t.Run("a case-only duplicate is refused and rolls back", func(t *testing.T) {
+	t.Run("a case-only duplicate is refused", func(t *testing.T) {
 		t.Parallel()
 		s := open(t)
-		track(t, s, "acme/web", "acme/api")
-		create(t, s, derive.NewProject{Name: "acme", Hue: 1, Repos: []string{"acme/web"}})
+		track(t, s, "acme/web")
+		create(t, s, "acme", "acme/web")
 
-		dup := derive.NewProject{Name: "ACME", Hue: 1, Repos: []string{"acme/api"}, At: trackedAt}
-		err := s.CreateProject(t.Context(), dup)
+		err := s.CreateProject(t.Context(), derive.NewProject{Name: "ACME", At: trackedAt})
 		if !errors.Is(err, derive.ErrProjectExists) {
 			t.Fatalf("CreateProject(ACME) error = %v, want ErrProjectExists", err)
 		}
-		want := []derive.Project{{Name: "acme", Hue: 1, Repos: []string{"acme/web"}}}
+		want := []derive.Project{{Name: "acme", Repos: []string{"acme/web"}}}
 		if diff := cmp.Diff(want, projects(t, s), cmpopts.EquateEmpty()); diff != "" {
 			t.Errorf("Projects() mismatch (-want +got):\n%s", diff)
 		}
@@ -204,8 +200,8 @@ func TestStore_SetRepoProject(t *testing.T) {
 		t.Helper()
 		s := open(t)
 		track(t, s, "acme/web")
-		create(t, s, derive.NewProject{Name: "one", Hue: 1})
-		create(t, s, derive.NewProject{Name: "two", Hue: 2})
+		create(t, s, "one")
+		create(t, s, "two")
 		return s
 	}
 
@@ -215,8 +211,8 @@ func TestStore_SetRepoProject(t *testing.T) {
 		if err := s.SetRepoProject(t.Context(), "acme/web", "TWO"); err != nil {
 			t.Fatalf("SetRepoProject(TWO): %v", err)
 		}
-		if got := repos(t, s)[0]; got.Project != "two" || got.Hue != 2 {
-			t.Errorf("Repos()[0] = project %q hue %d, want two 2", got.Project, got.Hue)
+		if got := repos(t, s)[0]; got.Project != "two" {
+			t.Errorf("Repos()[0].Project = %q, want two", got.Project)
 		}
 		if err := s.SetRepoProject(t.Context(), "acme/web", ""); err != nil {
 			t.Fatalf("SetRepoProject(empty): %v", err)
@@ -249,18 +245,18 @@ func TestStore_EditProject(t *testing.T) {
 		t.Helper()
 		s := open(t)
 		track(t, s, "acme/web")
-		create(t, s, derive.NewProject{Name: "one", Hue: 1, Repos: []string{"acme/web"}})
-		create(t, s, derive.NewProject{Name: "two", Hue: 2})
+		create(t, s, "one", "acme/web")
+		create(t, s, "two")
 		return s
 	}
 
-	t.Run("renames and recolours, keeping membership", func(t *testing.T) {
+	t.Run("renames, keeping membership", func(t *testing.T) {
 		t.Parallel()
 		s := setup(t)
-		if err := s.EditProject(t.Context(), "ONE", "uno", 3); err != nil {
+		if err := s.EditProject(t.Context(), "ONE", "uno"); err != nil {
 			t.Fatalf("EditProject: %v", err)
 		}
-		want := []derive.Project{{Name: "two", Hue: 2}, {Name: "uno", Hue: 3, Repos: []string{"acme/web"}}}
+		want := []derive.Project{{Name: "two"}, {Name: "uno", Repos: []string{"acme/web"}}}
 		if diff := cmp.Diff(want, projects(t, s), cmpopts.EquateEmpty()); diff != "" {
 			t.Errorf("Projects() mismatch (-want +got):\n%s", diff)
 		}
@@ -270,19 +266,17 @@ func TestStore_EditProject(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
 			name, from, to string
-			hue            int
 			want           error
 		}{
-			{name: "bad name", from: "one", to: "a b", hue: 1, want: derive.ErrInvalidProject},
-			{name: "bad hue", from: "one", to: "x", hue: 9, want: derive.ErrInvalidProject},
-			{name: "taken name", from: "one", to: "TWO", hue: 1, want: derive.ErrProjectExists},
-			{name: "unknown project", from: "ghost", to: "x", hue: 1, want: derive.ErrNotFound},
+			{name: "bad name", from: "one", to: "a b", want: derive.ErrInvalidProject},
+			{name: "taken name", from: "one", to: "TWO", want: derive.ErrProjectExists},
+			{name: "unknown project", from: "ghost", to: "x", want: derive.ErrNotFound},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				if err := setup(t).EditProject(t.Context(), tt.from, tt.to, tt.hue); !errors.Is(err, tt.want) {
-					t.Errorf("EditProject(%q, %q, %d) error = %v, want %v", tt.from, tt.to, tt.hue, err, tt.want)
+				if err := setup(t).EditProject(t.Context(), tt.from, tt.to); !errors.Is(err, tt.want) {
+					t.Errorf("EditProject(%q, %q) error = %v, want %v", tt.from, tt.to, err, tt.want)
 				}
 			})
 		}
@@ -293,7 +287,7 @@ func TestStore_DeleteProject(t *testing.T) {
 	t.Parallel()
 	s := open(t)
 	track(t, s, "acme/web")
-	create(t, s, derive.NewProject{Name: "acme", Hue: 1, Repos: []string{"acme/web"}})
+	create(t, s, "acme", "acme/web")
 
 	if err := s.DeleteProject(t.Context(), "ACME"); err != nil {
 		t.Fatalf("DeleteProject: %v", err)
