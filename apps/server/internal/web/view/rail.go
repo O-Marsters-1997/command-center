@@ -18,27 +18,6 @@ import (
 
 const ticketsPath = "/tickets"
 
-type Home struct {
-	Chrome `tstype:",extends"`
-	Target string `json:"target"`
-}
-
-func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
-	f, err := r.loadFrame(ctx, now, Params{})
-	if err != nil {
-		return Home{}, fmt.Errorf("load frame: %w", err)
-	}
-	chrome := f.chrome
-	chrome.Home = true
-	home := Home{Chrome: chrome, Target: ticketsPath}
-	for _, g := range railFromFrame(f, RailParams{}).Groups {
-		if g.Key == RailNeedsYou {
-			home.Target = g.Rows[0].Path
-		}
-	}
-	return home, nil
-}
-
 type RailGroupKey string
 
 const (

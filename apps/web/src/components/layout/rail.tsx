@@ -237,7 +237,7 @@ function Sidebar(props: { state: RailState }) {
   const view = useView<Rail>(() => railPath(`${location.pathname}${location.search}`), railKey);
   return (
     <aside
-      class="sticky top-0 flex h-screen w-(--rail-w) flex-none flex-col gap-1 overflow-y-auto bg-rail-bg px-2 max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:group-data-[menu]/app:flex max-phone:group-has-[[data-route=home]]/app:flex min-phone:group-data-[collapsed]/app:w-(--rail-w-collapsed) min-phone:group-data-[collapsed]/app:overflow-x-hidden min-phone:group-data-[collapsed]/app:px-[6px]"
+      class="sticky top-0 flex h-screen w-(--rail-w) flex-none flex-col gap-1 overflow-y-auto bg-rail-bg px-2 max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:group-data-[menu]/app:flex min-phone:group-data-[collapsed]/app:w-(--rail-w-collapsed) min-phone:group-data-[collapsed]/app:overflow-x-hidden min-phone:group-data-[collapsed]/app:px-[6px]"
       id="sidebar"
       aria-label="sections"
     >

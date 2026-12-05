@@ -283,7 +283,6 @@ export interface RaiseResult {
 // source: chrome.go
 
 export interface Chrome {
-  running: number /* int */;
   observe: Age;
   observe_stale: boolean;
   last_error: Option<TickError>;
@@ -299,6 +298,16 @@ export interface Chrome {
   project_scope: string;
   nav: NavItem[];
   tray: Tray;
+}
+export interface Home extends Chrome {
+  sub: string;
+  needs: InboxItem[];
+  running: RunningItem[];
+  next: NextItem[];
+  usage: Usage;
+  features: FeatureProgress[];
+  merged: MergedItem[];
+  empty: HomeEmpty;
 }
 export interface Crumb {
   label: string;
@@ -459,6 +468,55 @@ export interface Action {
   path: string;
   primary: boolean;
 }
+export interface InboxItem {
+  ref: string;
+  path: string;
+  glyph: plan.GlyphWord;
+  word: string;
+  title: string;
+  reason: string;
+  meta: string[];
+  actions: Action[];
+}
+export interface RunningItem {
+  ref: string;
+  path: string;
+  title: string;
+  tail: string;
+  elapsed: string;
+  cost: string;
+}
+export interface NextItem {
+  ref: string;
+  path: string;
+  title: string;
+  glyph: plan.GlyphWord;
+  word: string;
+  detail: string;
+  actions: Action[];
+}
+export interface FeatureProgress {
+  name: string;
+  path: string;
+  line: string;
+  pct: number /* int */;
+  running: string;
+}
+export interface MergedItem {
+  ref: string;
+  path: string;
+  title: string;
+  meta: string;
+}
+export interface Usage {
+  spend: viewkit.Figure[];
+  limits: Limit[];
+}
+export interface HomeEmpty {
+  needs: string;
+  running: string;
+  next: string;
+}
 
 //////////
 // source: keymap.go
@@ -570,9 +628,6 @@ export interface Params {
 //////////
 // source: rail.go
 
-export interface Home extends Chrome {
-  target: string;
-}
 export type RailGroupKey = string;
 export const RailNeedsYou: RailGroupKey = "needs_you";
 export const RailRunning: RailGroupKey = "running";
