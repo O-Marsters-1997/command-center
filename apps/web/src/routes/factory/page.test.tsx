@@ -82,7 +82,7 @@ const model = {
   kpis: [],
   queue: [{ pos: 1, row: queueRow, line: "Takes the free slot next" }],
   waiting: [],
-  slots: { aside: "1 of 2 in use", free: 1, pct: 50, refs: ["#CC-1"] },
+  slots: { aside: "1 of 2 in use", free: 1, free_note: "", pct: 50, running: [] },
   waves: [],
   paused: null,
   pause,
