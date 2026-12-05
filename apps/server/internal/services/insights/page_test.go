@@ -55,6 +55,29 @@ func TestBuildTiles(t *testing.T) {
 	}
 }
 
+func TestBuildKPIs(t *testing.T) {
+	t.Parallel()
+	p := insights.ParseParams(url.Values{"range": {"7d"}})
+	change := option.Some(derive.Change{Fraction: 0.1, Tone: derive.ToneBad})
+	cost := derive.Cost{Tiles: []derive.Tile{{Metric: derive.MetricTokens, Median: 2500, N: 12, Change: change}}}
+	rework := []insights.TileView{{
+		Tile: derive.Tile{Metric: derive.Metric(derive.ReworkGreen)}, Figure: "80%", Chip: "↘ -5.0%",
+	}}
+
+	cur := derive.Totals{Tickets: 12, Tokens: 30000}
+	prior := derive.Totals{Tickets: 9, Tokens: 20000}
+	got := insights.BuildKPIs(p, cur, prior, cost, rework)
+	want := []insights.KPIView{
+		{Label: "Tokens spent", Value: "30.0k", Sub: "20.0k in the prior 7 days"},
+		{Label: "Merged tickets", Value: "12", Sub: "9 in the prior 7 days"},
+		{Label: "Tokens per merged ticket", Value: "2.5k", Sub: "↗ +10.0% vs the prior 7 days"},
+		{Label: "First push green", Value: "80%", Sub: "↘ -5.0% vs the prior 7 days"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("BuildKPIs() mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestStageRanked(t *testing.T) {
 	t.Parallel()
 	flow := insights.StageRows([]derive.StageShare{

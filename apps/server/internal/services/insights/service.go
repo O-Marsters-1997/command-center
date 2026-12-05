@@ -53,6 +53,7 @@ type costData struct {
 	loc     *time.Location
 	current derive.Window
 	facts   []derive.TicketFact
+	prior   []derive.TicketFact
 	cost    derive.Cost
 	rework  derive.Rework
 }
@@ -74,7 +75,7 @@ func (s *Service) costData(ctx context.Context, sc Scope, p Params) (costData, e
 		return costData{}, fmt.Errorf("load prior merged ticket facts: %w", err)
 	}
 	return costData{
-		params: p, loc: loc, current: current, facts: currentFacts,
+		params: p, loc: loc, current: current, facts: currentFacts, prior: priorFacts,
 		cost:   derive.DeriveCost(currentFacts, priorFacts, p.Range, p.Metric, sc.Fit),
 		rework: derive.DeriveRework(currentFacts, priorFacts, p.Range, p.Rework),
 	}, nil
@@ -114,14 +115,17 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 	}
 	stages := derive.DeriveStages(c.facts, sc.Stages, p.Repo != "")
 	flow := StageRows(stages.Share)
+	reworkView := buildReworkTiles(p, c.rework)
 	return Page{
 		Params: p, Scope: scopeLine(p, cost, len(repos)),
+		KPIs:  buildKPIs(p, derive.DeriveTotals(c.facts), derive.DeriveTotals(c.prior), cost, reworkView),
 		Repos: repos, Features: features, Ranges: tabs,
 		Tiles: buildTiles(p, cost, sc.Fit), Cost: cost, Limits: limitsWithReset(sc.Limits, localNow(s.clock)),
-		ChartSrc: p.path(chartPath, func(*Params) {}),
+		ChartSrc: p.path(chartPath, func(n *Params) { n.View = derive.ViewTicket }),
+		WeekSrc:  p.path(chartPath, func(n *Params) { n.View = derive.ViewWeek }),
 		Hotspots: hotspotViews(derive.Hotspots(conflicts.Conflicts)), Pairs: pairViews(derive.StackPairs(conflicts)),
 		Rework: c.rework, ReworkSrc: p.path(reworkPath, func(*Params) {}),
-		ReworkView:  buildReworkTiles(p, c.rework),
+		ReworkView:  reworkView,
 		Parks:       parkViews(derive.ParkLedger(reworkFacts.Parks)),
 		Jobs:        jobViews(derive.JobLedger(reworkFacts, sc.Rollups)),
 		Stages:      stages,
