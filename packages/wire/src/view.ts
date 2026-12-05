@@ -679,6 +679,10 @@ export interface ReaderSettings {
 }
 
 //////////
+// source: repodetail.go
+
+
+//////////
 // source: repos.go
 
 export interface ImportOffer {
@@ -742,6 +746,19 @@ export interface RepoSearch {
   rows: RepoRow[];
   search_error: string;
 }
+export interface WorktreeRow {
+  path: string;
+  ref: string;
+  glyph: plan.GlyphWord;
+  size: string;
+  age: string;
+  session: string;
+}
+export interface Setting {
+  label: string;
+  value: string;
+  mono: boolean;
+}
 export interface RepoPage {
   title: string;
   remote: string;
@@ -749,8 +766,15 @@ export interface RepoPage {
   ready: boolean;
   banner: Banner;
   project: viewkit.ProjectMark;
-  open_tickets: number /* int */;
-  base: string;
+  glyph: plan.GlyphWord;
+  status: string;
+  kpis: viewkit.Figure[];
+  checks: CheckStep[];
+  worktrees: WorktreeRow[];
+  protected: string[];
+  settings: Setting[];
+  offers: FeatureOffer[];
+  remove_risk: Confirm;
   last_import_error: Option<ImportError>;
   tickets: Board;
 }

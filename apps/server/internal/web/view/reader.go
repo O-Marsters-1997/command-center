@@ -133,7 +133,10 @@ type Reader struct {
 	usage            Spender
 	memory           *memorysvc.Module
 	repos            *repos.Module
+	disk             *published.DiskReadings
 }
+
+func (r *Reader) UseDisk(d *published.DiskReadings) { r.disk = d }
 
 func (r *Reader) UseInsights(m *insights.Module) { r.insights = m }
 

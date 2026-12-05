@@ -15,9 +15,8 @@ import { PageHeader } from "@cc/ui/page-header.tsx";
 import { Shell } from "./components/layout/rail.tsx";
 import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";
+import RepoDetail from "./routes/repos/detail.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
-
-const blank = (name: string) => () => <section data-route={name} />;
 
 const routes = defineRoutes([
   { path: "/", component: HomePage },
@@ -32,7 +31,7 @@ const routes = defineRoutes([
   { path: "/activity", component: Activity },
   { path: "/insights", component: Insights },
   { path: "/repos", component: ReposPage },
-  { path: "/repos/:owner/:name", component: blank("repo") },
+  { path: "/repos/:owner/:name", component: RepoDetail },
 ]);
 
 export function createApp(history?: RouterHistory) {

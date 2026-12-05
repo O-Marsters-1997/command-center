@@ -130,7 +130,7 @@ func (s *Server) repo(ctx context.Context, q repoQuery) (view.RepoPage, error) {
 	if !validRepo(scope) {
 		return view.RepoPage{}, handlers.Errorf(http.StatusNotFound, "repo %q is not owner/name", scope)
 	}
-	page, err := s.view.RepoPage(ctx, s.clock.Now(), scope)
+	page, err := s.view.RepoPage(ctx, s.clock.Now(), scope, s.importOffers(ctx))
 	if err != nil {
 		return view.RepoPage{}, fmt.Errorf("load repo page: %w", err)
 	}
