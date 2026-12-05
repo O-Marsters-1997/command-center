@@ -8,12 +8,13 @@ import { Button, button } from "@cc/ui/button.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { icon } from "@cc/ui/icon.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
-import { Collapsible } from "@cc/ui/collapsible.tsx";
+import { Dialog } from "@cc/ui/dialog.tsx";
+import { DropdownMenu, type MenuItem } from "@cc/ui/dropdown-menu.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { iconButton } from "@cc/ui/icon-button.tsx";
 import { Input } from "@cc/ui/input.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
-import { Select } from "@cc/ui/select.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { useView } from "../../api/views.ts";
@@ -75,39 +76,41 @@ function OfferRow(props: { offer: FeatureOffer; submit: Submit; busy: boolean })
 }
 
 function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: Submit; busy: boolean }) {
+  const move = (project: string) =>
+    props.submit(`/api/repos/${props.row.full_name}/project`, { project, return: "/repos" });
+  const items = (): MenuItem[] => [
+    { label: "Open repo", group: "open", onSelect: () => location.assign(props.row.path) },
+    ...[{ name: "" }, ...props.projects].map((p) => ({
+      label: `Move to ${p.name || "No project"}`,
+      group: "move",
+      disabled: p.name === props.row.project,
+      onSelect: () => void move(p.name),
+    })),
+  ];
   return (
     <li class="not-first:border-t not-first:border-border-soft">
-      <div class="grid min-h-14 grid-cols-[14px_minmax(0,1fr)_200px_auto] items-center gap-x-3 gap-y-1 py-2 pr-2 pl-3.5 text-sm hover:bg-surface-2 max-phone:grid-cols-[14px_minmax(0,1fr)]">
+      <div class="grid min-h-11 grid-cols-[14px_minmax(0,1fr)_auto_auto_auto] items-center gap-x-3 py-1.5 pr-2 pl-3.5 text-sm hover:bg-surface-2 max-phone:grid-cols-[14px_minmax(0,1fr)_auto]">
         <a class="contents text-inherit no-underline" href={props.row.path}>
           <StatusDot word={props.row.glyph}>
             <span class="sr-only">{props.row.status}</span>
           </StatusDot>
-          <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="flex min-w-0 flex-col">
             <b class="truncate font-mono text-[12.5px] font-medium text-fg">{props.row.full_name}</b>
             <span class="flex min-w-0 gap-1.5 text-xs whitespace-nowrap text-muted">
               <b class={["flex-none font-medium", props.row.glyph === "failed" ? "text-s-failed-ink" : "text-fg-2"]}>
                 {props.row.badge}
               </b>
               <span class="truncate">{props.row.status}</span>
+              <span class="flex-none font-mono">{props.row.base}</span>
             </span>
           </span>
-          <span class="text-xs tabular-nums text-fg-2 max-phone:col-start-2">{props.row.count}</span>
+          <span class="flex gap-2 text-xs tabular-nums text-fg-2 max-phone:hidden">
+            <span>{props.row.count}</span>
+            <span>{plural(props.row.worktrees, "worktree")}</span>
+          </span>
+          <span class="text-xs whitespace-nowrap text-meta max-phone:hidden">{props.row.synced}</span>
         </a>
-        <form
-          method="post"
-          class="flex items-center justify-end gap-2 max-phone:col-start-2 max-phone:justify-start"
-          onChange={(e) => e.currentTarget.requestSubmit()}
-          onSubmit={(e) =>
-            sendForm(e, props.submit, `/api/repos/${props.row.full_name}/project`, { return: "/repos" })
-          }
-        >
-          <Select
-            name="project"
-            label={`project of ${props.row.full_name}`}
-            value={props.row.project}
-            options={[{ value: "", label: "No project" }, ...props.projects.map((p) => ({ value: p.name, label: p.name }))]}
-          />
-        </form>
+        <DropdownMenu label={`More for ${props.row.full_name}`} icon="more" triggerClass={iconButton} items={items()} />
       </div>
       <Show when={props.row.offers.length}>
         <ul
@@ -127,6 +130,8 @@ const panel = "m-0 list-none overflow-hidden rounded-lg bg-surface p-0 shadow-ra
 
 function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit; busy: boolean }) {
   const isProject = () => props.group.scope.kind === "project";
+  const [renaming, setRenaming] = createSignal(false, { name: "repos-renaming" });
+  const projectPath = () => `/api/projects/${encodeURIComponent(props.group.scope.value)}`;
   return (
     <section data-scope={props.group.scope.kind} id={props.group.anchor}>
       <div class="mb-2 flex min-h-7 items-center gap-2.5">
@@ -135,41 +140,48 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
             <Avatar initial={props.group.scope.label.charAt(0).toUpperCase()} />
           </Show>
           {props.group.scope.label}
-          <span class="font-normal text-meta">{plural(props.group.count, "repo")}</span>
         </h2>
-      </div>
-      <Show when={isProject()}>
-        <Collapsible class="mb-2" summary="Edit project">
-          <form
-            method="post"
-            class="mt-2 flex flex-wrap items-center gap-2"
-            onChange={(e) => e.currentTarget.requestSubmit()}
-            onSubmit={(e) =>
-              sendForm(e, props.submit, `/api/projects/${encodeURIComponent(props.group.scope.value)}`)
-            }
-          >
-            <Input
-              name="name"
-              required
-              maxlength="40"
-              value={props.group.scope.value}
-              autocomplete="off"
-              aria-label={`name of ${props.group.scope.value}`}
+        <span class="text-xs font-normal text-meta">
+          {plural(props.group.count, "repo")} · {plural(props.group.tickets, "ticket")} · {props.group.running} running
+        </span>
+        <Show when={isProject()}>
+          <span class="ml-auto">
+            <DropdownMenu
+              label={`More for ${props.group.scope.label}`}
+              icon="more"
+              triggerClass={iconButton}
+              items={[
+                { label: "Rename…", onSelect: () => setRenaming(true) },
+                {
+                  label: "Delete project",
+                  group: "delete",
+                  onSelect: () => void props.submit(`${projectPath()}/delete`, {}),
+                },
+              ]}
             />
-          </form>
-          <form
-            method="post"
-            class="mt-2"
-            onSubmit={(e) =>
-              sendForm(e, props.submit, `/api/projects/${encodeURIComponent(props.group.scope.value)}/delete`)
-            }
-          >
-            <Button small type="submit" disabled={props.busy}>
-              Delete project
-            </Button>
-          </form>
-        </Collapsible>
-      </Show>
+          </span>
+          <Dialog open={renaming()} title={`Rename ${props.group.scope.label}`} onClose={() => setRenaming(false)}>
+            <form
+              method="post"
+              class="flex flex-col gap-3"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (await props.submit(projectPath(), new FormData(e.currentTarget))) setRenaming(false);
+              }}
+            >
+              <Input
+                name="name"
+                required
+                maxlength="40"
+                value={props.group.scope.value}
+                autocomplete="off"
+                aria-label={`name of ${props.group.scope.value}`}
+              />
+              <DialogFoot onCancel={() => setRenaming(false)} action="Save" busy={props.busy} />
+            </form>
+          </Dialog>
+        </Show>
+      </div>
       <ul class={panel}>
         <For each={props.group.rows}>
           {(row) => (
@@ -179,7 +191,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
         <Show when={props.group.rows.length === 0}>
           <li class="px-3.5 py-4 text-sm text-muted">
             <b class="block text-fg">No repos in {props.group.scope.label} yet.</b>
-            Move a repo here with the project select on its row, or track a new one above.
+            Move a repo here from its row menu, or track a new one above.
           </li>
         </Show>
       </ul>
@@ -187,16 +199,32 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
   );
 }
 
-function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
+function DialogFoot(props: { onCancel: () => void; action: string; busy: boolean }) {
   return (
-    <section id="new-project" aria-labelledby="new-project-h">
-      <h2 id="new-project-h" class="m-0 mb-2 text-sm font-semibold">
-        New project
-      </h2>
+    <div class="flex justify-end gap-2">
+      <Button variant="ghost" type="button" onClick={props.onCancel}>
+        Cancel
+      </Button>
+      <Button variant="primary" type="submit" disabled={props.busy}>
+        {props.action}
+      </Button>
+    </div>
+  );
+}
+
+function NewProject(props: { page: ReposView; open: boolean; onClose: () => void; submit: Submit; busy: boolean }) {
+  return (
+    <Dialog open={props.open} title="New project" onClose={props.onClose}>
       <form
+        id="new-project"
         method="post"
-        class={[panel, "flex flex-col gap-3 p-3.5"]}
-        onSubmit={(e) => sendForm(e, props.submit, "/api/projects", { return: "/repos" })}
+        class="flex flex-col gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          data.set("return", "/repos");
+          if (await props.submit("/api/projects", data)) props.onClose();
+        }}
       >
         <Input
           name="name"
@@ -217,11 +245,9 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
             )}
           </For>
         </fieldset>
-        <Button variant="primary" type="submit" disabled={props.busy}>
-          Create project
-        </Button>
+        <DialogFoot onCancel={props.onClose} action="Create project" busy={props.busy} />
       </form>
-    </section>
+    </Dialog>
   );
 }
 
@@ -311,7 +337,7 @@ function RepoSearchBox(props: { submit: Submit; busy: boolean }) {
   );
 }
 
-function Content(props: { submit: Submit; busy: boolean }) {
+function Content(props: { submit: Submit; busy: boolean; newProject: boolean; onCloseNewProject: () => void }) {
   const page = useView<ReposView>(() => "/repos", "full_name");
   return (
     <div class="flex flex-col gap-8">
@@ -349,7 +375,13 @@ function Content(props: { submit: Submit; busy: boolean }) {
       <Show when={page.groups.length === 0}>
         <EmptyState>No repos tracked. Track a repo above to start launching agents in it.</EmptyState>
       </Show>
-      <NewProject page={page} submit={props.submit} busy={props.busy} />
+      <NewProject
+        page={page}
+        open={props.newProject}
+        onClose={props.onCloseNewProject}
+        submit={props.submit}
+        busy={props.busy}
+      />
     </div>
   );
 }
@@ -376,11 +408,17 @@ export default function ReposPage() {
       setPending((n) => n - 1);
     }
   };
+  const [creating, setCreating] = createSignal(false, { name: "repos-creating" });
   return (
     <section data-route="repos">
       <PageBar
         title="Projects"
         sub="Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch and a valid settings file."
+        actions={
+          <Button type="button" onClick={() => setCreating(true)}>
+            New project
+          </Button>
+        }
       />
       <Show when={error()}>
         <Alert word="failed">{error()}</Alert>
@@ -390,7 +428,12 @@ export default function ReposPage() {
       </Show>
       <Errored fallback={(err) => <Alert word="failed">could not load projects: {String(err)}</Alert>}>
         <Loading fallback={<Skeleton label="Loading projects" />}>
-          <Content submit={submit} busy={pending() > 0} />
+          <Content
+            submit={submit}
+            busy={pending() > 0}
+            newProject={creating()}
+            onCloseNewProject={() => setCreating(false)}
+          />
         </Loading>
       </Errored>
     </section>
