@@ -615,7 +615,10 @@ function SessionBody(props: { page: SessionPage }) {
   const verbs = createVerbs(() => props.page);
   onSettled(() => {
     if (!window.matchMedia?.("(min-width: 1180px)").matches) return;
-    const frame = requestAnimationFrame(() => document.getElementById(detailsPanelId)?.showPopover());
+    const frame = requestAnimationFrame(() => {
+      const panel = document.getElementById(detailsPanelId);
+      if (panel && !panel.matches(":popover-open")) panel.showPopover();
+    });
     return () => cancelAnimationFrame(frame);
   });
   return (
