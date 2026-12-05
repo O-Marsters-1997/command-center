@@ -85,7 +85,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
           <span class="flex min-w-0 flex-col gap-0.5">
             <b class="truncate font-mono text-[12.5px] font-medium text-fg">{props.row.full_name}</b>
             <span class="flex min-w-0 gap-1.5 text-xs whitespace-nowrap text-muted">
-              <b class={["flex-none font-medium", props.row.glyph === "failed" ? "text-s-failed" : "text-fg-2"]}>
+              <b class={["flex-none font-medium", props.row.glyph === "failed" ? "text-s-failed-ink" : "text-fg-2"]}>
                 {props.row.badge}
               </b>
               <span class="truncate">{props.row.status}</span>
@@ -123,7 +123,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
   );
 }
 
-const list = "m-0 list-none overflow-hidden rounded-lg bg-surface p-0 shadow-raised";
+const panel = "m-0 list-none overflow-hidden rounded-lg bg-surface p-0 shadow-raised";
 
 function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit; busy: boolean }) {
   const isProject = () => props.group.scope.kind === "project";
@@ -170,7 +170,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
           </form>
         </Collapsible>
       </Show>
-      <ul class={list}>
+      <ul class={panel}>
         <For each={props.group.rows}>
           {(row) => (
             <RepoCard row={row} projects={props.page.projects} submit={props.submit} busy={props.busy} />
@@ -179,7 +179,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
         <Show when={props.group.rows.length === 0}>
           <li class="px-3.5 py-4 text-sm text-muted">
             <b class="block text-fg">No repos in {props.group.scope.label} yet.</b>
-            Move a repo here from its project menu, or track a new one above.
+            Move a repo here with the project select on its row, or track a new one above.
           </li>
         </Show>
       </ul>
@@ -195,7 +195,7 @@ function NewProject(props: { page: ReposView; submit: Submit; busy: boolean }) {
       </h2>
       <form
         method="post"
-        class={[list, "flex flex-col gap-3 p-3.5"]}
+        class={[panel, "flex flex-col gap-3 p-3.5"]}
         onSubmit={(e) => sendForm(e, props.submit, "/api/projects", { return: "/repos" })}
       >
         <Input
