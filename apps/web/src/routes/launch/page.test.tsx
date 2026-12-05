@@ -51,6 +51,7 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
 
 function serve(routes: Record<string, unknown>) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/launch/preview") return Response.json({ summary: "Launches 1 now, arms 1 for later", button: "Launch 1 now · arm 1", picks: [], then: [] });
     if (init?.method === "POST") return new Response(null, { status: 204 });
     const body = url === "/api/keymap" ? [] : routes[url];
     return body === undefined ? new Response(null, { status: 404 }) : Response.json(body);
@@ -72,7 +73,12 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   const container = await mount("/f/x/launch");
   const boxes = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
   expect(boxes.map((b) => b.checked)).toEqual([true, true]);
-  expect(container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.textContent).toContain("Launch 1 now · arm 1");
+  await vi.waitFor(() =>
+    expect(container.querySelector("[aria-labelledby=launch-dialog-title] kbd")?.closest("button")?.textContent).toContain(
+      "Launch 1 now · arm 1",
+    ),
+  );
+  expect(container.querySelector("[data-launch-summary]")?.textContent).toBe("Launches 1 now, arms 1 for later");
   expect(container.querySelector("details summary")?.textContent).toBe("1 already in flight or refused");
 
   await interact("clear the blocker while its dependant is ticked", async () => {

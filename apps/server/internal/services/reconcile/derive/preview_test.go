@@ -7,7 +7,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
-func TestPreview(t *testing.T) {
+func TestLabelFor(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -68,7 +68,7 @@ func TestPreview(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			label, reason := derive.Preview(tt.unlock, tt.slice, tt.activeLaunchID, tt.conflictedBase)
+			label, reason := derive.LabelFor(tt.unlock, tt.slice, tt.activeLaunchID, tt.conflictedBase)
 			if label != tt.wantLabel {
 				t.Errorf("Preview(%+v) label = %v, want %v (reason %q)", tt.unlock, label, tt.wantLabel, reason)
 			}
