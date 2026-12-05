@@ -64,9 +64,7 @@ async function open(path: string) {
     return <App />;
   });
   await interact("load the feature page", async () => {
-    await vi.waitFor(() =>
-      expect(container.querySelector("[data-route=feature] h1")).not.toBeNull(),
-    );
+    await vi.waitFor(() => expect(container.querySelector("[data-route=feature] h1")).not.toBeNull());
   });
   return container;
 }
@@ -74,25 +72,19 @@ async function open(path: string) {
 test("opens on the graph with the Recent list under it", async () => {
   const page = await open("/f/health");
 
-  expect(
-    page.querySelector("nav[aria-label='feature views'] [aria-current=page]")
-      ?.textContent,
-  ).toBe("Graph");
-  expect(page.querySelector("[data-recent]")?.textContent).toContain(
-    "web#12 re-run: queued",
+  expect(page.querySelector("nav[aria-label='feature views'] [aria-current=page]")?.textContent).toBe(
+    "Graph",
   );
-  expect(page.querySelector("[data-recent] a")?.getAttribute("href")).toBe(
-    "/activity",
-  );
+  expect(page.querySelector("[data-recent]")?.textContent).toContain("web#12 re-run: queued");
+  expect(page.querySelector("[data-recent] a")?.getAttribute("href")).toBe("/activity");
 });
 
 test("the board view carries no Recent list", async () => {
   const page = await open("/f/health/board");
 
-  expect(
-    page.querySelector("nav[aria-label='feature views'] [aria-current=page]")
-      ?.textContent,
-  ).toBe("Board");
+  expect(page.querySelector("nav[aria-label='feature views'] [aria-current=page]")?.textContent).toBe(
+    "Board",
+  );
   expect(page.querySelector("[data-recent]")).toBeNull();
 });
 
@@ -102,10 +94,6 @@ test("the bar shows the project, the merged count, progress and Launch as the pr
   expect(page.querySelector("header")?.textContent).toContain("acme");
   expect(page.querySelector("header")?.textContent).toContain("1 of 2 merged");
   expect(page.querySelector("header")?.textContent).toContain("Wave 1 of 1");
-  expect(
-    page.querySelector("header [role=meter]")?.getAttribute("aria-valuenow"),
-  ).toBe("50");
-  expect(
-    page.querySelector("header a[href='/f/health/launch']")?.textContent,
-  ).toBe("Launch · 1");
+  expect(page.querySelector("header [role=meter]")?.getAttribute("aria-valuenow")).toBe("50");
+  expect(page.querySelector("header a[href='/f/health/launch']")?.textContent).toBe("Launch · 1");
 });

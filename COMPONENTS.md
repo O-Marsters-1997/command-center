@@ -508,6 +508,7 @@ Primitive: `DropdownMenu`
 | `items` | `MenuItem[]` | yes |  |
 | `icon` | `IconName` | no |  |
 | `triggerClass` | `string` | no |  |
+| `chevron` | `boolean` | no |  |
 
 Variants:
 
@@ -516,6 +517,7 @@ Variants:
 Stories:
 
 - `dropdown-menu--actions` (Actions): a row's secondary verbs live behind one popover instead of a button each.
+- `dropdown-menu--switcher` (Switcher): a page title that switches to a sibling: the chevron sits inside the trigger so it opens the menu.
 - `dropdown-menu--sections` (Sections): the session's verbs menu: grouped sections, unavailable verbs disabled with their reason.
 
 ## EmptyState

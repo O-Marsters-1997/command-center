@@ -1,7 +1,6 @@
 import { Errored, For, Loading, Match, Show, Switch } from "solid-js";
 import { useNavigate, useParams } from "@solidjs/router";
 import { DropdownMenu } from "@cc/ui/dropdown-menu.tsx";
-import { Icon } from "@cc/ui/icon.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
@@ -39,9 +38,7 @@ function FeatureSub(props: { board: Board }) {
       <Show when={props.board.launched}>
         {(launched) => (
           <>
-            launched{" "}
-            <time datetime={launched().stamp}>{ago(launched().stamp)}</time>{" "}
-            ·{" "}
+            launched <time datetime={launched().stamp}>{ago(launched().stamp)}</time> ·{" "}
           </>
         )}
       </Show>
@@ -105,10 +102,7 @@ function Recent(props: { events: Board["recent"] }) {
 
 function WaveSummaries(props: { board: Board }) {
   return (
-    <ol
-      class="mb-4 flex max-w-[1100px] flex-col gap-1 text-xs text-fg-2"
-      aria-label="waves"
-    >
+    <ol class="mb-4 flex max-w-[1100px] flex-col gap-1 text-xs text-fg-2" aria-label="waves">
       <For each={props.board.waves} keyed={(wave) => wave.name}>
         {(wave) => (
           <li class="flex flex-wrap items-center gap-x-3">
@@ -142,9 +136,7 @@ function FeatureWaves(props: { board: Board }) {
               </StatusDot>
               <span class="text-xs font-normal text-muted">{wave().line}</span>
               <Show when={wave().note}>
-                <span class="text-xs font-normal text-muted">
-                  {wave().note}
-                </span>
+                <span class="text-xs font-normal text-muted">{wave().note}</span>
               </Show>
             </h2>
             <ul class="m-0 grid list-none p-0">
@@ -155,20 +147,10 @@ function FeatureWaves(props: { board: Board }) {
                       class="flex min-h-[38px] items-center gap-3 border-b border-border-soft px-2 text-sm text-inherit no-underline hover:bg-surface-2"
                       href={row().session_path}
                     >
-                      <StatusDot
-                        word={row().glyph}
-                        pulse={row().alive}
-                        title={row().label}
-                      />
-                      <span class="font-mono text-xs text-meta">
-                        {row().ref}
-                      </span>
-                      <span class="min-w-0 flex-1 truncate">
-                        {row().title || "untitled"}
-                      </span>
-                      <span class="truncate text-xs text-muted">
-                        {row().label}
-                      </span>
+                      <StatusDot word={row().glyph} pulse={row().alive} title={row().label} />
+                      <span class="font-mono text-xs text-meta">{row().ref}</span>
+                      <span class="min-w-0 flex-1 truncate">{row().title || "untitled"}</span>
+                      <span class="truncate text-xs text-muted">{row().label}</span>
                     </a>
                   </li>
                 )}
@@ -190,10 +172,7 @@ const views = [
 type Mode = (typeof views)[number]["mode"];
 
 function nextView(mode: Mode): Mode {
-  return (
-    views[(views.findIndex((v) => v.mode === mode) + 1) % views.length]?.mode ??
-    "graph"
-  );
+  return views[(views.findIndex((v) => v.mode === mode) + 1) % views.length]?.mode ?? "graph";
 }
 
 function FeatureDetails(props: { board: Board }) {
@@ -247,26 +226,20 @@ export function FeaturePage(props: { mode: Mode }) {
           <PageBar
             class="col-span-full"
             title={
-              <span class="inline-flex items-center gap-1">
-                <DropdownMenu
-                  label={board.feature_scope}
-                  triggerClass="m-0 cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] tracking-[inherit] text-fg"
-                  items={board.features.map((f) => ({
-                    label: f.name,
-                    hint: f.line,
-                    onSelect: () => navigate(f.path),
-                  }))}
-                />
-                <span aria-hidden="true" class="text-meta">
-                  <Icon name="down" />
-                </span>
-              </span>
+              <DropdownMenu
+                label={board.feature_scope}
+                chevron
+                triggerClass="m-0 inline-flex cursor-pointer items-center border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] tracking-[inherit] text-fg"
+                items={board.features.map((f) => ({
+                  label: f.name,
+                  hint: f.line,
+                  onSelect: () => navigate(f.path),
+                }))}
+              />
             }
             crumb={
               <Show when={board.project_scope}>
-                <a
-                  href={`/tickets?project=${encodeURIComponent(board.project_scope)}`}
-                >
+                <a href={`/tickets?project=${encodeURIComponent(board.project_scope)}`}>
                   {board.project_scope}
                 </a>{" "}
                 ›
@@ -276,16 +249,10 @@ export function FeaturePage(props: { mode: Mode }) {
             actions={
               <>
                 <Show when={board.wave_line}>
-                  <span class="text-sm whitespace-nowrap text-meta max-phone:hidden">
-                    {board.wave_line}
-                  </span>
+                  <span class="text-sm whitespace-nowrap text-meta max-phone:hidden">{board.wave_line}</span>
                 </Show>
                 <Progress percent={board.pct} label={`${board.pct}% merged`} />
-                <a
-                  class={button({ variant: "primary" })}
-                  href={`/f/${feature()}/launch`}
-                  data-key="c"
-                >
+                <a class={button({ variant: "primary" })} href={`/f/${feature()}/launch`} data-key="c">
                   Launch
                   {board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
                 </a>
@@ -298,12 +265,8 @@ export function FeaturePage(props: { mode: Mode }) {
                     <a
                       class={barTab()}
                       href={`/f/${feature()}${view.path}`}
-                      data-key={
-                        nextView(props.mode) === view.mode ? "v" : undefined
-                      }
-                      aria-current={
-                        props.mode === view.mode ? "page" : undefined
-                      }
+                      data-key={nextView(props.mode) === view.mode ? "v" : undefined}
+                      aria-current={props.mode === view.mode ? "page" : undefined}
                     >
                       {view.label}
                     </a>
@@ -335,9 +298,7 @@ export function FeaturePage(props: { mode: Mode }) {
           <Rightbar
             inProgress={board.tray.in_progress.length}
             details={<FeatureDetails board={board} />}
-            activity={
-              <TrayPanel tray={board.tray} age={shortAge} onUndo={undo} />
-            }
+            activity={<TrayPanel tray={board.tray} age={shortAge} onUndo={undo} />}
           />
         </Loading>
       </Errored>
