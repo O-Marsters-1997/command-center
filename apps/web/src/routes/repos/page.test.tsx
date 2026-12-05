@@ -15,6 +15,9 @@ const row = (full_name: string, project: string, extra: Partial<RepoRow> = {}): 
   status: "Checks passed",
   open_tickets: 2,
   count: "2 open",
+  base: "main",
+  worktrees: 1,
+  synced: "3m ago",
   badge: "Ready",
   steps: [],
   offers: [],
@@ -29,6 +32,8 @@ const page = (soloProject: string): ReposView =>
         scope: { label: "acme", kind: "project", value: "acme", path: "" },
         anchor: "p-acme",
         count: 1,
+        tickets: 2,
+        running: 1,
         rows: [
           row("acme/alpha", "acme", {
             offers: [
@@ -42,6 +47,8 @@ const page = (soloProject: string): ReposView =>
         scope: { label: "No project", kind: "repo", value: "", path: "" },
         anchor: "p-",
         count: 1,
+        tickets: 0,
+        running: 0,
         rows: [
           row("acme/solo", soloProject, {
             glyph: "failed",
@@ -101,30 +108,37 @@ test("renders groups, rows, offers and the new project form from the view model"
   expect(offers.textContent).toContain("Import 2 tickets");
   expect(offers.textContent).toContain("Imported");
   expect(offers.querySelector("a[href='/f/project:x/launch']")?.textContent).toBe("Launch 1 ready");
-  expect(container.querySelector("#new-project input[type=radio]")).toBeNull();
-  expect(container.querySelectorAll("#new-project input[name=repo]").length).toBe(2);
+  expect(container.querySelector("[data-scope=project]")?.textContent).toContain(
+    "1 repo · 2 tickets · 1 running",
+  );
+  expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("1 worktree");
+  expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("3m ago");
+  expect(container.querySelector("#new-project")).toBeNull();
   expect(container.querySelector("[role=alert] a[href='/repos/acme/solo']")?.textContent).toContain("fix it");
 });
 
-test("moving a repo posts the project and the refetched row shows it", async () => {
+test("New project opens a dialog listing the repos and posts the form", async () => {
   vi.stubGlobal("fetch", fetchMock);
   const { container } = render(() => <ReposPage />);
   await settle();
-  const form = container.querySelector<HTMLButtonElement>("button[aria-label='project of acme/solo']")!.form!;
-  form.querySelector<HTMLInputElement>("input[name=project]")!.value = "acme";
+  const open = [...container.querySelectorAll("button")].find((b) => b.textContent === "New project")!;
 
-  await interact("move acme/solo", async () => {
+  await interact("open new project", async () => {
+    open.click();
+    await settle();
+  });
+  const form = document.querySelector<HTMLFormElement>("#new-project")!;
+  expect(form.querySelectorAll("input[name=repo]")).toHaveLength(2);
+  form.querySelector<HTMLInputElement>("input[name=name]")!.value = "beta";
+
+  await interact("create project", async () => {
     form.requestSubmit();
     await settle();
     await settle();
   });
-
-  expect(posts).toHaveLength(1);
-  expect(posts[0]?.path).toBe("/api/repos/acme/solo/project");
-  expect(Object.fromEntries(posts[0]!.body)).toEqual({ project: "acme", return: "/repos" });
-  const trigger = container.querySelector<HTMLButtonElement>("button[aria-label='project of acme/solo']")!;
-  expect(trigger.textContent).toBe("acme");
-  expect(container.querySelector("[role=status]")?.textContent).toBe("Saved");
+  expect(posts[0]?.path).toBe("/api/projects");
+  expect(posts[0]?.body.get("name")).toBe("beta");
+  expect(document.querySelector("#new-project")).toBeNull();
 });
 
 test("searching lists hits and Track posts the repo", async () => {

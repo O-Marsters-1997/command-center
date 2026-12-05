@@ -154,6 +154,9 @@ function Results(props: { page: ActivityView }) {
               class="flex h-[34px] items-center gap-3 border-b border-border-soft px-2 text-sm font-medium text-fg-2"
             >
               {day.label}
+              <Show when={day.sub}>
+                <span class="font-normal text-muted">{day.sub}</span>
+              </Show>
               <Progress
                 segments={day.tallies
                   .filter((t) => t.count > 0)

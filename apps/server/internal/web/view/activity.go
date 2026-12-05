@@ -198,6 +198,7 @@ func (p ActivityPage) tabs() []ActivityTab {
 type ActivityDay struct {
 	Key     string                       `json:"key"`
 	Label   string                       `json:"label"`
+	Sub     string                       `json:"sub"`
 	Counts  map[derive.IntentOutcome]int `json:"counts"`
 	Tallies []ActivityTab                `json:"tallies"`
 	Rows    []ActivityRow                `json:"rows"`
@@ -304,7 +305,8 @@ func groupDays(rows []ActivityRow, now time.Time) []ActivityDay {
 		local := r.Queued.In(now.Location())
 		key := local.Format(time.DateOnly)
 		if len(days) == 0 || days[len(days)-1].Key != key {
-			days = append(days, ActivityDay{Key: key, Label: dayLabel(local, now), Counts: map[derive.IntentOutcome]int{}})
+			label, sub := dayLabel(local, now)
+			days = append(days, ActivityDay{Key: key, Label: label, Sub: sub, Counts: map[derive.IntentOutcome]int{}})
 		}
 		day := &days[len(days)-1]
 		day.Rows = append(day.Rows, r)
@@ -316,14 +318,14 @@ func groupDays(rows []ActivityRow, now time.Time) []ActivityDay {
 	return days
 }
 
-func dayLabel(day, now time.Time) string {
+func dayLabel(day, now time.Time) (label, sub string) {
 	switch day.Format(time.DateOnly) {
 	case now.Format(time.DateOnly):
-		return "Today"
+		return "Today", day.Format("Monday 2 January")
 	case now.AddDate(0, 0, -1).Format(time.DateOnly):
-		return "Yesterday"
+		return "Yesterday", day.Format("Monday 2 January")
 	}
-	return day.Format("Mon 2 Jan")
+	return day.Format("Mon 2 Jan"), ""
 }
 
 func emptyActivity(p ActivityParams, history int) string {
