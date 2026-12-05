@@ -70,5 +70,7 @@ test("the insights page renders its sections, limits and chart from the view mod
   expect(limits).toContain("No reading · reset unknown");
   expect(limits).toContain("42%");
   expect(container.querySelector('nav[aria-label="Metric"] a[aria-current="page"]')?.textContent).toContain("1.2k");
+  expect(container.querySelector('[aria-label="Range"] [data-pressed]')?.textContent).toBe("30d");
+  expect(container.querySelector('[aria-label="Grouping"] [data-pressed]')?.textContent).toBe("Each ticket");
   expect(container.textContent).toContain("1 earlier ticket was not recorded");
 }, 30_000);
