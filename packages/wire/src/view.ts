@@ -54,6 +54,7 @@ export interface ActivityTab {
 export interface ActivityDay {
   key: string;
   label: string;
+  sub: string;
   counts: { [key: plan.IntentOutcome]: number /* int */};
   tallies: ActivityTab[];
   rows: ActivityRow[];
