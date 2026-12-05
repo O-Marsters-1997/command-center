@@ -91,7 +91,7 @@ test("a group's fold and the collapse persist in localStorage and not in cookies
       details.open = false;
       details.dispatchEvent(new Event("toggle"));
     }
-    first.container.querySelector<HTMLButtonElement>('[aria-label="Toggle sidebar"]')?.click();
+    first.container.querySelector<HTMLButtonElement>('[aria-label="Collapse the rail"]')?.click();
     await settle();
   });
   expect(JSON.parse(localStorage.getItem("rail-open") ?? "null")).toEqual({ running: false });
@@ -128,7 +128,7 @@ test("the sidebar renders the nav, its badges and the scope menu from the view m
   body = railWith({
     nav: {
       items: [
-        navItem({ label: "Tickets", path: "/tickets?project=acme", key: "g t", icon: "inbox", badge: "3" }),
+        navItem({ label: "Tickets", path: "/tickets?project=acme", key: "g t", icon: "ticket", badge: "3" }),
         navItem({ label: "Insights", path: "/insights?project=acme", key: "g i", icon: "chart", current: true }),
         navItem({ label: "Projects", path: "/repos?project=acme", key: "g r", icon: "repo", badge: "1 refused", warn: true }),
       ],
@@ -154,7 +154,7 @@ test("the sidebar renders the nav, its badges and the scope menu from the view m
     ["Projects1 refused", "/repos?project=acme", "g r"],
   ]);
   expect(container.querySelector('#sidebar-nav [aria-current="page"]')?.textContent).toBe("Insights");
-  expect(container.querySelector("#sidebar-head summary")?.textContent).toBe("acme2 running");
+  expect(container.querySelector("#sidebar-head summary")?.textContent).toBe("acme");
   const scopes = [...container.querySelectorAll<HTMLAnchorElement>("#sidebar-head nav a")];
   expect(scopes.map((a) => a.dataset.key)).toEqual(["⌘0", "⌘1"]);
   expect(container.querySelector('#sidebar-head [aria-current="true"]')?.getAttribute("href")).toBe("/tickets?project=acme");

@@ -14,7 +14,7 @@ export class Rail {
     this.root = page.locator("#rail");
     this.links = this.root.locator("a[data-rail-link]");
     this.groups = this.root.locator("details[data-rail-key]");
-    this.collapseToggle = page.getByRole("button", { name: "Toggle sidebar" });
+    this.collapseToggle = page.getByRole("button", { name: "Collapse the rail" });
     this.scopeSummary = page.locator("#sidebar-head summary");
     this.menuButton = page.getByRole("button", { name: /^(Open|Close) menu$/ });
   }

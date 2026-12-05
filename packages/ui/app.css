@@ -242,12 +242,16 @@
   }
 
   .glyph-pulse::before {
-    animation: glyph-pulse 2.4s ease-in-out infinite;
+    padding: 0;
+    background: none;
+    border-color: color-mix(in oklab, var(--glyph), transparent 68%);
+    border-top-color: var(--glyph);
+    animation: glyph-spin 900ms linear infinite;
   }
 
-  @keyframes glyph-pulse {
-    50% {
-      opacity: 0.45;
+  @keyframes glyph-spin {
+    to {
+      rotate: 360deg;
     }
   }
 

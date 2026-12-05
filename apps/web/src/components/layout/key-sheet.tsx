@@ -1,6 +1,6 @@
 import { createMemo, Errored, For, Loading } from "solid-js";
 import { get } from "../../api/client.ts";
-import { navCount, navLink, railText } from "./styles.ts";
+import { footLink, navCount, railText } from "./styles.ts";
 import { Icon } from "@cc/ui/icon.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { DescriptionList } from "@cc/ui/description-list.tsx";
@@ -18,12 +18,12 @@ export function KeySheet() {
     <>
       <button
         type="button"
-        class={`${navLink} w-full cursor-pointer border-0 bg-transparent text-left`}
+        class={`${footLink} max-phone:hidden`}
         data-key="?"
         onClick={() => dialog?.showModal()}
       >
         <Icon name="keys" />
-        <span class={railText}>Shortcuts</span>
+        <span class={`flex-1 ${railText}`}>Shortcuts</span>
         <Kbd class={navCount(false)}>?</Kbd>
       </button>
       <dialog

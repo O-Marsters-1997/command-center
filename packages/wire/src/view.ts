@@ -956,7 +956,6 @@ export interface SessionPage {
   insights: SessionInsights;
   actions: VerbButton[];
   card: Option<NeedsCard>;
-  results: ResultCard[];
   review: boolean;
   prurl: string;
   pending_messages: string[];
@@ -989,7 +988,7 @@ export interface NeedsCard {
 }
 export interface ResultCard {
   run_id: number /* int64 */;
-  summary: string; // "42m · 21 tool calls · $2.61"
+  summary: string;
   prurl: string;
   pr_label: string;
 }
@@ -1005,9 +1004,11 @@ export interface StepCell {
   run_id: plan.RunID;
 }
 export interface Turn {
+  run: string;
   you: string;
   log: transcripts.LogDetail;
   ask: string;
+  result: Option<ResultCard>;
 }
 export interface Prompt {
   text: string;
