@@ -8,7 +8,7 @@ import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart
 import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
-import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
+import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Table } from "@cc/ui/table.tsx";
@@ -131,17 +131,14 @@ function Tiles(props: { tiles: TileView[]; label: string; selected: string; cols
   );
 }
 
-function PillTabs(props: { label: string; tabs: ScopeTab[] }) {
+function RangeToggle(props: { tabs: ScopeTab[]; onPick: (path: string) => void }) {
   return (
-    <nav class={pillTabs({ class: "mb-0 self-auto" })} aria-label={props.label}>
-      <For each={props.tabs}>
-        {(tab) => (
-          <a class={pillTab()} href={tab.path} aria-current={tab.current ? "page" : undefined}>
-            {tab.label}
-          </a>
-        )}
-      </For>
-    </nav>
+    <ToggleGroup
+      label="Range"
+      options={props.tabs.map((t) => ({ value: t.path, label: t.label }))}
+      value={props.tabs.find((t) => t.current)?.path ?? ""}
+      onChange={props.onPick}
+    />
   );
 }
 
@@ -557,7 +554,7 @@ export function Insights() {
                 options={page.repos}
                 onPick={pick("repo")}
               />
-              <PillTabs label="Range" tabs={page.ranges} />
+              <RangeToggle tabs={page.ranges} onPick={navigate} />
             </div>
           </header>
           <div class="grid grid-cols-1 gap-4">
@@ -587,22 +584,15 @@ export function Insights() {
                   options={page.features}
                   onPick={pick("feature")}
                 />
-                <nav class={pillTabs()} aria-label="Grouping">
-                  <a
-                    class={pillTab()}
-                    href={pathWith(location.search, "view", "ticket")}
-                    aria-current={page.params.view === "ticket" ? "page" : undefined}
-                  >
-                    Each ticket
-                  </a>
-                  <a
-                    class={pillTab()}
-                    href={pathWith(location.search, "view", "week")}
-                    aria-current={page.params.view === "week" ? "page" : undefined}
-                  >
-                    By week
-                  </a>
-                </nav>
+                <ToggleGroup
+                  label="Grouping"
+                  options={[
+                    { value: "ticket", label: "Each ticket" },
+                    { value: "week", label: "By week" },
+                  ]}
+                  value={page.params.view}
+                  onChange={(view) => navigate(pathWith(location.search, "view", view))}
+                />
               </div>
               <div class="mt-4">
                 <Show
