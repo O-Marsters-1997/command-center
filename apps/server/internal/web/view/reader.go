@@ -50,6 +50,9 @@ type Board struct {
 	Sub              string             `json:"sub"`
 	Pct              int                `json:"pct"`
 	Facts            []viewkit.Figure   `json:"facts"`
+	Recent           []FeatureEvent     `json:"recent"`
+	Features         []FeatureProgress  `json:"features"`
+	WaveLine         string             `json:"wave_line"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -269,10 +272,19 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	if len(scoped) > 0 {
 		pct = merged * 100 / len(scoped)
 	}
+	recent := []FeatureEvent{}
+	features := []FeatureProgress{}
+	if params.Feature != "" {
+		features = featureChoices(homeFeatures(rows), params.Feature, merged, pct, len(scoped))
+		recent = featureRecent(f.history, f.in.Runs, scoped, now)
+	}
 	return Board{
-		Waves: waves,
-		Sub:   fmt.Sprintf("%d of %d merged", merged, len(scoped)),
-		Pct:   pct,
+		Recent:   recent,
+		Features: features,
+		WaveLine: waveLine(waves),
+		Waves:    waves,
+		Sub:      fmt.Sprintf("%d of %d merged", merged, len(scoped)),
+		Pct:      pct,
 		Facts: []viewkit.Figure{
 			{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
 			{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},
@@ -298,6 +310,30 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		repos:            f.repos,
 		spent:            f.spent,
 	}, nil
+}
+
+func featureChoices(all []FeatureProgress, current string, merged, pct, total int) []FeatureProgress {
+	if slices.ContainsFunc(all, func(p FeatureProgress) bool { return p.Name == current }) {
+		return all
+	}
+	here := FeatureProgress{
+		Name: current, Path: FeaturePath(current), Pct: pct,
+		Line: fmt.Sprintf("%d of %d merged", merged, total),
+	}
+	out := append(all, here)
+	slices.SortFunc(out, func(a, b FeatureProgress) int { return cmp.Compare(a.Name, b.Name) })
+	return out
+}
+
+func waveLine(waves []WaveView) string {
+	if len(waves) == 0 {
+		return ""
+	}
+	at := slices.IndexFunc(waves, func(w WaveView) bool { return w.Glyph != derive.GlyphDone })
+	if at < 0 {
+		at = len(waves) - 1
+	}
+	return fmt.Sprintf("Wave %d of %d", at+1, len(waves))
 }
 
 func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {

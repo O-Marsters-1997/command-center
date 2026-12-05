@@ -22,6 +22,18 @@ export const Actions: Story = {
   parameters: why("a row's secondary verbs live behind one popover instead of a button each."),
 };
 
+export const Switcher: Story = {
+  args: {
+    label: "health",
+    chevron: true,
+    items: [
+      { label: "health", hint: "1 of 2 merged", onSelect: () => {} },
+      { label: "billing", hint: "0 of 3 merged", onSelect: () => {} },
+    ],
+  },
+  parameters: why("a page title that switches to a sibling: the chevron sits inside the trigger so it opens the menu."),
+};
+
 export const Sections: Story = {
   args: {
     label: "Session actions",

@@ -17,11 +17,27 @@ export type MenuItem = {
  * A button that opens a list of actions. With an icon, the label names the icon-only trigger.
  * @primitive DropdownMenu
  */
-export function DropdownMenu(props: { label: string; items: MenuItem[]; icon?: IconName; triggerClass?: string }) {
+export function DropdownMenu(props: {
+  label: string;
+  items: MenuItem[];
+  icon?: IconName;
+  triggerClass?: string;
+  chevron?: boolean;
+}) {
   return (
     <Primitive>
       <Primitive.Trigger class={props.triggerClass ?? button()} aria-label={props.icon ? props.label : undefined}>
-        <Show when={props.icon} fallback={props.label}>
+        <Show
+          when={props.icon}
+          fallback={
+            <>
+              {props.label}
+              <Show when={props.chevron}>
+                <Icon name="down" class="ml-1 inline text-meta" />
+              </Show>
+            </>
+          }
+        >
           {(name) => <Icon name={name()} />}
         </Show>
       </Primitive.Trigger>

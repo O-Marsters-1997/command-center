@@ -811,7 +811,7 @@ func TestSessionPage(t *testing.T) {
 		stack := page.Stack
 
 		if stack.Feature != "checkout" || stack.Merged != 0 || stack.Total != 4 ||
-			stack.GraphPath != "/f/checkout/graph" || stack.BoardPath != "/f/checkout" {
+			stack.GraphPath != "/f/checkout/graph" || stack.BoardPath != "/f/checkout/board" {
 			t.Errorf("stack = %+v, want checkout 0 of 4 with its graph and board", stack)
 		}
 		if len(stack.InFlight) != 0 {

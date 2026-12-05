@@ -2,7 +2,7 @@
 /tickets tickets.html
 /factory factory.html
 /f/health feature.html
-/f/health/graph feature.html?view=graph
+/f/health/board feature.html?view=board
 /f/health/launch feature.html?launch=1
 /launch feature.html?launch=1
 /s/acme/api/1 session.html

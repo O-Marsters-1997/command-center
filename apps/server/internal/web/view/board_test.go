@@ -10,6 +10,46 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
+func TestWaveLine(t *testing.T) {
+	t.Parallel()
+
+	done := view.WaveView{Glyph: derive.GlyphDone}
+	open := view.WaveView{Glyph: derive.GlyphBlocked}
+	tests := []struct {
+		name  string
+		waves []view.WaveView
+		want  string
+	}{
+		{"none", nil, ""},
+		{"first unfinished wave", []view.WaveView{done, open, open}, "Wave 2 of 3"},
+		{"all done stays on the last", []view.WaveView{done, done}, "Wave 2 of 2"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := view.WaveLine(tt.waves); got != tt.want {
+				t.Errorf("WaveLine() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFeatureChoices(t *testing.T) {
+	t.Parallel()
+
+	all := []view.FeatureProgress{{Name: "billing"}, {Name: "zeta"}}
+
+	got := view.FeatureChoices(all, "health", 3, 100, 3)
+
+	var names []string
+	for _, f := range got {
+		names = append(names, f.Name)
+	}
+	if diff := cmp.Diff([]string{"billing", "health", "zeta"}, names); diff != "" {
+		t.Errorf("FeatureChoices() names mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestRow_ShowQueuedSpawn(t *testing.T) {
 	t.Parallel()
 

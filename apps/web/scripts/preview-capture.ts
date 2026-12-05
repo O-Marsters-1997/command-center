@@ -6,7 +6,7 @@ const out = new URL("../src/api/preview/fixtures.json", import.meta.url);
 const limit = 400;
 
 const pageRoute =
-  /^\/(tickets|factory|activity|insights|repos|launch)?$|^\/f\/[^/?]+(\/graph|\/waves|\/launch)?$|^\/s\/[^/]+\/[^/]+\/\d+(\/changes)?$|^\/repos\/[^/?]+\/[^/?]+$/;
+  /^\/(tickets|factory|activity|insights|repos|launch)?$|^\/f\/[^/?]+(\/graph|\/board|\/waves|\/launch)?$|^\/s\/[^/]+\/[^/]+\/\d+(\/changes)?$|^\/repos\/[^/?]+\/[^/?]+$/;
 
 const viewsOf = (page: string) => {
   if (page === "/") return ["/home"];
@@ -14,7 +14,7 @@ const viewsOf = (page: string) => {
   if (changes) return [page, `${changes[1]}?review=1`];
   const launch = page.match(/^\/f\/([^/]+)\/launch$/);
   if (launch) return [`/launch/candidates?feature=${launch[1]}`];
-  return [page.replace(/^(\/f\/[^/]+)\/(graph|waves)$/, "$1")];
+  return [page.replace(/^(\/f\/[^/]+)\/(graph|board|waves)$/, "$1")];
 };
 
 const views: Record<string, unknown> = {};
