@@ -10,7 +10,7 @@ tasks:
       cache: false
 
   assets:
-    script: 'find cmd/cc/dist -mindepth 1 ! -name .gitkeep -delete && cp -R apps/web/dist/. cmd/cc/dist/'
+    script: 'mkdir -p cmd/cc/dist && find cmd/cc/dist -mindepth 1 ! -name .gitkeep -delete && cp -R apps/web/dist/. cmd/cc/dist/'
     deps: ['web:build']
     options:
       cache: false
