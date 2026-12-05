@@ -126,6 +126,9 @@ route-check route="/":
 design-shots:
     cd apps/web && bun scripts/design-shots.ts
 
+preview-capture:
+    cd apps/web && bun scripts/preview-capture.ts
+
 prototype_source := env("CC_PROTOTYPE_SOURCE", home_directory() / "Documents/coding/designs/command-center")
 
 prototype-link:
