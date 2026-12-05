@@ -121,6 +121,19 @@ type Cost struct {
 	Calibrating bool
 }
 
+type Totals struct {
+	Tickets int
+	Tokens  int64
+}
+
+func DeriveTotals(facts []TicketFact) Totals {
+	t := Totals{Tickets: len(facts)}
+	for _, f := range facts {
+		t.Tokens += f.Tokens
+	}
+	return t
+}
+
 var metrics = []Metric{MetricTokens, MetricPct, MetricWall, MetricTools}
 
 func DeriveCost(current, prior []TicketFact, r Range, metric Metric, fit spend.Result) Cost {
