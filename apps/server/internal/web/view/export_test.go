@@ -10,6 +10,7 @@ var (
 	BuildStack      = buildStack
 	BuildFloor      = buildFloor
 	BuildQueue      = buildQueue
+	FactoryKPIs     = factoryKPIs
 	BuildTree       = buildTree
 	HunkGaps        = hunkGaps
 	BarOf           = ChangedFile.bar

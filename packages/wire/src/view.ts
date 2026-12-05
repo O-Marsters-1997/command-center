@@ -391,8 +391,22 @@ export interface QueueRow {
 export interface Slots {
   aside: string;
   free: number /* int */;
+  free_note: string;
   pct: number /* int */;
-  refs: string[];
+  running: Row[];
+}
+export interface FactoryKPI {
+  label: string;
+  value: string;
+  sub: string;
+}
+export interface FeatureWaves {
+  name: string;
+  path: string;
+  line: string;
+  pct: number /* int */;
+  next: string;
+  waves: WaveView[];
 }
 export interface FactoryParams extends Params {
   tab: FactoryTab;
@@ -412,11 +426,11 @@ export interface Factory {
   poll_seconds: number /* int */;
   tab: FactoryTab;
   sub: string;
-  kpis: viewkit.Figure[];
+  kpis: FactoryKPI[];
   queue: QueueRow[];
   waiting: Row[];
   slots: Slots;
-  waves: WaveView[];
+  waves: FeatureWaves[];
   paused: Option<PauseView>;
 }
 export interface PauseView {

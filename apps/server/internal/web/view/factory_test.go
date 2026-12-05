@@ -171,6 +171,30 @@ func TestBuildQueue(t *testing.T) {
 	}
 }
 
+func TestFactoryKPIs(t *testing.T) {
+	t.Parallel()
+
+	rows := []view.Row{
+		{Project: "a", Alive: true},
+		{Project: "b", Alive: true},
+		{Glyph: derive.GlyphReady},
+		{Glyph: derive.GlyphReady},
+	}
+	queue := []view.QueueRow{{Row: view.Row{Glyph: derive.GlyphBlocked}}}
+	slots := view.Slots{Free: 1, Running: rows[:2]}
+	got := view.FactoryKPIs(slots, queue, derive.Load{Agents: 2}, derive.Caps{Agents: 3}, view.Limit{Value: "62%", Reset: "Resets in 1h 48m"}, rows)
+	want := []view.FactoryKPI{
+		{Label: "Slots in use", Value: "2 of 3", Sub: "1 free"},
+		{Label: "Agents working", Value: "2", Sub: "across 2 projects"},
+		{Label: "Ready", Value: "2", Sub: "1 fit now"},
+		{Label: "Armed", Value: "1", Sub: "launches on unlock"},
+		{Label: "Five-hour", Value: "62%", Sub: "Resets in 1h 48m"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("FactoryKPIs() mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func inStage(stamp string) option.Option[view.Age] {
 	return option.Some(view.Age{Age: "1h", Stamp: stamp})
 }
