@@ -238,8 +238,6 @@ func railGroupOf(r Row) (RailGroupKey, bool) {
 		return RailRunning, true
 	case derive.GlyphDone:
 		return RailDone, r.Worktree != ""
-	case derive.GlyphReady, derive.GlyphBlocked, derive.GlyphPending, derive.GlyphUnknown:
-		return RailQueued, true
 	}
 	return RailQueued, true
 }

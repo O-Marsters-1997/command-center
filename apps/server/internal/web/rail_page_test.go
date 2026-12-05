@@ -91,7 +91,8 @@ func TestRail(t *testing.T) {
 		if got := with[0]; got.Title != "Billing export" || got.Trail != "#CC-1" {
 			t.Errorf("done row = {title %q trail %q}, want the merged PR's title and #CC-1", got.Title, got.Trail)
 		}
-		if without := railRows(railJSON(t, newServer(railStore(t, false), testNow), "/api/rail"), view.RailDone); len(without) != 0 {
+		bare := railJSON(t, newServer(railStore(t, false), testNow), "/api/rail")
+		if without := railRows(bare, view.RailDone); len(without) != 0 {
 			t.Errorf("done rows without a worktree = %d, want 0", len(without))
 		}
 	})
@@ -130,7 +131,8 @@ func TestRail(t *testing.T) {
 	t.Run("an empty needs-you group is absent", func(t *testing.T) {
 		t.Parallel()
 		now := testNow
-		if got := railRows(railJSON(t, newServer(shellStore(t, &now, ""), now), "/api/rail"), view.RailNeedsYou); len(got) != 0 {
+		rail := railJSON(t, newServer(shellStore(t, &now, ""), now), "/api/rail")
+		if got := railRows(rail, view.RailNeedsYou); len(got) != 0 {
 			t.Errorf("needs you = %+v, want none", got)
 		}
 	})
