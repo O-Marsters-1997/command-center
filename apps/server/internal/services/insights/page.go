@@ -30,6 +30,8 @@ type Page struct {
 	Cost     derive.Cost        `json:"cost"`
 	Limits   []viewkit.Gauge    `json:"limits"`
 	ChartSrc string             `json:"chart_src"`
+	WeekSrc  string             `json:"week_src"`
+	KPIs     []KPIView          `json:"kpis"`
 	Hotspots []HotspotView      `json:"hotspots"`
 	Pairs    []PairView         `json:"pairs"`
 
@@ -352,6 +354,44 @@ func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
 		tiles[i] = tv
 	}
 	return tiles
+}
+
+type KPIView struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+	Sub   string `json:"sub"`
+}
+
+func buildKPIs(p Params, cur, prior derive.Totals, cost derive.Cost, rework []TileView) []KPIView {
+	window := fmt.Sprintf("the prior %d days", p.days())
+	kpis := []KPIView{
+		{
+			Label: "Tokens spent", Value: FormatMetric(derive.MetricTokens, float64(cur.Tokens)),
+			Sub: FormatMetric(derive.MetricTokens, float64(prior.Tokens)) + " in " + window,
+		},
+		{Label: "Merged tickets", Value: strconv.Itoa(cur.Tickets), Sub: fmt.Sprintf("%d in %s", prior.Tickets, window)},
+	}
+	if len(cost.Tiles) > 0 {
+		t := cost.Tiles[0]
+		perTicket := KPIView{Label: "Tokens per merged ticket", Value: "—", Sub: compareLine(chipText(t), window)}
+		if t.N > 0 {
+			perTicket.Value = FormatMetric(derive.MetricTokens, t.Median)
+		}
+		kpis = append(kpis, perTicket)
+	}
+	for _, t := range rework {
+		if derive.ReworkMetric(t.Metric) == derive.ReworkGreen {
+			kpis = append(kpis, KPIView{Label: "First push green", Value: t.Figure, Sub: compareLine(t.Chip, window)})
+		}
+	}
+	return kpis
+}
+
+func compareLine(chip, window string) string {
+	if chip == "" {
+		return "No merged tickets"
+	}
+	return chip + " vs " + window
 }
 
 func chipText(t derive.Tile) string {
