@@ -92,6 +92,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}
 	s.view = view.NewReader(d.Reconcile, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
+	s.view.UseDisk(d.Disk)
 	mux := http.NewServeMux()
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", viewRoute(s, s.expand))

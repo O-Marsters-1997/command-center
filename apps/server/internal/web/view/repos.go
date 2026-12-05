@@ -93,6 +93,21 @@ type RepoSearch struct {
 	SearchError string    `json:"search_error"`
 }
 
+type WorktreeRow struct {
+	Path    string           `json:"path"`
+	Ref     string           `json:"ref"`
+	Glyph   derive.GlyphWord `json:"glyph"`
+	Size    string           `json:"size"`
+	Age     string           `json:"age"`
+	Session string           `json:"session"`
+}
+
+type Setting struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+	Mono  bool   `json:"mono"`
+}
+
 type RepoPage struct {
 	Title           string                     `json:"title"`
 	Remote          string                     `json:"remote"`
@@ -100,8 +115,15 @@ type RepoPage struct {
 	Ready           bool                       `json:"ready"`
 	Banner          Banner                     `json:"banner"`
 	Project         viewkit.ProjectMark        `json:"project"`
-	OpenTickets     int                        `json:"open_tickets"`
-	Base            string                     `json:"base"`
+	Glyph           derive.GlyphWord           `json:"glyph"`
+	Status          string                     `json:"status"`
+	KPIs            []viewkit.Figure           `json:"kpis"`
+	Checks          []CheckStep                `json:"checks"`
+	Worktrees       []WorktreeRow              `json:"worktrees"`
+	Protected       []string                   `json:"protected"`
+	Settings        []Setting                  `json:"settings"`
+	Offers          []FeatureOffer             `json:"offers"`
+	RemoveRisk      Confirm                    `json:"remove_risk"`
 	LastImportError option.Option[ImportError] `json:"last_import_error"`
 	Tickets         Board                      `json:"tickets"`
 }
@@ -319,12 +341,17 @@ func tracks(tracked []repos.Repo, p gh.RepoSummary) bool {
 	})
 }
 
-func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (RepoPage, error) {
+func (r *Reader) RepoPage(
+	ctx context.Context, now time.Time, scope string, offers map[string][]ImportOffer,
+) (RepoPage, error) {
 	board, err := r.Board(ctx, now, ParseParams(url.Values{"repo": {scope}}))
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("load board: %w", err)
 	}
-	page := RepoPage{Title: scope}
+	page := RepoPage{
+		Title: scope, KPIs: []viewkit.Figure{}, Checks: []CheckStep{}, Worktrees: []WorktreeRow{},
+		Protected: []string{}, Settings: []Setting{}, Offers: []FeatureOffer{},
+	}
 	pending, err := r.reconcile.TrackPending(ctx, scope)
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("track pending: %w", err)
@@ -339,13 +366,14 @@ func (r *Reader) RepoPage(ctx context.Context, now time.Time, scope string) (Rep
 	page.Known = true
 	page.Ready = repo.Phase == derive.RepoReady
 	page.Project = viewkit.ProjectMark{Name: repo.Project, Hue: repo.Hue}
-	page.Base = "origin/" + derive.DefaultBaseBranch
 	page.LastImportError, err = r.importError(ctx, now)
 	if err != nil {
 		return RepoPage{}, fmt.Errorf("import error: %w", err)
 	}
 	page.Tickets = board
-	page.OpenTickets = openByRepo(rowsIn(page.Tickets.Groups))[repo.Name]
+	if err := r.fillDetail(ctx, now, &page, repo, offers); err != nil {
+		return RepoPage{}, err
+	}
 	return page, nil
 }
 
