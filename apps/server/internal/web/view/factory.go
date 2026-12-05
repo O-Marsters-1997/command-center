@@ -41,12 +41,43 @@ type FactoryParams struct {
 type Factory struct {
 	Scope       ScopeBar           `json:"scope"`
 	Counts      FactoryCounts      `json:"counts"`
+	Pause       PauseView          `json:"pause"`
 	Lanes       []Lane             `json:"lanes"`
 	LaneTabs    []viewkit.ScopeTab `json:"lane_tabs"`
 	ExpandAll   string             `json:"expand_all"`
 	CollapseAll string             `json:"collapse_all"`
 	FloorPath   string             `json:"floor_path"`
 	PollSeconds int                `json:"poll_seconds"`
+}
+
+type PauseView struct {
+	Cause  derive.PauseCause `json:"cause"`
+	Line   string            `json:"line"`
+	Action Action            `json:"action"`
+}
+
+type PauseResult struct {
+	Toast string `json:"toast"`
+}
+
+const (
+	launchPausePath  = "/api/launch/pause"
+	launchResumePath = "/api/launch/resume"
+)
+
+func newPauseView(owner option.Option[time.Time], usage bool) PauseView {
+	if since, ok := owner.Get(); ok {
+		return PauseView{
+			Cause:  derive.PauseOwner,
+			Line:   "Launching paused by you since " + since.Local().Format("15:04 Mon 2 Jan"),
+			Action: Action{Label: "Resume", Path: launchResumePath, Primary: true},
+		}
+	}
+	pause := Action{Label: "Pause launching", Path: launchPausePath}
+	if usage {
+		return PauseView{Cause: derive.PauseUsage, Line: "Launching paused by usage until spend drops", Action: pause}
+	}
+	return PauseView{Line: "Launching", Action: pause}
 }
 
 type Lane struct {
@@ -163,7 +194,12 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		fp.By = LaneByNone
 	}
 	lanes, counts := buildFloor(rowsIn(scopeGroups(rows, fp.Params, f.project)), fp)
+	owner, err := r.reconcile.LaunchPause(ctx)
+	if err != nil {
+		return Factory{}, fmt.Errorf("load launch pause: %w", err)
+	}
 	page := Factory{
+		Pause:       newPauseView(owner, f.chrome.SpendPaused.IsSome()),
 		Scope:       BuildScopeBar(rows, fp.query(false, fp.Closed)),
 		Counts:      counts,
 		Lanes:       lanes,

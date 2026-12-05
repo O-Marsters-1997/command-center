@@ -95,6 +95,15 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			},
 			want: []derive.TicketURL{first.URL},
 		},
+		{
+			name:  "the owner's pause stops every launch below the usage limit",
+			rules: derive.Rules{MaxAgents: 2, SpendLimit5h: 80},
+			in: derive.Input{
+				Tickets:      []derive.Ticket{first},
+				Memberships:  map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first)},
+				LaunchPaused: option.Some(time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)),
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -322,4 +331,42 @@ func TestSnapshot_Entry(t *testing.T) {
 			t.Error("Entry(sandbox://CC-404) ok = true, want false")
 		}
 	})
+}
+
+func TestSnapshot_Pause(t *testing.T) {
+	t.Parallel()
+
+	since := time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)
+	rules := derive.Rules{SpendLimit5h: 80}
+	tests := []struct {
+		name string
+		in   derive.Input
+		want option.Option[derive.Pause]
+	}{
+		{name: "neither pause is set", want: option.None[derive.Pause]()},
+		{
+			name: "usage at the limit",
+			in:   derive.Input{FiveHour: 0.8},
+			want: option.Some(derive.Pause{Cause: derive.PauseUsage}),
+		},
+		{
+			name: "owner only",
+			in:   derive.Input{LaunchPaused: option.Some(since)},
+			want: option.Some(derive.Pause{Cause: derive.PauseOwner, Since: since}),
+		},
+		{
+			name: "owner outranks usage",
+			in:   derive.Input{FiveHour: 0.9, LaunchPaused: option.Some(since)},
+			want: option.Some(derive.Pause{Cause: derive.PauseOwner, Since: since}),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := deriveSnap(rules, tt.in).Pause()
+			if got.IsSome() != tt.want.IsSome() || got.UnwrapOr(derive.Pause{}) != tt.want.UnwrapOr(derive.Pause{}) {
+				t.Errorf("Pause() = %v, want %v", got, tt.want)
+			}
+		})
+	}
 }

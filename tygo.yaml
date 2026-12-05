@@ -20,6 +20,7 @@ type_mappings:
   delivery.PathMatch: "plan.PathMatch"
   derive.TicketURL: "plan.TicketURL"
   derive.Stage: "plan.Stage"
+  derive.PauseCause: '"owner" | "usage" | ""'
   derive.Side: "plan.Side"
   derive.RunID: "plan.RunID"
   derive.Reason: "string"

@@ -139,3 +139,33 @@ func TestModule_Absorb(t *testing.T) {
 		}
 	})
 }
+
+func TestModule_LaunchPause(t *testing.T) {
+	t.Parallel()
+	m, _ := open(t)
+
+	paused := func(now time.Time) option.Option[derive.Pause] {
+		f, err := m.Frame(t.Context(), now, derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		return f.Snapshot.Pause()
+	}
+
+	if got := paused(at); got.IsSome() {
+		t.Fatalf("Pause() before any pause = %v, want none", got)
+	}
+	if err := m.SetLaunchPause(t.Context(), true, at); err != nil {
+		t.Fatalf("SetLaunchPause(true): %v", err)
+	}
+	got, ok := paused(at.Add(time.Hour)).Get()
+	if !ok || got.Cause != derive.PauseOwner || !got.Since.Equal(at) {
+		t.Errorf("Pause() after pausing = %v, %v, want owner since %v", got, ok, at)
+	}
+	if err := m.SetLaunchPause(t.Context(), false, at); err != nil {
+		t.Fatalf("SetLaunchPause(false): %v", err)
+	}
+	if got := paused(at); got.IsSome() {
+		t.Errorf("Pause() after resuming = %v, want none", got)
+	}
+}
