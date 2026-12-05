@@ -174,6 +174,7 @@ Primitive: `Checkbox`
 | `label` | `string` | yes |  |
 | `checked` | `boolean` | yes |  |
 | `indeterminate` | `boolean` | no |  |
+| `hideLabel` | `boolean` | no |  |
 | `disabled` | `boolean` | no |  |
 | `onChange` | `(checked: boolean) => void` | no |  |
 
@@ -181,6 +182,7 @@ Stories:
 
 - `checkbox--unchecked` (Unchecked): one independent yes or no choice.
 - `checkbox--checked` (Checked): the chosen state of that same choice.
+- `checkbox--hidden-label` (Hidden Label): a bare box in a dense row, still named for a screen reader.
 - `checkbox--indeterminate` (Indeterminate): a parent choice whose children are only partly chosen.
 
 ## Collapsible
