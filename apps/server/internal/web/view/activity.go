@@ -198,6 +198,7 @@ func (p ActivityPage) tabs() []ActivityTab {
 type ActivityDay struct {
 	Key     string                       `json:"key"`
 	Label   string                       `json:"label"`
+	Sub     string                       `json:"sub"`
 	Counts  map[derive.IntentOutcome]int `json:"counts"`
 	Tallies []ActivityTab                `json:"tallies"`
 	Rows    []ActivityRow                `json:"rows"`
@@ -304,7 +305,7 @@ func groupDays(rows []ActivityRow, now time.Time) []ActivityDay {
 		local := r.Queued.In(now.Location())
 		key := local.Format(time.DateOnly)
 		if len(days) == 0 || days[len(days)-1].Key != key {
-			days = append(days, ActivityDay{Key: key, Label: dayLabel(local, now), Counts: map[derive.IntentOutcome]int{}})
+			days = append(days, ActivityDay{Key: key, Label: dayLabel(local, now), Sub: daySub(local, now), Counts: map[derive.IntentOutcome]int{}})
 		}
 		day := &days[len(days)-1]
 		day.Rows = append(day.Rows, r)
@@ -324,6 +325,13 @@ func dayLabel(day, now time.Time) string {
 		return "Yesterday"
 	}
 	return day.Format("Mon 2 Jan")
+}
+
+func daySub(day, now time.Time) string {
+	if dayLabel(day, now) == day.Format("Mon 2 Jan") {
+		return ""
+	}
+	return day.Format("Monday 2 January")
 }
 
 func emptyActivity(p ActivityParams, history int) string {
