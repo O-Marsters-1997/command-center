@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseFrontMatter, themeCss } from "./tokens";
+import { parseFrontMatter, rootCss, themeCss } from "./tokens";
 
 const doc = `---
 colors:
@@ -49,6 +49,15 @@ test("splits composite typography into font, size and the rest", () => {
   expect(css).toContain("--type-sm-tracking: -0.006em;");
   expect(css).toContain('--type-sm-feature: "cv01";');
   expect(css).not.toContain("--type-mono-leading");
+});
+
+test("--vars output is a :root block with the same variables", () => {
+  const css = rootCss(parseFrontMatter(doc));
+  expect(css.startsWith(":root {\n")).toBe(true);
+  expect(css).not.toContain("@theme");
+  expect(css).not.toContain("DO NOT EDIT");
+  expect(css).toContain("--color-surface: oklch(1 0 0);");
+  expect(css).toContain("--text-sm: 13px;");
 });
 
 test("rejects two sans families", () => {
