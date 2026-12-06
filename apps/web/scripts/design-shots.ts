@@ -20,19 +20,11 @@ const prototypeDir = (() => {
   return path ? resolve(root, path) : undefined;
 })();
 
-const manifestPath = join(designDir, "manifest");
+const manifestPath = join(designDir, "manifest.toml");
 const pairs: ManifestEntry[] = existsSync(manifestPath)
-  ? readFileSync(manifestPath, "utf8")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line !== "" && !line.startsWith("#"))
-      .map((line) => {
-        const [key = "", file = ""] = line.split(/\s+/);
-        const target: Target = key.startsWith("story:")
-          ? { kind: "story", id: key.slice("story:".length) }
-          : { kind: "route", route: key };
-        return { target, file };
-      })
+  ? (Bun.TOML.parse(readFileSync(manifestPath, "utf8")) as { pair: { route: string; prototype: string }[] }).pair.map(
+      (p) => ({ target: { kind: "route", route: p.route }, file: p.prototype }),
+    )
   : [];
 
 const shots = join(designDir, "shots");
@@ -96,6 +88,6 @@ await browser.close();
 const report = join(shots, "report.html");
 writeFileSync(
   report,
-  `<!doctype html><meta charset="utf-8"><title>design shots</title>${rows.join("") || "<p>No pairs in design/manifest.</p>"}`,
+  `<!doctype html><meta charset="utf-8"><title>design shots</title>${rows.join("") || "<p>No pairs in design/manifest.toml.</p>"}`,
 );
 console.log(`design-shots: ${pairs.length} pairs, report ${report}`);

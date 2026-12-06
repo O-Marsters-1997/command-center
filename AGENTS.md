@@ -78,7 +78,7 @@ The stack is unusual and the wrong assumption is expensive.
   recomputes a `derive` value is a bug.
 - **Shared components live in `packages/ui/src`** (`@cc/ui`), each with a CSF 3 `*.stories.tsx` file shown in
   Storybook (`just storybook`, which writes `packages/ui/.storybook-url`) and tested by
-  `just storybook-test` in Chromium with axe. `design/manifest` maps each design prototype screen
+  `just storybook-test` in Chromium with axe. `design/manifest.toml` maps each design prototype screen
   or component to a story or route.
 - Never hand-edit `packages/ui/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
 - **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.

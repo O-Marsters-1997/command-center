@@ -37,10 +37,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
 if (appUrl) {
-  const routes = readFileSync(join(root, "design/manifest"), "utf8")
-    .split("\n")
-    .map((line) => line.trim().split(/\s+/)[0] ?? "")
-    .filter((route) => route.startsWith("/"));
+  const manifest = Bun.TOML.parse(readFileSync(join(root, "design/manifest.toml"), "utf8")) as { pair: { route: string }[] };
+  const routes = manifest.pair.map((p) => p.route);
   for (const route of routes) {
     await open(page, new URL(route, appUrl).href);
     await page.waitForSelector("#rail-body", { state: "attached" });

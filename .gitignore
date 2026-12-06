@@ -29,7 +29,8 @@ docs/prds/
 !.codegraph/.gitignore
 
 /design/*
-!/design/manifest
+!/design/manifest.toml
+!/design/fixtures/
 !/design/prototype-ref
 .od-skills/
 skills-lock.json
