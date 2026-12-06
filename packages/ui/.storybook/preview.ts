@@ -8,8 +8,10 @@ const preview: Preview = {
     a11y: { test: "error", config: { rules: [{ id: "color-contrast", enabled: false }] } },
   },
   afterEach: ({ canvasElement, title }) => {
-    if (!canvasElement.querySelector("[data-component]")) {
-      throw new Error(`${title}: the story renders no element with data-component`);
+    const root = canvasElement.firstElementChild;
+    const marked = (el: Element) => el.hasAttribute("data-component");
+    if (!root || !(marked(root) || (root.children.length > 0 && Array.from(root.children).every(marked)))) {
+      throw new Error(`${title}: the story's root has no data-component, nor do all of a wrapper's children`);
     }
   },
   initialGlobals: { viewport: { value: "desktop", isRotated: false } },
