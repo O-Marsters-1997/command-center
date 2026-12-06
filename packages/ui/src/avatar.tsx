@@ -10,7 +10,7 @@ export const avatar = tv({
  */
 export function Avatar(props: { initial: string; title?: string }) {
   return (
-    <span data-component="avatar" class={avatar()}title={props.title} aria-hidden="true">
+    <span data-component="avatar" class={avatar()} title={props.title} aria-hidden="true">
       {props.initial}
     </span>
   );
