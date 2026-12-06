@@ -15,7 +15,7 @@ export function Popover(props: {
 }) {
   return (
     <Primitive>
-      <Primitive.Trigger id={props.triggerId} class={props.triggerClass} aria-label={props.label}>
+      <Primitive.Trigger data-component="popover" id={props.triggerId} class={props.triggerClass} aria-label={props.label}>
         {props.trigger}
       </Primitive.Trigger>
       <Primitive.Portal>

@@ -8,7 +8,7 @@ import type { JSX } from "@solidjs/web";
 export function Tooltip(props: { content: string; class?: string; children?: JSX.Element }) {
   return (
     <Primitive>
-      <Primitive.Trigger as="span" tabindex="0" class={["rounded-xs focus-visible:shadow-focus", props.class]}>
+      <Primitive.Trigger as="span" data-component="tooltip" tabindex="0" class={["rounded-xs focus-visible:shadow-focus", props.class]}>
         {props.children}
       </Primitive.Trigger>
       <Primitive.Portal>

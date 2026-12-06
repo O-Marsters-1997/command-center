@@ -15,6 +15,7 @@ export type ToggleButtonProps = {
 export function ToggleButton(props: ToggleButtonProps) {
   return (
     <KToggleButton
+      data-component="toggle-button"
       class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 text-sm font-medium text-fg hover:bg-surface-2 focus-visible:shadow-focus data-disabled:opacity-45 data-pressed:bg-surface-3"
       pressed={props.pressed}
       disabled={props.disabled ?? false}

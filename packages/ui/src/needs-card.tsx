@@ -21,7 +21,10 @@ const card = tv({
 const tones = ["attention", "failed", "quiet"] as const;
 const toneOf = (tone: string | undefined) => tones.find((t) => t === tone);
 
-/** The one decision a session is waiting on: what it is, why, and the actions that settle it. */
+/**
+ * The one decision a session is waiting on: what it is, why, and the actions that settle it.
+ * @primitive NeedsCard
+ */
 export function NeedsCard(props: {
   tone?: string;
   glyph: GlyphWord;
@@ -31,16 +34,16 @@ export function NeedsCard(props: {
   children?: JSX.Element;
 }) {
   return (
-    <section class={card({ tone: toneOf(props.tone) })} aria-label={props.word}>
+    <section data-component="needs-card" class={card({ tone: toneOf(props.tone) })} aria-label={props.word}>
       <span class="flex h-5 items-center text-sm font-semibold [&_.glyph]:text-[inherit]">
         <StatusDot word={props.glyph}>{props.word}</StatusDot>
       </span>
-      <h2 class="m-0 text-title font-semibold tracking-[-0.01em] text-balance text-fg">{props.title}</h2>
+      <h2 data-part="title" class="m-0 text-title font-semibold tracking-[-0.01em] text-balance text-fg">{props.title}</h2>
       <Show when={props.why}>
-        <p class="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-pretty text-fg-2">{props.why}</p>
+        <p data-part="why" class="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-pretty text-fg-2">{props.why}</p>
       </Show>
       <Show when={props.children}>
-        <div class="mt-2 flex flex-wrap gap-2 max-phone:flex-col max-phone:items-stretch max-phone:[&>*]:h-11 max-phone:[&>*]:text-md">
+        <div data-part="actions" class="mt-2 flex flex-wrap gap-2 max-phone:flex-col max-phone:items-stretch max-phone:[&>*]:h-11 max-phone:[&>*]:text-md">
           {props.children}
         </div>
       </Show>

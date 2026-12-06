@@ -18,5 +18,5 @@ export const descriptionList = tv({
  * @primitive DescriptionList
  */
 export function DescriptionList(props: { layout?: "stack" | "rows"; class?: string; children?: JSX.Element }) {
-  return <dl class={descriptionList({ layout: props.layout, class: props.class })}>{props.children}</dl>;
+  return <dl data-component="description-list" class={descriptionList({ layout: props.layout, class: props.class })}>{props.children}</dl>;
 }

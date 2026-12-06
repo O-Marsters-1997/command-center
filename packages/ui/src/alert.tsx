@@ -11,7 +11,10 @@ export const alert = tv({
 
 export type ConnectionNotice = { word: "failed" | "attention"; text: string };
 
-/** A full-width message strip coloured by its glyph word; a failed word announces as an alert. */
+/**
+ * A full-width message strip coloured by its glyph word; a failed word announces as an alert.
+ * @primitive Alert
+ */
 export function Alert(props: {
   word: GlyphWord;
   /** Renders a quiet, uncoloured note instead of the tinted strip. */
@@ -22,6 +25,7 @@ export function Alert(props: {
   return (
     <p
       class={alert({ note: props.note, class: props.class })}
+      data-component="alert"
       data-glyph={props.word}
       role={props.word === "failed" ? "alert" : "status"}
     >

@@ -29,6 +29,7 @@ Stories:
 A full-width message strip coloured by its glyph word; a failed word announces as an alert.
 
 Source: `packages/ui/src/alert.tsx`
+Primitive: `Alert`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -49,6 +50,7 @@ Stories:
 A small neutral square showing one initial.
 
 Source: `packages/ui/src/avatar.tsx`
+Primitive: `Avatar`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -65,6 +67,7 @@ Stories:
 A compact label: a status pill tinted by its glyph word, an outline tag or a ticket flag.
 
 Source: `packages/ui/src/badge.tsx`
+Primitive: `Badge`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -99,6 +102,7 @@ Stories:
 The owner's message in a transcript, right-aligned; `queued` outlines one not yet sent.
 
 Source: `packages/ui/src/bubble.tsx`
+Primitive: `Bubble`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -149,6 +153,7 @@ Stories:
 A block; with a glyph `word` it gains a left edge bar in that word's colour.
 
 Source: `packages/ui/src/card.tsx`
+Primitive: `Card`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -167,6 +172,7 @@ Stories:
 Renders a TanStack chart definition as SVG, redrawn when the definition changes.
 
 Source: `packages/ui/src/chart.tsx`
+Primitive: `Chart`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -541,6 +547,7 @@ Stories:
 A square, label-less button for a bar or a card; `label` names it for assistive tech.
 
 Source: `packages/ui/src/icon-button.tsx`
+Primitive: `IconButton`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -564,6 +571,7 @@ Stories:
 A decorative line icon, hidden from assistive technology.
 
 Source: `packages/ui/src/icon.tsx`
+Primitive: `Icon`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -632,6 +640,7 @@ Stories:
 The one decision a session is waiting on: what it is, why, and the actions that settle it.
 
 Source: `packages/ui/src/needs-card.tsx`
+Primitive: `NeedsCard`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -696,6 +705,7 @@ Stories:
 A link to a pull request, shown as its number.
 
 Source: `packages/ui/src/pr-chip.tsx`
+Primitive: `PrChip`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -711,6 +721,7 @@ Stories:
 A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments.
 
 Source: `packages/ui/src/progress.tsx`
+Primitive: `Progress`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -731,6 +742,7 @@ Stories:
 What one finished run did: its outcome, its last message, its links, and the run itself folded away.
 
 Source: `packages/ui/src/result-card.tsx`
+Primitive: `ResultCard`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -753,6 +765,7 @@ Stories:
 A rule that starts a run in a transcript, labelled on its left.
 
 Source: `packages/ui/src/run-mark.tsx`
+Primitive: `RunMark`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -853,6 +866,7 @@ Stories:
 The state mark for a glyph word, coloured through the glyph class family.
 
 Source: `packages/ui/src/status-dot.tsx`
+Primitive: `StatusDot`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -911,6 +925,7 @@ Stories:
 Underline links for switching between sibling views of a page, marking the current one.
 
 Source: `packages/ui/src/tabs.tsx`
+Primitive: `TabLinks`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1025,6 +1040,7 @@ Stories:
 A fold of tool calls: closed it shows its summary and its last rows, open it shows every row.
 
 Source: `packages/ui/src/tool-group.tsx`
+Primitive: `ToolGroup`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1043,6 +1059,7 @@ Stories:
 One tool call in a transcript: its verb, its mono target and an optional trailing meta.
 
 Source: `packages/ui/src/tool-row.tsx`
+Primitive: `ToolRow`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |

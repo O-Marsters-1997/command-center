@@ -4,7 +4,10 @@ import type { GlyphWord } from "@cc/wire/plan.ts";
 import { Icon } from "./icon.tsx";
 import { StatusDot } from "./status-dot.tsx";
 
-/** What one finished run did: its outcome, its last message, its links, and the run itself folded away. */
+/**
+ * What one finished run did: its outcome, its last message, its links, and the run itself folded away.
+ * @primitive ResultCard
+ */
 export function ResultCard(props: {
   label: string;
   glyph?: GlyphWord | undefined;
@@ -16,8 +19,8 @@ export function ResultCard(props: {
 }) {
   const [open, setOpen] = createSignal(false, { name: "result-card-open" });
   return (
-    <section class="flex flex-col gap-2.5 rounded-lg bg-raised px-4 py-3.5 shadow-raised" aria-label={`${props.label} result`}>
-      <div class="flex items-center gap-2.5">
+    <section data-component="result-card" class="flex flex-col gap-2.5 rounded-lg bg-raised px-4 py-3.5 shadow-raised" aria-label={`${props.label} result`}>
+      <div data-part="header" class="flex items-center gap-2.5">
         <span class="font-semibold">{props.label}</span>
         <Show when={props.glyph}>
           {(glyph) => (
@@ -31,10 +34,10 @@ export function ResultCard(props: {
         </Show>
       </div>
       <Show when={props.children}>
-        <div class="text-md leading-[1.6] text-pretty text-fg-2">{props.children}</div>
+        <div data-part="body" class="text-md leading-[1.6] text-pretty text-fg-2">{props.children}</div>
       </Show>
       <Show when={props.foot || props.run}>
-        <div class="flex items-center gap-3 border-t border-border-soft pt-2.5">
+        <div data-part="foot" class="flex items-center gap-3 border-t border-border-soft pt-2.5">
           {props.foot}
           <Show when={props.run}>
             <button

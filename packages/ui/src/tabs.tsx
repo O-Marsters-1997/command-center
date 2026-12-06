@@ -22,10 +22,13 @@ export const { tabs: barTabs, tab: barTab } = underline();
 
 export type TabLink = { href: string; label: string; count?: number; current?: boolean };
 
-/** Underline links for switching between sibling views of a page, marking the current one. */
+/**
+ * Underline links for switching between sibling views of a page, marking the current one.
+ * @primitive TabLinks
+ */
 export function TabLinks(props: { label: string; links: TabLink[] }) {
   return (
-    <nav class={barTabs()} aria-label={props.label}>
+    <nav data-component="tab-links" class={barTabs()} aria-label={props.label}>
       <For each={props.links}>
         {(link) => (
           <a class={barTab()} href={link.href} aria-current={link.current ? "page" : undefined}>
@@ -65,7 +68,7 @@ export function Tabs(props: { label: string; tabs: Tab[] }) {
   };
 
   return (
-    <div>
+    <div data-component="tabs">
       <div ref={list} role="tablist" class={pillTabs()} aria-label={props.label} onKeyDown={onKeyDown}>
         <For each={props.tabs}>
           {(tab) => (

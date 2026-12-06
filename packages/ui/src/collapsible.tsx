@@ -10,8 +10,8 @@ export function Collapsible(
 ) {
   const rest = omit(props, "summary", "summaryClass", "children");
   return (
-    <details {...rest}>
-      <summary class={["cursor-pointer", props.summaryClass]}>{props.summary}</summary>
+    <details {...rest} data-component="collapsible">
+      <summary data-part="summary" class={["cursor-pointer", props.summaryClass]}>{props.summary}</summary>
       {props.children}
     </details>
   );

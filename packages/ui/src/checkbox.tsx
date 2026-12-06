@@ -16,6 +16,7 @@ export type CheckboxProps = {
 export function Checkbox(props: CheckboxProps) {
   return (
     <KCheckbox
+      data-component="checkbox"
       class="inline-flex items-center gap-2 text-sm data-disabled:opacity-45"
       checked={props.checked}
       indeterminate={props.indeterminate ?? false}
