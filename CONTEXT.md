@@ -177,6 +177,21 @@ A Solid component compiled to a custom element, mounted where direct manipulatio
 state. Never inside a swap target.
 _Avoid_: Widget, component (that is any Solid function), micro-frontend
 
+**Pair**:
+One app route and one prototype page, compared at 1440px and 390px and listed in
+`design/manifest.toml` with its selector map (ADR 34).
+_Avoid_: Screen, mapping
+
+**Element**:
+One node of a pair that the selector map names on both sides: a `data-component` or `data-part` in
+the app, a class in the prototype. Its computed styles are what `parity` compares.
+_Avoid_: Component (that is any Solid function), selector
+
+**Parity**:
+The state in which every element of a pair matches within tolerance, or differs by a recorded known
+difference. `parity check --pair <name>` proves it.
+_Avoid_: Sync, diff
+
 **Run phase**:
 A span of a run's log, cut at each skill invocation. Always qualified — bare "phase" means a
 product phase.
