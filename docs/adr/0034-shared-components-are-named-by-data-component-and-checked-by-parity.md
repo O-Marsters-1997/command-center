@@ -23,8 +23,8 @@ were compared by eye on different data.
   loads both sides with the same fixture data and compares computed styles per mapped **element**
   at 1440px and 390px. A difference is a mismatch unless the manifest records it as a known
   difference with a reason.
-- A route that rebuilds a shared component inline has no `data-component` for it and fails the
-  check as an unmapped element. The fix is to use the component, not to map the inline copy.
+- A route that rebuilds a shared component inline has no `data-component` for it, and the
+  check reports an unmapped element warning. The fix is to use the component, not to map the inline copy.
 - Tweaks to existing screens are made in the app and synced back to the prototype. New screens and
   layout rethinks start in the prototype. A prototype bug is fixed in the prototype, never
   papered over with a known difference.
@@ -35,7 +35,7 @@ were compared by eye on different data.
 
 `data-component` values become a public vocabulary: renaming one is a manifest change. Every pair
 needs a fixture typed against `@cc/wire`, so a view-model change that breaks a fixture fails the
-build before it fails a check. Drift is found by a line naming both values and the file on each
-side, not by comparing screenshots. Like generated code
+build before it fails a check. Drift is found by a mismatch line naming the element, not by
+comparing screenshots. Like generated code
 ([ADR 4](0004-sql-is-generated-from-the-schema.md)), the manifest is the one place the mapping
 lives, and nothing else restates it.

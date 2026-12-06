@@ -192,6 +192,16 @@ The state in which every element of a pair matches within tolerance, or differs 
 difference. `parity check --pair <name>` proves it.
 _Avoid_: Sync, diff
 
+**Fixture**:
+A per-pair command printing JSON that maps an exact `/api` path to a response body, so both sides of
+a pair render the same data. Any `/api` call it does not cover fails the check.
+_Avoid_: Mock, seed (that is `cc demo --seed`)
+
+**Known difference**:
+A manifest entry naming one element, property and both values, with a reason, for what the
+prototype cannot show. If either value changes the mismatch returns.
+_Avoid_: Exception, ignore
+
 **Run phase**:
 A span of a run's log, cut at each skill invocation. Always qualified — bare "phase" means a
 product phase.
