@@ -30,6 +30,16 @@ prototype = ".chip"
 app = '[data-component="chip"]'
 
 [[parity.element]]
+name = "fchip"
+prototype = ".fchip"
+app = '[data-component="filter-chip"]'
+
+[[parity.element]]
+name = "field"
+prototype = ".field"
+app = '[data-component="field"]'
+
+[[parity.element]]
 name = "dialog"
 prototype = ".dialog"
 app = '[data-component="dialog"]'
