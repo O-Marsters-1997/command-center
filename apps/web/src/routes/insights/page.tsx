@@ -560,7 +560,7 @@ export function Insights() {
               </>
             }
           />
-          <KpiStrip class="mb-4">
+          <KpiStrip class="mb-4 max-phone:[--kpi-cols:2]">
             <For each={page.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
           </KpiStrip>
           <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px]">

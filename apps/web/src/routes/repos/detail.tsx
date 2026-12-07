@@ -18,7 +18,7 @@ const sectionHeading = "m-0 mb-2 text-sm font-semibold";
 
 function Kpis(props: { page: RepoPage }) {
   return (
-    <KpiStrip cols={3} class="mb-6">
+    <KpiStrip class="mb-6 [--kpi-cols:3] max-phone:[--kpi-cols:1]">
       <For each={props.page.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} />}</For>
     </KpiStrip>
   );

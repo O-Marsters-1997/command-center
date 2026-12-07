@@ -59,7 +59,7 @@ export function QueueTab(props: { view: Factory }) {
   return (
     <div class="grid gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_300px]">
       <div class="grid min-w-0 gap-6">
-        <KpiStrip cols={5}>
+        <KpiStrip class="[--kpi-cols:5] max-phone:[--kpi-cols:2]">
           <For each={props.view.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
         </KpiStrip>
         <section aria-label="Up next">
