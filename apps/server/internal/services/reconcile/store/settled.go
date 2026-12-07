@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -45,6 +46,10 @@ func (s *Store) SettledTicket(ctx context.Context, url string) (SettledTicket, e
 	if err != nil {
 		return SettledTicket{}, fmt.Errorf("select settled ticket %s: %w", url, err)
 	}
+	return settledFromRow(row), nil
+}
+
+func settledFromRow(row sqlc.GetSettledTicketRow) SettledTicket {
 	settlement := Settlement{
 		Outcome:       SettledOutcome(row.Outcome),
 		PRNumber:      optInt32(row.PrNumber),
@@ -60,7 +65,72 @@ func (s *Store) SettledTicket(ctx context.Context, url string) (SettledTicket, e
 		Settlement:  settlement,
 		SettledAt:   row.SettledAt,
 		LogsExpired: row.LogsPrunedAt.Valid,
-	}, nil
+	}
+}
+
+type SettledQuery struct {
+	Repos   []string
+	Feature string
+	Since   option.Option[time.Time]
+	Search  string
+	Limit   int
+	Offset  int
+}
+
+type SettledPage struct {
+	Tickets             []SettledTicket
+	Total               int
+	Merged              int
+	Closed              int
+	CostUSD             float64
+	MedianLaunchToMerge option.Option[time.Duration]
+}
+
+func (s *Store) SettledTickets(ctx context.Context, q SettledQuery) (SettledPage, error) {
+	repos, err := json.Marshal(nonNil(q.Repos))
+	if err != nil {
+		return SettledPage{}, fmt.Errorf("encode settled repos: %w", err)
+	}
+	var since sql.NullTime
+	if at, ok := q.Since.Get(); ok {
+		since = notNullTime(at.UTC())
+	}
+	stats, err := s.q.SettledTicketStats(ctx, sqlc.SettledTicketStatsParams{
+		Repos: repos, Feature: q.Feature, Since: since, Search: q.Search,
+	})
+	if err != nil {
+		return SettledPage{}, fmt.Errorf("select settled ticket stats: %w", err)
+	}
+	rows, err := s.q.ListSettledTickets(ctx, sqlc.ListSettledTicketsParams{
+		Repos: repos, Feature: q.Feature, Since: since, Search: q.Search,
+		RowLimit: int32(q.Limit), RowOffset: int32(q.Offset),
+	})
+	if err != nil {
+		return SettledPage{}, fmt.Errorf("select settled tickets: %w", err)
+	}
+	page := SettledPage{
+		Tickets: make([]SettledTicket, len(rows)),
+		Total:   int(stats.Total), Merged: int(stats.Merged), Closed: int(stats.Closed), CostUSD: stats.CostUsd,
+	}
+	if stats.HasMedian {
+		page.MedianLaunchToMerge = option.Some(time.Duration(stats.MedianSecs * float64(time.Second)))
+	}
+	for i, row := range rows {
+		page.Tickets[i] = settledFromRow(sqlc.GetSettledTicketRow(row))
+	}
+	return page, nil
+}
+
+func (s *Store) SettledFeatures(ctx context.Context, repos []string) ([]string, error) {
+	encoded, err := json.Marshal(nonNil(repos))
+	if err != nil {
+		return nil, fmt.Errorf("encode settled repos: %w", err)
+	}
+	features, err := s.q.ListSettledFeatures(ctx, encoded)
+	if err != nil {
+		return nil, fmt.Errorf("select settled features: %w", err)
+	}
+	return features, nil
 }
 
 func (s *Store) ClaimExpiredRunLogs(ctx context.Context, now time.Time) ([]derive.RunID, error) {

@@ -116,18 +116,19 @@ func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
 		fmt.Sprintf("No %s tickets match", what), "Nothing "+what, ticketsPath, chips))
 }
 
-func factoryConsole(f frame, scoped int) option.Option[viewkit.EmptyState] {
-	if console := launchConsole(f, "No tickets yet"); console.IsSome() {
-		return console
+func factoryConsole(f frame, scoped int) (option.Option[viewkit.EmptyState], error) {
+	console, err := launchConsole(f, "No tickets yet")
+	if err != nil || console.IsSome() {
+		return console, err
 	}
 	if scoped > 0 {
-		return option.None[viewkit.EmptyState]()
+		return option.None[viewkit.EmptyState](), nil
 	}
 	chips := scopeChips(f.params, factoryPath)
 	if len(chips) == 0 {
-		return option.None[viewkit.EmptyState]()
+		return option.None[viewkit.EmptyState](), nil
 	}
-	return option.Some(viewkit.FilteredEmpty("No tickets match", "Nothing on the floor", factoryPath, chips))
+	return option.Some(viewkit.FilteredEmpty("No tickets match", "Nothing on the floor", factoryPath, chips)), nil
 }
 
 func activityConsole(p ActivityParams, clearPath string) option.Option[viewkit.EmptyState] {

@@ -250,8 +250,12 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 	if err != nil {
 		return Factory{}, fmt.Errorf("load launch pause: %w", err)
 	}
+	empty, err := factoryConsole(f, len(scoped))
+	if err != nil {
+		return Factory{}, fmt.Errorf("build empty state: %w", err)
+	}
 	page := Factory{
-		Pause:       newPauseView(owner, f.chrome.SpendPaused.IsSome()),
+		Pause:      newPauseView(owner, f.chrome.SpendPaused.IsSome()),
 		Scope:       BuildScopeBar(rows, fp.query(false, fp.Closed)),
 		Counts:      counts,
 		Lanes:       lanes,
@@ -259,7 +263,7 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		FloorPath:   fp.path(fp.BlockedAll, fp.Closed),
 		PollSeconds: r.boardPollSeconds,
 		Tab:         fp.Tab,
-		Empty:       factoryConsole(f, len(scoped)),
+		Empty:       empty,
 	}
 	page.fillQueue(f.snap, limitOf(deriveGauge("five-hour", agentlog.FiveHour, f.spent, f.now), f.now), rows, scoped)
 	if fp.By != LaneByNone {

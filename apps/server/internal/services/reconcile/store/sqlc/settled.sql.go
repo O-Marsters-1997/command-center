@@ -147,3 +147,174 @@ func (q *Queries) InsertSettledTicket(ctx context.Context, arg InsertSettledTick
 	)
 	return err
 }
+
+const listSettledFeatures = `-- name: ListSettledFeatures :many
+SELECT DISTINCT t.feature
+FROM settled_tickets s JOIN tickets t ON t.url = s.ticket_url
+WHERE t.feature <> ''
+  AND (jsonb_array_length($1::jsonb) = 0 OR t.repo IN (SELECT jsonb_array_elements_text($1::jsonb)))
+ORDER BY t.feature
+`
+
+func (q *Queries) ListSettledFeatures(ctx context.Context, repos json.RawMessage) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listSettledFeatures, repos)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var feature string
+		if err := rows.Scan(&feature); err != nil {
+			return nil, err
+		}
+		items = append(items, feature)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSettledTickets = `-- name: ListSettledTickets :many
+SELECT t.url, t.repo, t.branch, t.title, t.feature,
+       s.outcome, s.settled_at, s.pr_number, s.pushes_to_green, s.runs,
+       (s.launch_to_merge IS NOT NULL)::bool AS has_launch_to_merge,
+       COALESCE(EXTRACT(EPOCH FROM s.launch_to_merge), 0)::float8 AS launch_to_merge_secs,
+       s.cost_usd::float8 AS cost_usd,
+       s.logs_pruned_at
+FROM settled_tickets s JOIN tickets t ON t.url = s.ticket_url
+WHERE (jsonb_array_length($1::jsonb) = 0 OR t.repo IN (SELECT jsonb_array_elements_text($1::jsonb)))
+  AND ($2::text = '' OR t.feature = $2::text)
+  AND ($3::timestamptz IS NULL OR s.settled_at >= $3::timestamptz)
+  AND ($4::text = ''
+       OR strpos(lower(t.title || ' ' || t.feature || ' ' || t.repo || ' #' || regexp_replace(t.url, '^.*/', '')),
+                 lower($4::text)) > 0)
+ORDER BY s.settled_at DESC, t.url
+LIMIT $6 OFFSET $5
+`
+
+type ListSettledTicketsParams struct {
+	Repos     json.RawMessage
+	Feature   string
+	Since     sql.NullTime
+	Search    string
+	RowOffset int32
+	RowLimit  int32
+}
+
+type ListSettledTicketsRow struct {
+	URL               string
+	Repo              string
+	Branch            string
+	Title             string
+	Feature           string
+	Outcome           string
+	SettledAt         time.Time
+	PrNumber          sql.NullInt32
+	PushesToGreen     sql.NullInt32
+	Runs              int32
+	HasLaunchToMerge  bool
+	LaunchToMergeSecs float64
+	CostUsd           float64
+	LogsPrunedAt      sql.NullTime
+}
+
+func (q *Queries) ListSettledTickets(ctx context.Context, arg ListSettledTicketsParams) ([]ListSettledTicketsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSettledTickets,
+		arg.Repos,
+		arg.Feature,
+		arg.Since,
+		arg.Search,
+		arg.RowOffset,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSettledTicketsRow
+	for rows.Next() {
+		var i ListSettledTicketsRow
+		if err := rows.Scan(
+			&i.URL,
+			&i.Repo,
+			&i.Branch,
+			&i.Title,
+			&i.Feature,
+			&i.Outcome,
+			&i.SettledAt,
+			&i.PrNumber,
+			&i.PushesToGreen,
+			&i.Runs,
+			&i.HasLaunchToMerge,
+			&i.LaunchToMergeSecs,
+			&i.CostUsd,
+			&i.LogsPrunedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const settledTicketStats = `-- name: SettledTicketStats :one
+SELECT count(*)::int AS total,
+       (count(*) FILTER (WHERE s.outcome = 'merged'))::int AS merged,
+       (count(*) FILTER (WHERE s.outcome = 'closed'))::int AS closed,
+       COALESCE(sum(s.cost_usd), 0)::float8 AS cost_usd,
+       (count(s.launch_to_merge) > 0)::bool AS has_median,
+       COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM s.launch_to_merge)), 0)::float8 AS median_secs
+FROM settled_tickets s JOIN tickets t ON t.url = s.ticket_url
+WHERE (jsonb_array_length($1::jsonb) = 0 OR t.repo IN (SELECT jsonb_array_elements_text($1::jsonb)))
+  AND ($2::text = '' OR t.feature = $2::text)
+  AND ($3::timestamptz IS NULL OR s.settled_at >= $3::timestamptz)
+  AND ($4::text = ''
+       OR strpos(lower(t.title || ' ' || t.feature || ' ' || t.repo || ' #' || regexp_replace(t.url, '^.*/', '')),
+                 lower($4::text)) > 0)
+`
+
+type SettledTicketStatsParams struct {
+	Repos   json.RawMessage
+	Feature string
+	Since   sql.NullTime
+	Search  string
+}
+
+type SettledTicketStatsRow struct {
+	Total      int32
+	Merged     int32
+	Closed     int32
+	CostUsd    float64
+	HasMedian  bool
+	MedianSecs float64
+}
+
+func (q *Queries) SettledTicketStats(ctx context.Context, arg SettledTicketStatsParams) (SettledTicketStatsRow, error) {
+	row := q.db.QueryRowContext(ctx, settledTicketStats,
+		arg.Repos,
+		arg.Feature,
+		arg.Since,
+		arg.Search,
+	)
+	var i SettledTicketStatsRow
+	err := row.Scan(
+		&i.Total,
+		&i.Merged,
+		&i.Closed,
+		&i.CostUsd,
+		&i.HasMedian,
+		&i.MedianSecs,
+	)
+	return i, err
+}

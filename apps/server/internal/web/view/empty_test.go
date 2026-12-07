@@ -51,17 +51,17 @@ func TestReader_EmptyConsole(t *testing.T) {
 		)
 		reader := newReader(t, st, usage.New(cctest.Pool(st), nil), repos.New(cctest.Pool(st), nil, nil, nil, nil))
 
-		board, err := reader.Board(t.Context(), testNow, view.Params{Filter: view.SectionDone})
+		board, err := reader.Board(t.Context(), testNow, view.Params{Filter: view.SectionBlocked})
 		if err != nil {
 			t.Fatalf("Board: %v", err)
 		}
 		want := viewkit.EmptyState{
 			Kind:    viewkit.EmptyFiltered,
-			Title:   "No done tickets match",
-			Body:    "Nothing done matches all 1 filter. Remove one, or clear them.",
+			Title:   "No open tickets match",
+			Body:    "Nothing open matches all 1 filter. Remove one, or clear them.",
 			Actions: []viewkit.EmptyAction{{Label: "Clear filters", Path: "/tickets", Key: "Esc"}},
 			Keys:    []viewkit.KeyHint{},
-			Chips:   []viewkit.FilterChip{{Label: "State: Done", Path: "/tickets"}},
+			Chips:   []viewkit.FilterChip{{Label: "State: Blocked", Path: "/tickets"}},
 			Clear:   "/tickets",
 		}
 		got := board.Empty.Unwrap()
