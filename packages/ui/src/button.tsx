@@ -38,6 +38,8 @@ export function Button(props: ButtonProps) {
     <>
       <KButton
         data-component="button"
+        data-variant={props.variant ?? "default"}
+        data-small={props.small ? "true" : undefined}
         type={props.type ?? "button"}
         class={button({ variant: props.variant, small: props.small, class: props.class })}
         disabled={props.disabled}

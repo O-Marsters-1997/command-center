@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { expect } from "storybook/test";
 import { why } from "../.storybook/why.ts";
 import { Button } from "./button.tsx";
 
@@ -18,6 +19,11 @@ export const Default: Story = {
 
 export const Primary: Story = {
   args: { variant: "primary", children: "Primary" },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Primary" });
+    await expect(button).toHaveAttribute("data-variant", "primary");
+    await expect(button).not.toHaveAttribute("data-small");
+  },
   parameters: why("the one action a form exists to submit."),
 };
 
@@ -33,6 +39,11 @@ export const Danger: Story = {
 
 export const Small: Story = {
   args: { small: true, children: "Small" },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Small" });
+    await expect(button).toHaveAttribute("data-variant", "default");
+    await expect(button).toHaveAttribute("data-small", "true");
+  },
   parameters: why("a control in a dense row where the default size crowds its neighbours."),
 };
 
