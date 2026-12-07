@@ -32,27 +32,28 @@ func observeStaleAfter(interval time.Duration) time.Duration {
 
 type Board struct {
 	Chrome           `tstype:",extends"`
-	Groups           []Group            `json:"groups"`
-	Sections         []Section          `json:"sections"`
-	Tabs             []FilterTab        `json:"tabs"`
-	Context          RowContext         `json:"context"`
-	BoardPath        string             `json:"board_path"`
-	BoardPollSeconds int                `json:"board_poll_seconds"`
-	Launched         option.Option[Age] `json:"launched"`
-	TicketCount      int                `json:"ticket_count"`
-	OpenCount        int                `json:"open_count"`
-	FeatureCount     int                `json:"feature_count"`
-	ProjectCount     int                `json:"project_count"`
-	WaveCount        int                `json:"wave_count"`
-	LaunchCount      int                `json:"launch_count"`
-	Preview          LaunchPreviewView  `json:"preview"`
-	Waves            []WaveView         `json:"waves"`
-	Sub              string             `json:"sub"`
-	Pct              int                `json:"pct"`
-	Facts            []viewkit.Figure   `json:"facts"`
-	Recent           []FeatureEvent     `json:"recent"`
-	Features         []FeatureProgress  `json:"features"`
-	WaveLine         string             `json:"wave_line"`
+	Groups           []Group                           `json:"groups"`
+	Sections         []Section                         `json:"sections"`
+	Tabs             []FilterTab                       `json:"tabs"`
+	Context          RowContext                        `json:"context"`
+	BoardPath        string                            `json:"board_path"`
+	BoardPollSeconds int                               `json:"board_poll_seconds"`
+	Launched         option.Option[Age]                `json:"launched"`
+	TicketCount      int                               `json:"ticket_count"`
+	OpenCount        int                               `json:"open_count"`
+	FeatureCount     int                               `json:"feature_count"`
+	ProjectCount     int                               `json:"project_count"`
+	WaveCount        int                               `json:"wave_count"`
+	LaunchCount      int                               `json:"launch_count"`
+	Preview          LaunchPreviewView                 `json:"preview"`
+	Waves            []WaveView                        `json:"waves"`
+	Sub              string                            `json:"sub"`
+	Pct              int                               `json:"pct"`
+	Facts            []viewkit.Figure                  `json:"facts"`
+	Recent           []FeatureEvent                    `json:"recent"`
+	Features         []FeatureProgress                 `json:"features"`
+	WaveLine         string                            `json:"wave_line"`
+	Empty            option.Option[viewkit.EmptyState] `json:"empty"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -234,6 +235,11 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		chrome.Crumbs = featureCrumbs(scoped, params.Feature)
 	}
 	sections := Sectioned(scoped)
+	empty := launchConsole(f, "No tickets yet")
+	chrome.LaunchInPage = empty.IsSome()
+	if empty.IsNone() && len(f.rows) > 0 && shownRows(filterSections(sections, params.Filter)) == 0 {
+		empty = filteredConsole(params)
+	}
 	blocking := make(map[derive.TicketURL][]derive.TicketURL, len(scoped))
 	for _, row := range scoped {
 		blocking[derive.TicketURL(row.URL)] = derive.TicketURLs(row.BlockedBy)
@@ -282,6 +288,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Recent:   recent,
 		Features: features,
 		WaveLine: waveLine(waves),
+		Empty:    empty,
 		Waves:    waves,
 		Sub:      fmt.Sprintf("%d of %d merged", merged, len(scoped)),
 		Pct:      pct,

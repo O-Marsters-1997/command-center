@@ -455,6 +455,25 @@ Stories:
 - `command-palette--search` (Search): jump to any ticket or repo from the keyboard without leaving the page.
 - `command-palette--enter-picks-first-match` (Enter Picks First Match): typing part of a name and pressing Enter lands on the first match without arrowing.
 
+## Console
+
+The page-level message for a route with nothing to list, built by the server.
+
+Source: `packages/ui/src/console.tsx`
+Primitive: `Console`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `state` | `EmptyState` | yes |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `console--first-run-no-project` (First Run No Project): a fresh install says what to do first instead of showing empty lists.
+- `console--first-run-launch` (First Run Launch): a tracked project with no tickets offers the one next step.
+- `console--caught-up` (Caught Up): a list that is empty because the work is finished reads as done, not broken.
+- `console--filtered` (Filtered): filters that match nothing name each filter and how to remove it.
+
 ## DescriptionList
 
 Term and detail pairs. `stack` lays `dt`/`dd` as a two-column grid; `rows` wraps each pair in a `div`.

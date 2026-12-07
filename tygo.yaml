@@ -59,6 +59,7 @@ type_mappings:
   viewkit.ProjectMark: "viewkit.ProjectMark"
   viewkit.Figure: "viewkit.Figure"
   viewkit.Gauge: "viewkit.Gauge"
+  viewkit.EmptyState: "viewkit.EmptyState"
   insights.StageRow: "insights.StageRow"
   transcripts.LogLine: "transcripts.LogLine"
   transcripts.Check: "transcripts.Check"
