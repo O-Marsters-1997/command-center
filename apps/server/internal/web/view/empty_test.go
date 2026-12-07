@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
@@ -36,6 +37,10 @@ func TestReader_EmptyConsole(t *testing.T) {
 		if got := home.Console.Unwrap().Title; got != "Add a project" || !home.LaunchInPage {
 			t.Errorf("Home console = %q, launch_in_page = %v, want Add a project, true", got, home.LaunchInPage)
 		}
+		launcher := board.Empty.Unwrap().Launcher.Unwrap()
+		if !launcher.TrackRepo || launcher.Project != "" || launcher.Note == "" {
+			t.Errorf("launcher = %+v, want a track-repo bar with no project and a note", launcher)
+		}
 	})
 
 	t.Run("filters that match nothing offer a chip per filter", func(t *testing.T) {
@@ -59,8 +64,12 @@ func TestReader_EmptyConsole(t *testing.T) {
 			Chips:   []viewkit.FilterChip{{Label: "State: Done", Path: "/tickets"}},
 			Clear:   "/tickets",
 		}
-		if diff := cmp.Diff(want, board.Empty.Unwrap()); diff != "" {
+		got := board.Empty.Unwrap()
+		if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(viewkit.EmptyState{}, "Launcher")); diff != "" {
 			t.Errorf("Board.Empty (-want +got):\n%s", diff)
+		}
+		if got.Launcher.IsSome() {
+			t.Error("a filtered console offers a launcher, want none")
 		}
 		if board.LaunchInPage {
 			t.Error("LaunchInPage = true, want false")
