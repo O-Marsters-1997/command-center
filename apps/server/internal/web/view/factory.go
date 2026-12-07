@@ -255,7 +255,7 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		return Factory{}, fmt.Errorf("build empty state: %w", err)
 	}
 	page := Factory{
-		Pause:      newPauseView(owner, f.chrome.SpendPaused.IsSome()),
+		Pause:       newPauseView(owner, f.chrome.SpendPaused.IsSome()),
 		Scope:       BuildScopeBar(rows, fp.query(false, fp.Closed)),
 		Counts:      counts,
 		Lanes:       lanes,
