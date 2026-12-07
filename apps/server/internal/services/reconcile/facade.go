@@ -25,6 +25,9 @@ type (
 	CheckState       = derive.CheckState
 	ReviewComment    = derive.ReviewComment
 	ImportError      = store.ImportError
+	Settlement       = store.Settlement
+	SettledTicket    = store.SettledTicket
+	SettledOutcome   = store.SettledOutcome
 
 	Effort         = workflow.Effort
 	AgentChoice    = workflow.AgentChoice
@@ -60,6 +63,9 @@ const (
 	EventRunLaunched  = store.EventRunLaunched
 	EventPushed       = store.EventPushed
 	EventRunDisposed  = store.EventRunDisposed
+
+	SettledMerged = store.SettledMerged
+	SettledClosed = store.SettledClosed
 )
 
 var ErrNotFound = store.ErrNotFound

@@ -12,10 +12,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 type reconciler interface {
@@ -34,7 +36,8 @@ type reconciler interface {
 	InsertSessionRunSkeleton(ctx context.Context, r reconcile.RunSkeleton) (derive.RunID, string, error)
 	InsertCutFailedRun(ctx context.Context, r reconcile.RunSkeleton, at time.Time) (derive.RunID, error)
 	ApplyLaunches(ctx context.Context, now time.Time) error
-	Withdraw(ctx context.Context, ticket derive.TicketURL, now time.Time, merged bool) ([]derive.RunID, error)
+	Withdraw(ctx context.Context, ticket derive.TicketURL, now time.Time, settled reconcile.Settlement) error
+	ClaimExpiredRunLogs(ctx context.Context, now time.Time) ([]derive.RunID, error)
 	Queue(ctx context.Context, v reconcile.VerbRequest) (int64, error)
 	ImportTickets(
 		ctx context.Context, feature, repo string, tickets []reconcile.ImportedTicket, now time.Time,
@@ -43,6 +46,10 @@ type reconciler interface {
 	RecordImportRefusal(ctx context.Context, feature, ticketURL, message string, now time.Time) error
 	RecordTickError(ctx context.Context, at time.Time, msg string) error
 	PruneHistory(ctx context.Context, now time.Time) error
+}
+
+type ticketReporter interface {
+	Ticket(ctx context.Context, ticketURL string, fit spend.Result) (insights.TicketReport, error)
 }
 
 type forge interface {
@@ -80,6 +87,7 @@ type MemorySink interface {
 type Deps struct {
 	Logger    *slog.Logger
 	Reconcile reconciler
+	Insights  ticketReporter
 	Usage     Usage
 	Memory    MemorySink
 	Repos     *repos.Module
@@ -108,7 +116,7 @@ func New(d Deps) *Loop {
 	}
 	return &Loop{
 		logger: d.Logger, usage: d.Usage, memory: d.Memory, repos: d.Repos,
-		reconcile: d.Reconcile, observe: d.Observe, clock: d.Clock, runner: d.Runner,
+		reconcile: d.Reconcile, insights: d.Insights, observe: d.Observe, clock: d.Clock, runner: d.Runner,
 		forge: d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
 		validate: d.Validate, remoteOf: d.RemoteOf, board: d.Board,
 		workflows: d.Workflows, cfg: d.Config, ws: d.Workspace,
