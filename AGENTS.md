@@ -83,8 +83,9 @@ The stack is unusual and the wrong assumption is expensive.
   or component to a story or route.
 - Never hand-edit `packages/ui/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
 - **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.
-  `just route-check /route` and `just parity-check` drive it with `@playwright/test`, a second approved
-  `apps/web` package; run `bunx playwright install chromium` once.
+  `just route-check /route` drives it with `@playwright/test`, a second approved
+  `apps/web` package; run `bunx playwright install chromium` once. `just parity-check` runs the
+  `parity` binary, which must be on PATH.
 - **Tailwind v4, CSS-first.** `packages/ui/app.css` holds the `@theme` oklch tokens. The
   theme is light only: no dark block, no toggle
   ([ADR 1](docs/adr/0001-one-global-stylesheet.md)). There is no `tailwind.config.*` and will not be one.
