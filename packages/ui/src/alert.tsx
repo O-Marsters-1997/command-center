@@ -3,9 +3,9 @@ import { tv } from "tailwind-variants";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 
 export const alert = tv({
-  base: "m-0 px-4 py-2 border-b border-border bg-[color-mix(in_oklab,var(--glyph,var(--color-s-queued))_12%,transparent)] text-[color:var(--glyph,var(--color-s-queued))] shadow-[inset_3px_0_0_var(--glyph,var(--color-s-queued))]",
+  base: "m-0 flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 bg-[color-mix(in_oklab,var(--glyph,var(--color-border-strong)),var(--color-raised)_92%)] text-fg-2 shadow-[0_0_0_1px_color-mix(in_oklab,var(--glyph,var(--color-border-strong)),var(--color-raised)_60%)]",
   variants: {
-    note: { true: "border-0 shadow-none rounded-sm bg-surface-2 text-fg-2" },
+    note: { true: "shadow-none rounded-sm bg-surface-2" },
   },
 });
 
