@@ -2,7 +2,7 @@
 name: solid-app
 description: >
   How command-center's Solid 2 app is written: view models as the wire, useView and the pushed
-  stream, no derivation in TS (ADR 13), the ui/ primitives and /dev/catalogue, the design manifest,
+  stream, no derivation in TS (ADR 13), the `packages/ui/src` components and Storybook, the design manifest,
   and the definition of done. TRIGGER — load BEFORE editing anything under web/src/, adding a
   route, component, story or wire type, or touching useView or the stream client. Plain requests
   count: "make the board show X", "add a button", "fix the rail". Load alongside
@@ -25,7 +25,7 @@ This file holds what is specific to this repo. The rest is in AGENTS.md Frontend
 ## Rules
 
 1. **View models are the wire.** Go's `internal/web/view` structs are the JSON. `just wire`
-   generates `web/src/wire/*.ts`; never hand-edit it. Change the struct, run `just wire`, commit both.
+   generates `packages/wire/src/*.ts`; never hand-edit it. Change the struct, run `just wire`, commit both.
    An `option.Option[T]` is `T | null`, and a `view` or `plan` string type is a TS union.
 2. **Exhaust every union.** A `switch` over a wire union ends in a `never` check, so a new Go word
    fails the build.
@@ -43,8 +43,8 @@ This file holds what is specific to this repo. The rest is in AGENTS.md Frontend
 7. **Verbs post to `POST /verb`.** On 2xx refetch the affected view. On 409 show the row's state from
    the body. Invent no optimistic label; `plan` derives the pending one. Errors show inline on the
    control, with wording from `failureText`.
-8. **Shared components live in `web/src/ui`** with a `*.stories.tsx` in CSF shape (default-export
-   meta, named story exports), rendered at `/dev/catalogue`. No component library: `<dialog>` for
+8. **Shared components live in `packages/ui/src`** with a `*.stories.tsx` in CSF shape (default-export
+   meta, named story exports), shown in Storybook (`just storybook`). No component library: `<dialog>` for
    dialogs, the `popover` attribute for menus.
 9. **Keys are `data-key={...}`** on the control the key activates, from a view-model value. Logic
    lives in `keys.ts`.
@@ -72,7 +72,7 @@ it. `design/manifest.toml` maps each route or story to a prototype screen.
 - Components: with `just storybook` running, `just prototype-capture` also writes every story to
   the prototype's `snapshots/components.html` (one page, each story labelled with its `why()`) and
   `snapshots/components/<story-id>.html`. Prototype screens build from that markup, so a designed
-  element maps to a `ui/` component and story id. Recapture after any `ui/` change. Something in a
+  element maps to a `packages/ui/src` component and story id. Recapture after any change there. Something in a
   design with no matching story is a new component, and gets a story when it is built.
 
 ## Definition of done
@@ -82,7 +82,7 @@ it. `design/manifest.toml` maps each route or story to a prototype screen.
 3. Vitest with the diagnostics matchers is green, and `bun test` for pure `.ts`.
 4. Load the changed route through Playwright on `just web-dev`. The console shows no bracketed
    diagnostic code. Read the `/__solid/diagnostics` costs for the touched component.
-5. `just design-shots`, then check the route against `DESIGN.md` at 1440px and 390px.
-6. Every shared component touched has a catalogue story.
+5. `parity check --pair <id>` is clean, with `just web-dev` running.
+6. Every shared component touched has a story.
 7. A page ticket also deletes the page's template, handler HTML path and htmx tests, and ticks every
    element, verb, key, confirm and empty state off a parity checklist written up front.

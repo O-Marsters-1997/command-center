@@ -58,7 +58,8 @@ The stack is unusual and the wrong assumption is expensive.
 
 - **The visual target is `DESIGN.md` (Signal)**, and the component index is `COMPONENTS.md`. Read
   both before UI work. `PRODUCT.md` is the product record `/impeccable` reads. Check a changed
-  route against `DESIGN.md` at 1440px and 390px with `just design-shots`.
+  route with `parity check --pair <id>` while `just web-dev` runs; `just parity-shots` writes both
+  sides to `design/shots`.
 - **One Solid 2 app** in `apps/web/src` renders every page. Go answers each page path with the shell and
   serves JSON. No React, no app framework.
 - **`apps/web/src` is routes over one api seam**
@@ -82,8 +83,9 @@ The stack is unusual and the wrong assumption is expensive.
   or component to a story or route.
 - Never hand-edit `packages/ui/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
 - **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.
-  `just route-check /route` and `just design-shots` drive it with `@playwright/test`, a second approved
-  `apps/web` package; run `bunx playwright install chromium` once.
+  `just route-check /route` drives it with `@playwright/test`, a second approved
+  `apps/web` package; run `bunx playwright install chromium` once. `just parity-check` runs the
+  `parity` binary, which must be on PATH.
 - **Tailwind v4, CSS-first.** `packages/ui/app.css` holds the `@theme` oklch tokens. The
   theme is light only: no dark block, no toggle
   ([ADR 1](docs/adr/0001-one-global-stylesheet.md)). There is no `tailwind.config.*` and will not be one.
@@ -127,7 +129,7 @@ Definition of done for a frontend change:
 - Vitest with the diagnostics matchers is green.
 - The changed route loads through Playwright on `just web-dev` with no bracketed diagnostic code in
   the console, and the `/__solid/diagnostics` costs for the touched component have been read.
-- The route is checked against `DESIGN.md` at 1440px and 390px with `just design-shots`.
+- `parity check --pair <id>` is clean for the changed route, with `just web-dev` running.
 - Every shared component it touches has a story, and `just storybook-test` passes.
 
 Solid's official rules block, from https://docs.solidjs.com/guides/ai-tools.md:
