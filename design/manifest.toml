@@ -2,93 +2,178 @@
 app_url = "file:apps/web/.web-dev-url"
 required = [".btn", ".btn-primary", ".btn-secondary", ".btn-quiet", ".btn-sm", ".icon-btn", ".ic", ".glyph", ".glyph-attention", ".glyph-done", ".glyph-failed", ".glyph-queued", ".glyph-running", ".flag", ".chip", ".fchip", ".box", ".kpis", ".kpi", ".empty", ".banner", ".meter", ".seg", ".ph", ".field", ".input", ".dialog", ".pop", ".toast", ".tbl", ".switch", ".nc", ".rc", ".bubble", ".tg", ".tr", ".pr-chip", ".run-mark", ".palette", ".lr", ".sec-head", ".fold"]
 
+[[parity.element]]
+name = "banner"
+prototype = ".banner"
+app = '[data-component="alert"]'
+
+[[parity.element]]
+name = "box"
+prototype = ".box"
+app = '[data-component="card"]'
+
+[[parity.element]]
+name = "btn"
+prototype = ".btn"
+app = '[data-component="button"]'
+variants = { primary = ".btn-primary", default = ".btn-secondary", ghost = ".btn-quiet" }
+flags = { small = ".btn-sm" }
+
+[[parity.element]]
+name = "bubble"
+prototype = ".bubble"
+app = '[data-component="bubble"]'
+
+[[parity.element]]
+name = "chip"
+prototype = ".chip"
+app = '[data-component="chip"]'
+
+[[parity.element]]
+name = "dialog"
+prototype = ".dialog"
+app = '[data-component="dialog"]'
+
+[[parity.element]]
+name = "empty"
+prototype = ".empty"
+app = '[data-component="empty-state"]'
+
+[[parity.element]]
+name = "flag"
+prototype = ".flag"
+app = '[data-component="badge"]'
+
+[[parity.element]]
+name = "fold"
+prototype = ".fold"
+app = '[data-component="collapsible"]'
+
+[[parity.element]]
+name = "glyph"
+prototype = ".glyph"
+app = '[data-component="status-dot"]'
+
+[[parity.element]]
+name = "glyph-attention"
+prototype = ".glyph-attention"
+app = '[data-component="status-dot"][data-glyph="attention"]'
+
+[[parity.element]]
+name = "glyph-done"
+prototype = ".glyph-done"
+app = '[data-component="status-dot"][data-glyph="done"]'
+
+[[parity.element]]
+name = "glyph-failed"
+prototype = ".glyph-failed"
+app = '[data-component="status-dot"][data-glyph="failed"]'
+
+[[parity.element]]
+name = "glyph-queued"
+prototype = ".glyph-queued"
+app = '[data-component="status-dot"][data-glyph="queued"]'
+
+[[parity.element]]
+name = "glyph-running"
+prototype = ".glyph-running"
+app = '[data-component="status-dot"][data-glyph="running"]'
+
+[[parity.element]]
+name = "ic"
+prototype = ".ic"
+app = '[data-component="icon"]'
+
+[[parity.element]]
+name = "icon-btn"
+prototype = ".icon-btn"
+app = '[data-component="icon-button"]'
+
+[[parity.element]]
+name = "kpi"
+prototype = ".kpi"
+app = '[data-component="kpi"]'
+
+[[parity.element]]
+name = "kpis"
+prototype = ".kpis"
+app = '[data-component="kpi-strip"]'
+
+[[parity.element]]
+name = "lr"
+prototype = ".lr"
+app = '[data-component="list-row"]'
+
+[[parity.element]]
+name = "meter"
+prototype = ".meter"
+app = '[data-component="progress"]'
+
+[[parity.element]]
+name = "nc"
+prototype = ".nc"
+app = '[data-component="needs-card"]'
+
+[[parity.element]]
+name = "ph"
+prototype = ".ph"
+app = '[data-component="page-bar"]'
+
+[[parity.element]]
+name = "pop"
+prototype = ".pop"
+app = '[data-component="popover"]'
+
+[[parity.element]]
+name = "pr-chip"
+prototype = ".pr-chip"
+app = '[data-component="pr-chip"]'
+
+[[parity.element]]
+name = "rc"
+prototype = ".rc"
+app = '[data-component="result-card"]'
+
+[[parity.element]]
+name = "run-mark"
+prototype = ".run-mark"
+app = '[data-component="run-mark"]'
+
+[[parity.element]]
+name = "sec-head"
+prototype = ".sec-head"
+app = '[data-component="section-head"]'
+
+[[parity.element]]
+name = "seg"
+prototype = ".seg"
+app = '[data-component="toggle-group"]'
+
+[[parity.element]]
+name = "tbl"
+prototype = ".tbl"
+app = '[data-component="table"]'
+
+[[parity.element]]
+name = "tg"
+prototype = ".tg"
+app = '[data-component="tool-group"]'
+
+[[parity.element]]
+name = "toast"
+prototype = ".toast"
+app = '[data-component="toast"]'
+
+[[parity.element]]
+name = "tr"
+prototype = ".tr"
+app = '[data-component="tool-row"]'
+
 [[pair]]
 id = "home"
 route = "/"
 prototype = "home.html"
 fixture = "bun design/fixtures/views.ts"
-
-[[pair.element]]
-name = "box"
-prototype = ".box"
-app = '[data-component="card"]'
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { primary = ".btn-primary", default = ".btn-secondary" }
-flags = { small = ".btn-sm" }
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "lr"
-prototype = ".lr"
-app = '[data-component="list-row"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
 
 [[pair]]
 id = "tickets"
@@ -96,185 +181,11 @@ route = "/tickets"
 prototype = "tickets.html"
 fixture = "bun design/fixtures/views.ts"
 
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { default = ".btn-secondary" }
-flags = { small = ".btn-sm" }
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "pr-chip"
-prototype = ".pr-chip"
-app = '[data-component="pr-chip"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "seg"
-prototype = ".seg"
-app = '[data-component="toggle-group"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
 [[pair]]
 id = "factory"
 route = "/factory"
 prototype = "factory.html"
 fixture = "bun design/fixtures/views.ts"
-
-[[pair.element]]
-name = "box"
-prototype = ".box"
-app = '[data-component="card"]'
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { default = ".btn-secondary" }
-flags = { small = ".btn-sm" }
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "kpi"
-prototype = ".kpi"
-app = '[data-component="kpi"]'
-
-[[pair.element]]
-name = "kpis"
-prototype = ".kpis"
-app = '[data-component="kpi-strip"]'
-
-[[pair.element]]
-name = "lr"
-prototype = ".lr"
-app = '[data-component="list-row"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
 
 [[pair]]
 id = "feature-health"
@@ -282,159 +193,11 @@ route = "/f/health"
 prototype = "feature.html"
 fixture = "bun design/fixtures/views.ts"
 
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { primary = ".btn-primary" }
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
-[[pair.element]]
-name = "lr"
-prototype = ".lr"
-app = '[data-component="list-row"]'
-
 [[pair]]
 id = "feature-health-board"
 route = "/f/health/board"
 prototype = "feature.html?view=board"
 fixture = "bun design/fixtures/views.ts"
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { primary = ".btn-primary", ghost = ".btn-quiet" }
-flags = { small = ".btn-sm" }
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
 
 [[pair]]
 id = "feature-health-launch"
@@ -442,203 +205,11 @@ route = "/f/health/launch"
 prototype = "feature.html?launch=1"
 fixture = "bun design/fixtures/views.ts"
 
-[[pair.element]]
-name = "banner"
-prototype = ".banner"
-app = '[data-component="alert"]'
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { primary = ".btn-primary", ghost = ".btn-quiet" }
-
-[[pair.element]]
-name = "chip"
-prototype = ".chip"
-app = '[data-component="chip"]'
-
-[[pair.element]]
-name = "dialog"
-prototype = ".dialog"
-app = '[data-component="dialog"]'
-
-[[pair.element]]
-name = "flag"
-prototype = ".flag"
-app = '[data-component="badge"]'
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
-[[pair.element]]
-name = "lr"
-prototype = ".lr"
-app = '[data-component="list-row"]'
-
 [[pair]]
 id = "launch"
 route = "/launch"
 prototype = "feature.html?launch=1"
 fixture = "bun design/fixtures/views.ts"
-
-[[pair.element]]
-name = "banner"
-prototype = ".banner"
-app = '[data-component="alert"]'
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { primary = ".btn-primary", ghost = ".btn-quiet" }
-
-[[pair.element]]
-name = "chip"
-prototype = ".chip"
-app = '[data-component="chip"]'
-
-[[pair.element]]
-name = "dialog"
-prototype = ".dialog"
-app = '[data-component="dialog"]'
-
-[[pair.element]]
-name = "flag"
-prototype = ".flag"
-app = '[data-component="badge"]'
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
-[[pair.element]]
-name = "lr"
-prototype = ".lr"
-app = '[data-component="list-row"]'
 
 [[pair]]
 id = "session"
@@ -646,243 +217,11 @@ route = "/s/acme/api/1"
 prototype = "session.html"
 fixture = "bun design/fixtures/views.ts"
 
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { primary = ".btn-primary", default = ".btn-secondary", ghost = ".btn-quiet" }
-
-[[pair.element]]
-name = "bubble"
-prototype = ".bubble"
-app = '[data-component="bubble"]'
-
-[[pair.element]]
-name = "chip"
-prototype = ".chip"
-app = '[data-component="chip"]'
-
-[[pair.element]]
-name = "flag"
-prototype = ".flag"
-app = '[data-component="badge"]'
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-failed"
-prototype = ".glyph-failed"
-app = '[data-component="status-dot"][data-glyph="failed"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "nc"
-prototype = ".nc"
-app = '[data-component="needs-card"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "pr-chip"
-prototype = ".pr-chip"
-app = '[data-component="pr-chip"]'
-
-[[pair.element]]
-name = "rc"
-prototype = ".rc"
-app = '[data-component="result-card"]'
-
-[[pair.element]]
-name = "run-mark"
-prototype = ".run-mark"
-app = '[data-component="run-mark"]'
-
-[[pair.element]]
-name = "tbl"
-prototype = ".tbl"
-app = '[data-component="table"]'
-
-[[pair.element]]
-name = "tg"
-prototype = ".tg"
-app = '[data-component="tool-group"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
-[[pair.element]]
-name = "tr"
-prototype = ".tr"
-app = '[data-component="tool-row"]'
-
 [[pair]]
 id = "session-changes"
 route = "/s/acme/api/1/changes"
 prototype = "session.html"
 fixture = "bun design/fixtures/views.ts"
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { primary = ".btn-primary", default = ".btn-secondary", ghost = ".btn-quiet" }
-
-[[pair.element]]
-name = "bubble"
-prototype = ".bubble"
-app = '[data-component="bubble"]'
-
-[[pair.element]]
-name = "chip"
-prototype = ".chip"
-app = '[data-component="chip"]'
-
-[[pair.element]]
-name = "flag"
-prototype = ".flag"
-app = '[data-component="badge"]'
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-failed"
-prototype = ".glyph-failed"
-app = '[data-component="status-dot"][data-glyph="failed"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "nc"
-prototype = ".nc"
-app = '[data-component="needs-card"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "pr-chip"
-prototype = ".pr-chip"
-app = '[data-component="pr-chip"]'
-
-[[pair.element]]
-name = "rc"
-prototype = ".rc"
-app = '[data-component="result-card"]'
-
-[[pair.element]]
-name = "run-mark"
-prototype = ".run-mark"
-app = '[data-component="run-mark"]'
-
-[[pair.element]]
-name = "tbl"
-prototype = ".tbl"
-app = '[data-component="table"]'
-
-[[pair.element]]
-name = "tg"
-prototype = ".tg"
-app = '[data-component="tool-group"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
-[[pair.element]]
-name = "tr"
-prototype = ".tr"
-app = '[data-component="tool-row"]'
 
 [[pair]]
 id = "activity"
@@ -890,268 +229,14 @@ route = "/activity"
 prototype = "activity.html"
 fixture = "bun design/fixtures/views.ts"
 
-[[pair.element]]
-name = "box"
-prototype = ".box"
-app = '[data-component="card"]'
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { default = ".btn-secondary" }
-flags = { small = ".btn-sm" }
-
-[[pair.element]]
-name = "flag"
-prototype = ".flag"
-app = '[data-component="badge"]'
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "seg"
-prototype = ".seg"
-app = '[data-component="toggle-group"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
 [[pair]]
 id = "insights"
 route = "/insights"
 prototype = "insights.html"
 fixture = "bun design/fixtures/views.ts"
 
-[[pair.element]]
-name = "box"
-prototype = ".box"
-app = '[data-component="card"]'
-
-[[pair.element]]
-name = "empty"
-prototype = ".empty"
-app = '[data-component="empty-state"]'
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "kpi"
-prototype = ".kpi"
-app = '[data-component="kpi"]'
-
-[[pair.element]]
-name = "kpis"
-prototype = ".kpis"
-app = '[data-component="kpi-strip"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "seg"
-prototype = ".seg"
-app = '[data-component="toggle-group"]'
-
-[[pair.element]]
-name = "tbl"
-prototype = ".tbl"
-app = '[data-component="table"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
-
 [[pair]]
 id = "repos"
 route = "/repos"
 prototype = "projects.html"
 fixture = "bun design/fixtures/views.ts"
-
-[[pair.element]]
-name = "btn"
-prototype = ".btn"
-app = '[data-component="button"]'
-variants = { default = ".btn-secondary" }
-flags = { small = ".btn-sm" }
-
-[[pair.element]]
-name = "fold"
-prototype = ".fold"
-app = '[data-component="collapsible"]'
-
-[[pair.element]]
-name = "glyph"
-prototype = ".glyph"
-app = '[data-component="status-dot"]'
-
-[[pair.element]]
-name = "glyph-attention"
-prototype = ".glyph-attention"
-app = '[data-component="status-dot"][data-glyph="attention"]'
-
-[[pair.element]]
-name = "glyph-done"
-prototype = ".glyph-done"
-app = '[data-component="status-dot"][data-glyph="done"]'
-
-[[pair.element]]
-name = "glyph-queued"
-prototype = ".glyph-queued"
-app = '[data-component="status-dot"][data-glyph="queued"]'
-
-[[pair.element]]
-name = "glyph-running"
-prototype = ".glyph-running"
-app = '[data-component="status-dot"][data-glyph="running"]'
-
-[[pair.element]]
-name = "ic"
-prototype = ".ic"
-app = '[data-component="icon"]'
-
-[[pair.element]]
-name = "icon-btn"
-prototype = ".icon-btn"
-app = '[data-component="icon-button"]'
-
-[[pair.element]]
-name = "meter"
-prototype = ".meter"
-app = '[data-component="progress"]'
-
-[[pair.element]]
-name = "ph"
-prototype = ".ph"
-app = '[data-component="page-bar"]'
-
-[[pair.element]]
-name = "pop"
-prototype = ".pop"
-app = '[data-component="popover"]'
-
-[[pair.element]]
-name = "sec-head"
-prototype = ".sec-head"
-app = '[data-component="section-head"]'
-
-[[pair.element]]
-name = "toast"
-prototype = ".toast"
-app = '[data-component="toast"]'
