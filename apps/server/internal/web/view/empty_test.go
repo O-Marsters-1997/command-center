@@ -83,4 +83,32 @@ func TestReader_EmptyConsole(t *testing.T) {
 			t.Errorf("Board.Empty = %+v, want none", board.Empty.Unwrap())
 		}
 	})
+
+	t.Run("an empty factory offers to add a project", func(t *testing.T) {
+		t.Parallel()
+		st := cctest.Store(t)
+		reader := newReader(t, st, usage.New(cctest.Pool(st), nil), repos.New(cctest.Pool(st), nil, nil, nil, nil))
+
+		page, err := reader.Factory(t.Context(), testNow, view.FactoryParams{})
+		if err != nil {
+			t.Fatalf("Factory: %v", err)
+		}
+		if got := page.Empty.Unwrap(); got.Kind != viewkit.EmptyFirstRun || got.Title != "Add a project" {
+			t.Errorf("Factory.Empty = %q %q, want a first-run Add a project", got.Kind, got.Title)
+		}
+	})
+
+	t.Run("an untracked install is told to track a repo on Repos", func(t *testing.T) {
+		t.Parallel()
+		st := cctest.Store(t)
+		reader := newReader(t, st, usage.New(cctest.Pool(st), nil), repos.New(cctest.Pool(st), nil, nil, nil, nil))
+
+		page, err := reader.Repos(t.Context(), testNow, false, nil)
+		if err != nil {
+			t.Fatalf("Repos: %v", err)
+		}
+		if got := page.Empty.Unwrap(); got.Kind != viewkit.EmptyFirstRun || got.Title != "No repos tracked" {
+			t.Errorf("Repos.Empty = %q %q, want a first-run No repos tracked", got.Kind, got.Title)
+		}
+	})
 }

@@ -32,7 +32,7 @@ export interface ActivityPage extends Chrome {
   page: number /* int */;
   pages: number /* int */;
   verbs: plan.Verb[];
-  empty: string;
+  empty: Option<viewkit.EmptyState>;
   tabs: ActivityTab[];
   features: string[];
   projects: string[];
@@ -445,6 +445,7 @@ export interface Factory {
   slots: Slots;
   waves: FeatureWaves[];
   paused: Option<PauseView>;
+  empty: Option<viewkit.EmptyState>;
 }
 export interface PauseView {
   cause: "owner" | "usage" | "";
@@ -836,6 +837,7 @@ export interface RepoRow {
 }
 export interface ReposPage extends ProjectsPane {
   last_import_error: Option<ImportError>;
+  empty: Option<viewkit.EmptyState>;
 }
 export interface RepoGroup {
   scope: ScopeEntry;

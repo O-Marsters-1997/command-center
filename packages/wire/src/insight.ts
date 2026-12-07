@@ -271,6 +271,7 @@ export interface TicketReport {
   LaunchToMerge: Option<number>;
   AgentsWorking: number;
   Tokens: number /* int64 */;
+  CostUSD: number /* float64 */;
   PctWeek: Option<number /* float64 */>;
   ToolCalls: number /* int */;
   PushesToGreen: Option<number /* int */>;

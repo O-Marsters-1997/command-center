@@ -94,6 +94,8 @@ type Factory struct {
 	Slots       Slots                    `json:"slots"`
 	Waves       []FeatureWaves           `json:"waves"`
 	Paused      option.Option[PauseView] `json:"paused"`
+
+	Empty option.Option[viewkit.EmptyState] `json:"empty"`
 }
 
 type PauseView struct {
@@ -242,7 +244,8 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 	default:
 		fp.By = LaneByNone
 	}
-	lanes, counts := buildFloor(rowsIn(scopeGroups(rows, fp.Params, f.project)), fp)
+	scoped := rowsIn(scopeGroups(rows, fp.Params, f.project))
+	lanes, counts := buildFloor(scoped, fp)
 	owner, err := r.reconcile.LaunchPause(ctx)
 	if err != nil {
 		return Factory{}, fmt.Errorf("load launch pause: %w", err)
@@ -256,8 +259,9 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		FloorPath:   fp.path(fp.BlockedAll, fp.Closed),
 		PollSeconds: r.boardPollSeconds,
 		Tab:         fp.Tab,
+		Empty:       factoryConsole(f, len(scoped)),
 	}
-	page.fillQueue(f.snap, limitOf(deriveGauge("five-hour", agentlog.FiveHour, f.spent, f.now), f.now), rows, rowsIn(scopeGroups(rows, fp.Params, f.project)))
+	page.fillQueue(f.snap, limitOf(deriveGauge("five-hour", agentlog.FiveHour, f.spent, f.now), f.now), rows, scoped)
 	if fp.By != LaneByNone {
 		page.ExpandAll = fp.path(fp.BlockedAll, nil)
 		keys := make([]string, len(lanes))

@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -133,24 +134,34 @@ func TestNewActivityPage(t *testing.T) {
 	t.Run("empty states name the filters", func(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
-			name string
-			rows []view.ActivityRow
-			p    view.ActivityParams
-			want string
+			name      string
+			rows      []view.ActivityRow
+			p         view.ActivityParams
+			wantKind  viewkit.EmptyKind
+			wantChips []string
 		}{
-			{name: "no history", p: view.ActivityParams{Page: 1}, want: "No actions in the last 30 days."},
+			{name: "no history", p: view.ActivityParams{Page: 1}, wantKind: viewkit.EmptyFirstRun, wantChips: []string{}},
 			{
-				name: "filtered",
-				rows: rows,
-				p:    view.ActivityParams{Outcome: derive.IntentFailed, Query: "zzzz", Range: view.RangeToday, Page: 1},
-				want: "No failed actions match 'zzzz' today.",
+				name:      "filtered",
+				rows:      rows,
+				p:         view.ActivityParams{Outcome: derive.IntentFailed, Query: "zzzz", Range: view.RangeToday, Page: 1},
+				wantKind:  viewkit.EmptyFiltered,
+				wantChips: []string{"Search: zzzz", "Outcome: failed", "Range: today"},
 			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				if got := view.NewActivityPage(view.Chrome{}, tt.p, tt.rows, nil, testNow).Empty; got != tt.want {
-					t.Errorf("Empty = %q, want %q", got, tt.want)
+				got := view.NewActivityPage(view.Chrome{}, tt.p, tt.rows, nil, testNow).Empty.Unwrap()
+				labels := []string{}
+				for _, c := range got.Chips {
+					labels = append(labels, c.Label)
+				}
+				if got.Kind != tt.wantKind {
+					t.Errorf("Empty kind = %q, want %q", got.Kind, tt.wantKind)
+				}
+				if diff := cmp.Diff(tt.wantChips, labels); diff != "" {
+					t.Errorf("Empty chips (-want +got):\n%s", diff)
 				}
 			})
 		}

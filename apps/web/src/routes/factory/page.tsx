@@ -13,6 +13,7 @@ import { Icon } from "@cc/ui/icon.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { useView } from "../../api/views.ts";
 import { sectionCount } from "../../lib/page-styles.ts";
+import { Console } from "@cc/ui/console.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
@@ -310,11 +311,13 @@ export function FactoryPage() {
             )}
           </Show>
 
-          <Show when={view.tab === TabQueue}>
+          <Show when={view.empty}>{(state) => <Console state={state()} />}</Show>
+
+          <Show when={!view.empty && view.tab === TabQueue}>
             <QueueTab view={view} />
           </Show>
 
-          <Show when={view.tab === TabPipeline}>
+          <Show when={!view.empty && view.tab === TabPipeline}>
             <nav class="mb-4" aria-label="Factory scope">
               <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div class={scopeTabs} aria-label="Project">

@@ -85,6 +85,7 @@ const model = {
   slots: { aside: "1 of 2 in use", free: 1, free_note: "", pct: 50, running: [] },
   waves: [],
   paused: null,
+  empty: null,
   pause,
   scope: { all_projects: tab, projects: [], features: [], repos: [], clear: "" },
   counts: { working: 1, needs_you: 0, reviewing: 0, merged: 0 },

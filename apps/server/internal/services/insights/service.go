@@ -121,6 +121,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 	flow := StageRows(stages.Share)
 	reworkView := buildReworkTiles(p, c.rework)
 	return Page{
+		Empty:  emptyConsole(p, len(c.facts)),
 		Params: p, Scope: scopeLine(p, cost, len(repos)),
 		KPIs:  buildKPIs(p, derive.DeriveTotals(c.facts), derive.DeriveTotals(c.prior), cost, reworkView),
 		Repos: repos, Features: features, Ranges: tabs,

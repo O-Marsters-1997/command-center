@@ -68,7 +68,8 @@ type RepoRow struct {
 
 type ReposPage struct {
 	ProjectsPane    `tstype:",extends"`
-	LastImportError option.Option[ImportError] `json:"last_import_error"`
+	LastImportError option.Option[ImportError]        `json:"last_import_error"`
+	Empty           option.Option[viewkit.EmptyState] `json:"empty"`
 }
 
 type RepoGroup struct {
@@ -226,7 +227,11 @@ func (r *Reader) Repos(
 	if err != nil {
 		return ReposPage{}, err
 	}
-	return ReposPage{ProjectsPane: pane, LastImportError: importErr}, nil
+	page := ReposPage{ProjectsPane: pane, LastImportError: importErr}
+	if len(pane.Groups) == 0 && pane.Shipped.Hidden == 0 {
+		page.Empty = reposConsole()
+	}
+	return page, nil
 }
 
 func (r *Reader) projectsPane(

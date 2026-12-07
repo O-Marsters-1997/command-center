@@ -10,6 +10,7 @@ import { icon } from "@cc/ui/icon.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { DropdownMenu, type MenuItem } from "@cc/ui/dropdown-menu.tsx";
+import { Console } from "@cc/ui/console.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { iconButton } from "@cc/ui/icon-button.tsx";
 import { Input } from "@cc/ui/input.tsx";
@@ -399,9 +400,7 @@ function Content(props: { submit: Submit; busy: boolean; newProject: boolean; on
           </a>
         </p>
       </Show>
-      <Show when={page.groups.length === 0 && !page.shipped.hidden}>
-        <EmptyState>No repos tracked. Track a repo above to start launching agents in it.</EmptyState>
-      </Show>
+      <Show when={page.empty}>{(state) => <Console state={state()} />}</Show>
       <NewProject
         page={page}
         open={props.newProject}
