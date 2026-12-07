@@ -288,7 +288,8 @@ func BuildRailGroups(rows []Row, settled []reconcile.SettledTicket, now time.Tim
 	var groups []RailGroup
 	for _, key := range railOrder {
 		members := byGroup[key]
-		if len(members) == 0 && (key != RailDone || len(recent) == 0) {
+		hasRecentDone := key == RailDone && len(recent) > 0
+		if len(members) == 0 && !hasRecentDone {
 			continue
 		}
 		slices.SortFunc(members, func(a, b ranked) int {
@@ -316,8 +317,9 @@ func BuildRailGroups(rows []Row, settled []reconcile.SettledTicket, now time.Tim
 
 func scopeSettled(settled []reconcile.SettledTicket, params RailParams) []reconcile.SettledTicket {
 	return slices.DeleteFunc(slices.Clone(settled), func(s reconcile.SettledTicket) bool {
-		return params.Repo != "" && s.Repo != params.Repo ||
-			params.Project != "" && !slices.Contains(params.ProjectRepos, s.Repo)
+		outsideRepo := params.Repo != "" && s.Repo != params.Repo
+		outsideProject := params.Project != "" && !slices.Contains(params.ProjectRepos, s.Repo)
+		return outsideRepo || outsideProject
 	})
 }
 
