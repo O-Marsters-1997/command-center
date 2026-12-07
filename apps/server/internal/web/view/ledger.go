@@ -265,7 +265,9 @@ type settledScope struct {
 	feature string
 }
 
-func (r *Reader) settled(ctx context.Context, sc settledScope, q reconcile.SettledQuery) (reconcile.SettledPage, error) {
+func (r *Reader) settled(
+	ctx context.Context, sc settledScope, q reconcile.SettledQuery,
+) (reconcile.SettledPage, error) {
 	if sc.none {
 		return reconcile.SettledPage{}, nil
 	}
