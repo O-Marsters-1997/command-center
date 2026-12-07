@@ -88,7 +88,6 @@ func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
 	if params.Feature != "" {
 		add("Feature: "+params.Feature, func(p *Params) { p.Feature = "" })
 	}
-	what := "open"
 	if params.Filter != SectionUnknown {
 		i := slices.IndexFunc(sectionOrder, func(s Section) bool { return s.Key == params.Filter })
 		title := string(params.Filter)
@@ -96,9 +95,6 @@ func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
 			title = sectionOrder[i].Title
 		}
 		add("State: "+title, func(p *Params) { p.Filter = SectionUnknown })
-		if params.Filter == SectionDone {
-			what = "done"
-		}
 	}
 	if len(chips) == 0 {
 		return option.None[viewkit.EmptyState]()
@@ -109,8 +105,8 @@ func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
 	}
 	return option.Some(viewkit.EmptyState{
 		Kind:    viewkit.EmptyFiltered,
-		Title:   fmt.Sprintf("No %s tickets match", what),
-		Body:    fmt.Sprintf("Nothing %s matches all %d %s. Remove one, or clear them.", what, len(chips), filters),
+		Title:   "No open tickets match",
+		Body:    fmt.Sprintf("Nothing open matches all %d %s. Remove one, or clear them.", len(chips), filters),
 		Actions: []viewkit.EmptyAction{{Label: "Clear filters", Path: ticketsPath, Key: "Esc"}},
 		Keys:    []viewkit.KeyHint{},
 		Chips:   chips,

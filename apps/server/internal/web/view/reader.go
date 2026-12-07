@@ -54,6 +54,8 @@ type Board struct {
 	Features         []FeatureProgress                 `json:"features"`
 	WaveLine         string                            `json:"wave_line"`
 	Empty            option.Option[viewkit.EmptyState] `json:"empty"`
+	Done             option.Option[DoneTab]            `json:"done"`
+	DoneLink         option.Option[DoneLink]           `json:"done_link"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -221,6 +223,7 @@ func (r *Reader) Snapshot() (derive.Snapshot, error) {
 }
 
 func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board, error) {
+	rawFeature := params.Feature
 	f, err := r.loadFrame(ctx, now, params)
 	if err != nil {
 		return Board{}, fmt.Errorf("load frame: %w", err)
@@ -238,13 +241,18 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	if params.Feature != "" {
 		chrome.Crumbs = featureCrumbs(scoped, params.Feature)
 	}
-	sections := Sectioned(scoped)
-	empty, err := launchConsole(f, "No tickets yet")
+	sections := slices.DeleteFunc(Sectioned(scoped), func(s Section) bool { return s.Key == SectionDone })
+	launch, err := launchConsole(f, "No tickets yet")
 	if err != nil {
 		return Board{}, fmt.Errorf("build empty state: %w", err)
 	}
-	chrome.LaunchInPage = empty.IsSome()
-	if empty.IsNone() && len(f.rows) > 0 && shownRows(filterSections(sections, params.Filter)) == 0 {
+	done, err := r.doneView(ctx, f, rawFeature, openCount(scoped), launch)
+	if err != nil {
+		return Board{}, err
+	}
+	empty := done.empty
+	chrome.LaunchInPage = empty.IsSome() && empty.Unwrap().Kind != viewkit.EmptyFiltered
+	if empty.IsNone() && done.tab.IsNone() && len(f.rows) > 0 && shownRows(filterSections(sections, params.Filter)) == 0 {
 		empty = filteredConsole(params)
 	}
 	blocking := make(map[derive.TicketURL][]derive.TicketURL, len(scoped))
@@ -316,7 +324,9 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),
-		Tabs:             filterTabs(sections, params),
+		Tabs:             filterTabs(sections, params, done.total),
+		Done:             done.tab,
+		DoneLink:         done.link,
 		BoardPath:        params.BoardPath(),
 		BoardPollSeconds: r.boardPollSeconds,
 		in:               f.in,

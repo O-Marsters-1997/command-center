@@ -27,6 +27,8 @@ type (
 	ImportError      = store.ImportError
 	Settlement       = store.Settlement
 	SettledTicket    = store.SettledTicket
+	SettledQuery     = store.SettledQuery
+	SettledPage      = store.SettledPage
 	SettledOutcome   = store.SettledOutcome
 
 	Effort         = workflow.Effort

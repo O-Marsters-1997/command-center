@@ -159,3 +159,115 @@ func TestStore_ClaimExpiredRunLogs(t *testing.T) {
 		t.Errorf("second ClaimExpiredRunLogs = %v, want none", got)
 	}
 }
+
+func TestStore_SettledTickets(t *testing.T) {
+	t.Parallel()
+	store := openStore(t)
+	tickets := []storepkg.Ticket{
+		{URL: "sandbox://CC-1", Repo: "a", Branch: "b1", Title: "Add the ledger", Feature: "ledger"},
+		{URL: "sandbox://CC-2", Repo: "a", Branch: "b2", Title: "Fix paging", Feature: "ledger"},
+		{URL: "sandbox://CC-3", Repo: "b", Branch: "b3", Title: "Rotate keys", Feature: "keys"},
+	}
+	if err := store.UpsertTickets(t.Context(), tickets); err != nil {
+		t.Fatalf("UpsertTickets: %v", err)
+	}
+	settle := func(url string, at time.Time, s storepkg.Settlement) {
+		t.Helper()
+		if err := store.Withdraw(t.Context(), derive.TicketURL(url), at, s); err != nil {
+			t.Fatalf("Withdraw(%s): %v", url, err)
+		}
+	}
+	settle("sandbox://CC-1", testNow, storepkg.Settlement{
+		Outcome: storepkg.SettledMerged, LaunchToMerge: option.Some(time.Hour), CostUSD: 1.5,
+	})
+	settle("sandbox://CC-2", testNow.Add(time.Hour), storepkg.Settlement{
+		Outcome: storepkg.SettledMerged, LaunchToMerge: option.Some(3 * time.Hour), CostUSD: 2,
+	})
+	settle("sandbox://CC-3", testNow.Add(2*time.Hour), storepkg.Settlement{Outcome: storepkg.SettledClosed, CostUSD: 0.5})
+
+	tests := []struct {
+		name       string
+		query      storepkg.SettledQuery
+		wantURLs   []string
+		wantTotal  int
+		wantMerged int
+		wantCost   float64
+		wantMedian option.Option[time.Duration]
+	}{
+		{
+			name:      "newest first with the summary over every match",
+			query:     storepkg.SettledQuery{Limit: 50},
+			wantURLs:  []string{"sandbox://CC-3", "sandbox://CC-2", "sandbox://CC-1"},
+			wantTotal: 3, wantMerged: 2, wantCost: 4, wantMedian: option.Some(2 * time.Hour),
+		},
+		{
+			name:      "paging keeps the totals",
+			query:     storepkg.SettledQuery{Limit: 1, Offset: 1},
+			wantURLs:  []string{"sandbox://CC-2"},
+			wantTotal: 3, wantMerged: 2, wantCost: 4, wantMedian: option.Some(2 * time.Hour),
+		},
+		{
+			name:      "repo and feature narrow together",
+			query:     storepkg.SettledQuery{Repos: []string{"a"}, Feature: "ledger", Limit: 50},
+			wantURLs:  []string{"sandbox://CC-2", "sandbox://CC-1"},
+			wantTotal: 2, wantMerged: 2, wantCost: 3.5, wantMedian: option.Some(2 * time.Hour),
+		},
+		{
+			name:      "since drops older settlements",
+			query:     storepkg.SettledQuery{Since: option.Some(testNow.Add(30 * time.Minute)), Limit: 50},
+			wantURLs:  []string{"sandbox://CC-3", "sandbox://CC-2"},
+			wantTotal: 2, wantMerged: 1, wantCost: 2.5, wantMedian: option.Some(3 * time.Hour),
+		},
+		{
+			name:      "search matches title case-insensitively",
+			query:     storepkg.SettledQuery{Search: "KEYS", Limit: 50},
+			wantURLs:  []string{"sandbox://CC-3"},
+			wantTotal: 1, wantCost: 0.5, wantMedian: option.None[time.Duration](),
+		},
+		{
+			name:       "no match leaves an empty summary",
+			query:      storepkg.SettledQuery{Search: "nothing", Limit: 50},
+			wantURLs:   []string{},
+			wantMedian: option.None[time.Duration](),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := store.SettledTickets(t.Context(), tt.query)
+			if err != nil {
+				t.Fatalf("SettledTickets(%+v): %v", tt.query, err)
+			}
+			urls := make([]string, len(got.Tickets))
+			for i, s := range got.Tickets {
+				urls[i] = s.URL
+			}
+			if diff := cmp.Diff(tt.wantURLs, urls); diff != "" {
+				t.Errorf("SettledTickets(%+v) urls mismatch (-want +got):\n%s", tt.query, diff)
+			}
+			if got.Total != tt.wantTotal || got.Merged != tt.wantMerged || got.Closed != tt.wantTotal-tt.wantMerged ||
+				got.CostUSD != tt.wantCost || !sameOption(got.MedianLaunchToMerge, tt.wantMedian) {
+				t.Errorf("SettledTickets(%+v) summary = %+v, want total %d merged %d cost %v median %v",
+					tt.query, got, tt.wantTotal, tt.wantMerged, tt.wantCost, tt.wantMedian)
+			}
+		})
+	}
+
+	t.Run("features list each settled feature once within the repos", func(t *testing.T) {
+		t.Parallel()
+		all, err := store.SettledFeatures(t.Context(), nil)
+		if err != nil {
+			t.Fatalf("SettledFeatures: %v", err)
+		}
+		if diff := cmp.Diff([]string{"keys", "ledger"}, all); diff != "" {
+			t.Errorf("SettledFeatures(nil) mismatch (-want +got):\n%s", diff)
+		}
+		inA, err := store.SettledFeatures(t.Context(), []string{"a"})
+		if err != nil {
+			t.Fatalf("SettledFeatures(a): %v", err)
+		}
+		if diff := cmp.Diff([]string{"ledger"}, inA); diff != "" {
+			t.Errorf("SettledFeatures(a) mismatch (-want +got):\n%s", diff)
+		}
+	})
+}
