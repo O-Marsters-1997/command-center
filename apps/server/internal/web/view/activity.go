@@ -46,19 +46,6 @@ func (r ActivityRange) since(now time.Time) time.Time {
 	return time.Time{}
 }
 
-func (r ActivityRange) phrase() string {
-	switch r {
-	case RangeToday:
-		return " today"
-	case Range7d:
-		return " in the last 7 days"
-	case Range30d:
-		return " in the last 30 days"
-	case RangeAny:
-	}
-	return ""
-}
-
 type ActivityParams struct {
 	Query   string               `json:"query"`
 	Outcome derive.IntentOutcome `json:"outcome"`
@@ -126,24 +113,24 @@ func (p ActivityParams) pagePath(page int) string {
 
 type ActivityPage struct {
 	Chrome    `tstype:",extends"`
-	Params    ActivityParams               `json:"params"`
-	Counts    map[derive.IntentOutcome]int `json:"counts"`
-	Days      []ActivityDay                `json:"days"`
-	Total     int                          `json:"total"`
-	Page      int                          `json:"page"`
-	Pages     int                          `json:"pages"`
-	Verbs     []derive.Verb                `json:"verbs"`
-	Empty     string                       `json:"empty"`
-	Tabs      []ActivityTab                `json:"tabs"`
-	Features  []string                     `json:"features"`
-	Projects  []string                     `json:"projects"`
-	ReadError string                       `json:"read_error"`
-	First     int                          `json:"first"`
-	Last      int                          `json:"last"`
-	NewerPath string                       `json:"newer_path"`
-	OlderPath string                       `json:"older_path"`
-	ClearPath string                       `json:"clear_path"`
-	Filtered  bool                         `json:"filtered"`
+	Params    ActivityParams                    `json:"params"`
+	Counts    map[derive.IntentOutcome]int      `json:"counts"`
+	Days      []ActivityDay                     `json:"days"`
+	Total     int                               `json:"total"`
+	Page      int                               `json:"page"`
+	Pages     int                               `json:"pages"`
+	Verbs     []derive.Verb                     `json:"verbs"`
+	Empty     option.Option[viewkit.EmptyState] `json:"empty"`
+	Tabs      []ActivityTab                     `json:"tabs"`
+	Features  []string                          `json:"features"`
+	Projects  []string                          `json:"projects"`
+	ReadError string                            `json:"read_error"`
+	First     int                               `json:"first"`
+	Last      int                               `json:"last"`
+	NewerPath string                            `json:"newer_path"`
+	OlderPath string                            `json:"older_path"`
+	ClearPath string                            `json:"clear_path"`
+	Filtered  bool                              `json:"filtered"`
 }
 
 func (p ActivityPage) all() int {
@@ -289,13 +276,15 @@ func NewActivityPage(
 	page.Params.Page = page.Page
 	lo := (page.Page - 1) * activityPageSize
 	page.Days = groupDays(matched[lo:min(lo+activityPageSize, len(matched))], now)
-	page.Empty = emptyActivity(p, len(rows))
+	page.ClearPath = withQuery("/activity", Params{Project: chrome.ProjectScope}.Query())
+	if page.Total == 0 {
+		page.Empty = activityConsole(p, page.ClearPath)
+	}
 	page.Tabs = page.tabs()
 	page.First = min((page.Page-1)*activityPageSize+1, page.Total)
 	page.Last = min(page.Page*activityPageSize, page.Total)
 	page.NewerPath, page.OlderPath = page.newerPath(), page.olderPath()
 	page.Filtered = p.Filtered()
-	page.ClearPath = withQuery("/activity", Params{Project: chrome.ProjectScope}.Query())
 	return page
 }
 
@@ -326,32 +315,6 @@ func dayLabel(day, now time.Time) (label, sub string) {
 		return "Yesterday", day.Format("Monday 2 January")
 	}
 	return day.Format("Mon 2 Jan"), ""
-}
-
-func emptyActivity(p ActivityParams, history int) string {
-	if history == 0 && !p.Filtered() {
-		return "No actions in the last 30 days."
-	}
-	var b strings.Builder
-	b.WriteString("No ")
-	if p.Outcome != derive.IntentInProgress {
-		b.WriteString(string(p.Outcome) + " ")
-	}
-	b.WriteString("actions")
-	if p.Verb != derive.VerbUnknown {
-		b.WriteString(" of " + string(p.Verb))
-	}
-	if p.Project != "" {
-		b.WriteString(" in " + p.Project)
-	}
-	if p.Feature != "" {
-		b.WriteString(" on " + p.Feature)
-	}
-	if p.Query != "" {
-		fmt.Fprintf(&b, " match '%s'", p.Query)
-	}
-	b.WriteString(p.Range.phrase() + ".")
-	return b.String()
 }
 
 func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) (ActivityPage, error) {

@@ -16,14 +16,15 @@ const (
 	Range7d  Range = "7d"
 	Range30d Range = "30d"
 	Range90d Range = "90d"
+	RangeAll Range = "all"
 )
 
 func ParseRange(s string) (Range, error) {
 	switch r := Range(s); r {
-	case Range7d, Range30d, Range90d:
+	case Range7d, Range30d, Range90d, RangeAll:
 		return r, nil
 	}
-	return "", fmt.Errorf("parse range %q: want 7d, 30d or 90d", s)
+	return "", fmt.Errorf("parse range %q: want 7d, 30d, 90d or all", s)
 }
 
 func (r Range) days() int {
@@ -41,6 +42,10 @@ func (r Range) days() int {
 type Window struct{ Since, Until time.Time }
 
 func Windows(r Range, now time.Time) (current, prior Window) {
+	if r == RangeAll {
+		epoch := time.Unix(0, 0).UTC()
+		return Window{Since: epoch, Until: now}, Window{Since: epoch, Until: epoch}
+	}
 	span := time.Duration(r.days()) * 24 * time.Hour
 	return Window{Since: now.Add(-span), Until: now}, Window{Since: now.Add(-2 * span), Until: now.Add(-span)}
 }
@@ -231,6 +236,9 @@ func bucketsOf(sorted []TicketFact, r Range, summary func([]TicketFact) float64)
 	if len(sorted) == 0 {
 		return nil
 	}
+	if r == RangeAll {
+		return allBuckets(sorted, summary)
+	}
 	count, step := 7, 1
 	if r != Range7d {
 		count, step = 5, 7
@@ -249,6 +257,30 @@ func bucketsOf(sorted []TicketFact, r Range, summary func([]TicketFact) float64)
 		if i := slices.IndexFunc(out, func(b Bucket) bool { return b.Start.Equal(start) }); i >= 0 {
 			groups[i] = append(groups[i], f)
 		}
+	}
+	for i, g := range groups {
+		out[i].Median, out[i].N = summary(g), len(g)
+	}
+	return out
+}
+
+const allBucketCap = 13
+
+func allBuckets(sorted []TicketFact, summary func([]TicketFact) float64) []Bucket {
+	first := bucketStart(sorted[0].MergedAt, 7)
+	weekIndex := func(f TicketFact) int {
+		return int(bucketStart(f.MergedAt, 7).Sub(first).Hours() / (7 * 24))
+	}
+	lastWeek := weekIndex(sorted[len(sorted)-1])
+	width := (lastWeek + allBucketCap) / allBucketCap
+	out := make([]Bucket, lastWeek/width+1)
+	groups := make([][]TicketFact, len(out))
+	for i := range out {
+		out[i].Start = first.AddDate(0, 0, i*width*7)
+	}
+	for _, f := range sorted {
+		i := weekIndex(f) / width
+		groups[i] = append(groups[i], f)
 	}
 	for i, g := range groups {
 		out[i].Median, out[i].N = summary(g), len(g)

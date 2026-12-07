@@ -150,6 +150,35 @@ func TestFactoryPage(t *testing.T) {
 		}
 	})
 
+	t.Run("merged lists settled tickets with the live ones", func(t *testing.T) {
+		t.Parallel()
+		st := openStore(t)
+		reconciletest.Tickets(t, st, store.Ticket{URL: "sandbox://LIVE", Repo: "cc-sandbox", Branch: "live"})
+		settlement := store.Settlement{Outcome: store.SettledMerged}
+		for i := 1; i <= 12; i++ {
+			url := fmt.Sprintf("sandbox://S-%d", i)
+			reconciletest.Tickets(t, st, store.Ticket{URL: url, Repo: "cc-sandbox", Branch: fmt.Sprintf("s-%d", i)})
+			at := testNow.Add(time.Duration(i) * time.Minute)
+			if i == 12 {
+				settlement.Outcome = store.SettledClosed
+			}
+			if err := st.Withdraw(t.Context(), derive.TicketURL(url), at, settlement); err != nil {
+				t.Fatalf("Withdraw %s: %v", url, err)
+			}
+		}
+		if err := st.SaveObservation(t.Context(), derive.Observation{ObservedAt: testNow}); err != nil {
+			t.Fatalf("SaveObservation: %v", err)
+		}
+
+		page := getFactory(t, newServer(st, testNow.Add(time.Hour)), "")
+		_, at := page.column(t, "merged")
+		merged := page.Lanes[0].Cols[at]
+		if len(merged.Cards) != 10 || merged.Cards[0].URL != "sandbox://S-11" || merged.SeeAll != "/tickets?filter=done" {
+			t.Errorf("merged = %d cards, see all %q; want 10 led by S-11 (closed S-12 left out), /tickets?filter=done",
+				len(merged.Cards), merged.SeeAll)
+		}
+	})
+
 	t.Run("scope narrows the floor", func(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)

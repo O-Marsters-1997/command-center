@@ -1,7 +1,7 @@
-import type { LaunchPreviewView } from "@cc/wire/view.ts";
+import type { LaunchModal, LaunchPreviewView } from "@cc/wire/view.ts";
 import { createSignal } from "solid-js";
 import { verbFailure } from "../lib/failure.ts";
-import { post, request } from "./client.ts";
+import { get, post, request } from "./client.ts";
 
 export const postVerb = async (fields: Record<string, string>) => void (await post("/api/verb", fields));
 
@@ -10,6 +10,26 @@ export const postPause = async (path: string) => void (await post(path, {}));
 export const postUndo = async (fields: Record<string, string>) => void (await post("/api/verb/undo", fields));
 
 export const postLaunch = async (body: URLSearchParams) => void (await post("/api/launch", body));
+
+export async function launchWithDefaults(feature: string) {
+  const modal = await get<LaunchModal>(`/api/launch/candidates?feature=${encodeURIComponent(feature)}`);
+  const launchable = modal.candidates.filter((c) => c.label !== "refused");
+  if (modal.pending || modal.refused || launchable.length === 0) throw new Error(`${feature} has nothing to launch.`);
+  const body = new URLSearchParams([
+    ["model", modal.default_model],
+    ["effort", ""],
+    ["workflow", modal.workflow],
+  ]);
+  for (const c of launchable) {
+    body.append("ticket", c.url);
+    body.append("hash", `${c.url} ${c.prompt_hash}`);
+  }
+  await postLaunch(body);
+}
+
+export const markVisit = async () => void (await request("/api/visit", { method: "POST", body: new URLSearchParams() }));
+
+export const trackRepo = async (repo: string) => void (await post("/api/repos/track", { repo }));
 
 export async function fetchLaunchPreview(picks: readonly string[]): Promise<LaunchPreviewView> {
   const body = new URLSearchParams(picks.map((url) => ["picks", url]));

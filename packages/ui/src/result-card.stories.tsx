@@ -38,6 +38,11 @@ export const WithRun: Story = {
   parameters: why("a finished run whose transcript can be reopened in place without leaving the card."),
 };
 
+export const LogExpired: Story = {
+  args: { run: <p class="m-0">kept</p>, runNoun: "transcript", expired: true, foot: undefined },
+  parameters: why("a settled run whose log was pruned says so instead of offering a transcript that is gone."),
+};
+
 export const Failed: Story = {
   args: { glyph: "failed", word: "Failed", foot: undefined, children: "CI failed on go test after the push." },
   parameters: why("a run that ended badly, so the outcome reads before the message."),

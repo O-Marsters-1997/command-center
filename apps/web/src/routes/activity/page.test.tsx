@@ -72,7 +72,7 @@ const page = {
   older_path: "",
   clear_path: "/activity",
   filtered: false,
-  empty: "",
+  empty: null,
   read_error: "",
 } as unknown as ActivityPage;
 

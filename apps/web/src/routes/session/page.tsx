@@ -12,7 +12,9 @@ import { Chart } from "@cc/ui/chart.tsx";
 import { Input } from "@cc/ui/input.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Select } from "@cc/ui/select.tsx";
+import { SettledSummary } from "@cc/ui/settled-summary.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
+import { shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
 import { DetailsPanel, detailsPanelId } from "../../components/layout/details-panel.tsx";
 import { ChangesPage } from "../changes/page.tsx";
@@ -635,7 +637,10 @@ function SessionBody(props: { page: SessionPage }) {
           </div>
         }
       >
-        <div class="mx-auto w-full max-w-(--col-w) min-w-0 flex-1 px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5">
+        <div class="mx-auto flex w-full max-w-(--col-w) min-w-0 flex-1 flex-col gap-[18px] px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5">
+          <Show when={props.page.settled}>
+            {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}
+          </Show>
           <Show
             when={props.page.insights_on}
             fallback={
@@ -650,7 +655,9 @@ function SessionBody(props: { page: SessionPage }) {
             <Insights page={props.page} />
           </Show>
         </div>
-        <Dock page={props.page} verbs={verbs} />
+        <Show when={!props.page.settled}>
+          <Dock page={props.page} verbs={verbs} />
+        </Show>
       </Show>
       <StackPanel page={props.page} />
       <VerbDialogs page={props.page} verbs={verbs} />

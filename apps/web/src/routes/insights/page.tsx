@@ -4,6 +4,7 @@ import { Kpi } from "@cc/ui/kpi.tsx";
 import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
+import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
@@ -560,6 +561,8 @@ export function Insights() {
               </>
             }
           />
+          <Show when={page.empty}>{(state) => <LaunchConsole state={state()} />}</Show>
+          <Show when={!page.empty}>
           <KpiStrip class="mb-4 max-phone:[--kpi-cols:2]">
             <For each={page.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
           </KpiStrip>
@@ -705,6 +708,7 @@ export function Insights() {
             <Hotspots rows={page.hotspots} days={days()} />
             <Pairs rows={page.pairs} days={days()} />
           </div>
+          </Show>
         </Loading>
       </Errored>
     </section>

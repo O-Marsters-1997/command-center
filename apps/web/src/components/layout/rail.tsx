@@ -14,6 +14,7 @@ import {
   railGroupHead,
   railHidden,
   railRow,
+  railSeeAll,
   railSearch,
   railText,
   railTitle,
@@ -90,6 +91,11 @@ function Group(props: { group: RailGroup; state: RailState }) {
         />
       </summary>
       <For each={props.group.rows}>{(row) => <Row row={row} />}</For>
+      <Show when={props.group.see_all !== ""}>
+        <a class={railSeeAll} href={props.group.see_all} data-rail-link data-rail="see-all">
+          See all done →
+        </a>
+      </Show>
     </details>
   );
 }

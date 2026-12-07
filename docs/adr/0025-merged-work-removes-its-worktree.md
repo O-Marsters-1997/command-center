@@ -36,8 +36,10 @@ so each retry would only add another refusal event.
 
 ## Consequences
 
-Merged tickets leave the rail a tick or two after the merge is observed, and their worktrees and
-local branches go with them. This supersedes the "merged offers only remove-worktree" reading in
+Merged tickets leave the live views a tick or two after the merge is observed, and their worktrees
+and local branches go with them. The ticket stays in the app as a settled snapshot, under Done
+([ADR 34](0034-settled-tickets-are-frozen-snapshots.md);
+`docs/prds/settled-and-empty-states.md`). This supersedes the "merged offers only remove-worktree" reading in
 [the new UI gap audit](../designs/new-ui-gap-audit.md#3-settle-auto-settle-on-merge-undo--partial).
 Any recorded refusal counts, including one that has since stopped being true: "neither merged nor
 withdrawn" from before the merge, or an agent that was awaiting an answer. Such a ticket waits for

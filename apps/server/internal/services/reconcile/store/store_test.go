@@ -297,12 +297,9 @@ func TestStore_WithdrawTicket(t *testing.T) {
 			t.Fatalf("RecordPush: %v", err)
 		}
 
-		withdrawnRuns, err := store.Withdraw(ctx, derive.TicketURL(ticket.URL), at.Add(time.Hour), false)
-		if err != nil {
+		closed := storepkg.Settlement{Outcome: storepkg.SettledClosed}
+		if err := store.Withdraw(ctx, derive.TicketURL(ticket.URL), at.Add(time.Hour), closed); err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
-		}
-		if diff := cmp.Diff([]derive.RunID{derive.RunID(runID)}, withdrawnRuns); diff != "" {
-			t.Errorf("WithdrawTicket() run ids mismatch (-want +got):\n%s", diff)
 		}
 
 		if got := readTickets(t, store); len(got) != 0 {
@@ -343,7 +340,8 @@ func TestStore_WithdrawTicket(t *testing.T) {
 				t.Fatalf("AppendEvent(%s): %v", e.Kind, err)
 			}
 		}
-		if _, err := store.Withdraw(ctx, derive.TicketURL(ticket.URL), testNow.Add(time.Hour), false); err != nil {
+		closed := storepkg.Settlement{Outcome: storepkg.SettledClosed}
+		if err := store.Withdraw(ctx, derive.TicketURL(ticket.URL), testNow.Add(time.Hour), closed); err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
 		events, err := store.Events(ctx)

@@ -2,7 +2,8 @@ import { flush } from "solid-js";
 import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, expect, test, vi } from "vitest";
 import { HomePage } from "./page.tsx";
-import type { Home, InboxItem } from "@cc/wire/view.ts";
+import type { Home, InboxItem, Recap } from "@cc/wire/view.ts";
+import type { EmptyState } from "@cc/wire/viewkit.ts";
 import { interact } from "../../test/diagnostics.ts";
 
 const item = (ref: string, over: Partial<InboxItem> = {}): InboxItem => ({
@@ -34,10 +35,14 @@ const view = (needs: InboxItem[]): Home =>
       limits: [{ label: "Five-hour", pct: 40, value: "40%", reset: "Resets in 1h", warn: false }],
     },
     features: [],
-    merged: [],
+    recap: recapState,
     empty: { needs: "Nothing needs you.", running: "Nothing is running.", next: "Nothing is queued." },
+    console: consoleState,
+    launch_in_page: consoleState !== null,
   }) as unknown as Home;
 
+let consoleState: EmptyState | null = null;
+let recapState: Recap | null = null;
 let needs: InboxItem[] = [];
 const posts: { path: string; body: URLSearchParams }[] = [];
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -54,6 +59,32 @@ afterEach(() => {
   fetchMock.mockClear();
   posts.length = 0;
   needs = [];
+  consoleState = null;
+  recapState = null;
+  vi.useRealTimers();
+});
+
+const recap = (title: string): Recap => ({
+  title,
+  meta: "1 merged · $2.10 · since Fri 17:40",
+  since: "Fri 17:40",
+  rows: [
+    {
+      ref: "#205",
+      path: "/s/acme/web/205",
+      title: "Result card per run",
+      glyph: "done",
+      outcome: "Merged",
+      facts: "2 runs",
+      feature_title: "talk",
+      repo: "acme/web",
+      cost: "$2.10",
+      age: { stamp: "2026-12-07T13:00:00Z" },
+    },
+  ],
+  done_line: "See all 9 done tickets",
+  done_path: "/tickets?filter=done",
+  insights_path: "/insights",
 });
 
 async function settle() {
@@ -100,4 +131,72 @@ test("an empty inbox shows its message", async () => {
   await settle();
 
   expect(container.querySelector("[data-block=needs]")?.textContent).toContain("Nothing needs you.");
+});
+
+test("a first-run console replaces the page body and the header launch button", async () => {
+  consoleState = {
+    kind: "first-run",
+    title: "Add a project",
+    body: "Start by tracking a repo.",
+    actions: [{ label: "Add a project", path: "/repos", key: "⏎", primary: true }],
+    keys: [],
+    compact: false,
+    chips: [],
+    clear: "",
+    launcher: null,
+  };
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  expect(container.querySelector("[data-console=first-run] h2")?.textContent).toBe("Add a project");
+  expect(container.querySelector("[data-block=needs]")).toBeNull();
+  expect(container.querySelector("a[href='/launch']")).toBeNull();
+});
+
+test("a busy Home ends in the recap fold with the done and insights links", async () => {
+  needs = [item("#1")];
+  recapState = recap("1 ticket settled since you were last here");
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  const fold = container.querySelector("details[data-block=recap]")!;
+  expect(fold.querySelector("summary")?.textContent).toContain("1 ticket settled since you were last here");
+  expect(fold.querySelectorAll("a[data-ref]")).toHaveLength(1);
+  expect(fold.querySelector("a[href='/tickets?filter=done']")?.textContent).toBe("See all 9 done tickets");
+  expect(fold.querySelector("a[href='/insights']")).not.toBeNull();
+});
+
+test("a caught-up Home shows the compact console, then the since ledger", async () => {
+  consoleState = {
+    kind: "caught-up",
+    title: "All caught up",
+    body: "Nothing needs you.",
+    actions: [],
+    keys: [{ label: "Search", keys: ["⌘", "K"] }],
+    compact: true,
+    chips: [],
+    clear: "",
+    launcher: null,
+  };
+  recapState = recap("Since you were last here");
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  expect(container.querySelector("[data-console=caught-up] h2")?.textContent).toBe("All caught up");
+  expect(container.querySelector("[data-block=recap] h2")?.textContent).toBe("Since you were last here");
+  expect(container.querySelector("[data-block=needs]")).toBeNull();
+});
+
+test("Home marks the visit once it has been on screen for 5 seconds", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", fetchMock);
+  render(() => <HomePage />);
+  await vi.advanceTimersByTimeAsync(4900);
+  expect(posts).toHaveLength(0);
+
+  await vi.advanceTimersByTimeAsync(200);
+  expect(posts.map((p) => p.path)).toEqual(["/api/visit"]);
 });

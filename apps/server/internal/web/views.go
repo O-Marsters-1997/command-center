@@ -72,6 +72,13 @@ func (s *Server) home(ctx context.Context, _ noQuery) (view.Home, error) {
 	return home, nil
 }
 
+func (s *Server) markVisit(ctx context.Context, _ noQuery) (struct{}, error) {
+	if err := s.reconcile.MarkVisit(ctx, s.clock.Now()); err != nil {
+		return struct{}{}, fmt.Errorf("mark visit: %w", err)
+	}
+	return struct{}{}, nil
+}
+
 func (s *Server) tickets(ctx context.Context, q url.Values) (view.Board, error) {
 	q.Set("all", "1")
 	board, err := s.view.Board(ctx, s.clock.Now(), view.ParseParams(q))

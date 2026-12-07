@@ -870,7 +870,8 @@ func TestSessionInsightsTab(t *testing.T) {
 	t.Run("a withdrawn merged ticket still opens its insights", func(t *testing.T) {
 		t.Parallel()
 		st := insightsTicketStore(t, now, true)
-		if _, err := st.Withdraw(t.Context(), "https://github.com/acme/alpha/issues/7", now, true); err != nil {
+		merged := storepkg.Settlement{Outcome: storepkg.SettledMerged}
+		if err := st.Withdraw(t.Context(), "https://github.com/acme/alpha/issues/7", now, merged); err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
 		page, _ := getSessionAt(t, st, now, "/s/acme/alpha/7?log=insights")
@@ -879,15 +880,52 @@ func TestSessionInsightsTab(t *testing.T) {
 		}
 	})
 
-	t.Run("a withdrawn ticket that never merged stays not found", func(t *testing.T) {
+	t.Run("a settled ticket that closed unmerged still opens", func(t *testing.T) {
 		t.Parallel()
 		st := insightsTicketStore(t, now, false)
-		if _, err := st.Withdraw(t.Context(), "https://github.com/acme/alpha/issues/7", now, false); err != nil {
+		closed := storepkg.Settlement{Outcome: storepkg.SettledClosed}
+		if err := st.Withdraw(t.Context(), "https://github.com/acme/alpha/issues/7", now, closed); err != nil {
 			t.Fatalf("WithdrawTicket: %v", err)
 		}
 		rec := do(t, newServer(st, now), http.MethodGet, "/api/s/acme/alpha/7?log=insights", req{})
-		if rec.Code != http.StatusNotFound {
-			t.Errorf("GET withdrawn unmerged session = %d, want 404", rec.Code)
+		if rec.Code != http.StatusOK {
+			t.Errorf("GET settled closed session = %d, want 200", rec.Code)
+		}
+	})
+
+	t.Run("a settled ticket carries its summary, no verbs and run logs flagged once expired", func(t *testing.T) {
+		t.Parallel()
+		st := insightsTicketStore(t, now, true)
+		merged := storepkg.Settlement{
+			Outcome: storepkg.SettledMerged, PRNumber: option.Some(12), CostUSD: 4.2,
+			LaunchToMerge: option.Some(2 * time.Hour), PushesToGreen: option.Some(1),
+		}
+		if err := st.Withdraw(t.Context(), "https://github.com/acme/alpha/issues/7", now, merged); err != nil {
+			t.Fatalf("Withdraw: %v", err)
+		}
+		page, _ := getSessionAt(t, st, now.Add(time.Hour), "/s/acme/alpha/7?log=insights")
+		want := view.SettledSummary{
+			Outcome: "Merged", PR: "#12", PRPath: "https://github.com/acme/alpha/pull/12",
+			LaunchToMerge: "2h 00m", PushesToGreen: "1", Cost: "$4.20",
+			Settled: view.Age{Stamp: now.UTC().Format(time.RFC3339)},
+		}
+		if diff := cmp.Diff(want, page.Settled.UnwrapOr(view.SettledSummary{})); diff != "" {
+			t.Errorf("settled summary mismatch (-want +got):\n%s", diff)
+		}
+		if len(page.Actions) != 0 {
+			t.Errorf("actions = %v, want none for a settled ticket", page.Actions)
+		}
+		if len(page.Insights.Runs) != 1 || page.Insights.Runs[0].LogExpired {
+			t.Errorf("runs = %+v, want one run with its log kept", page.Insights.Runs)
+		}
+
+		expiry := now.Add(storepkg.RunLogRetention + time.Hour)
+		if _, err := st.ClaimExpiredRunLogs(t.Context(), expiry); err != nil {
+			t.Fatalf("ClaimExpiredRunLogs: %v", err)
+		}
+		page, _ = getSessionAt(t, st, expiry, "/s/acme/alpha/7?log=insights")
+		if !page.Insights.Runs[0].LogExpired {
+			t.Errorf("run log_expired = false, want true after the retention window")
 		}
 	})
 

@@ -94,8 +94,35 @@ func TestModule_Frame(t *testing.T) {
 		want := reconcile.FrameOf(f.Input, derive.Daemon{
 			MaxAgents: 1, MaxVerifies: 1, Workflows: reconcile.Workflows(config.Workflows()),
 		})
+		want.Settled = []store.SettledTicket{}
 		if diff := cmp.Diff(want, f, exportAll); diff != "" {
 			t.Errorf("Frame() under max_agents 1 mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("loads only tickets settled in the last seven days", func(t *testing.T) {
+		t.Parallel()
+		m, st := open(t)
+		for url, settledAt := range map[string]time.Time{
+			"sandbox://CC-2": at.Add(-time.Hour), "sandbox://CC-3": at.Add(-8 * 24 * time.Hour),
+		} {
+			reconciletest.FeatureTicket(t, st, url, "cc-sandbox", "feat-a")
+			merged := store.Settlement{Outcome: store.SettledMerged}
+			if err := st.Withdraw(t.Context(), derive.TicketURL(url), settledAt, merged); err != nil {
+				t.Fatalf("Withdraw(%s): %v", url, err)
+			}
+		}
+
+		f, err := m.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
+		if err != nil {
+			t.Fatalf("Frame: %v", err)
+		}
+		var got []string
+		for _, s := range f.Settled {
+			got = append(got, s.URL)
+		}
+		if diff := cmp.Diff([]string{"sandbox://CC-2"}, got); diff != "" {
+			t.Errorf("Frame().Settled urls mismatch (-want +got):\n%s", diff)
 		}
 	})
 

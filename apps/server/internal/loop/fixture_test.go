@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -27,6 +29,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 )
 
@@ -35,6 +38,17 @@ type noRepos struct{ repos.Store }
 func (noRepos) Repos(context.Context) ([]repos.Repo, error) { return nil, nil }
 
 func (noRepos) SetRepoState(context.Context, repos.Repo) error { return nil }
+
+type lazyInsights struct {
+	st   *storepkg.Store
+	once sync.Once
+	mod  *insights.Module
+}
+
+func (l *lazyInsights) Ticket(ctx context.Context, url string, fit spend.Result) (insights.TicketReport, error) {
+	l.once.Do(func() { l.mod = insights.New(cctest.Pool(l.st), nil, nil, discardLog) })
+	return l.mod.Ticket(ctx, url, fit)
+}
 
 type noSpend struct{}
 
@@ -113,6 +127,9 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	}
 	if deps.Reconcile == nil {
 		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), deps.Config, nil)
+	}
+	if deps.Insights == nil {
+		deps.Insights = &lazyInsights{st: st}
 	}
 	if deps.Forge == nil {
 		deps.Forge = &ghtest.Forge{}

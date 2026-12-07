@@ -15,6 +15,8 @@ export function ResultCard(props: {
   meta?: string | undefined;
   foot?: JSX.Element;
   run?: JSX.Element;
+  runNoun?: string;
+  expired?: boolean | undefined;
   children?: JSX.Element;
 }) {
   const [open, setOpen] = createSignal(false, { name: "result-card-open" });
@@ -36,10 +38,13 @@ export function ResultCard(props: {
       <Show when={props.children}>
         <div data-part="body" class="text-md leading-[1.6] text-pretty text-fg-2">{props.children}</div>
       </Show>
-      <Show when={props.foot || props.run}>
+      <Show when={props.foot || props.run || props.expired}>
         <div data-part="foot" class="flex items-center gap-3 border-t border-border-soft pt-2.5">
           {props.foot}
-          <Show when={props.run}>
+          <Show when={props.expired}>
+            <span class="ml-auto text-sm text-meta">Transcript expired: the log is no longer kept</span>
+          </Show>
+          <Show when={props.run && !props.expired}>
             <button
               type="button"
               class="ml-auto inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent pr-1 pl-2 text-sm text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg focus-visible:shadow-focus focus-visible:outline-none"
@@ -48,7 +53,7 @@ export function ResultCard(props: {
                 setOpen((o) => !o);
               }}
             >
-              <span>{open() ? "Hide run" : "Show run"}</span>
+              <span>{open() ? "Hide" : "Show"} {props.runNoun ?? "run"}</span>
               <Icon
                 name="chev"
                 class="size-3.5 text-meta transition-[rotate] duration-(--motion-base) ease-(--ease-out) in-aria-expanded:rotate-90"
@@ -57,7 +62,7 @@ export function ResultCard(props: {
           </Show>
         </div>
       </Show>
-      <Show when={open() && props.run}>
+      <Show when={open() && props.run && !props.expired}>
         <div class="-mt-2.5 flex flex-col gap-[18px] pt-3.5 pb-1">{props.run}</div>
       </Show>
     </section>

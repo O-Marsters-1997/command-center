@@ -235,7 +235,7 @@ func TestRail(t *testing.T) {
 		do(t, server, http.MethodPost, "/api/verb", req{Form: removeWorktreeForm()})
 
 		rows := railRows(railJSON(t, server, "/api/rail"), view.RailDone)
-		if len(rows) != 1 || rows[0].Trail != "Remove worktree queued" {
+		if len(rows) != 1 || rows[0].Trail != "Settle queued" {
 			t.Errorf("done rows after POST /verb = %+v, want one with the queued removal as its trail", rows)
 		}
 	})

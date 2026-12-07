@@ -217,7 +217,7 @@
      "running": "1 running"
     }
    ],
-   "merged": [],
+   "recap": null,
    "empty": {
     "needs": "Nothing needs you.",
     "running": "Nothing is running.",
@@ -13445,6 +13445,7 @@
     }
    ],
    "projects": [],
+   "shipped": {"on": false, "hidden": 0, "path": "/repos?shipped=1"},
    "new_project": {
     "repos": [
      "acme/api",

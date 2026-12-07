@@ -32,7 +32,7 @@ export interface ActivityPage extends Chrome {
   page: number /* int */;
   pages: number /* int */;
   verbs: plan.Verb[];
-  empty: string;
+  empty: Option<viewkit.EmptyState>;
   tabs: ActivityTab[];
   features: string[];
   projects: string[];
@@ -226,14 +226,7 @@ export interface LaunchModal {
   candidates: Candidate[];
 }
 export interface LaunchPicker {
-  features: LaunchFeature[];
-}
-export interface LaunchFeature {
-  name: string;
-  project: viewkit.ProjectMark;
-  path: string;
-  now: number /* int */;
-  on_unlock: number /* int */;
+  features: viewkit.LaunchFeature[];
 }
 
 //////////
@@ -305,6 +298,7 @@ export interface Chrome {
   project_scope: string;
   nav: NavItem[];
   tray: Tray;
+  launch_in_page: boolean;
 }
 export interface Home extends Chrome {
   sub: string;
@@ -313,7 +307,8 @@ export interface Home extends Chrome {
   next: NextItem[];
   usage: Usage;
   features: FeatureProgress[];
-  merged: MergedItem[];
+  recap: Option<Recap>;
+  console: Option<viewkit.EmptyState>;
   empty: HomeEmpty;
 }
 export interface Crumb {
@@ -353,6 +348,19 @@ export interface Limit {
 export interface SpendPaused {
   pct: number /* int */;
   limit: number /* int */;
+}
+
+//////////
+// source: empty.go
+
+export interface Recap {
+  title: string;
+  meta: string;
+  since: string;
+  rows: LedgerRow[];
+  done_line: string;
+  done_path: string;
+  insights_path: string;
 }
 
 //////////
@@ -439,6 +447,7 @@ export interface Factory {
   slots: Slots;
   waves: FeatureWaves[];
   paused: Option<PauseView>;
+  empty: Option<viewkit.EmptyState>;
 }
 export interface PauseView {
   cause: "owner" | "usage" | "";
@@ -550,12 +559,6 @@ export interface FeatureProgress {
   pct: number /* int */;
   running: string;
 }
-export interface MergedItem {
-  ref: string;
-  path: string;
-  title: string;
-  meta: string;
-}
 export interface Usage {
   spend: viewkit.Figure[];
   limits: Limit[];
@@ -602,6 +605,53 @@ export interface WaveView {
   line: string;
   note: string;
   tickets: Row[];
+}
+
+//////////
+// source: ledger.go
+
+export const DoneRange7d = "7d";
+export const DoneRange30d = "30d";
+export const DoneRange90d = "90d";
+export const DoneRangeAll = "all";
+export type DoneRange = typeof DoneRange7d | typeof DoneRange30d | typeof DoneRange90d | typeof DoneRangeAll;
+export interface LedgerRow {
+  ref: string;
+  path: string;
+  title: string;
+  glyph: plan.GlyphWord;
+  outcome: string;
+  facts: string;
+  feature_title: string;
+  repo: string;
+  cost: string;
+  age: Age;
+}
+export interface SettledSummary {
+  outcome: string;
+  pr: string;
+  pr_path: string;
+  launch_to_merge: string;
+  pushes_to_green: string;
+  cost: string;
+  settled: Age;
+}
+export interface Pager {
+  line: string;
+  newer: string;
+  older: string;
+}
+export interface DoneTab {
+  summary: string;
+  rows: LedgerRow[];
+  ranges: viewkit.ScopeTab[];
+  features: viewkit.ScopeTab[];
+  pager: Pager;
+}
+export interface DoneLink {
+  title: string;
+  meta: string;
+  path: string;
 }
 
 //////////
@@ -690,6 +740,10 @@ export interface Params {
   feature: string;
   filter: SectionKey;
   all: boolean;
+  shipped: boolean;
+  range: DoneRange;
+  q: string;
+  page: number /* int */;
 }
 
 //////////
@@ -706,6 +760,7 @@ export interface RailGroup {
   count: string;
   open: boolean;
   rows: RailRow[];
+  see_all: string;
 }
 export interface RailRow {
   url: string;
@@ -771,6 +826,9 @@ export interface Board extends Chrome {
   recent: FeatureEvent[];
   features: FeatureProgress[];
   wave_line: string;
+  empty: Option<viewkit.EmptyState>;
+  done: Option<DoneTab>;
+  done_link: Option<DoneLink>;
 }
 export interface Reader {
 }
@@ -828,6 +886,7 @@ export interface RepoRow {
 }
 export interface ReposPage extends ProjectsPane {
   last_import_error: Option<ImportError>;
+  empty: Option<viewkit.EmptyState>;
 }
 export interface RepoGroup {
   scope: ScopeEntry;
@@ -840,8 +899,14 @@ export interface RepoGroup {
 export interface NewProjectForm {
   repos: string[];
 }
+export interface ShippedToggle {
+  on: boolean;
+  hidden: number /* int */;
+  path: string;
+}
 export interface ProjectsPane {
   groups: RepoGroup[];
+  shipped: ShippedToggle;
   projects: viewkit.ProjectMark[];
   new_project: NewProjectForm;
 }
@@ -987,6 +1052,7 @@ export interface SessionPage {
   card: Option<NeedsCard>;
   review: boolean;
   prurl: string;
+  settled: Option<SettledSummary>;
   pending_messages: string[];
   model: string;
   models: string[];
@@ -1070,6 +1136,7 @@ export interface RunRow {
   outcome: string;
   tool_calls: number /* int */;
   mix: string;
+  log_expired: boolean;
 }
 export interface ToolBar {
   name: string;

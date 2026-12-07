@@ -68,7 +68,8 @@ type RepoRow struct {
 
 type ReposPage struct {
 	ProjectsPane    `tstype:",extends"`
-	LastImportError option.Option[ImportError] `json:"last_import_error"`
+	LastImportError option.Option[ImportError]        `json:"last_import_error"`
+	Empty           option.Option[viewkit.EmptyState] `json:"empty"`
 }
 
 type RepoGroup struct {
@@ -84,8 +85,15 @@ type NewProjectForm struct {
 	Repos []string `json:"repos"`
 }
 
+type ShippedToggle struct {
+	On     bool   `json:"on"`
+	Hidden int    `json:"hidden"`
+	Path   string `json:"path"`
+}
+
 type ProjectsPane struct {
 	Groups     []RepoGroup           `json:"groups"`
+	Shipped    ShippedToggle         `json:"shipped"`
 	Projects   []viewkit.ProjectMark `json:"projects"`
 	NewProject NewProjectForm        `json:"new_project"`
 }
@@ -204,7 +212,9 @@ func knownRepo(tracked []repos.Repo, scope string) (repos.Repo, bool) {
 	return repos.Repo{}, false
 }
 
-func (r *Reader) Repos(ctx context.Context, now time.Time, offers map[string][]ImportOffer) (ReposPage, error) {
+func (r *Reader) Repos(
+	ctx context.Context, now time.Time, shipped bool, offers map[string][]ImportOffer,
+) (ReposPage, error) {
 	f, err := r.loadFrame(ctx, now, Params{})
 	if err != nil {
 		return ReposPage{}, fmt.Errorf("load frame: %w", err)
@@ -213,20 +223,28 @@ func (r *Reader) Repos(ctx context.Context, now time.Time, offers map[string][]I
 	if err != nil {
 		return ReposPage{}, fmt.Errorf("import error: %w", err)
 	}
-	pane, err := r.projectsPane(ctx, f, offers)
+	pane, err := r.projectsPane(ctx, f, shipped, offers)
 	if err != nil {
 		return ReposPage{}, err
 	}
-	return ReposPage{ProjectsPane: pane, LastImportError: importErr}, nil
+	page := ReposPage{ProjectsPane: pane, LastImportError: importErr}
+	if len(pane.Groups) == 0 && pane.Shipped.Hidden == 0 {
+		page.Empty = reposConsole()
+	}
+	return page, nil
 }
 
-func (r *Reader) projectsPane(ctx context.Context, f frame, offers map[string][]ImportOffer) (ProjectsPane, error) {
+func (r *Reader) projectsPane(
+	ctx context.Context, f frame, shipped bool, offers map[string][]ImportOffer,
+) (ProjectsPane, error) {
 	intents, err := r.reconcile.PendingIntents(ctx, derive.VerbImport)
 	if err != nil {
 		return ProjectsPane{}, fmt.Errorf("load pending imports: %w", err)
 	}
-	pane := ProjectsPane{
-		Groups: repoGroups(f, intents, offers),
+	pane := ProjectsPane{Groups: repoGroups(f, intents, offers)}
+	pane.Shipped = ShippedToggle{On: shipped, Path: withQuery("/repos", Params{Shipped: !shipped}.Query())}
+	if !shipped {
+		pane.Groups, pane.Shipped.Hidden = hideShipped(f, pane.Groups)
 	}
 	for _, p := range f.projectList {
 		pane.Projects = append(pane.Projects, viewkit.ProjectMark{Name: p.Name})
@@ -286,6 +304,48 @@ func repoGroups(f frame, intents []derive.Intent, offers map[string][]ImportOffe
 		add(ScopeEntry{Label: "No project", Kind: ScopeRepo}, loose)
 	}
 	return groups
+}
+
+func hideShipped(f frame, groups []RepoGroup) ([]RepoGroup, int) {
+	hidden := 0
+	kept := make([]RepoGroup, 0, len(groups))
+	for _, group := range groups {
+		quiet := group.Scope.Kind == ScopeProject && len(group.Rows) > 0
+		settled := false
+		for i, row := range group.Rows {
+			group.Rows[i].Offers = slices.DeleteFunc(row.Offers, func(o FeatureOffer) bool {
+				gone := featureShipped(f.rows, row.FullName, o.Feature)
+				if gone {
+					hidden++
+				}
+				return gone
+			})
+			quiet = quiet && row.Glyph == derive.GlyphDone && row.OpenTickets == 0 && len(group.Rows[i].Offers) == 0
+			settled = settled || slices.ContainsFunc(f.rows, func(r Row) bool {
+				return r.Repo == row.FullName && r.Glyph == derive.GlyphDone
+			})
+		}
+		if quiet && settled {
+			hidden++
+			continue
+		}
+		kept = append(kept, group)
+	}
+	return kept, hidden
+}
+
+func featureShipped(rows []Row, repo, feature string) bool {
+	found := false
+	for _, row := range rows {
+		if row.Repo != repo || row.Feature != feature {
+			continue
+		}
+		if row.Glyph != derive.GlyphDone {
+			return false
+		}
+		found = true
+	}
+	return found
 }
 
 const maxSearchHits = 6

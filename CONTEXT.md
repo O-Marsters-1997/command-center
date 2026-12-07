@@ -48,6 +48,29 @@ Peership is not a plan fact and implies no blocker. It covers every open main-ba
 whatever slice or feature authorised it.
 _Avoid_: Sibling (implies shared blockers, which peership does not require), neighbour, rival
 
+**Settled**:
+A ticket the loop has withdrawn: its worktree is gone, its issue is closed and it no longer takes
+part in reconciling. Its outcome is merged or closed without merging. Live views hide it by default
+([ADR 34](docs/adr/0034-settled-tickets-are-frozen-snapshots.md)).
+_Avoid_: Archived, removed, deleted
+
+**Done**:
+The surface's word for settled tickets: the Tickets tab, the rail group and the "See all done" links.
+Its glyph is `done`, including for a ticket closed without merging.
+_Avoid_: Finished, completed, closed (closed is one outcome)
+
+**Settle**:
+The verb the loop queues on its own for merged work and the operator can still press
+([ADR 25](docs/adr/0025-merged-work-removes-its-worktree.md)). It withdraws the ticket and writes its
+settled snapshot. `derive.VerbRemoveWorktree` keeps its name.
+_Avoid_: Remove worktree (the worktree is a detail), archive, close
+
+**Settled snapshot**:
+The frozen row in `settled_tickets` that the loop writes in `Withdraw`'s transaction: the ticket's
+last derived state, its outcome and the facts the ledger and the settled page show. Re-importing the
+ticket deletes it.
+_Avoid_: Archive, history row, tombstone
+
 ### State
 
 **State**:
@@ -210,7 +233,7 @@ _Avoid_: Section, stage, step
 **Spend**:
 What a run or ticket cost, as a percentage of the five-hour and weekly subscription windows. A
 ticket's spend sums its runs until its PR merges (ADR 10).
-_Avoid_: Cost (ambiguous with `cost_usd`, the API-equivalent weight, which no page shows), usage, price, dollars
+_Avoid_: Usage, price. "Cost" is admitted only as the `cost_usd` figure, the API-equivalent weight in dollars that the settled ledger, Home's usage box and the session page show.
 
 **Utilization reading**:
 One `rate_limit_event`'s account-wide utilization of a window, stored with its time.
@@ -229,10 +252,22 @@ rail's scroll or focus.
 _Avoid_: Nav, menu, drawer
 
 **Rail**:
-The sidebar's session list: Needs you, In flight by feature, and Settled. It polls `GET /rail`
+The sidebar's session list: Needs you, Running, Queued and Done. It polls `GET /rail`
 inside a scroll container that never swaps, keeps its expanded features in a cookie and takes the
 selected session from the current URL (ADR 15). Below 760px it is the home screen.
 _Avoid_: Collapsed nav, mini sidebar, icon bar, session list
+
+**Last visit**:
+The time of the operator's previous visit to Home, kept as the `meta` key `last_visit`. Home recaps
+what settled since then. It is UI state, written by the web, not reconciled state.
+_Avoid_: Last seen, session start
+
+**Empty state**:
+What a page shows when it has nothing live, one of three kinds chosen by the server: **first run**
+(nothing has ever been imported), **caught up** (everything has settled) and **filtered** (the active
+filters match nothing, with a chip per filter and a way to clear them). Each offers the fastest next
+step, usually a launch.
+_Avoid_: Blank slate, zero state, no results
 
 **Breadcrumb**:
 The top bar's path to the current page: project, feature and title on a session, project and
@@ -292,9 +327,9 @@ _Avoid_: Header, nav
   `prd-command-centre.md`, build-step phases in GitHub issues #2–#7, and a span of a run's log.
   Resolved: the log sense is always **run phase**, never bare "phase". The other two collision
   remains, and the operator-surface PRD's rule stands — name a phase, do not number it.
-- **"cost"** was used for both the live token count and the settled dollar figure. Resolved: the
-  figure shown is **spend**, a token count on a run and a percentage of the windows on a ticket,
-  never dollars.
+- **"cost"** was used for both the live token count and the settled dollar figure. Resolved: **spend**
+  is a token count on a run and a percentage of the windows on a ticket. **Cost** is only the
+  `cost_usd` dollar figure.
 - **"group"** named three things at once: the board's layout of a blocker and the tickets waiting
   on it, the tracker's own grouping that the import page lists, and an internal key tying one
   authorisation's intents together. Resolved: the board no longer lays out groups (ADR 14), so

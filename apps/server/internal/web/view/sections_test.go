@@ -62,21 +62,23 @@ func TestFilterTabs(t *testing.T) {
 		want   []view.SectionKey
 	}{
 		{
-			name:   "drops zero-count tabs",
+			name:   "drops zero-count tabs but always ends in Done",
 			filter: view.SectionUnknown,
-			want:   []view.SectionKey{view.SectionUnknown, view.SectionReady, view.SectionBlocked},
+			want:   []view.SectionKey{view.SectionUnknown, view.SectionReady, view.SectionBlocked, view.SectionDone},
 		},
 		{
 			name:   "keeps the selected zero-count tab",
-			filter: view.SectionDone,
-			want:   []view.SectionKey{view.SectionUnknown, view.SectionReady, view.SectionBlocked, view.SectionDone},
+			filter: view.SectionNeedsYou,
+			want: []view.SectionKey{
+				view.SectionUnknown, view.SectionNeedsYou, view.SectionReady, view.SectionBlocked, view.SectionDone,
+			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var got []view.SectionKey
-			for _, tab := range view.FilterTabs(sections, view.Params{Filter: tt.filter}) {
+			for _, tab := range view.FilterTabs(sections, view.Params{Filter: tt.filter}, 0) {
 				got = append(got, tab.Key)
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {

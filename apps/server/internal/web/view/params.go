@@ -3,6 +3,7 @@ package view
 import (
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -17,13 +18,20 @@ type Params struct {
 	Feature string                `json:"feature"`
 	Filter  SectionKey            `json:"filter"`
 	All     bool                  `json:"all"`
+	Shipped bool                  `json:"shipped"`
+	Range   DoneRange             `json:"range"`
+	Q       string                `json:"q"`
+	Page    int                   `json:"page"`
 }
 
 func ParseParams(q url.Values) Params {
+	page, _ := strconv.Atoi(q.Get("page"))
 	return Params{
 		Log:  transcripts.ParseLogFilter(q.Get("log")),
 		Repo: q.Get("repo"), Project: q.Get("project"), Feature: q.Get("feature"),
 		Filter: normalizeFilter(q.Get("filter")), All: q.Get("all") == "1",
+		Shipped: q.Get("shipped") == "1",
+		Range:   normalizeRange(q.Get("range")), Q: strings.TrimSpace(q.Get("q")), Page: max(page, 0),
 	}
 }
 
@@ -73,6 +81,9 @@ func (v Params) Query() string {
 	if v.All {
 		q.Set("all", "1")
 	}
+	if v.Shipped {
+		q.Set("shipped", "1")
+	}
 	if v.Filter != SectionUnknown {
 		q.Set("filter", string(v.Filter))
 	}
@@ -87,6 +98,15 @@ func (v Params) Query() string {
 	}
 	if v.Project != "" {
 		q.Set("project", v.Project)
+	}
+	if v.Range != "" && v.Range != DoneRange30d {
+		q.Set("range", string(v.Range))
+	}
+	if v.Q != "" {
+		q.Set("q", v.Q)
+	}
+	if v.Page > 1 {
+		q.Set("page", strconv.Itoa(v.Page))
 	}
 	return q.Encode()
 }

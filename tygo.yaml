@@ -59,6 +59,8 @@ type_mappings:
   viewkit.ProjectMark: "viewkit.ProjectMark"
   viewkit.Figure: "viewkit.Figure"
   viewkit.Gauge: "viewkit.Gauge"
+  viewkit.EmptyState: "viewkit.EmptyState"
+  viewkit.LaunchFeature: "viewkit.LaunchFeature"
   insights.StageRow: "insights.StageRow"
   transcripts.LogLine: "transcripts.LogLine"
   transcripts.Check: "transcripts.Check"
@@ -91,6 +93,8 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit
     output_path: packages/wire/src/viewkit.ts
     enum_style: union
+    frontmatter: |
+      import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights
     output_path: packages/wire/src/insights.ts
     enum_style: union
@@ -98,6 +102,7 @@ packages:
     frontmatter: |
       import type * as insight from "./insight";
       import type * as viewkit from "./viewkit";
+      import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts
     output_path: packages/wire/src/transcripts.ts
     enum_style: union

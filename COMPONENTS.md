@@ -481,6 +481,28 @@ Stories:
 - `command-palette--search` (Search): jump to any ticket or repo from the keyboard without leaving the page.
 - `command-palette--enter-picks-first-match` (Enter Picks First Match): typing part of a name and pressing Enter lands on the first match without arrowing.
 
+## Console
+
+The page-level message for a route with nothing to list, built by the server.
+
+Source: `packages/ui/src/console.tsx`
+Primitive: `Console`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `state` | `EmptyState` | yes |  |
+| `onLaunch` | `(feature: LaunchFeature) => void` | yes |  |
+| `onTrack` | `(repo: string) => void` | yes |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `console--first-run-no-project` (First Run No Project): a fresh install says what to do first instead of showing empty lists.
+- `console--first-run-launch` (First Run Launch): a tracked project with no tickets offers the one next step.
+- `console--caught-up` (Caught Up): a list that is empty because the work is finished reads as done, not broken.
+- `console--caught-up-compact` (Caught Up Compact): when a ledger follows, the console stays short and its shortcuts share one line.
+- `console--filtered` (Filtered): filters that match nothing name each filter and how to remove it.
+
 ## DescriptionList
 
 Term and detail pairs. `stack` lays `dt`/`dd` as a two-column grid; `rows` wraps each pair in a `div`.
@@ -732,6 +754,41 @@ Stories:
 
 - `kpi--default` (Default): one headline figure needs its label, a unit and a comparison line.
 
+## LaunchBar
+
+One quiet line that unfolds into the ready features, or into a repo field when no project is tracked.
+
+Source: `packages/ui/src/launch-bar.tsx`
+Primitive: `LaunchBar`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `launcher` | `Launcher` | yes |  |
+| `onLaunch` | `(feature: LaunchFeature) => void` | yes |  |
+| `onTrack` | `(repo: string) => void` | yes |  |
+
+Stories:
+
+- `launch-bar--ready` (Ready): a project with work offers its ready features from one line, without leaving the page.
+- `launch-bar--no-project` (No Project): with nothing tracked yet, the same line takes the repo to track.
+
+## LedgerRow
+
+One settled ticket in the done ledger: outcome, the facts it settled with, where it lived and what it cost.
+
+Source: `packages/ui/src/ledger-row.tsx`
+Primitive: `LedgerRow`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `row` | `LedgerRowView` | yes |  |
+| `age` | `string` | no |  |
+
+Stories:
+
+- `ledger-row--merged` (Merged): a settled ticket is a record: what it settled with, where it lived and what it cost.
+- `ledger-row--closed-not-merged` (Closed Not Merged): closing without a merge is a settled outcome too, and the row says so in words.
+
 ## ListRow
 
 One row of a list: a lead glyph, a title with a reference, a dot-separated meta line, and trailing facts. With `href` the whole row is a link.
@@ -872,12 +929,15 @@ Primitive: `ResultCard`
 | `meta` | `string \| undefined` | no |  |
 | `foot` | `JSX.Element` | no |  |
 | `run` | `JSX.Element` | no |  |
+| `runNoun` | `string` | no |  |
+| `expired` | `boolean \| undefined` | no |  |
 | `children` | `JSX.Element` | no |  |
 
 Stories:
 
 - `result-card--default` (Default): a finished run reduced to what it did, so the latest run leads the transcript.
 - `result-card--with-run` (With Run): a finished run whose transcript can be reopened in place without leaving the card.
+- `result-card--log-expired` (Log Expired): a settled run whose log was pruned says so instead of offering a transcript that is gone.
 - `result-card--failed` (Failed): a run that ended badly, so the outcome reads before the message.
 
 ## RunMark
@@ -981,6 +1041,23 @@ Primitive: `Separator`
 Stories:
 
 - `separator--default` (Default): a toolbar groups related controls without a heavier border.
+
+## SettledSummary
+
+What a settled ticket ended with: its outcome, the PR it landed as, and the figures it settled with.
+
+Source: `packages/ui/src/settled-summary.tsx`
+Primitive: `SettledSummary`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `summary` | `SettledSummaryView` | yes |  |
+| `age` | `string` | no |  |
+
+Stories:
+
+- `settled-summary--merged` (Merged): a settled ticket's page opens on how it ended, before any run.
+- `settled-summary--closed-not-merged` (Closed Not Merged): a ticket that never merged shows dashes, not zeros, and no PR link.
 
 ## Skeleton
 

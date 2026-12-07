@@ -37,7 +37,7 @@ export function row(over: Partial<RailRow>): RailRow {
 }
 
 export function group(over: Partial<RailGroup>): RailGroup {
-  return { key: "running", title: "Running", count: "1", open: true, rows: [row({})], ...over };
+  return { key: "running", title: "Running", count: "1", open: true, rows: [row({})], see_all: "", ...over };
 }
 
 export function stubApi(routes: Record<string, unknown>) {

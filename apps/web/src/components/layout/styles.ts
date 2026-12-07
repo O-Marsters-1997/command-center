@@ -20,6 +20,12 @@ export const railTrail = `flex items-center gap-1.5 text-sm tabular-nums text-me
 
 export const railFeature = `col-[2/-1] row-2 truncate text-sm text-meta ${railHidden}`;
 
+export const railSeeAll = [
+  "flex h-(--row-h) items-center rounded-sm px-2 text-sm text-muted no-underline hover:bg-hover hover:text-fg",
+  "max-phone:h-11 focus-visible:shadow-focus focus-visible:outline-none",
+  railHidden,
+].join(" ");
+
 export const railGroupHead = [
   "flex h-(--row-h) cursor-pointer list-none items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-muted",
   "hover:text-fg max-phone:h-11 [&::-webkit-details-marker]:hidden",

@@ -32,27 +32,30 @@ func observeStaleAfter(interval time.Duration) time.Duration {
 
 type Board struct {
 	Chrome           `tstype:",extends"`
-	Groups           []Group            `json:"groups"`
-	Sections         []Section          `json:"sections"`
-	Tabs             []FilterTab        `json:"tabs"`
-	Context          RowContext         `json:"context"`
-	BoardPath        string             `json:"board_path"`
-	BoardPollSeconds int                `json:"board_poll_seconds"`
-	Launched         option.Option[Age] `json:"launched"`
-	TicketCount      int                `json:"ticket_count"`
-	OpenCount        int                `json:"open_count"`
-	FeatureCount     int                `json:"feature_count"`
-	ProjectCount     int                `json:"project_count"`
-	WaveCount        int                `json:"wave_count"`
-	LaunchCount      int                `json:"launch_count"`
-	Preview          LaunchPreviewView  `json:"preview"`
-	Waves            []WaveView         `json:"waves"`
-	Sub              string             `json:"sub"`
-	Pct              int                `json:"pct"`
-	Facts            []viewkit.Figure   `json:"facts"`
-	Recent           []FeatureEvent     `json:"recent"`
-	Features         []FeatureProgress  `json:"features"`
-	WaveLine         string             `json:"wave_line"`
+	Groups           []Group                           `json:"groups"`
+	Sections         []Section                         `json:"sections"`
+	Tabs             []FilterTab                       `json:"tabs"`
+	Context          RowContext                        `json:"context"`
+	BoardPath        string                            `json:"board_path"`
+	BoardPollSeconds int                               `json:"board_poll_seconds"`
+	Launched         option.Option[Age]                `json:"launched"`
+	TicketCount      int                               `json:"ticket_count"`
+	OpenCount        int                               `json:"open_count"`
+	FeatureCount     int                               `json:"feature_count"`
+	ProjectCount     int                               `json:"project_count"`
+	WaveCount        int                               `json:"wave_count"`
+	LaunchCount      int                               `json:"launch_count"`
+	Preview          LaunchPreviewView                 `json:"preview"`
+	Waves            []WaveView                        `json:"waves"`
+	Sub              string                            `json:"sub"`
+	Pct              int                               `json:"pct"`
+	Facts            []viewkit.Figure                  `json:"facts"`
+	Recent           []FeatureEvent                    `json:"recent"`
+	Features         []FeatureProgress                 `json:"features"`
+	WaveLine         string                            `json:"wave_line"`
+	Empty            option.Option[viewkit.EmptyState] `json:"empty"`
+	Done             option.Option[DoneTab]            `json:"done"`
+	DoneLink         option.Option[DoneLink]           `json:"done_link"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -72,31 +75,101 @@ func (r *Reader) sessionRow(ctx context.Context, now time.Time, ref SessionRef) 
 	return board, row, nil
 }
 
-func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionRef) (Board, Row, error) {
+func (r *Reader) readSessionRow(
+	ctx context.Context, now time.Time, ref SessionRef,
+) (Board, Row, option.Option[reconcile.SettledTicket], error) {
+	none := option.None[reconcile.SettledTicket]()
 	board, err := r.Board(ctx, now, Params{})
 	if err != nil {
-		return Board{}, Row{}, fmt.Errorf("load board: %w", err)
+		return Board{}, Row{}, none, fmt.Errorf("load board: %w", err)
 	}
 	if row, ok := board.rowFor(ref); ok {
-		return board, row, nil
+		return board, row, none, nil
 	}
 	url := "https://github.com/" + ref.Owner + "/" + ref.Name + "/issues/" + ref.N
-	ticket, err := r.reconcile.MergedWithdrawnTicket(ctx, url)
+	settled, err := r.reconcile.SettledTicket(ctx, url)
 	if errors.Is(err, reconcile.ErrNotFound) {
-		return Board{}, Row{}, ErrSessionNotFound
+		return Board{}, Row{}, none, ErrSessionNotFound
 	}
 	if err != nil {
-		return Board{}, Row{}, fmt.Errorf("load merged ticket: %w", err)
+		return Board{}, Row{}, none, fmt.Errorf("load settled ticket: %w", err)
 	}
-	return board, mergedRow(ticket), nil
+	return board, settledRow(settled), option.Some(settled), nil
 }
 
-func mergedRow(t reconcile.Ticket) Row {
-	return Row{
-		URL: t.URL, Ref: ticketRef(t.URL), Repo: t.Repo, Feature: t.Feature, Title: t.Title, Branch: t.Branch,
-		State: derive.PRMerged, Stage: derive.StageMerged, Label: derive.PRMerged.Label(), Glyph: derive.PRMerged.Glyph(),
-		SessionPath: viewkit.SessionPath(t.URL),
+func settledRow(s reconcile.SettledTicket) Row {
+	state, stage := derive.Withdrawn, derive.StageNone
+	if s.Outcome == reconcile.SettledMerged {
+		state, stage = derive.PRMerged, derive.StageMerged
 	}
+	return Row{
+		URL: s.URL, Ref: ticketRef(s.URL), Repo: s.Repo, Feature: s.Feature, Title: s.Title, Branch: s.Branch,
+		State: state, Stage: stage, Label: state.Label(), Glyph: state.Glyph(),
+		SessionPath: viewkit.SessionPath(s.URL),
+	}
+}
+
+func (r *Reader) settledFeature(ctx context.Context, f frame, feature string) (string, error) {
+	sc := settledScopeOf(f)
+	if sc.none {
+		return "", nil
+	}
+	features, err := r.reconcile.SettledFeatures(ctx, sc.repos)
+	if err != nil {
+		return "", fmt.Errorf("load settled features: %w", err)
+	}
+	if slices.Contains(features, feature) {
+		return feature, nil
+	}
+	return "", nil
+}
+
+func (r *Reader) allSettledRows(ctx context.Context, f frame) ([]Row, error) {
+	sc := settledScopeOf(f)
+	sc.feature = f.params.Feature
+	head, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: 1})
+	if err != nil || head.Total == 0 {
+		return nil, err
+	}
+	page, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: head.Total})
+	if err != nil {
+		return nil, err
+	}
+	return settledRowsOf(f, page.Tickets), nil
+}
+
+func (r *Reader) recentMergedRows(ctx context.Context, f frame, n int) ([]Row, error) {
+	const pageSize = 50
+	sc := settledScopeOf(f)
+	sc.feature = f.params.Feature
+	var merged []reconcile.SettledTicket
+	for offset := 0; len(merged) < n; offset += pageSize {
+		page, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: pageSize, Offset: offset})
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range page.Tickets {
+			if s.Outcome == reconcile.SettledMerged {
+				merged = append(merged, s)
+			}
+		}
+		if len(page.Tickets) < pageSize {
+			break
+		}
+	}
+	return settledRowsOf(f, merged[:min(n, len(merged))]), nil
+}
+
+func settledRowsOf(f frame, tickets []reconcile.SettledTicket) []Row {
+	rows := make([]Row, len(tickets))
+	for i, s := range tickets {
+		row := settledRow(s)
+		row.Project = f.projects[s.Repo].Name
+		row.Updated = Age{Age: shortAge(f.now.Sub(s.SettledAt)), Stamp: s.SettledAt.UTC().Format(time.RFC3339)}
+		rows[i] = row
+	}
+	applyViewState(rows, f.params)
+	return rows
 }
 
 func distinctCount(rows []Row, of func(Row) string) int {
@@ -216,24 +289,51 @@ func (r *Reader) Snapshot() (derive.Snapshot, error) {
 }
 
 func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board, error) {
+	rawFeature := params.Feature
 	f, err := r.loadFrame(ctx, now, params)
 	if err != nil {
 		return Board{}, fmt.Errorf("load frame: %w", err)
+	}
+	if f.params.Feature == "" && rawFeature != "" {
+		if f.params.Feature, err = r.settledFeature(ctx, f, rawFeature); err != nil {
+			return Board{}, err
+		}
 	}
 	params = f.params
 	rows, err := r.spentRows(ctx, f)
 	if err != nil {
 		return Board{}, err
 	}
+	if params.Feature != "" {
+		settled, err := r.allSettledRows(ctx, f)
+		if err != nil {
+			return Board{}, err
+		}
+		rows = append(rows, settled...)
+	}
 	groups := scopeGroups(rows, params, f.project)
 	chrome := f.chrome
+	chrome.FeatureScope = params.Feature
 	chrome.titled(cmp.Or(params.Feature, f.project.Name, params.Repo, "Tickets"))
 	scoped := rowsIn(groups)
 	chrome.Crumbs = []Crumb{{Label: "All tickets"}}
 	if params.Feature != "" {
 		chrome.Crumbs = featureCrumbs(scoped, params.Feature)
 	}
-	sections := Sectioned(scoped)
+	sections := slices.DeleteFunc(Sectioned(scoped), func(s Section) bool { return s.Key == SectionDone })
+	launch, err := launchConsole(f, "No tickets yet")
+	if err != nil {
+		return Board{}, fmt.Errorf("build empty state: %w", err)
+	}
+	done, err := r.doneView(ctx, f, rawFeature, openCount(scoped), launch)
+	if err != nil {
+		return Board{}, err
+	}
+	empty := done.empty
+	chrome.LaunchInPage = empty.IsSome() && empty.Unwrap().Kind != viewkit.EmptyFiltered
+	if empty.IsNone() && done.tab.IsNone() && len(f.rows) > 0 && shownRows(filterSections(sections, params.Filter)) == 0 {
+		empty = filteredConsole(params)
+	}
 	blocking := make(map[derive.TicketURL][]derive.TicketURL, len(scoped))
 	for _, row := range scoped {
 		blocking[derive.TicketURL(row.URL)] = derive.TicketURLs(row.BlockedBy)
@@ -282,6 +382,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Recent:   recent,
 		Features: features,
 		WaveLine: waveLine(waves),
+		Empty:    empty,
 		Waves:    waves,
 		Sub:      fmt.Sprintf("%d of %d merged", merged, len(scoped)),
 		Pct:      pct,
@@ -302,7 +403,9 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),
-		Tabs:             filterTabs(sections, params),
+		Tabs:             filterTabs(sections, params, done.total),
+		Done:             done.tab,
+		DoneLink:         done.link,
 		BoardPath:        params.BoardPath(),
 		BoardPollSeconds: r.boardPollSeconds,
 		in:               f.in,

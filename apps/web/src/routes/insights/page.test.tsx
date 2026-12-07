@@ -47,6 +47,7 @@ const page = {
   stage_source: "",
   skills: [],
   bands: [],
+  empty: null,
 };
 
 const chart = {

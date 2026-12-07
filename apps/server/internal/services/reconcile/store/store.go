@@ -251,6 +251,9 @@ func (s *Store) ImportTickets(
 		if err = qtx.ImportTickets(ctx, encodedRows); err != nil {
 			return fmt.Errorf("import %d tickets: %w", len(rows), err)
 		}
+		if err = qtx.ClearSettledTickets(ctx, encodedURLs); err != nil {
+			return fmt.Errorf("clear settled records of %d tickets: %w", len(rows), err)
+		}
 
 		previous, err := qtx.ListTicketsInFeature(ctx, feature)
 		if err != nil {
@@ -350,45 +353,22 @@ func repairBlockedBy(ctx context.Context, qtx *sqlc.Queries, withdrawn map[strin
 	return matchedRow(n, err, fmt.Sprintf("repair blocked_by of %d tickets", len(updates)))
 }
 
-func (s *Store) MergedWithdrawnTicket(ctx context.Context, url string) (Ticket, error) {
-	row, err := s.q.GetMergedWithdrawnTicket(ctx, url)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Ticket{}, fmt.Errorf("merged withdrawn ticket %s: %w", url, ErrNotFound)
-	}
-	if err != nil {
-		return Ticket{}, fmt.Errorf("select merged withdrawn ticket %s: %w", url, err)
-	}
-	return Ticket{URL: row.URL, Repo: row.Repo, Branch: row.Branch, Title: row.Title, Feature: row.Feature}, nil
-}
-
 // Withdraw retains historical references and prunes merged blockers from other tickets.
-func (s *Store) Withdraw(
-	ctx context.Context, ticket derive.TicketURL, now time.Time, merged bool,
-) ([]derive.RunID, error) {
+func (s *Store) Withdraw(ctx context.Context, ticket derive.TicketURL, now time.Time, settled Settlement) error {
 	url := string(ticket)
-	var runs []derive.RunID
-	err := s.inTx(ctx, func(q *sqlc.Queries) error {
+	return s.inTx(ctx, func(q *sqlc.Queries) error {
 		n, err := q.WithdrawTicket(ctx, sqlc.WithdrawTicketParams{WithdrawnAt: notNullTime(now), URL: url})
 		if err := matchedRow(n, err, "withdraw ticket "+url); err != nil {
 			return err
 		}
-		ids, err := q.RunIDsForTicket(ctx, notNull(url))
-		if err != nil {
-			return fmt.Errorf("select run ids for %s: %w", url, err)
+		if err := insertSettlement(ctx, q, url, now, settled); err != nil {
+			return err
 		}
-		runs = make([]derive.RunID, len(ids))
-		for i, id := range ids {
-			runs[i] = derive.RunID(id)
-		}
-		if merged {
+		if settled.Outcome == SettledMerged {
 			return repairBlockedBy(ctx, q, map[string]bool{url: true})
 		}
 		return nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	return runs, nil
 }
 
 func matchedRow(n int64, err error, what string) error {

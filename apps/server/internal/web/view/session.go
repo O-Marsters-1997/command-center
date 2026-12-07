@@ -46,23 +46,24 @@ type Confirm struct {
 }
 
 type SessionPage struct {
-	Row            Row                      `json:"row"`
-	Stack          Stack                    `json:"stack"`
-	Ref            string                   `json:"ref"`
-	Prompt         Prompt                   `json:"prompt"`
-	Turns          []Turn                   `json:"turns"`
-	Raw            bool                     `json:"raw"`
-	RawLog         transcripts.RawLog       `json:"raw_log"`
-	TranscriptPath string                   `json:"transcript_path"`
-	RawPath        string                   `json:"raw_path"`
-	ChangesPath    string                   `json:"changes_path"`
-	InsightsPath   string                   `json:"insights_path"`
-	InsightsOn     bool                     `json:"insights_on"`
-	Insights       SessionInsights          `json:"insights"`
-	Actions        []VerbButton             `json:"actions"`
-	Card           option.Option[NeedsCard] `json:"card"`
-	Review         bool                     `json:"review"`
-	PRURL          string                   `json:"prurl"`
+	Row            Row                           `json:"row"`
+	Stack          Stack                         `json:"stack"`
+	Ref            string                        `json:"ref"`
+	Prompt         Prompt                        `json:"prompt"`
+	Turns          []Turn                        `json:"turns"`
+	Raw            bool                          `json:"raw"`
+	RawLog         transcripts.RawLog            `json:"raw_log"`
+	TranscriptPath string                        `json:"transcript_path"`
+	RawPath        string                        `json:"raw_path"`
+	ChangesPath    string                        `json:"changes_path"`
+	InsightsPath   string                        `json:"insights_path"`
+	InsightsOn     bool                          `json:"insights_on"`
+	Insights       SessionInsights               `json:"insights"`
+	Actions        []VerbButton                  `json:"actions"`
+	Card           option.Option[NeedsCard]      `json:"card"`
+	Review         bool                          `json:"review"`
+	PRURL          string                        `json:"prurl"`
+	Settled        option.Option[SettledSummary] `json:"settled"`
 
 	PendingMessages []string                `json:"pending_messages"`
 	Model           string                  `json:"model"`
@@ -263,11 +264,15 @@ func (r SessionRef) Path() string {
 func (r *Reader) Session(
 	ctx context.Context, now time.Time, ref SessionRef, raw option.Option[transcripts.RawFilter],
 ) (SessionPage, error) {
-	board, row, err := r.readSessionRow(ctx, now, ref)
+	board, row, settled, err := r.readSessionRow(ctx, now, ref)
 	if err != nil {
 		return SessionPage{}, err
 	}
 	ticketURL := row.URL
+	summary := option.None[SettledSummary]()
+	if s, ok := settled.Get(); ok {
+		summary = option.Some(settledSummary(s, now))
+	}
 
 	intents, err := r.reconcile.PendingIntents(ctx, rderive.VerbFollowUp)
 	if err != nil {
@@ -355,6 +360,7 @@ func (r *Reader) Session(
 		}
 	}
 	return SessionPage{
+		Settled:        summary,
 		Launched:       launched,
 		Steps:          steps,
 		Selected:       selected,
@@ -400,15 +406,16 @@ type SessionInsights struct {
 }
 
 type RunRow struct {
-	ID        int64  `json:"id"`
-	Step      string `json:"step"`
-	Start     string `json:"start"`
-	Duration  string `json:"duration"`
-	Tokens    string `json:"tokens"`
-	Cost      string `json:"cost"`
-	Outcome   string `json:"outcome"`
-	ToolCalls int    `json:"tool_calls"`
-	Mix       string `json:"mix"`
+	ID         int64  `json:"id"`
+	Step       string `json:"step"`
+	Start      string `json:"start"`
+	Duration   string `json:"duration"`
+	Tokens     string `json:"tokens"`
+	Cost       string `json:"cost"`
+	Outcome    string `json:"outcome"`
+	ToolCalls  int    `json:"tool_calls"`
+	Mix        string `json:"mix"`
+	LogExpired bool   `json:"log_expired"`
 }
 
 type ToolBar struct {
@@ -418,7 +425,7 @@ type ToolBar struct {
 }
 
 func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref SessionRef) (SessionInsights, error) {
-	board, row, err := r.readSessionRow(ctx, now, ref)
+	board, row, settled, err := r.readSessionRow(ctx, now, ref)
 	if err != nil {
 		return SessionInsights{}, err
 	}
@@ -431,6 +438,11 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 		Spent: len(report.Cumulative) > 0,
 	}
 	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows()
+	if s, ok := settled.Get(); ok && s.LogsExpired {
+		for i := range tab.Runs {
+			tab.Runs[i].LogExpired = true
+		}
+	}
 	return tab, nil
 }
 

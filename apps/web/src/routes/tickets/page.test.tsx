@@ -138,3 +138,52 @@ test("says so when no ticket matches the view", async () => {
 
   expect(page.querySelector("#board")?.textContent).toContain("No tickets match this view.");
 });
+
+const ledgerRow = {
+  ref: "#2",
+  path: "/s/acme/web/2",
+  title: "Merged one",
+  glyph: "done",
+  outcome: "Merged",
+  facts: "1h 40m launch to merge · 1 run",
+  feature_title: "alpha",
+  repo: "acme/web",
+  cost: "$1.50",
+  age: { stamp: "2026-12-07T13:00:00Z" },
+};
+
+const scopeTab = (label: string, path: string, current: boolean) => ({
+  label,
+  path,
+  count: 0,
+  current,
+  mark: { name: "" },
+});
+
+test("the done tab lists the ledger under its summary with a pager", async () => {
+  const page = await open({
+    ...board,
+    sections: [],
+    done_link: null,
+    done: {
+      summary: "1 merged · $1.50 · median 1h 40m launch to merge",
+      rows: [ledgerRow],
+      ranges: [scopeTab("30d", "/tickets?filter=done", true), scopeTab("All time", "/tickets?filter=done&range=all", false)],
+      features: [scopeTab("All features", "/tickets?filter=done", true)],
+      pager: { line: "1–1 of 1", newer: "", older: "" },
+    },
+  });
+
+  expect(page.querySelector("[data-done-summary]")?.textContent).toBe("1 merged · $1.50 · median 1h 40m launch to merge");
+  expect(page.querySelector("a[data-ref='#2']")?.getAttribute("href")).toBe("/s/acme/web/2");
+  expect(page.querySelector("section[aria-label='done tickets'] nav")?.textContent).toContain("1–1 of 1");
+});
+
+test("All open ends in a link to the done tab", async () => {
+  const page = await open({
+    ...board,
+    done_link: { title: "2 done tickets", meta: "Last settled 1h ago · Closed one", path: "/tickets?filter=done" },
+  });
+
+  expect(page.querySelector("[data-done-link]")?.getAttribute("href")).toBe("/tickets?filter=done");
+});

@@ -104,6 +104,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestChanges))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
 	mux.Handle("GET /api/home", viewRoute(s, s.home))
+	mux.Handle("POST /api/visit", formRoute(s, s.markVisit))
 	mux.Handle("GET /api/tickets", viewRoute(s, s.tickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
 	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))
@@ -552,7 +553,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 	offers := s.importOffers(r.Context())
-	page, err := s.view.Repos(r.Context(), s.clock.Now(), offers)
+	page, err := s.view.Repos(r.Context(), s.clock.Now(), view.ParseParams(r.URL.Query()).Shipped, offers)
 	if err != nil {
 		return fmt.Errorf("load repos: %w", err)
 	}

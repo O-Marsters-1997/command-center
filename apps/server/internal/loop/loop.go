@@ -26,6 +26,7 @@ type Loop struct {
 	usage     Usage
 	memory    MemorySink
 	reconcile reconciler
+	insights  ticketReporter
 	observe   ObserveFunc
 	clock     Clock
 	forge     forge
@@ -124,6 +125,11 @@ func (l *Loop) RunOnce(ctx context.Context) error {
 	defer func() { timing.log(ctx, l.logger) }()
 	if err := l.reconcile.PruneHistory(ctx, l.clock.Now()); err != nil {
 		l.logger.Warn("prune history", "err", err)
+	}
+	if ids, err := l.reconcile.ClaimExpiredRunLogs(ctx, l.clock.Now()); err != nil {
+		l.logger.Warn("claim expired run logs", "err", err)
+	} else {
+		l.pruneRunLogs(ids)
 	}
 	if err := l.usage.Prune(ctx, l.clock.Now()); err != nil {
 		l.logger.Warn("prune usage", "err", err)

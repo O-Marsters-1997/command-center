@@ -35,7 +35,7 @@ func TestDeriveTicket(t *testing.T) {
 			},
 			fit: calibrate,
 			want: derive.TicketReport{
-				AgentsWorking: 10 * time.Minute, Tokens: 100, ToolCalls: 3,
+				AgentsWorking: 10 * time.Minute, Tokens: 100, ToolCalls: 3, CostUSD: 1,
 				PctWeek:    option.Some(spend.PctWeek(1, calibrate.Factor)),
 				Cumulative: []derive.SpendStep{{At: at(10), Tokens: 100}},
 				Tools:      []derive.ToolCount{{Name: "Bash", Calls: 2}, {Name: "Read", Calls: 1}},
@@ -56,7 +56,7 @@ func TestDeriveTicket(t *testing.T) {
 			fit: calibrate,
 			want: derive.TicketReport{
 				Merged: true, LaunchToMerge: option.Some(60 * time.Minute),
-				AgentsWorking: 40 * time.Minute, Tokens: 150, ToolCalls: 7,
+				AgentsWorking: 40 * time.Minute, Tokens: 150, ToolCalls: 7, CostUSD: 3,
 				PctWeek:       option.Some(spend.PctWeek(3, calibrate.Factor)),
 				PushesToGreen: option.Some(2),
 				Cumulative:    []derive.SpendStep{{At: at(10), Tokens: 100}, {At: at(50), Tokens: 150}},
@@ -74,7 +74,7 @@ func TestDeriveTicket(t *testing.T) {
 			},
 			fit: calibrating,
 			want: derive.TicketReport{
-				AgentsWorking: 10 * time.Minute, Tokens: 100, ToolCalls: 3,
+				AgentsWorking: 10 * time.Minute, Tokens: 100, ToolCalls: 3, CostUSD: 1,
 				Cumulative: []derive.SpendStep{{At: at(10), Tokens: 100}},
 				Tools:      []derive.ToolCount{{Name: "Bash", Calls: 2}, {Name: "Read", Calls: 1}},
 				Runs:       []derive.RunFact{runA},

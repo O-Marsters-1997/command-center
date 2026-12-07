@@ -3,7 +3,9 @@ package web_test
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"testing"
+	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
@@ -27,12 +29,9 @@ func TestHome(t *testing.T) {
 
 	home := homeJSON(t, newServer(railStore(t, true), testNow))
 
-	t.Run("lists the running ticket and the merged one", func(t *testing.T) {
+	t.Run("lists the running ticket", func(t *testing.T) {
 		if len(home.Running) != 1 || home.Running[0].Ref != "#CC-3" {
 			t.Errorf("running = %+v, want #CC-3 only", home.Running)
-		}
-		if len(home.Merged) != 1 || home.Merged[0].Title != "Billing export" {
-			t.Errorf("merged = %+v, want Billing export", home.Merged)
 		}
 	})
 
@@ -50,6 +49,20 @@ func TestHome(t *testing.T) {
 			t.Errorf("needs = %+v, empty = %q, want no items and a message", home.Needs, home.Empty.Needs)
 		}
 	})
+}
+
+func TestMarkVisit(t *testing.T) {
+	t.Parallel()
+
+	st := railStore(t, true)
+	rec := do(t, newServer(st, testNow), http.MethodPost, "/api/visit", req{Form: url.Values{}})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST /api/visit = %d %s, want 200", rec.Code, rec.Body)
+	}
+	got, err := st.LastVisit(t.Context())
+	if err != nil || !got.UnwrapOr(time.Time{}).Equal(testNow) {
+		t.Errorf("LastVisit() = %v, %v, want %v", got, err, testNow)
+	}
 }
 
 func TestHome_PrimaryAction(t *testing.T) {

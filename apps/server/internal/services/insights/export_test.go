@@ -14,4 +14,4 @@ func (p Params) ViewPath(v derive.View) string {
 	return p.path(pagePath, func(n *Params) { n.View = v })
 }
 
-func (p Params) Days() int { return p.days() }
+func (p Params) Span() string { return p.span() }
