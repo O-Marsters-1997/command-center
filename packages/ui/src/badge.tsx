@@ -43,10 +43,14 @@ type BadgeProps = {
   children?: JSX.Element;
 };
 
-/** A compact label: a status pill tinted by its glyph word, an outline tag or a ticket flag. */
+/**
+ * A compact label: a status pill tinted by its glyph word, an outline tag or a ticket flag.
+ * @primitive Badge
+ */
 export function Badge(props: BadgeProps) {
   return (
     <span
+      data-component="badge"
       class={badge({ variant: props.variant, tone: props.tone, size: props.size, class: props.class })}
       data-glyph={props.glyph}
       title={props.title}

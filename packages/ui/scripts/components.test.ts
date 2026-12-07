@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { extractComponents, render } from "./components";
@@ -59,6 +59,16 @@ test("extracts summary, primitive, props, variants and stories", () => {
       { id: "widget--error-state", name: "Error State", why: "" },
     ],
   });
+});
+
+test("every house component is tagged and renders its data-component", () => {
+  const root = join(import.meta.dir, "../src");
+  for (const entry of extractComponents(root)) {
+    const source = readFileSync(join(root, entry.file.split("/").pop()!), "utf8");
+    const attr = entry.primitive?.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+    expect(attr, `${entry.name} lacks @primitive`).toBeTruthy();
+    expect(source, `${entry.name} lacks data-component="${attr}"`).toContain(`data-component="${attr}"`);
+  }
 });
 
 test("rendering is deterministic and lists the extracted facts", () => {

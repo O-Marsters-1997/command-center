@@ -26,7 +26,7 @@ export function DropdownMenu(props: {
 }) {
   return (
     <Primitive>
-      <Primitive.Trigger class={props.triggerClass ?? button()} aria-label={props.icon ? props.label : undefined}>
+      <Primitive.Trigger data-component="dropdown-menu" class={props.triggerClass ?? button()} aria-label={props.icon ? props.label : undefined}>
         <Show
           when={props.icon}
           fallback={

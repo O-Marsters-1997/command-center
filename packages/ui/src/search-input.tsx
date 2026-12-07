@@ -18,13 +18,15 @@ export function SearchInput(props: SearchInputProps) {
     <input
       autocomplete="off"
       {...rest}
+      data-component={props.shortcut ? undefined : "search-input"}
+      data-part="input"
       type="search"
       class={field({ class: [props.shortcut && "box-border h-[30px] w-full pr-10 pl-[30px]", props.class] })}
     />
   );
   return (
     <Show when={props.shortcut} fallback={input()}>
-      <div class="relative">
+      <div data-component="search-input" class="relative">
         {input()}
         <Icon name="search" class="pointer-events-none absolute top-2 left-[9px] text-meta" />
         <Kbd class="absolute top-[6px] right-[7px]" aria-hidden="true">

@@ -7,13 +7,17 @@ type ProgressProps =
   | { word?: GlyphWord; percent: number; stale?: boolean; label: string; segments?: never }
   | { segments: Segment[]; word?: never; percent?: never; stale?: never; label?: never };
 
-/** A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments. */
+/**
+ * A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments.
+ * @primitive Progress
+ */
 export function Progress(props: ProgressProps) {
   return (
     <Show
       when={props.segments}
       fallback={
         <span
+          data-component="progress"
           class="meter"
           data-glyph={props.word}
           data-stale={props.stale ? "" : undefined}
@@ -28,7 +32,7 @@ export function Progress(props: ProgressProps) {
       }
     >
       {(segments) => (
-        <span class="flex gap-[2px] w-[180px] h-1.5" aria-hidden="true">
+        <span data-component="progress" class="flex gap-[2px] w-[180px] h-1.5" aria-hidden="true">
           <For each={segments()}>
             {(segment) => (
               <span

@@ -5,5 +5,5 @@ import type { JSX } from "@solidjs/web";
  * @primitive EmptyState
  */
 export function EmptyState(props: { class?: string; children?: JSX.Element }) {
-  return <p class={["text-muted", props.class]}>{props.children}</p>;
+  return <p data-component="empty-state" class={["text-muted", props.class]}>{props.children}</p>;
 }

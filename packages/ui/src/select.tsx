@@ -58,6 +58,7 @@ export function Select(props: SelectProps) {
   const posted = () => (chosen().key === noValue ? "" : chosen().key);
   return (
     <Primitive<Choice>
+      data-component="select"
       options={choices()}
       optionValue="key"
       optionTextValue="label"

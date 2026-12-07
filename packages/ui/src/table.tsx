@@ -26,7 +26,7 @@ export function Table(props: {
 }) {
   const slots = () => table({ ledger: props.ledger });
   return (
-    <div class={slots().frame({ class: props.class })}>
+    <div data-component="table" class={slots().frame({ class: props.class })}>
       <table class={slots().table({ class: props.tableClass })} aria-label={props.label}>
         {props.children}
       </table>
