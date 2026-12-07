@@ -71,8 +71,8 @@ func emptyConsole(p Params, facts int) option.Option[viewkit.EmptyState] {
 		add("Range: "+string(p.Range), func(n *Params) { n.Range = derive.RangeAll })
 	}
 	if len(chips) > 0 {
-		clear := p.path(pagePath, func(n *Params) { n.Repo, n.Feature, n.Range = "", "", derive.RangeAll })
-		return option.Some(viewkit.FilteredEmpty("No merged tickets match", "Nothing merged", clear, chips))
+		clearPath := p.path(pagePath, func(n *Params) { n.Repo, n.Feature, n.Range = "", "", derive.RangeAll })
+		return option.Some(viewkit.FilteredEmpty("No merged tickets match", "Nothing merged", clearPath, chips))
 	}
 	return option.Some(viewkit.EmptyState{
 		Kind:  viewkit.EmptyFirstRun,

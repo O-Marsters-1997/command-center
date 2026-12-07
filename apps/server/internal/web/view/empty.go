@@ -98,8 +98,11 @@ func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
 }
 
 func factoryConsole(f frame, scoped int) option.Option[viewkit.EmptyState] {
-	if console := launchConsole(f, "No tickets yet"); console.IsSome() || scoped > 0 {
+	if console := launchConsole(f, "No tickets yet"); console.IsSome() {
 		return console
+	}
+	if scoped > 0 {
+		return option.None[viewkit.EmptyState]()
 	}
 	chips := scopeChips(f.params, factoryPath)
 	if len(chips) == 0 {
@@ -108,7 +111,7 @@ func factoryConsole(f frame, scoped int) option.Option[viewkit.EmptyState] {
 	return option.Some(viewkit.FilteredEmpty("No tickets match", "Nothing on the floor", factoryPath, chips))
 }
 
-func activityConsole(p ActivityParams, clear string) option.Option[viewkit.EmptyState] {
+func activityConsole(p ActivityParams, clearPath string) option.Option[viewkit.EmptyState] {
 	chips := []viewkit.FilterChip{}
 	add := func(label string, drop func(*ActivityParams)) {
 		rest := p
@@ -135,7 +138,7 @@ func activityConsole(p ActivityParams, clear string) option.Option[viewkit.Empty
 		add("Range: "+string(p.Range), func(a *ActivityParams) { a.Range = RangeAny })
 	}
 	if len(chips) > 0 {
-		return option.Some(viewkit.FilteredEmpty("No actions match", "Nothing", clear, chips))
+		return option.Some(viewkit.FilteredEmpty("No actions match", "Nothing", clearPath, chips))
 	}
 	return option.Some(viewkit.EmptyState{
 		Kind:  viewkit.EmptyFirstRun,
