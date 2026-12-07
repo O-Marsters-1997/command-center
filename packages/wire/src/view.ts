@@ -611,6 +611,44 @@ export interface WaveView {
 }
 
 //////////
+// source: ledger.go
+
+export const DoneRange7d = "7d";
+export const DoneRange30d = "30d";
+export const DoneRange90d = "90d";
+export const DoneRangeAll = "all";
+export type DoneRange = typeof DoneRange7d | typeof DoneRange30d | typeof DoneRange90d | typeof DoneRangeAll;
+export interface LedgerRow {
+  ref: string;
+  path: string;
+  title: string;
+  glyph: plan.GlyphWord;
+  outcome: string;
+  facts: string;
+  feature_title: string;
+  repo: string;
+  cost: string;
+  age: Age;
+}
+export interface Pager {
+  line: string;
+  newer: string;
+  older: string;
+}
+export interface DoneTab {
+  summary: string;
+  rows: LedgerRow[];
+  ranges: viewkit.ScopeTab[];
+  features: viewkit.ScopeTab[];
+  pager: Pager;
+}
+export interface DoneLink {
+  title: string;
+  meta: string;
+  path: string;
+}
+
+//////////
 // source: memory.go
 
 export interface RangeLink {
@@ -697,6 +735,9 @@ export interface Params {
   filter: SectionKey;
   all: boolean;
   shipped: boolean;
+  range: DoneRange;
+  q: string;
+  page: number /* int */;
 }
 
 //////////
@@ -779,6 +820,8 @@ export interface Board extends Chrome {
   features: FeatureProgress[];
   wave_line: string;
   empty: Option<viewkit.EmptyState>;
+  done: Option<DoneTab>;
+  done_link: Option<DoneLink>;
 }
 export interface Reader {
 }

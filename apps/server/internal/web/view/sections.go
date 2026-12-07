@@ -94,7 +94,7 @@ func openCount(rows []Row) int {
 	return n
 }
 
-func filterTabs(sections []Section, params Params) []FilterTab {
+func filterTabs(sections []Section, params Params, doneTotal int) []FilterTab {
 	filter := params.Filter
 	total := 0
 	counts := make(map[SectionKey]int, len(sections))
@@ -107,7 +107,7 @@ func filterTabs(sections []Section, params Params) []FilterTab {
 		Current: filter == SectionUnknown,
 	}}
 	for _, s := range sectionOrder {
-		if counts[s.Key] == 0 && filter != s.Key {
+		if s.Key == SectionDone || counts[s.Key] == 0 && filter != s.Key {
 			continue
 		}
 		tabs = append(tabs, FilterTab{
@@ -115,7 +115,10 @@ func filterTabs(sections []Section, params Params) []FilterTab {
 			Path: Params{Filter: s.Key, Project: params.Project, All: true}.PagePath(),
 		})
 	}
-	return tabs
+	return append(tabs, FilterTab{
+		Key: SectionDone, Title: "Done", Count: doneTotal, Current: filter == SectionDone,
+		Path: Params{Filter: SectionDone, Project: params.Project, All: true}.PagePath(),
+	})
 }
 
 func nameDependencies(rows []Row, tickets []derive.Ticket) {

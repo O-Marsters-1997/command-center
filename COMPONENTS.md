@@ -646,6 +646,23 @@ Stories:
 - `kbd--default` (Default): a shortcut the operator can press instead of clicking.
 - `kbd--chord` (Chord): a modifier chord that sits on one keycap.
 
+## LedgerRow
+
+One settled ticket in the done ledger: outcome, the facts it settled with, where it lived and what it cost.
+
+Source: `packages/ui/src/ledger-row.tsx`
+Primitive: `LedgerRow`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `row` | `LedgerRowView` | yes |  |
+| `age` | `string` | no |  |
+
+Stories:
+
+- `ledger-row--merged` (Merged): a settled ticket is a record: what it settled with, where it lived and what it cost.
+- `ledger-row--closed-not-merged` (Closed Not Merged): closing without a merge is a settled outcome too, and the row says so in words.
+
 ## NeedsCard
 
 The one decision a session is waiting on: what it is, why, and the actions that settle it.

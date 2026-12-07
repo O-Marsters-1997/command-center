@@ -20,6 +20,7 @@ import { useView } from "../../api/views.ts";
 import { launchHref, withAll, without } from "../../lib/select.ts";
 import { sectionCount } from "../../lib/page-styles.ts";
 import { choose, cursor, selected, setSelected } from "../../primitives/select-store.ts";
+import { DoneFilters, DoneLinkRow, DoneList } from "./done.tsx";
 
 type Bucket = { key: string; title: string; rows: Row[] };
 type Pending = { ticket: string; verb: string; confirm: Confirm };
@@ -289,15 +290,22 @@ function Content(props: { board: Board }) {
         tabs={<TabLinks label="ticket filters" links={filterLinks(props.board.tabs)} />}
       />
       <Show when={!props.board.launch_in_page}>
-        <div class="mb-3 flex flex-wrap items-center gap-3">
-          <SearchInput
-            aria-label="search tickets"
-            placeholder="Search tickets"
-            value={query()}
-            onInput={(e) => setQuery(e.currentTarget.value)}
-          />
-          <ToggleGroup label="group by" options={groupOptions} value={groupBy()} onChange={setGroupBy} />
-        </div>
+        <Show
+          when={props.board.done}
+          fallback={
+            <div class="mb-3 flex flex-wrap items-center gap-3">
+              <SearchInput
+                aria-label="search tickets"
+                placeholder="Search tickets"
+                value={query()}
+                onInput={(e) => setQuery(e.currentTarget.value)}
+              />
+              <ToggleGroup label="group by" options={groupOptions} value={groupBy()} onChange={setGroupBy} />
+            </div>
+          }
+        >
+          {(done) => <DoneFilters done={done()} />}
+        </Show>
       </Show>
       <Show when={failure()}>
         <Alert word="failed">{failure()}</Alert>
@@ -306,19 +314,29 @@ function Content(props: { board: Board }) {
         <Show
           when={props.board.empty}
           fallback={
-            <For
-              each={buckets()}
-              keyed={(bucket) => bucket.key}
+            <Show
+              when={props.board.done}
               fallback={
-                <EmptyState class="px-2 py-3 text-sm">
-                  {props.board.ticket_count === 0 && props.board.repo_scope
-                    ? "No tickets in this repo yet"
-                    : "No tickets match this view."}
-                </EmptyState>
+                <>
+                  <For
+                    each={buckets()}
+                    keyed={(bucket) => bucket.key}
+                    fallback={
+                      <EmptyState class="px-2 py-3 text-sm">
+                        {props.board.ticket_count === 0 && props.board.repo_scope
+                          ? "No tickets in this repo yet"
+                          : "No tickets match this view."}
+                      </EmptyState>
+                    }
+                  >
+                    {(bucket) => <BucketSection bucket={bucket()} order={order()} onVerb={onVerb} />}
+                  </For>
+                  <Show when={props.board.done_link}>{(link) => <DoneLinkRow link={link()} />}</Show>
+                </>
               }
             >
-              {(bucket) => <BucketSection bucket={bucket()} order={order()} onVerb={onVerb} />}
-            </For>
+              {(done) => <DoneList done={done()} />}
+            </Show>
           }
         >
           {(state) => <Console state={state()} />}
