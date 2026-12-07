@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
@@ -53,15 +54,7 @@ func newLaunchModal() LaunchModal {
 }
 
 type LaunchPicker struct {
-	Features []LaunchFeature `json:"features"`
-}
-
-type LaunchFeature struct {
-	Name     string              `json:"name"`
-	Project  viewkit.ProjectMark `json:"project"`
-	Path     string              `json:"path"`
-	Now      int                 `json:"now"`
-	OnUnlock int                 `json:"on_unlock"`
+	Features []viewkit.LaunchFeature `json:"features"`
 }
 
 func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker, error) {
@@ -69,6 +62,14 @@ func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker,
 	if err != nil {
 		return LaunchPicker{}, fmt.Errorf("load frame: %w", err)
 	}
+	features, err := launchFeatures(f)
+	if err != nil {
+		return LaunchPicker{}, err
+	}
+	return LaunchPicker{Features: features}, nil
+}
+
+func launchFeatures(f frame) ([]viewkit.LaunchFeature, error) {
 	in := candidateInputs{tickets: f.tickets, snap: f.snap, marks: f.projects}
 	byFeature := map[string][]string{}
 	for _, t := range in.tickets {
@@ -76,13 +77,16 @@ func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker,
 			byFeature[t.Feature] = append(byFeature[t.Feature], t.URL)
 		}
 	}
-	page := LaunchPicker{}
+	features := []viewkit.LaunchFeature{}
 	for feature, urls := range byFeature {
 		candidates, err := previewCandidates(urls, in)
 		if err != nil {
-			return LaunchPicker{}, fmt.Errorf("preview launch of feature %s: %w", feature, err)
+			return nil, fmt.Errorf("preview launch of feature %s: %w", feature, err)
 		}
-		row := LaunchFeature{Name: feature, Project: in.featureMark(feature), Path: FeatureLaunchPath(feature)}
+		row := viewkit.LaunchFeature{
+			Name: feature, Title: strings.TrimPrefix(feature, "project:"), Project: in.featureMark(feature),
+			Path: FeatureLaunchPath(feature), Tickets: len(candidates), Waves: len(derive.Waves(feature, f.snap)),
+		}
 		for _, c := range candidates {
 			switch c.Label {
 			case derive.Now.String():
@@ -91,12 +95,13 @@ func (r *Reader) LaunchPicker(ctx context.Context, now time.Time) (LaunchPicker,
 				row.OnUnlock++
 			}
 		}
+		row.Meta = fmt.Sprintf("%d tickets · %d ready now · %d waves", row.Tickets, row.Now, row.Waves)
 		if row.Now+row.OnUnlock > 0 {
-			page.Features = append(page.Features, row)
+			features = append(features, row)
 		}
 	}
-	slices.SortFunc(page.Features, func(a, b LaunchFeature) int { return cmp.Compare(a.Name, b.Name) })
-	return page, nil
+	slices.SortFunc(features, func(a, b viewkit.LaunchFeature) int { return cmp.Compare(a.Name, b.Name) })
+	return features, nil
 }
 
 func (m LaunchModal) Path() string {

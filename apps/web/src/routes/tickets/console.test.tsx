@@ -13,12 +13,14 @@ const filtered: EmptyState = {
   compact: false,
   chips: [{ label: "Feature: stream", path: "/tickets" }],
   clear: "/tickets",
+  launcher: null,
 };
+const noop = () => undefined;
 
 afterEach(cleanup);
 
 test("Escape follows the clear link of a filtered console", async () => {
-  const { container } = render(() => <Console state={filtered} />);
+  const { container } = render(() => <Console state={filtered} onLaunch={noop} onTrack={noop} />);
   await new Promise((r) => setTimeout(r, 0));
   flush();
   const clicked = vi.fn((e: Event) => e.preventDefault());
@@ -32,7 +34,7 @@ test("Escape follows the clear link of a filtered console", async () => {
 });
 
 test("each filter renders as a removable chip", () => {
-  const { container } = render(() => <Console state={filtered} />);
+  const { container } = render(() => <Console state={filtered} onLaunch={noop} onTrack={noop} />);
 
   const chip = container.querySelector<HTMLAnchorElement>("ul[aria-label='active filters'] a")!;
   expect(chip.getAttribute("aria-label")).toBe("Remove Feature: stream");

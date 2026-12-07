@@ -242,7 +242,11 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		chrome.Crumbs = featureCrumbs(scoped, params.Feature)
 	}
 	sections := slices.DeleteFunc(Sectioned(scoped), func(s Section) bool { return s.Key == SectionDone })
-	done, err := r.doneView(ctx, f, rawFeature, openCount(scoped), launchConsole(f, "No tickets yet"))
+	launch, err := launchConsole(f, "No tickets yet")
+	if err != nil {
+		return Board{}, fmt.Errorf("build empty state: %w", err)
+	}
+	done, err := r.doneView(ctx, f, rawFeature, openCount(scoped), launch)
 	if err != nil {
 		return Board{}, err
 	}

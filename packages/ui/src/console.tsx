@@ -1,11 +1,17 @@
 import { For, onSettled, Show } from "solid-js";
-import type { EmptyState } from "@cc/wire/viewkit.ts";
+import type { EmptyState, LaunchFeature } from "@cc/wire/viewkit.ts";
 import { button } from "./button.tsx";
 import { Icon } from "./icon.tsx";
 import { Kbd } from "./kbd.tsx";
+import { LaunchBar } from "./launch-bar.tsx";
 import { StatusDot } from "./status-dot.tsx";
 
-export type ConsoleProps = { state: EmptyState; class?: string };
+export type ConsoleProps = {
+  state: EmptyState;
+  onLaunch: (feature: LaunchFeature) => void;
+  onTrack: (repo: string) => void;
+  class?: string;
+};
 
 function Mark(props: { kind: EmptyState["kind"] }) {
   return (
@@ -50,6 +56,13 @@ export function Console(props: ConsoleProps) {
         {props.state.title}
       </h2>
       <p class="mt-1.5 max-w-[46ch] text-muted">{props.state.body}</p>
+      <Show when={props.state.launcher}>
+        {(launcher) => (
+          <div class="mt-5 w-full">
+            <LaunchBar launcher={launcher()} onLaunch={props.onLaunch} onTrack={props.onTrack} />
+          </div>
+        )}
+      </Show>
       <Show when={props.state.chips.length > 0}>
         <ul class="mt-3 flex list-none flex-wrap justify-center gap-1.5 p-0" aria-label="active filters">
           <For each={props.state.chips}>

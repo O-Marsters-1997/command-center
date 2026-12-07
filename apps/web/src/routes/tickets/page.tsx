@@ -5,7 +5,6 @@ import { Avatar } from "@cc/ui/avatar.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Checkbox } from "@cc/ui/checkbox.tsx";
-import { Console } from "@cc/ui/console.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
@@ -19,6 +18,7 @@ import { fetchLaunchPreview, postVerb } from "../../api/actions.ts";
 import { useView } from "../../api/views.ts";
 import { launchHref, withAll, without } from "../../lib/select.ts";
 import { sectionCount } from "../../lib/page-styles.ts";
+import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { choose, cursor, selected, setSelected } from "../../primitives/select-store.ts";
 import { DoneFilters, DoneLinkRow, DoneList } from "./done.tsx";
 
@@ -339,7 +339,7 @@ function Content(props: { board: Board }) {
             </Show>
           }
         >
-          {(state) => <Console state={state()} />}
+          {(state) => <LaunchConsole state={state()} />}
         </Show>
       </div>
       <Show when={picks().length > 0}>
