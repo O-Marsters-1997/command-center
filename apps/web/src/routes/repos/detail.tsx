@@ -4,6 +4,8 @@ import { Alert } from "@cc/ui/alert.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { DescriptionList } from "@cc/ui/description-list.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { Kpi } from "@cc/ui/kpi.tsx";
+import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
@@ -16,16 +18,9 @@ const sectionHeading = "m-0 mb-2 text-sm font-semibold";
 
 function Kpis(props: { page: RepoPage }) {
   return (
-    <ul class="m-0 mb-6 grid list-none grid-cols-3 gap-4 p-0 max-phone:grid-cols-1" aria-label="repo figures">
-      <For each={props.page.kpis}>
-        {(kpi) => (
-          <li class="rounded-lg border border-border-soft p-3">
-            <div class="text-xs text-muted">{kpi.label}</div>
-            <div class="text-lg font-semibold tabular-nums">{kpi.value}</div>
-          </li>
-        )}
-      </For>
-    </ul>
+    <KpiStrip cols={3} class="mb-6">
+      <For each={props.page.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} />}</For>
+    </KpiStrip>
   );
 }
 

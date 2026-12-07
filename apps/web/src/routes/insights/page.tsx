@@ -1,5 +1,7 @@
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
+import { Kpi } from "@cc/ui/kpi.tsx";
+import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
@@ -558,17 +560,9 @@ export function Insights() {
               </>
             }
           />
-          <dl class="m-0 mb-4 grid grid-cols-2 gap-3 min-[761px]:grid-cols-4" aria-label="Key figures">
-            <For each={page.kpis}>
-              {(kpi) => (
-                <div class="rounded-lg border border-border-soft bg-surface px-4 py-3">
-                  <dt class="text-xs text-muted">{kpi.label}</dt>
-                  <dd class="m-0 text-xl font-semibold tabular-nums">{kpi.value}</dd>
-                  <dd class="m-0 text-xs text-muted">{kpi.sub}</dd>
-                </div>
-              )}
-            </For>
-          </dl>
+          <KpiStrip class="mb-4">
+            <For each={page.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
+          </KpiStrip>
           <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px]">
             <div class="flex min-w-0 flex-col gap-4">
             <section class={pulseCard} aria-labelledby="week-h">

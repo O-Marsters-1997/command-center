@@ -1,7 +1,9 @@
 import { For, Show } from "solid-js";
+import { Kpi } from "@cc/ui/kpi.tsx";
+import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
-import { sectionCount } from "../../lib/page-styles.ts";
+import { SectionHead } from "@cc/ui/section-head.tsx";
 import type { Factory, FeatureWaves as FeatureWavesView, Row } from "@cc/wire/view.ts";
 
 const list = "m-0 grid list-none gap-1.5 p-0";
@@ -57,21 +59,11 @@ export function QueueTab(props: { view: Factory }) {
   return (
     <div class="grid gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_300px]">
       <div class="grid min-w-0 gap-6">
-        <dl class="m-0 grid grid-cols-2 gap-3 min-[761px]:grid-cols-5">
-          <For each={props.view.kpis}>
-            {(kpi) => (
-              <div class="rounded-lg border border-border-soft bg-surface px-3 py-2">
-                <dt class="text-xs text-muted">{kpi.label}</dt>
-                <dd class="m-0 text-lg font-semibold">{kpi.value}</dd>
-                <dd class="m-0 text-xs text-muted">{kpi.sub}</dd>
-              </div>
-            )}
-          </For>
-        </dl>
-        <section aria-labelledby="fq-up-next">
-          <h2 id="fq-up-next" class="mb-1 text-md font-semibold">
-            Up next <span class={sectionCount}>{props.view.queue.length}</span>
-          </h2>
+        <KpiStrip cols={5}>
+          <For each={props.view.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
+        </KpiStrip>
+        <section aria-label="Up next">
+          <SectionHead title="Up next" count={props.view.queue.length} />
           <p class="mb-2 text-xs text-muted">
             What the loop launches next, in order. Ready tickets take a free slot; armed ones launch when their
             blockers merge.
@@ -85,10 +77,8 @@ export function QueueTab(props: { view: Factory }) {
             </For>
           </ul>
         </section>
-        <section aria-labelledby="fq-waiting">
-          <h2 id="fq-waiting" class="mb-1 text-md font-semibold">
-            Waiting on blockers <span class={sectionCount}>{props.view.waiting.length}</span>
-          </h2>
+        <section aria-label="Waiting on blockers">
+          <SectionHead title="Waiting on blockers" count={props.view.waiting.length} />
           <p class="mb-2 text-xs text-muted">Each ticket launches once the tickets blocking it have merged.</p>
           <ul class={list}>
             <For
@@ -99,10 +89,8 @@ export function QueueTab(props: { view: Factory }) {
             </For>
           </ul>
         </section>
-        <section aria-labelledby="fq-waves">
-          <h2 id="fq-waves" class="mb-2 text-md font-semibold">
-            Waves by feature
-          </h2>
+        <section aria-label="Waves by feature">
+          <SectionHead title="Waves by feature" />
           <ul class={list}>
             <For each={props.view.waves} fallback={<li class="text-sm text-muted">No waves in flight</li>}>
               {(feature) => <FeatureWaves feature={feature} />}
