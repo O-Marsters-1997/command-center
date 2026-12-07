@@ -1,6 +1,10 @@
 package viewkit
 
-import "github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+import (
+	"fmt"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+)
 
 type EmptyKind string
 
@@ -58,4 +62,20 @@ type EmptyState struct {
 	Chips    []FilterChip            `json:"chips"`
 	Clear    string                  `json:"clear"`
 	Launcher option.Option[Launcher] `json:"launcher"`
+}
+
+func FilteredEmpty(title, subject, clear string, chips []FilterChip) EmptyState {
+	filters := "filter"
+	if len(chips) > 1 {
+		filters = "filters"
+	}
+	return EmptyState{
+		Kind:    EmptyFiltered,
+		Title:   title,
+		Body:    fmt.Sprintf("%s matches all %d %s. Remove one, or clear them.", subject, len(chips), filters),
+		Actions: []EmptyAction{{Label: "Clear filters", Path: clear, Key: "Esc"}},
+		Keys:    []KeyHint{},
+		Chips:   chips,
+		Clear:   clear,
+	}
 }

@@ -119,6 +119,36 @@ func TestService_Page(t *testing.T) {
 		}
 	})
 
+	t.Run("a page with no merged tickets is a console that removes each filter", func(t *testing.T) {
+		t.Parallel()
+		svc := insights.NewService(&cannedStore{}, fixedClock{now})
+
+		page, err := svc.Page(t.Context(), cannedScope(), insights.ParseParams(nil))
+		if err != nil {
+			t.Fatalf("Page: %v", err)
+		}
+		var chips []string
+		for _, c := range page.Empty.Unwrap().Chips {
+			chips = append(chips, c.Label)
+		}
+		if diff := cmp.Diff([]string{"Repo: alpha", "Feature: feat-a", "Range: 30d"}, chips); diff != "" {
+			t.Errorf("Page empty chips (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("an unfiltered page with no merged tickets is a first run", func(t *testing.T) {
+		t.Parallel()
+		svc := insights.NewService(&cannedStore{}, fixedClock{now})
+
+		page, err := svc.Page(t.Context(), insights.Scope{}, insights.Params{Range: derive.RangeAll})
+		if err != nil {
+			t.Fatalf("Page: %v", err)
+		}
+		if got := page.Empty.Unwrap().Kind; got != viewkit.EmptyFirstRun {
+			t.Errorf("Page empty kind = %q, want %q", got, viewkit.EmptyFirstRun)
+		}
+	})
+
 	t.Run("a store failure fails the page", func(t *testing.T) {
 		t.Parallel()
 		boom := errors.New("boom")

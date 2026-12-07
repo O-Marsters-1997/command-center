@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
@@ -48,6 +49,40 @@ type Page struct {
 	StageSource string         `json:"stage_source"`
 	Skills      []SkillView    `json:"skills"`
 	Bands       []BandView     `json:"bands"`
+
+	Empty option.Option[viewkit.EmptyState] `json:"empty"`
+}
+
+func emptyConsole(p Params, facts int) option.Option[viewkit.EmptyState] {
+	if facts > 0 {
+		return option.None[viewkit.EmptyState]()
+	}
+	chips := []viewkit.FilterChip{}
+	add := func(label string, drop func(*Params)) {
+		chips = append(chips, viewkit.FilterChip{Label: label, Path: p.path(pagePath, drop)})
+	}
+	if p.Repo != "" {
+		add("Repo: "+p.Repo, func(n *Params) { n.Repo = "" })
+	}
+	if p.Feature != "" {
+		add("Feature: "+p.Feature, func(n *Params) { n.Feature = "" })
+	}
+	if p.Range != derive.RangeAll {
+		add("Range: "+string(p.Range), func(n *Params) { n.Range = derive.RangeAll })
+	}
+	if len(chips) > 0 {
+		clearPath := p.path(pagePath, func(n *Params) { n.Repo, n.Feature, n.Range = "", "", derive.RangeAll })
+		return option.Some(viewkit.FilteredEmpty("No merged tickets match", "Nothing merged", clearPath, chips))
+	}
+	return option.Some(viewkit.EmptyState{
+		Kind:  viewkit.EmptyFirstRun,
+		Title: "Nothing merged yet",
+		Body: "Insights read the runs of tickets that have merged: cost, rework, conflicts and where the " +
+			"tokens go. Merge a first ticket and they fill in.",
+		Actions: []viewkit.EmptyAction{{Label: "Open the factory", Path: "/factory", Key: "G", Primary: true}},
+		Chips:   chips,
+		Keys:    []viewkit.KeyHint{},
+	})
 }
 
 type ParkView struct {

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -72,12 +73,10 @@ func shownRows(sections []Section) int {
 	return n
 }
 
-func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
+func scopeChips(params Params, path string) []viewkit.FilterChip {
 	chips := []viewkit.FilterChip{}
 	add := func(label string, clear func(*Params)) {
-		rest := params
-		clear(&rest)
-		chips = append(chips, viewkit.FilterChip{Label: label, Path: withQuery(ticketsPath, rest.Query())})
+		chips = append(chips, removeChip(params, path, label, clear))
 	}
 	if params.Project != "" {
 		add("Project: "+params.Project, func(p *Params) { p.Project = "" })
@@ -88,28 +87,98 @@ func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
 	if params.Feature != "" {
 		add("Feature: "+params.Feature, func(p *Params) { p.Feature = "" })
 	}
+	return chips
+}
+
+func removeChip(params Params, path, label string, clear func(*Params)) viewkit.FilterChip {
+	clear(&params)
+	return viewkit.FilterChip{Label: label, Path: withQuery(path, params.Query())}
+}
+
+func filteredConsole(params Params) option.Option[viewkit.EmptyState] {
+	chips := scopeChips(params, ticketsPath)
+	what := "open"
 	if params.Filter != SectionUnknown {
 		i := slices.IndexFunc(sectionOrder, func(s Section) bool { return s.Key == params.Filter })
 		title := string(params.Filter)
 		if i >= 0 {
 			title = sectionOrder[i].Title
 		}
-		add("State: "+title, func(p *Params) { p.Filter = SectionUnknown })
+		chips = append(chips, removeChip(params, ticketsPath, "State: "+title, func(p *Params) { p.Filter = SectionUnknown }))
+		if params.Filter == SectionDone {
+			what = "done"
+		}
 	}
 	if len(chips) == 0 {
 		return option.None[viewkit.EmptyState]()
 	}
-	filters := "filter"
-	if len(chips) > 1 {
-		filters = "filters"
+	return option.Some(viewkit.FilteredEmpty(
+		fmt.Sprintf("No %s tickets match", what), "Nothing "+what, ticketsPath, chips))
+}
+
+func factoryConsole(f frame, scoped int) (option.Option[viewkit.EmptyState], error) {
+	console, err := launchConsole(f, "No tickets yet")
+	if err != nil || console.IsSome() {
+		return console, err
+	}
+	if scoped > 0 {
+		return option.None[viewkit.EmptyState](), nil
+	}
+	chips := scopeChips(f.params, factoryPath)
+	if len(chips) == 0 {
+		return option.None[viewkit.EmptyState](), nil
+	}
+	return option.Some(viewkit.FilteredEmpty("No tickets match", "Nothing on the floor", factoryPath, chips)), nil
+}
+
+func activityConsole(p ActivityParams, clearPath string) option.Option[viewkit.EmptyState] {
+	chips := []viewkit.FilterChip{}
+	add := func(label string, drop func(*ActivityParams)) {
+		rest := p
+		drop(&rest)
+		rest.Page = 1
+		chips = append(chips, viewkit.FilterChip{Label: label, Path: withQuery("/activity", rest.Encode())})
+	}
+	if p.Query != "" {
+		add("Search: "+p.Query, func(a *ActivityParams) { a.Query = "" })
+	}
+	if p.Outcome != derive.IntentInProgress {
+		add("Outcome: "+string(p.Outcome), func(a *ActivityParams) { a.Outcome = derive.IntentInProgress })
+	}
+	if p.Verb != derive.VerbUnknown {
+		add("Action: "+string(p.Verb), func(a *ActivityParams) { a.Verb = derive.VerbUnknown })
+	}
+	if p.Project != "" {
+		add("Project: "+p.Project, func(a *ActivityParams) { a.Project = "" })
+	}
+	if p.Feature != "" {
+		add("Feature: "+p.Feature, func(a *ActivityParams) { a.Feature = "" })
+	}
+	if p.Range != RangeAny {
+		add("Range: "+string(p.Range), func(a *ActivityParams) { a.Range = RangeAny })
+	}
+	if len(chips) > 0 {
+		return option.Some(viewkit.FilteredEmpty("No actions match", "Nothing", clearPath, chips))
 	}
 	return option.Some(viewkit.EmptyState{
-		Kind:    viewkit.EmptyFiltered,
-		Title:   "No open tickets match",
-		Body:    fmt.Sprintf("Nothing open matches all %d %s. Remove one, or clear them.", len(chips), filters),
-		Actions: []viewkit.EmptyAction{{Label: "Clear filters", Path: ticketsPath, Key: "Esc"}},
-		Keys:    []viewkit.KeyHint{},
-		Chips:   chips,
-		Clear:   ticketsPath,
+		Kind:  viewkit.EmptyFirstRun,
+		Title: "No actions in the last 30 days",
+		Body: "Launches, retries, merges and kills show up here as they happen, " +
+			"and stay for 30 days.",
+		Actions: []viewkit.EmptyAction{{Label: "Launch a feature", Path: launchPath, Key: "C", Primary: true}},
+		Chips:   []viewkit.FilterChip{},
+		Keys:    []viewkit.KeyHint{{Label: "Show ready features", Keys: []string{"C"}}},
+	})
+}
+
+func reposConsole() option.Option[viewkit.EmptyState] {
+	return option.Some(viewkit.EmptyState{
+		Kind:  viewkit.EmptyFirstRun,
+		Title: "No repos tracked",
+		Body: "Track a repo with the search above, or add a project that groups several, " +
+			"and agents can start launching in it.",
+		Actions: []viewkit.EmptyAction{},
+		Chips:   []viewkit.FilterChip{},
+		Keys:    []viewkit.KeyHint{{Label: "Show shortcuts", Keys: []string{"?"}}},
 	})
 }

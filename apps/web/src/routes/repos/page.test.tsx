@@ -27,6 +27,7 @@ const row = (full_name: string, project: string, extra: Partial<RepoRow> = {}): 
 const page = (soloProject: string): ReposView =>
   ({
     last_import_error: null,
+    empty: null,
     groups: [
       {
         scope: { label: "acme", kind: "project", value: "acme", path: "" },

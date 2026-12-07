@@ -102,6 +102,7 @@ packages:
     frontmatter: |
       import type * as insight from "./insight";
       import type * as viewkit from "./viewkit";
+      import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts
     output_path: packages/wire/src/transcripts.ts
     enum_style: union

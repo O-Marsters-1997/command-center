@@ -2,6 +2,7 @@ import { createMemo, Errored, For, Loading, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
+import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
@@ -558,6 +559,8 @@ export function Insights() {
               </>
             }
           />
+          <Show when={page.empty}>{(state) => <LaunchConsole state={state()} />}</Show>
+          <Show when={!page.empty}>
           <dl class="m-0 mb-4 grid grid-cols-2 gap-3 min-[761px]:grid-cols-4" aria-label="Key figures">
             <For each={page.kpis}>
               {(kpi) => (
@@ -711,6 +714,7 @@ export function Insights() {
             <Hotspots rows={page.hotspots} days={days()} />
             <Pairs rows={page.pairs} days={days()} />
           </div>
+          </Show>
         </Loading>
       </Errored>
     </section>
