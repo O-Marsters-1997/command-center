@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
@@ -33,6 +34,8 @@ type RailGroup struct {
 	Count string       `json:"count"`
 	Open  bool         `json:"open"`
 	Rows  []RailRow    `json:"rows"`
+
+	SeeAll string `json:"see_all"`
 }
 
 type RailRow struct {
@@ -136,7 +139,7 @@ func railFromFrame(f frame, params RailParams) Rail {
 	params.Project, params.ProjectRepos = f.project.Name, f.project.Repos
 	return Rail{
 		Nav:    railNav(f, params.NavKey),
-		Groups: BuildRailGroups(f.rows, f.now, params),
+		Groups: BuildRailGroups(f.rows, f.settled, f.now, params),
 		Limits: nonNil(f.chrome.Limits),
 		Health: RailHealth{
 			Observe: f.chrome.Observe, Stale: f.chrome.ObserveStale, Error: f.chrome.LastError,
@@ -256,7 +259,7 @@ func railTrail(r Row, key RailGroupKey, now time.Time) string {
 	return ""
 }
 
-func BuildRailGroups(rows []Row, now time.Time, params RailParams) []RailGroup {
+func BuildRailGroups(rows []Row, settled []reconcile.SettledTicket, now time.Time, params RailParams) []RailGroup {
 	rows = scopeRailRows(rows, params)
 	scope := Params{Project: params.Project}
 	type ranked struct {
@@ -281,10 +284,12 @@ func BuildRailGroups(rows []Row, now time.Time, params RailParams) []RailGroup {
 		byGroup[key] = append(byGroup[key], ranked{repo: r.Repo, row: row})
 	}
 
+	recent := scopeSettled(settled, params)
 	var groups []RailGroup
 	for _, key := range railOrder {
 		members := byGroup[key]
-		if len(members) == 0 {
+		hasRecentDone := key == RailDone && len(recent) > 0
+		if len(members) == 0 && !hasRecentDone {
 			continue
 		}
 		slices.SortFunc(members, func(a, b ranked) int {
@@ -302,9 +307,51 @@ func BuildRailGroups(rows []Row, now time.Time, params RailParams) []RailGroup {
 		for i, m := range members {
 			g.Rows[i] = m.row
 		}
+		if key == RailDone {
+			g = withSettled(g, recent, scope)
+		}
 		groups = append(groups, g)
 	}
 	return nonNil(groups)
+}
+
+func scopeSettled(settled []reconcile.SettledTicket, params RailParams) []reconcile.SettledTicket {
+	return slices.DeleteFunc(slices.Clone(settled), func(s reconcile.SettledTicket) bool {
+		outsideRepo := params.Repo != "" && s.Repo != params.Repo
+		outsideProject := params.Project != "" && !slices.Contains(params.ProjectRepos, s.Repo)
+		return outsideRepo || outsideProject
+	})
+}
+
+const railDoneRows = 10
+
+func withSettled(g RailGroup, settled []reconcile.SettledTicket, scope Params) RailGroup {
+	live := make(map[string]bool, len(g.Rows))
+	for _, r := range g.Rows {
+		live[r.URL] = true
+	}
+	count := len(g.Rows)
+	for _, s := range settled {
+		if live[s.URL] {
+			continue
+		}
+		count++
+		if len(g.Rows) < railDoneRows {
+			g.Rows = append(g.Rows, RailRow{
+				URL: s.URL, Ref: ticketRef(s.URL), Title: s.Title, Glyph: derive.GlyphDone, Trail: ticketRef(s.URL),
+				Feature: featureTitle(Row{Feature: s.Feature, Repo: s.Repo}),
+				Path:    scope.withScope(cmp.Or(viewkit.SessionPath(s.URL), ticketsPath)),
+			})
+		}
+	}
+	g.Rows = g.Rows[:min(len(g.Rows), railDoneRows)]
+	g.Count = strconv.Itoa(count)
+	query := url.Values{"filter": {"done"}}
+	if scope.Project != "" {
+		query.Set("project", scope.Project)
+	}
+	g.SeeAll = withQuery(ticketsPath, query.Encode())
+	return g
 }
 
 func nonNil[T any](s []T) []T {

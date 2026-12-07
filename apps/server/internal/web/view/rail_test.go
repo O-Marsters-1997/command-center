@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
@@ -73,7 +75,7 @@ func TestBuildRailGroups(t *testing.T) {
 		}
 		rows[7].Worktree = "/wt"
 
-		groups := view.BuildRailGroups(rows, testNow, view.RailParams{})
+		groups := view.BuildRailGroups(rows, nil, testNow, view.RailParams{})
 
 		var keys []view.RailGroupKey
 		for _, g := range groups {
@@ -102,7 +104,7 @@ func TestBuildRailGroups(t *testing.T) {
 
 		groups := view.BuildRailGroups(
 			[]view.Row{railRow("1", "billing", derive.GlyphFailed), railRow("2", "billing", derive.GlyphFailed), done},
-			testNow, view.RailParams{},
+			nil, testNow, view.RailParams{},
 		)
 
 		got := map[view.RailGroupKey]view.RailGroup{}
@@ -128,7 +130,7 @@ func TestBuildRailGroups(t *testing.T) {
 		ready := railRow("7", "billing", derive.GlyphReady)
 		checks := railRow("8", "billing", derive.GlyphChecking)
 
-		groups := view.BuildRailGroups([]view.Row{running, failed, done, ready, checks}, testNow, view.RailParams{})
+		groups := view.BuildRailGroups([]view.Row{running, failed, done, ready, checks}, nil, testNow, view.RailParams{})
 
 		trails := map[string]string{}
 		var runningRow view.RailRow
@@ -173,7 +175,7 @@ func TestBuildRailGroups(t *testing.T) {
 				row := railRow("1", "billing", derive.GlyphAttention)
 				row.Intent = option.Some(derive.StatusOf(tt.rec, option.None[derive.RunSummary](), testNow))
 
-				got := view.BuildRailGroups([]view.Row{row}, testNow, view.RailParams{})[0].Rows[0]
+				got := view.BuildRailGroups([]view.Row{row}, nil, testNow, view.RailParams{})[0].Rows[0]
 
 				if got.Glyph != tt.wantGlyph || got.Trail != tt.wantTrail {
 					t.Errorf("BuildRailGroups() row = glyph %q trail %q, want %q %q",
@@ -185,10 +187,35 @@ func TestBuildRailGroups(t *testing.T) {
 
 	t.Run("a done ticket without a worktree is not listed", func(t *testing.T) {
 		t.Parallel()
-		groups := view.BuildRailGroups([]view.Row{railRow("5", "billing", derive.GlyphDone)}, testNow, view.RailParams{})
+		groups := view.BuildRailGroups([]view.Row{railRow("5", "billing", derive.GlyphDone)}, nil, testNow, view.RailParams{})
 
 		if len(groups) != 0 {
 			t.Errorf("BuildRailGroups(done, no worktree) = %+v, want no groups", groups)
+		}
+	})
+
+	t.Run("recent settled tickets follow the live done rows, capped at ten", func(t *testing.T) {
+		t.Parallel()
+		pending := railRow("5", "billing", derive.GlyphDone)
+		pending.Worktree = "/wt"
+		var settled []reconcile.SettledTicket
+		for n := 20; n > 5; n-- {
+			url := "https://github.com/acme/web/issues/" + strconv.Itoa(n)
+			settled = append(settled, reconcile.SettledTicket{
+				Ticket: reconcile.Ticket{URL: url, Repo: "acme/web", Title: "t" + strconv.Itoa(n)},
+			})
+		}
+		settled = append(settled, reconcile.SettledTicket{Ticket: reconcile.Ticket{URL: pending.URL, Repo: "acme/web"}})
+
+		groups := view.BuildRailGroups([]view.Row{pending}, settled, testNow, view.RailParams{})
+
+		done := groups[0]
+		if done.Key != view.RailDone || done.Count != "16" || done.SeeAll != "/tickets?filter=done" {
+			t.Errorf("done group = {%q %q %q}, want {done 16 /tickets?filter=done}", done.Key, done.Count, done.SeeAll)
+		}
+		wantRefs := []string{"#5", "#20", "#19", "#18", "#17", "#16", "#15", "#14", "#13", "#12"}
+		if diff := cmp.Diff(wantRefs, groupRefs(groups, view.RailDone)); diff != "" {
+			t.Errorf("BuildRailGroups() done refs mismatch (-want +got):\n%s", diff)
 		}
 	})
 
@@ -205,7 +232,7 @@ func TestBuildRailGroups(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				groups := view.BuildRailGroups(scopedRailRows(), testNow, tt.params)
+				groups := view.BuildRailGroups(scopedRailRows(), nil, testNow, tt.params)
 
 				if diff := cmp.Diff(tt.wantNeedsYou, groupRefs(groups, view.RailNeedsYou)); diff != "" {
 					t.Errorf("BuildRailGroups(%+v) needs you mismatch (-want +got):\n%s", tt.params, diff)
@@ -222,7 +249,7 @@ func TestBuildRailGroups(t *testing.T) {
 		params := acmeScope
 		params.Sel = "/s/acme/web/1"
 
-		first := view.BuildRailGroups(scopedRailRows(), testNow, params)[0].Rows[0]
+		first := view.BuildRailGroups(scopedRailRows(), nil, testNow, params)[0].Rows[0]
 
 		if first.Path != "/s/acme/web/1?project=acme" || !first.Current {
 			t.Errorf("BuildRailGroups(project=acme) first row = {path %q current %t}, want the scoped path, current",

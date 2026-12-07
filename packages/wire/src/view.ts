@@ -751,6 +751,7 @@ export interface RailGroup {
   count: string;
   open: boolean;
   rows: RailRow[];
+  see_all: string;
 }
 export interface RailRow {
   url: string;
