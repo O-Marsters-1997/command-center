@@ -13,7 +13,7 @@ import { Icon } from "@cc/ui/icon.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { useView } from "../../api/views.ts";
 import { sectionCount } from "../../lib/page-styles.ts";
-import { Console } from "@cc/ui/console.tsx";
+import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
@@ -311,7 +311,7 @@ export function FactoryPage() {
             )}
           </Show>
 
-          <Show when={view.empty}>{(state) => <Console state={state()} />}</Show>
+          <Show when={view.empty}>{(state) => <LaunchConsole state={state()} />}</Show>
 
           <Show when={!view.empty && view.tab === TabQueue}>
             <QueueTab view={view} />

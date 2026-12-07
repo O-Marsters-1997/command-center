@@ -12,7 +12,7 @@ import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
-import { Console } from "@cc/ui/console.tsx";
+import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { useView } from "../../api/views.ts";
@@ -135,7 +135,7 @@ function Pager(props: { page: ActivityView }) {
 function Results(props: { page: ActivityView }) {
   return (
     <div id="activity-results">
-      <Show when={props.page.empty}>{(state) => <Console state={state()} />}</Show>
+      <Show when={props.page.empty}>{(state) => <LaunchConsole state={state()} />}</Show>
       <For each={props.page.days}>
         {(day) => (
           <section id={`day-${day.key}`} aria-labelledby={`day-h-${day.key}`}>
