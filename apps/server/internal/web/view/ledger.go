@@ -217,7 +217,7 @@ func doneEmpty(params Params) option.Option[viewkit.EmptyState] {
 	if params.Q != "" {
 		add("“"+params.Q+"”", func(p *Params) { p.Q = "" })
 	}
-	clear := params.donePath(func(p *Params) { p.Feature, p.Q, p.Range, p.Page = "", "", DoneRangeAll, 0 })
+	clearPath := params.donePath(func(p *Params) { p.Feature, p.Q, p.Range, p.Page = "", "", DoneRangeAll, 0 })
 	filters := "filter"
 	if len(chips) > 1 {
 		filters = "filters"
@@ -226,10 +226,10 @@ func doneEmpty(params Params) option.Option[viewkit.EmptyState] {
 		Kind:    viewkit.EmptyFiltered,
 		Title:   "No done tickets match",
 		Body:    fmt.Sprintf("Nothing settled matches all %d %s. Remove one, or clear them.", len(chips), filters),
-		Actions: []viewkit.EmptyAction{{Label: "Clear filters", Path: clear, Key: "Esc"}},
+		Actions: []viewkit.EmptyAction{{Label: "Clear filters", Path: clearPath, Key: "Esc"}},
 		Keys:    []viewkit.KeyHint{},
 		Chips:   chips,
-		Clear:   clear,
+		Clear:   clearPath,
 	})
 }
 
