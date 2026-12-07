@@ -17,21 +17,8 @@ app = '[data-component="card"]'
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-primary"
-prototype = ".btn-primary"
-app = '[data-component="button"][data-variant="primary"]'
-
-[[pair.element]]
-name = "btn-secondary"
-prototype = ".btn-secondary"
-app = '[data-component="button"][data-variant="default"]'
-
-[[pair.element]]
-name = "btn-sm"
-prototype = ".btn-sm"
-app = '[data-component="button"][data-small="true"]'
+variants = { primary = ".btn-primary", default = ".btn-secondary" }
+flags = { small = ".btn-sm" }
 
 [[pair.element]]
 name = "fold"
@@ -113,16 +100,8 @@ fixture = "bun design/fixtures/views.ts"
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-secondary"
-prototype = ".btn-secondary"
-app = '[data-component="button"][data-variant="default"]'
-
-[[pair.element]]
-name = "btn-sm"
-prototype = ".btn-sm"
-app = '[data-component="button"][data-small="true"]'
+variants = { default = ".btn-secondary" }
+flags = { small = ".btn-sm" }
 
 [[pair.element]]
 name = "fold"
@@ -214,16 +193,8 @@ app = '[data-component="card"]'
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-secondary"
-prototype = ".btn-secondary"
-app = '[data-component="button"][data-variant="default"]'
-
-[[pair.element]]
-name = "btn-sm"
-prototype = ".btn-sm"
-app = '[data-component="button"][data-small="true"]'
+variants = { default = ".btn-secondary" }
+flags = { small = ".btn-sm" }
 
 [[pair.element]]
 name = "fold"
@@ -315,11 +286,7 @@ fixture = "bun design/fixtures/views.ts"
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-primary"
-prototype = ".btn-primary"
-app = '[data-component="button"][data-variant="primary"]'
+variants = { primary = ".btn-primary" }
 
 [[pair.element]]
 name = "fold"
@@ -401,21 +368,8 @@ fixture = "bun design/fixtures/views.ts"
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-primary"
-prototype = ".btn-primary"
-app = '[data-component="button"][data-variant="primary"]'
-
-[[pair.element]]
-name = "btn-quiet"
-prototype = ".btn-quiet"
-app = '[data-component="button"][data-variant="ghost"]'
-
-[[pair.element]]
-name = "btn-sm"
-prototype = ".btn-sm"
-app = '[data-component="button"][data-small="true"]'
+variants = { primary = ".btn-primary", ghost = ".btn-quiet" }
+flags = { small = ".btn-sm" }
 
 [[pair.element]]
 name = "fold"
@@ -497,16 +451,7 @@ app = '[data-component="alert"]'
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-primary"
-prototype = ".btn-primary"
-app = '[data-component="button"][data-variant="primary"]'
-
-[[pair.element]]
-name = "btn-quiet"
-prototype = ".btn-quiet"
-app = '[data-component="button"][data-variant="ghost"]'
+variants = { primary = ".btn-primary", ghost = ".btn-quiet" }
 
 [[pair.element]]
 name = "chip"
@@ -608,16 +553,7 @@ app = '[data-component="alert"]'
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-primary"
-prototype = ".btn-primary"
-app = '[data-component="button"][data-variant="primary"]'
-
-[[pair.element]]
-name = "btn-quiet"
-prototype = ".btn-quiet"
-app = '[data-component="button"][data-variant="ghost"]'
+variants = { primary = ".btn-primary", ghost = ".btn-quiet" }
 
 [[pair.element]]
 name = "chip"
@@ -714,21 +650,7 @@ fixture = "bun design/fixtures/views.ts"
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-primary"
-prototype = ".btn-primary"
-app = '[data-component="button"][data-variant="primary"]'
-
-[[pair.element]]
-name = "btn-quiet"
-prototype = ".btn-quiet"
-app = '[data-component="button"][data-variant="ghost"]'
-
-[[pair.element]]
-name = "btn-secondary"
-prototype = ".btn-secondary"
-app = '[data-component="button"][data-variant="default"]'
+variants = { primary = ".btn-primary", default = ".btn-secondary", ghost = ".btn-quiet" }
 
 [[pair.element]]
 name = "bubble"
@@ -850,21 +772,7 @@ fixture = "bun design/fixtures/views.ts"
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-primary"
-prototype = ".btn-primary"
-app = '[data-component="button"][data-variant="primary"]'
-
-[[pair.element]]
-name = "btn-quiet"
-prototype = ".btn-quiet"
-app = '[data-component="button"][data-variant="ghost"]'
-
-[[pair.element]]
-name = "btn-secondary"
-prototype = ".btn-secondary"
-app = '[data-component="button"][data-variant="default"]'
+variants = { primary = ".btn-primary", default = ".btn-secondary", ghost = ".btn-quiet" }
 
 [[pair.element]]
 name = "bubble"
@@ -991,16 +899,8 @@ app = '[data-component="card"]'
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-secondary"
-prototype = ".btn-secondary"
-app = '[data-component="button"][data-variant="default"]'
-
-[[pair.element]]
-name = "btn-sm"
-prototype = ".btn-sm"
-app = '[data-component="button"][data-small="true"]'
+variants = { default = ".btn-secondary" }
+flags = { small = ".btn-sm" }
 
 [[pair.element]]
 name = "flag"
@@ -1188,16 +1088,8 @@ fixture = "bun design/fixtures/views.ts"
 name = "btn"
 prototype = ".btn"
 app = '[data-component="button"]'
-
-[[pair.element]]
-name = "btn-secondary"
-prototype = ".btn-secondary"
-app = '[data-component="button"][data-variant="default"]'
-
-[[pair.element]]
-name = "btn-sm"
-prototype = ".btn-sm"
-app = '[data-component="button"][data-small="true"]'
+variants = { default = ".btn-secondary" }
+flags = { small = ".btn-sm" }
 
 [[pair.element]]
 name = "fold"
