@@ -128,6 +128,22 @@ func TestFeaturePage(t *testing.T) {
 		}
 	})
 
+	t.Run("a feature whose tickets all settled still draws its whole graph", func(t *testing.T) {
+		t.Parallel()
+		st := threeFeatureStore(t)
+		merged := storepkg.Settlement{Outcome: storepkg.SettledMerged}
+		for _, url := range []string{"sandbox://ROOT", "sandbox://CHILD"} {
+			if err := st.Withdraw(t.Context(), derive.TicketURL(url), testNow, merged); err != nil {
+				t.Fatalf("Withdraw %s: %v", url, err)
+			}
+		}
+		got := getFeature(t, newServer(st, testNow), "/api/f/board-scope")
+
+		if got.TicketCount != 2 || len(got.Groups) != 2 {
+			t.Errorf("GET /api/f/board-scope = %d tickets in %d groups, want 2 in 2", got.TicketCount, len(got.Groups))
+		}
+	})
+
 	t.Run("an unknown feature is 404", func(t *testing.T) {
 		t.Parallel()
 		if rec := do(t, threeFeatureServer(t), http.MethodGet, "/api/f/bogus", req{}); rec.Code != http.StatusNotFound {

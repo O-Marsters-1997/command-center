@@ -17,10 +17,11 @@ import (
 )
 
 const (
-	factoryPath       = "/factory"
-	factoryMergedCap  = 10
-	factoryBlockedCap = 4
-	reviewPressure    = 3
+	factoryPath         = "/factory"
+	factoryMergedCap    = 10
+	factorySettledFetch = 50
+	factoryBlockedCap   = 4
+	reviewPressure      = 3
 )
 
 type LaneBy string
@@ -245,7 +246,12 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		fp.By = LaneByNone
 	}
 	scoped := rowsIn(scopeGroups(rows, fp.Params, f.project))
-	lanes, counts := buildFloor(scoped, fp)
+	settled, err := r.settledRows(ctx, f, factorySettledFetch)
+	if err != nil {
+		return Factory{}, err
+	}
+	settled = slices.DeleteFunc(settled, func(row Row) bool { return row.Stage != derive.StageMerged })
+	lanes, counts := buildFloor(slices.Concat(scoped, settled), fp)
 	owner, err := r.reconcile.LaunchPause(ctx)
 	if err != nil {
 		return Factory{}, fmt.Errorf("load launch pause: %w", err)

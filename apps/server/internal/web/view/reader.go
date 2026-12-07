@@ -109,6 +109,49 @@ func settledRow(s reconcile.SettledTicket) Row {
 	}
 }
 
+func (r *Reader) settledFeature(ctx context.Context, f frame, feature string) (string, error) {
+	sc := settledScopeOf(f)
+	if sc.none {
+		return "", nil
+	}
+	features, err := r.reconcile.SettledFeatures(ctx, sc.repos)
+	if err != nil {
+		return "", fmt.Errorf("load settled features: %w", err)
+	}
+	if slices.Contains(features, feature) {
+		return feature, nil
+	}
+	return "", nil
+}
+
+func (r *Reader) settledRows(ctx context.Context, f frame, limit int) ([]Row, error) {
+	sc := settledScopeOf(f)
+	sc.feature = f.params.Feature
+	if limit == 0 {
+		head, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: 1})
+		if err != nil {
+			return nil, err
+		}
+		limit = head.Total
+	}
+	if limit == 0 {
+		return nil, nil
+	}
+	page, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: limit})
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]Row, len(page.Tickets))
+	for i, s := range page.Tickets {
+		row := settledRow(s)
+		row.Project = f.projects[s.Repo].Name
+		row.Updated = Age{Age: shortAge(f.now.Sub(s.SettledAt)), Stamp: s.SettledAt.UTC().Format(time.RFC3339)}
+		rows[i] = row
+	}
+	applyViewState(rows, f.params)
+	return rows, nil
+}
+
 func distinctCount(rows []Row, of func(Row) string) int {
 	seen := make(map[string]bool, len(rows))
 	for _, r := range rows {
@@ -231,13 +274,26 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	if err != nil {
 		return Board{}, fmt.Errorf("load frame: %w", err)
 	}
+	if f.params.Feature == "" && rawFeature != "" {
+		if f.params.Feature, err = r.settledFeature(ctx, f, rawFeature); err != nil {
+			return Board{}, err
+		}
+	}
 	params = f.params
 	rows, err := r.spentRows(ctx, f)
 	if err != nil {
 		return Board{}, err
 	}
+	if params.Feature != "" {
+		settled, err := r.settledRows(ctx, f, 0)
+		if err != nil {
+			return Board{}, err
+		}
+		rows = append(rows, settled...)
+	}
 	groups := scopeGroups(rows, params, f.project)
 	chrome := f.chrome
+	chrome.FeatureScope = params.Feature
 	chrome.titled(cmp.Or(params.Feature, f.project.Name, params.Repo, "Tickets"))
 	scoped := rowsIn(groups)
 	chrome.Crumbs = []Crumb{{Label: "All tickets"}}
