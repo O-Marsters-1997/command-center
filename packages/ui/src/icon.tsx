@@ -28,10 +28,13 @@ export const iconNames = [
 
 export type IconName = (typeof iconNames)[number];
 
-/** A decorative line icon, hidden from assistive technology. */
+/**
+ * A decorative line icon, hidden from assistive technology.
+ * @primitive Icon
+ */
 export function Icon(props: { name: IconName; class?: string }) {
   return (
-    <svg class={icon({ class: props.class })} viewBox="0 0 16 16" aria-hidden="true">
+    <svg data-component="icon" class={icon({ class: props.class })} viewBox="0 0 16 16" aria-hidden="true">
       <Switch>
         <Match when={props.name === "chev"}>
           <path d="M6 4l4 4-4 4" />

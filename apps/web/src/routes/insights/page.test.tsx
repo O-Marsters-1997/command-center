@@ -77,7 +77,7 @@ test("the insights page renders its sections, limits and chart from the view mod
   expect(limits).toContain("42%");
   expect(container.querySelector('nav[aria-label="Metric"] a[aria-current="page"]')?.textContent).toContain("1.2k");
   expect(container.querySelector('[aria-label="Range"] [data-pressed]')?.textContent).toBe("30d");
-  const kpis = container.querySelector('dl[aria-label="Key figures"]')?.textContent ?? "";
+  const kpis = container.querySelector('[data-component="kpi-strip"]')?.textContent ?? "";
   expect(kpis).toContain("30.0k");
   expect(kpis).toContain("2 in the prior 30 days");
   expect(container.textContent).toContain("1 earlier ticket was not recorded");

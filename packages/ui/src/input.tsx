@@ -29,5 +29,5 @@ export type InputProps = {
  */
 export function Input(props: InputProps) {
   const rest = omit(props, "class");
-  return <input type="text" {...rest} class={field({ class: props.class })} />;
+  return <input type="text" {...rest} data-component="input" class={field({ class: props.class })} />;
 }

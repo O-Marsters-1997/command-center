@@ -30,7 +30,7 @@ export function CommandPalette(props: CommandPaletteProps) {
     >
       <KDialog.Portal>
         <KDialog.Overlay class={slots.overlay()} />
-        <KDialog.Content class={slots.panel()} aria-label="Command palette">
+        <KDialog.Content data-component="command-palette" class={slots.panel()} aria-label="Command palette">
           <KCombobox<PaletteItem>
             open
             triggerMode="manual"

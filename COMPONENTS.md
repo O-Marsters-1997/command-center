@@ -29,6 +29,7 @@ Stories:
 A full-width message strip coloured by its glyph word; a failed word announces as an alert.
 
 Source: `packages/ui/src/alert.tsx`
+Primitive: `Alert`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -49,6 +50,7 @@ Stories:
 A small neutral square showing one initial.
 
 Source: `packages/ui/src/avatar.tsx`
+Primitive: `Avatar`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -65,6 +67,7 @@ Stories:
 A compact label: a status pill tinted by its glyph word, an outline tag or a ticket flag.
 
 Source: `packages/ui/src/badge.tsx`
+Primitive: `Badge`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -99,6 +102,7 @@ Stories:
 The owner's message in a transcript, right-aligned; `queued` outlines one not yet sent.
 
 Source: `packages/ui/src/bubble.tsx`
+Primitive: `Bubble`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -149,6 +153,7 @@ Stories:
 A block; with a glyph `word` it gains a left edge bar in that word's colour.
 
 Source: `packages/ui/src/card.tsx`
+Primitive: `Card`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -167,6 +172,7 @@ Stories:
 Renders a TanStack chart definition as SVG, redrawn when the definition changes.
 
 Source: `packages/ui/src/chart.tsx`
+Primitive: `Chart`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -201,6 +207,26 @@ Stories:
 - `checkbox--checked` (Checked): the chosen state of that same choice.
 - `checkbox--hidden-label` (Hidden Label): a bare box in a dense row, still named for a screen reader.
 - `checkbox--indeterminate` (Indeterminate): a parent choice whose children are only partly chosen.
+
+## Chip
+
+A quiet inline button that opens a menu, such as the composer's model picker.
+
+Source: `packages/ui/src/chip.tsx`
+Primitive: `Chip`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `expanded` | `boolean` | no |  |
+| `class` | `string` | no |  |
+| `popovertarget` | `string` | no |  |
+| `onClick` | `JSX.EventHandler<HTMLButtonElement, MouseEvent>` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `chip--default` (Default): a composer setting that opens a menu must sit quietly beside the send button.
+- `chip--expanded` (Expanded): an open menu's trigger stays tinted so the operator sees what it belongs to.
 
 ## Collapsible
 
@@ -558,11 +584,53 @@ Stories:
 
 - `empty-state--default` (Default): an empty result says so, and is not mistaken for a load still running.
 
+## Field
+
+A labelled form control with optional help text beneath it.
+
+Source: `packages/ui/src/field.tsx`
+Primitive: `Field`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `for` | `string` | no |  |
+| `help` | `string` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `field--default` (Default): a control needs a visible label tied to it.
+- `field--with-help` (With Help): a setting whose effect is not obvious explains itself beneath the control.
+
+## FilterChip
+
+A toggle that narrows a list, with an optional count the view supplies.
+
+Source: `packages/ui/src/filter-chip.tsx`
+Primitive: `FilterChip`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pressed` | `boolean` | yes |  |
+| `count` | `string` | no |  |
+| `class` | `string` | no |  |
+| `onClick` | `JSX.EventHandler<HTMLButtonElement, MouseEvent>` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `filter-chip--off` (Off): a filter that is not narrowing the list yet shows its count only.
+- `filter-chip--on` (On): an active filter must read as selected without relying on colour.
+- `filter-chip--no-count` (No Count): a filter with no meaningful count renders its label alone.
+
 ## IconButton
 
 A square, label-less button for a bar or a card; `label` names it for assistive tech.
 
 Source: `packages/ui/src/icon-button.tsx`
+Primitive: `IconButton`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -586,6 +654,7 @@ Stories:
 A decorative line icon, hidden from assistive technology.
 
 Source: `packages/ui/src/icon.tsx`
+Primitive: `Icon`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -649,6 +718,42 @@ Stories:
 - `kbd--default` (Default): a shortcut the operator can press instead of clicking.
 - `kbd--chord` (Chord): a modifier chord that sits on one keycap.
 
+## KpiStrip
+
+A row of `Kpi` cells on one raised panel, split by hairlines. `cols` sets the column count.
+
+Source: `packages/ui/src/kpi-strip.tsx`
+Primitive: `KpiStrip`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cols` | `number` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `kpi-strip--default` (Default): a page opens with a few headline figures side by side.
+
+## Kpi
+
+One figure in a `KpiStrip`: a label, a large value with an optional unit, and an optional line beneath.
+
+Source: `packages/ui/src/kpi.tsx`
+Primitive: `Kpi`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `JSX.Element` | yes |  |
+| `value` | `JSX.Element` | yes |  |
+| `unit` | `JSX.Element` | no |  |
+| `sub` | `JSX.Element` | no |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `kpi--default` (Default): one headline figure needs its label, a unit and a comparison line.
+
 ## LaunchBar
 
 One quiet line that unfolds into the ready features, or into a repo field when no project is tracked.
@@ -684,11 +789,35 @@ Stories:
 - `ledger-row--merged` (Merged): a settled ticket is a record: what it settled with, where it lived and what it cost.
 - `ledger-row--closed-not-merged` (Closed Not Merged): closing without a merge is a settled outcome too, and the row says so in words.
 
+## ListRow
+
+One row of a list: a lead glyph, a title with a reference, a dot-separated meta line, and trailing facts. With `href` the whole row is a link.
+
+Source: `packages/ui/src/list-row.tsx`
+Primitive: `ListRow`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `JSX.Element` | yes |  |
+| `lead` | `JSX.Element` | no |  |
+| `reference` | `JSX.Element` | no |  |
+| `meta` | `readonly string[]` | no |  |
+| `tail` | `JSX.Element` | no |  |
+| `trail` | `JSX.Element` | no |  |
+| `href` | `string` | no |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `list-row--default` (Default): a list shows one item per line with its reference, facts and a trailing figure.
+- `list-row--link` (Link): a row that opens its item highlights on hover.
+
 ## NeedsCard
 
 The one decision a session is waiting on: what it is, why, and the actions that settle it.
 
 Source: `packages/ui/src/needs-card.tsx`
+Primitive: `NeedsCard`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -753,6 +882,7 @@ Stories:
 A link to a pull request, shown as its number.
 
 Source: `packages/ui/src/pr-chip.tsx`
+Primitive: `PrChip`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -768,6 +898,7 @@ Stories:
 A gauge: a single bar filled to a percentage (`role="meter"`) or a bar of counted segments.
 
 Source: `packages/ui/src/progress.tsx`
+Primitive: `Progress`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -788,6 +919,7 @@ Stories:
 What one finished run did: its outcome, its last message, its links, and the run itself folded away.
 
 Source: `packages/ui/src/result-card.tsx`
+Primitive: `ResultCard`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -813,6 +945,7 @@ Stories:
 A rule that starts a run in a transcript, labelled on its left.
 
 Source: `packages/ui/src/run-mark.tsx`
+Primitive: `RunMark`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -851,6 +984,24 @@ Stories:
 
 - `search-input--default` (Default): a list the operator narrows by typing.
 - `search-input--with-shortcut` (With Shortcut): a search the operator reaches from anywhere, so the key is shown in the field.
+
+## SectionHead
+
+The heading above a section: title, optional count, and an aside pushed to the right.
+
+Source: `packages/ui/src/section-head.tsx`
+Primitive: `SectionHead`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `JSX.Element` | yes |  |
+| `count` | `JSX.Element` | no |  |
+| `aside` | `JSX.Element` | no |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `section-head--default` (Default): a section names itself, says how many rows follow and carries a note at the far edge.
 
 ## Select
 
@@ -930,6 +1081,7 @@ Stories:
 The state mark for a glyph word, coloured through the glyph class family.
 
 Source: `packages/ui/src/status-dot.tsx`
+Primitive: `StatusDot`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -988,6 +1140,7 @@ Stories:
 Underline links for switching between sibling views of a page, marking the current one.
 
 Source: `packages/ui/src/tabs.tsx`
+Primitive: `TabLinks`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1102,6 +1255,7 @@ Stories:
 A fold of tool calls: closed it shows its summary and its last rows, open it shows every row.
 
 Source: `packages/ui/src/tool-group.tsx`
+Primitive: `ToolGroup`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1120,6 +1274,7 @@ Stories:
 One tool call in a transcript: its verb, its mono target and an optional trailing meta.
 
 Source: `packages/ui/src/tool-row.tsx`
+Primitive: `ToolRow`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |

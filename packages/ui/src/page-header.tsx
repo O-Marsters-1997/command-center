@@ -17,17 +17,19 @@ export function PageBar(props: {
 }) {
   return (
     <header
+      data-component="page-bar"
       class={[
         "sticky top-0 z-10 -mx-8 -mt-8 mb-5 bg-canvas after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:-mx-4 max-phone:-mt-4",
         props.class,
       ]}
     >
-      <div class="flex min-h-(--bar-h) items-center gap-2 py-2 pr-3 pl-8 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-4">
+      <div data-part="bar" class="flex min-h-(--bar-h) items-center gap-2 py-2 pr-3 pl-8 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-4">
         <div class="flex min-w-0 flex-1 items-baseline gap-3">
           <Show when={props.crumb}>
             <span class="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-muted">{props.crumb}</span>
           </Show>
           <h1
+            data-part="title"
             class={[
               "m-0 text-title font-semibold tracking-[-0.012em] whitespace-nowrap max-phone:text-md",
               { "font-mono": props.mono },
@@ -36,11 +38,11 @@ export function PageBar(props: {
             {props.title}
           </h1>
           <Show when={props.sub}>
-            <p class="m-0 min-w-0 truncate text-sm text-meta max-phone:hidden">{props.sub}</p>
+            <p data-part="sub" class="m-0 min-w-0 truncate text-sm text-meta max-phone:hidden">{props.sub}</p>
           </Show>
         </div>
         <Show when={props.actions}>
-          <div class="flex flex-none items-center gap-1.5">{props.actions}</div>
+          <div data-part="actions" class="flex flex-none items-center gap-1.5">{props.actions}</div>
         </Show>
       </div>
       <Show when={props.tabs}>

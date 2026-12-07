@@ -28,9 +28,11 @@ export function Dialog(props: { open: boolean; title: string; onClose: () => voi
     >
       <KDialog.Portal>
         <KDialog.Overlay class={slots.overlay()} />
-        <KDialog.Content class={slots.panel()}>
-          <KDialog.Title class={[slots.title(), "px-[18px] py-3"]}>{props.title}</KDialog.Title>
-          <div class={slots.body()}>{props.children}</div>
+        <KDialog.Content data-component="dialog" class={slots.panel()}>
+          <KDialog.Title data-part="title" class={[slots.title(), "px-[18px] py-3"]}>
+            {props.title}
+          </KDialog.Title>
+          <div data-part="body" class={slots.body()}>{props.children}</div>
         </KDialog.Content>
       </KDialog.Portal>
     </KDialog>

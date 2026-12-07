@@ -2,11 +2,15 @@ import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { StatusDot } from "./status-dot.tsx";
 
-/** The owner's message in a transcript, right-aligned; `queued` outlines one not yet sent. */
+/**
+ * The owner's message in a transcript, right-aligned; `queued` outlines one not yet sent.
+ * @primitive Bubble
+ */
 export function Bubble(props: { meta: JSX.Element; queued?: boolean; children: JSX.Element }) {
   return (
-    <div class="my-1 flex flex-col items-end gap-1" data-queued={props.queued ? "" : undefined}>
+    <div data-component="bubble" class="my-1 flex flex-col items-end gap-1" data-queued={props.queued ? "" : undefined}>
       <div
+        data-part="body"
         class={[
           "max-w-[min(82%,560px)] rounded-lg px-3.5 py-2.5",
           props.queued ? "text-fg-2 shadow-[inset_0_0_0_1px_var(--color-border)]" : "bg-bubble-bg text-fg",
