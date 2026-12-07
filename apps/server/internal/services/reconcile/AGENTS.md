@@ -77,7 +77,7 @@ hands to `derive`.
 ## Owned tables
 
 `tickets`, `intents`, `runs`, `sessions`, `events`, `pushes`, `conflict_paths`, `launches`,
-`launch_members`, `run_requests` and `meta`. The SQL lives in
+`launch_members`, `run_requests`, `settled_tickets` and `meta`. The SQL lives in
 `internal/services/reconcile/store`.
 
 `Raise` and `RequestChanges` no longer touch `review_comments`. The web handlers call

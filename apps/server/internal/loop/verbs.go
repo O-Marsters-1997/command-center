@@ -284,7 +284,21 @@ func (l *Loop) removeWorktreeOne(
 		return refuse(removal.Refusal)
 	}
 
-	merged := obs.PRs[ticket.Ref()].State == derive.Merged
+	report, err := l.insights.Ticket(ctx, url, spend.Result{})
+	if err != nil {
+		return handled{}, fmt.Errorf("report %s: %w", url, err)
+	}
+	settlement := reconcile.Settlement{
+		Outcome: reconcile.SettledClosed, LaunchToMerge: report.LaunchToMerge, PushesToGreen: report.PushesToGreen,
+		Runs: len(report.Runs), CostUSD: report.CostUSD,
+	}
+	pr := obs.PRs[ticket.Ref()]
+	if pr.Number > 0 {
+		settlement.PRNumber = option.Some(pr.Number)
+	}
+	if pr.State == derive.Merged {
+		settlement.Outcome = reconcile.SettledMerged
+	}
 	repoPath := l.checkout(ticket.Repo)
 
 	forced := false
@@ -311,20 +325,6 @@ func (l *Loop) removeWorktreeOne(
 	}
 	if err := l.event(ctx, url, reconcile.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
-	}
-	report, err := l.insights.Ticket(ctx, url, spend.Result{})
-	if err != nil {
-		return handled{}, fmt.Errorf("report %s: %w", url, err)
-	}
-	settlement := reconcile.Settlement{
-		Outcome: reconcile.SettledClosed, LaunchToMerge: report.LaunchToMerge, PushesToGreen: report.PushesToGreen,
-		Runs: len(report.Runs), CostUSD: report.CostUSD,
-	}
-	if pr := obs.PRs[ticket.Ref()]; pr.Number > 0 {
-		settlement.PRNumber = option.Some(pr.Number)
-	}
-	if merged {
-		settlement.Outcome = reconcile.SettledMerged
 	}
 	if err := l.reconcile.Withdraw(ctx, derive.TicketURL(url), l.clock.Now(), settlement); err != nil {
 		return handled{}, fmt.Errorf("withdraw %s: %w", url, err)
