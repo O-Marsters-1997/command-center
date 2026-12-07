@@ -18,7 +18,9 @@ export function ListRow(props: {
 }) {
   const body = (
     <>
-      {props.lead}
+      <Show when={props.lead}>
+        <span class="flex flex-none">{props.lead}</span>
+      </Show>
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <div class="flex min-w-0 items-baseline gap-2 font-medium text-fg">
           <span class="min-w-0 truncate">{props.title}</span>
