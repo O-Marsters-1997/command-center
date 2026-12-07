@@ -474,6 +474,7 @@ Stories:
 - `console--first-run-no-project` (First Run No Project): a fresh install says what to do first instead of showing empty lists.
 - `console--first-run-launch` (First Run Launch): a tracked project with no tickets offers the one next step.
 - `console--caught-up` (Caught Up): a list that is empty because the work is finished reads as done, not broken.
+- `console--caught-up-compact` (Caught Up Compact): when a ledger follows, the console stays short and its shortcuts share one line.
 - `console--filtered` (Filtered): filters that match nothing name each filter and how to remove it.
 
 ## DescriptionList

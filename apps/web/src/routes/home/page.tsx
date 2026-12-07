@@ -1,18 +1,22 @@
-import { createEffect, createSignal, Errored, For, Loading, Show } from "solid-js";
+import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Button, button } from "@cc/ui/button.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { LedgerRow } from "@cc/ui/ledger-row.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
-import type { Action, Home as HomeView, InboxItem } from "@cc/wire/view.ts";
+import type { Action, Home as HomeView, InboxItem, Recap as RecapView } from "@cc/wire/view.ts";
+import { markVisit } from "../../api/actions.ts";
 import { post } from "../../api/client.ts";
 import { useView } from "../../api/views.ts";
+import { shortAge } from "../../primitives/clock.ts";
 import { LaunchConsole } from "../../primitives/launch-console.tsx";
 
 const TOAST_MS = 4000;
+const VISIT_MS = 5000;
 
 type RowKey = { ref?: string; name?: string; label?: string; title?: string };
 const rowKey = (item: RowKey) => item.ref ?? item.name ?? item.label ?? item.title;
@@ -214,29 +218,58 @@ function Features(props: { home: HomeView }) {
   );
 }
 
-function Merged(props: { home: HomeView }) {
+function RecapLedger(props: { recap: RecapView }) {
   return (
-    <Show when={props.home.merged.length}>
-      <Block title="Recently merged" label="merged">
-        <ul class="flex flex-col divide-y divide-border-soft text-sm">
-          <For each={props.home.merged}>
-            {(m) => (
-              <li class="flex flex-col py-1.5">
-                <a class="text-fg" href={m.path}>
-                  {m.title}
-                </a>
-                <span class="text-xs text-meta">{m.meta}</span>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Block>
+    <>
+      <For each={props.recap.rows} keyed={(row) => row.ref}>
+        {(row) => <LedgerRow row={row()} age={shortAge(row().age.stamp)} />}
+      </For>
+      <div class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+        <a class="text-fg-2 underline" href={props.recap.done_path}>
+          {props.recap.done_line}
+        </a>
+        <a class="text-fg-2 underline" href={props.recap.insights_path}>
+          Insights
+        </a>
+      </div>
+    </>
+  );
+}
+
+function Recap(props: { home: HomeView }) {
+  return (
+    <Show when={props.home.recap}>
+      {(recap) => (
+        <Show
+          when={props.home.console}
+          fallback={
+            <details class="mb-8 rounded-md border border-border" data-block="recap">
+              <summary class="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm">
+                <StatusDot word="done" />
+                <span class="grid min-w-0 gap-0.5">
+                  <b class="font-medium text-fg">{recap().title}</b>
+                  <span class="text-xs text-meta">{recap().meta}</span>
+                </span>
+              </summary>
+              <RecapLedger recap={recap()} />
+            </details>
+          }
+        >
+          <Block title={recap().title} label="recap" aside={recap().since}>
+            <RecapLedger recap={recap()} />
+          </Block>
+        </Show>
+      )}
     </Show>
   );
 }
 
 export function HomePage() {
   const home = useView<HomeView>(() => "/home", rowKey);
+  onSettled(() => {
+    const id = setTimeout(() => void markVisit().catch(() => undefined), VISIT_MS);
+    return () => clearTimeout(id);
+  });
   const [queued, setQueued] = createSignal(false, { name: "home-queued-toast" });
   const onQueued = () => {
     setQueued(true);
@@ -258,18 +291,27 @@ export function HomePage() {
             }
           />
           <Show
-            when={home.console}
+            when={home.console?.kind !== "caught-up" && home.console}
             fallback={
               <div class="grid gap-x-10 min-[1100px]:grid-cols-[minmax(0,1fr)_20rem]">
                 <div>
-                  <Inbox home={home} onQueued={onQueued} />
-                  <Running home={home} />
-                  <Next home={home} onQueued={onQueued} />
+                  <Show
+                    when={home.console}
+                    fallback={
+                      <>
+                        <Inbox home={home} onQueued={onQueued} />
+                        <Running home={home} />
+                        <Next home={home} onQueued={onQueued} />
+                      </>
+                    }
+                  >
+                    {(state) => <LaunchConsole state={state()} />}
+                  </Show>
+                  <Recap home={home} />
                 </div>
                 <div>
                   <Usage home={home} />
                   <Features home={home} />
-                  <Merged home={home} />
                 </div>
               </div>
             }

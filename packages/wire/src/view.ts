@@ -307,9 +307,9 @@ export interface Home extends Chrome {
   next: NextItem[];
   usage: Usage;
   features: FeatureProgress[];
-  merged: MergedItem[];
-  empty: HomeEmpty;
+  recap: Option<Recap>;
   console: Option<viewkit.EmptyState>;
+  empty: HomeEmpty;
 }
 export interface Crumb {
   label: string;
@@ -353,6 +353,15 @@ export interface SpendPaused {
 //////////
 // source: empty.go
 
+export interface Recap {
+  title: string;
+  meta: string;
+  since: string;
+  rows: LedgerRow[];
+  done_line: string;
+  done_path: string;
+  insights_path: string;
+}
 
 //////////
 // source: expand.go
@@ -549,12 +558,6 @@ export interface FeatureProgress {
   line: string;
   pct: number /* int */;
   running: string;
-}
-export interface MergedItem {
-  ref: string;
-  path: string;
-  title: string;
-  meta: string;
 }
 export interface Usage {
   spend: viewkit.Figure[];

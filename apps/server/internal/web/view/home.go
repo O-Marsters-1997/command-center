@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
@@ -59,13 +61,6 @@ type FeatureProgress struct {
 	Running string `json:"running"`
 }
 
-type MergedItem struct {
-	Ref   string `json:"ref"`
-	Path  string `json:"path"`
-	Title string `json:"title"`
-	Meta  string `json:"meta"`
-}
-
 type Usage struct {
 	Spend  []viewkit.Figure `json:"spend"`
 	Limits []Limit          `json:"limits"`
@@ -79,7 +74,9 @@ type HomeEmpty struct {
 
 const (
 	homeNextMax   = 5
-	homeMergedMax = 5
+	homeRecapRows = 8
+	homeRecapDays = 7
+	insightsPath  = "/insights"
 )
 
 func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
@@ -101,7 +98,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		Running:  []RunningItem{},
 		Next:     []NextItem{},
 		Features: homeFeatures(f.rows),
-		Merged:   homeMerged(f.rows, now),
+		Recap:    option.None[Recap](),
 		Usage: Usage{
 			Spend: []viewkit.Figure{
 				{Label: "This five-hour window", Value: dollars(f.spent.CCUSD[agentlog.FiveHour])},
@@ -132,6 +129,20 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		home.Needs[0].Actions[0].Primary = true
 	}
 	home.Sub = homeSub(len(home.Needs), len(home.Running))
+	if len(f.repos) == 0 {
+		return home, nil
+	}
+	settled, err := r.homeSettled(ctx, now)
+	if err != nil {
+		return Home{}, err
+	}
+	caughtUp := settled.all.Total > 0 && (console.IsSome() || openCount(f.rows) == 0)
+	if caughtUp {
+		home.Console = option.Some(settled.caughtUpConsole(now))
+		home.Sub = settled.caughtUpSub()
+		home.LaunchInPage = true
+	}
+	home.Recap = settled.recap(now, caughtUp)
 	return home, nil
 }
 
@@ -232,21 +243,82 @@ func homeFeatures(rows []Row) []FeatureProgress {
 	return out
 }
 
-func homeMerged(rows []Row, now time.Time) []MergedItem {
-	var merged []Row
-	for _, r := range rows {
-		if r.State == derive.PRMerged {
-			merged = append(merged, r)
-		}
+type homeSettled struct {
+	since reconcile.SettledPage
+	all   reconcile.SettledPage
+	label string
+}
+
+func (r *Reader) homeSettled(ctx context.Context, now time.Time) (homeSettled, error) {
+	visit, err := r.reconcile.LastVisit(ctx)
+	if err != nil {
+		return homeSettled{}, fmt.Errorf("load last visit: %w", err)
 	}
-	slices.SortFunc(merged, func(a, b Row) int { return cmp.Compare(b.Updated.Stamp, a.Updated.Stamp) })
-	out := []MergedItem{}
-	for _, r := range merged[:min(len(merged), homeMergedMax)] {
-		item := MergedItem{Ref: r.Ticket(), Path: sessionPath(r), Title: r.Title, Meta: r.Repo}
-		if at, err := time.Parse(time.RFC3339, r.Updated.Stamp); err == nil {
-			item.Meta += " · " + shortAge(now.Sub(at))
-		}
-		out = append(out, item)
+	since := visit.UnwrapOr(now.AddDate(0, 0, -homeRecapDays))
+	got, err := r.reconcile.SettledTickets(ctx, reconcile.SettledQuery{Since: option.Some(since), Limit: homeRecapRows})
+	if err != nil {
+		return homeSettled{}, fmt.Errorf("load recap tickets: %w", err)
 	}
-	return out
+	all, err := r.reconcile.SettledTickets(ctx, reconcile.SettledQuery{Limit: 1})
+	if err != nil {
+		return homeSettled{}, fmt.Errorf("load done tickets: %w", err)
+	}
+	return homeSettled{since: got, all: all, label: since.In(now.Location()).Format("Mon 15:04")}, nil
+}
+
+func (h homeSettled) recap(now time.Time, caughtUp bool) option.Option[Recap] {
+	if h.since.Total == 0 {
+		return option.None[Recap]()
+	}
+	title := counted(h.since.Total, "ticket", "tickets") + " settled since you were last here"
+	if caughtUp {
+		title = "Since you were last here"
+	}
+	meta := fmt.Sprintf("%d merged", h.since.Merged)
+	if h.since.Closed > 0 {
+		meta += fmt.Sprintf(", %d closed", h.since.Closed)
+	}
+	rows := make([]LedgerRow, len(h.since.Tickets))
+	for i, s := range h.since.Tickets {
+		rows[i] = ledgerRow(s, Params{}, now)
+	}
+	return option.Some(Recap{
+		Title:        title,
+		Meta:         fmt.Sprintf("%s · %s · since %s", meta, dollars(h.since.CostUSD), h.label),
+		Since:        h.label,
+		Rows:         rows,
+		DoneLine:     "See all " + counted(h.all.Total, "done ticket", "done tickets"),
+		DonePath:     Params{}.doneTabPath(),
+		InsightsPath: insightsPath,
+	})
+}
+
+func (h homeSettled) caughtUpSub() string {
+	if h.since.Total == 0 {
+		return "All caught up"
+	}
+	return fmt.Sprintf("All caught up · %s settled since %s", counted(h.since.Total, "ticket", "tickets"), h.label)
+}
+
+func (h homeSettled) caughtUpConsole(now time.Time) viewkit.EmptyState {
+	body := "Nothing needs you, and no agent is running or queued."
+	if h.since.Total > 0 {
+		body += fmt.Sprintf(" %s settled since %s; the last %s ago.",
+			counted(h.since.Total, "ticket", "tickets"), h.label, shortAge(now.Sub(h.all.Tickets[0].SettledAt)))
+	}
+	return viewkit.EmptyState{
+		Kind:    viewkit.EmptyCaughtUp,
+		Title:   "All caught up",
+		Body:    body,
+		Compact: true,
+		Actions: []viewkit.EmptyAction{
+			{Label: "Launch a feature", Path: launchPath, Key: "C", Primary: true},
+			{Label: "Open done tickets", Path: Params{}.doneTabPath()},
+		},
+		Chips: []viewkit.FilterChip{},
+		Keys: []viewkit.KeyHint{
+			{Label: "Show ready features", Keys: []string{"C"}},
+			{Label: "Search", Keys: []string{"⌘", "K"}},
+		},
+	}
 }

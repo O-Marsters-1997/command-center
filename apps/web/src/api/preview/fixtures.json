@@ -217,7 +217,7 @@
      "running": "1 running"
     }
    ],
-   "merged": [],
+   "recap": null,
    "empty": {
     "needs": "Nothing needs you.",
     "running": "Nothing is running.",

@@ -27,6 +27,8 @@ export async function launchWithDefaults(feature: string) {
   await postLaunch(body);
 }
 
+export const markVisit = async () => void (await request("/api/visit", { method: "POST", body: new URLSearchParams() }));
+
 export const trackRepo = async (repo: string) => void (await post("/api/repos/track", { repo }));
 
 export async function fetchLaunchPreview(picks: readonly string[]): Promise<LaunchPreviewView> {
