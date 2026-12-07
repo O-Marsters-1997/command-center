@@ -10,7 +10,7 @@ export const skeleton = tv({
  */
 export function Skeleton(props: { label: string; class?: string }) {
   return (
-    <span role="status" class={skeleton({ class: props.class })}>
+    <span data-component="skeleton" role="status" class={skeleton({ class: props.class })}>
       <span class="sr-only">{props.label}</span>
     </span>
   );

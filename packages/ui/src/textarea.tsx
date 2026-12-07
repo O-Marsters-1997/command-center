@@ -26,5 +26,5 @@ export type TextareaProps = {
  */
 export function Textarea(props: TextareaProps) {
   const rest = omit(props, "class");
-  return <textarea {...rest} class={textarea({ class: props.class })} />;
+  return <textarea {...rest} data-component="textarea" class={textarea({ class: props.class })} />;
 }

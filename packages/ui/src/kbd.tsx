@@ -13,7 +13,7 @@ export const kbd = tv({
  */
 export function Kbd(props: { class?: string; small?: boolean; "aria-hidden"?: "true"; children?: JSX.Element }) {
   return (
-    <kbd class={kbd({ small: props.small, class: props.class })} aria-hidden={props["aria-hidden"]}>
+    <kbd data-component="kbd" class={kbd({ small: props.small, class: props.class })} aria-hidden={props["aria-hidden"]}>
       {props.children}
     </kbd>
   );

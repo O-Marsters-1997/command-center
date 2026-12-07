@@ -30,9 +30,11 @@ export function AlertDialog(props: AlertDialogProps) {
     >
       <KAlertDialog.Portal>
         <KAlertDialog.Overlay class={slots.overlay()} />
-        <KAlertDialog.Content class={slots.panel()}>
-          <KAlertDialog.Title class={[slots.title(), "px-[18px] py-3"]}>{props.title}</KAlertDialog.Title>
-          <div class={slots.body()}>
+        <KAlertDialog.Content data-component="alert-dialog" class={slots.panel()}>
+          <KAlertDialog.Title data-part="title" class={[slots.title(), "px-[18px] py-3"]}>
+            {props.title}
+          </KAlertDialog.Title>
+          <div data-part="body" class={slots.body()}>
             <KAlertDialog.Description class="m-0">{props.body}</KAlertDialog.Description>
             <dl class="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <For each={props.risk}>

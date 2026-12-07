@@ -18,6 +18,7 @@ export type ToggleGroupProps = {
 export function ToggleGroup(props: ToggleGroupProps) {
   return (
     <KToggleGroup
+      data-component="toggle-group"
       class="inline-flex rounded-sm border border-border bg-surface p-0.5"
       aria-label={props.label}
       multiple={false}

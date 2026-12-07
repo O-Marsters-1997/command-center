@@ -14,6 +14,7 @@ export type SwitchProps = {
 export function Switch(props: SwitchProps) {
   return (
     <KSwitch
+      data-component="switch"
       class="inline-flex items-center gap-2 text-sm data-disabled:opacity-45"
       checked={props.checked}
       disabled={props.disabled ?? false}

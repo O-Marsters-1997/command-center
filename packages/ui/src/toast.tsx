@@ -24,7 +24,7 @@ export type ToastProps = {
 export function Toast(props: ToastProps) {
   const slots = toast();
   return (
-    <div class={slots.base()} role="status">
+    <div data-component="toast" class={slots.base()} role="status">
       {props.children}
       <Show when={props.action}>
         {(label) => (
