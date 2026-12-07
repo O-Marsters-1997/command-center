@@ -797,12 +797,15 @@ Source: `packages/ui/src/result-card.tsx`
 | `meta` | `string \| undefined` | no |  |
 | `foot` | `JSX.Element` | no |  |
 | `run` | `JSX.Element` | no |  |
+| `runNoun` | `string` | no |  |
+| `expired` | `boolean \| undefined` | no |  |
 | `children` | `JSX.Element` | no |  |
 
 Stories:
 
 - `result-card--default` (Default): a finished run reduced to what it did, so the latest run leads the transcript.
 - `result-card--with-run` (With Run): a finished run whose transcript can be reopened in place without leaving the card.
+- `result-card--log-expired` (Log Expired): a settled run whose log was pruned says so instead of offering a transcript that is gone.
 - `result-card--failed` (Failed): a run that ended badly, so the outcome reads before the message.
 
 ## RunMark
@@ -887,6 +890,23 @@ Primitive: `Separator`
 Stories:
 
 - `separator--default` (Default): a toolbar groups related controls without a heavier border.
+
+## SettledSummary
+
+What a settled ticket ended with: its outcome, the PR it landed as, and the figures it settled with.
+
+Source: `packages/ui/src/settled-summary.tsx`
+Primitive: `SettledSummary`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `summary` | `SettledSummaryView` | yes |  |
+| `age` | `string` | no |  |
+
+Stories:
+
+- `settled-summary--merged` (Merged): a settled ticket's page opens on how it ended, before any run.
+- `settled-summary--closed-not-merged` (Closed Not Merged): a ticket that never merged shows dashes, not zeros, and no PR link.
 
 ## Skeleton
 

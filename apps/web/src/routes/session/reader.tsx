@@ -229,10 +229,12 @@ function RunItems(props: { turn: Turn }) {
   );
 }
 
-function TurnResult(props: { turn: Turn; run?: JSX.Element }) {
+function TurnResult(props: { turn: Turn; run?: JSX.Element; settled?: boolean; expired?: boolean }) {
   return (
     <ResultCard
       label={props.turn.run || "Result"}
+      runNoun={props.settled ? "transcript" : "run"}
+      expired={props.expired}
       glyph={props.turn.result?.glyph}
       word={props.turn.result?.word}
       meta={props.turn.result?.summary}
@@ -255,6 +257,9 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
       .reverse()
       .find((t) => t.log.stream_path)?.log.stream_path ?? "";
   const latest = (turn: Turn) => props.page.turns[props.page.turns.length - 1] === turn;
+  const settled = () => Boolean(props.page.settled);
+  const expired = (turn: Turn) =>
+    props.page.insights.runs.some((r) => r.id === turn.result?.run_id && r.log_expired);
   return (
     <div class="flex flex-col gap-[18px]">
       <Show when={props.page.prompt.kept}>
@@ -270,7 +275,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
               <Bubble meta="You">{turn.you}</Bubble>
             </Show>
             <Show
-              when={turn.result && !latest(turn)}
+              when={turn.result && (!latest(turn) || settled())}
               fallback={
                 <>
                   <Show when={turn.run}>
@@ -283,7 +288,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
                 </>
               }
             >
-              <TurnResult turn={turn} run={<RunItems turn={turn} />} />
+              <TurnResult turn={turn} run={<RunItems turn={turn} />} settled={settled()} expired={expired(turn)} />
             </Show>
             <Show when={turn.ask}>
               <p class={`m-0 ${prose}`}>{turn.ask}</p>

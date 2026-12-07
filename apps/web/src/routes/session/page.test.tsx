@@ -61,6 +61,44 @@ test("a finished run folds into its result card until it is shown", async () => 
   expect(getByRole("button", { name: "Hide run" }).getAttribute("aria-expanded")).toBe("true");
 });
 
+const settledPage = (expired: boolean): SessionPage => ({
+  ...page,
+  settled: {
+    outcome: "Merged",
+    pr: "#9",
+    pr_path: "https://github.com/acme/api/pull/9",
+    launch_to_merge: "2h 00m",
+    pushes_to_green: "1",
+    cost: "$4.20",
+    settled: { stamp: "2026-12-04T13:00:00Z" },
+  },
+  actions: [],
+  insights: {
+    ...page.insights,
+    runs: [{ id: 1, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", tool_calls: 7, mix: "", log_expired: expired }],
+  },
+});
+
+test("a settled ticket shows its summary, offers no composer and keeps the transcript behind a button", async () => {
+  expect(await mount(page).then((v) => v.container.querySelector("textarea"))).not.toBeNull();
+  cleanup();
+  const { container, getByRole } = await mount(settledPage(false));
+
+  const summary = container.querySelector("section[aria-label='Settled summary']");
+  expect(summary?.textContent).toContain("Merged");
+  expect(summary?.textContent).toContain("2h 00m");
+  expect(summary?.querySelector("a")?.getAttribute("href")).toBe("https://github.com/acme/api/pull/9");
+  expect(container.querySelector("textarea")).toBeNull();
+  expect(getByRole("button", { name: "Show transcript" })).toBeDefined();
+});
+
+test("a run whose log expired says so instead of offering the transcript", async () => {
+  const { container, queryByRole } = await mount(settledPage(true));
+
+  expect(queryByRole("button", { name: "Show transcript" })).toBeNull();
+  expect(container.querySelector("section[aria-label='Run 1 result']")?.textContent).toContain("Transcript expired");
+});
+
 test("the details panel lists the figures, checks, runs and tool calls", async () => {
   const shown: SessionPage = {
     ...page,
@@ -69,7 +107,7 @@ test("the details panel lists the figures, checks, runs and tool calls", async (
       ...page.insights,
       figures: [{ label: "Tool calls", value: "7" }],
       tools: [{ name: "Read", calls: 7, pct: 100 }],
-      runs: [{ id: 3, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", tool_calls: 7, mix: "" }],
+      runs: [{ id: 3, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", tool_calls: 7, mix: "", log_expired: false }],
     },
   };
   const { container } = await mount(shown);

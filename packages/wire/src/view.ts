@@ -627,6 +627,15 @@ export interface LedgerRow {
   cost: string;
   age: Age;
 }
+export interface SettledSummary {
+  outcome: string;
+  pr: string;
+  pr_path: string;
+  launch_to_merge: string;
+  pushes_to_green: string;
+  cost: string;
+  settled: Age;
+}
 export interface Pager {
   line: string;
   newer: string;
@@ -1043,6 +1052,7 @@ export interface SessionPage {
   card: Option<NeedsCard>;
   review: boolean;
   prurl: string;
+  settled: Option<SettledSummary>;
   pending_messages: string[];
   model: string;
   models: string[];
@@ -1126,6 +1136,7 @@ export interface RunRow {
   outcome: string;
   tool_calls: number /* int */;
   mix: string;
+  log_expired: boolean;
 }
 export interface ToolBar {
   name: string;
