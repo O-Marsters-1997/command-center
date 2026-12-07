@@ -104,6 +104,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/request", s.handle(s.handleRequestChanges))
 	mux.Handle("POST /api/s/{owner}/{name}/{n}/changes/raise", s.handle(s.handleRaise))
 	mux.Handle("GET /api/home", viewRoute(s, s.home))
+	mux.Handle("POST /api/visit", formRoute(s, s.markVisit))
 	mux.Handle("GET /api/tickets", viewRoute(s, s.tickets))
 	mux.Handle("GET /api/factory", s.handle(s.handleFactory))
 	mux.Handle("GET /api/f/{feature}", s.handle(s.handleFeature))

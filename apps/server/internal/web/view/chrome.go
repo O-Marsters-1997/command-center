@@ -42,9 +42,9 @@ type Home struct {
 	Next     []NextItem                        `json:"next"`
 	Usage    Usage                             `json:"usage"`
 	Features []FeatureProgress                 `json:"features"`
-	Merged   []MergedItem                      `json:"merged"`
-	Empty    HomeEmpty                         `json:"empty"`
+	Recap    option.Option[Recap]              `json:"recap"`
 	Console  option.Option[viewkit.EmptyState] `json:"console"`
+	Empty    HomeEmpty                         `json:"empty"`
 }
 
 const (

@@ -47,7 +47,11 @@ export function Console(props: ConsoleProps) {
   });
   return (
     <section
-      class={["mx-auto flex w-full max-w-[440px] flex-col items-center pt-[clamp(24px,6vh,64px)] text-center", props.class]}
+      class={[
+        "mx-auto flex w-full flex-col items-center text-center",
+        props.state.compact ? "max-w-[560px] pb-6 pt-4" : "max-w-[440px] pt-[clamp(24px,6vh,64px)]",
+        props.class,
+      ]}
       data-console={props.state.kind}
       aria-labelledby="console-title"
     >
@@ -104,10 +108,16 @@ export function Console(props: ConsoleProps) {
         </div>
       </Show>
       <Show when={props.state.keys.length > 0}>
-        <dl class="mt-7 grid w-[min(300px,100%)] gap-0.5 border-t border-border-soft pt-4">
+        <dl
+          class={
+            props.state.compact
+              ? "mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1"
+              : "mt-7 grid w-[min(300px,100%)] gap-0.5 border-t border-border-soft pt-4"
+          }
+        >
           <For each={props.state.keys}>
             {(hint) => (
-              <div class="grid min-h-7 grid-cols-[1fr_auto] items-center">
+              <div class={props.state.compact ? "flex items-center gap-2" : "grid min-h-7 grid-cols-[1fr_auto] items-center"}>
                 <dt class="text-left text-muted">{hint.label}</dt>
                 <dd class="m-0 flex gap-1">
                   <For each={hint.keys}>{(k) => <Kbd>{k}</Kbd>}</For>

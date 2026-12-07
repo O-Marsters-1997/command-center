@@ -25,6 +25,12 @@ const (
 
 func settledReader(t *testing.T, withOpen bool) *view.Reader {
 	t.Helper()
+	st, reposModule := settledStore(t, withOpen)
+	return newReader(t, st, usage.New(cctest.Pool(st), nil), reposModule)
+}
+
+func settledStore(t *testing.T, withOpen bool) (*store.Store, *repos.Module) {
+	t.Helper()
 	st := cctest.Store(t)
 	tickets := []store.Ticket{
 		{URL: mergedURL, Repo: "acme/web", Branch: "cc-2", Title: "Merged one", Feature: "alpha"},
@@ -52,7 +58,7 @@ func settledReader(t *testing.T, withOpen bool) *view.Reader {
 	}); err != nil {
 		t.Fatalf("UpsertRepo: %v", err)
 	}
-	return newReader(t, st, usage.New(cctest.Pool(st), nil), reposModule)
+	return st, reposModule
 }
 
 func TestReader_DoneTab(t *testing.T) {

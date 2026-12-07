@@ -65,6 +65,16 @@ func launchConsole(f frame, noTicketsTitle string) (option.Option[viewkit.EmptyS
 	}
 }
 
+type Recap struct {
+	Title        string      `json:"title"`
+	Meta         string      `json:"meta"`
+	Since        string      `json:"since"`
+	Rows         []LedgerRow `json:"rows"`
+	DoneLine     string      `json:"done_line"`
+	DonePath     string      `json:"done_path"`
+	InsightsPath string      `json:"insights_path"`
+}
+
 func shownRows(sections []Section) int {
 	n := 0
 	for _, s := range sections {

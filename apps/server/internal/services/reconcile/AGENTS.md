@@ -39,7 +39,8 @@ is who may call it: `anyone` or `loop` only
 | `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone |
 | `PendingEditTicketIntents(ctx)`, `EditTicket(ctx, ticket, branch, blockedBy)` | loop |
 | `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone |
-| `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `SettledTicket(ctx, url) (SettledTicket, error)`, `SettledTickets(ctx, SettledQuery) (SettledPage, error)`, `SettledFeatures(ctx, repos) ([]string, error)`, `BoardTicketSpend` | anyone |
+| `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `SettledTicket(ctx, url) (SettledTicket, error)`, `SettledTickets(ctx, SettledQuery) (SettledPage, error)`, `SettledFeatures(ctx, repos) ([]string, error)`, `LastVisit(ctx) (Option[time.Time], error)`, `BoardTicketSpend` | anyone |
+| `MarkVisit(ctx, at) error`, the `meta` key `last_visit`; UI state, not reconciled state | web, via `POST /api/visit` |
 | `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone |
 | `Effort`, `AgentChoice`, `StepName`, `RedCheck`, `FollowUpPrompt`, `PathMatch`, `DeliveryPolicy`, `RunIDPlaceholder`, `TickPeriod`, `ErrIntentTooLate`, `ParseEffort`, `AllEfforts`, `ComposeFixCI`, `ClassifyPaths`, `DecodeFollowUpPayload`, `Unreachable` | anyone |
 | `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop |

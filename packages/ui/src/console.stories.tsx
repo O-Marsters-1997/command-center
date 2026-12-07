@@ -95,6 +95,26 @@ export const CaughtUp: Story = {
   parameters: why("a list that is empty because the work is finished reads as done, not broken."),
 };
 
+export const CaughtUpCompact: Story = {
+  args: {
+    state: {
+      kind: "caught-up",
+      title: "All caught up",
+      body: "Nothing needs you, and no agent is running or queued. 3 tickets settled since Fri 17:40; the last 2h ago.",
+      actions: [{ label: "Launch a feature", path: "/launch", key: "C", primary: true }],
+      keys: [
+        { label: "Show ready features", keys: ["C"] },
+        { label: "Search", keys: ["⌘", "K"] },
+      ],
+      compact: true,
+      chips: [],
+      clear: "",
+      launcher: null,
+    },
+  },
+  parameters: why("when a ledger follows, the console stays short and its shortcuts share one line."),
+};
+
 export const Filtered: Story = {
   args: {
     state: {
