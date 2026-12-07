@@ -1,6 +1,7 @@
 import { createEffect, createSignal, Errored, For, Loading, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Button, button } from "@cc/ui/button.tsx";
+import { Console } from "@cc/ui/console.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
@@ -249,23 +250,32 @@ export function HomePage() {
             title="Home"
             sub={home.sub}
             actions={
-              <a class={button()} href="/launch">
-                Launch a feature
-              </a>
+              <Show when={!home.launch_in_page}>
+                <a class={button()} href="/launch">
+                  Launch a feature
+                </a>
+              </Show>
             }
           />
-          <div class="grid gap-x-10 min-[1100px]:grid-cols-[minmax(0,1fr)_20rem]">
-            <div>
-              <Inbox home={home} onQueued={onQueued} />
-              <Running home={home} />
-              <Next home={home} onQueued={onQueued} />
-            </div>
-            <div>
-              <Usage home={home} />
-              <Features home={home} />
-              <Merged home={home} />
-            </div>
-          </div>
+          <Show
+            when={home.console}
+            fallback={
+              <div class="grid gap-x-10 min-[1100px]:grid-cols-[minmax(0,1fr)_20rem]">
+                <div>
+                  <Inbox home={home} onQueued={onQueued} />
+                  <Running home={home} />
+                  <Next home={home} onQueued={onQueued} />
+                </div>
+                <div>
+                  <Usage home={home} />
+                  <Features home={home} />
+                  <Merged home={home} />
+                </div>
+              </div>
+            }
+          >
+            {(state) => <Console state={state()} />}
+          </Show>
         </Loading>
       </Errored>
       <Show when={queued()}>

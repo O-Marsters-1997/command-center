@@ -89,8 +89,11 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	}
 	chrome := f.chrome
 	chrome.Home = true
+	console := launchConsole(f, "Launch your first feature")
+	chrome.LaunchInPage = console.IsSome()
 	home := Home{
 		Chrome:   chrome,
+		Console:  console,
 		Needs:    []InboxItem{},
 		Running:  []RunningItem{},
 		Next:     []NextItem{},

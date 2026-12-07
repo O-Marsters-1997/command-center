@@ -3,6 +3,7 @@ import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, expect, test, vi } from "vitest";
 import { HomePage } from "./page.tsx";
 import type { Home, InboxItem } from "@cc/wire/view.ts";
+import type { EmptyState } from "@cc/wire/viewkit.ts";
 import { interact } from "../../test/diagnostics.ts";
 
 const item = (ref: string, over: Partial<InboxItem> = {}): InboxItem => ({
@@ -36,8 +37,11 @@ const view = (needs: InboxItem[]): Home =>
     features: [],
     merged: [],
     empty: { needs: "Nothing needs you.", running: "Nothing is running.", next: "Nothing is queued." },
+    console: consoleState,
+    launch_in_page: consoleState !== null,
   }) as unknown as Home;
 
+let consoleState: EmptyState | null = null;
 let needs: InboxItem[] = [];
 const posts: { path: string; body: URLSearchParams }[] = [];
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -54,6 +58,7 @@ afterEach(() => {
   fetchMock.mockClear();
   posts.length = 0;
   needs = [];
+  consoleState = null;
 });
 
 async function settle() {
@@ -100,4 +105,24 @@ test("an empty inbox shows its message", async () => {
   await settle();
 
   expect(container.querySelector("[data-block=needs]")?.textContent).toContain("Nothing needs you.");
+});
+
+test("a first-run console replaces the page body and the header launch button", async () => {
+  consoleState = {
+    kind: "first-run",
+    title: "Add a project",
+    body: "Start by tracking a repo.",
+    actions: [{ label: "Add a project", path: "/repos", key: "⏎", primary: true }],
+    keys: [],
+    compact: false,
+    chips: [],
+    clear: "",
+  };
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  expect(container.querySelector("[data-console=first-run] h2")?.textContent).toBe("Add a project");
+  expect(container.querySelector("[data-block=needs]")).toBeNull();
+  expect(container.querySelector("a[href='/launch']")).toBeNull();
 });

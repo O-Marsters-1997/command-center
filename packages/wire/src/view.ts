@@ -305,6 +305,7 @@ export interface Chrome {
   project_scope: string;
   nav: NavItem[];
   tray: Tray;
+  launch_in_page: boolean;
 }
 export interface Home extends Chrome {
   sub: string;
@@ -315,6 +316,7 @@ export interface Home extends Chrome {
   features: FeatureProgress[];
   merged: MergedItem[];
   empty: HomeEmpty;
+  console: Option<viewkit.EmptyState>;
 }
 export interface Crumb {
   label: string;
@@ -354,6 +356,10 @@ export interface SpendPaused {
   pct: number /* int */;
   limit: number /* int */;
 }
+
+//////////
+// source: empty.go
+
 
 //////////
 // source: expand.go
@@ -771,6 +777,7 @@ export interface Board extends Chrome {
   recent: FeatureEvent[];
   features: FeatureProgress[];
   wave_line: string;
+  empty: Option<viewkit.EmptyState>;
 }
 export interface Reader {
 }
