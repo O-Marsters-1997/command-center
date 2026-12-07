@@ -465,6 +465,8 @@ Primitive: `Console`
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `state` | `EmptyState` | yes |  |
+| `onLaunch` | `(feature: LaunchFeature) => void` | yes |  |
+| `onTrack` | `(repo: string) => void` | yes |  |
 | `class` | `string` | no |  |
 
 Stories:
@@ -645,6 +647,24 @@ Stories:
 
 - `kbd--default` (Default): a shortcut the operator can press instead of clicking.
 - `kbd--chord` (Chord): a modifier chord that sits on one keycap.
+
+## LaunchBar
+
+One quiet line that unfolds into the ready features, or into a repo field when no project is tracked.
+
+Source: `packages/ui/src/launch-bar.tsx`
+Primitive: `LaunchBar`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `launcher` | `Launcher` | yes |  |
+| `onLaunch` | `(feature: LaunchFeature) => void` | yes |  |
+| `onTrack` | `(repo: string) => void` | yes |  |
+
+Stories:
+
+- `launch-bar--ready` (Ready): a project with work offers its ready features from one line, without leaving the page.
+- `launch-bar--no-project` (No Project): with nothing tracked yet, the same line takes the repo to track.
 
 ## NeedsCard
 

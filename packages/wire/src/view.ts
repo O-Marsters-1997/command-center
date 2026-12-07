@@ -226,14 +226,7 @@ export interface LaunchModal {
   candidates: Candidate[];
 }
 export interface LaunchPicker {
-  features: LaunchFeature[];
-}
-export interface LaunchFeature {
-  name: string;
-  project: viewkit.ProjectMark;
-  path: string;
-  now: number /* int */;
-  on_unlock: number /* int */;
+  features: viewkit.LaunchFeature[];
 }
 
 //////////

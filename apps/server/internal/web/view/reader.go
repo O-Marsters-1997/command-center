@@ -239,7 +239,10 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		chrome.Crumbs = featureCrumbs(scoped, params.Feature)
 	}
 	sections := Sectioned(scoped)
-	empty := launchConsole(f, "No tickets yet")
+	empty, err := launchConsole(f, "No tickets yet")
+	if err != nil {
+		return Board{}, fmt.Errorf("build empty state: %w", err)
+	}
 	chrome.LaunchInPage = empty.IsSome()
 	if empty.IsNone() && len(f.rows) > 0 && shownRows(filterSections(sections, params.Filter)) == 0 {
 		empty = filteredConsole(params)

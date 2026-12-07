@@ -89,7 +89,10 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	}
 	chrome := f.chrome
 	chrome.Home = true
-	console := launchConsole(f, "Launch your first feature")
+	console, err := launchConsole(f, "Launch your first feature")
+	if err != nil {
+		return Home{}, fmt.Errorf("build empty state: %w", err)
+	}
 	chrome.LaunchInPage = console.IsSome()
 	home := Home{
 		Chrome:   chrome,

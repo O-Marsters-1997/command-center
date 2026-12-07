@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -13,10 +14,20 @@ const (
 	reposPath  = "/repos"
 )
 
-func launchConsole(f frame, noTicketsTitle string) option.Option[viewkit.EmptyState] {
+func launchConsole(f frame, noTicketsTitle string) (option.Option[viewkit.EmptyState], error) {
+	features, err := launchFeatures(f)
+	if err != nil {
+		return option.None[viewkit.EmptyState](), err
+	}
 	switch {
 	case len(f.repos) == 0 && len(f.rows) == 0:
 		return option.Some(viewkit.EmptyState{
+			Launcher: option.Some(viewkit.Launcher{
+				Placeholder: "owner/repo, or a path to a local clone",
+				Note:        "Tracking a repo uses your GitHub login. Check it with gh auth status.",
+				TrackRepo:   true,
+				Features:    features,
+			}),
 			Kind:  viewkit.EmptyFirstRun,
 			Title: "Add a project",
 			Body: "Command Centre runs coding agents on your GitHub tickets, one worktree per ticket. " +
@@ -27,9 +38,15 @@ func launchConsole(f frame, noTicketsTitle string) option.Option[viewkit.EmptySt
 				{Label: "Go to Projects", Keys: []string{"G", "P"}},
 				{Label: "Show shortcuts", Keys: []string{"?"}},
 			},
-		})
+		}), nil
 	case len(f.rows) == 0:
 		return option.Some(viewkit.EmptyState{
+			Launcher: option.Some(viewkit.Launcher{
+				Project:     cmp.Or(f.project.Name, "All projects"),
+				Placeholder: "Launch a feature…",
+				Hint:        fmt.Sprintf("%d ready", len(features)),
+				Features:    features,
+			}),
 			Kind:  viewkit.EmptyFirstRun,
 			Title: noTicketsTitle,
 			Body: "Launch a feature and its tickets become a graph: agents start on the ones with no blockers, " +
@@ -40,9 +57,9 @@ func launchConsole(f frame, noTicketsTitle string) option.Option[viewkit.EmptySt
 				{Label: "Show ready features", Keys: []string{"C"}},
 				{Label: "Search", Keys: []string{"⌘", "K"}},
 			},
-		})
+		}), nil
 	}
-	return option.None[viewkit.EmptyState]()
+	return option.None[viewkit.EmptyState](), nil
 }
 
 func shownRows(sections []Section) int {
