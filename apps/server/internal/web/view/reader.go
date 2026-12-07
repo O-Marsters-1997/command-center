@@ -124,32 +124,52 @@ func (r *Reader) settledFeature(ctx context.Context, f frame, feature string) (s
 	return "", nil
 }
 
-func (r *Reader) settledRows(ctx context.Context, f frame, limit int) ([]Row, error) {
+func (r *Reader) allSettledRows(ctx context.Context, f frame) ([]Row, error) {
 	sc := settledScopeOf(f)
 	sc.feature = f.params.Feature
-	if limit == 0 {
-		head, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: 1})
-		if err != nil {
-			return nil, err
-		}
-		limit = head.Total
+	head, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: 1})
+	if err != nil || head.Total == 0 {
+		return nil, err
 	}
-	if limit == 0 {
-		return nil, nil
-	}
-	page, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: limit})
+	page, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: head.Total})
 	if err != nil {
 		return nil, err
 	}
-	rows := make([]Row, len(page.Tickets))
-	for i, s := range page.Tickets {
+	return settledRowsOf(f, page.Tickets), nil
+}
+
+func (r *Reader) recentMergedRows(ctx context.Context, f frame, n int) ([]Row, error) {
+	const pageSize = 50
+	sc := settledScopeOf(f)
+	sc.feature = f.params.Feature
+	var merged []reconcile.SettledTicket
+	for offset := 0; len(merged) < n; offset += pageSize {
+		page, err := r.settled(ctx, sc, reconcile.SettledQuery{Limit: pageSize, Offset: offset})
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range page.Tickets {
+			if s.Outcome == reconcile.SettledMerged {
+				merged = append(merged, s)
+			}
+		}
+		if len(page.Tickets) < pageSize {
+			break
+		}
+	}
+	return settledRowsOf(f, merged[:min(n, len(merged))]), nil
+}
+
+func settledRowsOf(f frame, tickets []reconcile.SettledTicket) []Row {
+	rows := make([]Row, len(tickets))
+	for i, s := range tickets {
 		row := settledRow(s)
 		row.Project = f.projects[s.Repo].Name
 		row.Updated = Age{Age: shortAge(f.now.Sub(s.SettledAt)), Stamp: s.SettledAt.UTC().Format(time.RFC3339)}
 		rows[i] = row
 	}
 	applyViewState(rows, f.params)
-	return rows, nil
+	return rows
 }
 
 func distinctCount(rows []Row, of func(Row) string) int {
@@ -285,7 +305,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		return Board{}, err
 	}
 	if params.Feature != "" {
-		settled, err := r.settledRows(ctx, f, 0)
+		settled, err := r.allSettledRows(ctx, f)
 		if err != nil {
 			return Board{}, err
 		}
