@@ -15,12 +15,15 @@ const (
 )
 
 func launchConsole(f frame, noTicketsTitle string) (option.Option[viewkit.EmptyState], error) {
+	if len(f.rows) > 0 {
+		return option.None[viewkit.EmptyState](), nil
+	}
 	features, err := launchFeatures(f)
 	if err != nil {
 		return option.None[viewkit.EmptyState](), err
 	}
 	switch {
-	case len(f.repos) == 0 && len(f.rows) == 0:
+	case len(f.repos) == 0:
 		return option.Some(viewkit.EmptyState{
 			Launcher: option.Some(viewkit.Launcher{
 				Placeholder: "owner/repo, or a path to a local clone",
@@ -39,7 +42,7 @@ func launchConsole(f frame, noTicketsTitle string) (option.Option[viewkit.EmptyS
 				{Label: "Show shortcuts", Keys: []string{"?"}},
 			},
 		}), nil
-	case len(f.rows) == 0:
+	default:
 		return option.Some(viewkit.EmptyState{
 			Launcher: option.Some(viewkit.Launcher{
 				Project:     cmp.Or(f.project.Name, "All projects"),
@@ -59,7 +62,6 @@ func launchConsole(f frame, noTicketsTitle string) (option.Option[viewkit.EmptyS
 			},
 		}), nil
 	}
-	return option.None[viewkit.EmptyState](), nil
 }
 
 func shownRows(sections []Section) int {
