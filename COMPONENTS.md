@@ -635,6 +635,65 @@ Stories:
 - `kbd--default` (Default): a shortcut the operator can press instead of clicking.
 - `kbd--chord` (Chord): a modifier chord that sits on one keycap.
 
+## KpiStrip
+
+A row of `Kpi` cells on one raised panel, split by hairlines. `cols` sets the column count.
+
+Source: `packages/ui/src/kpi-strip.tsx`
+Primitive: `KpiStrip`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cols` | `number` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `kpi-strip--default` (Default): a page opens with a few headline figures side by side.
+
+## Kpi
+
+One figure in a `KpiStrip`: a label, a large value with an optional unit, and an optional line beneath.
+
+Source: `packages/ui/src/kpi.tsx`
+Primitive: `Kpi`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `JSX.Element` | yes |  |
+| `value` | `JSX.Element` | yes |  |
+| `unit` | `JSX.Element` | no |  |
+| `sub` | `JSX.Element` | no |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `kpi--default` (Default): one headline figure needs its label, a unit and a comparison line.
+
+## ListRow
+
+One row of a list: a lead glyph, a title with a reference, a dot-separated meta line, and trailing facts. With `href` the whole row is a link.
+
+Source: `packages/ui/src/list-row.tsx`
+Primitive: `ListRow`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `JSX.Element` | yes |  |
+| `lead` | `JSX.Element` | no |  |
+| `reference` | `JSX.Element` | no |  |
+| `meta` | `readonly string[]` | no |  |
+| `tail` | `JSX.Element` | no |  |
+| `trail` | `JSX.Element` | no |  |
+| `href` | `string` | no |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `list-row--default` (Default): a list shows one item per line with its reference, facts and a trailing figure.
+- `list-row--link` (Link): a row that opens its item highlights on hover.
+
 ## NeedsCard
 
 The one decision a session is waiting on: what it is, why, and the actions that settle it.
@@ -804,6 +863,24 @@ Stories:
 
 - `search-input--default` (Default): a list the operator narrows by typing.
 - `search-input--with-shortcut` (With Shortcut): a search the operator reaches from anywhere, so the key is shown in the field.
+
+## SectionHead
+
+The heading above a section: title, optional count, and an aside pushed to the right.
+
+Source: `packages/ui/src/section-head.tsx`
+Primitive: `SectionHead`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `JSX.Element` | yes |  |
+| `count` | `JSX.Element` | no |  |
+| `aside` | `JSX.Element` | no |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `section-head--default` (Default): a section names itself, says how many rows follow and carries a note at the far edge.
 
 ## Select
 
