@@ -1,7 +1,6 @@
 import { createEffect, createSignal, Errored, For, Loading, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Button, button } from "@cc/ui/button.tsx";
-import { Console } from "@cc/ui/console.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
@@ -11,6 +10,7 @@ import { Toast } from "@cc/ui/toast.tsx";
 import type { Action, Home as HomeView, InboxItem } from "@cc/wire/view.ts";
 import { post } from "../../api/client.ts";
 import { useView } from "../../api/views.ts";
+import { LaunchConsole } from "../../primitives/launch-console.tsx";
 
 const TOAST_MS = 4000;
 
@@ -274,7 +274,7 @@ export function HomePage() {
               </div>
             }
           >
-            {(state) => <Console state={state()} />}
+            {(state) => <LaunchConsole state={state()} />}
           </Show>
         </Loading>
       </Errored>

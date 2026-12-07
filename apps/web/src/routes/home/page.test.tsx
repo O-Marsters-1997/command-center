@@ -117,6 +117,7 @@ test("a first-run console replaces the page body and the header launch button", 
     compact: false,
     chips: [],
     clear: "",
+    launcher: null,
   };
   vi.stubGlobal("fetch", fetchMock);
   const { container } = render(() => <HomePage />);
