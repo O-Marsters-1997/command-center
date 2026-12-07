@@ -43,7 +43,8 @@ export interface ConflictFacts {
 export const Range7d = "7d";
 export const Range30d = "30d";
 export const Range90d = "90d";
-export type Range = typeof Range7d | typeof Range30d | typeof Range90d;
+export const RangeAll = "all";
+export type Range = typeof Range7d | typeof Range30d | typeof Range90d | typeof RangeAll;
 export interface Window {
   Since: string;
   Until: string;
