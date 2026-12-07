@@ -60,7 +60,7 @@ This file holds what is specific to this repo. The rest is in AGENTS.md Frontend
 `DESIGN.md` (Signal) is the visual target, and the prototype is the source of truth for new design.
 The prototype lives in its own git repo, edited in Open Design; `design/prototype` is a gitignored
 symlink to it (`just prototype-link` makes one in any worktree) and DESIGN.md's `prototype:` names
-it. `design/manifest` maps each route or story to a prototype screen.
+it. `design/manifest.toml` maps each route or story to a prototype screen.
 
 - Building a new design: `just prototype-diff` (or `just prototype-diff --stat`) shows what the
   prototype changed since `design/prototype-ref`, the last design the app built. Implement that, then

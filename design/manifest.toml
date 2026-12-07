@@ -1,0 +1,74 @@
+[parity]
+app_url = "file:apps/web/.web-dev-url"
+
+[[pair]]
+id = "home"
+route = "/"
+prototype = "home.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "tickets"
+route = "/tickets"
+prototype = "tickets.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "factory"
+route = "/factory"
+prototype = "factory.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "feature-health"
+route = "/f/health"
+prototype = "feature.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "feature-health-board"
+route = "/f/health/board"
+prototype = "feature.html?view=board"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "feature-health-launch"
+route = "/f/health/launch"
+prototype = "feature.html?launch=1"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "launch"
+route = "/launch"
+prototype = "feature.html?launch=1"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "session"
+route = "/s/acme/api/1"
+prototype = "session.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "session-changes"
+route = "/s/acme/api/1/changes"
+prototype = "session.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "activity"
+route = "/activity"
+prototype = "activity.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "insights"
+route = "/insights"
+prototype = "insights.html"
+fixture = "bun design/fixtures/views.ts"
+
+[[pair]]
+id = "repos"
+route = "/repos"
+prototype = "projects.html"
+fixture = "bun design/fixtures/views.ts"
