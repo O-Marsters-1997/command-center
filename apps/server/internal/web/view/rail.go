@@ -175,7 +175,7 @@ var intentWords = map[derive.Verb]struct{ action, running string }{
 	derive.VerbKill:           {"Kill", "Killing…"},
 	derive.VerbReRun:          {"Re-run", "Re-running…"},
 	derive.VerbRetryPush:      {"Retry push", "Retrying push…"},
-	derive.VerbRemoveWorktree: {"Remove worktree", "Removing worktree…"},
+	derive.VerbRemoveWorktree: {"Settle", "Settling…"},
 	derive.VerbCancel:         {"Disarm", "Disarming…"},
 	derive.VerbRefresh:        {"Refresh", "Refreshing…"},
 	derive.VerbAbort:          {"Abort", "Aborting…"},

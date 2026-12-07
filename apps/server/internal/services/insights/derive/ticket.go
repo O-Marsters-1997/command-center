@@ -55,6 +55,7 @@ type TicketReport struct {
 	LaunchToMerge option.Option[time.Duration]
 	AgentsWorking time.Duration
 	Tokens        int64
+	CostUSD       float64
 	PctWeek       option.Option[float64]
 	ToolCalls     int
 	PushesToGreen option.Option[int]
@@ -84,6 +85,7 @@ func DeriveTicket(f TicketFacts, fit spend.Result) TicketReport {
 			first = run.StartedAt
 		}
 	}
+	r.CostUSD = weight
 	if r.Merged && !first.IsZero() {
 		r.LaunchToMerge = option.Some(f.MergedAt.Unwrap().Sub(first))
 	}

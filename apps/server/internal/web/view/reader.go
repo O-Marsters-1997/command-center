@@ -81,21 +81,25 @@ func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionR
 		return board, row, nil
 	}
 	url := "https://github.com/" + ref.Owner + "/" + ref.Name + "/issues/" + ref.N
-	ticket, err := r.reconcile.MergedWithdrawnTicket(ctx, url)
+	settled, err := r.reconcile.SettledTicket(ctx, url)
 	if errors.Is(err, reconcile.ErrNotFound) {
 		return Board{}, Row{}, ErrSessionNotFound
 	}
 	if err != nil {
-		return Board{}, Row{}, fmt.Errorf("load merged ticket: %w", err)
+		return Board{}, Row{}, fmt.Errorf("load settled ticket: %w", err)
 	}
-	return board, mergedRow(ticket), nil
+	return board, settledRow(settled), nil
 }
 
-func mergedRow(t reconcile.Ticket) Row {
+func settledRow(s reconcile.SettledTicket) Row {
+	state, stage := derive.Withdrawn, derive.StageNone
+	if s.Outcome == reconcile.SettledMerged {
+		state, stage = derive.PRMerged, derive.StageMerged
+	}
 	return Row{
-		URL: t.URL, Ref: ticketRef(t.URL), Repo: t.Repo, Feature: t.Feature, Title: t.Title, Branch: t.Branch,
-		State: derive.PRMerged, Stage: derive.StageMerged, Label: derive.PRMerged.Label(), Glyph: derive.PRMerged.Glyph(),
-		SessionPath: viewkit.SessionPath(t.URL),
+		URL: s.URL, Ref: ticketRef(s.URL), Repo: s.Repo, Feature: s.Feature, Title: s.Title, Branch: s.Branch,
+		State: state, Stage: stage, Label: state.Label(), Glyph: state.Glyph(),
+		SessionPath: viewkit.SessionPath(s.URL),
 	}
 }
 

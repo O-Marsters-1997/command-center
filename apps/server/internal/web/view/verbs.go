@@ -37,8 +37,8 @@ var verbTable = map[derive.Verb]verbPresentation{
 	},
 	derive.VerbReRun: {key: "r"},
 	derive.VerbRemoveWorktree: {
-		key: "e", section: SectionDanger,
-		effect: "closes its GitHub issue, deletes its worktree from disk, and drops it from the board",
+		label: "Settle", key: "e", section: SectionDanger,
+		effect: "closes its GitHub issue, deletes its worktree from disk, and freezes a record of the session",
 	},
 	derive.VerbRaise:     {section: SectionPR},
 	derive.VerbAdoptHead: {section: SectionPR},

@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func (l *Loop) applyAbortIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
@@ -311,11 +312,23 @@ func (l *Loop) removeWorktreeOne(
 	if err := l.event(ctx, url, reconcile.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
 	}
-	runs, err := l.reconcile.Withdraw(ctx, derive.TicketURL(url), l.clock.Now(), merged)
+	report, err := l.insights.Ticket(ctx, url, spend.Result{})
 	if err != nil {
+		return handled{}, fmt.Errorf("report %s: %w", url, err)
+	}
+	settlement := reconcile.Settlement{
+		Outcome: reconcile.SettledClosed, LaunchToMerge: report.LaunchToMerge, PushesToGreen: report.PushesToGreen,
+		Runs: len(report.Runs), CostUSD: report.CostUSD,
+	}
+	if pr := obs.PRs[ticket.Ref()]; pr.Number > 0 {
+		settlement.PRNumber = option.Some(pr.Number)
+	}
+	if merged {
+		settlement.Outcome = reconcile.SettledMerged
+	}
+	if err := l.reconcile.Withdraw(ctx, derive.TicketURL(url), l.clock.Now(), settlement); err != nil {
 		return handled{}, fmt.Errorf("withdraw %s: %w", url, err)
 	}
-	l.pruneRunLogs(runs)
 	return succeeded, nil
 }
 

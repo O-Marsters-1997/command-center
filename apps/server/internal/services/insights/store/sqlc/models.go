@@ -152,6 +152,18 @@ type Run struct {
 	Cause         pgtype.Text
 }
 
+type SettledTicket struct {
+	TicketUrl     string
+	Outcome       string
+	SettledAt     pgtype.Timestamptz
+	PrNumber      pgtype.Int4
+	LaunchToMerge pgtype.Interval
+	PushesToGreen pgtype.Int4
+	Runs          int32
+	CostUsd       pgtype.Numeric
+	LogsPrunedAt  pgtype.Timestamptz
+}
+
 type Ticket struct {
 	Url         string
 	Repo        string

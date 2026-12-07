@@ -152,6 +152,18 @@ type Run struct {
 	Cause         sql.NullString
 }
 
+type SettledTicket struct {
+	TicketUrl     string
+	Outcome       string
+	SettledAt     time.Time
+	PrNumber      sql.NullInt32
+	LaunchToMerge sql.NullInt64
+	PushesToGreen sql.NullInt32
+	Runs          int32
+	CostUsd       string
+	LogsPrunedAt  sql.NullTime
+}
+
 type Ticket struct {
 	URL         string
 	Repo        string

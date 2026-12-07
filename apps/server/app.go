@@ -140,21 +140,22 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg)
 	}
+	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
+	reader := view.NewReader(reconcileModule, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
+	insightsModule := insights.New(pool, reader, seams.Clock, logger)
 	lp := loop.New(loop.Deps{
 		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
-		Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
+		Insights: insightsModule, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
 		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notifier,
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Board: board,
 		Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
 	})
-	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
-	reader := view.NewReader(reconcileModule, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
 	diskReadings := published.NewDiskReadings()
 	server := web.NewServer(web.Deps{
 		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(), Disk: diskReadings,
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
-		Insights: insights.New(pool, reader, seams.Clock, logger), Usage: usageModule, Reconcile: reconcileModule,
+		Insights: insightsModule, Usage: usageModule, Reconcile: reconcileModule,
 		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 

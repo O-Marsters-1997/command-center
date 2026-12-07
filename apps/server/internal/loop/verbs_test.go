@@ -123,12 +123,14 @@ func (f removeWorktreeFixture) tick(t *testing.T, obs derive.Observation, at tim
 func TestRemoveWorktree(t *testing.T) {
 	t.Parallel()
 
-	t.Run("succeeds for a merged row and prunes its logs", func(t *testing.T) {
+	t.Run("settles a merged row, keeping its logs until retention lapses", func(t *testing.T) {
 		t.Parallel()
 		f := newRemoveWorktreeFixture(t, "cc-1")
 		obs := derive.Observation{
 			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
-			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
+			PRs: map[derive.BranchRef]derive.PR{
+				branchRef("repo", "cc-1"): {State: derive.Merged, Number: 7, MergedAt: f.at.Add(time.Minute)},
+			},
 		}
 
 		if err := f.requestRemoveWorktree(t, obs); err != nil {
@@ -141,8 +143,22 @@ func TestRemoveWorktree(t *testing.T) {
 		if gittest.HasRef(t, f.repoPath, "refs/heads/cc-1") {
 			t.Error("the local branch still exists after remove-worktree")
 		}
+		if !runLogFilesExist(f.ws.RunsDir, f.runID) {
+			t.Error("run log files were pruned at settle, want them kept")
+		}
+		settled, err := f.store.SettledTicket(t.Context(), f.ticket.URL)
+		if err != nil {
+			t.Fatalf("SettledTicket: %v", err)
+		}
+		if settled.Outcome != storepkg.SettledMerged || settled.Runs != 1 {
+			t.Errorf("settlement = %+v, want merged over one run", settled.Settlement)
+		}
+		later := f.at.Add(storepkg.RunLogRetention + 24*time.Hour)
+		if err := f.tick(t, derive.Observation{}, later); err != nil {
+			t.Fatalf("RunOnce (after retention): %v", err)
+		}
 		if runLogFilesExist(f.ws.RunsDir, f.runID) {
-			t.Error("run log files were not pruned")
+			t.Error("run log files survived the retention period")
 		}
 		events := reconciletest.Events(t, f.store, "")
 		if !hasEvent(events, "worktree_removed", "") {

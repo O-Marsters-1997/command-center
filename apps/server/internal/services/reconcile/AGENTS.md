@@ -27,7 +27,8 @@ is who may call it: `anyone` or `loop` only
 | `RecordPush(ctx, Push) error` | loop |
 | `RecordRefreshConflict(ctx, RefreshConflict) error` | loop |
 | `ApplyLaunches(ctx, now) error` | loop |
-| `Withdraw(ctx, ticket, now, merged) ([]derive.RunID, error)` | loop |
+| `Withdraw(ctx, ticket, now, Settlement) error` | loop |
+| `ClaimExpiredRunLogs(ctx, now) ([]derive.RunID, error)` | loop |
 | `AppendEvent(ctx, Event) error` | loop |
 | `RecordTickError(ctx, at, msg) error` | loop |
 | `PruneHistory(ctx, now) error` | loop |
@@ -38,7 +39,7 @@ is who may call it: `anyone` or `loop` only
 | `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone |
 | `PendingEditTicketIntents(ctx)`, `EditTicket(ctx, ticket, branch, blockedBy)` | loop |
 | `TrackPending(ctx, repo)`, `FeatureFirstLaunch(ctx, feature)` | anyone |
-| `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `MergedWithdrawnTicket`, `BoardTicketSpend` | anyone |
+| `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `SettledTicket(ctx, url) (SettledTicket, error)`, `BoardTicketSpend` | anyone |
 | `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone |
 | `Effort`, `AgentChoice`, `StepName`, `RedCheck`, `FollowUpPrompt`, `PathMatch`, `DeliveryPolicy`, `RunIDPlaceholder`, `TickPeriod`, `ErrIntentTooLate`, `ParseEffort`, `AllEfforts`, `ComposeFixCI`, `ClassifyPaths`, `DecodeFollowUpPayload`, `Unreachable` | anyone |
 | `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop |
@@ -60,7 +61,8 @@ hands to `derive`.
 - `Absorption` carries the observation, verdicts, checking-tick increments and resets, and disarms.
 - `PendingIntents(verb)` is the per-verb read; the all-verbs map is the store's
   `PendingIntentsByTicket`, read inside `Load`.
-- `Withdraw` takes `now` and `merged`, and returns the runs it ended.
+- `Withdraw` takes `now` and the `Settlement` frozen with the withdrawal; run files outlive it by
+  `RunLogRetention`, and `ClaimExpiredRunLogs` hands the loop the runs whose files are due.
 - Reconcile owns `PruneHistory` and `RecordDisposition`. The first prunes consumed intents and tick
   errors; memory samples are pruned by `memory.Prune`. The second writes a run and its intent
   outcome, both reconcile tables.
