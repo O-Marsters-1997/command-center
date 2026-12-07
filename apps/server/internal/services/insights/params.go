@@ -1,6 +1,7 @@
 package insights
 
 import (
+	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
@@ -16,7 +17,7 @@ const (
 )
 
 var (
-	ranges        = []derive.Range{derive.Range7d, derive.Range30d, derive.Range90d}
+	ranges        = []derive.Range{derive.Range7d, derive.Range30d, derive.Range90d, derive.RangeAll}
 	reworkMetrics = []derive.ReworkMetric{derive.ReworkGreen, derive.ReworkConflicted, derive.ReworkPushes}
 	costMetrics   = []derive.Metric{derive.MetricTokens, derive.MetricPct, derive.MetricWall, derive.MetricTools}
 )
@@ -53,9 +54,12 @@ func ParseParams(q url.Values) Params {
 	}
 }
 
-func (p Params) days() int {
+func (p Params) span() string {
+	if p.Range == derive.RangeAll {
+		return "all time"
+	}
 	days, _ := strconv.Atoi(strings.TrimSuffix(string(p.Range), "d"))
-	return days
+	return fmt.Sprintf("the last %d days", days)
 }
 
 func (p Params) query() url.Values {

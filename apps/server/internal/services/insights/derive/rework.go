@@ -144,14 +144,18 @@ func reworkWeeks(sorted []TicketFact, hit func(TicketFact) bool) []ReworkWeek {
 	if len(sorted) == 0 {
 		return nil
 	}
-	first, last := bucketStart(sorted[0].MergedAt, 7), bucketStart(sorted[len(sorted)-1].MergedAt, 7)
-	var weeks []ReworkWeek
-	for start := first; !start.After(last); start = start.AddDate(0, 0, 7) {
-		weeks = append(weeks, ReworkWeek{Start: start})
+	first := bucketStart(sorted[0].MergedAt, 7)
+	weekIndex := func(f TicketFact) int {
+		return int(bucketStart(f.MergedAt, 7).Sub(first).Hours() / (7 * 24))
+	}
+	lastWeek := weekIndex(sorted[len(sorted)-1])
+	width := (lastWeek + allBucketCap) / allBucketCap
+	weeks := make([]ReworkWeek, lastWeek/width+1)
+	for i := range weeks {
+		weeks[i].Start = first.AddDate(0, 0, i*width*7)
 	}
 	for _, f := range sorted {
-		start := bucketStart(f.MergedAt, 7)
-		w := &weeks[slices.IndexFunc(weeks, func(w ReworkWeek) bool { return w.Start.Equal(start) })]
+		w := &weeks[weekIndex(f)/width]
 		if hit(f) {
 			w.Hit++
 		} else {

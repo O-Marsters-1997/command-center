@@ -35,8 +35,19 @@ func TestParseParams(t *testing.T) {
 		if got := p.ViewPath(derive.ViewWeek); got != want {
 			t.Errorf("ViewPath(week) = %q, want %q", got, want)
 		}
-		if got := p.Days(); got != 7 {
-			t.Errorf("Days() = %d, want 7", got)
+		if got, want := p.Span(), "the last 7 days"; got != want {
+			t.Errorf("Span() = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("all time round-trips through the path", func(t *testing.T) {
+		t.Parallel()
+		p := insights.ParseParams(url.Values{"range": {"all"}})
+		if p.Range != derive.RangeAll || p.Span() != "all time" {
+			t.Errorf("ParseParams(all) = %v %q, want all, all time", p.Range, p.Span())
+		}
+		if got, want := p.ViewPath(derive.ViewTicket), "/insights?range=all"; got != want {
+			t.Errorf("ViewPath = %q, want %q", got, want)
 		}
 	})
 }

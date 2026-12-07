@@ -108,8 +108,12 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 	}
 	tabs := make([]viewkit.ScopeTab, len(ranges))
 	for i, rng := range ranges {
+		label := string(rng)
+		if rng == derive.RangeAll {
+			label = "All time"
+		}
 		tabs[i] = viewkit.ScopeTab{
-			Label: string(rng), Current: rng == p.Range,
+			Label: label, Current: rng == p.Range,
 			Path: p.path(pagePath, func(n *Params) { n.Range = rng }),
 		}
 	}
