@@ -22,7 +22,9 @@ test("Escape follows the clear link of a filtered console", async () => {
   await new Promise((r) => setTimeout(r, 0));
   flush();
   const clicked = vi.fn((e: Event) => e.preventDefault());
-  container.querySelector("a[href='/tickets'][class*='h-8']")!.addEventListener("click", clicked);
+  [...container.querySelectorAll("a")]
+    .find((a) => a.textContent?.includes("Clear filters"))!
+    .addEventListener("click", clicked);
 
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 
