@@ -318,7 +318,7 @@ func scopeLine(p Params, cost derive.Cost, repos int) string {
 	if n == 1 {
 		noun = "merged ticket"
 	}
-	line := fmt.Sprintf("%d %s in the last %d days", n, noun, p.days())
+	line := fmt.Sprintf("%d %s in %s", n, noun, p.span())
 	switch {
 	case p.Repo != "":
 		return line + " in " + p.Repo
@@ -363,7 +363,10 @@ type KPIView struct {
 }
 
 func buildKPIs(p Params, cur, prior derive.Totals, cost derive.Cost, rework []TileView) []KPIView {
-	window := fmt.Sprintf("the prior %d days", p.days())
+	window := strings.Replace(p.span(), "the last", "the prior", 1)
+	if p.Range == derive.RangeAll {
+		window = "earlier history"
+	}
 	kpis := []KPIView{
 		{
 			Label: "Tokens spent", Value: FormatMetric(derive.MetricTokens, float64(cur.Tokens)),

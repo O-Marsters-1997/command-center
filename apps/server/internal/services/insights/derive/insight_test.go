@@ -166,6 +166,26 @@ func TestDeriveCost_Buckets(t *testing.T) {
 	}
 }
 
+func TestDeriveCost_AllBucketsCoverEveryTicket(t *testing.T) {
+	t.Parallel()
+	monday := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	var cur []derive.TicketFact
+	for week := range 60 {
+		cur = append(cur, fact(monday.AddDate(0, 0, -7*week).Add(time.Hour), 10, 1, time.Minute, 1))
+	}
+	c := derive.DeriveCost(cur, nil, derive.RangeAll, derive.MetricTokens, calibrate)
+	total := 0
+	for _, b := range c.Buckets {
+		total += b.N
+	}
+	if total != len(cur) || len(c.Buckets) > 13 {
+		t.Errorf("buckets = %d holding %d tickets, want at most 13 holding %d", len(c.Buckets), total, len(cur))
+	}
+	if want := monday.AddDate(0, 0, -7*59); !c.Buckets[0].Start.Equal(want) {
+		t.Errorf("first bucket starts %v, want %v", c.Buckets[0].Start, want)
+	}
+}
+
 func TestDeriveCost_Rolling(t *testing.T) {
 	t.Parallel()
 	cur := make([]derive.TicketFact, 12)
