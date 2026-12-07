@@ -23,6 +23,7 @@ func TestParseParams(t *testing.T) {
 		{name: "empty", want: view.Params{Log: transcripts.LogAll}},
 		{name: "a named log filter passes through", query: "log=fails", want: view.Params{Log: transcripts.LogFails}},
 		{name: "an unrecognised filter falls back to all", query: "log=bogus", want: view.Params{Log: transcripts.LogAll}},
+		{name: "shipped", query: "shipped=1", want: view.Params{Shipped: true, Log: transcripts.LogAll}},
 		{name: "repo raw", query: "repo=support-app", want: view.Params{Repo: "support-app", Log: transcripts.LogAll}},
 		{name: "feature raw", query: "feature=cc-220", want: view.Params{Feature: "cc-220", Log: transcripts.LogAll}},
 	}

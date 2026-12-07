@@ -357,7 +357,7 @@ function RepoSearchBox(props: { submit: Submit; busy: boolean }) {
 }
 
 function Content(props: { submit: Submit; busy: boolean; newProject: boolean; onCloseNewProject: () => void }) {
-  const page = useView<ReposView>(() => "/repos", "full_name");
+  const page = useView<ReposView>(() => `/repos${location.search}`, "full_name");
   return (
     <div class="flex flex-col gap-8">
       <Show when={page.last_import_error}>
@@ -391,7 +391,15 @@ function Content(props: { submit: Submit; busy: boolean; newProject: boolean; on
       <For each={page.groups}>
         {(group) => <GroupSection group={group} page={page} submit={props.submit} busy={props.busy} />}
       </For>
-      <Show when={page.groups.length === 0}>
+      <Show when={page.shipped.on || page.shipped.hidden}>
+        <p class="m-0 flex items-center gap-2 text-xs text-meta">
+          <Show when={!page.shipped.on}>{plural(page.shipped.hidden, "shipped item")} hidden.</Show>
+          <a class={button({ variant: "ghost", small: true })} href={page.shipped.path}>
+            {page.shipped.on ? "Hide shipped" : "Show shipped"}
+          </a>
+        </p>
+      </Show>
+      <Show when={page.groups.length === 0 && !page.shipped.hidden}>
         <EmptyState>No repos tracked. Track a repo above to start launching agents in it.</EmptyState>
       </Show>
       <NewProject

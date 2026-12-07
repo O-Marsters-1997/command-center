@@ -17,6 +17,7 @@ type Params struct {
 	Feature string                `json:"feature"`
 	Filter  SectionKey            `json:"filter"`
 	All     bool                  `json:"all"`
+	Shipped bool                  `json:"shipped"`
 }
 
 func ParseParams(q url.Values) Params {
@@ -24,6 +25,7 @@ func ParseParams(q url.Values) Params {
 		Log:  transcripts.ParseLogFilter(q.Get("log")),
 		Repo: q.Get("repo"), Project: q.Get("project"), Feature: q.Get("feature"),
 		Filter: normalizeFilter(q.Get("filter")), All: q.Get("all") == "1",
+		Shipped: q.Get("shipped") == "1",
 	}
 }
 
@@ -72,6 +74,9 @@ func (v Params) Query() string {
 	q := url.Values{}
 	if v.All {
 		q.Set("all", "1")
+	}
+	if v.Shipped {
+		q.Set("shipped", "1")
 	}
 	if v.Filter != SectionUnknown {
 		q.Set("filter", string(v.Filter))

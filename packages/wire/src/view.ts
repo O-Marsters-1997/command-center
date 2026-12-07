@@ -690,6 +690,7 @@ export interface Params {
   feature: string;
   filter: SectionKey;
   all: boolean;
+  shipped: boolean;
 }
 
 //////////
@@ -840,8 +841,14 @@ export interface RepoGroup {
 export interface NewProjectForm {
   repos: string[];
 }
+export interface ShippedToggle {
+  on: boolean;
+  hidden: number /* int */;
+  path: string;
+}
 export interface ProjectsPane {
   groups: RepoGroup[];
+  shipped: ShippedToggle;
   projects: viewkit.ProjectMark[];
   new_project: NewProjectForm;
 }
