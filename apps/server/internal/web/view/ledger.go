@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -57,6 +58,39 @@ type LedgerRow struct {
 	Repo         string           `json:"repo"`
 	Cost         string           `json:"cost"`
 	Age          Age              `json:"age"`
+}
+
+type SettledSummary struct {
+	Outcome       string `json:"outcome"`
+	PR            string `json:"pr"`
+	PRPath        string `json:"pr_path"`
+	LaunchToMerge string `json:"launch_to_merge"`
+	PushesToGreen string `json:"pushes_to_green"`
+	Cost          string `json:"cost"`
+	Settled       Age    `json:"settled"`
+}
+
+func settledSummary(s reconcile.SettledTicket, now time.Time) SettledSummary {
+	summary := SettledSummary{
+		Outcome: "Closed, not merged", LaunchToMerge: "—", PushesToGreen: "—", Cost: fmt.Sprintf("$%.2f", s.CostUSD),
+		Settled: Age{Age: shortAge(now.Sub(s.SettledAt)), Stamp: s.SettledAt.UTC().Format(time.RFC3339)},
+	}
+	if s.Outcome == reconcile.SettledMerged {
+		summary.Outcome = "Merged"
+	}
+	if n, ok := s.PRNumber.Get(); ok {
+		summary.PR = "#" + strconv.Itoa(n)
+		if base, _, ok := strings.Cut(s.URL, "/issues/"); ok {
+			summary.PRPath = fmt.Sprintf("%s/pull/%d", base, n)
+		}
+	}
+	if d, ok := s.LaunchToMerge.Get(); ok {
+		summary.LaunchToMerge = clockSpan(d)
+	}
+	if n, ok := s.PushesToGreen.Get(); ok {
+		summary.PushesToGreen = strconv.Itoa(n)
+	}
+	return summary
 }
 
 type Pager struct {

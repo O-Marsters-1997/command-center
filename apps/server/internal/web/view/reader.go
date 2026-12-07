@@ -75,23 +75,26 @@ func (r *Reader) sessionRow(ctx context.Context, now time.Time, ref SessionRef) 
 	return board, row, nil
 }
 
-func (r *Reader) readSessionRow(ctx context.Context, now time.Time, ref SessionRef) (Board, Row, error) {
+func (r *Reader) readSessionRow(
+	ctx context.Context, now time.Time, ref SessionRef,
+) (Board, Row, option.Option[reconcile.SettledTicket], error) {
+	none := option.None[reconcile.SettledTicket]()
 	board, err := r.Board(ctx, now, Params{})
 	if err != nil {
-		return Board{}, Row{}, fmt.Errorf("load board: %w", err)
+		return Board{}, Row{}, none, fmt.Errorf("load board: %w", err)
 	}
 	if row, ok := board.rowFor(ref); ok {
-		return board, row, nil
+		return board, row, none, nil
 	}
 	url := "https://github.com/" + ref.Owner + "/" + ref.Name + "/issues/" + ref.N
 	settled, err := r.reconcile.SettledTicket(ctx, url)
 	if errors.Is(err, reconcile.ErrNotFound) {
-		return Board{}, Row{}, ErrSessionNotFound
+		return Board{}, Row{}, none, ErrSessionNotFound
 	}
 	if err != nil {
-		return Board{}, Row{}, fmt.Errorf("load settled ticket: %w", err)
+		return Board{}, Row{}, none, fmt.Errorf("load settled ticket: %w", err)
 	}
-	return board, settledRow(settled), nil
+	return board, settledRow(settled), option.Some(settled), nil
 }
 
 func settledRow(s reconcile.SettledTicket) Row {
