@@ -20,6 +20,7 @@ type frame struct {
 	tickets  []reconcile.Ticket
 	in       derive.Input
 	snap     derive.Snapshot
+	settled  []reconcile.SettledTicket
 	repos    []repos.Repo
 	projects map[string]viewkit.ProjectMark
 	rows     []Row
@@ -39,7 +40,7 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	if err != nil {
 		return frame{}, err
 	}
-	f.in, f.snap = latest.Input, latest.Snapshot
+	f.in, f.snap, f.settled = latest.Input, latest.Snapshot, latest.Settled
 	if f.tickets, err = r.reconcile.Tickets(ctx); err != nil {
 		return frame{}, fmt.Errorf("load tickets: %w", err)
 	}

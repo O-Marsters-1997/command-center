@@ -61,7 +61,14 @@ test("the rail renders each group, its rows, the limits and the health alert fro
         rows: [row({ glyph: "failed", title: "Broken push", trail: "6m", feature: "billing" })],
       }),
       group({ key: "running", rows: [row({ url: "sandbox://CC-2", ref: "#2", title: "Export", current: true })] }),
-      group({ key: "done", title: "Done", count: "1", open: false, rows: [row({ url: "sandbox://CC-3", glyph: "done", trail: "#3" })] }),
+      group({
+        key: "done",
+        title: "Done",
+        count: "1",
+        open: false,
+        rows: [row({ url: "sandbox://CC-3", glyph: "done", trail: "#3" })],
+        see_all: "/tickets?filter=done",
+      }),
     ],
     limits: [{ label: "Five-hour", pct: 62, value: "62%", reset: "Resets in 1h 48m", warn: false }],
     health: { observe: { stamp: "" }, stale: false, error: { age: { stamp: new Date().toISOString() }, message: "gh exploded" } },
@@ -72,6 +79,8 @@ test("the rail renders each group, its rows, the limits and the health alert fro
   const heads = [...container.querySelectorAll("#rail summary")].map((el) => el.textContent);
   expect(heads).toEqual(["Needs you1", "Running1", "Done1"]);
   expect(container.querySelector<HTMLDetailsElement>('[data-rail-key="done"]')?.open).toBe(false);
+  expect(container.querySelector('[data-rail-key="done"] [data-rail="see-all"]')?.getAttribute("href")).toBe("/tickets?filter=done");
+  expect(container.querySelector('[data-rail-key="running"] [data-rail="see-all"]')).toBeNull();
   const first = container.querySelector('[data-rail-key="needs_you"] a');
   expect(first?.textContent).toBe("Broken push6mbilling");
   expect(container.querySelector('a[aria-current="page"] [data-rail="title"]')?.textContent).toBe("Export");

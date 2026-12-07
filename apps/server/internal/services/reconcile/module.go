@@ -88,12 +88,26 @@ func (m *Module) Frame(ctx context.Context, now time.Time, obs, prev derive.Obse
 	}
 	in.Now, in.Obs, in.Prev = now, obs, prev
 	in.Intents, in.Held = splitHeld(in.Intents, now)
-	return FrameOf(in, m.daemon), nil
+	settled, err := m.SettledTickets(ctx, store.SettledQuery{
+		Since: option.Some(now.Add(-recentSettledWindow)), Limit: recentSettledLimit,
+	})
+	if err != nil {
+		return Frame{}, fmt.Errorf("load recent settled tickets: %w", err)
+	}
+	f := FrameOf(in, m.daemon)
+	f.Settled = settled.Tickets
+	return f, nil
 }
+
+const (
+	recentSettledWindow = 7 * 24 * time.Hour
+	recentSettledLimit  = 200
+)
 
 type Frame struct {
 	Input    derive.Input
 	Snapshot derive.Snapshot
+	Settled  []store.SettledTicket
 }
 
 func FrameOf(in derive.Input, d derive.Daemon) Frame {
