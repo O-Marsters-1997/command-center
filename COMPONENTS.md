@@ -208,6 +208,26 @@ Stories:
 - `checkbox--hidden-label` (Hidden Label): a bare box in a dense row, still named for a screen reader.
 - `checkbox--indeterminate` (Indeterminate): a parent choice whose children are only partly chosen.
 
+## Chip
+
+A quiet inline button that opens a menu, such as the composer's model picker.
+
+Source: `packages/ui/src/chip.tsx`
+Primitive: `Chip`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `expanded` | `boolean` | no |  |
+| `class` | `string` | no |  |
+| `popovertarget` | `string` | no |  |
+| `onClick` | `JSX.EventHandler<HTMLButtonElement, MouseEvent>` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `chip--default` (Default): a composer setting that opens a menu must sit quietly beside the send button.
+- `chip--expanded` (Expanded): an open menu's trigger stays tinted so the operator sees what it belongs to.
+
 ## Collapsible
 
 A native `<details>` disclosure; extra attributes pass through to it.
@@ -541,6 +561,47 @@ Primitive: `EmptyState`
 Stories:
 
 - `empty-state--default` (Default): an empty result says so, and is not mistaken for a load still running.
+
+## Field
+
+A labelled form control with optional help text beneath it.
+
+Source: `packages/ui/src/field.tsx`
+Primitive: `Field`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | yes |  |
+| `for` | `string` | no |  |
+| `help` | `string` | no |  |
+| `class` | `string` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `field--default` (Default): a control needs a visible label tied to it.
+- `field--with-help` (With Help): a setting whose effect is not obvious explains itself beneath the control.
+
+## FilterChip
+
+A toggle that narrows a list, with an optional count the view supplies.
+
+Source: `packages/ui/src/filter-chip.tsx`
+Primitive: `FilterChip`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pressed` | `boolean` | yes |  |
+| `count` | `string` | no |  |
+| `class` | `string` | no |  |
+| `onClick` | `JSX.EventHandler<HTMLButtonElement, MouseEvent>` | no |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `filter-chip--off` (Off): a filter that is not narrowing the list yet shows its count only.
+- `filter-chip--on` (On): an active filter must read as selected without relying on colour.
+- `filter-chip--no-count` (No Count): a filter with no meaningful count renders its label alone.
 
 ## IconButton
 
