@@ -245,7 +245,11 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		fp.By = LaneByNone
 	}
 	scoped := rowsIn(scopeGroups(rows, fp.Params, f.project))
-	lanes, counts := buildFloor(scoped, fp)
+	settled, err := r.recentMergedRows(ctx, f, factoryMergedCap+1)
+	if err != nil {
+		return Factory{}, err
+	}
+	lanes, counts := buildFloor(slices.Concat(scoped, settled), fp)
 	owner, err := r.reconcile.LaunchPause(ctx)
 	if err != nil {
 		return Factory{}, fmt.Errorf("load launch pause: %w", err)
