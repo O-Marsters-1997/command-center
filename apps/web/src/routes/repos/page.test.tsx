@@ -60,6 +60,7 @@ const page = (soloProject: string): ReposView =>
       },
     ],
     projects: [{ name: "acme" }],
+    shipped: { on: false, hidden: 2, path: "/repos?shipped=1" },
     new_project: { repos: ["acme/alpha", "acme/solo"] },
   }) as unknown as ReposView;
 
@@ -115,6 +116,8 @@ test("renders groups, rows, offers and the new project form from the view model"
   expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("3m ago");
   expect(container.querySelector("#new-project")).toBeNull();
   expect(container.querySelector("[role=alert] a[href='/repos/acme/solo']")?.textContent).toContain("fix it");
+  expect(container.textContent).toContain("2 shipped items hidden.");
+  expect(container.querySelector("a[href='/repos?shipped=1']")?.textContent).toBe("Show shipped");
 });
 
 test("New project opens a dialog listing the repos and posts the form", async () => {

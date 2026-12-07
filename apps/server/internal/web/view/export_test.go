@@ -2,6 +2,10 @@ package view
 
 func (r *Row) ShowQueuedSpawn() { r.showQueuedSpawn() }
 
+func HideShipped(rows []Row, groups []RepoGroup) ([]RepoGroup, int) {
+	return hideShipped(frame{rows: rows}, groups)
+}
+
 var (
 	DetailOf        = detailOf
 	ApplyActivities = applyActivities

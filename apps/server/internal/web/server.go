@@ -552,7 +552,7 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) error {
 	offers := s.importOffers(r.Context())
-	page, err := s.view.Repos(r.Context(), s.clock.Now(), offers)
+	page, err := s.view.Repos(r.Context(), s.clock.Now(), view.ParseParams(r.URL.Query()).Shipped, offers)
 	if err != nil {
 		return fmt.Errorf("load repos: %w", err)
 	}

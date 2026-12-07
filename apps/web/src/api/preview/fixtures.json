@@ -13445,6 +13445,7 @@
     }
    ],
    "projects": [],
+   "shipped": {"on": false, "hidden": 0, "path": "/repos?shipped=1"},
    "new_project": {
     "repos": [
      "acme/api",

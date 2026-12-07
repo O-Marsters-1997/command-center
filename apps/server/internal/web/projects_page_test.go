@@ -55,8 +55,25 @@ func TestProjectsPage(t *testing.T) {
 		"edit renames and keeps repos":           testEditProjectRenames,
 		"delete leaves repos loose":              testDeleteProject,
 		"repo select moves and loosens a repo":   testRepoSelectMoves,
+		"shipped toggle lives in the url":        testShippedToggle,
 	} {
 		t.Run(name, run)
+	}
+}
+
+func testShippedToggle(t *testing.T) {
+	t.Helper()
+	t.Parallel()
+	server := projectsServer(t)
+
+	off := apiRepos(t, server).Shipped
+	on := apiGet[view.ReposPage](t, server, "/api/repos?shipped=1").Shipped
+
+	if want := (view.ShippedToggle{Path: "/repos?shipped=1"}); off != want {
+		t.Errorf("default toggle = %+v, want %+v", off, want)
+	}
+	if want := (view.ShippedToggle{On: true, Path: "/repos"}); on != want {
+		t.Errorf("?shipped=1 toggle = %+v, want %+v", on, want)
 	}
 }
 
