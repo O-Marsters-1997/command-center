@@ -123,8 +123,17 @@ storybook-test:
 route-check route="/":
     cd apps/web && bun scripts/route-check.ts {{route}}
 
-design-shots:
-    cd apps/web && bun scripts/design-shots.ts
+parity-check pair="":
+    parity check {{ if pair == "" { "" } else { "--pair " + pair } }}
+
+parity-shots:
+    parity shots
+
+parity-direction:
+    parity direction
+
+parity-tokens:
+    parity tokens
 
 preview-capture:
     cd apps/web && bun scripts/preview-capture.ts
