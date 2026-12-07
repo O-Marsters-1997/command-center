@@ -22,7 +22,7 @@ flags = { small = ".btn-sm" }
 [[parity.element]]
 name = "bubble"
 prototype = ".bubble"
-app = '[data-component="bubble"]'
+app = '[data-component="bubble"] [data-part="body"]'
 
 [[parity.element]]
 name = "chip"
@@ -127,12 +127,12 @@ app = '[data-component="needs-card"]'
 [[parity.element]]
 name = "ph"
 prototype = ".ph"
-app = '[data-component="page-bar"]'
+app = '[data-component="page-bar"] [data-part="bar"]'
 
 [[parity.element]]
 name = "pop"
 prototype = ".pop"
-app = '[data-component="popover"]'
+app = '[data-part="panel"]'
 
 [[parity.element]]
 name = "pr-chip"
