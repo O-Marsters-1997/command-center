@@ -21,7 +21,10 @@ import {
   railTrail,
   scopeLink,
   scopeList,
+  scopeSeparator,
   scopeSummary,
+  scopeTitle,
+  footLink,
 } from "./styles.ts";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
@@ -128,6 +131,26 @@ function NavLink(props: { item: NavItem }) {
   );
 }
 
+function FootItem(props: { item: NavItem }) {
+  return (
+    <Show when={props.item.path !== "" && props.item.path !== "/activity"}>
+      <a
+        class={footLink}
+        href={props.item.path}
+        data-key={props.item.key}
+        aria-current={props.item.current ? "page" : undefined}
+        title={props.item.label}
+      >
+        <Icon name={props.item.icon as IconName} />
+        <span class={`min-w-0 flex-1 truncate ${railText}`}>{props.item.label}</span>
+        <Show when={props.item.badge}>
+          <span class={navCount(props.item.warn)}>{props.item.badge}</span>
+        </Show>
+      </a>
+    </Show>
+  );
+}
+
 function Head(props: { state: RailState; nav: RailNav }) {
   return (
     <div
@@ -148,6 +171,7 @@ function Head(props: { state: RailState; nav: RailNav }) {
           aria-label="scope"
           onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
         >
+          <p class={scopeTitle}>Scope</p>
           <For each={props.nav.scopes}>
             {(scope) => (
               <a
@@ -166,6 +190,10 @@ function Head(props: { state: RailState; nav: RailNav }) {
               </a>
             )}
           </For>
+          <div class={scopeSeparator} role="separator" />
+          <a class={scopeLink} href="/projects">
+            Manage projects
+          </a>
         </nav>
       </details>
       <button
@@ -233,7 +261,7 @@ function Sidebar(props: { state: RailState }) {
   const view = useView<Rail>(() => railPath(`${location.pathname}${location.search}`), railKey);
   return (
     <aside
-      class="sticky top-0 flex h-screen w-(--rail-w) flex-none flex-col overflow-hidden border-r border-border-soft bg-rail-bg max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:overflow-y-auto max-phone:border-r-0 max-phone:group-data-[menu]/app:flex min-phone:group-data-[collapsed]/app:w-(--rail-w-collapsed)"
+      class="sticky top-0 flex h-screen w-(--rail-w) flex-none flex-col overflow-hidden border-r border-r-border-soft bg-rail-bg max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:overflow-y-auto max-phone:border-r-0 max-phone:group-data-[menu]/app:flex min-phone:group-data-[collapsed]/app:w-(--rail-w-collapsed)"
       id="sidebar"
       aria-label="sections"
     >
@@ -279,7 +307,7 @@ function Sidebar(props: { state: RailState }) {
           </Loading>
         </Errored>
       </div>
-      <footer class="flex flex-none flex-col border-t border-border-soft px-1.5 py-2 max-phone:order-5" id="rail-footer">
+      <footer class="flex-none border-t border-border-soft px-1.5 py-2 max-phone:order-5" id="rail-footer">
         <Errored fallback={null}>
           <Loading>
             <Limits view={view} at={tick()} />
@@ -287,6 +315,11 @@ function Sidebar(props: { state: RailState }) {
         </Errored>
         <nav class="flex flex-col gap-px" aria-label="more">
           <ActivityTray />
+          <Errored fallback={null}>
+            <Loading>
+              <For each={view.nav.foot}>{(item) => <FootItem item={item} />}</For>
+            </Loading>
+          </Errored>
           <KeySheet />
         </nav>
       </footer>
