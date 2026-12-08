@@ -5,8 +5,8 @@ import { createApp } from "../../app.tsx";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const tile = (Metric: string, label: string, figure: string) => ({
-  current: true,
+const tile = (Metric: string, label: string, figure: string, current = false) => ({
+  current,
   Metric,
   label,
   figure,
@@ -26,7 +26,7 @@ const page = {
     { label: "Each ticket", path: "/insights", current: true },
     { label: "By week", path: "/insights?view=week", current: false },
   ],
-  tiles: [tile("tokens", "Tokens", "1.2k")],
+  tiles: [tile("tokens", "Tokens", "1.2k", true), tile("wall", "Wall clock", "1h 00m")],
   merged: [
     {
       ticket: "#7",

@@ -117,6 +117,13 @@ func TestService_Page(t *testing.T) {
 		if want := "By feature"; page.StageBarsBy != want {
 			t.Errorf("Page stage bars by = %q, want %q for a repo scope", page.StageBarsBy, want)
 		}
+		var rework []bool
+		for _, tile := range page.ReworkView {
+			rework = append(rework, tile.Current)
+		}
+		if diff := cmp.Diff([]bool{true, false, false}, rework); diff != "" {
+			t.Errorf("Page rework tiles current mismatch (-want +got):\n%s", diff)
+		}
 		if got := page.Limits[0].ResetsIn; got != "in 1d 2h" {
 			t.Errorf("Page limit resets in = %q, want %q", got, "in 1d 2h")
 		}

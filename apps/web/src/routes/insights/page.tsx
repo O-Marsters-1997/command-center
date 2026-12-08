@@ -106,7 +106,9 @@ function Controls(props: { children?: JSX.Element }) {
   );
 }
 
-function TabToggle(props: { label: string; tabs: Pick<ScopeTab, "label" | "path" | "current">[]; onPick: (path: string) => void }) {
+type Tab = Pick<ScopeTab, "label" | "path" | "current">;
+
+function TabToggle(props: { label: string; tabs: Tab[]; onPick: (path: string) => void }) {
   return (
     <ToggleGroup
       label={props.label}
