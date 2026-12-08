@@ -350,23 +350,45 @@ func testReposPageRowStates(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 
-	st := track(t, openStore(t), alphaRepo)
+	ready := alphaRepo
+	ready.DefaultBranch = "main"
+	st := track(t, openStore(t), ready)
 	refused := repos.Repo{
 		Name: "acme/beta", Remote: "https://github.com/acme/beta.git", Phase: derive.RepoRefused,
 		RefusalKind: derive.RefusalMergeSettings, Refusal: "merge commits allowed", TrackedAt: testNow,
+		DefaultBranch: "trunk",
 	}
 	if err := repos.New(cctest.Pool(st), nil, nil, nil, nil).UpsertRepo(t.Context(), refused); err != nil {
 		t.Fatalf("UpsertRepo(%q): %v", refused.Name, err)
 	}
-	page := apiRepos(t, openServer(st, fixedClock(testNow), ""))
+	server := openServer(st, fixedClock(testNow), "")
+	page := apiRepos(t, server)
 
 	alpha := repoRow(t, page, "acme/alpha")
-	if alpha.Glyph != derive.GlyphDone || alpha.Status != "Checks passed" || alpha.Count != "No open tickets" {
-		t.Errorf("ready row = %+v, want done, Checks passed, No open tickets", alpha)
+	if alpha.Glyph != derive.GlyphDone || alpha.Status != "Checks passed" || alpha.Count != "No open tickets" ||
+		alpha.Base != "main" {
+		t.Errorf("ready row = %+v, want done, Checks passed, No open tickets on main", alpha)
+	}
+	wantRefresh := view.RepoAction{Label: "Refresh", Path: "/api/repos/acme/alpha/refresh"}
+	if diff := cmp.Diff(wantRefresh, alpha.Action.UnwrapOr(view.RepoAction{})); diff != "" {
+		t.Errorf("ready row action mismatch (-want +got):\n%s", diff)
 	}
 	beta := repoRow(t, page, "acme/beta")
-	if beta.Glyph != derive.GlyphFailed || beta.Status != "Failed: squash-only merges" || beta.Count != "Refused" {
-		t.Errorf("refused row = %+v, want failed, Failed: squash-only merges", beta)
+	if beta.Glyph != derive.GlyphFailed || beta.Status != "Failed: squash-only merges" || beta.Count != "Refused" ||
+		beta.Base != "trunk" {
+		t.Errorf("refused row = %+v, want failed, Failed: squash-only merges on trunk", beta)
+	}
+	if got := beta.Action.UnwrapOr(view.RepoAction{}).Label; got != "Check again" {
+		t.Errorf("refused row action label = %q, want Check again", got)
+	}
+
+	if rec := do(t, server, http.MethodPost, "/api/repos/acme/alpha/refresh", req{}); rec.Code != http.StatusNoContent {
+		t.Fatalf("POST refresh = %d, want 204", rec.Code)
+	}
+	wantQueued := view.RepoAction{Label: "Refresh queued", Path: "/api/repos/acme/alpha/refresh", Queued: true}
+	queued := repoRow(t, apiRepos(t, server), "acme/alpha").Action.UnwrapOr(view.RepoAction{})
+	if diff := cmp.Diff(wantQueued, queued); diff != "" {
+		t.Errorf("queued row action mismatch (-want +got):\n%s", diff)
 	}
 }
 

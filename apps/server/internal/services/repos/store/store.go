@@ -58,7 +58,7 @@ func (s *Store) UpsertRepo(ctx context.Context, r derive.Repo) error {
 	err := s.q.UpsertRepo(ctx, sqlc.UpsertRepoParams{
 		Name: r.Name, Remote: r.Remote, State: string(r.Phase),
 		RefusalKind: text(string(r.RefusalKind)), Refusal: text(r.Refusal),
-		TrackedAt: stamp(r.TrackedAt), SeedPath: text(r.SeedPath),
+		TrackedAt: stamp(r.TrackedAt), SeedPath: text(r.SeedPath), DefaultBranch: text(r.DefaultBranch),
 	})
 	if err != nil {
 		return fmt.Errorf("upsert repo %s: %w", r.Name, err)
@@ -71,6 +71,7 @@ func (s *Store) SetRepoState(ctx context.Context, r derive.Repo) error {
 		Name: r.Name, State: string(r.Phase),
 		RefusalKind: text(string(r.RefusalKind)), Refusal: text(r.Refusal),
 		SettingsSource: text(r.SettingsSource), SettingsReadAt: stamp(r.SettingsReadAt),
+		DefaultBranch: text(r.DefaultBranch),
 	})
 	return matchedRow(n, err, fmt.Sprintf("set repo %s phase %s", r.Name, r.Phase))
 }

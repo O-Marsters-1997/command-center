@@ -372,19 +372,39 @@ required = [".pj-search", ".pj-repo", ".pj-main", ".pj-name", ".pj-status", ".pj
 [[pair.element]]
 name = "pj-search"
 prototype = ".pj-search"
-app = '[data-route="repos"] [data-component="search-input"]'
+app = '[data-route="repos"] [data-part="search"]'
 
 [[pair.element]]
 name = "pj-repo"
 prototype = ".pj-repo"
-app = '[data-route="repos"] section[data-scope] > ul > li'
+app = '[data-route="repos"] [data-part="repo"]'
 
 [[pair.element]]
 name = "pj-main"
 prototype = ".pj-main"
-app = '[data-route="repos"] section[data-scope] > ul > li > div'
+app = '[data-route="repos"] [data-part="main"]'
 
 [[pair.element]]
 name = "pj-name"
 prototype = ".pj-name"
-app = '[data-route="repos"] section[data-scope] > ul > li > div > a > span > b'
+app = '[data-route="repos"] [data-part="name"]'
+
+[[pair.element]]
+name = "pj-status"
+prototype = ".pj-status"
+app = '[data-route="repos"] [data-part="status"]'
+
+[[pair.element]]
+name = "pj-counts"
+prototype = ".pj-counts"
+app = '[data-route="repos"] [data-part="counts"]'
+
+[[pair.element]]
+name = "pj-sync"
+prototype = ".pj-sync"
+app = '[data-route="repos"] [data-part="sync"]'
+
+[[pair.element]]
+name = "pj-acts"
+prototype = ".pj-acts"
+app = '[data-route="repos"] [data-part="acts"]'
