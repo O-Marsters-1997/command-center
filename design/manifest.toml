@@ -260,39 +260,33 @@ prototype = ".q-pos"
 app = '[data-route="factory"] [data-part="q-pos"]'
 
 [[pair]]
-id = "feature-health"
-route = "/f/health"
+id = "feature"
+route = "/f/talk"
 prototype = "feature.html"
 fixture = "bun design/fixtures/views.ts"
 
 [[pair]]
-id = "feature-health-board"
-route = "/f/health/board"
+id = "feature-board"
+route = "/f/talk/board"
 prototype = "feature.html?view=board"
 fixture = "bun design/fixtures/views.ts"
 
 [[pair]]
-id = "feature-health-launch"
-route = "/f/health/launch"
-prototype = "feature.html?launch=1"
-fixture = "bun design/fixtures/views.ts"
-
-[[pair]]
-id = "launch"
-route = "/launch"
+id = "feature-launch"
+route = "/f/talk/launch"
 prototype = "feature.html?launch=1"
 fixture = "bun design/fixtures/views.ts"
 
 [[pair]]
 id = "session"
-route = "/s/acme/api/1"
+route = "/s/olly/command-center/212"
 prototype = "session.html"
 fixture = "bun design/fixtures/views.ts"
 
 [[pair]]
 id = "session-changes"
-route = "/s/acme/api/1/changes"
-prototype = "session.html"
+route = "/s/olly/command-center/212/changes"
+prototype = "session.html?mode=review"
 fixture = "bun design/fixtures/views.ts"
 
 [[pair]]
