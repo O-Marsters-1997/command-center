@@ -223,3 +223,22 @@ func TestDeriveCost_Calibrating(t *testing.T) {
 		t.Errorf("selected pct dot = %v, want 0", got)
 	}
 }
+
+func TestMergedTickets(t *testing.T) {
+	t.Parallel()
+	older := fact(day0, 100, 1, 90*time.Minute, 1)
+	older.Ticket, older.Title, older.Feature = "a", "Older", "feat-a"
+	older.Pushes = []derive.PushFact{{Verdict: derive.PushRed}, {Verdict: derive.PushGreen}}
+	newer := fact(day0.Add(time.Hour), 200, 1, time.Minute, 1)
+	newer.Ticket, newer.Title = "b", "Newer"
+
+	got := derive.MergedTickets([]derive.TicketFact{older, newer})
+
+	want := []derive.MergedTicket{
+		{Ticket: "b", Title: "Newer", MergedAt: newer.MergedAt, Tokens: 200, Wall: time.Minute},
+		{Ticket: "a", Title: "Older", Feature: "feat-a", MergedAt: day0, Tokens: 100, Wall: 90 * time.Minute, Pushes: 2},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("MergedTickets(older, newer) mismatch (-want +got):\n%s", diff)
+	}
+}

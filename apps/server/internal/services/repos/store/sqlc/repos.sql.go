@@ -13,7 +13,7 @@ import (
 
 const listRepos = `-- name: ListRepos :many
 SELECT r.name, r.remote, r.state, r.refusal_kind, r.refusal, r.settings_source, r.settings_read_at, r.tracked_at, r.seed_path,
-    p.name AS project
+    r.default_branch, p.name AS project
 FROM repos r LEFT JOIN projects p ON p.id = r.project_id ORDER BY r.name
 `
 
@@ -27,6 +27,7 @@ type ListReposRow struct {
 	SettingsReadAt pgtype.Timestamptz
 	TrackedAt      pgtype.Timestamptz
 	SeedPath       pgtype.Text
+	DefaultBranch  pgtype.Text
 	Project        pgtype.Text
 }
 
@@ -49,6 +50,7 @@ func (q *Queries) ListRepos(ctx context.Context) ([]ListReposRow, error) {
 			&i.SettingsReadAt,
 			&i.TrackedAt,
 			&i.SeedPath,
+			&i.DefaultBranch,
 			&i.Project,
 		); err != nil {
 			return nil, err
@@ -63,8 +65,9 @@ func (q *Queries) ListRepos(ctx context.Context) ([]ListReposRow, error) {
 
 const setRepoState = `-- name: SetRepoState :execrows
 UPDATE repos SET state = $1, refusal_kind = $2, refusal = $3,
-    settings_source = $4, settings_read_at = $5
-WHERE name = $6
+    settings_source = $4, settings_read_at = $5,
+    default_branch = $6
+WHERE name = $7
 `
 
 type SetRepoStateParams struct {
@@ -73,6 +76,7 @@ type SetRepoStateParams struct {
 	Refusal        pgtype.Text
 	SettingsSource pgtype.Text
 	SettingsReadAt pgtype.Timestamptz
+	DefaultBranch  pgtype.Text
 	Name           string
 }
 
@@ -83,6 +87,7 @@ func (q *Queries) SetRepoState(ctx context.Context, arg SetRepoStateParams) (int
 		arg.Refusal,
 		arg.SettingsSource,
 		arg.SettingsReadAt,
+		arg.DefaultBranch,
 		arg.Name,
 	)
 	if err != nil {
@@ -92,22 +97,24 @@ func (q *Queries) SetRepoState(ctx context.Context, arg SetRepoStateParams) (int
 }
 
 const upsertRepo = `-- name: UpsertRepo :exec
-INSERT INTO repos (name, remote, state, refusal_kind, refusal, tracked_at, seed_path)
+INSERT INTO repos (name, remote, state, refusal_kind, refusal, tracked_at, seed_path, default_branch)
 VALUES ($1, $2, $3, $4, $5, $6,
-    $7)
+    $7, $8)
 ON CONFLICT (name) DO UPDATE SET
     remote = EXCLUDED.remote, state = EXCLUDED.state,
-    refusal_kind = EXCLUDED.refusal_kind, refusal = EXCLUDED.refusal, seed_path = EXCLUDED.seed_path
+    refusal_kind = EXCLUDED.refusal_kind, refusal = EXCLUDED.refusal, seed_path = EXCLUDED.seed_path,
+    default_branch = EXCLUDED.default_branch
 `
 
 type UpsertRepoParams struct {
-	Name        string
-	Remote      string
-	State       string
-	RefusalKind pgtype.Text
-	Refusal     pgtype.Text
-	TrackedAt   pgtype.Timestamptz
-	SeedPath    pgtype.Text
+	Name          string
+	Remote        string
+	State         string
+	RefusalKind   pgtype.Text
+	Refusal       pgtype.Text
+	TrackedAt     pgtype.Timestamptz
+	SeedPath      pgtype.Text
+	DefaultBranch pgtype.Text
 }
 
 func (q *Queries) UpsertRepo(ctx context.Context, arg UpsertRepoParams) error {
@@ -119,6 +126,7 @@ func (q *Queries) UpsertRepo(ctx context.Context, arg UpsertRepoParams) error {
 		arg.Refusal,
 		arg.TrackedAt,
 		arg.SeedPath,
+		arg.DefaultBranch,
 	)
 	return err
 }

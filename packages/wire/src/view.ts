@@ -881,8 +881,14 @@ export interface RepoRow {
   worktrees: number /* int */;
   synced: string;
   badge: string;
+  action: Option<RepoAction>;
   steps: CheckStep[];
   offers: FeatureOffer[];
+}
+export interface RepoAction {
+  label: string;
+  path: string;
+  queued: boolean;
 }
 export interface ReposPage extends ProjectsPane {
   last_import_error: Option<ImportError>;

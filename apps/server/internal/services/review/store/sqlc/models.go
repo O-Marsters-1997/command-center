@@ -108,6 +108,7 @@ type Repo struct {
 	TrackedAt      pgtype.Timestamptz
 	ProjectID      pgtype.Int8
 	SeedPath       pgtype.Text
+	DefaultBranch  pgtype.Text
 }
 
 type ReviewComment struct {

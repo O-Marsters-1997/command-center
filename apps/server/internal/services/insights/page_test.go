@@ -29,8 +29,12 @@ func TestBuildTiles(t *testing.T) {
 	tiles := insights.BuildTiles(p, cost, spend.Result{})
 	figures := make([]string, len(tiles))
 	chips := make([]string, len(tiles))
+	current := make([]bool, len(tiles))
 	for i, tile := range tiles {
-		figures[i], chips[i] = tile.Figure, tile.Chip
+		figures[i], chips[i], current[i] = tile.Figure, tile.Chip, tile.Current
+	}
+	if diff := cmp.Diff([]bool{true, false, false}, current); diff != "" {
+		t.Errorf("BuildTiles() current mismatch (-want +got):\n%s", diff)
 	}
 	if diff := cmp.Diff([]string{"12.5k", "1h 15m", "—"}, figures); diff != "" {
 		t.Errorf("BuildTiles() figures mismatch (-want +got):\n%s", diff)

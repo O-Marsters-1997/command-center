@@ -12,7 +12,9 @@ export interface Page {
   repos: viewkit.ScopeTab[];
   features: viewkit.ScopeTab[];
   ranges: viewkit.ScopeTab[];
+  views: viewkit.ScopeTab[];
   tiles: TileView[];
+  merged: MergedView[];
   cost: insight.Cost;
   limits: viewkit.Gauge[];
   chart_src: string;
@@ -29,10 +31,21 @@ export interface Page {
   stage_flow: StageRow[];
   stage_ranked: StageRow[];
   stage_bars: StageBarView[];
+  stage_bars_by: string;
   stage_source: string;
   skills: SkillView[];
   bands: BandView[];
   empty: Option<viewkit.EmptyState>;
+}
+export interface MergedView {
+  ticket: string;
+  title: string;
+  href: string;
+  feature: string;
+  merged_at: string;
+  tokens: string;
+  wall: string;
+  pushes: number /* int */;
 }
 export interface ParkView {
   reason: string;
@@ -95,6 +108,7 @@ export interface TileView extends insight.Tile {
   chip: string;
   path: string;
   spark: string;
+  current: boolean;
 }
 export interface KPIView {
   label: string;

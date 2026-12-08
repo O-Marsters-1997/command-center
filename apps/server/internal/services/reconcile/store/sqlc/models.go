@@ -110,6 +110,7 @@ type Repo struct {
 	TrackedAt      time.Time
 	ProjectID      sql.NullInt64
 	SeedPath       sql.NullString
+	DefaultBranch  sql.NullString
 }
 
 type ReviewComment struct {

@@ -1,9 +1,9 @@
 {
- "captured_at": "2026-10-05T12:08:00Z",
+ "captured_at": "2026-10-05T12:07:45Z",
  "views": {
   "/home": {
    "observe": {
-    "stamp": "2026-10-05T12:08:00Z"
+    "stamp": "2026-10-05T12:07:45Z"
    },
    "observe_stale": false,
    "last_error": null,
@@ -188,7 +188,7 @@
      "meta": [
       "acme/web",
       "billing",
-      "4m"
+      "3m"
      ],
      "actions": [
       {
@@ -511,7 +511,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -653,7 +653,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -785,7 +785,7 @@
   },
   "/tickets": {
    "observe": {
-    "stamp": "2026-10-05T12:08:00Z"
+    "stamp": "2026-10-05T12:07:45Z"
    },
    "observe_stale": false,
    "last_error": null,
@@ -935,7 +935,7 @@
       "state": "failed",
       "stage": "working",
       "step": "implement",
-      "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+      "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
       "label": "Failed",
       "detail": "no commits after this run's baseline",
       "updated": {
@@ -969,7 +969,7 @@
        "#10",
        "#11"
       ],
-      "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+      "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
       "pr_number": 0,
       "pr_url": "",
       "pgid": "3",
@@ -1085,7 +1085,7 @@
           },
           {
            "label": "worktree",
-           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
           }
          ],
          "action": "kill"
@@ -1105,7 +1105,7 @@
          "risk": [
           {
            "label": "worktree",
-           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
           }
          ],
          "action": "remove-worktree"
@@ -1135,7 +1135,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -1313,7 +1313,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -1487,7 +1487,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -1518,7 +1518,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "6",
@@ -1634,7 +1634,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "kill"
@@ -1654,7 +1654,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "remove-worktree"
@@ -1679,7 +1679,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -1710,7 +1710,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "8",
@@ -1826,7 +1826,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "kill"
@@ -1846,7 +1846,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "remove-worktree"
@@ -1902,11 +1902,11 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "9",
-       "elapsed": "4m45s",
+       "elapsed": "4m30s",
        "started": "2026-10-05T12:03:15Z",
        "spend_tokens": 13496,
        "checks_passed": 0,
@@ -2018,7 +2018,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "kill"
@@ -2038,7 +2038,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "remove-worktree"
@@ -2068,7 +2068,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -2102,7 +2102,7 @@
         "#10",
         "#11"
        ],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "3",
@@ -2218,7 +2218,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "kill"
@@ -2238,7 +2238,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "remove-worktree"
@@ -2258,7 +2258,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -2289,7 +2289,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "6",
@@ -2405,7 +2405,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "kill"
@@ -2425,7 +2425,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "remove-worktree"
@@ -2445,7 +2445,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -2476,7 +2476,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "8",
@@ -2592,7 +2592,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "kill"
@@ -2612,7 +2612,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "remove-worktree"
@@ -2671,11 +2671,11 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "9",
-       "elapsed": "4m45s",
+       "elapsed": "4m30s",
        "started": "2026-10-05T12:03:15Z",
        "spend_tokens": 13496,
        "checks_passed": 0,
@@ -2787,7 +2787,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "kill"
@@ -2807,7 +2807,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "remove-worktree"
@@ -2844,7 +2844,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -3022,7 +3022,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -3280,7 +3280,7 @@
    "done": null,
    "done_link": {
     "title": "6 done tickets",
-    "meta": "Last settled 2m ago · Extract the session store",
+    "meta": "Last settled 1m ago · Extract the session store",
     "path": "/tickets?filter=done"
    }
   },
@@ -3420,7 +3420,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -3562,7 +3562,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -3805,7 +3805,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
-         "in_stage_age": "8m",
+         "in_stage_age": "7m",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -3985,7 +3985,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
-         "in_stage_age": "8m",
+         "in_stage_age": "7m",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -4185,7 +4185,7 @@
          "state": "failed",
          "stage": "working",
          "step": "implement",
-         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
          "label": "Failed",
          "detail": "no commits after this run's baseline",
          "updated": {
@@ -4219,7 +4219,7 @@
           "#10",
           "#11"
          ],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "3",
@@ -4333,7 +4333,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
              }
             ],
             "action": "kill"
@@ -4353,7 +4353,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
              }
             ],
             "action": "remove-worktree"
@@ -4377,7 +4377,7 @@
          "state": "failed",
          "stage": "working",
          "step": "implement",
-         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
          "label": "Failed",
          "detail": "no commits after this run's baseline",
          "updated": {
@@ -4408,7 +4408,7 @@
          "locked_behind": 0,
          "after": [],
          "unlocks": [],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "8",
@@ -4522,7 +4522,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
              }
             ],
             "action": "kill"
@@ -4542,7 +4542,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
              }
             ],
             "action": "remove-worktree"
@@ -4566,7 +4566,7 @@
          "state": "failed",
          "stage": "working",
          "step": "implement",
-         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
          "label": "Failed",
          "detail": "no commits after this run's baseline",
          "updated": {
@@ -4597,7 +4597,7 @@
          "locked_behind": 0,
          "after": [],
          "unlocks": [],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "6",
@@ -4711,7 +4711,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
              }
             ],
             "action": "kill"
@@ -4731,7 +4731,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
              }
             ],
             "action": "remove-worktree"
@@ -4786,11 +4786,11 @@
          "locked_behind": 0,
          "after": [],
          "unlocks": [],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "9",
-         "elapsed": "4m45s",
+         "elapsed": "4m30s",
          "started": "2026-10-05T12:03:15Z",
          "spend_tokens": 13496,
          "checks_passed": 0,
@@ -4900,7 +4900,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
              }
             ],
             "action": "kill"
@@ -4920,7 +4920,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
              }
             ],
             "action": "remove-worktree"
@@ -5457,7 +5457,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
-     "in_stage_age": "8m",
+     "in_stage_age": "7m",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -5635,7 +5635,7 @@
      "in_stage": {
       "stamp": "2026-10-05T12:00:00Z"
      },
-     "in_stage_age": "8m",
+     "in_stage_age": "7m",
      "last": "",
      "question": "",
      "glyph": "blocked",
@@ -5842,11 +5842,11 @@
       "locked_behind": 0,
       "after": [],
       "unlocks": [],
-      "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+      "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
       "pr_number": 0,
       "pr_url": "",
       "pgid": "9",
-      "elapsed": "4m45s",
+      "elapsed": "4m30s",
       "started": "2026-10-05T12:03:15Z",
       "spend_tokens": 13496,
       "checks_passed": 0,
@@ -5958,7 +5958,7 @@
           },
           {
            "label": "worktree",
-           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
           }
          ],
          "action": "kill"
@@ -5978,7 +5978,7 @@
          "risk": [
           {
            "label": "worktree",
-           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
           }
          ],
          "action": "remove-worktree"
@@ -6015,7 +6015,7 @@
          "state": "failed",
          "stage": "working",
          "step": "implement",
-         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
          "label": "Failed",
          "detail": "no commits after this run's baseline",
          "updated": {
@@ -6046,7 +6046,7 @@
          "locked_behind": 0,
          "after": [],
          "unlocks": [],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "8",
@@ -6162,7 +6162,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
              }
             ],
             "action": "kill"
@@ -6182,7 +6182,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
              }
             ],
             "action": "remove-worktree"
@@ -6233,11 +6233,11 @@
          "locked_behind": 0,
          "after": [],
          "unlocks": [],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "9",
-         "elapsed": "4m45s",
+         "elapsed": "4m30s",
          "started": "2026-10-05T12:03:15Z",
          "spend_tokens": 13496,
          "checks_passed": 0,
@@ -6349,7 +6349,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
              }
             ],
             "action": "kill"
@@ -6369,7 +6369,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
              }
             ],
             "action": "remove-worktree"
@@ -6389,7 +6389,7 @@
          "state": "failed",
          "stage": "working",
          "step": "implement",
-         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
          "label": "Failed",
          "detail": "no commits after this run's baseline",
          "updated": {
@@ -6423,7 +6423,7 @@
           "#10",
           "#11"
          ],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "3",
@@ -6539,7 +6539,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
              }
             ],
             "action": "kill"
@@ -6559,7 +6559,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
              }
             ],
             "action": "remove-worktree"
@@ -6597,7 +6597,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
-         "in_stage_age": "8m",
+         "in_stage_age": "7m",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -6775,7 +6775,7 @@
          "in_stage": {
           "stamp": "2026-10-05T12:00:00Z"
          },
-         "in_stage_age": "8m",
+         "in_stage_age": "7m",
          "last": "",
          "question": "",
          "glyph": "blocked",
@@ -6962,7 +6962,7 @@
          "state": "failed",
          "stage": "working",
          "step": "implement",
-         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+         "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
          "label": "Failed",
          "detail": "no commits after this run's baseline",
          "updated": {
@@ -6993,7 +6993,7 @@
          "locked_behind": 0,
          "after": [],
          "unlocks": [],
-         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+         "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
          "pr_number": 0,
          "pr_url": "",
          "pgid": "6",
@@ -7109,7 +7109,7 @@
              },
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
              }
             ],
             "action": "kill"
@@ -7129,7 +7129,7 @@
             "risk": [
              {
               "label": "worktree",
-              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+              "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
              }
             ],
             "action": "remove-worktree"
@@ -7283,7 +7283,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -7425,7 +7425,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -7557,7 +7557,7 @@
   },
   "/activity": {
    "observe": {
-    "stamp": "2026-10-05T12:08:00Z"
+    "stamp": "2026-10-05T12:07:45Z"
    },
    "observe_stale": false,
    "last_error": null,
@@ -8128,7 +8128,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -8270,7 +8270,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -8497,6 +8497,26 @@
      }
     }
    ],
+   "views": [
+    {
+     "label": "Each ticket",
+     "path": "/insights",
+     "count": 0,
+     "current": true,
+     "mark": {
+      "name": ""
+     }
+    },
+    {
+     "label": "By week",
+     "path": "/insights?view=week",
+     "count": 0,
+     "current": false,
+     "mark": {
+      "name": ""
+     }
+    }
+   ],
    "tiles": [
     {
      "Metric": "tokens",
@@ -8514,7 +8534,8 @@
      "figure": "3.2k",
      "chip": "n too small",
      "path": "/insights",
-     "spark": ""
+     "spark": "",
+     "current": true
     },
     {
      "Metric": "pct",
@@ -8532,7 +8553,8 @@
      "figure": "Calibrating (0 intervals)",
      "chip": "n too small",
      "path": "/insights?metric=pct",
-     "spark": ""
+     "spark": "",
+     "current": false
     },
     {
      "Metric": "wall",
@@ -8550,7 +8572,8 @@
      "figure": "1m",
      "chip": "n too small",
      "path": "/insights?metric=wall",
-     "spark": ""
+     "spark": "",
+     "current": false
     },
     {
      "Metric": "tools",
@@ -8568,7 +8591,70 @@
      "figure": "8",
      "chip": "n too small",
      "path": "/insights?metric=tools",
-     "spark": ""
+     "spark": "",
+     "current": false
+    }
+   ],
+   "merged": [
+    {
+     "ticket": "#4",
+     "title": "Extract the session store",
+     "href": "/s/acme/api/4",
+     "feature": "health",
+     "merged_at": "2026-10-05T12:06:00Z",
+     "tokens": "2.4k",
+     "wall": "1m",
+     "pushes": 3
+    },
+    {
+     "ticket": "#9",
+     "title": "Retry the webhook sender",
+     "href": "/s/acme/api/9",
+     "feature": "health",
+     "merged_at": "2026-10-05T12:05:15Z",
+     "tokens": "4.2k",
+     "wall": "2m",
+     "pushes": 1
+    },
+    {
+     "ticket": "#6",
+     "title": "Add the rate limiter",
+     "href": "/s/acme/web/6",
+     "feature": "billing",
+     "merged_at": "2026-10-05T12:04:00Z",
+     "tokens": "5.2k",
+     "wall": "2m",
+     "pushes": 2
+    },
+    {
+     "ticket": "#3",
+     "title": "Add the audit log",
+     "href": "/s/acme/api/3",
+     "feature": "health",
+     "merged_at": "2026-10-05T12:03:30Z",
+     "tokens": "3.7k",
+     "wall": "1m",
+     "pushes": 3
+    },
+    {
+     "ticket": "#1",
+     "title": "Add the config loader",
+     "href": "/s/acme/api/1",
+     "feature": "health",
+     "merged_at": "2026-10-05T12:03:15Z",
+     "tokens": "2.6k",
+     "wall": "3m",
+     "pushes": 2
+    },
+    {
+     "ticket": "#2",
+     "title": "Add the metrics endpoint",
+     "href": "/s/acme/web/2",
+     "feature": "billing",
+     "merged_at": "2026-10-05T12:02:00Z",
+     "tokens": "1.5k",
+     "wall": "1m",
+     "pushes": 2
     }
    ],
    "cost": {
@@ -8872,7 +8958,8 @@
      "figure": "0%",
      "chip": "n too small",
      "path": "/insights",
-     "spark": "M 0.00 26.00 L 18.00 26.00 L 36.00 26.00 L 54.00 26.00 L 72.00 26.00"
+     "spark": "M 0.00 26.00 L 18.00 26.00 L 36.00 26.00 L 54.00 26.00 L 72.00 26.00",
+     "current": true
     },
     {
      "Metric": "conflicted",
@@ -8890,7 +8977,8 @@
      "figure": "0%",
      "chip": "n too small",
      "path": "/insights?rework=conflicted",
-     "spark": "M 0.00 26.00 L 18.00 26.00 L 36.00 26.00 L 54.00 26.00 L 72.00 26.00"
+     "spark": "M 0.00 26.00 L 18.00 26.00 L 36.00 26.00 L 54.00 26.00 L 72.00 26.00",
+     "current": false
     },
     {
      "Metric": "pushes",
@@ -8908,7 +8996,8 @@
      "figure": "17%",
      "chip": "n too small",
      "path": "/insights?rework=pushes",
-     "spark": "M 0.00 26.00 L 18.00 26.00 L 36.00 26.00 L 54.00 26.00 L 72.00 2.00"
+     "spark": "M 0.00 26.00 L 18.00 26.00 L 36.00 26.00 L 54.00 26.00 L 72.00 2.00",
+     "current": false
     }
    ],
    "parks": [],
@@ -9010,6 +9099,7 @@
      ]
     }
    ],
+   "stage_bars_by": "By repo",
    "stage_source": "Stages: skills these tickets loaded",
    "skills": [],
    "bands": [
@@ -9176,7 +9266,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -9318,7 +9408,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -9474,8 +9564,13 @@
        "count": "1 open",
        "base": "main",
        "worktrees": 2,
-       "synced": "8m15s ago",
+       "synced": "8m0s ago",
        "badge": "Ready",
+       "action": {
+        "label": "Refresh",
+        "path": "/api/repos/acme/api/refresh",
+        "queued": false
+       },
        "steps": [],
        "offers": [
         {
@@ -9501,8 +9596,13 @@
        "count": "5 open",
        "base": "main",
        "worktrees": 4,
-       "synced": "8m15s ago",
+       "synced": "8m0s ago",
        "badge": "Ready",
+       "action": {
+        "label": "Refresh",
+        "path": "/api/repos/acme/web/refresh",
+        "queued": false
+       },
        "steps": [],
        "offers": [
         {
@@ -9542,8 +9642,13 @@
        "count": "No open tickets",
        "base": "main",
        "worktrees": 1,
-       "synced": "8m15s ago",
+       "synced": "8m0s ago",
        "badge": "Ready",
+       "action": {
+        "label": "Refresh",
+        "path": "/api/repos/acme/worker/refresh",
+        "queued": false
+       },
        "steps": [],
        "offers": []
       }
@@ -9706,7 +9811,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -9848,7 +9953,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -10131,7 +10236,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -10273,7 +10378,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -11461,8 +11566,8 @@
    "next_path": "",
    "pan_prev_path": "/activity?at=1791115200&from=1791115200&to=1791201600",
    "pan_next_path": "",
-   "zoom_in_path": "/activity?at=1791201600&from=1791180495&to=1791202095",
-   "zoom_out_path": "/activity?at=1791201600&from=1790856495&to=1791202095"
+   "zoom_in_path": "/activity?at=1791201600&from=1791180480&to=1791202080",
+   "zoom_out_path": "/activity?at=1791201600&from=1790856480&to=1791202080"
   },
   "/keymap": [
    {
@@ -11605,7 +11710,7 @@
     "state": "failed",
     "stage": "working",
     "step": "implement",
-    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
     "label": "Failed",
     "detail": "no commits after this run's baseline",
     "updated": {
@@ -11636,7 +11741,7 @@
     "locked_behind": 0,
     "after": [],
     "unlocks": [],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "6",
@@ -11752,7 +11857,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
         }
        ],
        "action": "kill"
@@ -11772,7 +11877,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
         }
        ],
        "action": "remove-worktree"
@@ -11812,7 +11917,7 @@
    },
    "ref": "#5",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/5\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/5\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/5",
     "kept": true
    },
@@ -11821,7 +11926,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
       "streaming": false,
       "lines": 9,
       "phase_count": 1,
@@ -11928,7 +12033,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job from base @ 7ec7aea",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job from base @ 3e8f702",
            "href": "",
            "result": "",
            "failed": false,
@@ -12709,7 +12814,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "state_entered",
-           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
            "href": "",
            "result": "+01:15",
            "failed": false,
@@ -12932,7 +13037,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
        }
       ],
       "action": "kill"
@@ -12952,7 +13057,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
        }
       ],
       "action": "remove-worktree"
@@ -13166,7 +13271,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -13308,7 +13413,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -13449,7 +13554,7 @@
     "state": "failed",
     "stage": "working",
     "step": "implement",
-    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
     "label": "Failed",
     "detail": "no commits after this run's baseline",
     "updated": {
@@ -13483,7 +13588,7 @@
      "#10",
      "#11"
     ],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "3",
@@ -13599,7 +13704,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
         }
        ],
        "action": "kill"
@@ -13619,7 +13724,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
         }
        ],
        "action": "remove-worktree"
@@ -13669,7 +13774,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "4m45s",
+      "metric": "4m30s",
       "wave": 1,
       "current": false
      }
@@ -13712,7 +13817,7 @@
    },
    "ref": "#8",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/8\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/8\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/8",
     "kept": true
    },
@@ -13721,7 +13826,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
       "streaming": false,
       "lines": 5,
       "phase_count": 1,
@@ -13798,7 +13903,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags from base @ 31d6a25",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags from base @ d7bd9a4",
            "href": "",
            "result": "",
            "failed": false,
@@ -14093,7 +14198,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "state_entered",
-           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
            "href": "",
            "result": "+00:15",
            "failed": false,
@@ -14316,7 +14421,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
        }
       ],
       "action": "kill"
@@ -14336,7 +14441,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
        }
       ],
       "action": "remove-worktree"
@@ -14550,7 +14655,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -14692,7 +14797,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -14833,7 +14938,7 @@
     "state": "failed",
     "stage": "working",
     "step": "implement",
-    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
     "label": "Failed",
     "detail": "no commits after this run's baseline",
     "updated": {
@@ -14864,7 +14969,7 @@
     "locked_behind": 0,
     "after": [],
     "unlocks": [],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "8",
@@ -14980,7 +15085,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
         }
        ],
        "action": "kill"
@@ -15000,7 +15105,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
         }
        ],
        "action": "remove-worktree"
@@ -15029,7 +15134,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "4m45s",
+      "metric": "4m30s",
       "wave": 1,
       "current": false
      }
@@ -15072,7 +15177,7 @@
    },
    "ref": "#12",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/12\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/12\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/12",
     "kept": true
    },
@@ -15081,7 +15186,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
       "streaming": false,
       "lines": 7,
       "phase_count": 1,
@@ -15188,7 +15293,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint from base @ d750783",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint from base @ ffd338c",
            "href": "",
            "result": "",
            "failed": false,
@@ -15688,7 +15793,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "state_entered",
-           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
            "href": "",
            "result": "+00:45",
            "failed": false,
@@ -15911,7 +16016,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
        }
       ],
       "action": "kill"
@@ -15931,7 +16036,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
        }
       ],
       "action": "remove-worktree"
@@ -16145,7 +16250,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": true
       }
      ],
@@ -16287,7 +16392,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -16459,11 +16564,11 @@
     "locked_behind": 0,
     "after": [],
     "unlocks": [],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "9",
-    "elapsed": "4m45s",
+    "elapsed": "4m30s",
     "started": "2026-10-05T12:03:15Z",
     "spend_tokens": 13496,
     "checks_passed": 0,
@@ -16575,7 +16680,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
         }
        ],
        "action": "kill"
@@ -16595,7 +16700,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
         }
        ],
        "action": "remove-worktree"
@@ -16624,7 +16729,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "4m45s",
+      "metric": "4m30s",
       "wave": 1,
       "current": true
      }
@@ -16667,7 +16772,7 @@
    },
    "ref": "#7",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/7\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/9.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/7\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/9.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/7",
     "kept": true
    },
@@ -16676,7 +16781,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/9.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/9.jsonl",
       "streaming": true,
       "lines": 20,
       "phase_count": 1,
@@ -16783,7 +16888,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe from base @ d750783",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe from base @ ffd338c",
            "href": "",
            "result": "",
            "failed": false,
@@ -19071,7 +19176,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
        }
       ],
       "action": "kill"
@@ -19091,7 +19196,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
        }
       ],
       "action": "remove-worktree"
@@ -19292,7 +19397,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -19434,7 +19539,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -19584,7 +19689,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
-    "in_stage_age": "8m",
+    "in_stage_age": "7m",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -19773,7 +19878,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "4m45s",
+      "metric": "4m30s",
       "wave": 1,
       "current": false
      }
@@ -20214,7 +20319,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -20356,7 +20461,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -20506,7 +20611,7 @@
     "in_stage": {
      "stamp": "2026-10-05T12:00:00Z"
     },
-    "in_stage_age": "8m",
+    "in_stage_age": "7m",
     "last": "",
     "question": "",
     "glyph": "blocked",
@@ -20695,7 +20800,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "4m45s",
+      "metric": "4m30s",
       "wave": 1,
       "current": false
      }
@@ -21136,7 +21241,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -21278,7 +21383,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -21410,7 +21515,7 @@
   },
   "/f/billing": {
    "observe": {
-    "stamp": "2026-10-05T12:08:00Z"
+    "stamp": "2026-10-05T12:07:45Z"
    },
    "observe_stale": false,
    "last_error": null,
@@ -21568,7 +21673,7 @@
       "state": "failed",
       "stage": "working",
       "step": "implement",
-      "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+      "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
       "label": "Failed",
       "detail": "no commits after this run's baseline",
       "updated": {
@@ -21602,7 +21707,7 @@
        "#10",
        "#11"
       ],
-      "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+      "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
       "pr_number": 0,
       "pr_url": "",
       "pgid": "3",
@@ -21718,7 +21823,7 @@
           },
           {
            "label": "worktree",
-           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
           }
          ],
          "action": "kill"
@@ -21738,7 +21843,7 @@
          "risk": [
           {
            "label": "worktree",
-           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+           "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
           }
          ],
          "action": "remove-worktree"
@@ -21768,7 +21873,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -21946,7 +22051,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -22120,7 +22225,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -22151,7 +22256,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "8",
@@ -22267,7 +22372,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "kill"
@@ -22287,7 +22392,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "remove-worktree"
@@ -22467,11 +22572,11 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "9",
-       "elapsed": "4m45s",
+       "elapsed": "4m30s",
        "started": "2026-10-05T12:03:15Z",
        "spend_tokens": 13496,
        "checks_passed": 0,
@@ -22583,7 +22688,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "kill"
@@ -22603,7 +22708,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "remove-worktree"
@@ -22633,7 +22738,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -22667,7 +22772,7 @@
         "#10",
         "#11"
        ],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "3",
@@ -22783,7 +22888,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "kill"
@@ -22803,7 +22908,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "remove-worktree"
@@ -22823,7 +22928,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -22854,7 +22959,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "8",
@@ -22970,7 +23075,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "kill"
@@ -22990,7 +23095,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "remove-worktree"
@@ -23049,11 +23154,11 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "9",
-       "elapsed": "4m45s",
+       "elapsed": "4m30s",
        "started": "2026-10-05T12:03:15Z",
        "spend_tokens": 13496,
        "checks_passed": 0,
@@ -23165,7 +23270,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "kill"
@@ -23185,7 +23290,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "remove-worktree"
@@ -23222,7 +23327,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -23400,7 +23505,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -23654,7 +23759,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -23685,7 +23790,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "8",
@@ -23801,7 +23906,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "kill"
@@ -23821,7 +23926,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
            }
           ],
           "action": "remove-worktree"
@@ -23872,11 +23977,11 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "9",
-       "elapsed": "4m45s",
+       "elapsed": "4m30s",
        "started": "2026-10-05T12:03:15Z",
        "spend_tokens": 13496,
        "checks_passed": 0,
@@ -23988,7 +24093,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "kill"
@@ -24008,7 +24113,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
            }
           ],
           "action": "remove-worktree"
@@ -24028,7 +24133,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -24062,7 +24167,7 @@
         "#10",
         "#11"
        ],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "3",
@@ -24178,7 +24283,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "kill"
@@ -24198,7 +24303,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "remove-worktree"
@@ -24236,7 +24341,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -24414,7 +24519,7 @@
        "in_stage": {
         "stamp": "2026-10-05T12:00:00Z"
        },
-       "in_stage_age": "8m",
+       "in_stage_age": "7m",
        "last": "",
        "question": "",
        "glyph": "blocked",
@@ -24657,7 +24762,7 @@
    "done": null,
    "done_link": {
     "title": "2 done tickets",
-    "meta": "Last settled 4m ago · Add the rate limiter",
+    "meta": "Last settled 3m ago · Add the rate limiter",
     "path": "/tickets?feature=billing&filter=done"
    }
   },
@@ -24797,7 +24902,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -24939,7 +25044,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -25071,7 +25176,7 @@
   },
   "/f/health": {
    "observe": {
-    "stamp": "2026-10-05T12:08:00Z"
+    "stamp": "2026-10-05T12:07:45Z"
    },
    "observe_stale": false,
    "last_error": null,
@@ -25417,7 +25522,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -25448,7 +25553,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "6",
@@ -25564,7 +25669,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "kill"
@@ -25584,7 +25689,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "remove-worktree"
@@ -25676,7 +25781,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -25707,7 +25812,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "6",
@@ -25823,7 +25928,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "kill"
@@ -25843,7 +25948,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "remove-worktree"
@@ -25918,7 +26023,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -25949,7 +26054,7 @@
        "locked_behind": 0,
        "after": [],
        "unlocks": [],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "6",
@@ -26065,7 +26170,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "kill"
@@ -26085,7 +26190,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
            }
           ],
           "action": "remove-worktree"
@@ -26179,7 +26284,7 @@
    "done": null,
    "done_link": {
     "title": "4 done tickets",
-    "meta": "Last settled 2m ago · Extract the session store",
+    "meta": "Last settled 1m ago · Extract the session store",
     "path": "/tickets?feature=health&filter=done"
    }
   },
@@ -26319,7 +26424,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -26461,7 +26566,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -26679,7 +26784,7 @@
    },
    "ref": "#4",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/4\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/10.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/4\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/10.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/4",
     "kept": true
    },
@@ -26795,7 +26900,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-4-extract-the-session-store from base @ 4669e3b",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-4-extract-the-session-store from base @ eeebda4",
            "href": "",
            "result": "",
            "failed": false,
@@ -26915,7 +27020,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "f456c66eaf0c54ba24c2f34e1c1792ecc34a27b1 to cc-4-extract-the-session-store (base main)",
+           "arg": "84a5491e265547fddb9f9a40bd4fa9b60c42fb95 to cc-4-extract-the-session-store (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -27005,7 +27110,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "7632c47e58d8e3d9d048f2357079e63a66cafb95 to cc-4-extract-the-session-store (base main)",
+           "arg": "f6f0c20cc66bcc812d9ae8330a3c81666eb8bcc7 to cc-4-extract-the-session-store (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -27035,7 +27140,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "6d580b5f5bbbf2715b217d6c0686a262d7823bce to cc-4-extract-the-session-store (base main)",
+           "arg": "0251eb7f2404099884ad9b87eb7e77853f97cba0 to cc-4-extract-the-session-store (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -27428,7 +27533,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -27570,7 +27675,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -27788,7 +27893,7 @@
    },
    "ref": "#9",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/9\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/7.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/9\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/7.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/9",
     "kept": true
    },
@@ -27904,7 +28009,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-9-retry-the-webhook-sender from base @ 7ec7aea",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-9-retry-the-webhook-sender from base @ 3e8f702",
            "href": "",
            "result": "",
            "failed": false,
@@ -28024,7 +28129,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "f45a324c5ae7b5440989bb793285c556396feb64 to cc-9-retry-the-webhook-sender (base main)",
+           "arg": "0f36bbb4b732478a55bd4346766541033f173464 to cc-9-retry-the-webhook-sender (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -28512,7 +28617,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -28654,7 +28759,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -28861,7 +28966,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "4m45s",
+      "metric": "4m30s",
       "wave": 1,
       "current": false
      }
@@ -28904,7 +29009,7 @@
    },
    "ref": "#6",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/6\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/4.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/6\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/4.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/6",
     "kept": true
    },
@@ -29020,7 +29125,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-6-add-the-rate-limiter from base @ e622f3d",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-6-add-the-rate-limiter from base @ 703efba",
            "href": "",
            "result": "",
            "failed": false,
@@ -29140,7 +29245,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "0a6277b135ce46c06aeea41ae792c886dfb0693b to cc-6-add-the-rate-limiter (base main)",
+           "arg": "60a74525a9f00a8eecf28afe7c930dfc619b920d to cc-6-add-the-rate-limiter (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -29290,7 +29395,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "af8bf1d1344f07af0add449c8c4fdf60234028cd to cc-6-add-the-rate-limiter (base main)",
+           "arg": "d7042f685f8d29d02e6c845f9c34cce6e40c4913 to cc-6-add-the-rate-limiter (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -29778,7 +29883,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -29920,7 +30025,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -30138,7 +30243,7 @@
    },
    "ref": "#3",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/3\n\n## Base branch\n\nThis worktree was cut from `origin/cc-1-add-the-config-loader`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/5.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/3\n\n## Base branch\n\nThis worktree was cut from `origin/cc-1-add-the-config-loader`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/5.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/3",
     "kept": true
    },
@@ -30254,7 +30359,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-3-add-the-audit-log from base @ 8f86078",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-3-add-the-audit-log from base @ 8f214c8",
            "href": "",
            "result": "",
            "failed": false,
@@ -30374,7 +30479,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "a4194ff47f8e79d4ed86a031d002aafe6c1eb527 to cc-3-add-the-audit-log (base cc-1-add-the-config-loader)",
+           "arg": "b6967d780da754bc9c1a18229660cfebdde31a53 to cc-3-add-the-audit-log (base cc-1-add-the-config-loader)",
            "href": "",
            "result": "",
            "failed": false,
@@ -30494,7 +30599,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "7ec7aea2de8e754a76358840cfc6ac0a987035c4 to cc-3-add-the-audit-log (base main)",
+           "arg": "3e8f7029bfb3950e9a74ae9c77fecfd8af62de6e to cc-3-add-the-audit-log (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -30952,7 +31057,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -31094,7 +31199,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -31312,7 +31417,7 @@
    },
    "ref": "#1",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/1\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/1.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/1\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/1.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/1",
     "kept": true
    },
@@ -31398,7 +31503,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-1-add-the-config-loader from base @ e28c5f3",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-1-add-the-config-loader from base @ 95de94b",
            "href": "",
            "result": "",
            "failed": false,
@@ -31518,7 +31623,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "8f86078d489eb2a26c92c58d00e11370ddd918de to cc-1-add-the-config-loader (base main)",
+           "arg": "8f214c8b9278b7bc8508c08d256bb5628768db1c to cc-1-add-the-config-loader (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -31668,7 +31773,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "d0acbba0d7a1849a8d66ad0cd8c1eed50dd19979 to cc-1-add-the-config-loader (base main)",
+           "arg": "c3e79289bba97b46c71d493f5e74d0af8b34f749 to cc-1-add-the-config-loader (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -32126,7 +32231,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -32268,7 +32373,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:00Z"
+     "stamp": "2026-10-05T12:07:45Z"
     },
     "stale": false,
     "error": null
@@ -32475,7 +32580,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "4m45s",
+      "metric": "4m30s",
       "wave": 1,
       "current": false
      }
@@ -32518,7 +32623,7 @@
    },
    "ref": "#2",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/2\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/2.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/2\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/2.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/2",
     "kept": true
    },
@@ -32604,7 +32709,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-2-add-the-metrics-endpoint from base @ 31d6a25",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-2-add-the-metrics-endpoint from base @ d7bd9a4",
            "href": "",
            "result": "",
            "failed": false,
@@ -32724,7 +32829,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "c72973afc19b0e8b0c68c327475dd4604532ee0c to cc-2-add-the-metrics-endpoint (base main)",
+           "arg": "82acd1c74014ebf4cbe94507bf66c4bd9aea1249 to cc-2-add-the-metrics-endpoint (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -32964,7 +33069,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "4e05486a46d57cb847ce041d2f2b95e7d578dfcc to cc-2-add-the-metrics-endpoint (base main)",
+           "arg": "847ffacb5af01e47261aab6a7edf759acfbf812b to cc-2-add-the-metrics-endpoint (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -33362,7 +33467,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -33636,7 +33741,7 @@
   },
   "/repos/acme/api": {
    "title": "acme/api",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/origins/acme/api.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/origins/acme/api.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -33684,7 +33789,7 @@
     },
     {
      "label": "Last sync",
-     "value": "8m15s ago"
+     "value": "8m0s ago"
     }
    ],
    "checks": [
@@ -33711,7 +33816,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -33719,7 +33824,7 @@
      "session": ""
     },
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
      "ref": "cc-5-extract-the-export-job",
      "glyph": "failed",
      "size": "—",
@@ -33931,7 +34036,7 @@
         "state": "failed",
         "stage": "working",
         "step": "implement",
-        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
         "label": "Failed",
         "detail": "no commits after this run's baseline",
         "updated": {
@@ -33962,7 +34067,7 @@
         "locked_behind": 0,
         "after": [],
         "unlocks": [],
-        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
         "pr_number": 0,
         "pr_url": "",
         "pgid": "6",
@@ -34078,7 +34183,7 @@
             },
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
             }
            ],
            "action": "kill"
@@ -34098,7 +34203,7 @@
            "risk": [
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
             }
            ],
            "action": "remove-worktree"
@@ -34128,7 +34233,7 @@
         "state": "failed",
         "stage": "working",
         "step": "implement",
-        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
         "label": "Failed",
         "detail": "no commits after this run's baseline",
         "updated": {
@@ -34159,7 +34264,7 @@
         "locked_behind": 0,
         "after": [],
         "unlocks": [],
-        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
         "pr_number": 0,
         "pr_url": "",
         "pgid": "6",
@@ -34275,7 +34380,7 @@
             },
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
             }
            ],
            "action": "kill"
@@ -34295,7 +34400,7 @@
            "risk": [
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
             }
            ],
            "action": "remove-worktree"
@@ -34374,7 +34479,7 @@
     "done": null,
     "done_link": {
      "title": "4 done tickets",
-     "meta": "Last settled 2m ago · Extract the session store",
+     "meta": "Last settled 1m ago · Extract the session store",
      "path": "/tickets?filter=done&repo=acme%2Fapi"
     }
    }
@@ -34515,7 +34620,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -34789,7 +34894,7 @@
   },
   "/repos/acme/web": {
    "title": "acme/web",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/origins/acme/web.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/origins/acme/web.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -34837,7 +34942,7 @@
     },
     {
      "label": "Last sync",
-     "value": "8m15s ago"
+     "value": "8m0s ago"
     }
    ],
    "checks": [
@@ -34864,7 +34969,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -34872,15 +34977,15 @@
      "session": ""
     },
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
      "ref": "cc-12-add-the-metrics-endpoint",
      "glyph": "failed",
      "size": "—",
-     "age": "4m",
+     "age": "3m",
      "session": "#12"
     },
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
      "ref": "cc-7-wire-the-health-probe",
      "glyph": "running",
      "size": "—",
@@ -34888,7 +34993,7 @@
      "session": "#7"
     },
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
      "ref": "cc-8-document-the-feature-flags",
      "glyph": "failed",
      "size": "—",
@@ -35103,7 +35208,7 @@
        "state": "failed",
        "stage": "working",
        "step": "implement",
-       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+       "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
        "label": "Failed",
        "detail": "no commits after this run's baseline",
        "updated": {
@@ -35137,7 +35242,7 @@
         "#10",
         "#11"
        ],
-       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+       "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
        "pr_number": 0,
        "pr_url": "",
        "pgid": "3",
@@ -35253,7 +35358,7 @@
            },
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "kill"
@@ -35273,7 +35378,7 @@
           "risk": [
            {
             "label": "worktree",
-            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+            "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
            }
           ],
           "action": "remove-worktree"
@@ -35655,7 +35760,7 @@
         "state": "failed",
         "stage": "working",
         "step": "implement",
-        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
         "label": "Failed",
         "detail": "no commits after this run's baseline",
         "updated": {
@@ -35686,7 +35791,7 @@
         "locked_behind": 0,
         "after": [],
         "unlocks": [],
-        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
         "pr_number": 0,
         "pr_url": "",
         "pgid": "8",
@@ -35802,7 +35907,7 @@
             },
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
             }
            ],
            "action": "kill"
@@ -35822,7 +35927,7 @@
            "risk": [
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
             }
            ],
            "action": "remove-worktree"
@@ -35878,7 +35983,7 @@
         "locked_behind": 0,
         "after": [],
         "unlocks": [],
-        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
         "pr_number": 0,
         "pr_url": "",
         "pgid": "9",
@@ -35994,7 +36099,7 @@
             },
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
             }
            ],
            "action": "kill"
@@ -36014,7 +36119,7 @@
            "risk": [
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
             }
            ],
            "action": "remove-worktree"
@@ -36044,7 +36149,7 @@
         "state": "failed",
         "stage": "working",
         "step": "implement",
-        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
         "label": "Failed",
         "detail": "no commits after this run's baseline",
         "updated": {
@@ -36078,7 +36183,7 @@
          "#10",
          "#11"
         ],
-        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
         "pr_number": 0,
         "pr_url": "",
         "pgid": "3",
@@ -36194,7 +36299,7 @@
             },
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
             }
            ],
            "action": "kill"
@@ -36214,7 +36319,7 @@
            "risk": [
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
             }
            ],
            "action": "remove-worktree"
@@ -36234,7 +36339,7 @@
         "state": "failed",
         "stage": "working",
         "step": "implement",
-        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+        "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
         "label": "Failed",
         "detail": "no commits after this run's baseline",
         "updated": {
@@ -36265,7 +36370,7 @@
         "locked_behind": 0,
         "after": [],
         "unlocks": [],
-        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
         "pr_number": 0,
         "pr_url": "",
         "pgid": "8",
@@ -36381,7 +36486,7 @@
             },
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
             }
            ],
            "action": "kill"
@@ -36401,7 +36506,7 @@
            "risk": [
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
             }
            ],
            "action": "remove-worktree"
@@ -36460,7 +36565,7 @@
         "locked_behind": 0,
         "after": [],
         "unlocks": [],
-        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+        "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
         "pr_number": 0,
         "pr_url": "",
         "pgid": "9",
@@ -36576,7 +36681,7 @@
             },
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
             }
            ],
            "action": "kill"
@@ -36596,7 +36701,7 @@
            "risk": [
             {
              "label": "worktree",
-             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+             "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
             }
            ],
            "action": "remove-worktree"
@@ -37069,7 +37174,7 @@
     "done": null,
     "done_link": {
      "title": "2 done tickets",
-     "meta": "Last settled 4m ago · Add the rate limiter",
+     "meta": "Last settled 3m ago · Add the rate limiter",
      "path": "/tickets?filter=done&repo=acme%2Fweb"
     }
    }
@@ -37210,7 +37315,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -37484,7 +37589,7 @@
   },
   "/repos/acme/worker": {
    "title": "acme/worker",
-   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/origins/acme/worker.git",
+   "remote": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/origins/acme/worker.git",
    "known": true,
    "ready": true,
    "banner": {
@@ -37532,7 +37637,7 @@
     },
     {
      "label": "Last sync",
-     "value": "8m15s ago"
+     "value": "8m0s ago"
     }
    ],
    "checks": [
@@ -37559,7 +37664,7 @@
    ],
    "worktrees": [
     {
-     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/worker",
+     "path": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/worker",
      "ref": "main",
      "glyph": "",
      "size": "—",
@@ -37967,7 +38072,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -38619,7 +38724,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -39126,7 +39231,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -39534,7 +39639,7 @@
        "title": "Add the metrics endpoint",
        "feature": "billing",
        "glyph": "failed",
-       "trail": "4m",
+       "trail": "3m",
        "current": false
       }
      ],
@@ -40217,7 +40322,7 @@
   "/s/acme/api/5/changes": {
    "ticket": "https://github.com/acme/api/issues/5",
    "base": "main",
-   "tip": "7ec7aea2de8e754a76358840cfc6ac0a987035c4",
+   "tip": "3e8f7029bfb3950e9a74ae9c77fecfd8af62de6e",
    "state": "failed",
    "pr": null,
    "files": [
@@ -40280,10 +40385,10 @@
      0
     ]
    },
-   "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+   "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
    "request": {
     "session_path": "/s/acme/api/5",
-    "tip": "7ec7aea2de8e754a76358840cfc6ac0a987035c4",
+    "tip": "3e8f7029bfb3950e9a74ae9c77fecfd8af62de6e",
     "note": "",
     "prompt": {
      "Message": "",
@@ -40327,7 +40432,7 @@
     "state": "failed",
     "stage": "working",
     "step": "implement",
-    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
     "label": "Failed",
     "detail": "no commits after this run's baseline",
     "updated": {
@@ -40358,7 +40463,7 @@
     "locked_behind": 0,
     "after": [],
     "unlocks": [],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "6",
@@ -40474,7 +40579,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
         }
        ],
        "action": "kill"
@@ -40494,7 +40599,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
         }
        ],
        "action": "remove-worktree"
@@ -40534,7 +40639,7 @@
    },
    "ref": "#5",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/5\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/5\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/5",
     "kept": true
    },
@@ -40543,7 +40648,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
       "streaming": false,
       "lines": 9,
       "phase_count": 1,
@@ -40650,7 +40755,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job from base @ 7ec7aea",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job from base @ 3e8f702",
            "href": "",
            "result": "",
            "failed": false,
@@ -41431,7 +41536,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "state_entered",
-           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/6.jsonl",
+           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/6.jsonl",
            "href": "",
            "result": "+01:15",
            "failed": false,
@@ -41654,7 +41759,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
        }
       ],
       "action": "kill"
@@ -41674,7 +41779,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-5-extract-the-export-job"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-5-extract-the-export-job"
        }
       ],
       "action": "remove-worktree"
@@ -42987,7 +43092,7 @@
   "/s/acme/web/8/changes": {
    "ticket": "https://github.com/acme/web/issues/8",
    "base": "main",
-   "tip": "31d6a25fe3c8e54954870e815c0e732c5a07fc2d",
+   "tip": "d7bd9a401a303b300a9ac5a51ca3b4e71f636050",
    "state": "failed",
    "pr": null,
    "files": [],
@@ -43003,10 +43108,10 @@
     "dirs": [],
     "files": []
    },
-   "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+   "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
    "request": {
     "session_path": "/s/acme/web/8",
-    "tip": "31d6a25fe3c8e54954870e815c0e732c5a07fc2d",
+    "tip": "d7bd9a401a303b300a9ac5a51ca3b4e71f636050",
     "note": "",
     "prompt": {
      "Message": "",
@@ -43050,7 +43155,7 @@
     "state": "failed",
     "stage": "working",
     "step": "implement",
-    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
     "label": "Failed",
     "detail": "no commits after this run's baseline",
     "updated": {
@@ -43084,7 +43189,7 @@
      "#10",
      "#11"
     ],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "3",
@@ -43200,7 +43305,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
         }
        ],
        "action": "kill"
@@ -43220,7 +43325,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
         }
        ],
        "action": "remove-worktree"
@@ -43313,7 +43418,7 @@
    },
    "ref": "#8",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/8\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/8\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/8",
     "kept": true
    },
@@ -43322,7 +43427,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
       "streaming": false,
       "lines": 5,
       "phase_count": 1,
@@ -43399,7 +43504,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags from base @ 31d6a25",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags from base @ d7bd9a4",
            "href": "",
            "result": "",
            "failed": false,
@@ -43694,7 +43799,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "state_entered",
-           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/3.jsonl",
+           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/3.jsonl",
            "href": "",
            "result": "+00:15",
            "failed": false,
@@ -43917,7 +44022,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
        }
       ],
       "action": "kill"
@@ -43937,7 +44042,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-8-document-the-feature-flags"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-8-document-the-feature-flags"
        }
       ],
       "action": "remove-worktree"
@@ -44434,7 +44539,7 @@
   "/s/acme/web/12/changes": {
    "ticket": "https://github.com/acme/web/issues/12",
    "base": "main",
-   "tip": "d7507833fd1675119f863184b9191cbf8111a26a",
+   "tip": "ffd338caafd35dbe928ee410b16199701a823d41",
    "state": "failed",
    "pr": null,
    "files": [],
@@ -44450,10 +44555,10 @@
     "dirs": [],
     "files": []
    },
-   "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+   "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
    "request": {
     "session_path": "/s/acme/web/12",
-    "tip": "d7507833fd1675119f863184b9191cbf8111a26a",
+    "tip": "ffd338caafd35dbe928ee410b16199701a823d41",
     "note": "",
     "prompt": {
      "Message": "",
@@ -44497,7 +44602,7 @@
     "state": "failed",
     "stage": "working",
     "step": "implement",
-    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+    "reason": "no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
     "label": "Failed",
     "detail": "no commits after this run's baseline",
     "updated": {
@@ -44528,7 +44633,7 @@
     "locked_behind": 0,
     "after": [],
     "unlocks": [],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "8",
@@ -44644,7 +44749,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
         }
        ],
        "action": "kill"
@@ -44664,7 +44769,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
         }
        ],
        "action": "remove-worktree"
@@ -44693,7 +44798,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "5m0s",
+      "metric": "4m45s",
       "wave": 1,
       "current": false
      }
@@ -44736,7 +44841,7 @@
    },
    "ref": "#12",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/12\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/12\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/12",
     "kept": true
    },
@@ -44745,7 +44850,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
       "streaming": false,
       "lines": 7,
       "phase_count": 1,
@@ -44852,7 +44957,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint from base @ d750783",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint from base @ ffd338c",
            "href": "",
            "result": "",
            "failed": false,
@@ -45352,7 +45457,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "state_entered",
-           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/8.jsonl",
+           "arg": "failed: no commits after this run's baseline; log at /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/8.jsonl",
            "href": "",
            "result": "+00:45",
            "failed": false,
@@ -45575,7 +45680,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
        }
       ],
       "action": "kill"
@@ -45595,7 +45700,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-12-add-the-metrics-endpoint"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-12-add-the-metrics-endpoint"
        }
       ],
       "action": "remove-worktree"
@@ -45828,7 +45933,7 @@
        "title": "Wire the health probe",
        "feature": "billing",
        "glyph": "running",
-       "trail": "5m",
+       "trail": "4m",
        "current": false
       }
      ],
@@ -45951,7 +46056,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:15Z"
+     "stamp": "2026-10-05T12:08:00Z"
     },
     "stale": false,
     "error": null
@@ -46092,7 +46197,7 @@
   "/s/acme/web/7/changes": {
    "ticket": "https://github.com/acme/web/issues/7",
    "base": "main",
-   "tip": "d7507833fd1675119f863184b9191cbf8111a26a",
+   "tip": "ffd338caafd35dbe928ee410b16199701a823d41",
    "state": "running",
    "pr": null,
    "files": [],
@@ -46111,7 +46216,7 @@
    "reason": "agent running",
    "request": {
     "session_path": "/s/acme/web/7",
-    "tip": "d7507833fd1675119f863184b9191cbf8111a26a",
+    "tip": "ffd338caafd35dbe928ee410b16199701a823d41",
     "note": "",
     "prompt": {
      "Message": "",
@@ -46186,11 +46291,11 @@
     "locked_behind": 0,
     "after": [],
     "unlocks": [],
-    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe",
+    "worktree": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe",
     "pr_number": 0,
     "pr_url": "",
     "pgid": "9",
-    "elapsed": "5m0s",
+    "elapsed": "4m45s",
     "started": "2026-10-05T12:03:15Z",
     "spend_tokens": 14163,
     "checks_passed": 0,
@@ -46302,7 +46407,7 @@
         },
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
         }
        ],
        "action": "kill"
@@ -46322,7 +46427,7 @@
        "risk": [
         {
          "label": "worktree",
-         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+         "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
         }
        ],
        "action": "remove-worktree"
@@ -46351,7 +46456,7 @@
       "glyph": "running",
       "label": "Agent running",
       "path": "/s/acme/web/7",
-      "metric": "5m0s",
+      "metric": "4m45s",
       "wave": 1,
       "current": true
      }
@@ -46394,7 +46499,7 @@
    },
    "ref": "#7",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/7\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/9.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/7\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/9.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/7",
     "kept": true
    },
@@ -46403,7 +46508,7 @@
      "run": "",
      "you": "",
      "log": {
-      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/9.jsonl",
+      "path": "/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/9.jsonl",
       "streaming": true,
       "lines": 21,
       "phase_count": 1,
@@ -46510,7 +46615,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe from base @ d750783",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe from base @ ffd338c",
            "href": "",
            "result": "",
            "failed": false,
@@ -48929,7 +49034,7 @@
        },
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
        }
       ],
       "action": "kill"
@@ -48949,7 +49054,7 @@
       "risk": [
        {
         "label": "worktree",
-        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-7-wire-the-health-probe"
+        "value": "/private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-7-wire-the-health-probe"
        }
       ],
       "action": "remove-worktree"
@@ -49169,7 +49274,7 @@
        "title": "Wire the health probe",
        "feature": "billing",
        "glyph": "running",
-       "trail": "5m",
+       "trail": "4m",
        "current": false
       }
      ],
@@ -49292,7 +49397,7 @@
    ],
    "health": {
     "observe": {
-     "stamp": "2026-10-05T12:08:15Z"
+     "stamp": "2026-10-05T12:08:00Z"
     },
     "stale": false,
     "error": null
@@ -51363,7 +51468,7 @@
    },
    "ref": "#4",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/4\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/10.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/4\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/10.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/4",
     "kept": true
    },
@@ -51479,7 +51584,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-4-extract-the-session-store from base @ 4669e3b",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-4-extract-the-session-store from base @ eeebda4",
            "href": "",
            "result": "",
            "failed": false,
@@ -51599,7 +51704,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "f456c66eaf0c54ba24c2f34e1c1792ecc34a27b1 to cc-4-extract-the-session-store (base main)",
+           "arg": "84a5491e265547fddb9f9a40bd4fa9b60c42fb95 to cc-4-extract-the-session-store (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -51689,7 +51794,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "7632c47e58d8e3d9d048f2357079e63a66cafb95 to cc-4-extract-the-session-store (base main)",
+           "arg": "f6f0c20cc66bcc812d9ae8330a3c81666eb8bcc7 to cc-4-extract-the-session-store (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -51719,7 +51824,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "6d580b5f5bbbf2715b217d6c0686a262d7823bce to cc-4-extract-the-session-store (base main)",
+           "arg": "0251eb7f2404099884ad9b87eb7e77853f97cba0 to cc-4-extract-the-session-store (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -52480,7 +52585,7 @@
    },
    "ref": "#9",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/9\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/7.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/9\n\n## Base branch\n\nThis worktree was cut from `origin/cc-3-add-the-audit-log`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/7.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/9",
     "kept": true
    },
@@ -52596,7 +52701,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-9-retry-the-webhook-sender from base @ 7ec7aea",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-9-retry-the-webhook-sender from base @ 3e8f702",
            "href": "",
            "result": "",
            "failed": false,
@@ -52716,7 +52821,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "f45a324c5ae7b5440989bb793285c556396feb64 to cc-9-retry-the-webhook-sender (base main)",
+           "arg": "0f36bbb4b732478a55bd4346766541033f173464 to cc-9-retry-the-webhook-sender (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -53604,7 +53709,7 @@
    },
    "ref": "#6",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/6\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/4.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/6\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/4.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/6",
     "kept": true
    },
@@ -53720,7 +53825,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-6-add-the-rate-limiter from base @ e622f3d",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-6-add-the-rate-limiter from base @ 703efba",
            "href": "",
            "result": "",
            "failed": false,
@@ -53840,7 +53945,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "0a6277b135ce46c06aeea41ae792c886dfb0693b to cc-6-add-the-rate-limiter (base main)",
+           "arg": "60a74525a9f00a8eecf28afe7c930dfc619b920d to cc-6-add-the-rate-limiter (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -53990,7 +54095,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "af8bf1d1344f07af0add449c8c4fdf60234028cd to cc-6-add-the-rate-limiter (base main)",
+           "arg": "d7042f685f8d29d02e6c845f9c34cce6e40c4913 to cc-6-add-the-rate-limiter (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -54846,7 +54951,7 @@
    },
    "ref": "#3",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/3\n\n## Base branch\n\nThis worktree was cut from `origin/cc-1-add-the-config-loader`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/5.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/3\n\n## Base branch\n\nThis worktree was cut from `origin/cc-1-add-the-config-loader`. That is the blocking ticket's branch, so its code is already on it.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/5.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/3",
     "kept": true
    },
@@ -54962,7 +55067,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-3-add-the-audit-log from base @ 8f86078",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-3-add-the-audit-log from base @ 8f214c8",
            "href": "",
            "result": "",
            "failed": false,
@@ -55082,7 +55187,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "a4194ff47f8e79d4ed86a031d002aafe6c1eb527 to cc-3-add-the-audit-log (base cc-1-add-the-config-loader)",
+           "arg": "b6967d780da754bc9c1a18229660cfebdde31a53 to cc-3-add-the-audit-log (base cc-1-add-the-config-loader)",
            "href": "",
            "result": "",
            "failed": false,
@@ -55202,7 +55307,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "7ec7aea2de8e754a76358840cfc6ac0a987035c4 to cc-3-add-the-audit-log (base main)",
+           "arg": "3e8f7029bfb3950e9a74ae9c77fecfd8af62de6e to cc-3-add-the-audit-log (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -56028,7 +56133,7 @@
    },
    "ref": "#1",
    "prompt": {
-    "text": "/implement https://github.com/acme/api/issues/1\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/1.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/api/issues/1\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/1.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/api/issues/1",
     "kept": true
    },
@@ -56114,7 +56219,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/api-cc-1-add-the-config-loader from base @ e28c5f3",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/api-cc-1-add-the-config-loader from base @ 95de94b",
            "href": "",
            "result": "",
            "failed": false,
@@ -56234,7 +56339,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "8f86078d489eb2a26c92c58d00e11370ddd918de to cc-1-add-the-config-loader (base main)",
+           "arg": "8f214c8b9278b7bc8508c08d256bb5628768db1c to cc-1-add-the-config-loader (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -56384,7 +56489,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "d0acbba0d7a1849a8d66ad0cd8c1eed50dd19979 to cc-1-add-the-config-loader (base main)",
+           "arg": "c3e79289bba97b46c71d493f5e74d0af8b34f749 to cc-1-add-the-config-loader (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -57242,7 +57347,7 @@
    },
    "ref": "#2",
    "prompt": {
-    "text": "/implement https://github.com/acme/web/issues/2\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/state/runs/2.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
+    "text": "/implement https://github.com/acme/web/issues/2\n\n## Base branch\n\nThis worktree was cut from `origin/main`.\n\n## Asking the owner\n\nIf you need a decision only the owner can make, write one question to /var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/state/runs/2.question and end your turn. The owner's answer resumes this session. Do not ask what you can decide yourself.\n\nIf code from a blocking ticket is missing from your branch, start the question with MISSING-DEPENDENCY: and name what is missing. Do not implement the blocker's work yourself.",
     "lead": "/implement https://github.com/acme/web/issues/2",
     "kept": true
    },
@@ -57328,7 +57433,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "launched",
-           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-3676741422/repos/acme/web-cc-2-add-the-metrics-endpoint from base @ 31d6a25",
+           "arg": "in /private/var/folders/yh/th2nm64n0t93chqrvcg0t6nm0000gn/T/cc-demo-1054909856/repos/acme/web-cc-2-add-the-metrics-endpoint from base @ d7bd9a4",
            "href": "",
            "result": "",
            "failed": false,
@@ -57448,7 +57553,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "c72973afc19b0e8b0c68c327475dd4604532ee0c to cc-2-add-the-metrics-endpoint (base main)",
+           "arg": "82acd1c74014ebf4cbe94507bf66c4bd9aea1249 to cc-2-add-the-metrics-endpoint (base main)",
            "href": "",
            "result": "",
            "failed": false,
@@ -57688,7 +57793,7 @@
            "shape": "record",
            "blocks": [],
            "verb": "pushed",
-           "arg": "4e05486a46d57cb847ce041d2f2b95e7d578dfcc to cc-2-add-the-metrics-endpoint (base main)",
+           "arg": "847ffacb5af01e47261aab6a7edf759acfbf812b to cc-2-add-the-metrics-endpoint (base main)",
            "href": "",
            "result": "",
            "failed": false,

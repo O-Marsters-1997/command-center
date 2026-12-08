@@ -48,8 +48,9 @@ func TestValidate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Validate() error = %v", err)
 		}
-		if got.Phase != derive.RepoRefused || got.RefusalKind != derive.RefusalDefaultBranch {
-			t.Errorf("Validate(acme/old) = %+v, want refused(default_branch)", got)
+		if got.Phase != derive.RepoRefused || got.RefusalKind != derive.RefusalDefaultBranch ||
+			got.DefaultBranch != "master" {
+			t.Errorf("Validate(acme/old) = %+v, want refused(default_branch) on master", got)
 		}
 		if _, err := os.Stat(config.CheckoutPath(dataDir, repo.Name)); !os.IsNotExist(err) {
 			t.Errorf("Stat(checkout) error = %v, want it never cloned", err)
@@ -67,8 +68,8 @@ func TestValidate(t *testing.T) {
 			t.Fatalf("Validate() error = %v", err)
 		}
 		if got.Phase != derive.RepoReady || got.SettingsSource != string(config.SourceDefaults) ||
-			!got.SettingsReadAt.Equal(validatedAt) {
-			t.Errorf("Validate(acme/cc) = %+v, want ready from defaults at %v", got, validatedAt)
+			!got.SettingsReadAt.Equal(validatedAt) || got.DefaultBranch != "main" {
+			t.Errorf("Validate(acme/cc) = %+v, want ready on main from defaults at %v", got, validatedAt)
 		}
 		if _, err := os.Stat(filepath.Join(config.CheckoutPath(dataDir, repo.Name), "README.md")); err != nil {
 			t.Errorf("Stat(cloned README) error = %v", err)
