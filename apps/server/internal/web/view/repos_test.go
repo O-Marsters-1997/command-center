@@ -69,3 +69,32 @@ func TestHideShipped(t *testing.T) {
 		})
 	}
 }
+
+func TestReposSummary(t *testing.T) {
+	t.Parallel()
+
+	row := func(g derive.GlyphWord) view.RepoRow { return view.RepoRow{Glyph: g} }
+	tests := []struct {
+		name   string
+		groups []view.RepoGroup
+		want   string
+	}{
+		{"one repo", []view.RepoGroup{{Rows: []view.RepoRow{row(derive.GlyphDone)}}}, "1 repo"},
+		{
+			"refused and syncing across groups",
+			[]view.RepoGroup{
+				{Rows: []view.RepoRow{row(derive.GlyphDone), row(derive.GlyphRunning)}},
+				{Rows: []view.RepoRow{row(derive.GlyphFailed)}},
+			},
+			"3 repos · 1 refused · 1 syncing",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if diff := cmp.Diff(tt.want, view.ReposSummary(tt.groups)); diff != "" {
+				t.Errorf("ReposSummary (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

@@ -903,6 +903,7 @@ export interface RepoAction {
   queued: boolean;
 }
 export interface ReposPage extends ProjectsPane {
+  summary: string;
   last_import_error: Option<ImportError>;
   empty: Option<viewkit.EmptyState>;
 }
