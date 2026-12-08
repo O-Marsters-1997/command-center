@@ -9,7 +9,8 @@ export type ConflictAt = string;
 export const EffortLow = "low";
 export const EffortMedium = "medium";
 export const EffortHigh = "high";
-export type Effort = typeof EffortLow | typeof EffortMedium | typeof EffortHigh;
+export const EffortMax = "max";
+export type Effort = typeof EffortLow | typeof EffortMedium | typeof EffortHigh | typeof EffortMax;
 export interface AgentChoice {
   Model: string;
   Effort: Option<Effort>;

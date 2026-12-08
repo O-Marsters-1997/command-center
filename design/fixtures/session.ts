@@ -1,4 +1,5 @@
 import type { Effort } from "../../packages/wire/src/plan.ts";
+import { choiceOf, effortChoices, modelChoices } from "./choices.ts";
 import type { CallGroup, LogDetail, LogItem, LogLine, ProseSpan } from "../../packages/wire/src/transcripts.ts";
 import type {
   ChangedFile,
@@ -146,7 +147,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
   const files = F.diff.files as ProtoFile[];
   const url = issueURL(ref);
   const prurl = url.replace("/issues/", "/pull/");
-  const efforts = (s.efforts as string[]).map((e) => e.toLowerCase()).filter((e): e is Effort => ["low", "medium", "high"].includes(e));
+  const efforts = (s.efforts as string[]).map((e) => e.toLowerCase()).filter((e): e is Effort => ["low", "medium", "high", "max"].includes(e));
 
   const checks = (F.checks.base as { glyph: string; name: string; time: string }[]).map((c) => ({
     name: c.name,
@@ -328,9 +329,10 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       prurl,
       settled: null,
       pending_messages: [],
-      model: s.model,
-      models: s.models,
-      efforts,
+      model: choiceOf(s.model).value,
+      models: modelChoices(s.models),
+      efforts: effortChoices(s.efforts),
+      effort: "high",
       launched: { stamp: launched },
       steps: [],
       selected: null,

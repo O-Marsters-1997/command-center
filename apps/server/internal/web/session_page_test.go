@@ -402,7 +402,7 @@ func TestSessionPage(t *testing.T) {
 			!strings.Contains(got, "/log?from=") {
 			t.Errorf("stream path = %q, want the ticket's log stream", got)
 		}
-		if page.Model != config.AgentModel || !slices.Contains(page.Models, config.AgentModel) {
+		if page.Model != config.AgentModel || !slices.Contains(page.Models, view.Choice{Value: config.AgentModel, Label: "Sonnet 5.5"}) {
 			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
 		}
 		kill, ok := verbOf(page, derive.VerbKill)

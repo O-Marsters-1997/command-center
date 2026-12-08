@@ -164,7 +164,7 @@ function Composer(props: { modal: LaunchModal }) {
             name="model"
             label="Model"
             value={props.modal.default_model}
-            options={props.modal.models.map((m) => ({ value: m, label: m }))}
+            options={props.modal.models}
           />
         </span>
         <Separator />
@@ -173,7 +173,7 @@ function Composer(props: { modal: LaunchModal }) {
             variant="bare"
             name="effort"
             label="Effort"
-            options={[{ value: "", label: "Default" }, ...props.modal.efforts.map((e) => ({ value: e, label: e }))]}
+            options={props.modal.efforts}
           />
         </span>
         <Separator />

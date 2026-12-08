@@ -40,16 +40,16 @@ type LaunchModal struct {
 	Pending      bool                `json:"pending"`
 	Refused      string              `json:"refused"`
 	Empty        bool                `json:"empty"`
-	Models       []string            `json:"models"`
+	Models       []Choice            `json:"models"`
 	DefaultModel string              `json:"default_model"`
-	Efforts      []reconcile.Effort  `json:"efforts"`
+	Efforts      []Choice            `json:"efforts"`
 	Workflows    []string            `json:"workflows"`
 	Workflow     string              `json:"workflow"`
 	Candidates   []Candidate         `json:"candidates"`
 }
 
 func newLaunchModal() LaunchModal {
-	return LaunchModal{Models: config.AgentModels(), DefaultModel: config.AgentModel, Efforts: reconcile.AllEfforts(),
+	return LaunchModal{Models: modelChoices(config.AgentModels()), DefaultModel: config.AgentModel, Efforts: effortChoices(),
 		Workflows: slices.Sorted(maps.Keys(config.Workflows())), Workflow: config.DefaultWorkflow}
 }
 

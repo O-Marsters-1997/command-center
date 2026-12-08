@@ -1,4 +1,5 @@
-import type { Effort, GlyphWord } from "../../packages/wire/src/plan.ts";
+import type { GlyphWord } from "../../packages/wire/src/plan.ts";
+import { choiceOf, effortChoices, modelChoices } from "./choices.ts";
 import type {
   Board,
   Candidate,
@@ -251,9 +252,9 @@ function candidates(p: Prototype, f: Feature): LaunchModal {
     pending: false,
     refused: "",
     empty: launchable.length === 0,
-    models: D.models,
-    default_model: D.defaults.model,
-    efforts: (D.efforts as string[]).map((e) => e.toLowerCase()).filter((e): e is Effort => ["low", "medium", "high"].includes(e)),
+    models: modelChoices(D.models),
+    default_model: choiceOf(D.defaults.model).value,
+    efforts: effortChoices(D.efforts),
     workflows: [],
     workflow: "",
     candidates: [
