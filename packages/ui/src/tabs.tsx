@@ -13,7 +13,7 @@ export const { tabs: pillTabs, tab: pillTab } = pill();
 
 const underline = tv({
   slots: {
-    tabs: "flex items-center gap-1 max-phone:w-max",
+    tabs: "flex w-fit items-center gap-1 max-phone:w-max",
     tab: "relative inline-flex h-9 items-center gap-1.5 border-0 bg-transparent px-2 text-muted font-medium font-[inherit] no-underline whitespace-nowrap cursor-pointer hover:text-fg focus-visible:shadow-focus aria-[current=page]:text-fg aria-selected:text-fg aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[1.5px] aria-[current=page]:after:rounded-[1px] aria-[current=page]:after:bg-fg aria-[current=page]:after:content-[''] aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-px aria-selected:after:h-[1.5px] aria-selected:after:rounded-[1px] aria-selected:after:bg-fg aria-selected:after:content-[''] max-phone:min-h-(--hit-min)",
   },
 });
