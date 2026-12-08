@@ -409,7 +409,7 @@ function Composer(props: { page: SessionPage }) {
   const ticket = () => props.page.row.url;
   const [text, setText] = createSignal(() => draftFor(ticket()), { name: "composer-text" });
   const [model, setModel] = createSignal(() => props.page.model, { name: "composer-model" });
-  const [effort, setEffort] = createSignal("", { name: "composer-effort" });
+  const [effort, setEffort] = createSignal(() => props.page.effort, { name: "composer-effort" });
   const [error, setError] = createSignal("", { name: "composer-error" });
 
   const send = async () => {
@@ -451,14 +451,14 @@ function Composer(props: { page: SessionPage }) {
           label="Model"
           value={model()}
           onChange={setModel}
-          options={props.page.models.map((m) => ({ value: m, label: m }))}
+          options={props.page.models}
         />
         <Select
           variant="chip"
           label="Effort"
           value={effort()}
           onChange={setEffort}
-          options={[{ value: "", label: "Default effort" }, ...props.page.efforts.map((f) => ({ value: f, label: `${f} effort` }))]}
+          options={props.page.efforts}
         />
         <button
           class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta"

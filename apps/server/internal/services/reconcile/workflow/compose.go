@@ -16,9 +16,10 @@ const (
 	EffortLow    Effort = "low"
 	EffortMedium Effort = "medium"
 	EffortHigh   Effort = "high"
+	EffortMax    Effort = "max"
 )
 
-func AllEfforts() []Effort { return []Effort{EffortLow, EffortMedium, EffortHigh} }
+func AllEfforts() []Effort { return []Effort{EffortLow, EffortMedium, EffortHigh, EffortMax} }
 
 func ParseEffort(s string) (Effort, error) {
 	for _, e := range AllEfforts() {

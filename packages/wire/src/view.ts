@@ -218,9 +218,9 @@ export interface LaunchModal {
   pending: boolean;
   refused: string;
   empty: boolean;
-  models: string[];
+  models: Choice[];
   default_model: string;
-  efforts: plan.Effort[];
+  efforts: Choice[];
   workflows: string[];
   workflow: string;
   candidates: Candidate[];
@@ -277,6 +277,14 @@ export interface DiffLine {
 export interface RaiseResult {
   prurl: string;
   problem: string;
+}
+
+//////////
+// source: choices.go
+
+export interface Choice {
+  value: string;
+  label: string;
 }
 
 //////////
@@ -1061,8 +1069,9 @@ export interface SessionPage {
   settled: Option<SettledSummary>;
   pending_messages: string[];
   model: string;
-  models: string[];
-  efforts: plan.Effort[];
+  models: Choice[];
+  efforts: Choice[];
+  effort: string;
   launched: Option<Age>;
   steps: StepCell[];
   selected: Option<StepCell>;

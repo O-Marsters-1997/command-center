@@ -67,8 +67,9 @@ type SessionPage struct {
 
 	PendingMessages []string                `json:"pending_messages"`
 	Model           string                  `json:"model"`
-	Models          []string                `json:"models"`
-	Efforts         []reconcile.Effort      `json:"efforts"`
+	Models          []Choice                `json:"models"`
+	Efforts         []Choice                `json:"efforts"`
+	Effort          string                  `json:"effort"`
 	Launched        option.Option[Age]      `json:"launched"`
 	Steps           []StepCell              `json:"steps"`
 	Selected        option.Option[StepCell] `json:"selected"`
@@ -390,8 +391,9 @@ func (r *Reader) Session(
 
 		PendingMessages: pendingMessages,
 		Model:           model,
-		Models:          models,
-		Efforts:         reconcile.AllEfforts(),
+		Models:          modelChoices(models),
+		Efforts:         effortChoices(),
+		Effort:          string(entry.Ticket.Choice.Effort.UnwrapOr("")),
 	}, nil
 }
 

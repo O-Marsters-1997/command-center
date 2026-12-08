@@ -36,7 +36,10 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
   pending: false,
   refused: "",
   empty: false,
-  models: ["opus", "sonnet"],
+  models: [
+    { value: "opus", label: "Opus" },
+    { value: "sonnet", label: "Sonnet" },
+  ],
   default_model: "sonnet",
   efforts: [],
   workflows: ["default"],
