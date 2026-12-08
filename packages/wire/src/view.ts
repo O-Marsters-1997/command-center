@@ -260,6 +260,7 @@ export interface TreeDir {
 }
 export interface ChangesPage extends Changes {
   session_path: string;
+  branch: string;
   tree: TreeDir;
   reason: string;
   request: RequestChanges;

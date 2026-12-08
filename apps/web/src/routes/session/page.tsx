@@ -625,14 +625,21 @@ function SessionBody(props: { page: SessionPage }) {
   });
   return (
     <article
-      class="session flex min-h-screen flex-col min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]"
+      class={[
+        "session flex flex-col",
+        props.page.review
+          ? "h-dvh"
+          : "min-h-screen min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]",
+      ]}
       data-session={props.page.row.url}
     >
-      <SessionHeader page={props.page} verbs={verbs} />
+      <Show when={!props.page.review}>
+        <SessionHeader page={props.page} verbs={verbs} />
+      </Show>
       <Show
         when={!props.page.review}
         fallback={
-          <div class="min-w-0 flex-1">
+          <div class="min-h-0 min-w-0 flex-1">
             <ChangesPage />
           </div>
         }
@@ -659,7 +666,9 @@ function SessionBody(props: { page: SessionPage }) {
           <Dock page={props.page} verbs={verbs} />
         </Show>
       </Show>
-      <StackPanel page={props.page} />
+      <Show when={!props.page.review}>
+        <StackPanel page={props.page} />
+      </Show>
       <VerbDialogs page={props.page} verbs={verbs} />
     </article>
   );

@@ -84,6 +84,7 @@ export function Select(props: SelectProps) {
       </Show>
       <Primitive.Trigger
         ref={trigger}
+        data-component={props.variant === "chip" ? "chip" : undefined}
         aria-label={props.label}
         class={slots().trigger({ class: props.class })}
       >
