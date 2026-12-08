@@ -204,11 +204,7 @@ function Next(props: { home: HomeView; onQueued: () => void }) {
             {(item) => (
               <li>
                 <ListRow
-                  lead={
-                    <StatusDot word={item.glyph}>
-                      <span class="sr-only">{item.word}</span>
-                    </StatusDot>
-                  }
+                  lead={<StatusDot word={item.glyph} />}
                   title={
                     <a class="text-fg" href={item.path}>
                       {item.title}
