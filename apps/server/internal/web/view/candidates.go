@@ -28,12 +28,22 @@ type Candidate struct {
 	Base        string   `json:"base"`
 	BaseVerdict string   `json:"base_verdict"`
 	PromptHash  string   `json:"prompt_hash"`
+	Meta        string   `json:"meta"`
 	BlockedBy   []string `json:"blocked_by"`
 	Prompt      string   `json:"-"`
 }
 
+type LaunchSection struct {
+	Label string `json:"label"`
+	Title string `json:"title"`
+	Hint  string `json:"hint"`
+}
+
 type LaunchModal struct {
 	Feature      string              `json:"feature"`
+	Title        string              `json:"title"`
+	Sections     []LaunchSection     `json:"sections"`
+	FlightTitle  string              `json:"flight_title"`
 	Project      viewkit.ProjectMark `json:"project"`
 	FeatureQuery string              `json:"feature_query"`
 	TicketQuery  string              `json:"ticket_query"`
@@ -49,8 +59,18 @@ type LaunchModal struct {
 }
 
 func newLaunchModal() LaunchModal {
-	return LaunchModal{Models: modelChoices(config.AgentModels()), DefaultModel: config.AgentModel, Efforts: effortChoices(),
-		Workflows: slices.Sorted(maps.Keys(config.Workflows())), Workflow: config.DefaultWorkflow}
+	return LaunchModal{
+		Sections: []LaunchSection{
+			{Label: derive.Now.String(), Title: "Launch now", Hint: "No blockers. Each starts in a fresh worktree."},
+			{Label: derive.OnUnlock.String(), Title: "Arm for later", Hint: "Each launches the moment its blockers merge."},
+		},
+		FlightTitle:  "Already in flight or armed",
+		Models:       modelChoices(config.AgentModels()),
+		DefaultModel: config.AgentModel,
+		Efforts:      effortChoices(),
+		Workflows:    slices.Sorted(maps.Keys(config.Workflows())),
+		Workflow:     config.DefaultWorkflow,
+	}
 }
 
 type LaunchPicker struct {
@@ -176,9 +196,21 @@ func previewCandidates(requested []string, in candidateInputs) ([]Candidate, err
 			Base:        "origin/" + row.Base,
 			BaseVerdict: runVerdictLabel(row.BaseRun),
 			PromptHash:  row.PromptHash, BlockedBy: t.BlockedBy, Prompt: row.Prompt,
+			Meta: candidateMeta(row.Label, t),
 		})
 	}
 	return candidates, nil
+}
+
+func candidateMeta(label derive.PreviewLabel, t reconcile.Ticket) string {
+	if label != derive.OnUnlock || len(t.BlockedBy) == 0 {
+		return t.Repo
+	}
+	refs := make([]string, len(t.BlockedBy))
+	for i, url := range t.BlockedBy {
+		refs[i] = ticketRef(url)
+	}
+	return "Waits on " + strings.Join(refs, ", ")
 }
 
 func candidateSelection(q url.Values, tickets []reconcile.Ticket) ([]string, error) {
@@ -218,6 +250,7 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 		return LaunchModal{}, fmt.Errorf("load candidate inputs: %w", err)
 	}
 	modal.Project = in.featureMark(feature)
+	modal.Title = strings.TrimPrefix(feature, "project:")
 	requested, err := candidateSelection(url.Values{"feature": {feature}}, in.tickets)
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load candidate selection: %w", err)

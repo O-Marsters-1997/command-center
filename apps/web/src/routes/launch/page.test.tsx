@@ -24,12 +24,19 @@ const candidate = (over: Partial<Candidate> & { url: string }): Candidate => ({
   base: "origin/main",
   base_verdict: "",
   prompt_hash: `hash-${over.url}`,
+  meta: "acme/alpha",
   blocked_by: [],
   ...over,
 });
 
 const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
   feature: "x",
+  title: "The x feature",
+  sections: [
+    { label: "now", title: "Launch now", hint: "No blockers." },
+    { label: "on unlock", title: "Arm for later", hint: "Each launches when its blockers merge." },
+  ],
+  flight_title: "Already in flight or armed",
   project: { name: "acme" },
   feature_query: "x",
   ticket_query: "",
@@ -54,7 +61,7 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
 
 function serve(routes: Record<string, unknown>) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === "/api/launch/preview") return Response.json({ summary: "Launches 1 now, arms 1 for later", button: "Launch 1 now · arm 1", slots: "Agents 1 of 4, commands 0 of 8", usage: "Starts 1 now", warn: "", picks: [{ url: "b", word: "Refused", refusal: "base conflicted" }], then: [{ label: "When a merges", value: "b launches" }] });
+    if (url === "/api/launch/preview") return Response.json({ summary: "Launches 1 now, arms 1 for later", button: "Launch 1 now · arm 1", slots: { label: "Slots", pct: 25, value: "1 of 4 slots in use", note: "", warn: false }, usage: { label: "Five-hour", pct: 62, value: "62%", note: "Resets in 1h 48m", warn: false }, warn: "", picks: [{ url: "b", word: "Refused", refusal: "base conflicted" }], then: [{ label: "When a merges", value: "b launches" }] });
     if (init?.method === "POST") return new Response(null, { status: 204 });
     const body = url === "/api/keymap" ? [] : routes[url];
     return body === undefined ? new Response(null, { status: 404 }) : Response.json(body);
@@ -82,9 +89,11 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
     ),
   );
   expect(container.querySelector("[data-launch-summary]")?.textContent).toBe("Launches 1 now, arms 1 for later");
-  expect(container.querySelector("details summary")?.textContent).toBe("1 already in flight or refused");
+  expect(container.querySelector("details summary")?.textContent).toContain("Already in flight or armed");
+  expect(container.querySelector("#launch-dialog-title")?.textContent).toBe("Launch The x feature");
   const panel = container.querySelector("[data-launch-preview]")?.textContent ?? "";
-  expect(panel).toContain("Agents 1 of 4, commands 0 of 8");
+  expect(panel).toContain("1 of 4 slots in use");
+  expect(panel).toContain("Resets in 1h 48m");
   expect(panel).toContain("When a merges");
   expect(panel).toContain("base conflicted");
 
@@ -130,7 +139,7 @@ test("an import in flight, a refused import and an empty feature each say so", a
 });
 
 test("a ticket slice loads its candidates by ticket", async () => {
-  const fetchMock = serve({ "/api/launch/candidates?ticket=a": modal({ feature: "" }) });
+  const fetchMock = serve({ "/api/launch/candidates?ticket=a": modal({ feature: "", title: "" }) });
   const container = await mount("/launch?ticket=a");
   expect(fetchMock.mock.calls.map((call) => call[0])).toContain("/api/launch/candidates?ticket=a");
   expect(container.querySelector("#launch-dialog-title")?.textContent).toBe("Launch tickets");

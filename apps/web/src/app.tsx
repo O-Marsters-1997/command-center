@@ -26,7 +26,15 @@ const routes = defineRoutes([
   { path: "/f/:feature/board", component: () => <FeaturePage mode="board" /> },
   { path: "/f/:feature/graph", component: () => <FeaturePage mode="graph" /> },
   { path: "/f/:feature/waves", component: () => <FeaturePage mode="waves" /> },
-  { path: "/f/:feature/launch", component: LaunchPage },
+  {
+    path: "/f/:feature/launch",
+    component: () => (
+      <>
+        <FeaturePage mode="graph" />
+        <LaunchPage />
+      </>
+    ),
+  },
   { path: "/launch", component: LaunchPage },
   { path: "/s/:owner/:name/:n", component: Session },
   { path: "/s/:owner/:name/:n/changes", component: () => <Session review /> },

@@ -380,6 +380,51 @@ name = "ld-preview"
 prototype = ".ld-preview"
 app = "[data-launch-preview]"
 
+[[pair.element]]
+name = "dlg-head"
+prototype = ".dlg-head"
+app = '[data-route="launch"] [data-part="dlg-head"]'
+
+[[pair.element]]
+name = "ld-sec"
+prototype = ".ld-sec"
+app = '[data-route="launch"] [data-part="ld-sec"]'
+
+[[pair.element]]
+name = "ld-list"
+prototype = ".ld-list"
+app = '[data-route="launch"] [data-part="ld-list"]'
+
+[[pair.element]]
+name = "ld-row"
+prototype = ".ld-row"
+app = '[data-route="launch"] [data-part="ld-row"]'
+
+[[pair.element]]
+name = "ld-flight"
+prototype = ".ld-flight"
+app = '[data-route="launch"] [data-part="ld-flight"]'
+
+[[pair.element]]
+name = "ld-cap"
+prototype = ".ld-cap"
+app = '[data-route="launch"] [data-part="ld-cap"]'
+
+[[pair.element]]
+name = "ld-steps"
+prototype = ".ld-steps"
+app = '[data-route="launch"] [data-part="ld-steps"]'
+
+[[pair.element]]
+name = "ld-compose"
+prototype = ".ld-compose"
+app = '[data-route="launch"] [data-part="ld-compose"]'
+
+[[pair.element]]
+name = "dlg-foot"
+prototype = ".dlg-foot"
+app = '[data-route="launch"] [data-part="dlg-foot"]'
+
 [[pair]]
 id = "session"
 route = "/s/olly/command-center/212"
