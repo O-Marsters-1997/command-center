@@ -135,6 +135,31 @@ prototype = ".pop"
 app = '[data-part="panel"]'
 
 [[parity.element]]
+name = "palette"
+prototype = ".palette"
+app = '[data-component="command-palette"]'
+
+[[parity.element]]
+name = "key-sheet"
+prototype = ".dialog.keys"
+app = "dialog#key-sheet"
+
+[[parity.element]]
+name = "scope-menu"
+prototype = ".pop:has(.pop-title)"
+app = 'details[data-scope-menu] nav[aria-label="scope"]'
+
+[[parity.element]]
+name = "rail"
+prototype = ".rail"
+app = "aside#sidebar"
+
+[[parity.element]]
+name = "rail-search"
+prototype = ".rail-search"
+app = '#sidebar button[data-key="mod+k"]'
+
+[[parity.element]]
 name = "pr-chip"
 prototype = ".pr-chip"
 app = '[data-component="pr-chip"]'
@@ -184,6 +209,31 @@ id = "home"
 route = "/"
 prototype = "home.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".page-cols", ".home-side", ".needs", ".usage", ".usage-spend", ".feats", ".merged"]
+
+[[pair.state]]
+name = "palette"
+width = 1440
+app.steps = [{ kind = "click", selector = '#sidebar button[data-key="mod+k"]' }]
+prototype.steps = [{ kind = "click", selector = '.rail-search[data-act="palette"]' }]
+
+[[pair.state]]
+name = "key-sheet"
+width = 1440
+app.steps = [{ kind = "click", selector = '#rail-footer button[data-key="?"]' }]
+prototype.steps = [{ kind = "click", selector = '.rail-foot-nav [data-act="keys"]' }]
+
+[[pair.state]]
+name = "scope-menu"
+width = 1440
+app.steps = [{ kind = "click", selector = "details[data-scope-menu] > summary" }]
+prototype.steps = [{ kind = "click", selector = '.scope[data-act="scope"]' }]
+
+[[pair.state]]
+name = "rail-collapsed"
+width = 1440
+app.steps = [{ kind = "localStorage", key = "rail-collapsed", value = "true" }]
+prototype.steps = [{ kind = "localStorage", key = "cc.rail", value = "glyphs" }]
 
 [[pair]]
 id = "tickets"
@@ -259,47 +309,99 @@ name = "q-pos"
 prototype = ".q-pos"
 app = '[data-route="factory"] [data-part="q-pos"]'
 
+[[pair.element]]
+name = "tab-links"
+prototype = ".ph-tabs"
+app = '[data-route="factory"] [data-component="tab-links"]'
+
 [[pair]]
-id = "feature-health"
-route = "/f/health"
+id = "feature"
+route = "/f/talk"
 prototype = "feature.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".ph-tabs", ".fh-strip", ".graph-box", ".graph", ".gw", ".gn", ".recent"]
+
+[[pair.element]]
+name = "graph-box"
+prototype = ".graph-box"
+app = "[data-graph-panel]"
+
+[[pair.element]]
+name = "gn"
+prototype = ".gn"
+app = "[data-node]"
+
+[[pair.element]]
+name = "recent"
+prototype = ".recent"
+app = "[data-recent]"
 
 [[pair]]
-id = "feature-health-board"
-route = "/f/health/board"
+id = "feature-board"
+route = "/f/talk/board"
 prototype = "feature.html?view=board"
 fixture = "bun design/fixtures/views.ts"
+required = [".ph-tabs", ".fh-strip", ".board", ".bcol", ".bcol-head", ".bc", ".recent"]
+
+[[pair.element]]
+name = "board"
+prototype = ".board"
+app = '[data-route="feature"] #board'
+
+[[pair.element]]
+name = "bcol"
+prototype = ".bcol"
+app = "[data-section]"
+
+[[pair.element]]
+name = "recent"
+prototype = ".recent"
+app = "[data-recent]"
 
 [[pair]]
-id = "feature-health-launch"
-route = "/f/health/launch"
+id = "feature-launch"
+route = "/f/talk/launch"
 prototype = "feature.html?launch=1"
 fixture = "bun design/fixtures/views.ts"
+required = [".dlg-head", ".ld-sec", ".ld-list", ".ld-row", ".ld-flight", ".ld-preview", ".ld-cap", ".ld-steps", ".ld-compose", ".dlg-foot"]
 
-[[pair]]
-id = "launch"
-route = "/launch"
-prototype = "feature.html?launch=1"
-fixture = "bun design/fixtures/views.ts"
+[[pair.element]]
+name = "ld-preview"
+prototype = ".ld-preview"
+app = "[data-launch-preview]"
 
 [[pair]]
 id = "session"
-route = "/s/acme/api/1"
+route = "/s/olly/command-center/212"
 prototype = "session.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".sh", ".scroll", ".transcript", ".dock", ".composer", ".panel"]
+
+[[pair.state]]
+name = "model-menu"
+width = 1440
+app.steps = [{ kind = "click", selector = 'form button[aria-label="Model"]' }]
+prototype.steps = [{ kind = "click", selector = '.composer .chip[data-chip="model"]' }]
+
+[[pair.state]]
+name = "effort-menu"
+width = 1440
+app.steps = [{ kind = "click", selector = 'form button[aria-label="Effort"]' }]
+prototype.steps = [{ kind = "click", selector = '.composer .chip[data-chip="effort"]' }]
 
 [[pair]]
 id = "session-changes"
-route = "/s/acme/api/1/changes"
-prototype = "session.html"
+route = "/s/olly/command-center/212/changes"
+prototype = "session.html?mode=review&rscreen=file"
 fixture = "bun design/fixtures/views.ts"
+required = [".rv-head", ".rv-body", ".tree", ".diffs", ".rf", ".rv-bar"]
 
 [[pair]]
 id = "activity"
 route = "/activity"
 prototype = "activity.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".ac-tabs", ".ac-page", ".ac-progress", ".ac-mem", ".ac-chart", ".ac-ticks", ".ac-toolbar", ".ac-feed"]
 
 [[pair]]
 id = "insights"
@@ -351,14 +453,14 @@ app = '[data-route="insights"] div:has(> section[aria-labelledby="parks-h"])'
 [[pair.known]]
 element = "seg"
 property = "width"
-app = "165.015625px"
+app = "164.78125px"
 prototype = "131.03125px"
 reason = "Owner decision 2026-12-08 (#1695): ranges stay 7d/30d/90d/All time, not the prototype's 24h/7d/30d."
 
 [[pair.known]]
 element = "seg"
 property = "width"
-app = "165.015625px"
+app = "164.78125px"
 prototype = "143.03125px"
 reason = "Owner decision 2026-12-08 (#1695): ranges stay 7d/30d/90d/All time, not the prototype's 24h/7d/30d."
 
