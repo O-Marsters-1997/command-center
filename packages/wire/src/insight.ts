@@ -115,6 +115,15 @@ export interface Totals {
   Tickets: number /* int */;
   Tokens: number /* int64 */;
 }
+export interface MergedTicket {
+  Ticket: string;
+  Title: string;
+  Feature: string;
+  MergedAt: string;
+  Tokens: number /* int64 */;
+  Wall: number;
+  Pushes: number /* int */;
+}
 
 //////////
 // source: rework.go

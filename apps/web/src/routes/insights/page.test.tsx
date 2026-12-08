@@ -5,7 +5,8 @@ import { createApp } from "../../app.tsx";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const tile = (Metric: string, label: string, figure: string) => ({
+const tile = (Metric: string, label: string, figure: string, current = false) => ({
+  current,
   Metric,
   label,
   figure,
@@ -21,7 +22,23 @@ const page = {
   repos: [{ label: "alpha", current: false }],
   features: [],
   ranges: [{ label: "30d", path: "/insights", current: true }],
-  tiles: [tile("tokens", "Tokens", "1.2k")],
+  views: [
+    { label: "Each ticket", path: "/insights", current: true },
+    { label: "By week", path: "/insights?view=week", current: false },
+  ],
+  tiles: [tile("tokens", "Tokens", "1.2k", true), tile("wall", "Wall clock", "1h 00m")],
+  merged: [
+    {
+      ticket: "#7",
+      title: "Fix it",
+      href: "/s/o/r/7",
+      feature: "feat-a",
+      merged_at: "2026-01-01T00:00:00Z",
+      tokens: "1.5k",
+      wall: "2h 00m",
+      pushes: 2,
+    },
+  ],
   cost: { Selected: "tokens", Dots: [{}] },
   limits: [
     { label: "5h", pct: 0, no_reading: true, stale: false, resets_in: "", read_ago: "" },
@@ -75,8 +92,13 @@ test("the insights page renders its sections, limits and chart from the view mod
   const limits = container.querySelector('ul[aria-label="limits"]')?.textContent ?? "";
   expect(limits).toContain("No reading · reset unknown");
   expect(limits).toContain("42%");
-  expect(container.querySelector('nav[aria-label="Metric"] a[aria-current="page"]')?.textContent).toContain("1.2k");
+  expect(container.querySelector('[aria-label="Metric"] [data-pressed]')?.textContent).toBe("Tokens");
+  expect(container.querySelector('section[aria-labelledby="cost-h"]')?.textContent).toContain("1.2k");
+  expect(container.querySelector('[aria-label="Grouping"] [data-pressed]')?.textContent).toBe("Each ticket");
   expect(container.querySelector('[aria-label="Range"] [data-pressed]')?.textContent).toBe("30d");
+  const merged = container.querySelector('[data-part="ins-tk"]');
+  expect(merged?.getAttribute("href")).toBe("/s/o/r/7");
+  expect(merged?.textContent).toContain("Fix it");
   const kpis = container.querySelector('[data-component="kpi-strip"]')?.textContent ?? "";
   expect(kpis).toContain("30.0k");
   expect(kpis).toContain("2 in the prior 30 days");
