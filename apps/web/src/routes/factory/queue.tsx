@@ -1,30 +1,39 @@
 import { For, Show } from "solid-js";
+import { Card } from "@cc/ui/card.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
 import { Kpi } from "@cc/ui/kpi.tsx";
 import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
+import { ListRow } from "@cc/ui/list-row.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
 import type { Factory, FeatureWaves as FeatureWavesView, Row } from "@cc/wire/view.ts";
 
-const list = "m-0 grid list-none gap-1.5 p-0";
-const rowClass =
-  "flex items-center gap-3 rounded-lg border border-border-soft bg-surface px-3 py-2 text-inherit no-underline hover:border-border-strong hover:no-underline";
+const list =
+  "m-0 list-none overflow-hidden rounded-lg bg-raised p-0 shadow-[0_0_0_1px_var(--color-border)] [&>li+li]:border-t [&>li+li]:border-border-soft";
+const note = "-mt-1 mb-2 max-w-[70ch] text-sm text-muted";
+const column = "flex min-w-0 flex-col gap-8";
+const empty = "px-3.5 py-3 text-sm text-muted";
+const slot = "flex min-h-10 items-center gap-2.5 py-1";
 
 function TicketRow(props: { row: Row; pos?: number; line: string }) {
   return (
     <li>
-      <a class={rowClass} href={props.row.session_path}>
-        <Show when={props.pos}>
-          <span class="w-5 font-mono text-xs text-meta">{props.pos}</span>
-        </Show>
-        <StatusDot word={props.row.glyph} pulse={props.row.alive} title={props.row.label} />
-        <span class="grid min-w-0 flex-1 gap-0.5">
-          <b class="truncate text-sm font-medium">{props.row.title || "Untitled"}</b>
-          <span class="truncate text-xs text-muted">
-            <span class="font-mono">{props.row.ref}</span> · {props.line}
+      <ListRow
+        href={props.row.session_path}
+        class="gap-2.5!"
+        lead={
+          <span class="flex items-center gap-2.5">
+            <span data-part="q-pos" class="w-3 flex-none text-right text-sm text-meta tabular-nums">
+              {props.pos || ""}
+            </span>
+            <StatusDot word={props.row.glyph} pulse={props.row.alive} title={props.row.label} />
           </span>
-        </span>
-      </a>
+        }
+        title={props.row.title || "Untitled"}
+        reference={props.row.ref}
+        meta={[props.row.label, props.line, props.row.feature_title].filter(Boolean)}
+      />
     </li>
   );
 }
@@ -32,13 +41,16 @@ function TicketRow(props: { row: Row; pos?: number; line: string }) {
 function FeatureWaves(props: { feature: FeatureWavesView }) {
   return (
     <li>
-      <a class={`${rowClass} grid gap-1.5`} href={props.feature.path}>
-        <span class="flex items-baseline gap-2 text-sm">
-          <b class="font-medium">{props.feature.name}</b>
-          <span class="ml-auto text-xs text-muted">{props.feature.line}</span>
+      <a
+        class="flex flex-col gap-2 px-3.5 py-3 text-inherit no-underline transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:no-underline"
+        href={props.feature.path}
+      >
+        <span class="flex min-w-0 justify-between gap-2">
+          <b class="min-w-0 truncate font-medium">{props.feature.name}</b>
+          <span class="text-sm whitespace-nowrap text-meta">{props.feature.line}</span>
         </span>
         <Progress word="done" percent={props.feature.pct} label={`${props.feature.name} merged`} />
-        <span class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+        <span data-part="fw-waves" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <For each={props.feature.waves}>
             {(wave) => (
               <StatusDot word={wave.glyph}>
@@ -47,9 +59,10 @@ function FeatureWaves(props: { feature: FeatureWavesView }) {
             )}
           </For>
         </span>
-        <Show when={props.feature.next}>
-          <span class="text-xs text-muted">{props.feature.next}</span>
-        </Show>
+        <span class="flex items-center gap-1.5 text-sm text-muted">
+          <Icon name="chev" class="size-3 text-meta" />
+          {props.feature.next}
+        </span>
       </a>
     </li>
   );
@@ -57,77 +70,85 @@ function FeatureWaves(props: { feature: FeatureWavesView }) {
 
 export function QueueTab(props: { view: Factory }) {
   return (
-    <div class="grid gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_300px]">
-      <div class="grid min-w-0 gap-6">
-        <KpiStrip class="[--kpi-cols:5] max-phone:[--kpi-cols:2]">
-          <For each={props.view.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
-        </KpiStrip>
-        <section aria-label="Up next">
-          <SectionHead title="Up next" count={props.view.queue.length} />
-          <p class="mb-2 text-xs text-muted">
-            What the loop launches next, in order. Ready tickets take a free slot; armed ones launch when their
-            blockers merge.
-          </p>
-          <ul class={list}>
-            <For
-              each={props.view.queue}
-              fallback={<li class="text-sm text-muted">Nothing is queued to launch</li>}
-            >
-              {(item) => <TicketRow row={item.row} pos={item.pos} line={item.line} />}
-            </For>
-          </ul>
-        </section>
-        <section aria-label="Waiting on blockers">
-          <SectionHead title="Waiting on blockers" count={props.view.waiting.length} />
-          <p class="mb-2 text-xs text-muted">Each ticket launches once the tickets blocking it have merged.</p>
-          <ul class={list}>
-            <For
-              each={props.view.waiting}
-              fallback={<li class="text-sm text-muted">Nothing waiting on a blocker</li>}
-            >
-              {(row) => <TicketRow row={row} line={row.detail || row.label} />}
-            </For>
-          </ul>
-        </section>
-        <section aria-label="Waves by feature">
-          <SectionHead title="Waves by feature" />
-          <ul class={list}>
-            <For each={props.view.waves} fallback={<li class="text-sm text-muted">No waves in flight</li>}>
-              {(feature) => <FeatureWaves feature={feature} />}
-            </For>
-          </ul>
-        </section>
-      </div>
-      <aside aria-label="Concurrency" class="grid content-start gap-2">
-        <h2 class="flex items-baseline justify-between text-md font-semibold">
-          Slots <span class="text-xs font-normal text-muted">{props.view.slots.aside}</span>
-        </h2>
-        <Progress word="running" percent={props.view.slots.pct} label="Agent slots in use" />
-        <ul class={list}>
-          <For each={props.view.slots.running}>
-            {(row) => (
-              <li class="flex items-center gap-2 rounded-lg border border-border-soft bg-surface px-3 py-2">
-                <StatusDot word={row.glyph} pulse={row.alive} title={row.label} />
-                <span class="grid min-w-0 flex-1">
-                  <span class="truncate text-sm font-medium">{row.title || "Untitled"}</span>
-                  <span class="truncate text-xs text-muted">
-                    <span class="font-mono">{row.ref}</span> · {row.project}
+    <div class="flex flex-col gap-6">
+      <KpiStrip class="[--kpi-cols:5] max-phone:[--kpi-cols:2]">
+        <For each={props.view.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
+      </KpiStrip>
+      <div
+        data-part="queue-cols"
+        class="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-8 max-phone:grid-cols-[minmax(0,1fr)] max-phone:gap-6"
+      >
+        <div class={column}>
+          <section aria-label="Up next">
+            <SectionHead title="Up next" count={props.view.queue.length} />
+            <p class={note}>
+              What the loop launches next, in order. Ready tickets take a free slot; armed ones launch when their
+              blockers merge.
+            </p>
+            <ul class={list}>
+              <For each={props.view.queue} fallback={<li class={empty}>Nothing is queued to launch</li>}>
+                {(item) => <TicketRow row={item.row} pos={item.pos} line={item.line} />}
+              </For>
+            </ul>
+          </section>
+          <section aria-label="Waiting on blockers">
+            <SectionHead title="Waiting on blockers" count={props.view.waiting.length} />
+            <p class={note}>Each ticket launches once the tickets blocking it have merged.</p>
+            <ul class={list}>
+              <For each={props.view.waiting} fallback={<li class={empty}>Nothing waiting on a blocker</li>}>
+                {(row) => <TicketRow row={row} line={row.detail} />}
+              </For>
+            </ul>
+          </section>
+          <section aria-label="Waves by feature">
+            <SectionHead title="Waves by feature" />
+            <ul data-part="fw" class={list}>
+              <For each={props.view.waves} fallback={<li class={empty}>No waves in flight</li>}>
+                {(feature) => <FeatureWaves feature={feature} />}
+              </For>
+            </ul>
+          </section>
+        </div>
+        <aside aria-label="Concurrency" class={`${column} sticky top-0 max-phone:static`}>
+          <Card class="rounded-lg bg-raised px-4 py-3.5 shadow-[0_0_0_1px_var(--color-border)]">
+            <div class="mb-2.5 flex items-baseline gap-2">
+              <h2 class="m-0 text-ui font-semibold">Slots</h2>
+              <span class="ml-auto text-sm text-meta">{props.view.slots.aside}</span>
+            </div>
+            <Progress word="running" percent={props.view.slots.pct} label="Agent slots in use" />
+            <ul data-part="slots" class="m-0 mt-2.5 flex list-none flex-col p-0 [&>li+li]:border-t [&>li+li]:border-border-soft">
+              <For each={props.view.slots.running}>
+                {(row) => (
+                  <li data-part="slot" class={slot}>
+                    <StatusDot word={row.glyph} pulse={row.alive} title={row.label} />
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="truncate text-fg-2">{row.title || "Untitled"}</span>
+                      <span class="truncate text-sm text-meta">
+                        {row.ref} · {row.project}
+                      </span>
+                    </span>
+                    <span class="text-sm text-meta tabular-nums">{row.elapsed}</span>
+                  </li>
+                )}
+              </For>
+              <Show when={props.view.slots.free > 0}>
+                <li data-part="slot" class={slot}>
+                  <span
+                    class="size-3.5 flex-none rounded-full border-[1.5px] border-dashed border-border-strong"
+                    aria-hidden="true"
+                  />
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate text-muted">{props.view.slots.free} free</span>
+                    <Show when={props.view.slots.free_note}>
+                      <span class="truncate text-sm text-meta">{props.view.slots.free_note}</span>
+                    </Show>
                   </span>
-                </span>
-                <span class="text-xs text-muted">{row.elapsed}</span>
-              </li>
-            )}
-          </For>
-          <Show when={props.view.slots.free > 0}>
-            <li class="grid gap-0.5 rounded-lg border border-dashed border-border-soft px-3 py-2">
-              <span class="text-sm">{props.view.slots.free} free</span>
-              <Show when={props.view.slots.free_note}>
-                <span class="text-xs text-muted">{props.view.slots.free_note}</span>
+                </li>
               </Show>
-            </li>
-          </Show>
-        </ul>
-      </aside>
+            </ul>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

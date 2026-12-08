@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -145,7 +146,8 @@ func factoryWaves(snap derive.Snapshot, rows []Row) []FeatureWaves {
 	slices.SortFunc(features, func(a, b string) int { return cmp.Compare(titles[a], titles[b]) })
 	out := []FeatureWaves{}
 	for _, feature := range features {
-		waves := waveViews(feature, snap, rows)
+		derived := derive.Waves(feature, snap)
+		waves := waveViews(derived, rows)
 		fw := FeatureWaves{Name: titles[feature], Path: FeaturePath(feature), Waves: waves}
 		merged, total := 0, 0
 		for _, w := range waves {
@@ -162,8 +164,59 @@ func factoryWaves(snap derive.Snapshot, rows []Row) []FeatureWaves {
 		fw.Pct = merged * 100 / total
 		current := slices.IndexFunc(waves, func(w WaveView) bool { return w.Glyph != derive.GlyphDone })
 		fw.Line = fmt.Sprintf("Wave %d of %d · %d of %d merged", current+1, len(waves), merged, total)
-		fw.Next = waves[current].Note
+		fw.Next = unlockLine(derived, current)
+		for i := range waves {
+			waves[i].Glyph, waves[i].Line = waveChip(waves[i])
+		}
 		out = append(out, fw)
 	}
 	return out
+}
+
+func unlockLine(waves []derive.Wave, current int) string {
+	for _, w := range waves[current:] {
+		if len(w.Waits) > 0 {
+			return fmt.Sprintf("Wave %d unlocks %s.", w.N, whenMerged(w.Waits))
+		}
+	}
+	return "Nothing left waiting; merging the rest finishes the feature."
+}
+
+type waveTally struct {
+	word string
+	has  func(Row) bool
+}
+
+var waveTallies = []waveTally{
+	{"failed", func(r Row) bool { return r.Glyph == derive.GlyphFailed }},
+	{"needs you", func(r Row) bool { return r.Glyph == derive.GlyphAttention && r.Stage != derive.StageReview }},
+	{"to review", func(r Row) bool { return r.Stage == derive.StageReview }},
+	{"running", func(r Row) bool { return r.Alive }},
+	{"ready", func(r Row) bool { return r.Glyph == derive.GlyphReady }},
+	{"blocked", func(r Row) bool { return r.Glyph == derive.GlyphBlocked }},
+	{"merged", func(r Row) bool { return r.State == derive.PRMerged }},
+}
+
+func waveChip(w WaveView) (derive.GlyphWord, string) {
+	if w.Glyph == derive.GlyphDone {
+		return w.Glyph, "merged"
+	}
+	glyph := w.Glyph
+	counts := make([]int, len(waveTallies))
+	for _, r := range w.Tickets {
+		glyph = louder(glyph, r.Glyph)
+		if i := slices.IndexFunc(waveTallies, func(t waveTally) bool { return t.has(r) }); i >= 0 {
+			counts[i]++
+		}
+	}
+	var parts []string
+	for i, n := range counts {
+		if n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", n, waveTallies[i].word))
+		}
+	}
+	if len(parts) == 0 {
+		return glyph, w.Line
+	}
+	return glyph, strings.Join(parts, ", ")
 }
