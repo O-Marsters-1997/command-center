@@ -88,7 +88,8 @@ func ApplyTicketSpend(rows []Row, byURL map[string]reconcile.BoardTicketSpend, f
 			continue
 		}
 		_, _, rows[i].SpendPctWeek = spend.KindPctWeek(ts.AgentUSD, ts.FollowUpUSD, factor)
-		rows[i].Cost = formatUSD(ts.TotalUSD())
+		rows[i].CostUSD = ts.TotalUSD()
+		rows[i].Cost = formatUSD(rows[i].CostUSD)
 	}
 }
 

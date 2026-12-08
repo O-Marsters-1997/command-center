@@ -819,6 +819,7 @@ export interface RailParams {
 export interface Board extends Chrome {
   groups: Group[];
   sections: Section[];
+  columns: Section[];
   tabs: FilterTab[];
   context: RowContext;
   board_path: string;
@@ -1029,6 +1030,7 @@ export interface Section {
   stat: string;
   title: string;
   rows: Row[];
+  empty: string;
 }
 export interface FilterTab {
   key: SectionKey;

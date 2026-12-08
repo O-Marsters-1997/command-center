@@ -342,6 +342,51 @@ prototype = ".gn"
 app = "[data-node]"
 
 [[pair.element]]
+name = "graph"
+prototype = ".graph"
+app = '[data-route="feature"] [data-part="graph"]'
+
+[[pair.element]]
+name = "gw"
+prototype = ".gw"
+app = '[data-route="feature"] [data-part="gw"]'
+
+[[pair.element]]
+name = "gn-top"
+prototype = ".gn-top"
+app = '[data-route="feature"] [data-part="gn-top"]'
+
+[[pair.element]]
+name = "legend"
+prototype = ".legend"
+app = '[data-route="feature"] [data-part="legend"]'
+
+[[pair.element]]
+name = "ph-tabs"
+prototype = ".ph-tabs"
+app = '[data-route="feature"] [data-part="tabs"]'
+
+[[pair.element]]
+name = "fv-keys"
+prototype = ".fv-keys"
+app = '[data-route="feature"] [data-part="keys"]'
+
+[[pair.element]]
+name = "fh-strip"
+prototype = ".fh-strip"
+app = '[data-route="feature"] [data-part="fh-strip"]'
+
+[[pair.element]]
+name = "fh-sum"
+prototype = ".fh-sum"
+app = '[data-route="feature"] [data-part="fh-sum"]'
+
+[[pair.element]]
+name = "fh-facts"
+prototype = ".fh-facts"
+app = '[data-route="feature"] [data-part="fh-facts"]'
+
+[[pair.element]]
 name = "recent"
 prototype = ".recent"
 app = "[data-recent]"
@@ -356,12 +401,57 @@ required = [".ph-tabs", ".fh-strip", ".board", ".bcol", ".bcol-head", ".bc", ".r
 [[pair.element]]
 name = "board"
 prototype = ".board"
-app = '[data-route="feature"] #board'
+app = '[data-route="feature"] [data-part="board"]'
 
 [[pair.element]]
 name = "bcol"
 prototype = ".bcol"
 app = "[data-section]"
+
+[[pair.element]]
+name = "bcol-head"
+prototype = ".bcol-head"
+app = '[data-route="feature"] [data-part="bcol-head"]'
+
+[[pair.element]]
+name = "bc"
+prototype = ".bc"
+app = '[data-route="feature"] [data-row]'
+
+[[pair.element]]
+name = "gn"
+prototype = ".gn"
+app = '[data-route="feature"] [data-row] > a'
+
+[[pair.element]]
+name = "gn-top"
+prototype = ".gn-top"
+app = '[data-route="feature"] [data-part="gn-top"]'
+
+[[pair.element]]
+name = "ph-tabs"
+prototype = ".ph-tabs"
+app = '[data-route="feature"] [data-part="tabs"]'
+
+[[pair.element]]
+name = "fv-keys"
+prototype = ".fv-keys"
+app = '[data-route="feature"] [data-part="keys"]'
+
+[[pair.element]]
+name = "fh-strip"
+prototype = ".fh-strip"
+app = '[data-route="feature"] [data-part="fh-strip"]'
+
+[[pair.element]]
+name = "fh-sum"
+prototype = ".fh-sum"
+app = '[data-route="feature"] [data-part="fh-sum"]'
+
+[[pair.element]]
+name = "fh-facts"
+prototype = ".fh-facts"
+app = '[data-route="feature"] [data-part="fh-facts"]'
 
 [[pair.element]]
 name = "recent"

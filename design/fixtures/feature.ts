@@ -161,7 +161,7 @@ function board(p: Prototype, f: Feature): Board {
   const D = p.VIEW.feature!;
   const order = f.waves.flatMap((w) => w.tickets);
   const rows = order.map((id) => row(f, id));
-  const sections = (D.board as { key: string; glyph: string; word: string }[]).map(
+  const sections = (D.board as { key: string; glyph: string; word: string; empty: string }[]).map(
     (c) =>
       ({
         key: sectionKeys[c.key] ?? "",
@@ -169,6 +169,7 @@ function board(p: Prototype, f: Feature): Board {
         stat: f.summary.find(([, text]) => text.includes(c.word.toLowerCase()))?.[1].replace(/^\d+ /, "") ?? c.word.toLowerCase(),
         title: c.word,
         rows: order.filter((id) => f.tickets[id]!.col === c.key).map((id) => row(f, id)),
+        empty: c.empty,
       }) satisfies Section,
   );
   const waves = f.waves.map(
@@ -200,6 +201,7 @@ function board(p: Prototype, f: Feature): Board {
     feature_scope: f.title,
     groups: [{ root: null, children: rows }],
     sections,
+    columns: sections,
     tabs: [],
     context: "feature",
     board_path: `/f/${f.id}/board`,
@@ -215,7 +217,7 @@ function board(p: Prototype, f: Feature): Board {
     waves,
     sub: f.sub,
     pct: f.pct,
-    facts: [],
+    facts: [{ label: "Spent", value: f.facts.match(/\$[\d.]+/)?.[0] ?? "" }],
     recent,
     features,
     wave_line: "",

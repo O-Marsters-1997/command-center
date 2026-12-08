@@ -143,6 +143,7 @@ export function ticketsViews(p: Prototype): Record<string, unknown> {
       stat: "",
       title: tab.label,
       rows: tickets.filter((t) => t.tab === tab.id).map(ticketRow),
+      empty: "",
     }));
 
   const filterTabs: FilterTab[] = tabs.map((tab) => ({
@@ -172,6 +173,7 @@ export function ticketsViews(p: Prototype): Record<string, unknown> {
     waves: [],
     sub: v.sub[scope],
     pct: 0,
+    columns: [],
     facts: [],
     recent: [],
     features: [],

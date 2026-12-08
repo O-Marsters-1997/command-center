@@ -34,6 +34,7 @@ type Board struct {
 	Chrome           `tstype:",extends"`
 	Groups           []Group                           `json:"groups"`
 	Sections         []Section                         `json:"sections"`
+	Columns          []Section                         `json:"columns"`
 	Tabs             []FilterTab                       `json:"tabs"`
 	Context          RowContext                        `json:"context"`
 	BoardPath        string                            `json:"board_path"`
@@ -390,6 +391,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 			{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
 			{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},
 			{Label: "Merged", Value: strconv.Itoa(merged)},
+			{Label: "Spent", Value: dollars(spentUSD(scoped))},
 		},
 		Context:          context,
 		Launched:         launched,
@@ -403,6 +405,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),
+		Columns:          Columns(scoped),
 		Tabs:             filterTabs(sections, params, done.total),
 		Done:             done.tab,
 		DoneLink:         done.link,
@@ -437,6 +440,14 @@ func waveLine(waves []WaveView) string {
 		at = len(waves) - 1
 	}
 	return fmt.Sprintf("Wave %d of %d", at+1, len(waves))
+}
+
+func spentUSD(rows []Row) float64 {
+	total := 0.0
+	for _, r := range rows {
+		total += r.CostUSD
+	}
+	return total
 }
 
 func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {

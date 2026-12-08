@@ -68,6 +68,7 @@ type Row struct {
 	RedChecks      []reconcile.RedCheck               `json:"red_checks"`
 	SpendPctWeek   float64                            `json:"spend_pct_week"`
 	Cost           string                             `json:"cost"`
+	CostUSD        float64                            `json:"-"`
 	Protected      []reconcile.PathMatch              `json:"protected"`
 
 	Launchable   bool         `json:"launchable"`
