@@ -16,7 +16,7 @@ import { SettledSummary } from "@cc/ui/settled-summary.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
-import { DetailsPanel, detailsPanelId } from "../../components/layout/details-panel.tsx";
+import { DetailsPanel } from "../../components/layout/details-panel.tsx";
 import { ChangesPage } from "../changes/page.tsx";
 import { useView } from "../../api/views.ts";
 import { get } from "../../api/client.ts";
@@ -100,7 +100,10 @@ function RawLogTable(props: { page: SessionPage }) {
           name="kind"
           label="kind"
           value={props.page.raw_log.filter.type}
-          options={[{ value: "", label: "all kinds" }, ...props.page.raw_log.types.map((t) => ({ value: t, label: t }))]}
+          options={[
+            { value: "", label: "all kinds" },
+            ...props.page.raw_log.types.map((t) => ({ value: t, label: t })),
+          ]}
         />
         <SearchInput
           name="q"
@@ -123,37 +126,37 @@ function RawLogTable(props: { page: SessionPage }) {
           label="raw log"
           tableClass="table-fixed [&_td]:pt-2.5 [&_td]:align-top [&_td]:whitespace-nowrap [&_th:nth-child(-n+3)]:w-28"
         >
-            <thead>
-              <tr>
-                <th scope="col">time</th>
-                <th scope="col">kind</th>
-                <th scope="col">tool</th>
-                <th scope="col">summary</th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={props.page.raw_log.lines}>
-                {(l) => (
-                  <tr id={`raw-${l.N}`}>
-                    <td class="font-mono">
-                      <Show when={l.Failed}>
-                        <StatusDot word="failed" />{" "}
-                      </Show>
-                      {l.At}
-                    </td>
-                    <td>{l.Type}</td>
-                    <td class="font-mono">{l.Tool}</td>
-                    <td>
-                      <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
-                        <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
-                          {l.JSON}
-                        </pre>
-                      </Collapsible>
-                    </td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
+          <thead>
+            <tr>
+              <th scope="col">time</th>
+              <th scope="col">kind</th>
+              <th scope="col">tool</th>
+              <th scope="col">summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            <For each={props.page.raw_log.lines}>
+              {(l) => (
+                <tr id={`raw-${l.N}`}>
+                  <td class="font-mono">
+                    <Show when={l.Failed}>
+                      <StatusDot word="failed" />{" "}
+                    </Show>
+                    {l.At}
+                  </td>
+                  <td>{l.Type}</td>
+                  <td class="font-mono">{l.Tool}</td>
+                  <td>
+                    <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
+                      <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        {l.JSON}
+                      </pre>
+                    </Collapsible>
+                  </td>
+                </tr>
+              )}
+            </For>
+          </tbody>
         </Table>
       </Show>
     </Show>
@@ -265,37 +268,37 @@ function Insights(props: { page: SessionPage }) {
         <h2>Runs</h2>
         <Show when={props.page.insights.runs.length} fallback={<EmptyState>No runs yet.</EmptyState>}>
           <Table label="runs">
-              <thead>
-                <tr>
-                  <th scope="col">step</th>
-                  <th scope="col">start</th>
-                  <th scope="col">duration</th>
-                  <th scope="col">tokens</th>
-                  <th scope="col">cost</th>
-                  <th scope="col">tool calls</th>
-                  <th scope="col">outcome</th>
-                </tr>
-              </thead>
-              <tbody>
-                <For each={props.page.insights.runs}>
-                  {(r) => (
-                    <tr>
-                      <td>
-                        <Collapsible summary={r.step}>
-                          <p class="text-muted text-xs">{r.mix || "No tool calls."}</p>
-                          <a href={`${props.page.transcript_path}?run=${r.id}`}>Open transcript</a>
-                        </Collapsible>
-                      </td>
-                      <td class="font-mono">{r.start}</td>
-                      <td class="font-mono">{r.duration}</td>
-                      <td class="font-mono">{r.tokens}</td>
-                      <td class="font-mono">{r.cost || "—"}</td>
-                      <td class="font-mono">{r.tool_calls}</td>
-                      <td>{r.outcome}</td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
+            <thead>
+              <tr>
+                <th scope="col">step</th>
+                <th scope="col">start</th>
+                <th scope="col">duration</th>
+                <th scope="col">tokens</th>
+                <th scope="col">cost</th>
+                <th scope="col">tool calls</th>
+                <th scope="col">outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={props.page.insights.runs}>
+                {(r) => (
+                  <tr>
+                    <td>
+                      <Collapsible summary={r.step}>
+                        <p class="text-muted text-xs">{r.mix || "No tool calls."}</p>
+                        <a href={`${props.page.transcript_path}?run=${r.id}`}>Open transcript</a>
+                      </Collapsible>
+                    </td>
+                    <td class="font-mono">{r.start}</td>
+                    <td class="font-mono">{r.duration}</td>
+                    <td class="font-mono">{r.tokens}</td>
+                    <td class="font-mono">{r.cost || "—"}</td>
+                    <td class="font-mono">{r.tool_calls}</td>
+                    <td>{r.outcome}</td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
           </Table>
         </Show>
       </div>
@@ -582,7 +585,9 @@ function DiffTab(props: { page: SessionPage }) {
             <For each={changes.files}>
               {(f) => (
                 <li class="flex items-baseline gap-2 py-0.5">
-                  <span class="min-w-0 flex-1 overflow-hidden font-mono text-ellipsis whitespace-nowrap">{f.Path}</span>
+                  <span class="min-w-0 flex-1 overflow-hidden font-mono text-ellipsis whitespace-nowrap">
+                    {f.Path}
+                  </span>
                   <span class="flex-none font-mono text-add">+{f.Added}</span>
                   <span class="flex-none font-mono text-del">−{f.Deleted}</span>
                 </li>
@@ -615,14 +620,6 @@ function StackPanel(props: { page: SessionPage }) {
 
 function SessionBody(props: { page: SessionPage }) {
   const verbs = createVerbs(() => props.page);
-  onSettled(() => {
-    if (!window.matchMedia?.("(min-width: 1180px)").matches) return;
-    const frame = requestAnimationFrame(() => {
-      const panel = document.getElementById(detailsPanelId);
-      if (panel && !panel.matches(":popover-open")) panel.showPopover();
-    });
-    return () => cancelAnimationFrame(frame);
-  });
   return (
     <article
       class="session flex min-h-screen flex-col min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]"
@@ -637,23 +634,28 @@ function SessionBody(props: { page: SessionPage }) {
           </div>
         }
       >
-        <div class="mx-auto flex w-full max-w-(--col-w) min-w-0 flex-1 flex-col gap-[18px] px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5">
-          <Show when={props.page.settled}>
-            {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}
-          </Show>
-          <Show
-            when={props.page.insights_on}
-            fallback={
-              <Show
-                when={props.page.raw}
-                fallback={<ReaderTranscript page={props.page} live={(path) => <LiveLog path={path} />} />}
-              >
-                <RawLogTable page={props.page} />
-              </Show>
-            }
+        <div data-part="scroll" class="flex min-w-0 flex-1 flex-col">
+          <div
+            data-part="scroll-inner"
+            class="mx-auto flex w-full max-w-(--col-w) min-w-0 flex-1 flex-col gap-[18px] px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
           >
-            <Insights page={props.page} />
-          </Show>
+            <Show when={props.page.settled}>
+              {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}
+            </Show>
+            <Show
+              when={props.page.insights_on}
+              fallback={
+                <Show
+                  when={props.page.raw}
+                  fallback={<ReaderTranscript page={props.page} live={(path) => <LiveLog path={path} />} />}
+                >
+                  <RawLogTable page={props.page} />
+                </Show>
+              }
+            >
+              <Insights page={props.page} />
+            </Show>
+          </div>
         </div>
         <Show when={!props.page.settled}>
           <Dock page={props.page} verbs={verbs} />

@@ -22,6 +22,7 @@ export const select = tv({
       field: { trigger: "min-h-[30px] gap-1.5 rounded-sm border border-border bg-surface px-2 text-xs text-fg" },
       bare: { trigger: "h-full gap-1.5 border-0 bg-transparent p-0 text-[inherit] [font:inherit]" },
       chip: {
+        content: "min-w-[200px]",
         trigger:
           "h-[26px] gap-[3px] rounded-sm border-0 bg-transparent pr-1.5 pl-2 text-sm text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",
       },
@@ -93,7 +94,7 @@ export function Select(props: SelectProps) {
         </Primitive.Icon>
       </Primitive.Trigger>
       <Primitive.Portal mount={trigger?.closest("dialog") ?? document.body}>
-        <Primitive.Content class={slots().content()}>
+        <Primitive.Content data-part="panel" class={slots().content()}>
           <Primitive.Listbox />
         </Primitive.Content>
       </Primitive.Portal>
