@@ -16,9 +16,9 @@ const (
 	queueWaitLine   = "Waits for a free slot"
 	queuePausedLine = "Held while launching is paused"
 	queueNote       = "What the loop launches next, in order. Ready tickets take a free slot; armed ones launch when their blockers merge."
-	queueEmpty      = "Nothing is queued to launch"
+	queueEmpty      = "Nothing ready or armed in this scope. Arm a blocked ticket below, or launch a feature."
 	waitingNote     = "Not armed. Each needs a launch from you once its blockers merge, or arm it now."
-	waitingEmpty    = "Nothing waiting on a blocker"
+	waitingEmpty    = "Nothing else waits on a blocker in this scope."
 	freeSlotLabel   = "Free slot"
 )
 
