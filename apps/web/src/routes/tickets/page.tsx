@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
+import { LaunchLink } from "../../components/layout/launch-link.tsx";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
@@ -282,9 +283,7 @@ function Content(props: { board: Board }) {
         }
         actions={
           <Show when={!props.board.launch_in_page}>
-            <a class={button()} href="/launch">
-              Launch a feature
-            </a>
+            <LaunchLink />
           </Show>
         }
         tabs={<TabLinks label="ticket filters" links={filterLinks(props.board.tabs)} />}

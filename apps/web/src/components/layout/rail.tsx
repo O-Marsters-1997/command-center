@@ -331,7 +331,7 @@ function MenuButton(props: { state: RailState }) {
   return (
     <button
       type="button"
-      class={button({ variant: "ghost", small: true, class: "fixed top-2 right-2 z-30 min-phone:hidden" })}
+      class={button({ variant: "ghost", small: true, class: "fixed top-2 left-1 z-30 min-phone:hidden" })}
       aria-controls="sidebar"
       aria-expanded={props.state.menu() ? "true" : "false"}
       aria-label={props.state.menu() ? "Close menu" : "Open menu"}

@@ -560,7 +560,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
 
 Stories:
 
@@ -643,7 +643,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
 
 Stories:
 
@@ -663,7 +663,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `name`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
 
 Stories:
 

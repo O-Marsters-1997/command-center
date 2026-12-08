@@ -1,6 +1,6 @@
 import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, button } from "@cc/ui/button.tsx";
+import { Button } from "@cc/ui/button.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { LedgerRow } from "@cc/ui/ledger-row.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
@@ -9,6 +9,7 @@ import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
 import type { Action, Home as HomeView, InboxItem, Recap as RecapView } from "@cc/wire/view.ts";
+import { LaunchLink } from "../../components/layout/launch-link.tsx";
 import { markVisit } from "../../api/actions.ts";
 import { post } from "../../api/client.ts";
 import { useView } from "../../api/views.ts";
@@ -284,9 +285,7 @@ export function HomePage() {
             sub={home.sub}
             actions={
               <Show when={!home.launch_in_page}>
-                <a class={button()} href="/launch">
-                  Launch a feature
-                </a>
+                <LaunchLink />
               </Show>
             }
           />
