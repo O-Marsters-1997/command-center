@@ -24,17 +24,18 @@ const item = (ref: string, over: Partial<InboxItem> = {}): InboxItem => ({
 const view = (needs: InboxItem[]): Home =>
   ({
     sub: `${needs.length} need you, 0 running.`,
+    counts: { needs: needs.length, running: 0, next: 0 },
     needs,
     running: [],
     next: [],
     usage: {
-      spend: [
-        { label: "This five-hour window", value: "$4.20" },
-        { label: "This week", value: "$31.00" },
-      ],
+      title: "Usage",
+      note: "Launching pauses when the five-hour limit is spent.",
+      spent: { label: "Spent this window", value: "$4.20", sub: "2 merged · $2.10 per merge" },
       limits: [{ label: "Five-hour", pct: 40, value: "40%", reset: "Resets in 1h", warn: false }],
     },
     features: [],
+    merged: [{ ref: "#205", path: "/s/acme/web/205", title: "Result card per run", meta: "PR #205 · 1h ago" }],
     recap: recapState,
     empty: { needs: "Nothing needs you.", running: "Nothing is running.", next: "Nothing is queued." },
     console: consoleState,
@@ -104,8 +105,9 @@ test("renders the inbox with one primary action, and usage dollars beside the li
   expect(primaries[0]?.textContent).toBe("Re-run");
   const usage = container.querySelector("[data-block=usage]")!;
   expect(usage.textContent).toContain("$4.20");
-  expect(usage.textContent).toContain("$31.00");
+  expect(usage.textContent).toContain("2 merged · $2.10 per merge");
   expect(usage.querySelector("[role=meter]")).not.toBeNull();
+  expect(container.querySelector("[data-block=merged]")?.textContent).toContain("Result card per run");
 });
 
 test("taking an action posts the verb and shows the toast", async () => {

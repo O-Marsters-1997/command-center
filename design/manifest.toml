@@ -221,6 +221,41 @@ prototype = "home.html"
 fixture = "bun design/fixtures/views.ts"
 required = [".page-cols", ".home-side", ".needs", ".usage", ".usage-spend", ".feats", ".merged"]
 
+[[pair.element]]
+name = "home-cols"
+prototype = ".page-cols"
+app = '[data-route="home"] [data-part="home-cols"]'
+
+[[pair.element]]
+name = "home-side"
+prototype = ".home-side"
+app = '[data-route="home"] [data-part="home-side"]'
+
+[[pair.element]]
+name = "home-needs"
+prototype = ".needs"
+app = '[data-route="home"] [data-part="needs"]'
+
+[[pair.element]]
+name = "home-usage"
+prototype = ".usage"
+app = '[data-route="home"] [data-part="usage"]'
+
+[[pair.element]]
+name = "home-usage-spend"
+prototype = ".usage-spend"
+app = '[data-route="home"] [data-part="usage-spend"]'
+
+[[pair.element]]
+name = "home-feats"
+prototype = ".feats"
+app = '[data-route="home"] [data-part="feats"]'
+
+[[pair.element]]
+name = "home-merged"
+prototype = ".merged"
+app = '[data-route="home"] [data-part="merged"]'
+
 [[pair.state]]
 name = "palette"
 width = 1440

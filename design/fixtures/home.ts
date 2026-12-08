@@ -1,6 +1,6 @@
 import type { Action, Home } from "../../packages/wire/src/view.ts";
 import { verb } from "./activity.ts";
-import { chrome, sessionPath, stamp } from "./chrome.ts";
+import { chrome, sessionPath } from "./chrome.ts";
 import { type Prototype, scope, scoped } from "./prototype.ts";
 
 type ProtoAction = { label: string; verb?: string };
@@ -21,6 +21,11 @@ export function homeViews(p: Prototype): Record<string, unknown> {
   const home = {
     ...chrome(p, "/", V.title),
     sub: scoped(V.sub),
+    counts: {
+      needs: Number(scoped(V.counts.needs)),
+      running: Number(scoped(V.counts.running)),
+      next: Number(scoped(V.counts.next)),
+    },
     needs: V.needs
       .filter(inScope)
       .map((n: { ref: string; glyph: string; word: string; title: string; reason: string; meta: string[]; actions: ProtoAction[] }, i: number) => ({
@@ -33,9 +38,11 @@ export function homeViews(p: Prototype): Record<string, unknown> {
         meta: n.meta,
         actions: actions(n.actions, i === 0),
       })),
-    running: V.running.filter(inScope).map((r: { ref: string; title: string; tail: string; elapsed: string; cost: string }) => ({
+    running: V.running.filter(inScope).map((r: { ref: string; title: string; tail: string; elapsed: string; cost: string; word?: string }) => ({
       ref: r.ref,
       path: sessionPath(r.ref),
+      glyph: r.word ? "checking" : "running",
+      word: r.word ?? "Running",
       title: r.title,
       tail: r.tail,
       elapsed: r.elapsed,
@@ -53,7 +60,9 @@ export function homeViews(p: Prototype): Record<string, unknown> {
         actions: actions(n.actions, false),
       })),
     usage: {
-      spend: [{ label: V.usage.spend.label, value: V.usage.spend.value }],
+      title: V.usage.title,
+      note: V.usage.note,
+      spent: { label: V.usage.spend.label, value: V.usage.spend.value, sub: V.usage.spend.sub },
       limits: V.usage.rows.map((r: { label: string; pct: number; value: string; sub: string }) => ({
         label: r.label,
         pct: r.pct,
@@ -69,26 +78,13 @@ export function homeViews(p: Prototype): Record<string, unknown> {
       pct: f.pct,
       running: f.running,
     })),
-    recap: {
-      title: "Recently merged",
-      meta: "",
-      since: "",
-      rows: V.merged.filter(inScope).map((m: { ref: string; title: string; meta: string }) => ({
-        ref: m.ref,
-        path: sessionPath(m.ref),
-        title: m.title,
-        glyph: "done",
-        outcome: "Merged",
-        facts: m.meta,
-        feature_title: "",
-        repo: "",
-        cost: "",
-        age: { stamp },
-      })),
-      done_line: "",
-      done_path: "",
-      insights_path: "",
-    },
+    merged: V.merged.filter(inScope).map((m: { ref: string; title: string; meta: string }) => ({
+      ref: m.ref,
+      path: sessionPath(m.ref),
+      title: m.title,
+      meta: m.meta,
+    })),
+    recap: null,
     console: null,
     empty: V.empty,
   } satisfies Home;

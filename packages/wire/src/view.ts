@@ -339,11 +339,13 @@ export interface Chrome {
 }
 export interface Home extends Chrome {
   sub: string;
+  counts: HomeCounts;
   needs: InboxItem[];
   running: RunningItem[];
   next: NextItem[];
   usage: Usage;
   features: FeatureProgress[];
+  merged: MergedItem[];
   recap: Option<Recap>;
   console: Option<viewkit.EmptyState>;
   empty: HomeEmpty;
@@ -580,10 +582,28 @@ export interface InboxItem {
 export interface RunningItem {
   ref: string;
   path: string;
+  glyph: plan.GlyphWord;
+  word: string;
   title: string;
   tail: string;
   elapsed: string;
   cost: string;
+}
+export interface HomeCounts {
+  needs: number /* int */;
+  running: number /* int */;
+  next: number /* int */;
+}
+export interface MergedItem {
+  ref: string;
+  path: string;
+  title: string;
+  meta: string;
+}
+export interface UsageSpent {
+  label: string;
+  value: string;
+  sub: string;
 }
 export interface NextItem {
   ref: string;
@@ -602,7 +622,9 @@ export interface FeatureProgress {
   running: string;
 }
 export interface Usage {
-  spend: viewkit.Figure[];
+  title: string;
+  note: string;
+  spent: UsageSpent;
   limits: Limit[];
 }
 export interface HomeEmpty {
