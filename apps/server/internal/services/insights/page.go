@@ -27,7 +27,9 @@ type Page struct {
 	Repos    []viewkit.ScopeTab `json:"repos"`
 	Features []viewkit.ScopeTab `json:"features"`
 	Ranges   []viewkit.ScopeTab `json:"ranges"`
+	Views    []viewkit.ScopeTab `json:"views"`
 	Tiles    []TileView         `json:"tiles"`
+	Merged   []MergedView       `json:"merged"`
 	Cost     derive.Cost        `json:"cost"`
 	Limits   []viewkit.Gauge    `json:"limits"`
 	ChartSrc string             `json:"chart_src"`
@@ -46,6 +48,7 @@ type Page struct {
 	StageFlow   []StageRow     `json:"stage_flow"`
 	StageRanked []StageRow     `json:"stage_ranked"`
 	StageBars   []StageBarView `json:"stage_bars"`
+	StageBarsBy string         `json:"stage_bars_by"`
 	StageSource string         `json:"stage_source"`
 	Skills      []SkillView    `json:"skills"`
 	Bands       []BandView     `json:"bands"`
@@ -83,6 +86,47 @@ func emptyConsole(p Params, facts int) option.Option[viewkit.EmptyState] {
 		Chips:   chips,
 		Keys:    []viewkit.KeyHint{},
 	})
+}
+
+type MergedView struct {
+	Ticket   string `json:"ticket"`
+	Title    string `json:"title"`
+	Href     string `json:"href"`
+	Feature  string `json:"feature"`
+	MergedAt string `json:"merged_at"`
+	Tokens   string `json:"tokens"`
+	Wall     string `json:"wall"`
+	Pushes   int    `json:"pushes"`
+}
+
+func mergedViews(rows []derive.MergedTicket) []MergedView {
+	views := make([]MergedView, len(rows))
+	for i, r := range rows {
+		views[i] = MergedView{
+			Ticket: ticketName(r.Ticket), Title: r.Title, Href: viewkit.SessionPath(r.Ticket), Feature: r.Feature,
+			MergedAt: r.MergedAt.UTC().Format(time.RFC3339),
+			Tokens:   FormatMetric(derive.MetricTokens, float64(r.Tokens)),
+			Wall:     FormatMetric(derive.MetricWall, r.Wall.Seconds()),
+			Pushes:   r.Pushes,
+		}
+	}
+	return views
+}
+
+var viewLabels = []struct {
+	view  derive.View
+	label string
+}{{derive.ViewTicket, "Each ticket"}, {derive.ViewWeek, "By week"}}
+
+func viewTabs(p Params) []viewkit.ScopeTab {
+	tabs := make([]viewkit.ScopeTab, len(viewLabels))
+	for i, v := range viewLabels {
+		tabs[i] = viewkit.ScopeTab{
+			Label: v.label, Current: v.view == p.View,
+			Path: p.path(pagePath, func(n *Params) { n.View = v.view }),
+		}
+	}
+	return tabs
 }
 
 type ParkView struct {
@@ -156,6 +200,7 @@ type TileView struct {
 	Chip        string `json:"chip"`
 	Path        string `json:"path"`
 	Spark       string `json:"spark"`
+	Current     bool   `json:"current"`
 }
 
 func StageRows(shares []derive.StageShare) []StageRow {
@@ -205,6 +250,13 @@ func stageBars(bars []derive.StageBar) []StageBarView {
 		views[i] = StageBarView{Label: b.Label, Rows: StageRows(b.Shares)}
 	}
 	return views
+}
+
+func stageBarsBy(p Params) string {
+	if p.Repo != "" {
+		return "By feature"
+	}
+	return "By repo"
 }
 
 func stageSource(src derive.StageSource) string {
@@ -333,7 +385,8 @@ func buildReworkTiles(p Params, rework derive.Rework) []TileView {
 		m := derive.ReworkMetric(t.Metric)
 		tv := TileView{
 			Tile: t, Label: reworkLabels[m], Figure: "—", Chip: chipText(t),
-			Path: p.path(pagePath, func(n *Params) { n.Rework = m }),
+			Path:    p.path(pagePath, func(n *Params) { n.Rework = m }),
+			Current: m == rework.Selected,
 		}
 		if t.N > 0 {
 			tv.Figure = fmt.Sprintf("%.0f%%", t.Median*100)
@@ -374,7 +427,8 @@ func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
 	for i, t := range cost.Tiles {
 		tv := TileView{
 			Tile: t, Label: tileLabels[t.Metric], Figure: "—", Chip: chipText(t),
-			Path: p.path(pagePath, func(n *Params) { n.Metric = t.Metric }),
+			Path:    p.path(pagePath, func(n *Params) { n.Metric = t.Metric }),
+			Current: t.Metric == cost.Selected,
 		}
 		switch {
 		case t.N == 0:

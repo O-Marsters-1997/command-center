@@ -171,6 +171,94 @@ func TestBuildQueue(t *testing.T) {
 	}
 }
 
+func TestFactoryWaves(t *testing.T) {
+	t.Parallel()
+
+	type ticket struct {
+		n         string
+		blockedBy []string
+		state     derive.State
+		row       view.Row
+	}
+	build := func(tickets []ticket) (derive.Snapshot, []view.Row) {
+		var snap derive.Snapshot
+		var rows []view.Row
+		for _, tk := range tickets {
+			url := derive.TicketURL("sandbox://F-" + tk.n)
+			var blockers []derive.TicketURL
+			for _, b := range tk.blockedBy {
+				blockers = append(blockers, derive.TicketURL("sandbox://F-"+b))
+			}
+			snap.Entries = append(snap.Entries, derive.Entry{
+				Ticket: derive.Ticket{URL: url, Feature: "f", BlockedBy: blockers}, State: tk.state,
+			})
+			row := tk.row
+			row.URL, row.Feature, row.State = string(url), "f", tk.state
+			rows = append(rows, row)
+		}
+		return snap, rows
+	}
+	type chip struct {
+		Glyph derive.GlyphWord
+		Line  string
+	}
+	tests := []struct {
+		name     string
+		tickets  []ticket
+		wantChip []chip
+		wantNext string
+	}{
+		{
+			name: "a wave with a ticket that needs you says so and the blocked wave names its unlock",
+			tickets: []ticket{
+				{n: "1", state: derive.AwaitingInput, row: view.Row{Glyph: derive.GlyphAttention, Alive: true}},
+				{n: "2", state: derive.Running, row: view.Row{Glyph: derive.GlyphRunning, Alive: true}},
+				{n: "3", blockedBy: []string{"1"}, state: derive.Blocked, row: view.Row{Glyph: derive.GlyphBlocked}},
+			},
+			wantChip: []chip{
+				{derive.GlyphAttention, "1 needs you, 1 running"},
+				{derive.GlyphBlocked, "1 blocked"},
+			},
+			wantNext: "Wave 2 unlocks when #F-1 merges.",
+		},
+		{
+			name: "the last wave waits on nothing",
+			tickets: []ticket{
+				{n: "1", state: derive.PRMerged, row: view.Row{Glyph: derive.GlyphDone}},
+				{
+					n: "2", blockedBy: []string{"1"}, state: derive.ReviewMe,
+					row: view.Row{Glyph: derive.GlyphAttention, Stage: derive.StageReview},
+				},
+			},
+			wantChip: []chip{
+				{derive.GlyphDone, "merged"},
+				{derive.GlyphAttention, "1 to review"},
+			},
+			wantNext: "Nothing left waiting; merging the rest finishes the feature.",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			snap, rows := build(tt.tickets)
+			got := view.FactoryWaves(snap, rows)
+			if len(got) != 1 {
+				t.Fatalf("FactoryWaves() returned %d features, want 1", len(got))
+			}
+			var chips []chip
+			for _, w := range got[0].Waves {
+				chips = append(chips, chip{w.Glyph, w.Line})
+			}
+			if diff := cmp.Diff(tt.wantChip, chips); diff != "" {
+				t.Errorf("FactoryWaves() chips mismatch (-want +got):\n%s", diff)
+			}
+			if got[0].Next != tt.wantNext {
+				t.Errorf("FactoryWaves() next = %q, want %q", got[0].Next, tt.wantNext)
+			}
+		})
+	}
+}
+
 func TestFactoryKPIs(t *testing.T) {
 	t.Parallel()
 

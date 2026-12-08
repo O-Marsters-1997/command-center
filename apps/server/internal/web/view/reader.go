@@ -360,7 +360,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	}
 	waves := []WaveView{}
 	if params.Feature != "" {
-		waves = waveViews(params.Feature, f.snap, scoped)
+		waves = waveViews(derive.Waves(params.Feature, f.snap), scoped)
 	}
 	merged := 0
 	for _, row := range scoped {

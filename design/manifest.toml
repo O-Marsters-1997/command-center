@@ -227,7 +227,7 @@ required = [".page-cols", ".fq-side", ".slots", ".slot", ".fw", ".fw-waves", ".q
 [[pair.element]]
 name = "fq-cols"
 prototype = ".page-cols"
-app = '[data-route="factory"] div:has(> aside[aria-label="Concurrency"])'
+app = '[data-route="factory"] [data-part="queue-cols"]'
 
 [[pair.element]]
 name = "fq-side"
@@ -237,17 +237,27 @@ app = '[data-route="factory"] aside[aria-label="Concurrency"]'
 [[pair.element]]
 name = "slots"
 prototype = ".slots"
-app = '[data-route="factory"] aside[aria-label="Concurrency"] > ul'
+app = '[data-route="factory"] [data-part="slots"]'
 
 [[pair.element]]
 name = "slot"
 prototype = ".slot"
-app = '[data-route="factory"] aside[aria-label="Concurrency"] > ul > li'
+app = '[data-route="factory"] [data-part="slot"]'
 
 [[pair.element]]
 name = "fw"
 prototype = ".fw"
-app = '[data-route="factory"] section[aria-label="Waves by feature"] > ul'
+app = '[data-route="factory"] [data-part="fw"]'
+
+[[pair.element]]
+name = "fw-waves"
+prototype = ".fw-waves"
+app = '[data-route="factory"] [data-part="fw-waves"]'
+
+[[pair.element]]
+name = "q-pos"
+prototype = ".q-pos"
+app = '[data-route="factory"] [data-part="q-pos"]'
 
 [[pair]]
 id = "feature-health"
@@ -306,7 +316,22 @@ app = '[data-route="insights"] div:has(> aside[aria-label="Limits and stages"])'
 [[pair.element]]
 name = "ins-sec"
 prototype = ".ins-sec"
-app = '[data-route="insights"] section[aria-labelledby="cost-h"]'
+app = '[data-route="insights"] section[aria-labelledby="week-h"]'
+
+[[pair.element]]
+name = "ins-ctl"
+prototype = ".ins-ctl"
+app = '[data-route="insights"] [data-part="ins-ctl"]'
+
+[[pair.element]]
+name = "chart-box"
+prototype = ".chart-box"
+app = '[data-route="insights"] [data-part="chart-box"]'
+
+[[pair.element]]
+name = "ins-tk"
+prototype = ".ins-tk"
+app = '[data-route="insights"] [data-part="ins-tk"]'
 
 [[pair.element]]
 name = "usage"
@@ -323,6 +348,20 @@ name = "ins-grid"
 prototype = ".ins-grid"
 app = '[data-route="insights"] div:has(> section[aria-labelledby="parks-h"])'
 
+[[pair.known]]
+element = "seg"
+property = "width"
+app = "165.015625px"
+prototype = "131.03125px"
+reason = "Owner decision 2026-12-08 (#1695): ranges stay 7d/30d/90d/All time, not the prototype's 24h/7d/30d."
+
+[[pair.known]]
+element = "seg"
+property = "width"
+app = "165.015625px"
+prototype = "143.03125px"
+reason = "Owner decision 2026-12-08 (#1695): ranges stay 7d/30d/90d/All time, not the prototype's 24h/7d/30d."
+
 [[pair]]
 id = "repos"
 route = "/repos"
@@ -333,19 +372,39 @@ required = [".pj-search", ".pj-repo", ".pj-main", ".pj-name", ".pj-status", ".pj
 [[pair.element]]
 name = "pj-search"
 prototype = ".pj-search"
-app = '[data-route="repos"] [data-component="search-input"]'
+app = '[data-route="repos"] [data-part="search"]'
 
 [[pair.element]]
 name = "pj-repo"
 prototype = ".pj-repo"
-app = '[data-route="repos"] section[data-scope] > ul > li'
+app = '[data-route="repos"] [data-part="repo"]'
 
 [[pair.element]]
 name = "pj-main"
 prototype = ".pj-main"
-app = '[data-route="repos"] section[data-scope] > ul > li > div'
+app = '[data-route="repos"] [data-part="main"]'
 
 [[pair.element]]
 name = "pj-name"
 prototype = ".pj-name"
-app = '[data-route="repos"] section[data-scope] > ul > li > div > a > span > b'
+app = '[data-route="repos"] [data-part="name"]'
+
+[[pair.element]]
+name = "pj-status"
+prototype = ".pj-status"
+app = '[data-route="repos"] [data-part="status"]'
+
+[[pair.element]]
+name = "pj-counts"
+prototype = ".pj-counts"
+app = '[data-route="repos"] [data-part="counts"]'
+
+[[pair.element]]
+name = "pj-sync"
+prototype = ".pj-sync"
+app = '[data-route="repos"] [data-part="sync"]'
+
+[[pair.element]]
+name = "pj-acts"
+prototype = ".pj-acts"
+app = '[data-route="repos"] [data-part="acts"]'
