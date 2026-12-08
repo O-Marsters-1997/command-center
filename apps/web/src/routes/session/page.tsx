@@ -16,7 +16,7 @@ import { SettledSummary } from "@cc/ui/settled-summary.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
-import { DetailsPanel, detailsPanelId } from "../../components/layout/details-panel.tsx";
+import { DetailsPanel } from "../../components/layout/details-panel.tsx";
 import { ChangesPage } from "../changes/page.tsx";
 import { useView } from "../../api/views.ts";
 import { get } from "../../api/client.ts";
@@ -615,14 +615,6 @@ function StackPanel(props: { page: SessionPage }) {
 
 function SessionBody(props: { page: SessionPage }) {
   const verbs = createVerbs(() => props.page);
-  onSettled(() => {
-    if (!window.matchMedia?.("(min-width: 1180px)").matches) return;
-    const frame = requestAnimationFrame(() => {
-      const panel = document.getElementById(detailsPanelId);
-      if (panel && !panel.matches(":popover-open")) panel.showPopover();
-    });
-    return () => cancelAnimationFrame(frame);
-  });
   return (
     <article
       class="session flex min-h-screen flex-col min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]"
@@ -637,7 +629,11 @@ function SessionBody(props: { page: SessionPage }) {
           </div>
         }
       >
-        <div class="mx-auto flex w-full max-w-(--col-w) min-w-0 flex-1 flex-col gap-[18px] px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5">
+        <div data-part="scroll" class="flex min-w-0 flex-1 flex-col">
+        <div
+          data-part="scroll-inner"
+          class="mx-auto flex w-full max-w-(--col-w) min-w-0 flex-1 flex-col gap-[18px] px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
+        >
           <Show when={props.page.settled}>
             {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}
           </Show>
@@ -654,6 +650,7 @@ function SessionBody(props: { page: SessionPage }) {
           >
             <Insights page={props.page} />
           </Show>
+        </div>
         </div>
         <Show when={!props.page.settled}>
           <Dock page={props.page} verbs={verbs} />

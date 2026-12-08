@@ -387,6 +387,47 @@ prototype = "session.html"
 fixture = "bun design/fixtures/views.ts"
 required = [".sh", ".scroll", ".transcript", ".dock", ".composer", ".panel"]
 
+[[pair.element]]
+name = "sh"
+prototype = ".sh"
+app = '[data-session] [data-part="sh"]'
+
+[[pair.element]]
+name = "scroll"
+prototype = ".scroll"
+app = '[data-session] [data-part="scroll"]'
+
+[[pair.element]]
+name = "scroll-inner"
+prototype = ".scroll-inner"
+app = '[data-session] [data-part="scroll-inner"]'
+
+[[pair.element]]
+name = "transcript"
+prototype = ".transcript"
+app = '[data-session] [data-part="transcript"]'
+
+[[pair.element]]
+name = "dock"
+prototype = ".dock"
+app = '[data-session] [data-part="dock"]'
+
+[[pair.element]]
+name = "composer"
+prototype = ".composer"
+app = '[data-session] [data-part="composer"]'
+
+[[pair.element]]
+name = "panel"
+prototype = ".panel"
+app = '[data-session] #details-panel'
+
+[[pair.state]]
+name = "panel-open"
+width = 1440
+app.steps = [{ kind = "click", selector = 'button[aria-label="Details"]' }]
+prototype.steps = [{ kind = "click", selector = '.sh [data-act="panel"]' }]
+
 [[pair.state]]
 name = "model-menu"
 width = 1440
