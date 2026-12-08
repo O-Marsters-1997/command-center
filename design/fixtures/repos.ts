@@ -51,6 +51,7 @@ export function reposViews(p: Prototype): Record<string, unknown> {
     shipped: { on: false, hidden: 0, path: "" },
     projects: V.projects.map((g: Loose) => ({ name: g.name })),
     new_project: { repos: Object.keys(V.repos) },
+    summary: V.sub[scope],
     last_import_error: null,
     empty: null,
   } satisfies ReposPage;
