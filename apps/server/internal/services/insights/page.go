@@ -27,7 +27,9 @@ type Page struct {
 	Repos    []viewkit.ScopeTab `json:"repos"`
 	Features []viewkit.ScopeTab `json:"features"`
 	Ranges   []viewkit.ScopeTab `json:"ranges"`
+	Views    []viewkit.ScopeTab `json:"views"`
 	Tiles    []TileView         `json:"tiles"`
+	Merged   []MergedView       `json:"merged"`
 	Cost     derive.Cost        `json:"cost"`
 	Limits   []viewkit.Gauge    `json:"limits"`
 	ChartSrc string             `json:"chart_src"`
@@ -83,6 +85,47 @@ func emptyConsole(p Params, facts int) option.Option[viewkit.EmptyState] {
 		Chips:   chips,
 		Keys:    []viewkit.KeyHint{},
 	})
+}
+
+type MergedView struct {
+	Ticket   string `json:"ticket"`
+	Title    string `json:"title"`
+	Href     string `json:"href"`
+	Feature  string `json:"feature"`
+	MergedAt string `json:"merged_at"`
+	Tokens   string `json:"tokens"`
+	Wall     string `json:"wall"`
+	Pushes   int    `json:"pushes"`
+}
+
+func mergedViews(rows []derive.MergedTicket) []MergedView {
+	views := make([]MergedView, len(rows))
+	for i, r := range rows {
+		views[i] = MergedView{
+			Ticket: ticketName(r.Ticket), Title: r.Title, Href: viewkit.SessionPath(r.Ticket), Feature: r.Feature,
+			MergedAt: r.MergedAt.UTC().Format(time.RFC3339),
+			Tokens:   FormatMetric(derive.MetricTokens, float64(r.Tokens)),
+			Wall:     FormatMetric(derive.MetricWall, r.Wall.Seconds()),
+			Pushes:   r.Pushes,
+		}
+	}
+	return views
+}
+
+var viewLabels = []struct {
+	view  derive.View
+	label string
+}{{derive.ViewTicket, "Each ticket"}, {derive.ViewWeek, "By week"}}
+
+func viewTabs(p Params) []viewkit.ScopeTab {
+	tabs := make([]viewkit.ScopeTab, len(viewLabels))
+	for i, v := range viewLabels {
+		tabs[i] = viewkit.ScopeTab{
+			Label: v.label, Current: v.view == p.View,
+			Path: p.path(pagePath, func(n *Params) { n.View = v.view }),
+		}
+	}
+	return tabs
 }
 
 type ParkView struct {

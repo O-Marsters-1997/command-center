@@ -119,6 +119,43 @@ func TestService_Page(t *testing.T) {
 		}
 	})
 
+	t.Run("the page lists each merged ticket linking to its session", func(t *testing.T) {
+		t.Parallel()
+		svc := insights.NewService(&cannedStore{merged: []derive.TicketFact{mergedFact()}}, fixedClock{now})
+
+		page, err := svc.Page(t.Context(), cannedScope(), insights.ParseParams(nil))
+		if err != nil {
+			t.Fatalf("Page: %v", err)
+		}
+		want := []insights.MergedView{{
+			Ticket: "#7", Title: "Fix it", Href: "/s/acme/alpha/7", Feature: "feat-a",
+			MergedAt: "2026-06-18T12:00:00Z", Tokens: "1.5k", Wall: "2h 00m",
+		}}
+		if diff := cmp.Diff(want, page.Merged); diff != "" {
+			t.Errorf("Page merged mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("the grouping tabs switch the per-ticket chart between tickets and weeks", func(t *testing.T) {
+		t.Parallel()
+		svc := insights.NewService(&cannedStore{merged: []derive.TicketFact{mergedFact()}}, fixedClock{now})
+
+		page, err := svc.Page(t.Context(), cannedScope(), insights.ParseParams(map[string][]string{"view": {"week"}}))
+		if err != nil {
+			t.Fatalf("Page: %v", err)
+		}
+		want := []viewkit.ScopeTab{
+			{Label: "Each ticket", Path: "/insights?feature=feat-a&repo=alpha"},
+			{Label: "By week", Path: "/insights?feature=feat-a&repo=alpha&view=week", Current: true},
+		}
+		if diff := cmp.Diff(want, page.Views); diff != "" {
+			t.Errorf("Page views mismatch (-want +got):\n%s", diff)
+		}
+		if want := "/api/insights/chart?feature=feat-a&repo=alpha&view=week"; page.ChartSrc != want {
+			t.Errorf("Page chart src = %q, want %q", page.ChartSrc, want)
+		}
+	})
+
 	t.Run("a page with no merged tickets is a console that removes each filter", func(t *testing.T) {
 		t.Parallel()
 		svc := insights.NewService(&cannedStore{}, fixedClock{now})

@@ -131,6 +131,26 @@ type Totals struct {
 	Tokens  int64
 }
 
+type MergedTicket struct {
+	Ticket, Title, Feature string
+	MergedAt               time.Time
+	Tokens                 int64
+	Wall                   time.Duration
+	Pushes                 int
+}
+
+func MergedTickets(facts []TicketFact) []MergedTicket {
+	rows := make([]MergedTicket, len(facts))
+	for i, f := range facts {
+		rows[i] = MergedTicket{
+			Ticket: f.Ticket, Title: f.Title, Feature: f.Feature, MergedAt: f.MergedAt,
+			Tokens: f.Tokens, Wall: f.MergedAt.Sub(f.FirstRunAt), Pushes: len(f.Pushes),
+		}
+	}
+	slices.SortStableFunc(rows, func(a, b MergedTicket) int { return b.MergedAt.Compare(a.MergedAt) })
+	return rows
+}
+
 func DeriveTotals(facts []TicketFact) Totals {
 	t := Totals{Tickets: len(facts)}
 	for _, f := range facts {

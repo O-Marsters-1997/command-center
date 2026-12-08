@@ -12,7 +12,9 @@ export interface Page {
   repos: viewkit.ScopeTab[];
   features: viewkit.ScopeTab[];
   ranges: viewkit.ScopeTab[];
+  views: viewkit.ScopeTab[];
   tiles: TileView[];
+  merged: MergedView[];
   cost: insight.Cost;
   limits: viewkit.Gauge[];
   chart_src: string;
@@ -33,6 +35,16 @@ export interface Page {
   skills: SkillView[];
   bands: BandView[];
   empty: Option<viewkit.EmptyState>;
+}
+export interface MergedView {
+  ticket: string;
+  title: string;
+  href: string;
+  feature: string;
+  merged_at: string;
+  tokens: string;
+  wall: string;
+  pushes: number /* int */;
 }
 export interface ParkView {
   reason: string;

@@ -306,7 +306,22 @@ app = '[data-route="insights"] div:has(> aside[aria-label="Limits and stages"])'
 [[pair.element]]
 name = "ins-sec"
 prototype = ".ins-sec"
-app = '[data-route="insights"] section[aria-labelledby="cost-h"]'
+app = '[data-route="insights"] section[aria-labelledby="week-h"]'
+
+[[pair.element]]
+name = "ins-ctl"
+prototype = ".ins-ctl"
+app = '[data-route="insights"] [data-part="ins-ctl"]'
+
+[[pair.element]]
+name = "chart-box"
+prototype = ".chart-box"
+app = '[data-route="insights"] [data-part="chart-box"]'
+
+[[pair.element]]
+name = "ins-tk"
+prototype = ".ins-tk"
+app = '[data-route="insights"] [data-part="ins-tk"]'
 
 [[pair.element]]
 name = "usage"
@@ -322,6 +337,20 @@ app = '[data-route="insights"] section[aria-labelledby="stage-share-h"] ul'
 name = "ins-grid"
 prototype = ".ins-grid"
 app = '[data-route="insights"] div:has(> section[aria-labelledby="parks-h"])'
+
+[[pair.known]]
+element = "seg"
+property = "width"
+app = "165.015625px"
+prototype = "131.03125px"
+reason = "Owner decision 2026-12-08 (#1695): ranges stay 7d/30d/90d/All time, not the prototype's 24h/7d/30d."
+
+[[pair.known]]
+element = "seg"
+property = "width"
+app = "165.015625px"
+prototype = "143.03125px"
+reason = "Owner decision 2026-12-08 (#1695): ranges stay 7d/30d/90d/All time, not the prototype's 24h/7d/30d."
 
 [[pair]]
 id = "repos"

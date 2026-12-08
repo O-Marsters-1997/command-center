@@ -1,12 +1,17 @@
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Kpi } from "@cc/ui/kpi.tsx";
 import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
+import { Card } from "@cc/ui/card.tsx";
 import { Chart } from "@cc/ui/chart.tsx";
 import { LaunchConsole } from "../../primitives/launch-console.tsx";
+import { shortAge } from "../../primitives/clock.ts";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Select } from "@cc/ui/select.tsx";
+import { SectionHead } from "@cc/ui/section-head.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
 import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
@@ -20,6 +25,7 @@ import type {
   BandView,
   HotspotView,
   JobView,
+  MergedView,
   Page as InsightsPage,
   PairView,
   ParkView,
@@ -31,15 +37,30 @@ import type {
 import type { Gauge, ScopeTab } from "@cc/wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
-const pulseCard =
-  "rounded-lg border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
+const note = "-mt-1 mb-2 max-w-[70ch] text-sm text-muted";
+const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
+const panelBox = `${box} px-4 py-3.5`;
+const chartBox = `${panelBox} flex flex-col gap-2.5`;
+const tableBox = `${box} px-4 pt-1.5 pb-2`;
+const flatTable = "rounded-none border-0";
 const pulseChip =
   "inline-flex items-center whitespace-nowrap rounded-sm bg-surface-2 px-1.5 py-px font-mono text-[11.5px] tabular-nums text-muted data-[tone=good]:bg-s-done-soft data-[tone=good]:text-[color-mix(in_oklab,var(--color-s-done),var(--color-ink)_28%)] data-[tone=bad]:bg-s-failed-soft data-[tone=bad]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_20%)]";
-const limitList = "mt-4 grid list-none gap-4 p-0";
-const limitItem = "grid gap-1.5 text-sm";
-const limitMeter = "h-1.5 w-auto";
+const meterRow = "flex flex-col gap-1.5 text-sm";
+const meterLine = "flex items-baseline justify-between gap-2";
 const ledgerBar = "h-1.5 w-16 overflow-hidden rounded-sm bg-surface-2";
 const ledgerFill = "block h-full bg-chart-1";
+
+function Sec(props: { id: string; title: string; note?: string; count?: number; children?: JSX.Element }) {
+  return (
+    <section class="min-w-0" aria-labelledby={props.id}>
+      <SectionHead title={<span id={props.id}>{props.title}</span>} count={props.count} />
+      <Show when={props.note}>
+        <p class={note}>{props.note}</p>
+      </Show>
+      {props.children}
+    </section>
+  );
+}
 
 function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href: string) => void }) {
   const definition = createMemo(
@@ -58,91 +79,75 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href
     if (href) props.onOpen(href);
   };
   return (
-    <Errored
-      fallback={(err) => (
-        <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
-      )}
-    >
-      <Loading fallback={<Skeleton label="Loading chart" class="h-40" />}>
-        <Chart
-          definition={definition()}
-          label={props.mode === "rework" ? "Rework by week" : "Merged ticket cost"}
-          aspectRatio={3}
-          onSelect={open}
-        />
-      </Loading>
-    </Errored>
-  );
-}
-
-function Spark(props: { id: string; path: string }) {
-  return (
-    <svg class="block flex-none overflow-visible" width="72" height="28" viewBox="0 0 72 28" aria-hidden="true">
-      <defs>
-        <linearGradient id={`spark-${props.id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop class="[stop-color:var(--color-chart-1)] [stop-opacity:0.25]" offset="0" />
-          <stop class="[stop-color:var(--color-chart-1)] [stop-opacity:0]" offset="1" />
-        </linearGradient>
-      </defs>
-      <path d={`${props.path} V28 H0 Z`} fill={`url(#spark-${props.id})`} />
-      <path class="fill-none stroke-chart-1 stroke-[1.5]" d={props.path} />
-    </svg>
-  );
-}
-
-function Chip(props: { tile: TileView }) {
-  return (
-    <Show when={props.tile.chip}>
-      <span>
-        <span class={pulseChip} data-tone={props.tile.Change?.Tone}>
-          {props.tile.chip}
-        </span>
-      </span>
-    </Show>
-  );
-}
-
-function Tiles(props: { tiles: TileView[]; label: string; selected: string; cols?: number }) {
-  return (
-    <nav
-      class={[
-        "mt-4 grid gap-2 max-[560px]:grid-cols-2",
-        props.cols === 3 ? "grid-cols-3" : "grid-cols-4",
-      ]}
-      aria-label={props.label}
-    >
-      <For each={props.tiles}>
-        {(t) => (
-          <a
-            class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-selected"
-            href={t.path}
-            aria-current={String(t.Metric) === props.selected ? "page" : undefined}
-          >
-            <span class={sub}>{t.label}</span>
-            <span class="flex items-end justify-between gap-2">
-              <b class="text-[24px] font-semibold tabular-nums tracking-[-0.02em] max-[560px]:text-[20px]">
-                {t.figure}
-              </b>
-              <Show when={t.spark}>
-                <Spark id={String(t.Metric)} path={t.spark} />
-              </Show>
-            </span>
-            <Chip tile={t} />
-          </a>
+    <div class="min-w-0" data-part="chart-box">
+      <Errored
+        fallback={(err) => (
+          <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
         )}
-      </For>
-    </nav>
+      >
+        <Loading fallback={<Skeleton label="Loading chart" class="h-40" />}>
+          <Chart
+            definition={definition()}
+            label={props.mode === "rework" ? "Rework by week" : "Merged ticket cost"}
+            aspectRatio={3}
+            onSelect={open}
+          />
+        </Loading>
+      </Errored>
+    </div>
   );
 }
 
-function RangeToggle(props: { tabs: ScopeTab[]; onPick: (path: string) => void }) {
+function Controls(props: { children?: JSX.Element }) {
+  return (
+    <div class="mb-2 overflow-x-auto [scrollbar-width:none]" data-part="ins-ctl">
+      <div class="flex w-max items-center gap-2">{props.children}</div>
+    </div>
+  );
+}
+
+function TileToggle(props: { label: string; tiles: TileView[]; selected: string; onPick: (path: string) => void }) {
   return (
     <ToggleGroup
-      label="Range"
+      label={props.label}
+      options={props.tiles.map((t) => ({ value: t.path, label: t.label }))}
+      value={props.tiles.find((t) => String(t.Metric) === props.selected)?.path ?? ""}
+      onChange={props.onPick}
+    />
+  );
+}
+
+function TabToggle(props: { label: string; tabs: ScopeTab[]; onPick: (path: string) => void }) {
+  return (
+    <ToggleGroup
+      label={props.label}
       options={props.tabs.map((t) => ({ value: t.path, label: t.label }))}
       value={props.tabs.find((t) => t.current)?.path ?? ""}
       onChange={props.onPick}
     />
+  );
+}
+
+function Figure(props: { tile: TileView | undefined; line: string; days: number }) {
+  return (
+    <Show when={props.tile}>
+      {(tile) => (
+        <p class="m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-muted">
+          <b class="text-display font-medium tracking-[-0.02em] text-fg tabular-nums max-phone:text-lg">
+            {tile().figure}
+          </b>
+          <span>{props.line}</span>
+          <Show when={tile().chip}>
+            <span class="text-sm text-meta">
+              <span class={pulseChip} data-tone={tile().Change?.Tone}>
+                {tile().chip}
+              </span>{" "}
+              vs the prior {props.days} days
+            </span>
+          </Show>
+        </p>
+      )}
+    </Show>
   );
 }
 
@@ -164,13 +169,13 @@ function ScopeSelect(props: {
 
 function Limit(props: { gauge: Gauge }) {
   return (
-    <li class={limitItem}>
-      <span class="flex items-baseline justify-between gap-2">
+    <li class={meterRow}>
+      <span class={meterLine}>
         <span>{props.gauge.label}</span>
         <b class="tabular-nums">{props.gauge.no_reading ? "—" : `${props.gauge.pct}%`}</b>
       </span>
       <span
-        class={["meter", limitMeter]}
+        class="meter"
         role="meter"
         data-stale={props.gauge.stale ? "" : undefined}
         aria-valuenow={props.gauge.no_reading ? undefined : props.gauge.pct}
@@ -180,7 +185,7 @@ function Limit(props: { gauge: Gauge }) {
       >
         <span class="meter-fill" style={{ width: `${props.gauge.pct}%` }} />
       </span>
-      <span class="text-muted text-xs">
+      <span class="text-meta">
         <Show when={!props.gauge.no_reading} fallback="No reading · reset unknown">
           <Show when={props.gauge.resets_in} fallback="no reset time yet">
             resets <time datetime={props.gauge.resets_at}>{props.gauge.resets_in}</time>
@@ -194,11 +199,11 @@ function Limit(props: { gauge: Gauge }) {
 
 function StageList(props: { rows: StageRow[] }) {
   return (
-    <ul class={limitList} aria-label="stage share">
+    <ul class="m-0 flex list-none flex-col gap-2.5 p-0" aria-label="stage share">
       <For each={props.rows}>
         {(row) => (
-          <li class={limitItem}>
-            <span class="flex items-baseline justify-between gap-2">
+          <li class="flex flex-col gap-[5px] text-sm">
+            <span class={meterLine}>
               <span class="stage-key" data-stage={row.hue}>
                 {row.label}
               </span>
@@ -206,7 +211,7 @@ function StageList(props: { rows: StageRow[] }) {
                 {row.pct} <span class="text-muted font-normal">{row.tokens}</span>
               </b>
             </span>
-            <span class={["meter", limitMeter]} aria-hidden="true">
+            <span class="meter" aria-hidden="true">
               <span
                 class="meter-fill"
                 data-top={row.top ? "" : undefined}
@@ -233,15 +238,15 @@ function Unrecorded(props: { count: number }) {
 
 function StageBars(props: { bars: StageBarView[] }) {
   return (
-    <ul class="mt-3 grid list-none gap-3 p-0" aria-label="token share by stage">
+    <ul class="m-0 grid list-none gap-3 p-0" aria-label="token share by stage">
       <For each={props.bars}>
         {(bar) => (
-          <li class="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-3 text-sm max-[560px]:grid-cols-[minmax(0,1fr)]">
+          <li class="flex flex-col gap-[5px] text-sm">
             <span class="min-w-0 truncate" title={bar.label}>
               {bar.label}
             </span>
             <span
-              class="flex h-3.5 overflow-hidden rounded-sm bg-surface-2"
+              class="flex h-2 gap-0.5 overflow-hidden rounded-sm"
               role="img"
               aria-label={bar.rows.map((r) => `${r.label} ${r.pct}, `).join("")}
             >
@@ -258,7 +263,7 @@ function StageBars(props: { bars: StageBarView[] }) {
 
 function Bands(props: { bands: BandView[] }) {
   return (
-    <div class="mt-4 grid grid-cols-3 gap-3 max-[560px]:grid-cols-[minmax(0,1fr)]">
+    <div class="grid grid-cols-3 gap-3 max-phone:grid-cols-[minmax(0,1fr)]">
       <For each={props.bands}>
         {(b) => (
           <div
@@ -283,42 +288,42 @@ function Skills(props: { rows: SkillView[]; days: number }) {
   return (
     <Show
       when={props.rows.length > 0}
-      fallback={<EmptyState class="mt-3 mb-0">No skills loaded in the last {props.days} days</EmptyState>}
+      fallback={<EmptyState class="m-0">No skills loaded in the last {props.days} days</EmptyState>}
     >
-      <Table label="skills" ledger class="mt-3">
-          <thead>
-            <tr>
-              <th scope="col">Skill</th>
-              <th scope="col" class="text-right">
-                Tickets
-              </th>
-              <th scope="col" class="text-right">
-                Tokens
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <For each={props.rows}>
-              {(r) => (
-                <tr>
-                  <th scope="row" class="w-full max-w-0">
-                    <span class="block truncate font-mono" title={r.skill}>
-                      {r.skill}
+      <Table label="skills" ledger class={flatTable}>
+        <thead>
+          <tr>
+            <th scope="col">Skill</th>
+            <th scope="col" class="text-right">
+              Tickets
+            </th>
+            <th scope="col" class="text-right">
+              Tokens
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={props.rows}>
+            {(r) => (
+              <tr>
+                <th scope="row" class="w-full max-w-0">
+                  <span class="block truncate font-mono" title={r.skill}>
+                    {r.skill}
+                  </span>
+                </th>
+                <td class="text-right tabular-nums">
+                  <span class="inline-flex items-center justify-end gap-2">
+                    <span class={ledgerBar} aria-hidden="true">
+                      <span class={ledgerFill} style={{ width: `${r.width}%` }} />
                     </span>
-                  </th>
-                  <td class="text-right tabular-nums">
-                    <span class="inline-flex items-center justify-end gap-2">
-                      <span class={ledgerBar} aria-hidden="true">
-                        <span class={ledgerFill} style={{ width: `${r.width}%` }} />
-                      </span>
-                      {r.tickets} <span class="text-muted">{r.pct}</span>
-                    </span>
-                  </td>
-                  <td class="text-right tabular-nums">{r.tokens}</td>
-                </tr>
-              )}
-            </For>
-          </tbody>
+                    {r.tickets} <span class="text-muted">{r.pct}</span>
+                  </span>
+                </td>
+                <td class="text-right tabular-nums">{r.tokens}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
       </Table>
     </Show>
   );
@@ -337,18 +342,77 @@ function BarCell(props: { share: number; value: number }) {
   );
 }
 
+function Merged(props: { rows: MergedView[]; days: number }) {
+  return (
+    <Sec id="merged-h" title="Merged tickets" count={props.rows.length}>
+      <Card class={tableBox}>
+        <Show
+          when={props.rows.length > 0}
+          fallback={<EmptyState class="m-0 py-3.5">No merged tickets in the last {props.days} days</EmptyState>}
+        >
+          <Table label="merged tickets" class={flatTable}>
+            <thead>
+              <tr>
+                <th scope="col">Ticket</th>
+                <th scope="col">Feature</th>
+                <th scope="col">Merged</th>
+                <th scope="col" class="text-right">
+                  Tokens
+                </th>
+                <th scope="col" class="text-right">
+                  Wall clock
+                </th>
+                <th scope="col" class="text-right">
+                  Pushes
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={props.rows}>
+                {(r) => (
+                  <tr>
+                    <th scope="row">
+                      <a
+                        class="inline-flex max-w-[420px] items-center gap-2 text-ui font-medium text-fg no-underline hover:[&>span:nth-child(2)]:underline max-phone:min-h-11 max-phone:max-w-60"
+                        href={r.href || undefined}
+                        data-part="ins-tk"
+                      >
+                        <StatusDot word="done" title="Merged" />
+                        <span class="min-w-0 truncate">{r.title}</span>
+                        <span class="font-normal text-meta tabular-nums">{r.ticket}</span>
+                      </a>
+                    </th>
+                    <td class="text-muted">{r.feature}</td>
+                    <td class="text-muted">
+                      <time datetime={r.merged_at}>{shortAge(r.merged_at)}</time>
+                    </td>
+                    <td class="text-right tabular-nums">{r.tokens}</td>
+                    <td class="text-right tabular-nums">{r.wall}</td>
+                    <td class="text-right tabular-nums">{r.pushes}</td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </Table>
+        </Show>
+      </Card>
+    </Sec>
+  );
+}
+
 function Parks(props: { rows: ParkView[]; days: number }) {
   return (
-    <section class={pulseCard} aria-labelledby="parks-h">
-      <h2 id="parks-h">Why runs parked</h2>
-      <p class={sub}>
-        Reasons agents handed a ticket back to you, with the tokens those runs spent.
-      </p>
-      <Show
-        when={props.rows.length > 0}
-        fallback={<EmptyState class="mt-3 mb-0">No parked runs in the last {props.days} days</EmptyState>}
-      >
-        <Table label="why runs parked" ledger class="mt-3">
+    <Sec
+      id="parks-h"
+      title="Why runs parked"
+      note="Reasons agents handed a ticket back to you, with the tokens those runs spent."
+    >
+      <Card class={tableBox}>
+        <Show
+          when={props.rows.length > 0}
+          fallback={<EmptyState class="m-0 py-3.5">No parked runs in the last {props.days} days</EmptyState>}
+        >
+          <Table label="why runs parked" ledger class={flatTable}>
             <thead>
               <tr>
                 <th scope="col">Reason</th>
@@ -375,24 +439,26 @@ function Parks(props: { rows: ParkView[]; days: number }) {
                 )}
               </For>
             </tbody>
-        </Table>
-      </Show>
-    </section>
+          </Table>
+        </Show>
+      </Card>
+    </Sec>
   );
 }
 
 function Jobs(props: { rows: JobView[]; days: number }) {
   return (
-    <section class={pulseCard} aria-labelledby="jobs-h">
-      <h2 id="jobs-h">Failing jobs</h2>
-      <p class={sub}>
-        CI checks that failed on a pushed ticket, with the tokens fix runs spent on them.
-      </p>
-      <Show
-        when={props.rows.length > 0}
-        fallback={<EmptyState class="mt-3 mb-0">No failing jobs in the last {props.days} days</EmptyState>}
-      >
-        <Table label="failing jobs" ledger class="mt-3">
+    <Sec
+      id="jobs-h"
+      title="Failing jobs"
+      note="CI checks that failed on a pushed ticket, with the tokens fix runs spent on them."
+    >
+      <Card class={tableBox}>
+        <Show
+          when={props.rows.length > 0}
+          fallback={<EmptyState class="m-0 py-3.5">No failing jobs in the last {props.days} days</EmptyState>}
+        >
+          <Table label="failing jobs" ledger class={flatTable}>
             <thead>
               <tr>
                 <th scope="col">Job</th>
@@ -413,7 +479,9 @@ function Jobs(props: { rows: JobView[]; days: number }) {
                         <span class="truncate font-mono" title={r.name}>
                           {r.name}
                         </span>
-                        <Badge variant="outline" class="shrink-0">{r.repo}</Badge>
+                        <Badge variant="outline" class="shrink-0">
+                          {r.repo}
+                        </Badge>
                       </span>
                     </th>
                     <BarCell share={r.share} value={r.failures} />
@@ -422,29 +490,30 @@ function Jobs(props: { rows: JobView[]; days: number }) {
                 )}
               </For>
             </tbody>
-        </Table>
-      </Show>
-      <p class={["mt-3", sub]}>
-        Rollup checks, such as the repo's insights.rollup_checks (default *-status-check), are left out: they
-        fail whenever any job does.
-      </p>
-    </section>
+          </Table>
+        </Show>
+        <p class={["mt-3", sub]}>
+          Rollup checks, such as the repo's insights.rollup_checks (default *-status-check), are left out: they
+          fail whenever any job does.
+        </p>
+      </Card>
+    </Sec>
   );
 }
 
 function Hotspots(props: { rows: HotspotView[]; days: number }) {
   return (
-    <section class={pulseCard} aria-labelledby="hotspots-h">
-      <h2 id="hotspots-h">Conflict hotspots</h2>
-      <p class={sub}>
-        Paths merge conflicts left unresolved. A repeat is a ticket conflicting again on a path it already
-        conflicted on.
-      </p>
-      <Show
-        when={props.rows.length > 0}
-        fallback={<EmptyState class="mt-3 mb-0">No conflicts recorded in the last {props.days} days</EmptyState>}
-      >
-        <Table label="conflict hotspots" class="mt-3">
+    <Sec
+      id="hotspots-h"
+      title="Conflict hotspots"
+      note="Paths merge conflicts left unresolved. A repeat is a ticket conflicting again on a path it already conflicted on."
+    >
+      <Card class={tableBox}>
+        <Show
+          when={props.rows.length > 0}
+          fallback={<EmptyState class="m-0 py-3.5">No conflicts recorded in the last {props.days} days</EmptyState>}
+        >
+          <Table label="conflict hotspots" class={flatTable}>
             <thead>
               <tr>
                 <th scope="col">Path</th>
@@ -466,7 +535,9 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
                           {r.path}
                         </span>
                         <Show when={r.generated}>
-                          <Badge variant="outline" class="shrink-0">generated</Badge>
+                          <Badge variant="outline" class="shrink-0">
+                            generated
+                          </Badge>
                         </Show>
                       </span>
                     </th>
@@ -485,45 +556,48 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
                 )}
               </For>
             </tbody>
-        </Table>
-      </Show>
-    </section>
+          </Table>
+        </Show>
+      </Card>
+    </Sec>
   );
 }
 
 function Pairs(props: { rows: PairView[]; days: number }) {
   return (
-    <section class={pulseCard} aria-labelledby="stack-h">
-      <h2 id="stack-h">Should have been stacked</h2>
-      <p class={sub}>
-        Tickets in one feature, open at once, that conflicted on the same hand-written path.
-      </p>
-      <Show
-        when={props.rows.length > 0}
-        fallback={<EmptyState class="mt-3 mb-0">No pairs in the last {props.days} days</EmptyState>}
-      >
-        <ul class="mt-3 grid list-none gap-3 p-0">
-          <For each={props.rows}>
-            {(p) => (
-              <li class="grid min-w-0 gap-0.5 text-sm">
-                <span>
-                  <span class="font-mono" title={p.a}>
-                    {p.a_name}
-                  </span>{" "}
-                  <span class="text-muted">and</span>{" "}
-                  <span class="font-mono" title={p.b}>
-                    {p.b_name}
+    <Sec
+      id="stack-h"
+      title="Should have been stacked"
+      note="Tickets in one feature, open at once, that conflicted on the same hand-written path."
+    >
+      <Card class={tableBox}>
+        <Show
+          when={props.rows.length > 0}
+          fallback={<EmptyState class="m-0 py-3.5">No pairs in the last {props.days} days</EmptyState>}
+        >
+          <ul class="m-0 grid list-none gap-3 p-0 py-2">
+            <For each={props.rows}>
+              {(p) => (
+                <li class="grid min-w-0 gap-0.5 text-sm">
+                  <span>
+                    <span class="font-mono" title={p.a}>
+                      {p.a_name}
+                    </span>{" "}
+                    <span class="text-muted">and</span>{" "}
+                    <span class="font-mono" title={p.b}>
+                      {p.b_name}
+                    </span>
                   </span>
-                </span>
-                <span class="min-w-0 truncate font-mono text-muted" title={p.path}>
-                  {p.path}
-                </span>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-    </section>
+                  <span class="min-w-0 truncate font-mono text-muted" title={p.path}>
+                    {p.path}
+                  </span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      </Card>
+    </Sec>
   );
 }
 
@@ -533,6 +607,7 @@ export function Insights() {
   const page = useView<InsightsPage>(() => `/insights${location.search}`, "label");
   const days = () => Number.parseInt(page.params.range, 10);
   const selected = () => page.tiles.find((t) => t.Metric === page.cost.Selected);
+  const reworkSelected = () => page.rework_view.find((t) => String(t.Metric) === page.rework.Selected);
 
   const pick = (key: string) => (value: string) => {
     const query = new URLSearchParams(location.search);
@@ -557,157 +632,132 @@ export function Insights() {
                   options={page.repos}
                   onPick={pick("repo")}
                 />
-                <RangeToggle tabs={page.ranges} onPick={navigate} />
+                <TabToggle label="Range" tabs={page.ranges} onPick={navigate} />
               </>
             }
           />
           <Show when={page.empty}>{(state) => <LaunchConsole state={state()} />}</Show>
           <Show when={!page.empty}>
-          <KpiStrip class="mb-4 max-phone:[--kpi-cols:2]">
-            <For each={page.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
-          </KpiStrip>
-          <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px]">
-            <div class="flex min-w-0 flex-col gap-4">
-            <section class={pulseCard} aria-labelledby="week-h">
-              <h2 id="week-h">Cost over time</h2>
-              <p class={sub}>Median per merged ticket, by week.</p>
-              <div class="mt-4">
-                <Show
-                  when={page.cost.Dots.length > 0}
-                  fallback={<EmptyState>No merged tickets in the last {days()} days</EmptyState>}
-                >
-                  <ChartPanel src={page.week_src} mode="cost" onOpen={navigate} />
-                </Show>
-              </div>
-            </section>
-            <section class={pulseCard} aria-labelledby="cost-h">
-              <h2 id="cost-h">Per merged ticket</h2>
-              <p class={sub}>Median per ticket, from launch to merge.</p>
-              <Tiles tiles={page.tiles} label="Metric" selected={page.cost.Selected} />
-              <Show when={selected()}>
-                <p class="mt-5 mb-0 flex flex-wrap items-baseline gap-2">
-                  <b class="text-3xl font-semibold tabular-nums">{selected()?.figure}</b>
-                  <span class="text-muted">
-                    median {selected()?.label} per ticket
-                    <Show when={selected()?.chip}>
-                      ,{" "}
-                      <span class={pulseChip} data-tone={selected()?.Change?.Tone}>
-                        {selected()?.chip}
-                      </span>{" "}
-                      vs the prior {days()} days
-                    </Show>
-                  </span>
-                </p>
-              </Show>
-              <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-                <ScopeSelect
-                  label="Feature"
-                  all="All features"
-                  options={page.features}
-                  onPick={pick("feature")}
-                />
-              </div>
-              <div class="mt-4">
-                <Show
-                  when={page.cost.Dots.length > 0}
-                  fallback={<EmptyState>No merged tickets in the last {days()} days</EmptyState>}
-                >
-                  <ChartPanel src={page.chart_src} mode="cost" onOpen={navigate} />
-                </Show>
-              </div>
-            </section>
-            <section class={pulseCard} aria-labelledby="rework-h">
-              <h2 id="rework-h">Rework</h2>
-              <p class={sub}>
-                How many pushes merged tickets needed before CI went green, and what the extra pushes cost.
-              </p>
-              <Tiles tiles={page.rework_view} label="Rework metric" selected={page.rework.Selected} cols={3} />
-              <Show
-                when={page.rework.Weeks.length > 0}
-                fallback={<EmptyState class="mt-4 mb-0">No merged tickets in the last {days()} days</EmptyState>}
-              >
-                <div class="mt-4">
-                  <ChartPanel src={page.rework_src} mode="rework" onOpen={navigate} />
+            <div class="flex flex-col gap-8 max-phone:gap-6">
+              <KpiStrip class="max-phone:[--kpi-cols:2]">
+                <For each={page.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
+              </KpiStrip>
+              <div class="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_320px] max-phone:gap-6">
+                <div class="flex min-w-0 flex-col gap-8 max-phone:gap-6">
+                  <Sec id="week-h" title="Cost over time" note="Median per merged ticket, by week.">
+                    <Card class={chartBox}>
+                      <Show
+                        when={page.cost.Dots.length > 0}
+                        fallback={<EmptyState class="m-0">No merged tickets in the last {days()} days</EmptyState>}
+                      >
+                        <ChartPanel src={page.week_src} mode="cost" onOpen={navigate} />
+                      </Show>
+                    </Card>
+                  </Sec>
+                  <Sec id="cost-h" title="Per merged ticket" note="Median per ticket, from launch to merge.">
+                    <Controls>
+                      <TileToggle label="Metric" tiles={page.tiles} selected={page.cost.Selected} onPick={navigate} />
+                      <TabToggle label="Grouping" tabs={page.views} onPick={navigate} />
+                      <ScopeSelect
+                        label="Feature"
+                        all="All features"
+                        options={page.features}
+                        onPick={pick("feature")}
+                      />
+                    </Controls>
+                    <Card class={chartBox}>
+                      <Figure tile={selected()} line={`median ${selected()?.label ?? ""} per ticket`} days={days()} />
+                      <Show
+                        when={page.cost.Dots.length > 0}
+                        fallback={<EmptyState class="m-0">No merged tickets in the last {days()} days</EmptyState>}
+                      >
+                        <ChartPanel src={page.chart_src} mode="cost" onOpen={navigate} />
+                      </Show>
+                    </Card>
+                  </Sec>
+                  <Sec
+                    id="rework-h"
+                    title="Rework"
+                    note="How many pushes merged tickets needed before CI went green, and what the extra pushes cost."
+                  >
+                    <Controls>
+                      <TileToggle
+                        label="Rework metric"
+                        tiles={page.rework_view}
+                        selected={page.rework.Selected}
+                        onPick={navigate}
+                      />
+                    </Controls>
+                    <Card class={chartBox}>
+                      <Figure tile={reworkSelected()} line={reworkSelected()?.label ?? ""} days={days()} />
+                      <Show
+                        when={page.rework.Weeks.length > 0}
+                        fallback={<EmptyState class="m-0">No merged tickets in the last {days()} days</EmptyState>}
+                      >
+                        <ChartPanel src={page.rework_src} mode="rework" onOpen={navigate} />
+                        <Bands bands={page.bands} />
+                      </Show>
+                    </Card>
+                  </Sec>
                 </div>
-                <Bands bands={page.bands} />
-              </Show>
-            </section>
-            </div>
-            <aside class="flex min-w-0 flex-col gap-4" aria-label="Limits and stages">
-              <section class={pulseCard} aria-labelledby="limits-h">
-                <h2 id="limits-h">Limits</h2>
-                <ul class={limitList} aria-label="limits">
-                  <For each={page.limits}>{(g) => <Limit gauge={g} />}</For>
-                </ul>
-                <p class={["mt-4", sub]}>
-                  Readings come from the usage lines agents write while they run, so a window with no recent
-                  run has no reading.
-                </p>
-              </section>
-              <section class={pulseCard} aria-labelledby="stage-share-h">
-                <h2 id="stage-share-h">Stage share</h2>
-                <p class={sub}>Where a ticket's tokens go, largest stage first.</p>
-                <Show
-                  when={page.stage_ranked.length > 0}
-                  fallback={<EmptyState class="mt-3 mb-0">No recorded tickets in the last {days()} days</EmptyState>}
+                <aside class="flex min-w-0 flex-col gap-8 max-phone:gap-6" aria-label="Limits and stages">
+                  <section class={panelBox} aria-labelledby="limits-h">
+                    <div class="mb-2.5 flex items-baseline gap-2">
+                      <h3 id="limits-h" class="m-0 text-ui font-semibold">
+                        Limits
+                      </h3>
+                    </div>
+                    <ul class="m-0 flex list-none flex-col gap-3 p-0" aria-label="limits">
+                      <For each={page.limits}>{(g) => <Limit gauge={g} />}</For>
+                    </ul>
+                    <p class={["mt-3", sub]}>
+                      Readings come from the usage lines agents write while they run, so a window with no recent run
+                      has no reading.
+                    </p>
+                  </section>
+                  <Sec id="stage-share-h" title="Where a ticket's tokens go" note="Share of tokens by stage, largest first.">
+                    <Card class={panelBox}>
+                      <Show
+                        when={page.stage_ranked.length > 0}
+                        fallback={<EmptyState class="m-0">No recorded tickets in the last {days()} days</EmptyState>}
+                      >
+                        <StageList rows={page.stage_ranked} />
+                        <Show when={page.stage_bars.length > 0}>
+                          <p class="mt-4 mb-2 border-t border-border-soft pt-3 text-sm font-medium text-muted">
+                            {page.params.repo ? "By feature" : "By repo"}
+                          </p>
+                          <StageBars bars={page.stage_bars} />
+                        </Show>
+                        <p class={["mt-3", sub]}>{page.stage_source}</p>
+                      </Show>
+                      <Unrecorded count={page.stages.Unrecorded} />
+                    </Card>
+                  </Sec>
+                </aside>
+              </div>
+              <Show
+                when={page.params.repo}
+                fallback={<EmptyState class="m-0">Pick a repo above to see its skills.</EmptyState>}
+              >
+                <Sec
+                  id="skills-h"
+                  title="Skills"
+                  note="Skills these tickets loaded, the share of tickets that loaded each, and the tokens spent in them."
                 >
-                  <div class="mt-3">
-                    <StageList rows={page.stage_ranked} />
-                  </div>
-                  <p class={["mt-3", sub]}>{page.stage_source}</p>
-                </Show>
-                <Unrecorded count={page.stages.Unrecorded} />
-              </section>
-              <section class={pulseCard} aria-labelledby="bars-h">
-            <h2 id="bars-h">Where a ticket's tokens go</h2>
-            <p class={sub}>
-              Each bar is 100% of the tokens that {page.params.repo ? "feature" : "repo"}'s tickets spent.
-            </p>
-            <Show
-              when={page.stage_bars.length > 0}
-              fallback={<EmptyState class="mt-3 mb-0">No recorded tickets in the last {days()} days</EmptyState>}
-            >
-              <ul class="mt-3 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-sm" aria-label="stages">
-                <For each={page.stage_flow}>
-                  {(s) => (
-                    <li
-                      class="before:mr-2 before:inline-block before:size-[0.6rem] before:rounded-sm before:bg-(--stage) before:content-['']"
-                      data-stage={s.hue}
-                    >
-                      {s.label}
-                    </li>
-                  )}
-                </For>
-              </ul>
-              <StageBars bars={page.stage_bars} />
-              <p class={["mt-3", sub]}>{page.stage_source}</p>
-            </Show>
-            <Unrecorded count={page.stages.Unrecorded} />
-              </section>
-            </aside>
-          </div>
-          <Show
-            when={page.params.repo}
-            fallback={<EmptyState class="mt-4 mb-0">Pick a repo above to see its skills.</EmptyState>}
-          >
-            <section class={[pulseCard, "mt-4"]} aria-labelledby="skills-h">
-              <h2 id="skills-h">Skills</h2>
-              <p class={sub}>
-                Skills these tickets loaded, the share of tickets that loaded each, and the tokens spent in
-                them.
-              </p>
-              <Skills rows={page.skills} days={days()} />
-              <Unrecorded count={page.stages.Unrecorded} />
-            </section>
-          </Show>
-          <div class="mt-4 grid grid-cols-1 gap-4">
-            <Parks rows={page.parks} days={days()} />
-            <Jobs rows={page.jobs} days={days()} />
-          </div>
-          <div class="mt-4 grid grid-cols-1 gap-4">
-            <Hotspots rows={page.hotspots} days={days()} />
-            <Pairs rows={page.pairs} days={days()} />
-          </div>
+                  <Card class={tableBox}>
+                    <Skills rows={page.skills} days={days()} />
+                    <Unrecorded count={page.stages.Unrecorded} />
+                  </Card>
+                </Sec>
+              </Show>
+              <Merged rows={page.merged} days={days()} />
+              <div class="grid grid-cols-2 items-start gap-8 max-phone:grid-cols-1 max-phone:gap-6">
+                <Parks rows={page.parks} days={days()} />
+                <Jobs rows={page.jobs} days={days()} />
+                <Hotspots rows={page.hotspots} days={days()} />
+                <Pairs rows={page.pairs} days={days()} />
+              </div>
+            </div>
           </Show>
         </Loading>
       </Errored>
