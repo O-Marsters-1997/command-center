@@ -103,6 +103,17 @@ func TestNewActivityPage(t *testing.T) {
 		}
 	})
 
+	t.Run("the page carries the progress count and the range options", func(t *testing.T) {
+		t.Parallel()
+		chrome := view.Chrome{Tray: view.Tray{InProgress: []view.TrayItem{{ID: 1}, {ID: 2}}}}
+
+		page := view.NewActivityPage(chrome, view.ActivityParams{Page: 1}, rows, nil, testNow)
+
+		if page.Progress.Count != 2 || len(page.Ranges) != 3 {
+			t.Errorf("Progress.Count = %d, len(Ranges) = %d, want 2 and 3", page.Progress.Count, len(page.Ranges))
+		}
+	})
+
 	t.Run("search matches the title case-insensitively", func(t *testing.T) {
 		t.Parallel()
 

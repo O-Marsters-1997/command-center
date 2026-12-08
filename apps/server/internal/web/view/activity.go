@@ -131,6 +131,29 @@ type ActivityPage struct {
 	OlderPath string                            `json:"older_path"`
 	ClearPath string                            `json:"clear_path"`
 	Filtered  bool                              `json:"filtered"`
+
+	Sub               string                `json:"sub"`
+	SearchPlaceholder string                `json:"search_placeholder"`
+	Ranges            []ActivityRangeOption `json:"ranges"`
+	OlderNote         string                `json:"older_note"`
+	Progress          ActivityProgress      `json:"progress"`
+}
+
+type ActivityRangeOption struct {
+	Value ActivityRange `json:"value"`
+	Label string        `json:"label"`
+}
+
+type ActivityProgress struct {
+	Title string `json:"title"`
+	Count int    `json:"count"`
+	Empty string `json:"empty"`
+}
+
+var activityRanges = []ActivityRangeOption{
+	{Value: RangeToday, Label: "Today"},
+	{Value: Range7d, Label: "7 days"},
+	{Value: Range30d, Label: "30 days"},
 }
 
 func (p ActivityPage) all() int {
@@ -192,21 +215,23 @@ type ActivityDay struct {
 }
 
 type ActivityRow struct {
-	ID        int64                `json:"id"`
-	Queued    time.Time            `json:"queued"`
-	Glyph     derive.GlyphWord     `json:"glyph"`
-	Action    string               `json:"action"`
-	Auto      bool                 `json:"auto"`
-	Ref       string               `json:"ref"`
-	Title     string               `json:"title"`
-	Feature   string               `json:"feature"`
-	Outcome   derive.IntentOutcome `json:"outcome"`
-	Detail    string               `json:"detail"`
-	Duration  string               `json:"duration"`
-	Trail     []ActivityStep       `json:"trail"`
-	Session   string               `json:"session"`
-	PeakNote  string               `json:"peak_note"`
-	PeakHeavy bool                 `json:"peak_heavy"`
+	ID           int64                `json:"id"`
+	Queued       time.Time            `json:"queued"`
+	Glyph        derive.GlyphWord     `json:"glyph"`
+	Action       string               `json:"action"`
+	Auto         bool                 `json:"auto"`
+	Ref          string               `json:"ref"`
+	Title        string               `json:"title"`
+	Feature      string               `json:"feature"`
+	Outcome      derive.IntentOutcome `json:"outcome"`
+	Detail       string               `json:"detail"`
+	FeaturePath  string               `json:"feature_path"`
+	OutcomeLabel string               `json:"outcome_label"`
+	Duration     string               `json:"duration"`
+	Trail        []ActivityStep       `json:"trail"`
+	Session      string               `json:"session"`
+	PeakNote     string               `json:"peak_note"`
+	PeakHeavy    bool                 `json:"peak_heavy"`
 }
 
 type ActivityStep struct {
@@ -285,6 +310,12 @@ func NewActivityPage(
 	page.Last = min(page.Page*activityPageSize, page.Total)
 	page.NewerPath, page.OlderPath = page.newerPath(), page.olderPath()
 	page.Filtered = p.Filtered()
+	page.Sub = "What was asked of command centre and how it ended, over the last 30 days."
+	page.SearchPlaceholder = "Search ref, title, feature or detail"
+	page.Ranges = activityRanges
+	page.OlderNote = fmt.Sprintf("Showing %d of %d. Older activity loads %d at a time.", page.Last, page.Total, activityPageSize)
+	page.Progress = ActivityProgress{Title: "In progress", Count: len(chrome.Tray.InProgress),
+		Empty: "Nothing in progress. Verbs you queue show here until the loop acts on them."}
 	return page
 }
 
@@ -328,6 +359,13 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 	chrome.setCurrent("")
 	chrome.titled("Activity")
 	chrome.Crumbs = []Crumb{{Label: "Activity"}}
+	titled := map[derive.TicketURL]string{}
+	for _, row := range f.rows {
+		titled[derive.TicketURL(row.URL)] = row.Title
+	}
+	for i, item := range chrome.Tray.InProgress {
+		chrome.Tray.InProgress[i].Title = titled[derive.TicketURL(item.Ticket)]
+	}
 	records, err := r.reconcile.IntentHistory(ctx, now.Add(-activityRetention))
 	if err != nil {
 		page := NewActivityPage(chrome, params, nil, nil, now)
@@ -359,11 +397,14 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		row := ActivityRow{
 			ID: rec.ID, Queued: rec.At, Glyph: st.Glyph, Action: string(rec.Verb), Auto: rec.QueuedBy == derive.QueuedByLoop,
 			Ref: ticketRef(string(rec.Ticket)), Outcome: st.Outcome, Detail: st.Detail, Trail: trailOf(rec.At, derive.Trail(st)),
-			Duration: "0s",
+			Duration: "0s", OutcomeLabel: outcomeLabel(st.Outcome),
 		}
 		if known {
 			row.Ref, row.Title, row.Feature = ticket.Repo+ticket.Ticket(), ticket.Title, ticket.Feature
 			row.Session = viewkit.SessionPath(ticket.URL)
+			if ticket.Feature != "" {
+				row.FeaturePath = FeaturePath(ticket.Feature)
+			}
 		}
 		if st.Ended.IsSome() {
 			row.Duration = st.Ended.Unwrap().Sub(rec.ConsumedAt.UnwrapOr(rec.At)).Round(time.Second).String()
@@ -392,6 +433,13 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		page.ReadError = fmt.Sprintf("Could not load memory: %v", peaksErr)
 	}
 	return page, nil
+}
+
+func outcomeLabel(o derive.IntentOutcome) string {
+	if o == "" {
+		return ""
+	}
+	return strings.ToUpper(string(o)[:1]) + string(o)[1:]
 }
 
 func (r *Reader) intentRun(
@@ -436,6 +484,9 @@ type TrayItem struct {
 	UndoUntil option.Option[time.Time] `json:"undo_until"`
 	Auto      bool                     `json:"auto"`
 	Path      string                   `json:"path"`
+	Title     string                   `json:"title"`
+	Detail    string                   `json:"detail"`
+	Trail     []ActivityStep           `json:"trail"`
 }
 
 type TrayLine struct {
@@ -462,7 +513,8 @@ func buildTray(records []derive.IntentRecord, runs map[derive.TicketURL]derive.R
 			ID: rec.ID, Ticket: ticket, Verb: rec.Verb, Action: string(rec.Verb), Ref: ref,
 			Phase: phaseLabel(st.Phase), Glyph: st.Glyph, Auto: rec.QueuedBy == derive.QueuedByLoop,
 			Since: Age{Age: shortAge(now.Sub(rec.At)), Stamp: rec.At.UTC().Format(time.RFC3339)},
-			Path:  viewkit.SessionPath(ticket),
+			Path:  viewkit.SessionPath(ticket), Trail: trailOf(rec.At, derive.Trail(st)),
+			Detail: "Queued " + shortAge(now.Sub(rec.At)) + " ago",
 		}
 		if st.Phase == derive.PhaseHeld {
 			item.UndoUntil = option.Some(rec.HoldUntil)
