@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 )
 
@@ -139,8 +140,6 @@ func (r *agentRun) turn(now time.Time) error {
 	})
 }
 
-const week = 7 * 24 * time.Hour
-
 func (r *agentRun) rateLimitEvent(now time.Time) map[string]any {
 	window := func(span time.Duration, base, ramp float64) map[string]any {
 		into := now.Sub(simStart) % span
@@ -150,8 +149,8 @@ func (r *agentRun) rateLimitEvent(now time.Time) map[string]any {
 	return map[string]any{
 		"type": "rate_limit_event",
 		"rate_limit_info": map[string]any{"unifiedWindows": map[string]any{
-			"five_hour": window(5*time.Hour, 0.3, 0.5),
-			"seven_day": window(week, 0.25, 0.4),
+			string(agentlog.FiveHour): window(5*time.Hour, 0.3, 0.5),
+			string(agentlog.SevenDay): window(7*24*time.Hour, 0.25, 0.4),
 		}},
 	}
 }
