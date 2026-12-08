@@ -160,6 +160,16 @@ prototype = ".rail-search"
 app = '#sidebar button[data-key="mod+k"]'
 
 [[parity.element]]
+name = "rail-foot"
+prototype = ".rail-foot"
+app = "footer#rail-footer"
+
+[[parity.element]]
+name = "rail-foot-nav"
+prototype = ".rail-foot-nav"
+app = '#rail-footer nav[aria-label="more"]'
+
+[[parity.element]]
 name = "pr-chip"
 prototype = ".pr-chip"
 app = '[data-component="pr-chip"]'
