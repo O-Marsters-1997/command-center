@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { Combobox as KCombobox } from "@kobalte/core/combobox";
 import { Dialog as KDialog } from "@kobalte/core/dialog";
 import type { GlyphWord } from "@cc/wire/plan.ts";
@@ -59,11 +59,9 @@ export function CommandPalette(props: CommandPaletteProps) {
                 item={entry.item}
                 class="flex h-9 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-sm outline-none data-highlighted:bg-selected"
               >
-                {kindIcon[entry.item.rawValue.kind] ? (
-                  <Icon name={kindIcon[entry.item.rawValue.kind]!} class="text-meta" />
-                ) : (
-                  <StatusDot word={entry.item.rawValue.glyph} />
-                )}
+                <Show when={kindIcon[entry.item.rawValue.kind]} fallback={<StatusDot word={entry.item.rawValue.glyph} />}>
+                  {(name) => <Icon name={name()} class="text-meta" />}
+                </Show>
                 <KCombobox.ItemLabel class="min-w-0 truncate">{entry.item.rawValue.title}</KCombobox.ItemLabel>
                 <span class="ml-auto font-mono text-xs whitespace-nowrap text-meta">{entry.item.rawValue.meta}</span>
               </KCombobox.Item>

@@ -14,6 +14,10 @@ const groups: PaletteGroup[] = [
     ],
   },
   {
+    label: "Features",
+    entries: [{ kind: "feature", glyph: "", title: "Reader", meta: "feature", path: "/f/reader" }],
+  },
+  {
     label: "Repos",
     entries: [{ kind: "repo", glyph: "done", title: "command-center", meta: "main", path: "/repos/command-center" }],
   },
