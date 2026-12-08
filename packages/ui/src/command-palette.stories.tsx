@@ -3,12 +3,20 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { why } from "../.storybook/why.ts";
 import { Button } from "./button.tsx";
-import { CommandPalette, type PaletteItem } from "./command-palette.tsx";
+import { CommandPalette, type PaletteGroup } from "./command-palette.tsx";
 
-const items: PaletteItem[] = [
-  { kind: "ticket", glyph: "running", title: "Reader primitives", meta: "#1585", path: "/tickets/1585" },
-  { kind: "ticket", glyph: "ready", title: "Repo detail", meta: "#1583", path: "/tickets/1583" },
-  { kind: "repo", glyph: "done", title: "command-center", meta: "main", path: "/repos/command-center" },
+const groups: PaletteGroup[] = [
+  {
+    label: "Sessions",
+    entries: [
+      { kind: "session", glyph: "running", title: "Reader primitives", meta: "#1585 · Reader", path: "/tickets/1585" },
+      { kind: "session", glyph: "queued", title: "Repo detail", meta: "#1583 · Reader", path: "/tickets/1583" },
+    ],
+  },
+  {
+    label: "Repos",
+    entries: [{ kind: "repo", glyph: "done", title: "command-center", meta: "main", path: "/repos/command-center" }],
+  },
 ];
 
 const meta = {
@@ -21,7 +29,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Search: Story = {
-  args: { open: false, items, onPick: () => {}, onClose: () => {} },
+  args: { open: false, groups, onPick: () => {}, onClose: () => {} },
   parameters: why("jump to any ticket or repo from the keyboard without leaving the page."),
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Open palette" }));

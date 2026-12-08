@@ -464,7 +464,7 @@ Stories:
 
 ## CommandPalette
 
-A search-and-pick overlay over entries; the arrow keys move, Enter picks, Escape closes.
+A search-and-pick overlay over grouped entries; the arrow keys move, Enter picks, Escape closes.
 
 Source: `packages/ui/src/command-palette.tsx`
 Primitive: `CommandPalette`
@@ -472,7 +472,7 @@ Primitive: `CommandPalette`
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `open` | `boolean` | yes |  |
-| `items` | `PaletteItem[]` | yes |  |
+| `groups` | `PaletteGroup[]` | yes |  |
 | `onPick` | `(item: PaletteItem) => void` | yes |  |
 | `onClose` | `() => void` | yes |  |
 

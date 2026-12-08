@@ -28,9 +28,17 @@ func paletteJSON(t *testing.T, target string, st *storepkg.Store) view.Palette {
 	return palette
 }
 
+func paletteEntries(p view.Palette) []view.PaletteEntry {
+	var entries []view.PaletteEntry
+	for _, g := range p.Groups {
+		entries = append(entries, g.Entries...)
+	}
+	return entries
+}
+
 func paletteTitles(p view.Palette, kind view.PaletteKind) []string {
 	titles := []string{}
-	for _, e := range p.Entries {
+	for _, e := range paletteEntries(p) {
 		if e.Kind == kind {
 			titles = append(titles, e.Title)
 		}
@@ -75,9 +83,21 @@ func TestPalette(t *testing.T) {
 		if got := paletteTitles(p, view.PalettePage); len(got) == 0 {
 			t.Error("page entries = none, want the nav pages")
 		}
-		for _, e := range p.Entries {
-			if e.Kind == view.PaletteSession && e.Title == "#1" && e.Path != "/s/acme/alpha/1" {
-				t.Errorf("session path = %q, want /s/acme/alpha/1", e.Path)
+		var labels []string
+		for _, g := range p.Groups {
+			labels = append(labels, g.Label)
+		}
+		if diff := cmp.Diff([]string{"Sessions", "Features", "Repos", "Pages"}, labels); diff != "" {
+			t.Errorf("group labels (-want +got):\n%s", diff)
+		}
+		for _, e := range paletteEntries(p) {
+			if e.Kind == view.PaletteSession && e.Title == "#1" {
+				if e.Path != "/s/acme/alpha/1" {
+					t.Errorf("session path = %q, want /s/acme/alpha/1", e.Path)
+				}
+				if e.Meta != "#1 · checkout" {
+					t.Errorf("session meta = %q, want %q", e.Meta, "#1 · checkout")
+				}
 			}
 		}
 	})
