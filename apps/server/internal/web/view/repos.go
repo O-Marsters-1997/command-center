@@ -164,18 +164,18 @@ func trackedRow(r repos.Repo, open int) RepoRow {
 }
 
 func repoAction(r repos.Repo, queued bool) option.Option[RepoAction] {
-	var verb string
+	var label string
 	switch r.Phase {
 	case derive.RepoReady:
-		verb = "Refresh"
+		label = "Refresh"
 	case derive.RepoRefused:
-		verb = "Check again"
+		label = "Check again"
 	case derive.RepoPhaseUnknown, derive.RepoCloning:
 		return option.None[RepoAction]()
 	}
-	action := RepoAction{Label: verb, Path: "/api" + RepoPath(r.Name) + "/refresh", Queued: queued}
+	action := RepoAction{Label: label, Path: "/api" + RepoPath(r.Name) + "/refresh", Queued: queued}
 	if queued {
-		action.Label = verb + " queued"
+		action.Label = label + " queued"
 	}
 	return option.Some(action)
 }
@@ -269,7 +269,11 @@ func (r *Reader) projectsPane(
 	if err != nil {
 		return ProjectsPane{}, fmt.Errorf("load pending repo refreshes: %w", err)
 	}
-	pane := ProjectsPane{Groups: repoGroups(f, intents, refreshing, offers)}
+	refreshQueued := make(map[string]bool, len(refreshing))
+	for _, intent := range refreshing {
+		refreshQueued[strings.ToLower(string(intent.Ticket))] = true
+	}
+	pane := ProjectsPane{Groups: repoGroups(f, intents, refreshQueued, offers)}
 	pane.Shipped = ShippedToggle{On: shipped, Path: withQuery("/repos", Params{Shipped: !shipped}.Query())}
 	if !shipped {
 		pane.Groups, pane.Shipped.Hidden = hideShipped(f, pane.Groups)
@@ -284,7 +288,9 @@ func (r *Reader) projectsPane(
 	return pane, nil
 }
 
-func repoGroups(f frame, intents, refreshing []derive.Intent, offers map[string][]ImportOffer) []RepoGroup {
+func repoGroups(
+	f frame, intents []derive.Intent, refreshQueued map[string]bool, offers map[string][]ImportOffer,
+) []RepoGroup {
 	open := openByRepo(f.rows)
 	running := make(map[string]int)
 	for _, row := range f.rows {
@@ -311,9 +317,7 @@ func repoGroups(f frame, intents, refreshing []derive.Intent, offers map[string]
 		for _, name := range members {
 			row := trackedRow(byName[name], open[name])
 			row.Worktrees = worktrees[name]
-			row.Action = repoAction(byName[name], slices.ContainsFunc(refreshing, func(i derive.Intent) bool {
-				return strings.EqualFold(string(i.Ticket), name)
-			}))
+			row.Action = repoAction(byName[name], refreshQueued[strings.ToLower(name)])
 			row.Synced = "never"
 			if at := byName[name].SettingsReadAt; !at.IsZero() {
 				row.Synced = relative(f.now, at).Age
