@@ -375,24 +375,35 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	}
 	recent := []FeatureEvent{}
 	features := []FeatureProgress{}
+	columns := []Section{}
+	facts := []viewkit.Figure{
+		{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
+		{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},
+		{Label: "Merged", Value: strconv.Itoa(merged)},
+	}
 	if params.Feature != "" {
+		columns = Columns(scoped)
+		ticketSpend, err := r.reconcile.BoardTicketSpend(ctx, params.Repo, params.Feature)
+		if err != nil {
+			return Board{}, fmt.Errorf("load feature spend: %w", err)
+		}
+		total := 0.0
+		for _, row := range scoped {
+			total += ticketSpend[row.URL].TotalUSD()
+		}
+		facts = append(facts, viewkit.Figure{Label: "Spent", Value: dollars(total)})
 		features = featureChoices(homeFeatures(rows), params.Feature, merged, pct, len(scoped))
 		recent = featureRecent(f.history, f.in.Runs, scoped, now)
 	}
 	return Board{
-		Recent:   recent,
-		Features: features,
-		WaveLine: waveLine(waves),
-		Empty:    empty,
-		Waves:    waves,
-		Sub:      fmt.Sprintf("%d of %d merged", merged, len(scoped)),
-		Pct:      pct,
-		Facts: []viewkit.Figure{
-			{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
-			{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},
-			{Label: "Merged", Value: strconv.Itoa(merged)},
-			{Label: "Spent", Value: dollars(spentUSD(scoped))},
-		},
+		Recent:           recent,
+		Features:         features,
+		WaveLine:         waveLine(waves),
+		Empty:            empty,
+		Waves:            waves,
+		Sub:              fmt.Sprintf("%d of %d merged", merged, len(scoped)),
+		Pct:              pct,
+		Facts:            facts,
 		Context:          context,
 		Launched:         launched,
 		TicketCount:      len(scoped),
@@ -405,7 +416,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),
-		Columns:          Columns(scoped),
+		Columns:          columns,
 		Tabs:             filterTabs(sections, params, done.total),
 		Done:             done.tab,
 		DoneLink:         done.link,
@@ -440,14 +451,6 @@ func waveLine(waves []WaveView) string {
 		at = len(waves) - 1
 	}
 	return fmt.Sprintf("Wave %d of %d", at+1, len(waves))
-}
-
-func spentUSD(rows []Row) float64 {
-	total := 0.0
-	for _, r := range rows {
-		total += r.CostUSD
-	}
-	return total
 }
 
 func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
