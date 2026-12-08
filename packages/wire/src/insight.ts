@@ -120,6 +120,7 @@ export interface MergedTicket {
   Title: string;
   Feature: string;
   MergedAt: string;
+  SpendUSD: number /* float64 */;
   Tokens: number /* int64 */;
   Wall: number;
   Pushes: number /* int */;

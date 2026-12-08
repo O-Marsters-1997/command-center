@@ -134,6 +134,7 @@ type Totals struct {
 type MergedTicket struct {
 	Ticket, Title, Feature string
 	MergedAt               time.Time
+	SpendUSD               float64
 	Tokens                 int64
 	Wall                   time.Duration
 	Pushes                 int
@@ -144,7 +145,7 @@ func MergedTickets(facts []TicketFact) []MergedTicket {
 	for i, f := range facts {
 		rows[i] = MergedTicket{
 			Ticket: f.Ticket, Title: f.Title, Feature: f.Feature, MergedAt: f.MergedAt,
-			Tokens: f.Tokens, Wall: f.MergedAt.Sub(f.FirstRunAt), Pushes: len(f.Pushes),
+			SpendUSD: f.WeightUSD, Tokens: f.Tokens, Wall: f.MergedAt.Sub(f.FirstRunAt), Pushes: len(f.Pushes),
 		}
 	}
 	slices.SortStableFunc(rows, func(a, b MergedTicket) int { return b.MergedAt.Compare(a.MergedAt) })
