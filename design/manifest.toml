@@ -135,6 +135,31 @@ prototype = ".pop"
 app = '[data-part="panel"]'
 
 [[parity.element]]
+name = "palette"
+prototype = ".palette"
+app = '[data-component="command-palette"]'
+
+[[parity.element]]
+name = "key-sheet"
+prototype = ".dialog.keys"
+app = "dialog#key-sheet"
+
+[[parity.element]]
+name = "scope-menu"
+prototype = ".pop:has(.pop-title)"
+app = 'details[data-scope-menu] nav[aria-label="scope"]'
+
+[[parity.element]]
+name = "rail"
+prototype = ".rail"
+app = "aside#sidebar"
+
+[[parity.element]]
+name = "rail-search"
+prototype = ".rail-search"
+app = '#sidebar button[data-key="mod+k"]'
+
+[[parity.element]]
 name = "pr-chip"
 prototype = ".pr-chip"
 app = '[data-component="pr-chip"]'
@@ -184,6 +209,30 @@ id = "home"
 route = "/"
 prototype = "home.html"
 fixture = "bun design/fixtures/views.ts"
+
+[[pair.state]]
+name = "palette"
+width = 1440
+app.steps = [{ kind = "click", selector = '#sidebar button[data-key="mod+k"]' }]
+prototype.steps = [{ kind = "click", selector = '.rail-search[data-act="palette"]' }]
+
+[[pair.state]]
+name = "key-sheet"
+width = 1440
+app.steps = [{ kind = "click", selector = '#rail-footer button[data-key="?"]' }]
+prototype.steps = [{ kind = "click", selector = '.rail-foot-nav [data-act="keys"]' }]
+
+[[pair.state]]
+name = "scope-menu"
+width = 1440
+app.steps = [{ kind = "click", selector = "details[data-scope-menu] > summary" }]
+prototype.steps = [{ kind = "click", selector = '.scope[data-act="scope"]' }]
+
+[[pair.state]]
+name = "rail-collapsed"
+width = 1440
+app.steps = [{ kind = "localStorage", key = "rail-collapsed", value = "true" }]
+prototype.steps = [{ kind = "localStorage", key = "cc.rail", value = "glyphs" }]
 
 [[pair]]
 id = "tickets"

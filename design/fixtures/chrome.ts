@@ -87,7 +87,8 @@ function rail(p: Prototype, current: string): Rail {
   const shell = p.SHELL;
   const groups: RailGroup[] = shell.rail.groups.map(
     (g: { key: string; word: string; glyph: GlyphWord; collapsed?: boolean; rows: { id: string; project: string; title: string; feature: string; glyph?: GlyphWord; trail: { text?: string } }[] }) => {
-      const rows = g.rows
+      const lead = g.key === "needs" ? [{ ...shell.rail.current, glyph: "attention", trail: shell.rail.current.trail.needs }] : [];
+      const rows = [...lead, ...g.rows]
         .filter((r) => r.project === scope)
         .map((r) => {
           const ref = refOf(p, r.id);
@@ -116,7 +117,10 @@ function rail(p: Prototype, current: string): Rail {
   return {
     nav: {
       items: nav(p, current, shell.nav),
-      foot: nav(p, current, shell.foot),
+      foot: [
+        ...nav(p, current, shell.foot),
+        { label: "Shortcuts", path: "", key: "?", icon: "keys", badge: "", warn: false, current: false },
+      ],
       scope: self.label,
       running: self.running,
       unscoped: false,
