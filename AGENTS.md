@@ -202,6 +202,10 @@ Tooling:
 - `cmd/cc/dist/**` → `just assets` (builds `apps/web/dist`, copies it), gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md))
+- `apps/web/src/api/preview/fixtures.json` → `just preview-capture`, never committed from a ticket PR.
+  Each capture of the live demo rewrites the whole file, so parallel tickets conflict on it. A ticket
+  may recapture locally to check its route, then `git restore` it before committing. It is
+  recaptured once on the feature branch after the wave merges.
 - `.github/**`, `go.mod`, `go.sum` are deny-listed for agent pushes. Work that needs a CI change
   stops and says so. Work that needs a Go dependency imports it, then stops and names the `go get`
   for a human to run on the branch.
