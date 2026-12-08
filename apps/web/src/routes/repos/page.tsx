@@ -89,64 +89,71 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
     })),
   ];
   return (
-    <li class="grid min-h-14 grid-cols-[14px_minmax(0,1fr)_220px_120px_auto] items-center gap-x-3 py-2 pr-2 pl-3.5 text-ui not-first:border-t not-first:border-border-soft hover:bg-surface-2 max-[1100px]:grid-cols-[14px_minmax(0,1fr)_180px_auto] max-phone:grid-cols-[14px_minmax(0,1fr)_auto] max-phone:items-start max-phone:gap-y-1 max-phone:py-3 max-phone:pl-3 max-phone:*:data-[component=status-dot]:row-span-3">
-      <StatusDot word={props.row.glyph}>
-        <span class="sr-only">{props.row.status}</span>
-      </StatusDot>
-      <a data-part="main" class="flex min-w-0 flex-col gap-0.5 text-inherit no-underline" href={props.row.path}>
-        <span data-part="name" class="truncate font-medium text-fg">
-          {props.row.full_name}
+    <li class="not-first:border-t not-first:border-border-soft">
+      <div
+        data-part="repo"
+        class="grid min-h-14 grid-cols-[14px_minmax(0,1fr)_220px_120px_auto] items-center gap-x-3 py-2 pr-2 pl-3.5 text-ui hover:bg-surface-2 max-[1100px]:grid-cols-[14px_minmax(0,1fr)_180px_auto] max-phone:grid-cols-[14px_minmax(0,1fr)_auto] max-phone:items-start max-phone:gap-y-1 max-phone:py-3 max-phone:pl-3 max-phone:*:data-[component=status-dot]:row-span-3"
+      >
+        <StatusDot word={props.row.glyph}>
+          <span class="sr-only">{props.row.status}</span>
+        </StatusDot>
+        <a data-part="main" class="flex min-w-0 flex-col gap-0.5 text-inherit no-underline" href={props.row.path}>
+          <span data-part="name" class="truncate font-medium text-fg">
+            {props.row.full_name}
+          </span>
+          <span
+            data-part="status"
+            class="flex min-w-0 gap-1.5 text-sm whitespace-nowrap text-muted max-phone:whitespace-normal"
+          >
+            <b class={["flex-none font-medium", props.row.glyph === "failed" ? "text-s-failed-ink" : "text-fg-2"]}>
+              {props.row.badge}
+            </b>
+            <span class="truncate">{props.row.status}</span>
+            <Show when={props.row.base}>
+              <span class="flex-none font-mono">{props.row.base}</span>
+            </Show>
+          </span>
+        </a>
+        <span
+          data-part="counts"
+          class="flex min-w-0 flex-col gap-0.5 text-sm tabular-nums text-fg-2 max-phone:col-span-2 max-phone:col-start-2 max-phone:row-start-2 max-phone:flex-row max-phone:flex-wrap max-phone:gap-x-1.5 max-phone:gap-y-0"
+        >
+          <span class="truncate">{props.row.count}</span>
+          <span class="truncate text-meta">{plural(props.row.worktrees, "worktree")}</span>
         </span>
         <span
-          data-part="status"
-          class="flex min-w-0 gap-1.5 text-sm whitespace-nowrap text-muted max-phone:whitespace-normal"
+          data-part="sync"
+          class="text-sm whitespace-nowrap text-meta max-[1100px]:hidden max-phone:col-span-2 max-phone:col-start-2 max-phone:row-start-3 max-phone:block"
         >
-          <b class={["flex-none font-medium", props.row.glyph === "failed" ? "text-s-failed-ink" : "text-fg-2"]}>
-            {props.row.badge}
-          </b>
-          <span class="truncate">{props.row.status}</span>
-          <Show when={props.row.base}>
-            <span class="flex-none font-mono">{props.row.base}</span>
-          </Show>
+          {props.row.synced}
         </span>
-      </a>
-      <span
-        data-part="counts"
-        class="flex min-w-0 flex-col gap-0.5 text-sm tabular-nums text-fg-2 max-phone:col-span-2 max-phone:col-start-2 max-phone:row-start-2 max-phone:flex-row max-phone:flex-wrap max-phone:gap-x-1.5 max-phone:gap-y-0"
-      >
-        <span class="truncate">{props.row.count}</span>
-        <span class="truncate text-meta">{plural(props.row.worktrees, "worktree")}</span>
-      </span>
-      <span
-        data-part="sync"
-        class="text-sm whitespace-nowrap text-meta max-[1100px]:hidden max-phone:col-span-2 max-phone:col-start-2 max-phone:row-start-3 max-phone:block"
-      >
-        {props.row.synced}
-      </span>
-      <span
-        data-part="acts"
-        class="flex min-w-35 items-center justify-end gap-1 max-phone:col-start-3 max-phone:row-start-1 max-phone:min-w-0"
-      >
-        <Show when={props.row.action}>
-          {(action) => (
-            <Button
-              small
-              type="button"
-              class="max-phone:hidden"
-              disabled={props.busy || action().queued}
-              onClick={() => void props.submit(action().path, {})}
-            >
-              {action().label}
-            </Button>
-          )}
-        </Show>
-        <DropdownMenu label={`More for ${props.row.full_name}`} icon="more" triggerClass={iconButton} items={items()} />
-      </span>
-      <Show when={props.row.offers.length}>
-        <ul
-          class="col-span-full -mr-2 -mb-2 -ml-3.5 list-none border-t border-border-soft p-0 max-phone:-mb-3 max-phone:-ml-3"
-          aria-label={`features of ${props.row.full_name}`}
+        <span
+          data-part="acts"
+          class="flex min-w-35 items-center justify-end gap-1 max-phone:col-start-3 max-phone:row-start-1 max-phone:min-w-0"
         >
+          <Show when={props.row.action}>
+            {(action) => (
+              <Button
+                small
+                type="button"
+                class="max-phone:hidden"
+                disabled={props.busy || action().queued}
+                onClick={() => void props.submit(action().path, {})}
+              >
+                {action().label}
+              </Button>
+            )}
+          </Show>
+          <DropdownMenu
+            label={`More for ${props.row.full_name}`}
+            icon="more"
+            triggerClass={iconButton}
+            items={items()}
+          />
+        </span>
+      </div>
+      <Show when={props.row.offers.length}>
+        <ul class="m-0 list-none border-t border-border-soft p-0" aria-label={`features of ${props.row.full_name}`}>
           <For each={props.row.offers}>
             {(offer) => <OfferRow offer={offer} submit={props.submit} busy={props.busy} />}
           </For>
@@ -477,7 +484,8 @@ export default function ReposPage() {
         sub="Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch and a valid settings file."
         actions={
           <Button type="button" onClick={() => setCreating(true)}>
-            New project
+            <Icon name="plus" />
+            <span class="max-phone:sr-only">New project</span>
           </Button>
         }
       />

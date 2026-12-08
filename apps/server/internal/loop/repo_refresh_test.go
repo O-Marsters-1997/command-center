@@ -1,12 +1,16 @@
 package loop_test
 
 import (
+	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 )
 
 func queueRepoRefresh(t *testing.T, st *storepkg.Store, repo string) {
@@ -37,6 +41,25 @@ func TestRepoRefresh(t *testing.T) {
 			if got := repoByName(t, st, name); got.Phase != derive.RepoReady || !got.SettingsReadAt.Equal(testAt) {
 				t.Errorf("%s = %+v, want ready with its settings read at %v", name, got, testAt)
 			}
+		}
+		if pending, err := st.PendingIntents(t.Context(), derive.VerbRefreshRepo); err != nil || len(pending) != 0 {
+			t.Errorf("pending refresh-repo intents = %+v (err %v), want none", pending, err)
+		}
+	})
+
+	t.Run("keeps the repo's phase when the check cannot reach github", func(t *testing.T) {
+		t.Parallel()
+		st := openStore(t)
+		upsertRepoAs(t, st, "acme/ready", derive.RepoReady)
+		queueRepoRefresh(t, st, "acme/ready")
+		unreachable := func(_ context.Context, _ string, repo repos.Repo, _ time.Time) (repos.Repo, error) {
+			return repo, errors.New("gh: connection refused")
+		}
+
+		runOnce(t, validatingLoop(t, st, unreachable))
+
+		if got := repoByName(t, st, "acme/ready"); got.Phase != derive.RepoReady {
+			t.Errorf("phase = %q, want %q", got.Phase, derive.RepoReady)
 		}
 		if pending, err := st.PendingIntents(t.Context(), derive.VerbRefreshRepo); err != nil || len(pending) != 0 {
 			t.Errorf("pending refresh-repo intents = %+v (err %v), want none", pending, err)

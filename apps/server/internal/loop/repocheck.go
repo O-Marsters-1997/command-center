@@ -55,12 +55,12 @@ func (l *Loop) applyTrackIntents(ctx context.Context, in derive.Input) error {
 		if err != nil {
 			return handled{}, fmt.Errorf("list repos: %w", err)
 		}
-		repo := repos.Repo{Name: string(intent.Ticket), TrackedAt: l.clock.Now()}
-		if i := slices.IndexFunc(tracked, func(r repos.Repo) bool { return strings.EqualFold(r.Name, repo.Name) }); i >= 0 {
-			if tracked[i].Phase == derive.RepoReady {
-				return succeeded, nil
-			}
-			repo = tracked[i]
+		repo, ok := findRepo(tracked, string(intent.Ticket))
+		if ok && repo.Phase == derive.RepoReady {
+			return succeeded, nil
+		}
+		if !ok {
+			repo = repos.Repo{Name: string(intent.Ticket), TrackedAt: l.clock.Now()}
 		}
 		repo.SeedPath = intent.Payload
 		if repo.Remote == "" {
@@ -87,20 +87,30 @@ func (l *Loop) applyRepoRefreshIntents(ctx context.Context, in derive.Input) err
 		if err != nil {
 			return handled{}, fmt.Errorf("list repos: %w", err)
 		}
-		i := slices.IndexFunc(tracked, func(r repos.Repo) bool { return strings.EqualFold(r.Name, string(intent.Ticket)) })
-		if i < 0 {
+		repo, ok := findRepo(tracked, string(intent.Ticket))
+		if !ok {
 			return failedWith("the repo is not tracked"), nil
 		}
-		repo := tracked[i]
 		if repo.Phase == derive.RepoCloning {
 			return succeeded, nil
 		}
-		repo.Phase, repo.RefusalKind, repo.Refusal = derive.RepoCloning, derive.RefusalUnknown, ""
-		if err := l.repos.SetRepoState(ctx, repo); err != nil {
-			return handled{}, fmt.Errorf("recheck %s: %w", repo.Name, err)
+		settled, err := l.validate(ctx, l.cfg.DataDir, repo, l.clock.Now())
+		if err != nil {
+			return failedWith(err.Error()), nil
+		}
+		if err := l.repos.SetRepoState(ctx, settled); err != nil {
+			return handled{}, fmt.Errorf("set state of %s: %w", repo.Name, err)
 		}
 		return succeeded, nil
 	})
+}
+
+func findRepo(tracked []repos.Repo, name string) (repos.Repo, bool) {
+	i := slices.IndexFunc(tracked, func(r repos.Repo) bool { return strings.EqualFold(r.Name, name) })
+	if i < 0 {
+		return repos.Repo{}, false
+	}
+	return tracked[i], true
 }
 
 func RepoNameForDir(ctx context.Context, dir string, tracked []repos.Repo) (name string, ok bool) {

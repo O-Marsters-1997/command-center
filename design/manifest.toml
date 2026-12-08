@@ -338,7 +338,7 @@ app = '[data-route="repos"] [data-part="search"]'
 [[pair.element]]
 name = "pj-repo"
 prototype = ".pj-repo"
-app = '[data-route="repos"] section[data-scope] > ul > li'
+app = '[data-route="repos"] [data-part="repo"]'
 
 [[pair.element]]
 name = "pj-main"
