@@ -71,6 +71,7 @@ type Opened = { above: DiffLine[]; below: DiffLine[]; gap: GapRow };
 
 const lineSelector = "details.diff-file[open] tr.diff-line:not([hidden])";
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+const checkPath = "m5 12.5 4.5 4.5L19 7.5";
 const shieldPath = "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z";
 const commentPath = "M4 5h16v11H9l-5 4Z";
 const folderPath = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
@@ -603,7 +604,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               onChange={(e) => setViewed(file().Path, e.currentTarget.checked)}
             />
             <span class="grid size-3.5 place-items-center rounded-[4px] shadow-[inset_0_0_0_1.5px_var(--color-border-strong)] peer-checked:bg-s-done peer-checked:shadow-none">
-              <Icon class="size-[11px] text-raised opacity-0 [stroke-width:2] group-has-checked/viewed:opacity-100" d="m5 12.5 4.5 4.5L19 7.5" />
+              <Icon class="size-[11px] text-raised opacity-0 [stroke-width:2] group-has-checked/viewed:opacity-100" d={checkPath} />
             </span>
             Viewed
           </label>
@@ -718,7 +719,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                 >
                   <span class="grid size-3.5 flex-none place-items-center">
                     <Show when={f().Path in viewedFiles()} fallback={<Show when={f().protected}><Icon class="size-[13px] text-muted" d={shieldPath} /></Show>}>
-                      <Icon class="size-[13px] text-s-done" d="m5 12.5 4.5 4.5L19 7.5" />
+                      <Icon class="size-[13px] text-s-done" d={checkPath} />
                     </Show>
                   </span>
                   <span
@@ -767,7 +768,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
         <IconButton
           icon="back"
           label="Back"
-          title="Back to the transcript  Esc"
+          title="Back to the transcript  D"
           onClick={() => navigate(props.view.session_path)}
         />
         <Show when={total() > 0}>
