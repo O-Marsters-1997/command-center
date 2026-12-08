@@ -505,7 +505,7 @@ Stories:
 
 ## DescriptionList
 
-Term and detail pairs. `stack` lays `dt`/`dd` as a two-column grid; `rows` wraps each pair in a `div`.
+Term and detail pairs. `stack` lays `dt`/`dd` as a two-column grid; `rows` wraps each pair in a `div`, detail left and term right.
 
 Source: `packages/ui/src/description-list.tsx`
 Primitive: `DescriptionList`
@@ -523,7 +523,7 @@ Variants:
 Stories:
 
 - `description-list--stack` (Stack): a sidebar lists a few facts about one thing as label and value pairs.
-- `description-list--rows` (Rows): a key sheet pairs a wide key column with what each key does.
+- `description-list--rows` (Rows): a key sheet lists what each key does with the key at the right edge.
 
 ## Dialog
 
