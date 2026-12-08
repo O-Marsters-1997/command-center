@@ -11,7 +11,12 @@ type Choice struct {
 	Label string `json:"label"`
 }
 
-func titleCase(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
+func titleCase(s string) string {
+	if s == "" {
+		return ""
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
 
 func modelLabel(id string) string {
 	parts := strings.Split(strings.TrimPrefix(id, "claude-"), "-")
