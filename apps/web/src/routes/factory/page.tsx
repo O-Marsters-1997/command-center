@@ -264,27 +264,18 @@ export function FactoryPage() {
       <Errored fallback={<Alert word="failed">The factory failed to load.</Alert>}>
         <Loading fallback={<Skeleton label="Loading the factory" />}>
           <PageBar
+            class="mb-6!"
             title="Factory"
-            sub={
-              <span class="inline-flex gap-x-4">
-                <StatusDot word="running" pulse={view.counts.working > 0}>
-                  {view.counts.working} {plural(view.counts.working, "agent", "agents")} working
-                </StatusDot>
-                <Show when={view.counts.needs_you}>
-                  <StatusDot word="failed">
-                    {view.counts.needs_you} {plural(view.counts.needs_you, "needs", "need")} you
-                  </StatusDot>
-                </Show>
-                <StatusDot word="attention">{view.counts.reviewing} to review</StatusDot>
-                <StatusDot word="done">{view.counts.merged} merged</StatusDot>
-              </span>
-            }
+            sub={view.sub}
             actions={
               <Button
                 variant={view.pause.action.primary ? "primary" : "default"}
                 disabled={pausing()}
                 onClick={() => void run(togglePause(view.pause.action.path))}
               >
+                <Show when={!view.pause.action.primary}>
+                  <Icon name="pause" class="size-3.5" />
+                </Show>
                 {view.pause.action.label}
               </Button>
             }
@@ -292,10 +283,11 @@ export function FactoryPage() {
               <TabLinks
                 label="Factory view"
                 links={[
-                  { href: tabHref(location.search, TabQueue), label: "Queue", current: view.tab === TabQueue },
+                  { href: tabHref(location.search, TabQueue), label: "Queue", icon: "launch", current: view.tab === TabQueue },
                   {
                     href: tabHref(location.search, TabPipeline),
                     label: "Pipeline",
+                    icon: "board",
                     current: view.tab === TabPipeline,
                   },
                 ]}
