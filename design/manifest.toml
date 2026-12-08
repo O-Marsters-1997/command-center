@@ -260,7 +260,7 @@ app = '[data-route="tickets"] [data-component="tab-links"]'
 [[pair.element]]
 name = "tk-toolbar"
 prototype = ".toolbar"
-app = '[data-route="tickets"] div:has(> [data-component="search-input"])'
+app = '[data-route="tickets"] [data-part="toolbar"]'
 
 [[pair.element]]
 name = "tk-body"
@@ -276,6 +276,16 @@ app = '[data-route="tickets"] [data-row]'
 name = "tk-box"
 prototype = ".tk-box"
 app = '[data-route="tickets"] [data-row] [data-component="checkbox"]'
+
+[[pair.element]]
+name = "tk-main"
+prototype = ".tk-main"
+app = '[data-route="tickets"] [data-row] [data-part="main"]'
+
+[[pair.element]]
+name = "tk-verbs"
+prototype = ".tk-verbs"
+app = '[data-route="tickets"] [data-row] [data-part="verbs"]'
 
 [[pair]]
 id = "factory"

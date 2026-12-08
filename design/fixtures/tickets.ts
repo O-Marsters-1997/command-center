@@ -122,6 +122,7 @@ function ticketRow(t: ProtoTicket): Row {
     glyph: t.glyph,
     alive: !!t.spin,
     pr_number: t.pr ? Number(t.pr.slice(1)) : 0,
+    pr_url: t.pr ? `https://github.com/${t.repo}/pull/${t.pr.slice(1)}` : "",
     selectable: !!t.select,
     feature_title: t.featureTitle,
     buttons: t.verbs.map(button),

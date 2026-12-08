@@ -80,7 +80,7 @@ async function open(body: object) {
 test("renders the purpose line, filter tabs and a row per ticket", async () => {
   const page = await open(board);
 
-  expect(page.querySelector("h1 + p")?.textContent).toBe("2 open across 1 feature in 1 project.");
+  expect(page.querySelector("h1 + p")?.textContent).toBe("2 open across 1 feature");
   expect(page.querySelector("nav[aria-label='ticket filters'] a[aria-current=page]")?.getAttribute("href")).toBe("/tickets");
   expect([...page.querySelectorAll("section[data-section]")].map((s) => s.getAttribute("data-section"))).toEqual([
     "ready",
@@ -89,7 +89,7 @@ test("renders the purpose line, filter tabs and a row per ticket", async () => {
   const rows = [...page.querySelectorAll("a[data-ref]")];
   expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/s/acme/web/1", "/s/acme/web/1"]);
   expect(rows[1]?.textContent).toContain("untitled");
-  expect(rows[1]?.textContent).toContain("Locks 1 ticket.");
+  expect(rows[1]?.closest("[data-row]")?.textContent).toContain("Locks 1 ticket.");
   expect(page.querySelectorAll("[data-armed]").length).toBe(1);
 });
 
