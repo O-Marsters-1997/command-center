@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 )
 
@@ -97,7 +98,7 @@ func (a *Agent) Step(ctx context.Context) error {
 			run.finished = true
 			continue
 		}
-		if err := a.turn(run); err != nil {
+		if err := run.turn(now); err != nil {
 			return fmt.Errorf("play turn for %s: %w", run.issue.branch, err)
 		}
 		if now.Before(run.started.Add(run.issue.AgentAfter)) {
@@ -113,22 +114,51 @@ func (a *Agent) Step(ctx context.Context) error {
 	return nil
 }
 
-func (*Agent) turn(run *agentRun) error {
-	in, out := 200+run.rng.IntN(800), 50+run.rng.IntN(200)
-	run.turns++
-	run.tokensIn += in
-	run.tokensOut += out
-	return run.write(map[string]any{
-		"type": "assistant", "request_id": fmt.Sprintf("req-%s-%d", run.issue.ID, run.turns),
+var readOnlyTools = []string{"Read", "Grep", "Glob"}
+
+func (r *agentRun) turn(now time.Time) error {
+	in, out := 200+r.rng.IntN(800), 50+r.rng.IntN(200)
+	r.turns++
+	r.tokensIn += in
+	r.tokensOut += out
+	content := []map[string]any{{"type": "text", "text": "working on " + r.issue.Title}}
+	files := slices.Sorted(maps.Keys(r.issue.Files))
+	for i := range 1 + r.rng.IntN(3) {
+		content = append(content, map[string]any{
+			"type": "tool_use", "id": fmt.Sprintf("tool-%s-%d-%d", r.issue.ID, r.turns, i),
+			"name":  readOnlyTools[r.rng.IntN(len(readOnlyTools))],
+			"input": map[string]string{"file_path": files[r.rng.IntN(len(files))]},
+		})
+	}
+	return r.write(map[string]any{
+		"type": "assistant", "timestamp": now, "request_id": fmt.Sprintf("req-%s-%d", r.issue.ID, r.turns),
 		"message": map[string]any{
 			"model":   "claude-sonnet-5",
 			"usage":   map[string]int{"input_tokens": in, "output_tokens": out},
-			"content": []map[string]any{{"type": "text", "text": "working on " + run.issue.Title}},
+			"content": content,
 		},
 	})
 }
 
+func (r *agentRun) rateLimitEvent(now time.Time) map[string]any {
+	window := func(span time.Duration, base, ramp float64) map[string]any {
+		into := now.Sub(simStart) % span
+		utilization := base + ramp*into.Hours()/span.Hours() + 0.04*r.rng.Float64()
+		return map[string]any{"utilization": utilization, "resetsAt": now.Add(span - into).Unix()}
+	}
+	return map[string]any{
+		"type": "rate_limit_event",
+		"rate_limit_info": map[string]any{"unifiedWindows": map[string]any{
+			string(agentlog.FiveHour): window(5*time.Hour, 0.3, 0.5),
+			string(agentlog.SevenDay): window(7*24*time.Hour, 0.25, 0.4),
+		}},
+	}
+}
+
 func (r *agentRun) finish(ctx context.Context, now time.Time) error {
+	if err := r.write(r.rateLimitEvent(now)); err != nil {
+		return fmt.Errorf("write rate limit event: %w", err)
+	}
 	if r.issue.Result == resultCrash && r.attempt == 1 {
 		r.finished = true
 		r.exitCode = 1
