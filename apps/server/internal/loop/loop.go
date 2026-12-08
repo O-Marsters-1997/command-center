@@ -210,6 +210,9 @@ func (l *Loop) intake(ctx context.Context, in derive.Input, timing *tickTiming) 
 	if err := l.applyTrackIntents(ctx, in); err != nil {
 		return fmt.Errorf("track: %w", err)
 	}
+	if err := l.applyRepoRefreshIntents(ctx, in); err != nil {
+		return fmt.Errorf("refresh repos: %w", err)
+	}
 	if err := l.timed(&timing.Validate, func() error { return l.validateCloningRepos(ctx) }); err != nil {
 		return fmt.Errorf("validate repos: %w", err)
 	}

@@ -49,21 +49,28 @@ type ImportError struct {
 }
 
 type RepoRow struct {
-	FullName      string           `json:"full_name"`
-	Tracked       bool             `json:"tracked"`
-	Path          string           `json:"path"`
-	RefusedBranch string           `json:"refused_branch"`
-	Project       string           `json:"project"`
-	Glyph         derive.GlyphWord `json:"glyph"`
-	Status        string           `json:"status"`
-	OpenTickets   int              `json:"open_tickets"`
-	Count         string           `json:"count"`
-	Base          string           `json:"base"`
-	Worktrees     int              `json:"worktrees"`
-	Synced        string           `json:"synced"`
-	Badge         string           `json:"badge"`
-	Steps         []CheckStep      `json:"steps"`
-	Offers        []FeatureOffer   `json:"offers"`
+	FullName      string                    `json:"full_name"`
+	Tracked       bool                      `json:"tracked"`
+	Path          string                    `json:"path"`
+	RefusedBranch string                    `json:"refused_branch"`
+	Project       string                    `json:"project"`
+	Glyph         derive.GlyphWord          `json:"glyph"`
+	Status        string                    `json:"status"`
+	OpenTickets   int                       `json:"open_tickets"`
+	Count         string                    `json:"count"`
+	Base          string                    `json:"base"`
+	Worktrees     int                       `json:"worktrees"`
+	Synced        string                    `json:"synced"`
+	Badge         string                    `json:"badge"`
+	Action        option.Option[RepoAction] `json:"action"`
+	Steps         []CheckStep               `json:"steps"`
+	Offers        []FeatureOffer            `json:"offers"`
+}
+
+type RepoAction struct {
+	Label  string `json:"label"`
+	Path   string `json:"path"`
+	Queued bool   `json:"queued"`
 }
 
 type ReposPage struct {
@@ -152,8 +159,25 @@ func trackedRow(r repos.Repo, open int) RepoRow {
 	return RepoRow{
 		FullName: r.Name, Tracked: true, Path: RepoPath(r.Name), Project: r.Project,
 		Glyph: glyph, Status: repoStatus(state, steps), OpenTickets: open, Count: repoCount(glyph, open),
-		Badge: repoBadge(state), Base: derive.DefaultBaseBranch,
+		Badge: repoBadge(state), Base: r.DefaultBranch,
 	}
+}
+
+func repoAction(r repos.Repo, queued bool) option.Option[RepoAction] {
+	var verb string
+	switch r.Phase {
+	case derive.RepoReady:
+		verb = "Refresh"
+	case derive.RepoRefused:
+		verb = "Check again"
+	case derive.RepoPhaseUnknown, derive.RepoCloning:
+		return option.None[RepoAction]()
+	}
+	action := RepoAction{Label: verb, Path: "/api" + RepoPath(r.Name) + "/refresh", Queued: queued}
+	if queued {
+		action.Label = verb + " queued"
+	}
+	return option.Some(action)
 }
 
 func repoCount(glyph derive.GlyphWord, open int) string {
@@ -241,7 +265,11 @@ func (r *Reader) projectsPane(
 	if err != nil {
 		return ProjectsPane{}, fmt.Errorf("load pending imports: %w", err)
 	}
-	pane := ProjectsPane{Groups: repoGroups(f, intents, offers)}
+	refreshing, err := r.reconcile.PendingIntents(ctx, derive.VerbRefreshRepo)
+	if err != nil {
+		return ProjectsPane{}, fmt.Errorf("load pending repo refreshes: %w", err)
+	}
+	pane := ProjectsPane{Groups: repoGroups(f, intents, refreshing, offers)}
 	pane.Shipped = ShippedToggle{On: shipped, Path: withQuery("/repos", Params{Shipped: !shipped}.Query())}
 	if !shipped {
 		pane.Groups, pane.Shipped.Hidden = hideShipped(f, pane.Groups)
@@ -256,7 +284,7 @@ func (r *Reader) projectsPane(
 	return pane, nil
 }
 
-func repoGroups(f frame, intents []derive.Intent, offers map[string][]ImportOffer) []RepoGroup {
+func repoGroups(f frame, intents, refreshing []derive.Intent, offers map[string][]ImportOffer) []RepoGroup {
 	open := openByRepo(f.rows)
 	running := make(map[string]int)
 	for _, row := range f.rows {
@@ -283,6 +311,9 @@ func repoGroups(f frame, intents []derive.Intent, offers map[string][]ImportOffe
 		for _, name := range members {
 			row := trackedRow(byName[name], open[name])
 			row.Worktrees = worktrees[name]
+			row.Action = repoAction(byName[name], slices.ContainsFunc(refreshing, func(i derive.Intent) bool {
+				return strings.EqualFold(string(i.Ticket), name)
+			}))
 			row.Synced = "never"
 			if at := byName[name].SettingsReadAt; !at.IsZero() {
 				row.Synced = relative(f.now, at).Age

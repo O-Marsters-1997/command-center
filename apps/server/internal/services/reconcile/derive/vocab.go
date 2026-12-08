@@ -25,6 +25,7 @@ const (
 	VerbTrack          Verb = "track"
 	VerbRaise          Verb = "raise"
 	VerbAdoptHead      Verb = "adopt-head"
+	VerbRefreshRepo    Verb = "refresh-repo"
 )
 
 type RunKind string
@@ -55,7 +56,7 @@ var (
 	allVerbs  = []Verb{
 		VerbLaunch, VerbKill, VerbReRun, VerbRetryPush, VerbRemoveWorktree, VerbCancel,
 		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbImport, VerbTrack,
-		VerbRaise, VerbAdoptHead,
+		VerbRaise, VerbAdoptHead, VerbRefreshRepo,
 	}
 	allRunKinds = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindResolve, RunKindVerify}
 )
@@ -101,7 +102,7 @@ func (v Verb) IsRowVerb() bool {
 	case VerbKill, VerbReRun, VerbRetryPush, VerbRemoveWorktree, VerbCancel,
 		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbRaise, VerbAdoptHead:
 		return true
-	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack:
+	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack, VerbRefreshRepo:
 		return false
 	}
 	return false

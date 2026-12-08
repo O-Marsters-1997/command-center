@@ -165,7 +165,10 @@ func (s *Sandbox) LandOnMain(ctx context.Context, repoName string, files map[str
 func (s *Sandbox) Repos(trackedAt time.Time) []repos.Repo {
 	out := make([]repos.Repo, 0, len(s.repos))
 	for _, r := range s.repos {
-		out = append(out, repos.Repo{Name: r.scenarioName, Remote: r.origin, Phase: derive.RepoReady, TrackedAt: trackedAt})
+		out = append(out, repos.Repo{
+			Name: r.scenarioName, Remote: r.origin, Phase: derive.RepoReady, TrackedAt: trackedAt,
+			DefaultBranch: derive.DefaultBaseBranch,
+		})
 	}
 	return out
 }

@@ -81,6 +81,28 @@ func (l *Loop) applyTrackIntents(ctx context.Context, in derive.Input) error {
 	})
 }
 
+func (l *Loop) applyRepoRefreshIntents(ctx context.Context, in derive.Input) error {
+	return l.eachPendingIntent(ctx, in, derive.VerbRefreshRepo, func(intent derive.Intent) (handled, error) {
+		tracked, err := l.repos.Repos(ctx)
+		if err != nil {
+			return handled{}, fmt.Errorf("list repos: %w", err)
+		}
+		i := slices.IndexFunc(tracked, func(r repos.Repo) bool { return strings.EqualFold(r.Name, string(intent.Ticket)) })
+		if i < 0 {
+			return failedWith("the repo is not tracked"), nil
+		}
+		repo := tracked[i]
+		if repo.Phase == derive.RepoCloning {
+			return succeeded, nil
+		}
+		repo.Phase, repo.RefusalKind, repo.Refusal = derive.RepoCloning, derive.RefusalUnknown, ""
+		if err := l.repos.SetRepoState(ctx, repo); err != nil {
+			return handled{}, fmt.Errorf("recheck %s: %w", repo.Name, err)
+		}
+		return succeeded, nil
+	})
+}
+
 func RepoNameForDir(ctx context.Context, dir string, tracked []repos.Repo) (name string, ok bool) {
 	origin, err := git.OriginURL(ctx, dir)
 	if err != nil {
