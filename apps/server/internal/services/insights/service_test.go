@@ -114,6 +114,9 @@ func TestService_Page(t *testing.T) {
 		if want := "/api/insights/chart?feature=feat-a&repo=alpha"; page.ChartSrc != want {
 			t.Errorf("Page chart src = %q, want %q", page.ChartSrc, want)
 		}
+		if want := "By feature"; page.StageBarsBy != want {
+			t.Errorf("Page stage bars by = %q, want %q for a repo scope", page.StageBarsBy, want)
+		}
 		if got := page.Limits[0].ResetsIn; got != "in 1d 2h" {
 			t.Errorf("Page limit resets in = %q, want %q", got, "in 1d 2h")
 		}

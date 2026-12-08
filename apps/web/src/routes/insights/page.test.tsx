@@ -6,6 +6,7 @@ import { createApp } from "../../app.tsx";
 afterEach(() => vi.unstubAllGlobals());
 
 const tile = (Metric: string, label: string, figure: string) => ({
+  current: true,
   Metric,
   label,
   figure,

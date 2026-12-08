@@ -106,18 +106,7 @@ function Controls(props: { children?: JSX.Element }) {
   );
 }
 
-function TileToggle(props: { label: string; tiles: TileView[]; selected: string; onPick: (path: string) => void }) {
-  return (
-    <ToggleGroup
-      label={props.label}
-      options={props.tiles.map((t) => ({ value: t.path, label: t.label }))}
-      value={props.tiles.find((t) => String(t.Metric) === props.selected)?.path ?? ""}
-      onChange={props.onPick}
-    />
-  );
-}
-
-function TabToggle(props: { label: string; tabs: ScopeTab[]; onPick: (path: string) => void }) {
+function TabToggle(props: { label: string; tabs: Pick<ScopeTab, "label" | "path" | "current">[]; onPick: (path: string) => void }) {
   return (
     <ToggleGroup
       label={props.label}
@@ -371,10 +360,10 @@ function Merged(props: { rows: MergedView[]; days: number }) {
               <For each={props.rows}>
                 {(r) => (
                   <tr>
-                    <th scope="row">
+                    <th scope="row" class="pl-0">
                       <a
                         class="inline-flex max-w-[420px] items-center gap-2 text-ui font-medium text-fg no-underline hover:[&>span:nth-child(2)]:underline max-phone:min-h-11 max-phone:max-w-60"
-                        href={r.href || undefined}
+                        href={r.href}
                         data-part="ins-tk"
                       >
                         <StatusDot word="done" title="Merged" />
@@ -606,8 +595,8 @@ export function Insights() {
   const navigate = useNavigate();
   const page = useView<InsightsPage>(() => `/insights${location.search}`, "label");
   const days = () => Number.parseInt(page.params.range, 10);
-  const selected = () => page.tiles.find((t) => t.Metric === page.cost.Selected);
-  const reworkSelected = () => page.rework_view.find((t) => String(t.Metric) === page.rework.Selected);
+  const selected = () => page.tiles.find((t) => t.current);
+  const reworkSelected = () => page.rework_view.find((t) => t.current);
 
   const pick = (key: string) => (value: string) => {
     const query = new URLSearchParams(location.search);
@@ -656,7 +645,7 @@ export function Insights() {
                   </Sec>
                   <Sec id="cost-h" title="Per merged ticket" note="Median per ticket, from launch to merge.">
                     <Controls>
-                      <TileToggle label="Metric" tiles={page.tiles} selected={page.cost.Selected} onPick={navigate} />
+                      <TabToggle label="Metric" tabs={page.tiles} onPick={navigate} />
                       <TabToggle label="Grouping" tabs={page.views} onPick={navigate} />
                       <ScopeSelect
                         label="Feature"
@@ -681,12 +670,7 @@ export function Insights() {
                     note="How many pushes merged tickets needed before CI went green, and what the extra pushes cost."
                   >
                     <Controls>
-                      <TileToggle
-                        label="Rework metric"
-                        tiles={page.rework_view}
-                        selected={page.rework.Selected}
-                        onPick={navigate}
-                      />
+                      <TabToggle label="Rework metric" tabs={page.rework_view} onPick={navigate} />
                     </Controls>
                     <Card class={chartBox}>
                       <Figure tile={reworkSelected()} line={reworkSelected()?.label ?? ""} days={days()} />
@@ -724,7 +708,7 @@ export function Insights() {
                         <StageList rows={page.stage_ranked} />
                         <Show when={page.stage_bars.length > 0}>
                           <p class="mt-4 mb-2 border-t border-border-soft pt-3 text-sm font-medium text-muted">
-                            {page.params.repo ? "By feature" : "By repo"}
+                            {page.stage_bars_by}
                           </p>
                           <StageBars bars={page.stage_bars} />
                         </Show>

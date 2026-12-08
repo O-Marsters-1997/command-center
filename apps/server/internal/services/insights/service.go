@@ -138,6 +138,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		StageFlow:   flow,
 		StageRanked: stageRanked(flow),
 		StageBars:   stageBars(stages.Bars),
+		StageBarsBy: stageBarsBy(p),
 		StageSource: stageSource(stages.Source),
 		Skills:      skillViews(stages.Skills),
 		Bands:       bandViews(c.rework.Columns),

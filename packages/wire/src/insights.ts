@@ -31,6 +31,7 @@ export interface Page {
   stage_flow: StageRow[];
   stage_ranked: StageRow[];
   stage_bars: StageBarView[];
+  stage_bars_by: string;
   stage_source: string;
   skills: SkillView[];
   bands: BandView[];
@@ -107,6 +108,7 @@ export interface TileView extends insight.Tile {
   chip: string;
   path: string;
   spark: string;
+  current: boolean;
 }
 export interface KPIView {
   label: string;

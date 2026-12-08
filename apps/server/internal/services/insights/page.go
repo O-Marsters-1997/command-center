@@ -48,6 +48,7 @@ type Page struct {
 	StageFlow   []StageRow     `json:"stage_flow"`
 	StageRanked []StageRow     `json:"stage_ranked"`
 	StageBars   []StageBarView `json:"stage_bars"`
+	StageBarsBy string         `json:"stage_bars_by"`
 	StageSource string         `json:"stage_source"`
 	Skills      []SkillView    `json:"skills"`
 	Bands       []BandView     `json:"bands"`
@@ -199,6 +200,7 @@ type TileView struct {
 	Chip        string `json:"chip"`
 	Path        string `json:"path"`
 	Spark       string `json:"spark"`
+	Current     bool   `json:"current"`
 }
 
 func StageRows(shares []derive.StageShare) []StageRow {
@@ -248,6 +250,13 @@ func stageBars(bars []derive.StageBar) []StageBarView {
 		views[i] = StageBarView{Label: b.Label, Rows: StageRows(b.Shares)}
 	}
 	return views
+}
+
+func stageBarsBy(p Params) string {
+	if p.Repo != "" {
+		return "By feature"
+	}
+	return "By repo"
 }
 
 func stageSource(src derive.StageSource) string {
@@ -376,7 +385,8 @@ func buildReworkTiles(p Params, rework derive.Rework) []TileView {
 		m := derive.ReworkMetric(t.Metric)
 		tv := TileView{
 			Tile: t, Label: reworkLabels[m], Figure: "—", Chip: chipText(t),
-			Path: p.path(pagePath, func(n *Params) { n.Rework = m }),
+			Path:    p.path(pagePath, func(n *Params) { n.Rework = m }),
+			Current: m == rework.Selected,
 		}
 		if t.N > 0 {
 			tv.Figure = fmt.Sprintf("%.0f%%", t.Median*100)
@@ -417,7 +427,8 @@ func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
 	for i, t := range cost.Tiles {
 		tv := TileView{
 			Tile: t, Label: tileLabels[t.Metric], Figure: "—", Chip: chipText(t),
-			Path: p.path(pagePath, func(n *Params) { n.Metric = t.Metric }),
+			Path:    p.path(pagePath, func(n *Params) { n.Metric = t.Metric }),
+			Current: t.Metric == cost.Selected,
 		}
 		switch {
 		case t.N == 0:
