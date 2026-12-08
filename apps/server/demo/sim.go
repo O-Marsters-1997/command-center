@@ -23,6 +23,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 )
 
 const maxAgents = 4
@@ -184,6 +185,9 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario, assets fs.FS)
 			return nil, fmt.Errorf("track repo %s: %w", repo.Name, err)
 		}
 	}
+	if err := groupProjects(ctx, reposModule, sc.Repos, clock.Now()); err != nil {
+		return nil, err
+	}
 
 	s := &Sim{
 		scenario: sc, clock: clock, sandbox: sb, forge: forge, agent: agent, app: instance,
@@ -197,6 +201,25 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario, assets fs.FS)
 		}
 	}
 	return s, nil
+}
+
+func groupProjects(ctx context.Context, m *repos.Module, scenario []Repo, at time.Time) error {
+	var created []string
+	for _, r := range scenario {
+		if r.Project == "" {
+			continue
+		}
+		if !slices.Contains(created, r.Project) {
+			if err := m.CreateProject(ctx, repos.NewProject{Name: r.Project, At: at}); err != nil {
+				return fmt.Errorf("create project %s: %w", r.Project, err)
+			}
+			created = append(created, r.Project)
+		}
+		if err := m.SetRepoProject(ctx, r.Name, r.Project); err != nil {
+			return fmt.Errorf("assign %s to project %s: %w", r.Name, r.Project, err)
+		}
+	}
+	return nil
 }
 
 func features(issues []issue) []string {
@@ -239,7 +262,9 @@ func (s *Sim) Tick(ctx context.Context) error {
 	return nil
 }
 
-func Serve(ctx context.Context, logger *slog.Logger, sc Scenario, speed float64, addr string, assets fs.FS) error {
+func Serve(
+	ctx context.Context, logger *slog.Logger, sc Scenario, speed float64, warm time.Duration, addr string, assets fs.FS,
+) error {
 	sim, err := NewSim(ctx, logger, sc, assets)
 	if err != nil {
 		return fmt.Errorf("create sim: %w", err)
@@ -249,6 +274,11 @@ func Serve(ctx context.Context, logger *slog.Logger, sc Scenario, speed float64,
 			logger.Error("close demo", "err", err)
 		}
 	}()
+	for sim.clock.Now().Sub(simStart) < warm {
+		if err := sim.Tick(ctx); err != nil {
+			return fmt.Errorf("warm tick: %w", err)
+		}
+	}
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

@@ -21,6 +21,7 @@ type Scenario struct {
 // Repo defines a sandbox origin seeded with Files on main.
 type Repo struct {
 	Name        string
+	Project     string
 	Stacking    bool
 	CompatCheck string
 	Files       map[string]string

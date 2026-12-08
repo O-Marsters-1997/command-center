@@ -14,6 +14,7 @@ const (
 	mainHorizon  = 45 * time.Minute
 	compatCheck  = "compat"
 	cleanOutcome = 0.65
+	demoProject  = "acme"
 )
 
 var (
@@ -39,6 +40,7 @@ func Generate(seed int64, tickets int) Scenario {
 			Files:    seedFiles(repoNames[n]),
 		}
 	}
+	repos[0].Project, repos[1].Project = demoProject, demoProject
 	repos[1].CompatCheck = compatCheck
 	features := featureNames[:2+rng.IntN(2)]
 

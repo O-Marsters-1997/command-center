@@ -190,12 +190,64 @@ id = "tickets"
 route = "/tickets"
 prototype = "tickets.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".toolbar", ".tk-tabs", ".tk-body", ".tk", ".tk-box", ".tk-main", ".tk-verbs"]
+
+[[pair.element]]
+name = "tk-tabs"
+prototype = ".tk-tabs"
+app = '[data-route="tickets"] [data-component="tab-links"]'
+
+[[pair.element]]
+name = "tk-toolbar"
+prototype = ".toolbar"
+app = '[data-route="tickets"] div:has(> [data-component="search-input"])'
+
+[[pair.element]]
+name = "tk-body"
+prototype = ".tk-body"
+app = '[data-route="tickets"] #board'
+
+[[pair.element]]
+name = "tk-row"
+prototype = ".tk"
+app = '[data-route="tickets"] [data-row]'
+
+[[pair.element]]
+name = "tk-box"
+prototype = ".tk-box"
+app = '[data-route="tickets"] [data-row] [data-component="checkbox"]'
 
 [[pair]]
 id = "factory"
 route = "/factory"
 prototype = "factory.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".page-cols", ".fq-side", ".slots", ".slot", ".fw", ".fw-waves", ".q-pos"]
+
+[[pair.element]]
+name = "fq-cols"
+prototype = ".page-cols"
+app = '[data-route="factory"] div:has(> aside[aria-label="Concurrency"])'
+
+[[pair.element]]
+name = "fq-side"
+prototype = ".fq-side"
+app = '[data-route="factory"] aside[aria-label="Concurrency"]'
+
+[[pair.element]]
+name = "slots"
+prototype = ".slots"
+app = '[data-route="factory"] aside[aria-label="Concurrency"] > ul'
+
+[[pair.element]]
+name = "slot"
+prototype = ".slot"
+app = '[data-route="factory"] aside[aria-label="Concurrency"] > ul > li'
+
+[[pair.element]]
+name = "fw"
+prototype = ".fw"
+app = '[data-route="factory"] section[aria-label="Waves by feature"] > ul'
 
 [[pair]]
 id = "feature-health"
@@ -244,9 +296,56 @@ id = "insights"
 route = "/insights"
 prototype = "insights.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".page-cols", ".ins-sec", ".ins-ctl", ".chart-box", ".usage", ".ins-stages", ".ins-grid", ".ins-tk"]
+
+[[pair.element]]
+name = "ins-cols"
+prototype = ".page-cols"
+app = '[data-route="insights"] div:has(> aside[aria-label="Limits and stages"])'
+
+[[pair.element]]
+name = "ins-sec"
+prototype = ".ins-sec"
+app = '[data-route="insights"] section[aria-labelledby="cost-h"]'
+
+[[pair.element]]
+name = "usage"
+prototype = ".usage"
+app = '[data-route="insights"] ul[aria-label="limits"]'
+
+[[pair.element]]
+name = "ins-stages"
+prototype = ".ins-stages"
+app = '[data-route="insights"] section[aria-labelledby="stage-share-h"] ul'
+
+[[pair.element]]
+name = "ins-grid"
+prototype = ".ins-grid"
+app = '[data-route="insights"] div:has(> section[aria-labelledby="parks-h"])'
 
 [[pair]]
 id = "repos"
 route = "/repos"
 prototype = "projects.html"
 fixture = "bun design/fixtures/views.ts"
+required = [".pj-search", ".pj-repo", ".pj-main", ".pj-name", ".pj-status", ".pj-counts", ".pj-sync", ".pj-acts"]
+
+[[pair.element]]
+name = "pj-search"
+prototype = ".pj-search"
+app = '[data-route="repos"] [data-component="search-input"]'
+
+[[pair.element]]
+name = "pj-repo"
+prototype = ".pj-repo"
+app = '[data-route="repos"] section[data-scope] > ul > li'
+
+[[pair.element]]
+name = "pj-main"
+prototype = ".pj-main"
+app = '[data-route="repos"] section[data-scope] > ul > li > div'
+
+[[pair.element]]
+name = "pj-name"
+prototype = ".pj-name"
+app = '[data-route="repos"] section[data-scope] > ul > li > div > a > span > b'
