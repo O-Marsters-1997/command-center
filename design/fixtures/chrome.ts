@@ -6,6 +6,7 @@ import type {
   NavItem,
   Palette,
   PaletteEntry,
+  PaletteGroup,
   Rail,
   RailGroup,
   ScopeChoice,
@@ -145,7 +146,14 @@ function palette(p: Prototype): Palette {
           : pagePath(e.href ?? "");
     return { kind, glyph: (e.glyph || "") as GlyphWord, title: e.title, meta: kind === "page" ? keys(e.meta) : e.meta, path };
   });
-  return { entries };
+  const groups: PaletteGroup[] = [];
+  for (const entry of entries) {
+    const label = `${entry.kind[0]!.toUpperCase()}${entry.kind.slice(1)}s`;
+    const group = groups.find((g) => g.label === label);
+    if (group) group.entries.push(entry);
+    else groups.push({ label, entries: [entry] });
+  }
+  return { groups };
 }
 
 function keymap(p: Prototype): KeyGroup[] {

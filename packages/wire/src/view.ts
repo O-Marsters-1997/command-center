@@ -734,8 +734,12 @@ export interface PaletteEntry {
   meta: string;
   path: string;
 }
-export interface Palette {
+export interface PaletteGroup {
+  label: string;
   entries: PaletteEntry[];
+}
+export interface Palette {
+  groups: PaletteGroup[];
 }
 
 //////////
