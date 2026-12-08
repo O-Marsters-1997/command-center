@@ -1,5 +1,5 @@
 export const pageContent =
-  "min-w-0 flex-1 bg-canvas p-8 has-[>.changes]:overflow-visible has-[>.changes]:p-0 has-[>.session]:p-0 max-phone:p-4 max-phone:has-[>.session]:p-0 max-phone:group-data-[menu]/app:hidden";
+  "min-w-0 flex-1 bg-canvas p-8 [&>[data-route]:not([data-route=changes])]:mx-auto [&>[data-route]:not([data-route=changes])]:max-w-264has-[>.changes]:overflow-visible has-[>.changes]:p-0 has-[>.session]:p-0 max-phone:p-4 max-phone:has-[>.session]:p-0 max-phone:group-data-[menu]/app:hidden";
 
 export { sectionCount } from "@cc/ui/styles.ts";
 

@@ -24,6 +24,7 @@ export const iconNames = [
   "home",
   "activity",
   "keys",
+  "launch",
 ] as const;
 
 export type IconName = (typeof iconNames)[number];
@@ -103,6 +104,10 @@ export function Icon(props: { name: IconName; class?: string }) {
         <Match when={props.name === "keys"}>
           <rect x="1.5" y="4" width="13" height="8" rx="1.5" />
           <path d="M4 7h1M7 7h2M11 7h1M5 9.5h6" />
+        </Match>
+        <Match when={props.name === "launch"}>
+          <path d="M8 13.5V6M4.5 9.5L8 6l3.5 3.5" />
+          <path d="M3 3h10" />
         </Match>
       </Switch>
     </svg>
