@@ -397,7 +397,7 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		row := ActivityRow{
 			ID: rec.ID, Queued: rec.At, Glyph: st.Glyph, Action: string(rec.Verb), Auto: rec.QueuedBy == derive.QueuedByLoop,
 			Ref: ticketRef(string(rec.Ticket)), Outcome: st.Outcome, Detail: st.Detail, Trail: trailOf(rec.At, derive.Trail(st)),
-			Duration: "0s", OutcomeLabel: outcomeLabel(st.Outcome),
+			Duration: "0s", OutcomeLabel: titleCase(string(st.Outcome)),
 		}
 		if known {
 			row.Ref, row.Title, row.Feature = ticket.Repo+ticket.Ticket(), ticket.Title, ticket.Feature
@@ -433,13 +433,6 @@ func (r *Reader) ActivityPage(ctx context.Context, now time.Time, q url.Values) 
 		page.ReadError = fmt.Sprintf("Could not load memory: %v", peaksErr)
 	}
 	return page, nil
-}
-
-func outcomeLabel(o derive.IntentOutcome) string {
-	if o == "" {
-		return ""
-	}
-	return strings.ToUpper(string(o)[:1]) + string(o)[1:]
 }
 
 func (r *Reader) intentRun(
@@ -514,7 +507,7 @@ func buildTray(records []derive.IntentRecord, runs map[derive.TicketURL]derive.R
 			Phase: phaseLabel(st.Phase), Glyph: st.Glyph, Auto: rec.QueuedBy == derive.QueuedByLoop,
 			Since: Age{Age: shortAge(now.Sub(rec.At)), Stamp: rec.At.UTC().Format(time.RFC3339)},
 			Path:  viewkit.SessionPath(ticket), Trail: trailOf(rec.At, derive.Trail(st)),
-			Detail: "Queued " + shortAge(now.Sub(rec.At)) + " ago",
+			Detail: queuedDetail(now.Sub(rec.At)),
 		}
 		if st.Phase == derive.PhaseHeld {
 			item.UndoUntil = option.Some(rec.HoldUntil)
@@ -621,6 +614,13 @@ func applyActivities(rows []Row, activities []reconcile.Activity, now time.Time)
 		rows[i].Updated = Age{Age: shortAge(now.Sub(a.At)), Stamp: a.At.UTC().Format(time.RFC3339)}
 		rows[i].Last = firstLine(a.LastMessage)
 	}
+}
+
+func queuedDetail(d time.Duration) string {
+	if age := shortAge(d); age != "now" {
+		return "Queued " + age + " ago"
+	}
+	return "Queued just now"
 }
 
 func shortAge(d time.Duration) string {
