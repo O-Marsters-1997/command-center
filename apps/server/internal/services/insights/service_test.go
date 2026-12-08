@@ -139,7 +139,7 @@ func TestService_Page(t *testing.T) {
 		}
 		want := []insights.MergedView{{
 			Ticket: "#7", Title: "Fix it", Href: "/s/acme/alpha/7", Feature: "feat-a",
-			MergedAt: "2026-06-18T12:00:00Z", Tokens: "1.5k", Wall: "2h 00m",
+			MergedAt: "2026-06-18T12:00:00Z", Spend: "$0.00", Tokens: "1.5k", Wall: "2h 00m",
 		}}
 		if diff := cmp.Diff(want, page.Merged); diff != "" {
 			t.Errorf("Page merged mismatch (-want +got):\n%s", diff)

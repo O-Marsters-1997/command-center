@@ -94,6 +94,7 @@ type MergedView struct {
 	Href     string `json:"href"`
 	Feature  string `json:"feature"`
 	MergedAt string `json:"merged_at"`
+	Spend    string `json:"spend"`
 	Tokens   string `json:"tokens"`
 	Wall     string `json:"wall"`
 	Pushes   int    `json:"pushes"`
@@ -105,6 +106,7 @@ func mergedViews(rows []derive.MergedTicket) []MergedView {
 		views[i] = MergedView{
 			Ticket: ticketName(r.Ticket), Title: r.Title, Href: viewkit.SessionPath(r.Ticket), Feature: r.Feature,
 			MergedAt: r.MergedAt.UTC().Format(time.RFC3339),
+			Spend:    fmt.Sprintf("$%.2f", r.SpendUSD),
 			Tokens:   FormatMetric(derive.MetricTokens, float64(r.Tokens)),
 			Wall:     FormatMetric(derive.MetricWall, r.Wall.Seconds()),
 			Pushes:   r.Pushes,

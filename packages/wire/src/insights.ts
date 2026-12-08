@@ -43,6 +43,7 @@ export interface MergedView {
   href: string;
   feature: string;
   merged_at: string;
+  spend: string;
   tokens: string;
   wall: string;
   pushes: number /* int */;

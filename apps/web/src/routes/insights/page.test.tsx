@@ -34,6 +34,7 @@ const page = {
       href: "/s/o/r/7",
       feature: "feat-a",
       merged_at: "2026-01-01T00:00:00Z",
+      spend: "$4.12",
       tokens: "1.5k",
       wall: "2h 00m",
       pushes: 2,
@@ -99,6 +100,7 @@ test("the insights page renders its sections, limits and chart from the view mod
   const merged = container.querySelector('[data-part="ins-tk"]');
   expect(merged?.getAttribute("href")).toBe("/s/o/r/7");
   expect(merged?.textContent).toContain("Fix it");
+  expect(merged?.closest("tr")?.textContent).toContain("$4.12");
   const kpis = container.querySelector('[data-component="kpi-strip"]')?.textContent ?? "";
   expect(kpis).toContain("30.0k");
   expect(kpis).toContain("2 in the prior 30 days");

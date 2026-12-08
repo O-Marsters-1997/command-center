@@ -348,6 +348,9 @@ function Merged(props: { rows: MergedView[]; days: number }) {
                 <th scope="col">Feature</th>
                 <th scope="col">Merged</th>
                 <th scope="col" class="text-right">
+                  Spend
+                </th>
+                <th scope="col" class="text-right">
                   Tokens
                 </th>
                 <th scope="col" class="text-right">
@@ -377,6 +380,7 @@ function Merged(props: { rows: MergedView[]; days: number }) {
                     <td class="text-muted">
                       <time datetime={r.merged_at}>{shortAge(r.merged_at)}</time>
                     </td>
+                    <td class="text-right tabular-nums">{r.spend}</td>
                     <td class="text-right tabular-nums">{r.tokens}</td>
                     <td class="text-right tabular-nums">{r.wall}</td>
                     <td class="text-right tabular-nums">{r.pushes}</td>
@@ -420,8 +424,9 @@ function Parks(props: { rows: ParkView[]; days: number }) {
                 {(r) => (
                   <tr>
                     <th scope="row" class="w-full max-w-0">
-                      <span class="block truncate" title={r.example}>
-                        {r.reason}
+                      <span class="block truncate">{r.reason}</span>
+                      <span class="block truncate font-normal text-meta" title={r.example}>
+                        {r.example}
                       </span>
                     </th>
                     <BarCell share={r.share} value={r.times} />
