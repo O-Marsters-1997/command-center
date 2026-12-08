@@ -18,6 +18,7 @@ func Validate(ctx context.Context, dataDir string, r Repo, now time.Time) (Repo,
 	if err != nil {
 		return r, fmt.Errorf("check %s on github: %w", r.Name, err)
 	}
+	r.DefaultBranch = settings.DefaultBranch
 	kind, reason := repo.Refusal(repo.MergeSettings(settings))
 	if kind != repo.RefusalUnknown {
 		return Refuse(r, kind, reason), nil

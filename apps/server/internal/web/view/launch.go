@@ -102,13 +102,13 @@ type WaveView struct {
 	Tickets []Row            `json:"tickets"`
 }
 
-func waveViews(feature string, snap derive.Snapshot, rows []Row) []WaveView {
+func waveViews(waves []derive.Wave, rows []Row) []WaveView {
 	byURL := make(map[string]Row, len(rows))
 	for _, r := range rows {
 		byURL[r.URL] = r
 	}
 	var views []WaveView
-	for _, wave := range derive.Waves(feature, snap) {
+	for _, wave := range waves {
 		view := WaveView{Name: fmt.Sprintf("Wave %d", wave.N), Tickets: []Row{}}
 		merged := 0
 		for _, url := range wave.Tickets {
@@ -137,16 +137,20 @@ func waveViews(feature string, snap derive.Snapshot, rows []Row) []WaveView {
 }
 
 func waitsNote(waits []derive.TicketURL) string {
+	if len(waits) == 0 {
+		return ""
+	}
+	return "Unlocks " + whenMerged(waits)
+}
+
+func whenMerged(waits []derive.TicketURL) string {
 	refs := make([]string, len(waits))
 	for i, url := range waits {
 		refs[i] = ticketRef(string(url))
 	}
-	switch len(refs) {
-	case 0:
-		return ""
-	case 1:
-		return "Unlocks when " + refs[0] + " merges"
+	if len(refs) == 1 {
+		return "when " + refs[0] + " merges"
 	}
 	last := len(refs) - 1
-	return "Unlocks when " + strings.Join(refs[:last], ", ") + " and " + refs[last] + " merge"
+	return "when " + strings.Join(refs[:last], ", ") + " and " + refs[last] + " merge"
 }

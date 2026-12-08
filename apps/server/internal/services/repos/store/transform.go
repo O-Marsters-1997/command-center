@@ -35,7 +35,8 @@ func toRepo(row sqlc.ListReposRow) (derive.Repo, error) {
 		Name: row.Name, Remote: row.Remote, Phase: phase,
 		RefusalKind: kind, Refusal: row.Refusal.String,
 		SettingsSource: row.SettingsSource.String, SettingsReadAt: row.SettingsReadAt.Time,
-		TrackedAt: row.TrackedAt.Time, Project: row.Project.String,
+		DefaultBranch: row.DefaultBranch.String,
+		TrackedAt:     row.TrackedAt.Time, Project: row.Project.String,
 		SeedPath: row.SeedPath.String,
 	}, nil
 }

@@ -21,6 +21,7 @@ func SandboxValidate(ctx context.Context, dataDir string, repo repos.Repo, now t
 	}
 	repo.Phase, repo.RefusalKind, repo.Refusal = derive.RepoReady, derive.RefusalUnknown, ""
 	repo.SettingsSource, repo.SettingsReadAt = "defaults", now
+	repo.DefaultBranch = derive.DefaultBaseBranch
 	return repo, nil
 }
 

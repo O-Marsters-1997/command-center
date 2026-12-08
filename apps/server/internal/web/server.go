@@ -127,6 +127,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.HandleFunc("GET /", serveShell)
 	mux.Handle("GET /api/repos/search", s.handle(s.handleRepoSearch))
 	mux.Handle("POST /api/repos/track", s.handle(s.handleTrack))
+	mux.Handle("POST /api/repos/{owner}/{name}/refresh", s.handle(s.handleRepoRefresh))
 	mux.Handle("POST /api/features/{feature}/import", s.handle(s.handleImportFeature))
 	mux.Handle("GET /api/launch/candidates.json", s.handle(s.handleCandidatesJSON))
 	mux.Handle("GET /api/events", s.handle(s.handleEvents))
@@ -585,6 +586,22 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 		s.nudge()
 	}
 	seeOther(w, r, view.RepoPath(repo))
+	return nil
+}
+
+func (s *Server) handleRepoRefresh(w http.ResponseWriter, r *http.Request) error {
+	repo := r.PathValue("owner") + "/" + r.PathValue("name")
+	if err := repoParam(repo); err != nil {
+		return err
+	}
+	queued, err := s.reconcile.QueueRepoRefresh(r.Context(), repo, s.clock.Now())
+	if err != nil {
+		return fmt.Errorf("queue repo refresh: %w", err)
+	}
+	if queued {
+		s.nudge()
+	}
+	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
 

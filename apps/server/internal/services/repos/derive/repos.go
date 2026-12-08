@@ -16,6 +16,7 @@ type Repo struct {
 	Refusal        string
 	SettingsSource string
 	SettingsReadAt time.Time
+	DefaultBranch  string
 	TrackedAt      time.Time
 	Project        string
 	SeedPath       string

@@ -19,6 +19,7 @@ const row = (full_name: string, project: string, extra: Partial<RepoRow> = {}): 
   worktrees: 1,
   synced: "3m ago",
   badge: "Ready",
+  action: { label: "Refresh", path: `/api/repos/${full_name}/refresh`, queued: false },
   steps: [],
   offers: [],
   ...extra,
@@ -104,8 +105,12 @@ test("renders groups, rows, offers and the new project form from the view model"
   expect(container.querySelector("[data-scope=project] h2")?.textContent).toContain("acme");
   expect(container.querySelector("[data-scope=repo] h2")?.textContent).toContain("No project");
   expect(container.querySelector("[data-scope=repo] [data-hue]")).toBeNull();
-  expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("2 open");
-  expect(container.querySelector("[data-scope=repo] a[href='/repos/acme/solo']")?.textContent).toContain("Refused");
+  const alpha = container.querySelector("a[href='/repos/acme/alpha']")!.closest("li")!;
+  expect(alpha.querySelector("[data-part=counts]")?.textContent).toContain("2 open");
+  expect(alpha.querySelector("[data-part=status]")?.textContent).toContain("main");
+  expect(
+    container.querySelector("[data-scope=repo] a[href='/repos/acme/solo']")!.closest("li")!.textContent,
+  ).toContain("Refused");
   const offers = container.querySelector("ul[aria-label='features of acme/alpha']")!;
   expect(offers.textContent).toContain("Import 2 tickets");
   expect(offers.textContent).toContain("Imported");
@@ -113,8 +118,8 @@ test("renders groups, rows, offers and the new project form from the view model"
   expect(container.querySelector("[data-scope=project]")?.textContent).toContain(
     "1 repo · 2 tickets · 1 running",
   );
-  expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("1 worktree");
-  expect(container.querySelector("a[href='/repos/acme/alpha']")?.textContent).toContain("3m ago");
+  expect(alpha.querySelector("[data-part=counts]")?.textContent).toContain("1 worktree");
+  expect(alpha.querySelector("[data-part=sync]")?.textContent).toBe("3m ago");
   expect(container.querySelector("#new-project")).toBeNull();
   expect(container.querySelector("[role=alert] a[href='/repos/acme/solo']")?.textContent).toContain("fix it");
   expect(container.textContent).toContain("2 shipped items hidden.");
@@ -167,4 +172,19 @@ test("searching lists hits and Track posts the repo", async () => {
   expect(posts).toHaveLength(1);
   expect(posts[0]?.path).toBe("/api/repos/track");
   expect(Object.fromEntries(posts[0]!.body)).toEqual({ repo: "acme/api" });
+});
+
+test("Refresh posts the row's action path", async () => {
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <ReposPage />);
+  await settle();
+  const alpha = container.querySelector("a[href='/repos/acme/alpha']")!.closest("li")!;
+  const refresh = alpha.querySelector<HTMLButtonElement>("[data-part=acts] button[type=button]")!;
+  expect(refresh.textContent).toBe("Refresh");
+
+  await interact("refresh acme/alpha", async () => {
+    refresh.click();
+    await settle();
+  });
+  expect(posts.map((p) => p.path)).toEqual(["/api/repos/acme/alpha/refresh"]);
 });
