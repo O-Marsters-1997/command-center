@@ -198,6 +198,7 @@ function Head(props: { state: RailState; nav: RailNav }) {
       </details>
       <button
         type="button"
+        data-component="icon-button"
         class={[iconButton, "max-phone:hidden min-phone:group-data-[collapsed]/app:[&_svg]:-scale-x-100"]}
         data-key="["
         aria-controls="sidebar"
