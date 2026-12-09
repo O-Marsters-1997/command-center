@@ -341,7 +341,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
           <h1 data-part="sh-title" class="m-0 truncate text-title font-semibold tracking-[-0.012em] max-phone:text-md">
             {row().title || props.page.ref}
           </h1>
-          <span class="max-phone:text-sm">
+          <span class="contents max-phone:text-sm">
             <StatusDot word={row().glyph} pulse={row().alive}>
               {row().label}
             </StatusDot>
