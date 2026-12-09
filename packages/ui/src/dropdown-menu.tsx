@@ -22,7 +22,6 @@ export function DropdownMenu(props: {
   items: MenuItem[];
   icon?: IconName;
   triggerClass?: string;
-  /** Names the trigger for the design check; defaults to "dropdown-menu". */
   component?: string;
   chevron?: boolean;
 }) {
