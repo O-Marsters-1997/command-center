@@ -63,16 +63,15 @@ var (
 		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbImport, VerbTrack,
 		VerbRaise, VerbAdoptHead, VerbRefreshRepo,
 	}
-	allRunKinds = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindResolve, RunKindVerify}
+	reportedVerbs = []Verb{VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm}
+	allRunKinds   = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindResolve, RunKindVerify}
 )
 
 func AllStages() []Stage { return slices.Clone(allStages) }
 
 func AllVerbs() []Verb { return slices.Clone(allVerbs) }
 
-func ReportedVerbs() []Verb {
-	return []Verb{VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm}
-}
+func ReportedVerbs() []Verb { return slices.Clone(reportedVerbs) }
 
 func AllRunKinds() []RunKind { return slices.Clone(allRunKinds) }
 
