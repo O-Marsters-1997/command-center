@@ -27,3 +27,8 @@ export const Trend: Story = {
   args: { definition: trend, label: "Weekly trend", aspectRatio: 3 },
   parameters: why("a weekly series on the chart-1 token, the shape every insights chart takes."),
 };
+
+export const FixedHeight: Story = {
+  args: { definition: trend, label: "Weekly trend", height: 200 },
+  parameters: why("a chart whose height is fixed while its width follows the card, as insights draws them."),
+};
