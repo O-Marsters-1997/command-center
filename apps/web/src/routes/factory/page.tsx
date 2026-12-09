@@ -276,7 +276,7 @@ export function FactoryPage() {
                 <Show when={!view.pause.action.primary}>
                   <Icon name="pause" class="size-3.5" />
                 </Show>
-                <span class={view.pause.action.primary ? undefined : "max-phone:hidden"}>
+                <span class={view.pause.action.primary ? undefined : "max-phone:sr-only"}>
                   {view.pause.action.label}
                 </span>
               </Button>

@@ -184,7 +184,7 @@ export function FeaturePage(props: { mode: Mode }) {
                   data-key="c"
                 >
                   <Icon name="launch" class="size-3.5" />
-                  <span class="max-phone:hidden">
+                  <span class="max-phone:sr-only">
                     Launch
                     {board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
                   </span>
