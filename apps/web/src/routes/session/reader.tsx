@@ -371,7 +371,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
       <a
         data-component="button"
         data-variant="ghost"
-        class={[button({ variant: "ghost" }), "mr-0.5 max-phone:px-2"]}
+        class={[button({ variant: "ghost" }), "mr-0.5"]}
         href={props.page.review ? props.page.transcript_path : props.page.changes_path}
         data-key="d"
         title="Open the review  D"
