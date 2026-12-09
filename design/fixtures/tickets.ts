@@ -155,6 +155,7 @@ export function ticketsViews(p: Prototype): Record<string, unknown> {
     current: tab.id === "all",
   }));
 
+  const features = new Set(open.map((t) => t.feature)).size;
   const board = {
     ...chrome(p, "/tickets", v.title),
     groups: [],
@@ -175,7 +176,7 @@ export function ticketsViews(p: Prototype): Record<string, unknown> {
     sub: v.sub[scope],
     copy: {
       title: v.title,
-      subtitle: `${open.length} open across ${new Set(open.map((t) => t.feature)).size} features`,
+      subtitle: `${open.length} open across ${features} ${features === 1 ? "feature" : "features"}`,
       search_placeholder: "Filter by title, ref, feature or repo",
       group_label: "Group by",
       empty_text: "No tickets match this view.",
