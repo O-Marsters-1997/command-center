@@ -26,6 +26,11 @@ const (
 	VerbRaise          Verb = "raise"
 	VerbAdoptHead      Verb = "adopt-head"
 	VerbRefreshRepo    Verb = "refresh-repo"
+	VerbQuestion       Verb = "question"
+	VerbChecks         Verb = "checks"
+	VerbPush           Verb = "push"
+	VerbMerge          Verb = "merge"
+	VerbArm            Verb = "arm"
 )
 
 type RunKind string
@@ -64,6 +69,10 @@ var (
 func AllStages() []Stage { return slices.Clone(allStages) }
 
 func AllVerbs() []Verb { return slices.Clone(allVerbs) }
+
+func ReportedVerbs() []Verb {
+	return []Verb{VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm}
+}
 
 func AllRunKinds() []RunKind { return slices.Clone(allRunKinds) }
 

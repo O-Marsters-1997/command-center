@@ -24,10 +24,13 @@ type Event = {
 };
 
 const dates: Record<string, string> = { today: "2026-12-04", yesterday: "2026-12-03", mon: "2026-11-30" };
-const verbs: Verb[] = ["launch", "kill", "re-run", "retry-push", "remove-worktree", "cancel", "refresh", "follow-up"];
+const verbs: Verb[] = [
+  "launch", "kill", "re-run", "retry-push", "remove-worktree", "cancel", "refresh", "follow-up",
+  "question", "checks", "push", "merge", "arm",
+];
 
 const inScope = (x: { project: string }) => x.project === scope;
-const outcome = (id: string) => (id === "all" ? "" : id.toLowerCase());
+const outcome = (id: string) => (id === "all" ? "" : id === "Needs you" ? "attention" : id.toLowerCase());
 export const verb = (word: string): Verb => verbs.find((v) => v === word.toLowerCase().replaceAll(" ", "-")) ?? "";
 
 function row(e: Event): ActivityRow {
@@ -111,8 +114,14 @@ export function activityViews(p: Prototype): Record<string, unknown> {
   const counts = V.counts[scope] as Record<string, string>;
   const inProgress: TrayItem[] = V.progress.items
     .filter(inScope)
-    .map((i: { id: string; ref: string; verb: string; word: string; glyph: string; title: string; detail: string; trail: [string, string][] }) => ({
+    .map((i: { id: string; ref: string; verb: string; word: string; glyph: string; title: string; detail: string; trail: [string, string][]; action: { confirm: { title: string; body: string; risk: [string, string][]; action: string } } }) => ({
       id: Number(i.id.slice(1)),
+      withdraw: {
+        title: i.action.confirm.title,
+        body: i.action.confirm.body,
+        risk: i.action.confirm.risk.map(([label, value]) => ({ label, value })),
+        action: i.action.confirm.action,
+      },
       title: i.title,
       detail: i.detail,
       trail: i.trail.map(([offset, phase]) => ({ phase, outcome: "", offset })),
