@@ -201,7 +201,7 @@ function Chart(props: { chart: MemoryChart }) {
           </For>
         </div>
         <div
-          class="relative h-5 border-t border-border-soft font-mono text-[11px] text-muted"
+          class="relative h-5 border-t border-border-soft font-mono text-[11px] text-meta"
           aria-hidden="true"
           data-part="ac-ticks"
         >
@@ -291,7 +291,7 @@ export function Memory() {
   return (
     <section
       id="mem"
-      class="rounded-md border border-border-soft bg-surface p-4"
+      class="rounded-[var(--radius-lg)] border border-border-soft bg-surface p-3.5"
       aria-labelledby="mem-h"
       data-part="ac-mem"
     >
