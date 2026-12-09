@@ -705,6 +705,14 @@
  "empty": false,
  "agent_running": false,
  "awaiting_input": false,
+ "copy": {
+  "you_meta": "You",
+  "queued_meta": "Queued for when this run ends",
+  "empty_log": "Nothing to show yet: no run has written a log.",
+  "composer_placeholder": "Reply or add a follow-up",
+  "composer_label": "follow-up prompt",
+  "send_label": "Send"
+ },
  "follow_up": true,
  "fix_ci": false,
  "fix_ci_prompt": "CI is failing on this branch. Fix the failing checks:\n\n\nReproduce each failure locally, fix its cause and commit.",

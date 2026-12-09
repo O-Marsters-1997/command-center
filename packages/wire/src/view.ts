@@ -390,6 +390,27 @@ export interface SpendPaused {
 }
 
 //////////
+// source: copy.go
+
+export interface BoardCopy {
+  title: string;
+  subtitle: string;
+  search_placeholder: string;
+  group_label: string;
+  empty_text: string;
+  select_all: string;
+  clear_selection: string;
+}
+export interface SessionCopy {
+  you_meta: string;
+  queued_meta: string;
+  empty_log: string;
+  composer_placeholder: string;
+  composer_label: string;
+  send_label: string;
+}
+
+//////////
 // source: empty.go
 
 export interface Recap {
@@ -908,6 +929,7 @@ export interface Board extends Chrome {
   empty: Option<viewkit.EmptyState>;
   done: Option<DoneTab>;
   done_link: Option<DoneLink>;
+  copy: BoardCopy;
 }
 export interface Reader {
 }
@@ -1157,6 +1179,7 @@ export interface SessionPage {
   has_log: boolean;
   worked: transcripts.WorkedLine;
   protected_links: ProtectedLink[];
+  copy: SessionCopy;
 }
 export type CardTone = string;
 export const ToneAttention: CardTone = "attention";

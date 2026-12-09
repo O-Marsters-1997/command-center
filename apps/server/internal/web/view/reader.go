@@ -57,6 +57,7 @@ type Board struct {
 	Empty            option.Option[viewkit.EmptyState] `json:"empty"`
 	Done             option.Option[DoneTab]            `json:"done"`
 	DoneLink         option.Option[DoneLink]           `json:"done_link"`
+	Copy             BoardCopy                         `json:"copy"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -414,6 +415,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		LaunchCount:      len(launchable),
 		Preview:          launchPreviewView(f.snap, launchable, f.spent, f.now),
 		Chrome:           chrome,
+		Copy:             boardCopy(openCount(scoped), distinctCount(scoped, func(r Row) string { return r.Feature }), len(scoped), chrome.RepoScope != ""),
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),
 		Columns:          columns,

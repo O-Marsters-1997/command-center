@@ -263,16 +263,16 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
   return (
     <div data-part="transcript" class="flex flex-col gap-[18px]">
       <Show when={props.page.prompt.kept}>
-        <Bubble meta="You">{props.page.prompt.text}</Bubble>
+        <Bubble meta={props.page.copy.you_meta}>{props.page.prompt.text}</Bubble>
       </Show>
       <Show when={props.page.empty}>
-        <EmptyState>Nothing to show yet: no run has written a log.</EmptyState>
+        <EmptyState>{props.page.copy.empty_log}</EmptyState>
       </Show>
       <For each={props.page.turns}>
         {(turn) => (
           <>
             <Show when={turn.you}>
-              <Bubble meta="You">{turn.you}</Bubble>
+              <Bubble meta={props.page.copy.you_meta}>{turn.you}</Bubble>
             </Show>
             <Show
               when={turn.result && (!latest(turn) || settled())}
@@ -301,7 +301,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
       </Show>
       <For each={props.page.pending_messages}>
         {(m) => (
-          <Bubble meta="Queued for when this run ends" queued>
+          <Bubble meta={props.page.copy.queued_meta} queued>
             {m}
           </Bubble>
         )}
@@ -439,8 +439,8 @@ function Composer(props: { page: SessionPage }) {
         rows={1}
         data-key="enter"
         value={text()}
-        placeholder={props.page.agent_running ? "Queue a follow-up for when this run ends" : "Reply or add a follow-up"}
-        aria-label={props.page.awaiting_input ? "reply" : "follow-up prompt"}
+        placeholder={props.page.copy.composer_placeholder}
+        aria-label={props.page.copy.composer_label}
         onInput={(e) => {
           setText(e.currentTarget.value);
           saveDraft(ticket(), e.currentTarget.value);
@@ -464,7 +464,7 @@ function Composer(props: { page: SessionPage }) {
         <button
           class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta"
           type="submit"
-          aria-label={props.page.awaiting_input ? "Reply" : "Send"}
+          aria-label={props.page.copy.send_label}
           disabled={text().trim() === ""}
         >
           <Icon name="send" />

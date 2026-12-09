@@ -42,6 +42,15 @@ const board = {
   project_count: 1,
   ticket_count: 2,
   repo_scope: "",
+  copy: {
+    title: "Tickets",
+    subtitle: "2 open across 1 feature",
+    search_placeholder: "Filter by title, ref, feature or repo",
+    group_label: "Group by",
+    empty_text: "No tickets match this view.",
+    select_all: "Select all",
+    clear_selection: "Clear",
+  },
   tabs: [
     { key: "", title: "All", path: "/tickets", count: 2, current: true },
     { key: "blocked", title: "Blocked", path: "/tickets?filter=blocked", count: 1, current: false },
