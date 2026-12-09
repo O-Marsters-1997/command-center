@@ -505,12 +505,15 @@ func (s *Store) LastError(ctx context.Context) (option.Option[TickError], error)
 type ImportError struct {
 	At      time.Time `json:"at"`
 	Feature string    `json:"feature"`
+	Repo    string    `json:"repo"`
 	Message string    `json:"message"`
 }
 
 // RecordImportRefusal persists the last import refusal and appends an audit event.
-func (s *Store) RecordImportRefusal(ctx context.Context, feature, ticketURL, message string, now time.Time) error {
-	importErr := ImportError{At: now, Feature: feature, Message: message}
+func (s *Store) RecordImportRefusal(
+	ctx context.Context, feature, repo, ticketURL, message string, now time.Time,
+) error {
+	importErr := ImportError{At: now, Feature: feature, Repo: repo, Message: message}
 	if err := s.putMeta(ctx, metaImportError, importErr); err != nil {
 		return err
 	}
