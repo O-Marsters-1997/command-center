@@ -1,21 +1,33 @@
 package view
 
 import (
+	"context"
 	"fmt"
 	"strings"
+	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
 type LaunchPreviewView struct {
 	Summary string           `json:"summary"`
 	Button  string           `json:"button"`
-	Slots   string           `json:"slots"`
-	Usage   string           `json:"usage"`
+	Slots   LaunchMeter      `json:"slots"`
+	Usage   LaunchMeter      `json:"usage"`
 	Warn    string           `json:"warn"`
 	Picks   []PreviewPickRow `json:"picks"`
 	Then    []viewkit.Figure `json:"then"`
+}
+
+type LaunchMeter struct {
+	Label string `json:"label"`
+	Pct   int    `json:"pct"`
+	Value string `json:"value"`
+	Note  string `json:"note"`
+	Warn  bool   `json:"warn"`
 }
 
 type PreviewPickRow struct {
@@ -24,15 +36,19 @@ type PreviewPickRow struct {
 	Refusal string `json:"refusal"`
 }
 
-func (r *Reader) LaunchPreview(picks []string) (LaunchPreviewView, error) {
+func (r *Reader) LaunchPreview(ctx context.Context, now time.Time, picks []string) (LaunchPreviewView, error) {
 	snap, err := r.Snapshot()
 	if err != nil {
 		return LaunchPreviewView{}, fmt.Errorf("load snapshot: %w", err)
 	}
-	return launchPreviewView(snap, derive.TicketURLs(picks)), nil
+	spent, err := r.usage.Spend(ctx, now)
+	if err != nil {
+		return LaunchPreviewView{}, fmt.Errorf("load usage spend: %w", err)
+	}
+	return launchPreviewView(snap, derive.TicketURLs(picks), spent, now), nil
 }
 
-func launchPreviewView(snap derive.Snapshot, picks []derive.TicketURL) LaunchPreviewView {
+func launchPreviewView(snap derive.Snapshot, picks []derive.TicketURL, spent usage.Spend, now time.Time) LaunchPreviewView {
 	p := snap.LaunchPreview(picks)
 	var launch, arm, refuse int
 	view := LaunchPreviewView{Picks: make([]PreviewPickRow, 0, len(p.Picks)), Then: make([]viewkit.Figure, 0, len(p.Then))}
@@ -69,11 +85,18 @@ func launchPreviewView(snap derive.Snapshot, picks []derive.TicketURL) LaunchPre
 		view.Summary += fmt.Sprintf(" (%d refused)", refuse)
 	}
 
-	view.Slots = fmt.Sprintf("Agents %d of %d, commands %d of %d",
-		p.SlotsUsed.Agents, p.Caps.Agents, p.SlotsUsed.Commands, p.Caps.Commands)
-	if launch > 0 {
-		view.Usage = fmt.Sprintf("Starts %d now", launch)
+	view.Slots = LaunchMeter{
+		Label: "Slots",
+		Value: fmt.Sprintf("%d of %d slots in use", p.SlotsUsed.Agents, p.Caps.Agents),
 	}
+	if p.Caps.Agents > 0 {
+		view.Slots.Pct = min(100, p.SlotsUsed.Agents*100/p.Caps.Agents)
+	}
+	if arm > 0 {
+		view.Slots.Note = "Armed tickets take a slot only when they launch."
+	}
+	five := limitOf(deriveGauge("five-hour", agentlog.FiveHour, spent, now), now)
+	view.Usage = LaunchMeter{Label: five.Label, Pct: five.Pct, Value: five.Value, Note: five.Reset, Warn: five.Warn}
 	if pause, ok := snap.Pause().Get(); ok {
 		view.Warn = "Launching is paused, so nothing launches until it resumes"
 		if pause.Cause == derive.PauseUsage {

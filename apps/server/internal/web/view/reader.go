@@ -399,7 +399,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
 		WaveCount:        derive.WaveCount(blocking),
 		LaunchCount:      len(launchable),
-		Preview:          launchPreviewView(f.snap, launchable),
+		Preview:          launchPreviewView(f.snap, launchable, f.spent, f.now),
 		Chrome:           chrome,
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),

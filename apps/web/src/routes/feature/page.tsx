@@ -252,7 +252,13 @@ export function FeaturePage(props: { mode: Mode }) {
                   <span class="text-sm whitespace-nowrap text-meta max-phone:hidden">{board.wave_line}</span>
                 </Show>
                 <Progress percent={board.pct} label={`${board.pct}% merged`} />
-                <a class={button({ variant: "primary" })} href={`/f/${feature()}/launch`} data-key="c">
+                <a
+                  class={button({ variant: "primary" })}
+                  data-component="button"
+                  data-variant="primary"
+                  href={`/f/${feature()}/launch`}
+                  data-key="c"
+                >
                   Launch
                   {board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
                 </a>

@@ -100,8 +100,8 @@ type launchPreviewForm struct {
 	Picks []string `form:"picks"`
 }
 
-func (s *Server) launchPreview(_ context.Context, in launchPreviewForm) (view.LaunchPreviewView, error) {
-	preview, err := s.view.LaunchPreview(in.Picks)
+func (s *Server) launchPreview(ctx context.Context, in launchPreviewForm) (view.LaunchPreviewView, error) {
+	preview, err := s.view.LaunchPreview(ctx, s.clock.Now(), in.Picks)
 	if err != nil {
 		return view.LaunchPreviewView{}, fmt.Errorf("preview launch: %w", err)
 	}

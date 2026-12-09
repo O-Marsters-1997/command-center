@@ -208,10 +208,19 @@ export interface Candidate {
   base: string;
   base_verdict: string;
   prompt_hash: string;
+  meta: string;
   blocked_by: string[];
+}
+export interface LaunchSection {
+  label: string;
+  title: string;
+  hint: string;
 }
 export interface LaunchModal {
   feature: string;
+  title: string;
+  sections: LaunchSection[];
+  flight_title: string;
   project: viewkit.ProjectMark;
   feature_query: string;
   ticket_query: string;
@@ -600,11 +609,18 @@ export interface KeyGroup {
 export interface LaunchPreviewView {
   summary: string;
   button: string;
-  slots: string;
-  usage: string;
+  slots: LaunchMeter;
+  usage: LaunchMeter;
   warn: string;
   picks: PreviewPickRow[];
   then: viewkit.Figure[];
+}
+export interface LaunchMeter {
+  label: string;
+  pct: number /* int */;
+  value: string;
+  note: string;
+  warn: boolean;
 }
 export interface PreviewPickRow {
   url: string;

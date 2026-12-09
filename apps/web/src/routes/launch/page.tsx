@@ -2,82 +2,79 @@ import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, Errored, flush, For, Loading, Match, onSettled, Show, Switch } from "solid-js";
 import { fetchLaunchPreview } from "../../api/actions.ts";
 import type { JSX } from "@solidjs/web";
-import { type Candidate, cancelHref, initialTicked, REFUSED, sectionsFor, toggleResult, whenLabel } from "./logic.ts";
+import { type Candidate, cancelHref, inFlight, initialTicked, inSection, REFUSED, toggleResult } from "./logic.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
+import { Chip } from "@cc/ui/chip.tsx";
 import { dialog } from "@cc/ui/dialog.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { Textarea } from "@cc/ui/textarea.tsx";
 import {
-  composer,
   composerBar,
   composerChip,
-  launchActions,
-  launchFlight,
-  launchFoot,
+  dlgBody,
+  dlgFlight,
+  dlgFoot,
+  dlgHead,
+  dlgSectionTitle,
   launchForm,
   launchHead,
-  launchSection,
-  launchSectionTitle,
   picker,
 } from "../../lib/launch-styles.ts";
 import { Separator } from "@cc/ui/separator.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { postLaunch } from "../../api/actions.ts";
-import type { GlyphWord } from "@cc/wire/plan.ts";
-import type { LaunchModal, LaunchPicker, LaunchPreviewView } from "@cc/wire/view.ts";
+import type { LaunchMeter, LaunchModal, LaunchPicker, LaunchPreviewView, LaunchSection } from "@cc/wire/view.ts";
 import { useView } from "../../api/views.ts";
 
-const rowRef = "flex-none font-mono text-xs text-meta max-phone:hidden";
-const rowTitle = "min-w-0 truncate";
-const rowMeta = "ml-auto max-w-[55%] flex-none truncate text-xs text-meta max-phone:max-w-1/2";
+const rowRef = "flex-none text-sm text-meta tabular-nums";
+const rowTitle = "min-w-0 truncate text-fg";
+const rowMeta = "ml-auto max-w-[45%] flex-none truncate text-sm text-meta max-phone:hidden";
 const optionList = "m-0 grid list-none gap-0.5 p-0";
+const rowList =
+  "m-0 list-none overflow-hidden rounded-sm p-0 ring-1 ring-inset ring-border [&>li+li]:border-t [&>li+li]:border-border-soft";
+const hint = "font-normal text-meta";
 
 const closeIcon = <Icon name="x" />;
 
 const chevIcon = <Icon name="chev" />;
 
 function Section(props: {
-  title: string;
-  hint: string;
-  word: GlyphWord;
+  head: LaunchSection;
   rows: Candidate[];
-  all: Candidate[];
   ticked: Set<string>;
   toggle: (c: Candidate, box: HTMLInputElement) => void;
 }) {
   return (
     <Show when={props.rows.length > 0}>
-      <section class={launchSection}>
-        <h3 class={launchSectionTitle}>
-          {props.title} <span class="text-muted">{props.rows.length}</span>{" "}
-          <span class="text-muted">{props.hint}</span>
+      <section data-part="ld-sec">
+        <h3 class={dlgSectionTitle}>
+          {props.head.title} <span class={hint}>{props.head.hint}</span>
         </h3>
-        <ul class={optionList}>
+        <ul class={rowList} data-part="ld-list">
           <For each={props.rows}>
             {(c) => (
-              <li class="flex min-h-[38px] items-center gap-2.5 rounded-sm px-2 text-sm hover:bg-surface-2 max-phone:min-h-12">
-                <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 [&_input]:m-0 [&_input]:size-[15px] [&_input]:accent-accent">
+              <li>
+                <label
+                  class="flex min-h-10 cursor-pointer items-center gap-2.5 px-3 py-1.5 hover:bg-hover max-phone:min-h-12 [&_input]:m-0 [&_input]:size-[15px] [&_input]:accent-accent"
+                  data-part="ld-row"
+                >
                   <input
                     type="checkbox"
                     checked={props.ticked.has(c.url)}
                     onChange={(e) => props.toggle(c, e.currentTarget)}
                   />
-                  <StatusDot word={props.word} />
-                  <span class={rowRef}>{c.ref}</span>
                   <span class={rowTitle}>{c.title}</span>
+                  <span class={rowRef}>{c.ref}</span>
+                  <span class={rowMeta} title={c.meta}>
+                    {c.meta}
+                  </span>
                 </label>
-                <Show when={whenLabel(c, props.all)}>
-                  {(when) => (
-                    <span class={rowMeta} title={when()}>
-                      {when()}
-                    </span>
-                  )}
-                </Show>
               </li>
             )}
           </For>
@@ -117,6 +114,8 @@ function Picks(props: { picker: LaunchPicker }) {
 
 const slots = dialog();
 const nativePanel = "[&:not([open])]:hidden";
+const widePanel =
+  "w-[min(680px,calc(100vw-24px))] max-phone:max-h-[88dvh] max-phone:w-auto max-phone:max-w-none max-phone:rounded-t-[16px]";
 
 function Picker() {
   const picker = useView<LaunchPicker>(() => "/launch", "name");
@@ -146,18 +145,21 @@ function Picker() {
 
 function Composer(props: { modal: LaunchModal }) {
   return (
-    <div class={`${composer} mb-3`}>
+    <div
+      class="block rounded-lg bg-raised shadow-raised focus-within:shadow-[var(--shadow-raised),var(--shadow-focus)]"
+      data-part="ld-compose"
+    >
       <label class="sr-only" for="launch-context">
         Extra context for every agent
       </label>
       <Textarea
         id="launch-context"
-        class="px-1.5"
+        class="block min-h-[52px] rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-ui leading-normal focus-visible:shadow-none"
         name="context"
         rows="2"
         placeholder="Extra context for every agent in this launch (optional)"
       />
-      <div class={composerBar}>
+      <div class={`${composerBar} px-2 pt-1 pb-2`}>
         <span class={picker}>
           <Select
             variant="bare"
@@ -192,51 +194,65 @@ function Composer(props: { modal: LaunchModal }) {
           </span>
           <Separator />
         </Show>
-        <span class={composerChip}>base origin/main</span>
+        <span class={composerChip}>base {props.modal.candidates[0]?.base ?? "origin/main"}</span>
       </div>
     </div>
   );
 }
 
-function PreviewPanel(props: { preview: LaunchPreviewView | null }) {
+function Cap(props: { meter: LaunchMeter }) {
   return (
-    <Show when={props.preview}>
-      {(preview) => (
-        <div class="mb-3 grid gap-2 text-sm" data-launch-preview>
-          <Show when={preview().warn}>
-            <Alert word="attention">{preview().warn}</Alert>
-          </Show>
-          <p class="flex flex-wrap gap-x-4 text-xs text-fg-2">
-            <span>{preview().slots}</span>
-            <Show when={preview().usage}>
-              <span>{preview().usage}</span>
-            </Show>
-          </p>
-          <Show when={preview().picks.some((p) => p.refusal)}>
-            <ul class="m-0 grid list-none gap-0.5 p-0 text-xs text-fg-2" aria-label="refused picks">
-              <For each={preview().picks.filter((p) => p.refusal)}>
-                {(pick) => (
-                  <li>
-                    <b class="font-medium">{pick.word}</b> <span class="text-muted">{pick.refusal}</span>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </Show>
-          <Show when={preview().then.length > 0}>
-            <ol class="m-0 grid list-none gap-0.5 p-0 text-xs text-fg-2" aria-label="wave timeline">
-              <For each={preview().then}>
-                {(step) => (
-                  <li>
-                    <b class="font-medium">{step.label}</b> <span class="text-muted">{step.value}</span>
-                  </li>
-                )}
-              </For>
-            </ol>
-          </Show>
-        </div>
-      )}
-    </Show>
+    <div
+      class="grid grid-cols-[72px_120px_auto_minmax(0,1fr)] items-center gap-2.5 text-sm/[1.55] max-phone:grid-cols-[72px_minmax(0,1fr)_auto]"
+      data-part="ld-cap"
+    >
+      <span class="text-muted">{props.meter.label}</span>
+      <Progress word={props.meter.warn ? "attention" : "running"} percent={props.meter.pct} label={props.meter.label} />
+      <b class="font-semibold whitespace-nowrap text-fg tabular-nums">{props.meter.value}</b>
+      <span class="text-meta max-phone:col-span-full">{props.meter.note}</span>
+    </div>
+  );
+}
+
+function PreviewPanel(props: { preview: LaunchPreviewView }) {
+  return (
+    <section data-part="ld-sec">
+      <h3 class={dlgSectionTitle}>Preview</h3>
+      <div
+        class="flex flex-col gap-2.5 rounded-sm p-3 ring-1 ring-inset ring-border"
+        data-launch-preview
+      >
+        <Cap meter={props.preview.slots} />
+        <Cap meter={props.preview.usage} />
+        <Show when={props.preview.picks.some((p) => p.refusal)}>
+          <ul class="m-0 grid list-none gap-0.5 p-0 text-sm text-fg-2" aria-label="refused picks">
+            <For each={props.preview.picks.filter((p) => p.refusal)}>
+              {(pick) => (
+                <li>
+                  <b class="font-medium">{pick.word}</b> <span class="text-muted">{pick.refusal}</span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+        <Show when={props.preview.then.length > 0}>
+          <ol
+            class="m-0 flex list-none flex-col gap-1.5 border-t border-border-soft p-0 pt-2.5"
+            aria-label="wave timeline"
+            data-part="ld-steps"
+          >
+            <For each={props.preview.then}>
+              {(step) => (
+                <li class="grid grid-cols-[200px_minmax(0,1fr)] gap-2.5 text-sm/[1.55] text-fg-2 max-phone:grid-cols-1 max-phone:gap-0.5">
+                  <span class="text-muted">{step.label}</span>
+                  <span>{step.value}</span>
+                </li>
+              )}
+            </For>
+          </ol>
+        </Show>
+      </div>
+    </section>
   );
 }
 
@@ -248,7 +264,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   const [sending, setSending] = createSignal(false);
 
   const ticked = createMemo(() => touched() ?? initialTicked(props.modal.candidates));
-  const sections = createMemo(() => sectionsFor(props.modal.candidates));
+  const flight = createMemo(() => inFlight(props.modal.candidates, props.modal.sections));
   const [preview, setPreview] = createSignal<LaunchPreviewView | null>(null, { name: "launch-preview" });
   let previewSeq = 0;
   createEffect(
@@ -312,37 +328,34 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 
   return (
     <form class={launchForm} onSubmit={submit} onKeyDown={submitOnChord}>
-      <div class={slots.body()}>
+      <div class={slots.body({ class: dlgBody })}>
         <Show when={refusal()}>{(message) => <Alert word="failed">{message()}</Alert>}</Show>
         <Show when={failure()}>{(message) => <Alert word="failed">{message()}</Alert>}</Show>
-        <Section
-          title="Ready now"
-          hint="no blockers, launch in fresh worktrees"
-          word="ready"
-          rows={sections().now}
-          all={props.modal.candidates}
-          ticked={ticked()}
-          toggle={toggle}
-        />
-        <Section
-          title="On unlock"
-          hint="armed, each launches the moment its blockers merge"
-          word="blocked"
-          rows={sections().onUnlock}
-          all={props.modal.candidates}
-          ticked={ticked()}
-          toggle={toggle}
-        />
-        <Show when={sections().refused.length > 0}>
-          <details class={launchFlight}>
-            <summary>{sections().refused.length} already in flight or refused</summary>
+        <Show when={shown()?.warn}>{(warn) => <Alert word="attention">{warn()}</Alert>}</Show>
+        <For each={props.modal.sections}>
+          {(head) => (
+            <Section
+              head={head}
+              rows={inSection(props.modal.candidates, head.label)}
+              ticked={ticked()}
+              toggle={toggle}
+            />
+          )}
+        </For>
+        <Show when={flight().length > 0}>
+          <details class={dlgFlight} data-part="ld-flight">
+            <summary>
+              {chevIcon}
+              {props.modal.flight_title}
+              <span class={`${hint} max-phone:hidden`}>{flight().map((c) => c.ref).join(", ")}</span>
+            </summary>
             <ul>
-              <For each={sections().refused}>
+              <For each={flight()}>
                 {(c) => (
                   <li>
                     <StatusDot word="pending" />
-                    <span class={rowRef}>{c.ref}</span>
                     <span class={rowTitle}>{c.title}</span>
+                    <span class={rowRef}>{c.ref}</span>
                     <span class={rowMeta}>{c.label === REFUSED ? c.reason : c.label}</span>
                   </li>
                 )}
@@ -350,21 +363,24 @@ function Form(props: { modal: LaunchModal; feature: string }) {
             </ul>
           </details>
         </Show>
-      </div>
-      <div class={launchFoot}>
-        <PreviewPanel preview={shown()} />
+        <Show when={shown()}>{(p) => <PreviewPanel preview={p()} />}</Show>
         <Composer modal={props.modal} />
-        <div class={launchActions}>
-          <span class="mr-auto text-sm text-muted" data-launch-summary aria-live="polite">
-            {shown()?.summary ?? ""}
-          </span>
-          <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
-            Cancel
-          </a>
-          <Button type="submit" variant="primary" disabled={ticked().size === 0 || sending()}>
-            {label()} <Kbd>⌘↵</Kbd>
-          </Button>
-        </div>
+      </div>
+      <div class={dlgFoot} data-part="dlg-foot">
+        <span class="mr-auto text-xs text-muted max-phone:basis-full" data-launch-summary aria-live="polite">
+          {shown()?.summary ?? ""}
+        </span>
+        <a
+          class={button({ variant: "ghost" })}
+          data-component="button"
+          data-variant="ghost"
+          href={cancelHref(props.feature)}
+        >
+          Cancel
+        </a>
+        <Button type="submit" variant="primary" disabled={ticked().size === 0 || sending()}>
+          {label()} <Kbd>⌘↵</Kbd>
+        </Button>
       </div>
     </form>
   );
@@ -372,7 +388,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
 
 function Foot(props: { feature: string }) {
   return (
-    <div class={launchFoot}>
+    <div class={dlgFoot} data-part="dlg-foot">
       <a class={button({ variant: "ghost" })} href={cancelHref(props.feature)}>
         Cancel
       </a>
@@ -381,22 +397,23 @@ function Foot(props: { feature: string }) {
 }
 
 function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
+  const navigate = useNavigate();
   return (
     <>
-      <header class={launchHead}>
+      <header class={dlgHead} data-part="dlg-head">
         <Show when={props.modal.project.name}>
-          <span class="inline-flex flex-none items-center gap-1.5 border-r border-border-soft pr-2.5 text-sm text-fg-2">
-            <Avatar initial={props.modal.project.name.charAt(0).toUpperCase()} />
+          <span class="inline-flex h-[22px] flex-none items-center rounded-xs bg-hover px-2 text-sm text-fg-2 max-phone:hidden">
             {props.modal.project.name}
           </span>
         </Show>
-        <h2 id="launch-dialog-title" class={slots.title()}>
-          Launch {props.feature || "tickets"}
+        <h2 id="launch-dialog-title" class={slots.title({ class: "max-phone:whitespace-normal" })}>
+          Launch {props.modal.title || props.feature || "tickets"}
         </h2>
         <Show when={props.feature}>
-          <a class={button({ variant: "ghost", small: true })} href="/launch">
+          <Chip onClick={() => navigate("/launch")}>
             Change feature
-          </a>
+            {chevIcon}
+          </Chip>
         </Show>
         <a class={button({ variant: "ghost", small: true, class: "w-6 px-0" })} href={cancelHref(props.feature)} aria-label="Close">
           {closeIcon}
@@ -439,7 +456,8 @@ function Modal(props: { path: string; feature: string }) {
   return (
     <dialog
       ref={dialog}
-      class={slots.panel({ class: nativePanel })}
+      data-component="dialog"
+      class={slots.panel({ class: `${nativePanel} ${widePanel}` })}
       aria-labelledby="launch-dialog-title"
       onClose={() => navigate(cancelHref(props.feature))}
     >

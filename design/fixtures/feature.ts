@@ -43,7 +43,7 @@ type Feature = {
   waves: { name: string; glyph: string; word: string; line: string; note: string; tickets: string[] }[];
   tickets: Record<string, Ticket>;
   recent: [string, string, string][];
-  launch: { summary?: string; button?: string; slots?: { line: string; note: string }; preview?: [string, string][]; flight: [string, string][] };
+  launch: { summary?: string; button?: string; slots?: { line: string; pct: number; note: string }; preview?: [string, string][]; flight: [string, string][] };
 };
 
 const sectionKeys: Record<string, string> = {
@@ -144,13 +144,13 @@ function row(f: Feature, id: string): Row {
 }
 
 function preview(p: Prototype, f: Feature): LaunchPreviewView {
-  const usage = p.VIEW.feature!.usage.normal as { label: string; value: string; sub: string };
+  const usage = p.VIEW.feature!.usage.normal as { label: string; value: string; pct: number; sub: string };
   const slots = f.launch.slots;
   return {
     summary: f.launch.summary ?? "",
     button: f.launch.button ?? "",
-    slots: slots ? `${slots.line} · ${slots.note}` : "",
-    usage: `${usage.label} ${usage.value} · ${usage.sub}`,
+    slots: { label: "Slots", pct: slots?.pct ?? 0, value: slots?.line ?? "", note: slots?.note ?? "", warn: false },
+    usage: { label: usage.label, pct: usage.pct, value: usage.value, note: usage.sub, warn: false },
     warn: "",
     picks: [],
     then: (f.launch.preview ?? []).map(([label, value]) => ({ label, value })),
@@ -240,12 +240,19 @@ function candidates(p: Prototype, f: Feature): LaunchModal {
       base: D.defaults.base,
       base_verdict: "",
       prompt_hash: "",
+      meta: label === "on unlock" ? t.line : t.repo,
       blocked_by: (t.blockedBy ?? []).map((b) => issueURL(f.tickets[b]!.ref)),
     };
   };
   const launchable = f.waves.flatMap((w) => w.tickets).filter((id) => f.tickets[id]!.launch && !f.tickets[id]!.armed);
   return {
     feature: f.id,
+    title: f.title,
+    sections: [
+      { label: "now", ...D.launchNow },
+      { label: "on unlock", ...D.launchArm },
+    ],
+    flight_title: D.flightTitle,
     project: { name: f.project },
     feature_query: "",
     ticket_query: "",
