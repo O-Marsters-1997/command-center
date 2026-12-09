@@ -42,8 +42,6 @@ const hint = "font-normal text-meta";
 
 const closeIcon = <Icon name="x" />;
 
-const chevIcon = <Icon name="chev" />;
-
 function Section(props: {
   head: LaunchSection;
   rows: Candidate[];
@@ -102,7 +100,7 @@ function Picks(props: { picker: LaunchPicker }) {
                 <span class="text-xs text-fg-2">
                   {f.now} ready{f.on_unlock > 0 && ` · ${f.on_unlock} on unlock`}
                 </span>
-                {chevIcon}
+                <Icon name="chev" />
               </a>
             </li>
           )}
@@ -345,7 +343,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
         <Show when={flight().length > 0}>
           <details class={dlgFlight} data-part="ld-flight">
             <summary>
-              {chevIcon}
+              <Icon name="chev" />
               {props.modal.flight_title}
               <span class={`${hint} max-phone:hidden`}>{flight().map((c) => c.ref).join(", ")}</span>
             </summary>
@@ -412,10 +410,10 @@ function Content(props: { modal: LaunchModal; feature: string }): JSX.Element {
         <Show when={props.feature}>
           <Chip onClick={() => navigate("/launch")}>
             Change feature
-            {chevIcon}
+            <Icon name="down" />
           </Chip>
         </Show>
-        <a class={button({ variant: "ghost", small: true, class: "w-6 px-0" })} href={cancelHref(props.feature)} aria-label="Close">
+        <a class={button({ variant: "ghost", small: true, class: "size-[30px] px-0" })} href={cancelHref(props.feature)} aria-label="Close">
           {closeIcon}
         </a>
       </header>

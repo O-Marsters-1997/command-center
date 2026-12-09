@@ -38,11 +38,11 @@ export const dlgBody = "flex flex-col gap-4 px-5 pt-3.5 pb-4 text-ui leading-[1.
 export const dlgFoot =
   "flex flex-none items-center justify-end gap-2 border-t border-border-soft px-5 py-4 max-phone:flex-wrap max-phone:[&_:is(a,button)]:min-h-11 max-phone:[&_:is(a,button)]:flex-1";
 
-export const dlgSectionTitle = "mb-1.5 flex items-baseline gap-2 text-xs font-semibold text-fg-2";
+export const dlgSectionTitle = "mb-1.5 flex items-baseline gap-2 text-xs/[1.55] font-[590] text-fg-2";
 
 export const dlgFlight = [
   "[&_summary]:flex [&_summary]:text-sm/[1.55] [&_summary]:min-h-7 [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:gap-1.5 [&_summary]:font-medium [&_summary::-webkit-details-marker]:hidden",
-  "[&_summary_svg]:size-3 [&_summary_svg]:text-meta [&_summary_svg]:-rotate-90 [&[open]_summary_svg]:rotate-0",
+  "[&_summary_svg]:size-3 [&_summary_svg]:text-meta [&[open]_summary_svg]:rotate-90",
   "[&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0 [&_li]:flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2.5 [&_li]:px-3",
 ].join(" ");
 
