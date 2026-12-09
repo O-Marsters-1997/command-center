@@ -52,6 +52,7 @@ const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
 const panelBox = `${box} px-4 py-3.5`;
 const chartBox = `${panelBox} flex flex-col gap-2.5`;
 const tableBox = `${box} px-4 pt-1.5 pb-2`;
+const emptyBox = `${box} m-0 flex flex-col items-start gap-1.5 px-4 py-5`;
 const flatTable = "rounded-none border-0";
 const pulseChip =
   "inline-flex items-center whitespace-nowrap rounded-sm bg-surface-2 px-1.5 py-px font-mono text-[11.5px] tabular-nums text-muted data-[tone=good]:bg-s-done-soft data-[tone=good]:text-[color-mix(in_oklab,var(--color-s-done),var(--color-ink)_28%)] data-[tone=bad]:bg-s-failed-soft data-[tone=bad]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_20%)]";
@@ -102,7 +103,7 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework" | "spend"; onO
           <Chart
             definition={definition()}
             label={chartLabels[props.mode]}
-            aspectRatio={3}
+            height={200}
             onSelect={open}
           />
         </Loading>
@@ -349,10 +350,10 @@ function BarCell(props: { share: number; value: number }) {
 function Merged(props: { rows: MergedView[]; days: number }) {
   return (
     <Sec id="merged-h" title="Merged tickets" count={props.rows.length}>
-      <Card class={tableBox}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">No merged tickets in the last {props.days} days</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>No merged tickets in the last {props.days} days</EmptyState>}
         >
           <Table label="merged tickets" class={flatTable}>
             <thead>
@@ -411,10 +412,10 @@ function Merged(props: { rows: MergedView[]; days: number }) {
 function Parks(props: { rows: ParkView[]; copy: SectionCopy }) {
   return (
     <Sec id="parks-h" title={props.copy.title} note={props.copy.note}>
-      <Card class={tableBox}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">{props.copy.empty}</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <Table label="why runs parked" ledger class={flatTable}>
             <thead>
@@ -454,10 +455,10 @@ function Parks(props: { rows: ParkView[]; copy: SectionCopy }) {
 function Jobs(props: { rows: JobView[]; copy: SectionCopy }) {
   return (
     <Sec id="jobs-h" title={props.copy.title} note={props.copy.note}>
-      <Card class={tableBox}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">{props.copy.empty}</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <Table label="failing jobs" ledger class={flatTable}>
             <thead>
@@ -505,10 +506,10 @@ function Jobs(props: { rows: JobView[]; copy: SectionCopy }) {
 function Hotspots(props: { rows: HotspotView[]; copy: SectionCopy }) {
   return (
     <Sec id="hotspots-h" title={props.copy.title} note={props.copy.note}>
-      <Card class={tableBox}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">{props.copy.empty}</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <Table label="conflict hotspots" class={flatTable}>
             <thead>
@@ -563,10 +564,10 @@ function Hotspots(props: { rows: HotspotView[]; copy: SectionCopy }) {
 function Pairs(props: { rows: PairView[]; copy: SectionCopy }) {
   return (
     <Sec id="stack-h" title={props.copy.title} note={props.copy.note}>
-      <Card class={tableBox}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">{props.copy.empty}</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <ul class="m-0 grid list-none gap-3 p-0 py-2">
             <For each={props.rows}>
@@ -711,10 +712,7 @@ export function Insights() {
                   </Sec>
                 </aside>
               </div>
-              <Show
-                when={page.params.repo}
-                fallback={<EmptyState class="m-0">Pick a repo above to see its skills.</EmptyState>}
-              >
+              <Show when={page.params.repo}>
                 <Sec
                   id="skills-h"
                   title="Skills"
