@@ -12,6 +12,7 @@ export function LedgerRow(props: LedgerRowProps & { age?: string }) {
     <a
       class="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border-soft px-3 py-2 text-inherit no-underline hover:bg-surface-2 md:grid-cols-[auto_minmax(0,1fr)_11rem_4rem_3.5rem]"
       href={props.row.path}
+      data-component="ledger-row"
       data-ref={props.row.ref}
     >
       <StatusDot word={props.row.glyph} title={props.row.outcome}>

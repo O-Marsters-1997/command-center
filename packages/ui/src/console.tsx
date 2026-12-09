@@ -52,6 +52,7 @@ export function Console(props: ConsoleProps) {
         props.state.compact ? "max-w-[560px] pb-6 pt-4" : "max-w-[440px] pt-[clamp(24px,6vh,64px)]",
         props.class,
       ]}
+      data-component="console"
       data-console={props.state.kind}
       aria-labelledby="console-title"
     >
