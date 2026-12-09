@@ -558,6 +558,7 @@ Primitive: `DropdownMenu`
 | `items` | `MenuItem[]` | yes |  |
 | `icon` | `IconName` | no |  |
 | `triggerClass` | `string` | no |  |
+| `component` | `string` | no |  |
 | `chevron` | `boolean` | no |  |
 
 Variants:
