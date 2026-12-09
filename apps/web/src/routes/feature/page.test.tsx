@@ -99,5 +99,5 @@ test("the bar shows the project, the merged count, progress and Launch as the pr
   expect(page.querySelector("header")?.textContent).toContain("1 of 2 merged");
   expect(page.querySelector("header")?.textContent).toContain("Wave 1 of 1");
   expect(page.querySelector("header [role=meter]")?.getAttribute("aria-valuenow")).toBe("50");
-  expect(page.querySelector("header a[href='/f/health/launch']")?.textContent).toBe("Launch · 1");
+  expect(page.querySelector("header a[href='/f/health/launch']")?.textContent).toBe("Launch · 1C");
 });

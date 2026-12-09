@@ -27,6 +27,8 @@ export const iconNames = [
   "launch",
   "pause",
   "board",
+  "graph",
+  "waves",
   "right",
 ] as const;
 
@@ -119,6 +121,15 @@ export function Icon(props: { name: IconName; class?: string }) {
           <rect x="2.5" y="3" width="3" height="10" rx="1" />
           <rect x="6.5" y="3" width="3" height="7" rx="1" />
           <rect x="10.5" y="3" width="3" height="5" rx="1" />
+        </Match>
+        <Match when={props.name === "graph"}>
+          <circle cx="4" cy="4" r="1.5" />
+          <circle cx="4" cy="12" r="1.5" />
+          <circle cx="12" cy="8" r="1.5" />
+          <path d="M5.5 4.5l5 3M5.5 11.5l5-3" />
+        </Match>
+        <Match when={props.name === "waves"}>
+          <path d="M2.5 5h5M2.5 8h8M2.5 11h11" />
         </Match>
         <Match when={props.name === "right"}>
           <path d="M3 8h10M9 4l4 4-4 4" />
