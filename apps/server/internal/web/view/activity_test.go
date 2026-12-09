@@ -53,9 +53,19 @@ func TestParseActivityParams(t *testing.T) {
 		t.Parallel()
 		q := url.Values{"outcome": {"bogus"}, "verb": {"bogus"}, "range": {"1y"}, "page": {"-4"}}
 
-		want := view.ActivityParams{Page: 1}
+		want := view.ActivityParams{Page: 1, Range: view.Range30d}
 		if diff := cmp.Diff(want, view.ParseActivityParams(q, view.Params{})); diff != "" {
 			t.Errorf("ParseActivityParams() mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("the needs-you outcome and a loop-reported verb are accepted", func(t *testing.T) {
+		t.Parallel()
+		q := url.Values{"outcome": {"attention"}, "verb": {"question"}}
+
+		got := view.ParseActivityParams(q, view.Params{})
+		if got.Outcome != derive.IntentAttention || got.Verb != derive.VerbQuestion {
+			t.Errorf("ParseActivityParams() = %q/%q, want attention/question", got.Outcome, got.Verb)
 		}
 	})
 }

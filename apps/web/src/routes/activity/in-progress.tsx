@@ -86,13 +86,10 @@ export function InProgress(props: { items: TrayItem[]; progress: ActivityProgres
       </section>
       <AlertDialog
         open={asked() !== undefined}
-        title={`Withdraw ${asked()?.action ?? ""}`}
-        body="The action has not run yet. Withdrawing it keeps the ticket as it is."
-        risk={[
-          ["Ticket", asked()?.ref ?? ""],
-          ["Phase", asked()?.phase ?? ""],
-        ]}
-        action="Withdraw"
+        title={asked()?.withdraw.title ?? ""}
+        body={asked()?.withdraw.body ?? ""}
+        risk={asked()?.withdraw.risk.map((r): [string, string] => [r.label, r.value]) ?? []}
+        action={asked()?.withdraw.action ?? ""}
         onConfirm={withdraw}
         onCancel={() => setAsked(undefined)}
       />

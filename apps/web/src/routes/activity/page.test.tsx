@@ -27,6 +27,12 @@ const tray: Tray = {
       title: "A ticket",
       detail: "Queued now ago",
       trail: [],
+      withdraw: {
+        title: "Withdraw the kill for cc#1?",
+        body: "The action has not run yet.",
+        risk: [{ label: "Ticket", value: "cc#1" }],
+        action: "Withdraw",
+      },
     },
   ],
   recent: [],

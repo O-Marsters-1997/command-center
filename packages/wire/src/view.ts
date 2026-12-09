@@ -117,6 +117,7 @@ export interface TrayItem {
   title: string;
   detail: string;
   trail: ActivityStep[];
+  withdraw: Confirm;
 }
 export interface TrayLine {
   at: string;

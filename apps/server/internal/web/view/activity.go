@@ -58,14 +58,16 @@ type ActivityParams struct {
 
 func ParseActivityParams(q url.Values, rail Params) ActivityParams {
 	p := ActivityParams{
-		Query: strings.TrimSpace(q.Get("q")), Project: rail.Project, Feature: rail.Feature, Page: 1,
+		Query: strings.TrimSpace(q.Get("q")), Project: rail.Project, Feature: rail.Feature, Page: 1, Range: Range30d,
 	}
 	switch o := derive.IntentOutcome(q.Get("outcome")); o {
-	case derive.IntentDone, derive.IntentFailed, derive.IntentWithdrawn:
+	case derive.IntentDone, derive.IntentFailed, derive.IntentWithdrawn, derive.IntentAttention:
 		p.Outcome = o
 	case derive.IntentInProgress:
 	}
-	if verb, err := derive.ParseVerb(q.Get("verb")); err == nil {
+	if verb := derive.Verb(q.Get("verb")); slices.Contains(derive.ReportedVerbs(), verb) {
+		p.Verb = verb
+	} else if verb, err := derive.ParseVerb(q.Get("verb")); err == nil {
 		p.Verb = verb
 	}
 	if q.Has("project") {
@@ -75,9 +77,9 @@ func ParseActivityParams(q url.Values, rail Params) ActivityParams {
 		p.Feature = q.Get("feature")
 	}
 	switch r := ActivityRange(q.Get("range")); r {
-	case RangeToday, Range7d, Range30d:
+	case RangeToday, Range7d:
 		p.Range = r
-	case RangeAny:
+	case RangeAny, Range30d:
 	}
 	if n, err := strconv.Atoi(q.Get("page")); err == nil && n > 1 {
 		p.Page = n
@@ -87,7 +89,7 @@ func ParseActivityParams(q url.Values, rail Params) ActivityParams {
 
 func (p ActivityParams) Filtered() bool {
 	return p.Query != "" || p.Outcome != derive.IntentInProgress || p.Verb != derive.VerbUnknown ||
-		p.Project != "" || p.Feature != "" || p.Range != RangeAny
+		p.Project != "" || p.Feature != "" || p.Range != Range30d
 }
 
 func (p ActivityParams) Encode() string {
@@ -99,6 +101,9 @@ func (p ActivityParams) Encode() string {
 		if v != "" {
 			q.Set(k, v)
 		}
+	}
+	if p.Range == Range30d {
+		q.Del("range")
 	}
 	if p.Page > 1 {
 		q.Set("page", strconv.Itoa(p.Page))
@@ -157,7 +162,8 @@ var activityRanges = []ActivityRangeOption{
 }
 
 func (p ActivityPage) all() int {
-	return p.Counts[derive.IntentDone] + p.Counts[derive.IntentFailed] + p.Counts[derive.IntentWithdrawn]
+	return p.Counts[derive.IntentDone] + p.Counts[derive.IntentFailed] + p.Counts[derive.IntentWithdrawn] +
+		p.Counts[derive.IntentAttention]
 }
 
 func (p ActivityPage) newerPath() string {
@@ -186,6 +192,7 @@ var activityOutcomes = []ActivityTab{
 	{Label: "Done", Value: derive.IntentDone, Glyph: derive.GlyphDone},
 	{Label: "Failed", Value: derive.IntentFailed, Glyph: derive.GlyphFailed},
 	{Label: "Withdrawn", Value: derive.IntentWithdrawn, Glyph: derive.GlyphPending},
+	{Label: "Needs you", Value: derive.IntentAttention, Glyph: derive.GlyphAttention},
 }
 
 func tallies(counts map[derive.IntentOutcome]int) []ActivityTab {
@@ -280,7 +287,7 @@ func NewActivityPage(
 	chrome Chrome, p ActivityParams, rows []ActivityRow, features []string, now time.Time,
 ) ActivityPage {
 	page := ActivityPage{Chrome: chrome, Params: p, Counts: map[derive.IntentOutcome]int{},
-		Features: slices.Concat([]string{}, features), Projects: []string{}, Verbs: []derive.Verb{}}
+		Features: slices.Concat([]string{}, features), Projects: []string{}, Verbs: derive.ReportedVerbs()}
 	var matched []ActivityRow
 	for _, r := range rows {
 		if !slices.Contains(page.Verbs, derive.Verb(r.Action)) {
@@ -480,6 +487,16 @@ type TrayItem struct {
 	Title     string                   `json:"title"`
 	Detail    string                   `json:"detail"`
 	Trail     []ActivityStep           `json:"trail"`
+	Withdraw  Confirm                  `json:"withdraw"`
+}
+
+func withdrawConfirm(verb derive.Verb, ref, phase string) Confirm {
+	return Confirm{
+		Title:  fmt.Sprintf("Withdraw the %s for %s?", verb, ref),
+		Body:   "The action has not run yet. Withdrawing it keeps the ticket as it is.",
+		Risk:   []viewkit.Figure{{Label: "Ticket", Value: ref}, {Label: "Phase", Value: phase}},
+		Action: "Withdraw",
+	}
 }
 
 type TrayLine struct {
@@ -509,6 +526,7 @@ func buildTray(records []derive.IntentRecord, runs map[derive.TicketURL]derive.R
 			Path:  viewkit.SessionPath(ticket), Trail: trailOf(rec.At, derive.Trail(st)),
 			Detail: queuedDetail(now.Sub(rec.At)),
 		}
+		item.Withdraw = withdrawConfirm(rec.Verb, ref, item.Phase)
 		if st.Phase == derive.PhaseHeld {
 			item.UndoUntil = option.Some(rec.HoldUntil)
 		}
