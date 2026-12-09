@@ -46,12 +46,13 @@ function LiveLog(props: { path: string }) {
   let pinned = true;
 
   const onScroll = () => {
-    const el = document.documentElement;
-    pinned = isPinned(el.scrollTop, el.clientHeight, el.scrollHeight);
+    const el = end.closest("[data-part=scroll]");
+    if (el) pinned = isPinned(el.scrollTop, el.clientHeight, el.scrollHeight);
   };
   onSettled(() => {
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const scroller = end.closest("[data-part=scroll]");
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller?.removeEventListener("scroll", onScroll);
   });
 
   createEffect(
