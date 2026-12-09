@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, expect, test, vi } from "vitest";
 import { HomePage } from "./page.tsx";
-import type { Home, InboxItem, Recap } from "@cc/wire/view.ts";
+import type { Home, InboxItem, Recap, RunningItem } from "@cc/wire/view.ts";
 import type { EmptyState } from "@cc/wire/viewkit.ts";
 import { interact } from "../../test/diagnostics.ts";
 
@@ -26,7 +26,7 @@ const view = (needs: InboxItem[]): Home =>
     sub: `${needs.length} need you, 0 running.`,
     counts: { needs: needs.length, running: 0, next: 0 },
     needs,
-    running: [],
+    running: runningRows,
     next: [],
     usage: {
       title: "Usage",
@@ -45,6 +45,7 @@ const view = (needs: InboxItem[]): Home =>
 let consoleState: EmptyState | null = null;
 let recapState: Recap | null = null;
 let needs: InboxItem[] = [];
+let runningRows: Partial<RunningItem>[] = [];
 const posts: { path: string; body: URLSearchParams }[] = [];
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (init?.method === "POST") {
@@ -60,6 +61,7 @@ afterEach(() => {
   fetchMock.mockClear();
   posts.length = 0;
   needs = [];
+  runningRows = [];
   consoleState = null;
   recapState = null;
   vi.useRealTimers();
@@ -125,6 +127,28 @@ test("taking an action posts the verb and shows the toast", async () => {
   expect(posts[0]?.path).toBe("/api/verb?ticket=#1");
   expect(Object.fromEntries(posts[0]!.body)).toEqual({ verb: "re-run" });
   expect(container.querySelector("[role=status]")?.textContent).toBe("The loop acts on its next tick.");
+});
+
+test("a running row shows the unread dot only when the server says so", async () => {
+  const row = (ref: string, unread: boolean): Partial<RunningItem> => ({
+    ref,
+    path: `/s/acme/web/${ref.slice(1)}`,
+    glyph: "running",
+    word: "Running",
+    title: `Ticket ${ref}`,
+    tail: "reading",
+    elapsed: "2m",
+    cost: "$0.10",
+    unread,
+  });
+  runningRows = [row("#7", true), row("#8", false)];
+  vi.stubGlobal("fetch", fetchMock);
+  const { container } = render(() => <HomePage />);
+  await settle();
+
+  const dots = container.querySelectorAll("[data-block=running] [data-part=unread]");
+  expect(dots).toHaveLength(1);
+  expect(dots[0]?.closest("li")?.textContent).toContain("#7");
 });
 
 test("an empty inbox shows its message", async () => {
