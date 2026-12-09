@@ -53,6 +53,7 @@ func Windows(r Range, now time.Time) (current, prior Window) {
 type Metric string
 
 const (
+	MetricSpend  Metric = "spend"
 	MetricTokens Metric = "tokens"
 	MetricPct    Metric = "pct"
 	MetricWall   Metric = "wall"
@@ -160,13 +161,15 @@ func DeriveTotals(facts []TicketFact) Totals {
 	return t
 }
 
-var metrics = []Metric{MetricTokens, MetricPct, MetricWall, MetricTools}
+var metrics = []Metric{MetricSpend, MetricTokens, MetricPct, MetricWall, MetricTools}
 
 func DeriveCost(current, prior []TicketFact, r Range, metric Metric, fit spend.Result) Cost {
 	calibrating := fit.Samples < spend.MinSamples
 	valueOf := func(m Metric) func(TicketFact) float64 {
 		return func(f TicketFact) float64 {
 			switch m {
+			case MetricSpend:
+				return f.WeightUSD
 			case MetricTokens:
 				return float64(f.Tokens)
 			case MetricPct:

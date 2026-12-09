@@ -245,6 +245,58 @@ func (q *Queries) ConflictPathEvents(ctx context.Context, arg ConflictPathEvents
 	return items, nil
 }
 
+const dailySpend = `-- name: DailySpend :many
+SELECT (r.proc_started_at AT TIME ZONE $1::text)::date AS day,
+       COALESCE(SUM(r.cost_usd), 0)::double precision AS spend_usd
+FROM runs r
+JOIN tickets t ON t.url = r.ticket_id
+WHERE r.proc_started_at IS NOT NULL
+  AND ($2::text IS NULL OR t.repo = $2)
+  AND ($3::text IS NULL OR t.feature = $3)
+  AND (r.proc_started_at AT TIME ZONE $1::text)::date BETWEEN $4::date AND $5::date
+GROUP BY day
+ORDER BY day
+`
+
+type DailySpendParams struct {
+	Timezone string
+	Repo     pgtype.Text
+	Feature  pgtype.Text
+	Since    time.Time
+	Until    time.Time
+}
+
+type DailySpendRow struct {
+	Day      time.Time
+	SpendUsd float64
+}
+
+func (q *Queries) DailySpend(ctx context.Context, arg DailySpendParams) ([]DailySpendRow, error) {
+	rows, err := q.db.Query(ctx, dailySpend,
+		arg.Timezone,
+		arg.Repo,
+		arg.Feature,
+		arg.Since,
+		arg.Until,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DailySpendRow
+	for rows.Next() {
+		var i DailySpendRow
+		if err := rows.Scan(&i.Day, &i.SpendUsd); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mergedTicketFacts = `-- name: MergedTicketFacts :many
 WITH merges AS (
     SELECT ticket_id, at AS merged_at FROM events WHERE kind = 'pr_merged'

@@ -33,7 +33,8 @@ type Page struct {
 	Cost     derive.Cost        `json:"cost"`
 	Limits   []viewkit.Gauge    `json:"limits"`
 	ChartSrc string             `json:"chart_src"`
-	WeekSrc  string             `json:"week_src"`
+	SpendSrc string             `json:"spend_src"`
+	Copy     Copy               `json:"copy"`
 	KPIs     []KPIView          `json:"kpis"`
 	Hotspots []HotspotView      `json:"hotspots"`
 	Pairs    []PairView         `json:"pairs"`
@@ -369,6 +370,7 @@ func ticketName(ticket string) string {
 }
 
 var tileLabels = map[derive.Metric]string{
+	derive.MetricSpend:  "Spend",
 	derive.MetricTokens: "Tokens",
 	derive.MetricPct:    "% of week",
 	derive.MetricWall:   "Wall clock",
@@ -465,8 +467,8 @@ func buildKPIs(p Params, cur, prior derive.Totals, cost derive.Cost, rework []Ti
 		},
 		{Label: "Merged tickets", Value: strconv.Itoa(cur.Tickets), Sub: fmt.Sprintf("%d in %s", prior.Tickets, window)},
 	}
-	if len(cost.Tiles) > 0 {
-		t := cost.Tiles[0]
+	if i := slices.IndexFunc(cost.Tiles, func(t derive.Tile) bool { return t.Metric == derive.MetricTokens }); i >= 0 {
+		t := cost.Tiles[i]
 		perTicket := KPIView{Label: "Tokens per merged ticket", Value: "—", Sub: compareLine(chipText(t), window)}
 		if t.N > 0 {
 			perTicket.Value = FormatMetric(derive.MetricTokens, t.Median)
@@ -513,6 +515,8 @@ func FormatMetric(m derive.Metric, v float64) string {
 			return fmt.Sprintf("%.1fk", v/1e3)
 		}
 		return fmt.Sprintf("%.0f", v)
+	case derive.MetricSpend:
+		return fmt.Sprintf("$%.2f", v)
 	case derive.MetricPct:
 		return fmt.Sprintf("%.1f%%", v)
 	case derive.MetricWall:

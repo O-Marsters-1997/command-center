@@ -46,7 +46,18 @@ const page = {
     { label: "7d", pct: 42, no_reading: false, stale: false, resets_in: "in 2h 00m", resets_at: "2026-01-01T00:00:00Z" },
   ],
   chart_src: "/api/insights/chart?view=ticket",
-  week_src: "/api/insights/chart?view=week",
+  spend_src: "/api/insights/spend",
+  copy: {
+    cost: { title: "Cost over time", note: "Spend across every run.", empty: "No runs in this range." },
+    per_ticket: { title: "Per merged ticket", note: "Each dot is one ticket.", empty: "None." },
+    rework: { title: "Rework", note: "Pushes needed.", empty: "None." },
+    stages: { title: "Where tokens go", note: "By stage.", empty: "None." },
+    parks: { title: "Why runs parked", note: "Reasons.", empty: "No runs parked in this range." },
+    jobs: { title: "Failing jobs", note: "CI checks.", empty: "No CI job failed in this range." },
+    hotspots: { title: "Conflict hotspots", note: "Paths.", empty: "No merge conflicts in this range." },
+    pairs: { title: "Should have been stacked", note: "Pairs.", empty: "No conflicting pairs in this range." },
+    limits_note: "Launching pauses when the five-hour limit is spent.",
+  },
   kpis: [
     { label: "Tokens spent", value: "30.0k", sub: "20.0k in the prior 30 days" },
     { label: "Merged tickets", value: "3", sub: "2 in the prior 30 days" },
@@ -78,9 +89,19 @@ const chart = {
   range_median: 10,
 };
 
+const spend = { unit: "usd", days: [{ start: "2026-01-01T00:00:00Z", usd: 1.5 }, { start: "2026-01-02T00:00:00Z", usd: 2 }] };
+
 test("the insights page renders its sections, limits and chart from the view model", async () => {
   vi.stubGlobal("fetch", async (url: string) =>
-    Response.json(url.startsWith("/api/insights/chart") ? chart : url.startsWith("/api/insights") ? page : []),
+    Response.json(
+      url.startsWith("/api/insights/chart")
+        ? chart
+        : url.startsWith("/api/insights/spend")
+          ? spend
+          : url.startsWith("/api/insights")
+            ? page
+            : [],
+    ),
   );
   const App = createApp(memoryHistory("/insights"));
   const { container } = render(() => <App />);
@@ -93,6 +114,11 @@ test("the insights page renders its sections, limits and chart from the view mod
   const limits = container.querySelector('ul[aria-label="limits"]')?.textContent ?? "";
   expect(limits).toContain("No reading · reset unknown");
   expect(limits).toContain("42%");
+  expect(container.querySelector('section[aria-labelledby="week-h"]')?.textContent).toContain("Spend across every run.");
+  expect(container.querySelector('section[aria-labelledby="parks-h"]')?.textContent).toContain(
+    "No runs parked in this range.",
+  );
+  expect(container.querySelector('[aria-label="Daily spend"]')).not.toBeNull();
   expect(container.querySelector('[aria-label="Metric"] [data-pressed]')?.textContent).toBe("Tokens");
   expect(container.querySelector('section[aria-labelledby="cost-h"]')?.textContent).toContain("1.2k");
   expect(container.querySelector('[aria-label="Grouping"] [data-pressed]')?.textContent).toBe("Each ticket");

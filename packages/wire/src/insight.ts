@@ -49,11 +49,12 @@ export interface Window {
   Since: string;
   Until: string;
 }
+export const MetricSpend = "spend";
 export const MetricTokens = "tokens";
 export const MetricPct = "pct";
 export const MetricWall = "wall";
 export const MetricTools = "tools";
-export type Metric = typeof MetricTokens | typeof MetricPct | typeof MetricWall | typeof MetricTools;
+export type Metric = typeof MetricSpend | typeof MetricTokens | typeof MetricPct | typeof MetricWall | typeof MetricTools;
 export const ViewTicket = "ticket";
 export const ViewWeek = "week";
 export type View = typeof ViewTicket | typeof ViewWeek;
@@ -192,6 +193,14 @@ export interface JobRow {
   Repo: string;
   Failures: number /* int */;
   FixTokens: number /* int64 */;
+}
+
+//////////
+// source: spend.go
+
+export interface SpendDay {
+  Day: string;
+  USD: number /* float64 */;
 }
 
 //////////

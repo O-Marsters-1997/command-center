@@ -13,13 +13,14 @@ import (
 const (
 	pagePath   = "/insights"
 	chartPath  = "/api/insights/chart"
+	spendPath  = "/api/insights/spend"
 	reworkPath = "/api/insights/rework"
 )
 
 var (
 	ranges        = []derive.Range{derive.Range7d, derive.Range30d, derive.Range90d, derive.RangeAll}
 	reworkMetrics = []derive.ReworkMetric{derive.ReworkGreen, derive.ReworkConflicted, derive.ReworkPushes}
-	costMetrics   = []derive.Metric{derive.MetricTokens, derive.MetricPct, derive.MetricWall, derive.MetricTools}
+	costMetrics   = []derive.Metric{derive.MetricSpend, derive.MetricTokens, derive.MetricPct, derive.MetricWall, derive.MetricTools}
 )
 
 type Params struct {
