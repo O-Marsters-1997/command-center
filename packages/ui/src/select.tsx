@@ -69,7 +69,8 @@ export function Select(props: SelectProps) {
       optionValue="key"
       optionTextValue="label"
       multiple={false}
-      {...(props.variant === "chip" ? { placement: "top-start", gutter: 6 } : {})}
+      placement={props.variant === "chip" ? "top-start" : "bottom"}
+      gutter={props.variant === "chip" ? 6 : 8}
       value={chosen()}
       disallowEmptySelection
       onChange={(choice) => {

@@ -562,7 +562,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `chart`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -645,7 +645,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `chart`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -665,7 +665,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `back`, `board`, `chart`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
+- `name`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -1020,6 +1020,8 @@ Primitive: `Select`
 | `name` | `string` | no | Submits the selected value with the enclosing form under this name. |
 | `value` | `string` | no | The value the server holds; the control follows it, and follows the operator between changes. |
 | `variant` | `"field" \| "bare" \| "chip"` | no |  |
+| `title` | `string` | no | Heads the open menu, chip variant only. |
+| `valueSuffix` | `string` | no | Follows the chosen label on the trigger, never in the menu. |
 | `class` | `string` | no |  |
 | `onChange` | `(value: string) => void` | no |  |
 
