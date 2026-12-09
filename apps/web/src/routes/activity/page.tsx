@@ -121,11 +121,11 @@ function Older(props: { page: ActivityView }) {
 
 function Results(props: { page: ActivityView }) {
   return (
-    <div id="activity-results" data-part="ac-feed">
+    <div id="activity-results" class="flex flex-col gap-6" data-part="ac-feed">
       <Show when={props.page.empty}>{(state) => <LaunchConsole state={state()} />}</Show>
       <For each={props.page.days}>
         {(day) => (
-          <section id={`day-${day.key}`} class="mb-4">
+          <section id={`day-${day.key}`}>
             <SectionHead
               title={day.label}
               count={day.sub || undefined}
