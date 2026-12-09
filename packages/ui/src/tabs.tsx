@@ -1,6 +1,7 @@
 import { createSignal, createUniqueId, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { tv } from "tailwind-variants";
+import { Icon, type IconName } from "./icon.tsx";
 
 const pill = tv({
   slots: {
@@ -20,7 +21,7 @@ const underline = tv({
 
 export const { tabs: barTabs, tab: barTab } = underline();
 
-export type TabLink = { href: string; label: string; count?: number; current?: boolean };
+export type TabLink = { href: string; label: string; count?: number; current?: boolean; icon?: IconName };
 
 /**
  * Underline links for switching between sibling views of a page, marking the current one.
@@ -32,6 +33,7 @@ export function TabLinks(props: { label: string; links: TabLink[] }) {
       <For each={props.links}>
         {(link) => (
           <a class={barTab()} href={link.href} aria-current={link.current ? "page" : undefined}>
+            <Show when={link.icon}>{(name) => <Icon name={name()} class="size-3.5" />}</Show>
             {link.label}
             <Show when={link.count !== undefined}>
               <span class="font-normal text-meta tabular-nums">{link.count}</span>

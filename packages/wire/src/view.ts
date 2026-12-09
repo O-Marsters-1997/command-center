@@ -414,6 +414,7 @@ export interface QueueRow {
 export interface Slots {
   aside: string;
   free: number /* int */;
+  free_label: string;
   free_note: string;
   pct: number /* int */;
   running: Row[];
@@ -451,7 +452,11 @@ export interface Factory {
   sub: string;
   kpis: FactoryKPI[];
   queue: QueueRow[];
+  queue_note: string;
+  queue_empty: string;
   waiting: Row[];
+  waiting_note: string;
+  waiting_empty: string;
   slots: Slots;
   waves: FeatureWaves[];
   paused: Option<PauseView>;

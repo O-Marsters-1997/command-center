@@ -92,10 +92,15 @@ export function factoryViews(p: Prototype): Record<string, unknown> {
     queue: (v.queue.rows as { id: string; pos: string; line: string }[])
       .filter((r) => inScope(r.id))
       .map((r) => ({ pos: Number(r.pos), row: ticketRow(ticket(r.id)), line: r.line })),
+    queue_note: v.queue.note,
+    queue_empty: v.queue.empty,
     waiting: (v.waiting.ids as string[]).filter(inScope).map((id) => ticketRow(ticket(id))),
+    waiting_note: v.waiting.note,
+    waiting_empty: v.waiting.empty,
     slots: {
       aside: v.slots.aside,
       free: free.length,
+      free_label: free[0]?.text ?? "",
       free_note: free[0]?.sub ?? "",
       pct: v.slots.pct,
       running: (v.slots.ids as string[]).map((id) => ticketRow(ticket(id))),

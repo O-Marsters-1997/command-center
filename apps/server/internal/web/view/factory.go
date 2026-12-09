@@ -46,11 +46,12 @@ type QueueRow struct {
 }
 
 type Slots struct {
-	Aside    string `json:"aside"`
-	Free     int    `json:"free"`
-	FreeNote string `json:"free_note"`
-	Pct      int    `json:"pct"`
-	Running  []Row  `json:"running"`
+	Aside     string `json:"aside"`
+	Free      int    `json:"free"`
+	FreeLabel string `json:"free_label"`
+	FreeNote  string `json:"free_note"`
+	Pct       int    `json:"pct"`
+	Running   []Row  `json:"running"`
 }
 
 type FactoryKPI struct {
@@ -77,23 +78,27 @@ type FactoryParams struct {
 }
 
 type Factory struct {
-	Scope       ScopeBar                 `json:"scope"`
-	Counts      FactoryCounts            `json:"counts"`
-	Pause       PauseView                `json:"pause"`
-	Lanes       []Lane                   `json:"lanes"`
-	LaneTabs    []viewkit.ScopeTab       `json:"lane_tabs"`
-	ExpandAll   string                   `json:"expand_all"`
-	CollapseAll string                   `json:"collapse_all"`
-	FloorPath   string                   `json:"floor_path"`
-	PollSeconds int                      `json:"poll_seconds"`
-	Tab         FactoryTab               `json:"tab"`
-	Sub         string                   `json:"sub"`
-	KPIs        []FactoryKPI             `json:"kpis"`
-	Queue       []QueueRow               `json:"queue"`
-	Waiting     []Row                    `json:"waiting"`
-	Slots       Slots                    `json:"slots"`
-	Waves       []FeatureWaves           `json:"waves"`
-	Paused      option.Option[PauseView] `json:"paused"`
+	Scope        ScopeBar                 `json:"scope"`
+	Counts       FactoryCounts            `json:"counts"`
+	Pause        PauseView                `json:"pause"`
+	Lanes        []Lane                   `json:"lanes"`
+	LaneTabs     []viewkit.ScopeTab       `json:"lane_tabs"`
+	ExpandAll    string                   `json:"expand_all"`
+	CollapseAll  string                   `json:"collapse_all"`
+	FloorPath    string                   `json:"floor_path"`
+	PollSeconds  int                      `json:"poll_seconds"`
+	Tab          FactoryTab               `json:"tab"`
+	Sub          string                   `json:"sub"`
+	KPIs         []FactoryKPI             `json:"kpis"`
+	Queue        []QueueRow               `json:"queue"`
+	QueueNote    string                   `json:"queue_note"`
+	QueueEmpty   string                   `json:"queue_empty"`
+	Waiting      []Row                    `json:"waiting"`
+	WaitingNote  string                   `json:"waiting_note"`
+	WaitingEmpty string                   `json:"waiting_empty"`
+	Slots        Slots                    `json:"slots"`
+	Waves        []FeatureWaves           `json:"waves"`
+	Paused       option.Option[PauseView] `json:"paused"`
 
 	Empty option.Option[viewkit.EmptyState] `json:"empty"`
 }
