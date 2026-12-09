@@ -262,18 +262,23 @@
   }
 
   .flag {
-    display: inline-block;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
     margin-left: 0.3em;
-    padding: 0 0.3em;
-    border: 1px solid var(--color-border);
-    border-radius: 3px;
-    color: var(--color-muted);
-    font-size: 0.85em;
+    padding: 0 6px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    color: var(--color-fg-2);
+    font-size: 11.5px;
+    white-space: nowrap;
     cursor: help;
   }
 
   .flag-warning {
-    border-color: color-mix(in oklab, var(--color-s-failed) 45%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-s-failed) 45%, transparent);
     color: var(--color-s-failed);
   }
 

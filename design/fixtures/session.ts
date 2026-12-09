@@ -372,6 +372,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     can_follow_up: true,
     can_raise: false,
     session_path: self,
+    branch: s.branch,
     tree: { name: "", path: "", dirs: tree.map((t) => treeDir(t, "", order)), files: [] },
     reason: "",
     request: {

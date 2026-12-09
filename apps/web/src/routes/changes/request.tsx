@@ -1,19 +1,14 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import {
-  composer,
-  composerBar,
   launchActions,
   launchFoot,
   launchForm,
   launchSection,
   launchSectionTitle,
-  picker,
 } from "../../lib/launch-styles.ts";
-import { Separator } from "@cc/ui/separator.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
-import { Select } from "@cc/ui/select.tsx";
 import { Textarea } from "@cc/ui/textarea.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Tabs } from "@cc/ui/tabs.tsx";
@@ -32,6 +27,8 @@ export function RequestDialog(props: {
   open: boolean;
   api: string;
   request: RequestChanges;
+  model: string;
+  effort: string;
   onClose: () => void;
   onRemove: (c: PendingComment) => void;
   onGoto: (c: PendingComment) => void;
@@ -218,28 +215,8 @@ export function RequestDialog(props: {
               ]}
             />
             <div class={launchFoot}>
-              <div class={`${composer} mb-3`}>
-                <div class={composerBar}>
-                  <span class={picker}>
-                    <Select
-                      variant="bare"
-                      name="model"
-                      label="Model"
-                      value={props.request.model}
-                      options={props.request.models.map((m) => ({ value: m, label: m }))}
-                    />
-                  </span>
-                  <Separator />
-                  <span class={picker}>
-                    <Select
-                      variant="bare"
-                      name="effort"
-                      label="Effort"
-                      options={[{ value: "", label: "Default effort" }, ...props.request.efforts.map((f) => ({ value: f, label: f }))]}
-                    />
-                  </span>
-                </div>
-              </div>
+              <input type="hidden" name="model" value={props.model} />
+              <input type="hidden" name="effort" value={props.effort} />
               <div class={launchActions}>
                 <Button onClick={close}>Cancel</Button>
                 <div class="flex flex-1 items-center justify-end gap-2 max-phone:flex-wrap">

@@ -1,4 +1,4 @@
-import { useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import {
   createEffect,
@@ -46,8 +46,12 @@ import { Kbd } from "@cc/ui/kbd.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Textarea } from "@cc/ui/textarea.tsx";
 import { persisted } from "../../primitives/persisted.ts";
+import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
-import { pillTab } from "@cc/ui/tabs.tsx";
+import { IconButton } from "@cc/ui/icon-button.tsx";
+import { Icon as UiIcon } from "@cc/ui/icon.tsx";
+import { Select } from "@cc/ui/select.tsx";
+import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
@@ -66,20 +70,21 @@ type Target = { path: string; side: LineSide; line: number };
 type Opened = { above: DiffLine[]; below: DiffLine[]; gap: GapRow };
 
 const lineSelector = "details.diff-file[open] tr.diff-line:not([hidden])";
-const kindLabel = (kind: string) => kind.charAt(0).toUpperCase() + kind.slice(1);
+const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+const checkPath = "m5 12.5 4.5 4.5L19 7.5";
+const shieldPath = "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z";
+const commentPath = "M4 5h16v11H9l-5 4Z";
+const folderPath = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
 const sideLabel = (side: string, line: number) => (side === "old" ? `Removed line ${line}` : `Line ${line}`);
 
 const lineNoCell =
-  "h-auto relative w-17 min-w-17 py-0 pr-2 pl-7 border-b-0 border-r border-border-soft align-top text-meta text-right select-none";
-const treeRow = "flex items-center gap-1.5 min-h-7 px-2 rounded-xs";
+  "h-auto relative w-10 min-w-10 py-0 px-1 border-b-0 align-top text-meta text-[11px] text-right select-none";
 const treeName = "flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-inherit no-underline";
-const changesStat = "ml-auto text-fg-2 font-mono text-xs whitespace-nowrap";
-const kindDot: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", renamed: "bg-s-attention" };
-const barCell: Record<string, string> = { added: "bg-s-done", deleted: "bg-s-failed", "": "bg-surface-3" };
-const lineRow: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft" };
-const lineNo: Record<string, string> = { added: "text-s-done", deleted: "text-s-failed" };
-const lineNoFill: Record<string, string> = { added: "bg-s-done-soft", deleted: "bg-s-failed-soft" };
-const wordFill: Record<string, string> = { added: "bg-s-done/30", deleted: "bg-s-failed/30" };
+const diffstat = "font-mono text-[11.5px] tabular-nums whitespace-nowrap";
+const lineRow: Record<string, string> = { added: "bg-add-soft", deleted: "bg-del-soft" };
+const lineNo: Record<string, string> = { added: "text-add", deleted: "text-del" };
+const lineNoFill: Record<string, string> = { added: "bg-add-soft", deleted: "bg-del-soft" };
+const wordFill: Record<string, string> = { added: "bg-add/30", deleted: "bg-del/30" };
 const tokenWeight: Record<TokenKind, string> = { kw: "font-semibold", com: "italic", str: "", num: "", text: "" };
 const tokenColor: Record<TokenKind, string> = {
   kw: "text-fg",
@@ -88,17 +93,12 @@ const tokenColor: Record<TokenKind, string> = {
   com: "text-muted",
   text: "",
 };
-const chip =
-  "inline-block min-w-5 px-[5px] rounded-full bg-s-running-soft shadow-[inset_0_0_0_1px_var(--color-s-running)] text-fg text-xs text-center";
-const chipOnPrimary =
-  "inline-block min-w-5 ml-0.5 px-[5px] rounded-full bg-accent-on text-accent text-xs font-semibold text-center";
-const btnLg = "min-h-9 px-4 py-0 max-phone:min-h-10";
 const threadCell = "h-auto px-3 pt-2 pb-3 border-y border-border-soft bg-canvas align-top whitespace-normal";
 const reviewBox =
-  "grid gap-2 max-w-184 ml-17 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-phone:[&_:is(button,a)]:min-h-(--hit-min)";
+  "grid gap-2 max-w-184 ml-20 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-phone:[&_:is(button,a)]:min-h-(--hit-min)";
 const gapBtn =
-  "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:text-fg";
-const chevron = "size-4 flex-none text-muted [transition:rotate_var(--motion-fast)] motion-reduce:transition-none";
+  "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg";
+const chevron = "size-3.5 flex-none text-meta [transition:rotate_var(--motion-base)] motion-reduce:transition-none";
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 
 function Icon(props: { d: string; class?: string }) {
@@ -114,7 +114,7 @@ export function ChangesPage() {
   const path = () => `/s/${params.owner}/${params.name}/${params.n}/changes`;
   const view = useView<ChangesView>(path, "id");
   return (
-    <section data-route="changes">
+    <section data-route="changes" class="h-full">
       <Errored
         fallback={(err) =>
           String(err()).endsWith(": 404") ? (
@@ -152,6 +152,9 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
   const [drawer, setDrawer] = createSignal(false);
   const [requestOpen, setRequestOpen] = createSignal(false);
   const [raiseOpen, setRaiseOpen] = createSignal(false);
+  const [model, setModel] = createSignal(() => props.view.request.model, { name: "changes-model" });
+  const [effort, setEffort] = createSignal(() => props.view.request.effort, { name: "changes-effort" });
+  const navigate = useNavigate();
   let targetFile = "";
 
   const hashes = createMemo(() => Object.fromEntries(props.view.files.map((f) => [f.Path, f.diff_hash])));
@@ -523,10 +526,12 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     const file = () => p.file;
     const dir = () => (file().Path.includes("/") ? `${file().Path.slice(0, file().Path.lastIndexOf("/"))}/` : "");
     const base = () => file().Path.slice(file().Path.lastIndexOf("/") + 1);
+    const commentCount = () => props.view.comments[file().Path]?.length ?? 0;
     return (
       <details
-        class="diff-file border border-border rounded-lg bg-surface scroll-mt-[calc(var(--changes-bar)+var(--space-3))]"
+        class="diff-file mb-3.5 scroll-mt-3 rounded-lg bg-raised shadow-raised max-phone:rounded-none max-phone:border-y max-phone:border-border-soft max-phone:shadow-none"
         id={file().id}
+        data-part="rf"
         data-file={file().Path}
         data-kind={file().Kind}
         open={isOpen(file())}
@@ -541,31 +546,21 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
       >
         <summary
           class={[
-            "sticky top-(--changes-bar) z-10 flex items-center gap-2 min-h-11 px-3 py-2 rounded-t-lg cursor-pointer",
-            "[details:not([open])>&]:rounded-lg [details[open]>&]:border-b [details[open]>&]:border-border",
+            "sticky -top-4 z-10 flex min-h-[42px] cursor-pointer items-center gap-2 rounded-t-lg border-b border-border-soft bg-raised pr-2.5 pl-2 max-phone:-top-2.5 max-phone:min-h-13 max-phone:rounded-none",
+            "[details:not([open])>&]:rounded-lg [details:not([open])>&]:border-b-transparent max-phone:[details:not([open])>&]:rounded-none",
             detailsMarker,
-            file().Path in viewedFiles() ? "bg-surface" : "bg-surface-2",
           ]}
-          tabindex="-1"
         >
-          <button
-            class={button({ variant: "ghost", small: true, class: "w-6 px-0" })}
-            type="button"
-            aria-expanded={isOpen(file()) ? "true" : "false"}
-            aria-label="Collapse file"
-            onClick={(e) => {
-              e.preventDefault();
-              setClosed((draft) => {
-                draft[file().Path] = isOpen(file());
-              });
-            }}
-          >
+          <span class="flex h-[30px] min-w-0 flex-1 items-center gap-1.5 px-1">
             <Icon class={`${chevron} [details[open]>summary_&]:rotate-90`} d="m9 6 6 6-6 6" />
-          </button>
-          <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-sm" title={file().Path}>
-            <Show when={file().OldPath}>{file().OldPath} → </Show>
-            <span class="text-muted">{dir()}</span>
-            <b class="font-semibold">{base()}</b>
+            <span
+              class="min-w-0 overflow-hidden font-mono text-xs text-ellipsis whitespace-nowrap max-phone:text-left max-phone:[direction:rtl]"
+              title={file().Path}
+            >
+              <Show when={file().OldPath}>{file().OldPath} → </Show>
+              <span class="text-muted">{dir()}</span>
+              {base()}
+            </span>
           </span>
           <button
             class={button({ variant: "ghost", small: true, class: "w-6 px-0" })}
@@ -580,101 +575,125 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             <Icon d="M8 8h12v12H8zM4 15V6a2 2 0 0 1 2-2h9" />
           </button>
           <Show when={file().protected}>
+            <Badge variant="flag" class="ml-0" title="Protected path">
+              <Icon class="size-3 text-muted" d={shieldPath} />
+              Protected
+            </Badge>
+          </Show>
+          <Show when={commentCount() > 0}>
+            <span class="inline-flex items-center gap-1 text-xs text-muted tabular-nums">
+              <Icon class="size-[13px]" d={commentPath} />
+              {commentCount()}
+            </span>
+          </Show>
+          <span class={diffstat}>
+            <span class="text-add">+{file().Added}</span>
+            <Show when={file().Deleted > 0}>
+              {" "}
+              <span class="text-del">−{file().Deleted}</span>
+            </Show>
+          </span>
+          <label
+            class="diff-viewed group/viewed inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-sm pr-2 pl-1.5 text-xs text-muted shadow-[inset_0_0_0_1px_var(--color-border)] hover:text-fg hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] has-checked:bg-hover has-checked:text-fg-2 has-checked:shadow-none has-focus-visible:shadow-focus max-phone:h-9"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <input
+              class="peer sr-only"
+              type="checkbox"
+              checked={file().Path in viewedFiles()}
+              onChange={(e) => setViewed(file().Path, e.currentTarget.checked)}
+            />
+            <span class="grid size-3.5 place-items-center rounded-[4px] shadow-[inset_0_0_0_1.5px_var(--color-border-strong)] peer-checked:bg-s-done peer-checked:shadow-none">
+              <Icon class="size-[11px] text-raised opacity-0 [stroke-width:2] group-has-checked/viewed:opacity-100" d={checkPath} />
+            </span>
+            Viewed
+          </label>
+        </summary>
+        <div data-part="fold" class="grid">
+          <div class="min-w-0 overflow-hidden rounded-b-lg max-phone:rounded-none">
+          <Show when={file().protected}>
             {(m) => (
-              <Badge variant="warning" title={`rule ${m().rule}`}>
-                protected
-              </Badge>
+              <div class="flex items-center gap-2 border-b border-border-soft px-3.5 py-2 text-xs text-fg-2">
+                <Icon class="size-3.5 text-muted" d={shieldPath} />
+                <span>{m().rule}</span>
+              </div>
             )}
           </Show>
-          <span class="flex items-center gap-2 ml-auto">
-            <span class="font-mono text-xs">
-              <span class="text-s-done">+{file().Added}</span> <span class="text-s-failed">−{file().Deleted}</span>
-            </span>
-            <span class="inline-flex gap-px" aria-hidden="true">
-              <For each={file().bar}>{(cell) => <i class={`size-2 ${barCell[cell]}`} />}</For>
-            </span>
-            <label
-              class="diff-viewed group/viewed inline-flex items-center gap-1.5 px-2.5 py-1 border border-border-strong rounded-sm bg-surface text-xs font-medium cursor-pointer has-checked:border-s-done has-checked:bg-s-done-soft has-focus-visible:shadow-focus"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <input
-                class="absolute opacity-0 pointer-events-none"
-                type="checkbox"
-                checked={file().Path in viewedFiles()}
-                onChange={(e) => setViewed(file().Path, e.currentTarget.checked)}
-              />
-              <Icon class="hidden size-4 group-has-checked/viewed:block" d="m5 12.5 4.5 4.5L19 7.5" />
-              Viewed
-            </label>
-          </span>
-        </summary>
-        <Show
-          when={!file().Binary}
-          fallback={<p class="p-3 text-muted text-sm">Binary file not shown.</p>}
-        >
-          <Show when={file().Hunks.length > 0} fallback={<p class="p-3 text-muted text-sm">No content changes.</p>}>
-            <div class="overflow-x-auto rounded-b-lg">
-              <table class="w-full text-sm leading-[1.55] font-mono">
-                <tbody>
-                  <For each={file().Hunks}>
-                    {(hunk, hi) => {
-                      const segs = createMemo(() => hunkSegments(file(), hi()));
-                      const quiet = createMemo(() =>
-                        ws()
-                          ? whitespaceOnly(hunk.Lines.map((l) => l.Kind), hunk.Lines.map((l) => l.Text))
-                          : { hidden: new Set<number>(), kept: new Set<number>() },
-                      );
-                      const expanded = () => opened[`${file().Path}\u0000${hi()}`];
-                      return (
-                        <>
-                          <For each={expanded()?.above ?? []}>
-                            {(l) => <DiffRow file={file()} line={l} segs={segments(l.Text, langOf(file().Path))} />}
-                          </For>
-                          <GapButtons file={file()} hunk={hi()} />
-                          <For each={expanded()?.below ?? []}>
-                            {(l) => <DiffRow file={file()} line={l} segs={segments(l.Text, langOf(file().Path))} />}
-                          </For>
-                          <For each={hunk.Lines}>
-                            {(l, li) => (
-                              <DiffRow
-                                file={file()}
-                                line={l}
-                                segs={segs()[li()] ?? []}
-                                hidden={quiet().hidden.has(li())}
-                                ws={quiet().kept.has(li())}
-                              />
-                            )}
-                          </For>
-                        </>
-                      );
-                    }}
-                  </For>
-                </tbody>
-              </table>
-            </div>
+          <Show when={!file().Binary} fallback={<p class="p-3 text-sm text-muted">Binary file not shown.</p>}>
+            <Show when={file().Hunks.length > 0} fallback={<p class="p-3 text-sm text-muted">No content changes.</p>}>
+              <div class="overflow-x-auto pb-1">
+                <table class="w-full font-mono text-xs leading-5 [font-variant-ligatures:none]">
+                  <tbody>
+                    <For each={file().Hunks}>
+                      {(hunk, hi) => {
+                        const segs = createMemo(() => hunkSegments(file(), hi()));
+                        const quiet = createMemo(() =>
+                          ws()
+                            ? whitespaceOnly(hunk.Lines.map((l) => l.Kind), hunk.Lines.map((l) => l.Text))
+                            : { hidden: new Set<number>(), kept: new Set<number>() },
+                        );
+                        const expanded = () => opened[`${file().Path}\u0000${hi()}`];
+                        return (
+                          <>
+                            <For each={expanded()?.above ?? []}>
+                              {(l) => <DiffRow file={file()} line={l} segs={segments(l.Text, langOf(file().Path))} />}
+                            </For>
+                            <GapButtons file={file()} hunk={hi()} />
+                            <For each={expanded()?.below ?? []}>
+                              {(l) => <DiffRow file={file()} line={l} segs={segments(l.Text, langOf(file().Path))} />}
+                            </For>
+                            <tr>
+                              <td colspan="3" class="h-auto bg-hover py-1 pr-3 pl-23 align-top text-[11.5px] whitespace-pre text-meta max-phone:pl-2.5">
+                                {hunk.Header}
+                              </td>
+                            </tr>
+                            <For each={hunk.Lines}>
+                              {(l, li) => (
+                                <DiffRow
+                                  file={file()}
+                                  line={l}
+                                  segs={segs()[li()] ?? []}
+                                  hidden={quiet().hidden.has(li())}
+                                  ws={quiet().kept.has(li())}
+                                />
+                              )}
+                            </For>
+                          </>
+                        );
+                      }}
+                    </For>
+                  </tbody>
+                </table>
+              </div>
+            </Show>
           </Show>
-        </Show>
+          </div>
+        </div>
       </details>
     );
   };
 
-  const TreeLevel = (t: { dir: TreeDir }) => (
+  const TreeLevel = (t: { dir: TreeDir; depth: number }) => (
     <>
       <For each={t.dir.dirs}>
         {(d) => (
-          <details class="[&>:not(summary)]:ml-3" data-dir open hidden={!matches().has(d.path)}>
-            <summary class={`${treeRow} ${detailsMarker} text-fg-2 cursor-pointer hover:bg-surface-2`}>
-              <Icon class={`${chevron} [details[open]>summary_&]:rotate-90`} d="m9 6 6 6-6 6" />
+          <>
+            <div
+              class="flex h-[26px] items-center gap-1.5 overflow-hidden pr-2 text-xs whitespace-nowrap text-muted"
+              style={{ "padding-left": `${8 + t.depth * 12}px` }}
+              hidden={!matches().has(d.path)}
+            >
+              <Icon class="size-[13px] text-meta" d={folderPath} />
               <span class={treeName}>{d.name}</span>
-              <span class={changesStat}>
+              <span class={`${diffstat} text-meta`}>
                 {viewedCount(
                   props.view.files.filter((f) => f.Path.startsWith(`${d.path}/`) && f.Path in viewedFiles()).length,
                   dirTotal(d),
                 )}
               </span>
-            </summary>
-            <TreeLevel dir={d} />
-          </details>
+            </div>
+            <TreeLevel dir={d} depth={t.depth + 1} />
+          </>
         )}
       </For>
       <For each={t.dir.files}>
@@ -683,42 +702,43 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           return (
             <Show when={file()}>
               {(f) => (
-                <div
-                  class={[treeRow, active() === f().Path ? "bg-accent-soft" : "hover:bg-surface-2"]}
+                <a
+                  class={[
+                    "flex h-7 items-center gap-2 rounded-sm pr-2 no-underline hover:bg-hover max-phone:h-11",
+                    active() === f().Path ? "bg-selected text-fg" : "text-fg-2",
+                  ]}
+                  style={{ "padding-left": `calc(8px + ${t.depth + 1} * 12px)` }}
                   data-file={f().Path}
                   hidden={!matches().has(f().Path)}
+                  href={`#${f().id}`}
+                  title={f().Path}
+                  onClick={() => {
+                    setActive(f().Path);
+                    setTreeOpen(false);
+                  }}
                 >
-                  <input
-                    class="m-0 accent-s-done"
-                    type="checkbox"
-                    aria-label={`Viewed ${f().Path}`}
-                    checked={f().Path in viewedFiles()}
-                    onChange={(e) => setViewed(f().Path, e.currentTarget.checked)}
-                  />
+                  <span class="grid size-3.5 flex-none place-items-center">
+                    <Show when={f().Path in viewedFiles()} fallback={<Show when={f().protected}><Icon class="size-[13px] text-muted" d={shieldPath} /></Show>}>
+                      <Icon class="size-[13px] text-s-done" d={checkPath} />
+                    </Show>
+                  </span>
                   <span
-                    class={["size-2 flex-none rounded-full", kindDot[f().Kind] ?? "bg-s-queued"]}
-                    title={kindLabel(f().Kind)}
-                    role="img"
-                    aria-label={kindLabel(f().Kind)}
-                  />
-                  <a
-                    class={treeName}
-                    href={`#${f().id}`}
-                    title={f().Path}
-                    onClick={() => {
-                      setActive(f().Path);
-                      setTreeOpen(false);
-                    }}
+                    class={[
+                      treeName,
+                      "font-mono text-[11.5px] max-phone:text-[12.5px]",
+                      { "text-meta": f().Path in viewedFiles() },
+                    ]}
                   >
                     {f().Path.slice(f().Path.lastIndexOf("/") + 1)}
-                  </a>
-                  <Show when={f().protected}>
-                    <Badge variant="warning">protected</Badge>
-                  </Show>
-                  <Show when={(props.view.comments[f().Path]?.length ?? 0) > 0}>
-                    <span class={`${chip} ml-auto`}>{props.view.comments[f().Path]?.length}</span>
-                  </Show>
-                </div>
+                  </span>
+                  <span class={[diffstat, { "opacity-60": f().Path in viewedFiles() }]}>
+                    <span class="text-add">+{f().Added}</span>
+                    <Show when={f().Deleted > 0}>
+                      {" "}
+                      <span class="text-del">−{f().Deleted}</span>
+                    </Show>
+                  </span>
+                </a>
               )}
             </Show>
           );
@@ -729,111 +749,213 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
 
   const total = () => props.view.files.length;
   const pending = () => allComments().length;
+  const allDone = () => total() > 0 && doneCount() === total();
+  const openKeys = () => document.querySelector<HTMLElement>("[data-key='?']")?.click();
 
   return (
     <article
-      class={["changes group/changes [--changes-bar:3.25rem]", { "is-wrap": wrap() === true }]}
+      class={["changes group/changes grid h-full grid-rows-[auto_minmax(0,1fr)_auto]", { "is-wrap": wrap() === true }]}
       data-ticket={props.view.ticket}
       data-tip={props.view.tip}
     >
-      <header class="sticky top-0 z-20 flex items-center gap-3 min-h-(--changes-bar) px-4 py-2 border-b border-border bg-canvas max-phone:gap-2 max-phone:px-3">
-        <Show when={total() > 0}>
-          <button
-            class={button({ variant: "ghost", small: true, class: "w-6 px-0 hidden max-[960px]:inline-flex" })}
-            type="button"
-            aria-controls="changes-tree"
-            aria-expanded={treeOpen() ? "true" : "false"}
-            aria-label="Show files"
-            onClick={() => setTreeOpen(!treeOpen())}
-          >
-            <Icon d="M3 6h18M3 12h18M3 18h12" />
-          </button>
-        </Show>
-        <a class={pillTab()} href={props.view.session_path}>
-          ‹ Session
+      <header
+        data-part="rv-head"
+        class="flex min-h-(--bar-h) items-center gap-2.5 border-b border-b-border-soft py-2 pr-3 pl-3.5 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1"
+      >
+        <a class="sr-only" tabindex="-1" data-key="d" href={props.view.session_path}>
+          Back to the session
         </a>
-        <span class="max-phone:hidden font-mono text-sm">
-          {plural(total(), "file", "files")} <span class="text-s-done">+{props.view.added}</span>{" "}
-          <span class="text-s-failed">−{props.view.deleted}</span>
-        </span>
-        <span class="max-phone:hidden text-muted text-sm">
-          against <code>origin/{props.view.base}</code>
-        </span>
-        <Show when={props.view.pr}>
-          {(url) => (
-            <a class="text-sm" href={url()} target="_blank" rel="noopener">
-              Pull request
-            </a>
-          )}
-        </Show>
-        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-phone:hidden">
-          <input id="changes-ws" type="checkbox" checked={ws() === true} onChange={(e) => setWs(e.currentTarget.checked)} /> Ignore
-          whitespace
-        </label>
-        <label class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap max-phone:hidden">
-          <input id="changes-wrap" type="checkbox" checked={wrap() === true} onChange={(e) => setWrap(e.currentTarget.checked)} /> Wrap
-          lines
-        </label>
-        <span class="changes-progress flex items-center gap-2 ml-auto whitespace-nowrap">
-          <span class="text-sm" aria-live="polite">
-            {viewedLabel(doneCount(), total())}
+        <IconButton
+          icon="back"
+          label="Back"
+          title="Back to the transcript  D"
+          onClick={() => navigate(props.view.session_path)}
+        />
+        <Show when={total() > 0}>
+          <span class="hidden max-[960px]:contents">
+            <IconButton icon="panel" label="Show files" onClick={() => setTreeOpen(!treeOpen())} />
           </span>
+        </Show>
+        <div class="flex min-w-0 flex-1 items-baseline gap-2.5">
+          <h1 class="m-0 text-title font-semibold tracking-[-0.012em] whitespace-nowrap">Review</h1>
+          <span class="min-w-0 overflow-hidden font-mono text-xs text-ellipsis whitespace-nowrap text-meta max-phone:hidden">
+            {props.view.branch} → {props.view.base} · {props.view.tip.slice(0, 7)}
+          </span>
+        </div>
+        <span class="changes-progress flex items-center gap-2 whitespace-nowrap text-muted tabular-nums [&_.meter]:w-[72px] max-phone:[&_.meter]:hidden">
+          <StatusDot word={allDone() ? "done" : "queued"} title={allDone() ? "Reviewed" : "In review"} />
+          <span aria-live="polite">{viewedLabel(doneCount(), total())}</span>
           <Progress word="done" percent={viewedPercent(doneCount(), total())} label="Files viewed" />
         </span>
-        <button
-          id="comments-btn"
-          class={button({ variant: "ghost", small: true })}
-          type="button"
-          title="Pending comments (Shift L)"
-          aria-label="Pending comments"
-          onClick={() => setDrawer(true)}
-        >
-          <Icon d="M4 5h16v11H9l-5 4Z" />
-          <span class={chip}>{pending()}</span>
-        </button>
-        <Show when={props.view.can_raise}>
-          <button id="raise-pr" class={button({ class: btnLg })} type="button" onClick={() => setRaiseOpen(true)}>
-            Raise PR
-          </button>
-        </Show>
-        <Show
-          when={props.view.can_follow_up}
-          fallback={
-            <>
-              <button
-                id="request-changes"
-                class={button({ variant: "primary", class: btnLg })}
-                type="button"
-                aria-disabled="true"
-                aria-describedby="request-why"
-                title={props.view.reason}
-                onClick={() => setNotice(props.view.reason)}
-              >
-                Request changes
-              </button>
-              <span id="request-why" hidden>
-                {props.view.reason}
-              </span>
-            </>
-          }
-        >
-          <button id="request-changes" class={button({ variant: "primary", class: btnLg })} type="button" onClick={() => setRequestOpen(true)}>
-            Request changes
-            <Show when={pending() > 0}>
-              <span class={chipOnPrimary} aria-hidden="true">
-                {pending()}
-              </span>
-              <span class="sr-only">({plural(pending(), "pending comment", "pending comments")})</span>
-            </Show>
-          </button>
-        </Show>
+        <IconButton icon="keys" label="Keyboard shortcuts" title="Shortcuts  ?" onClick={openKeys} />
       </header>
 
-      <Show when={notice()}>
-        <p class="flag flag-warning" role="alert">
-          {notice()}
-        </p>
-      </Show>
+      <div
+        data-part="rv-body"
+        class="grid min-h-0 grid-cols-[var(--tree-w)_minmax(0,1fr)] max-[960px]:grid-cols-[minmax(0,1fr)]"
+      >
+        <Show
+          when={total() > 0}
+          fallback={
+            <p class="col-span-full p-4 text-muted">
+              Nothing differs from <code>origin/{props.view.base}</code>.
+            </p>
+          }
+        >
+          <aside
+            class="peer flex min-h-0 flex-col border-r border-r-border-soft bg-rail-bg max-[960px]:fixed max-[960px]:inset-y-0 max-[960px]:left-0 max-[960px]:z-40 max-[960px]:w-[min(20rem,88vw)] max-[960px]:shadow-overlay max-[960px]:not-data-open:hidden"
+            id="changes-tree"
+            data-part="tree"
+            aria-label="Changed files"
+            data-open={treeOpen() ? "" : undefined}
+          >
+            <div class="px-2.5 pt-2.5 pb-1.5">
+              <SearchInput
+                shortcut="/"
+                id="changes-filter"
+                placeholder="Filter files…"
+                aria-label="Filter files"
+                value={filter()}
+                onInput={(e) => setFilter(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  setFilter("");
+                  e.currentTarget.blur();
+                }}
+              />
+            </div>
+            <nav class="flex-1 overflow-y-auto px-1.5 pt-1 pb-4 text-sm" aria-label="Changed files tree">
+              <TreeLevel dir={props.view.tree} depth={0} />
+            </nav>
+            <div class="grid gap-1 border-t border-border-soft px-3 py-2 text-xs text-muted">
+              <span class="font-mono">
+                {plural(total(), "file", "files")} <span class="text-add">+{props.view.added}</span>{" "}
+                <span class="text-del">−{props.view.deleted}</span> against <code>origin/{props.view.base}</code>
+              </span>
+              <Show when={props.view.pr}>
+                {(url) => (
+                  <a href={url()} target="_blank" rel="noopener">
+                    Pull request
+                  </a>
+                )}
+              </Show>
+              <label class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <input id="changes-ws" type="checkbox" checked={ws() === true} onChange={(e) => setWs(e.currentTarget.checked)} />{" "}
+                Ignore whitespace
+              </label>
+              <label class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <input id="changes-wrap" type="checkbox" checked={wrap() === true} onChange={(e) => setWrap(e.currentTarget.checked)} />{" "}
+                Wrap lines
+              </label>
+            </div>
+          </aside>
+          <div
+            class="hidden bg-scrim max-[960px]:peer-data-open:fixed max-[960px]:peer-data-open:inset-0 max-[960px]:peer-data-open:z-35 max-[960px]:peer-data-open:block"
+            onClick={() => setTreeOpen(false)}
+          />
+          <div
+            data-part="diffs"
+            class="min-w-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-10 [scroll-padding-top:12px] max-phone:px-0 max-phone:pt-2.5 max-phone:pb-6 max-[960px]:col-start-1 max-[960px]:row-start-1"
+            tabindex="-1"
+          >
+            <Show when={notice()}>
+              <Alert word="attention" class="mb-3.5">
+                {notice()}
+              </Alert>
+            </Show>
+            <For each={props.view.files}>
+              {(file, i) => (
+                <div class={i() === pageIdx() ? "contents" : "max-phone:hidden"}>
+                  <FileCard file={file} />
+                </div>
+              )}
+            </For>
+            <nav class="hidden items-center justify-between gap-2 px-2.5 pt-3 pb-1 max-phone:flex" aria-label="File pager">
+              <Show when={props.view.files[pageIdx() - 1]} fallback={<span />}>
+                {(prev) => (
+                  <Button class="max-w-[42%] max-phone:h-11" onClick={() => setPageIdx(pageIdx() - 1)}>
+                    <UiIcon name="back" />
+                    <span class="truncate font-mono">{baseName(prev().Path)}</span>
+                  </Button>
+                )}
+              </Show>
+              <span class="text-sm text-meta tabular-nums">
+                {pageIdx() + 1} of {total()}
+              </span>
+              <Show when={props.view.files[pageIdx() + 1]} fallback={<span />}>
+                {(next) => (
+                  <Button class="max-w-[42%] max-phone:h-11" onClick={() => setPageIdx(pageIdx() + 1)}>
+                    <span class="truncate font-mono">{baseName(next().Path)}</span>
+                    <UiIcon name="chev" />
+                  </Button>
+                )}
+              </Show>
+            </nav>
+          </div>
+        </Show>
+      </div>
+
+      <div
+        data-part="rv-bar"
+        class="pr-5 pb-4 pl-[calc(var(--tree-w)+1.25rem)] max-[960px]:pl-5 max-phone:px-2.5 max-phone:pb-2.5"
+      >
+        <div class="flex items-center gap-1 rounded-lg bg-raised py-2 pr-2 pl-3 shadow-raised max-phone:flex-wrap">
+          <button
+            id="comments-btn"
+            class="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent px-2 font-medium text-fg-2 tabular-nums hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
+            type="button"
+            title="Pending comments (Shift L)"
+            aria-haspopup="dialog"
+            onClick={() => setDrawer(true)}
+          >
+            <Icon class="size-3.5 text-muted" d={commentPath} />
+            {plural(pending(), "comment", "comments")}
+          </button>
+          <span class="mx-1.5 h-[18px] w-px bg-border max-phone:hidden" aria-hidden="true" />
+          <Select
+            variant="chip"
+            class="flex max-phone:hidden"
+            label="Model"
+            value={model()}
+            onChange={setModel}
+            options={props.view.request.models.map((m) => ({ value: m, label: m }))}
+          />
+          <Select
+            variant="chip"
+            class="flex max-phone:hidden"
+            label="Effort"
+            value={effort()}
+            onChange={setEffort}
+            options={[{ value: "", label: "Default effort" }, ...props.view.request.efforts.map((f) => ({ value: f, label: f }))]}
+          />
+          <span class="flex-1" />
+          <Show when={allDone()}>
+            <span class="mr-2 inline-flex items-center gap-2 font-medium text-fg-2">
+              <StatusDot word="done">All {total()} files reviewed</StatusDot>
+            </span>
+          </Show>
+          <Show when={props.view.can_raise}>
+            <Button onClick={() => setRaiseOpen(true)}>Raise PR</Button>
+          </Show>
+          <Button
+            variant={pending() > 0 || allDone() ? "primary" : "default"}
+            class={
+              props.view.can_follow_up
+                ? "ml-1 max-phone:mt-1.5 max-phone:ml-0 max-phone:h-11 max-phone:flex-[1_0_100%]"
+                : "ml-1 opacity-55 max-phone:mt-1.5 max-phone:ml-0 max-phone:h-11 max-phone:flex-[1_0_100%]"
+            }
+            onClick={() => (props.view.can_follow_up ? setRequestOpen(true) : setNotice(props.view.reason))}
+          >
+            Request changes
+          </Button>
+          <Show when={!props.view.can_follow_up}>
+            <span id="request-why" class="sr-only">
+              {props.view.reason}
+            </span>
+          </Show>
+        </div>
+      </div>
+
       <Show when={undo()}>
         {(c) => (
           <Toast action="Undo" onAction={() => void restoreComment(c())}>
@@ -850,6 +972,8 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
         open={requestOpen()}
         api={props.api}
         request={props.view.request}
+        model={model()}
+        effort={effort()}
         onClose={() => setRequestOpen(false)}
         onRemove={(c) => void removeComment(c)}
         onGoto={gotoComment}
@@ -871,97 +995,6 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
           gotoComment(c);
         }}
       />
-
-      <Show when={total() > 0} fallback={<p class="text-muted">Nothing differs from <code>origin/{props.view.base}</code>.</p>}>
-        <div class="grid grid-cols-[19rem_minmax(0,1fr)] items-start max-[960px]:grid-cols-[minmax(0,1fr)]">
-          <aside
-            class="peer sticky top-(--changes-bar) flex flex-col h-[calc(100vh-var(--changes-bar))] border-r border-border bg-surface max-[960px]:fixed max-[960px]:inset-y-0 max-[960px]:left-0 max-[960px]:right-auto max-[960px]:z-40 max-[960px]:w-[min(20rem,88vw)] max-[960px]:h-auto max-[960px]:shadow-overlay max-[960px]:not-data-open:hidden"
-            id="changes-tree"
-            aria-label="Changed files"
-            data-open={treeOpen() ? "" : undefined}
-          >
-            <div class="flex items-center gap-2 px-3 pt-3 pb-2 text-sm font-semibold">
-              Files changed{" "}
-              <span class={changesStat}>
-                <span class="text-s-done">+{props.view.added}</span> <span class="text-s-failed">−{props.view.deleted}</span>
-              </span>
-              <button
-                class={button({ variant: "ghost", small: true, class: "w-6 px-0" })}
-                type="button"
-                title="Collapse all folders"
-                aria-label="Collapse all folders"
-                onClick={() => {
-                  for (const d of document.querySelectorAll<HTMLDetailsElement>("details[data-dir]")) d.open = false;
-                }}
-              >
-                <Icon d="m6 4 6 6 6-6M6 20l6-6 6 6" />
-              </button>
-            </div>
-            <label class="flex items-center gap-2 mx-3 mb-2 px-2 border border-border-strong rounded-sm bg-canvas text-muted focus-within:shadow-focus">
-              <SearchInput
-                class="flex-1 px-0 py-1.5 border-0 bg-transparent focus-visible:shadow-none"
-                id="changes-filter"
-                placeholder="Filter files…"
-                aria-label="Filter files"
-                value={filter()}
-                onInput={(e) => setFilter(e.currentTarget.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Escape") return;
-                  setFilter("");
-                  e.currentTarget.blur();
-                }}
-              />
-              <Kbd class="border-0 bg-surface-3 px-[5px] text-fg-2 text-xs" aria-hidden="true">/</Kbd>
-            </label>
-            <nav class="flex-1 overflow-auto px-1 pb-3 text-sm" aria-label="Changed files tree">
-              <TreeLevel dir={props.view.tree} />
-            </nav>
-            <div class="px-3 py-2 border-t border-border">
-              <button
-                class={button({ variant: "ghost", small: true })}
-                type="button"
-                onClick={() => document.querySelector<HTMLElement>("[data-key='?']")?.click()}
-              >
-                Shortcuts <Kbd>?</Kbd>
-              </button>
-            </div>
-          </aside>
-          <div
-            class="hidden bg-scrim max-[960px]:peer-data-open:fixed max-[960px]:peer-data-open:inset-0 max-[960px]:peer-data-open:z-35 max-[960px]:peer-data-open:block"
-            onClick={() => setTreeOpen(false)}
-          />
-          <div class="grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0 p-4 max-phone:p-2">
-            <For each={props.view.files}>
-              {(file, i) => (
-                <div class={i() === pageIdx() ? "contents" : "max-phone:hidden"}>
-                  <FileCard file={file} />
-                </div>
-              )}
-            </For>
-            <nav class="hidden items-center justify-between gap-2 max-phone:flex" aria-label="File pager">
-              <button
-                class={button({ class: "max-phone:min-h-(--hit-min)" })}
-                type="button"
-                disabled={pageIdx() === 0}
-                onClick={() => setPageIdx(pageIdx() - 1)}
-              >
-                Previous
-              </button>
-              <span class="text-xs text-muted tabular-nums">
-                {pageIdx() + 1} of {total()}
-              </span>
-              <button
-                class={button({ class: "max-phone:min-h-(--hit-min)" })}
-                type="button"
-                disabled={pageIdx() >= total() - 1}
-                onClick={() => setPageIdx(pageIdx() + 1)}
-              >
-                Next
-              </button>
-            </nav>
-          </div>
-        </div>
-      </Show>
     </article>
   );
 }

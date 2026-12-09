@@ -37,6 +37,7 @@ type commentBody struct {
 
 type changesBody struct {
 	Tip         string `json:"tip"`
+	Branch      string `json:"branch"`
 	Added       int    `json:"added"`
 	Deleted     int    `json:"deleted"`
 	CanFollowUp bool   `json:"can_follow_up"`
@@ -143,6 +144,9 @@ func TestChangesPage(t *testing.T) {
 
 		if len(got.Files) != 2 || got.Added != 2 || got.Tip != sha {
 			t.Fatalf("GET %s files, added, tip = %d, %d, %q, want 2, 2, %q", changesAPI, len(got.Files), got.Added, got.Tip, sha)
+		}
+		if got.Branch != "cc-1" {
+			t.Errorf("GET %s branch = %q, want %q", changesAPI, got.Branch, "cc-1")
 		}
 		protected := 0
 		for _, f := range got.Files {

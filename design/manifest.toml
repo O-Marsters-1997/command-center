@@ -592,6 +592,41 @@ prototype = "session.html?mode=review&rscreen=file"
 fixture = "bun design/fixtures/views.ts"
 required = [".rv-head", ".rv-body", ".tree", ".diffs", ".rf", ".rv-bar"]
 
+[[pair.element]]
+name = "rv-head"
+prototype = ".rv-head"
+app = '[data-route="changes"] [data-part="rv-head"]'
+
+[[pair.element]]
+name = "rv-body"
+prototype = ".rv-body"
+app = '[data-route="changes"] [data-part="rv-body"]'
+
+[[pair.element]]
+name = "tree"
+prototype = ".tree"
+app = '[data-route="changes"] [data-part="tree"]'
+
+[[pair.element]]
+name = "diffs"
+prototype = ".diffs"
+app = '[data-route="changes"] [data-part="diffs"]'
+
+[[pair.element]]
+name = "rf"
+prototype = ".rf"
+app = '[data-route="changes"] [data-part="rf"]'
+
+[[pair.element]]
+name = "fold"
+prototype = ".rf .fold"
+app = '[data-route="changes"] [data-part="fold"]'
+
+[[pair.element]]
+name = "rv-bar"
+prototype = ".rv-bar"
+app = '[data-route="changes"] [data-part="rv-bar"]'
+
 [[pair]]
 id = "activity"
 route = "/activity"
