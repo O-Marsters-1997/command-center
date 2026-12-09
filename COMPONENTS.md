@@ -179,11 +179,13 @@ Primitive: `Chart`
 | `definition` | `object` | yes |  |
 | `label` | `string` | yes |  |
 | `aspectRatio` | `number` | no |  |
+| `height` | `number` | no |  |
 | `onSelect` | `ChartHostCommonOptions<any>["onSelect"]` | no |  |
 
 Stories:
 
 - `chart--trend` (Trend): a weekly series on the chart-1 token, the shape every insights chart takes.
+- `chart--fixed-height` (Fixed Height): a chart whose height is fixed while its width follows the card, as insights draws them.
 
 ## Checkbox
 
