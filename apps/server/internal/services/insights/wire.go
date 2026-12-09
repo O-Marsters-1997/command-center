@@ -10,6 +10,16 @@ type ChartWire struct {
 	RangeMedian float64      `json:"range_median"`
 }
 
+type SpendWire struct {
+	Unit string         `json:"unit"`
+	Days []SpendDayWire `json:"days"`
+}
+
+type SpendDayWire struct {
+	Start string  `json:"start"`
+	USD   float64 `json:"usd"`
+}
+
 type DotWire struct {
 	Ticket   string  `json:"ticket"`
 	Title    string  `json:"title"`

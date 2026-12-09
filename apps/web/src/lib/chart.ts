@@ -86,6 +86,8 @@ export function formatValue(unit: string, v: number): string {
         : v >= 1e3
           ? `${(v / 1e3).toFixed(1)}k`
           : v.toFixed(0);
+    case "usd":
+      return `$${v.toFixed(2)}`;
     case "pct":
       return `${v.toFixed(1)}%`;
     case "seconds": {
@@ -241,6 +243,36 @@ export function weekChart(wire: ChartWire, color: string) {
       format: (p) => {
         const d = p.datum as Bucket;
         return `Week of ${formatDay(d.week)}\nMedian ${formatValue(wire.unit, d.value)} · ${d.n} tickets`;
+      },
+    },
+  });
+}
+
+export type DailySpendWire = { unit: string; days: { start: string; usd: number }[] };
+
+export function parseDailySpendWire(raw: unknown): DailySpendWire {
+  if (!isRecord(raw) || !Array.isArray(raw.days) || typeof raw.unit !== "string") {
+    throw new Error("spend response is malformed");
+  }
+  return raw as DailySpendWire;
+}
+
+export function dailySpendChart(wire: DailySpendWire, color: string) {
+  const rows = wire.days.map((d) => ({ day: new Date(d.start), value: d.usd }));
+  return defineChart({
+    marks: [
+      areaY(rows, { x: "day", y1: 0, y2: "value", fill: `url(#${AREA_ID})` }),
+      lineY(rows, { x: "day", y: "value", stroke: token("chart-1"), strokeWidth: 2.25 }),
+    ],
+    gradients: [{ id: AREA_ID, x1: 0, y1: 1, x2: 0, y2: 0, stops: gradientStops(color, 0.3) }],
+    scales: scales(wire.unit),
+    focus: "nearest-x",
+    tooltip: {
+      use: tooltip,
+      sticky: false,
+      format: (p) => {
+        const d = p.datum as (typeof rows)[number];
+        return `${formatDay(d.day)}\n${formatValue(wire.unit, d.value)} spent`;
       },
     },
   });

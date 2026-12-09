@@ -5,6 +5,8 @@ import type {
   KPIView,
   Page,
   ReworkWire,
+  SectionCopy,
+  SpendWire,
   StageRow,
   TileView,
 } from "../../packages/wire/src/insights.ts";
@@ -19,7 +21,7 @@ const hours = 7 * 24;
 const metric: Metric = "tokens";
 const rework: ReworkMetric = "green";
 const chartSrc = "/api/insights/chart";
-const weekSrc = "/api/insights/chart?view=week";
+const spendSrc = "/api/insights/spend";
 const reworkSrc = "/api/insights/rework";
 const bandGlyphs = ["done", "running", "failed"];
 
@@ -27,6 +29,8 @@ const hoursAgo = (h: number) => new Date(Date.parse(stamp) - h * 36e5).toISOStri
 const daysAgo = (d: number) => `${new Date(Date.parse(stamp) - d * 864e5).toISOString().slice(0, 10)}T00:00:00Z`;
 
 const tab = (label: string, path: string, current: boolean): ScopeTab => ({ label, path, count: 0, current, mark: { name: "" } });
+
+const section = (c: Loose, empty = ""): SectionCopy => ({ title: c.title, note: c.note, empty: c.empty ?? empty });
 
 function tile(m: Loose, path: string, current: boolean): TileView {
   return {
@@ -52,9 +56,7 @@ export function insightsViews(p: Prototype): Record<string, unknown> {
   const mergedAt: string[] = tokens.dots.map((d: Loose) => hoursAgo((1 - d.x) * hours));
   const unique = (xs: string[]) => [...new Set(xs)];
 
-  const tiles: TileView[] = v.perTicket
-    .filter((m: Loose) => m.id !== "spend")
-    .map((m: Loose) => tile(m, `/insights?metric=${m.id}`, m.id === metric));
+  const tiles: TileView[] = v.perTicket.map((m: Loose) => tile(m, `/insights?metric=${m.id}`, m.id === metric));
   const reworkTiles: TileView[] = v.rework.map((k: Loose) => tile(k, `/insights?rework=${k.id}`, k.id === rework));
   const stageRow = (r: Loose, top: boolean): StageRow => ({
     label: r.label,
@@ -114,7 +116,18 @@ export function insightsViews(p: Prototype): Record<string, unknown> {
     },
     limits,
     chart_src: chartSrc,
-    week_src: weekSrc,
+    spend_src: spendSrc,
+    copy: {
+      cost: section(V.copy.cost, "No runs in this range."),
+      per_ticket: section(V.copy.perTicket, "No merged tickets in this range."),
+      rework: section(V.copy.rework, "No merged tickets in this range."),
+      stages: section(V.copy.stages),
+      parks: section(V.copy.parks),
+      jobs: section(V.copy.jobs),
+      hotspots: section(V.copy.hotspots),
+      pairs: section(V.copy.pairs),
+      limits_note: V.limits.note,
+    },
     kpis: v.kpis as KPIView[],
     hotspots: v.hotspots.map((h: Loose) => ({
       path: h.path,
@@ -157,11 +170,10 @@ export function insightsViews(p: Prototype): Record<string, unknown> {
     range_median: tokens.median,
   } satisfies ChartWire;
 
-  const week = {
-    ...chart,
-    view: "week",
-    buckets: v.cost.bars.map((b: Loose, i: number) => ({ start: daysAgo(v.cost.bars.length - 1 - i), median: b.value, n: 1 })),
-  } satisfies ChartWire;
+  const spend = {
+    unit: "usd",
+    days: v.cost.bars.map((b: Loose, i: number) => ({ start: daysAgo(v.cost.bars.length - 1 - i), usd: b.value })),
+  } satisfies SpendWire;
 
   const reworkChart = {
     metric: rework,
@@ -172,7 +184,7 @@ export function insightsViews(p: Prototype): Record<string, unknown> {
   return {
     "/insights": page,
     [chartSrc.slice(4)]: chart,
-    [weekSrc.slice(4)]: week,
+    [spendSrc.slice(4)]: spend,
     [reworkSrc.slice(4)]: reworkChart,
   };
 }

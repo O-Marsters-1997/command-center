@@ -4,6 +4,26 @@ import type * as viewkit from "./viewkit";
 import type { Option } from "./option";
 
 //////////
+// source: copy.go
+
+export interface SectionCopy {
+  title: string;
+  note: string;
+  empty: string;
+}
+export interface Copy {
+  cost: SectionCopy;
+  per_ticket: SectionCopy;
+  rework: SectionCopy;
+  stages: SectionCopy;
+  parks: SectionCopy;
+  jobs: SectionCopy;
+  hotspots: SectionCopy;
+  pairs: SectionCopy;
+  limits_note: string;
+}
+
+//////////
 // source: page.go
 
 export interface Page {
@@ -18,7 +38,8 @@ export interface Page {
   cost: insight.Cost;
   limits: viewkit.Gauge[];
   chart_src: string;
-  week_src: string;
+  spend_src: string;
+  copy: Copy;
   kpis: KPIView[];
   hotspots: HotspotView[];
   pairs: PairView[];
@@ -138,6 +159,14 @@ export interface ChartWire {
   dots: DotWire[];
   buckets: BucketWire[];
   range_median: number /* float64 */;
+}
+export interface SpendWire {
+  unit: string;
+  days: SpendDayWire[];
+}
+export interface SpendDayWire {
+  start: string;
+  usd: number /* float64 */;
 }
 export interface DotWire {
   ticket: string;

@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -140,6 +141,49 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(derive.TicketFact{}, "Title")); diff != "" {
 		t.Errorf("MergedTicketFacts(cc-sandbox, june 10) mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStore_DailySpend(t *testing.T) {
+	t.Parallel()
+	seed, reader := openSeedAndReader(t)
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "cc-other", "feat-a")
+	for i, r := range []struct {
+		url     string
+		started time.Time
+		usd     float64
+	}{
+		{"sandbox://CC-1", time.Date(2026, 6, 9, 10, 0, 0, 0, time.UTC), 1},
+		{"sandbox://CC-1", time.Date(2026, 6, 10, 9, 0, 0, 0, time.UTC), 2},
+		{"sandbox://CC-1", time.Date(2026, 6, 10, 15, 0, 0, 0, time.UTC), 0.5},
+		{"sandbox://CC-2", time.Date(2026, 6, 10, 11, 0, 0, 0, time.UTC), 4},
+	} {
+		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
+			TicketURL: r.url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + strconv.Itoa(i), StartedAt: r.started,
+		})
+		err := seed.RecordDisposition(t.Context(), store.Disposition{
+			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(r.usd),
+			Metrics: option.Some(agentlog.RunMetrics{}), EndedAt: r.started.Add(time.Hour),
+		})
+		if err != nil {
+			t.Fatalf("RecordDisposition: %v", err)
+		}
+	}
+
+	q := june10
+	q.Since = time.Date(2026, 6, 9, 0, 0, 0, 0, time.UTC)
+	q.Repo = "cc-sandbox"
+	got, err := reader.DailySpend(t.Context(), q)
+	if err != nil {
+		t.Fatalf("DailySpend: %v", err)
+	}
+	want := []derive.SpendDay{
+		{Day: time.Date(2026, 6, 9, 0, 0, 0, 0, time.UTC), USD: 1},
+		{Day: june10.Since, USD: 2.5},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("DailySpend(cc-sandbox, june 9-10) mismatch (-want +got):\n%s", diff)
 	}
 }
 

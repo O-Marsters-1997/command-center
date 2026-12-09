@@ -27,7 +27,8 @@ type cannedStore struct {
 	conflicts derive.ConflictFacts
 	rework    derive.ReworkFacts
 	ticket    derive.TicketFacts
-	err       error
+	spend     []derive.SpendDay
+	err      error
 	queries   []store.Query
 }
 
@@ -44,6 +45,10 @@ func (s *cannedStore) TicketFacts(context.Context, string) (derive.TicketFacts, 
 
 func (s *cannedStore) ConflictFacts(context.Context, store.Query) (derive.ConflictFacts, error) {
 	return s.conflicts, s.err
+}
+
+func (s *cannedStore) DailySpend(context.Context, store.Query) ([]derive.SpendDay, error) {
+	return s.spend, s.err
 }
 
 func (s *cannedStore) ReworkFacts(context.Context, store.Query) (derive.ReworkFacts, error) {
@@ -220,6 +225,28 @@ func TestService_CostChart(t *testing.T) {
 	}
 	if dot := chart.Dots[0]; dot.Ticket != "#7" || dot.Href != "/s/acme/alpha/7?log=insights" || dot.Value != 1500 {
 		t.Errorf("CostChart dot = %+v, want #7 linking to its session with 1500 tokens", dot)
+	}
+}
+
+func TestService_SpendChart(t *testing.T) {
+	t.Parallel()
+	day := func(d int) time.Time { return time.Date(2026, 6, d, 0, 0, 0, 0, time.UTC) }
+	svc := insights.NewService(&cannedStore{spend: []derive.SpendDay{{Day: day(18), USD: 1.5}, {Day: day(20), USD: 2}}}, fixedClock{now})
+
+	params := insights.ParseParams(map[string][]string{"range": {"7d"}})
+	got, err := svc.SpendChart(t.Context(), cannedScope(), params)
+	if err != nil {
+		t.Fatalf("SpendChart: %v", err)
+	}
+	if got.Unit != "usd" {
+		t.Errorf("SpendChart unit = %q, want usd", got.Unit)
+	}
+	var usd []float64
+	for _, d := range got.Days {
+		usd = append(usd, d.USD)
+	}
+	if diff := cmp.Diff([]float64{0, 0, 0, 0, 1.5, 0, 2}, usd); diff != "" {
+		t.Errorf("SpendChart days mismatch (-want +got):\n%s", diff)
 	}
 }
 
