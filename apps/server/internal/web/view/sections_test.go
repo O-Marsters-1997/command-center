@@ -157,3 +157,26 @@ func TestSectioned(t *testing.T) {
 		}
 	})
 }
+
+func TestColumns(t *testing.T) {
+	t.Parallel()
+	columns := view.Columns([]view.Row{{URL: "u", Glyph: derive.GlyphRunning}})
+
+	var got []string
+	for _, c := range columns {
+		got = append(got, string(c.Key)+"/"+c.Empty)
+		if c.Key == view.SectionInProgress && len(c.Rows) != 1 {
+			t.Errorf("in-progress column rows = %d, want 1", len(c.Rows))
+		}
+	}
+	want := []string{
+		"needs-you/Nothing needs you.",
+		"in-progress/No agents running.",
+		"ready/Nothing ready to launch.",
+		"blocked/Nothing waits on a blocker.",
+		"done/Nothing merged yet.",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Columns keys and empty copy (-want +got):\n%s", diff)
+	}
+}

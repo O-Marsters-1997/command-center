@@ -8,90 +8,68 @@ import { Kbd } from "@cc/ui/kbd.tsx";
 import { barTab, barTabs } from "@cc/ui/tabs.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
+import { SectionHead } from "@cc/ui/section-head.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
-import { Rightbar } from "../../components/layout/rightbar.tsx";
-import { TrayPanel } from "../../components/layout/tray-panel.tsx";
 import { useView } from "../../api/views.ts";
-import { postUndo } from "../../api/actions.ts";
-import type { Board, TrayItem } from "@cc/wire/view.ts";
+import type { Board } from "@cc/wire/view.ts";
 import { FeatureBoard, plural } from "./board.tsx";
 import { FeatureGraph } from "./graph.tsx";
-import { hasRightbar, rbMain, stackTitle } from "../../lib/page-styles.ts";
-import { DescriptionList } from "@cc/ui/description-list.tsx";
-
-const undo = (item: TrayItem) =>
-  postUndo({
-    ticket: item.ticket,
-    verb: item.verb,
-    intent: String(item.id),
-    from: "tray",
-  });
 
 function ago(stamp: string): string {
   const age = shortAge(stamp);
   return age === "now" ? age : `${age} ago`;
 }
 
-function FeatureSub(props: { board: Board }) {
+function FeatureStrip(props: { board: Board }) {
+  const spent = () => props.board.facts.find((fact) => fact.label === "Spent")?.value;
   return (
-    <>
-      <Show when={props.board.launched}>
-        {(launched) => (
-          <>
-            launched <time datetime={launched().stamp}>{ago(launched().stamp)}</time> ·{" "}
-          </>
-        )}
-      </Show>
-      {props.board.sub} · {plural(props.board.ticket_count, "ticket")} in{" "}
-      {plural(props.board.wave_count, "wave")} · <Kbd>V</Kbd> switches view
-    </>
-  );
-}
-
-function FeatureHead(props: { board: Board }) {
-  return (
-    <header class="mb-[22px] max-w-[1100px]">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-2">
-        <Progress
-          segments={props.board.sections.map((s) => ({
-            word: s.glyph,
-            count: s.rows.length,
-          }))}
-        />
-        <For each={props.board.sections} keyed={(section) => section.key}>
-          {(section) => (
-            <StatusDot word={section().glyph}>
-              {section().rows.length} {section().stat}
+    <div data-part="fh-strip" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      <span data-part="fh-sum" class="flex flex-wrap gap-x-4 gap-y-1">
+        <For each={props.board.columns.filter((c) => c.rows.length > 0)} keyed={(column) => column.key}>
+          {(column) => (
+            <StatusDot word={column().glyph}>
+              {column().rows.length} {column().stat}
             </StatusDot>
           )}
         </For>
-      </div>
-    </header>
+      </span>
+      <span data-part="fh-facts" class="ml-auto text-meta max-phone:ml-0">
+        <Show when={props.board.launched}>
+          {(launched) => (
+            <>
+              Launched <time datetime={launched().stamp}>{ago(launched().stamp)}</time> ·{" "}
+            </>
+          )}
+        </Show>
+        {plural(props.board.ticket_count, "ticket")} in {plural(props.board.wave_count, "wave")}
+        <Show when={spent()}>{(value) => <> · {value()} spent</>}</Show>
+      </span>
+    </div>
   );
 }
 
 function Recent(props: { events: Board["recent"] }) {
   return (
-    <section class="mt-6 max-w-[1100px]" aria-labelledby="h-recent" data-recent>
-      <div class="mb-1 flex items-baseline justify-between">
-        <h2 id="h-recent" class="m-0 text-sm font-medium">
-          Recent
-        </h2>
-        <a class="text-xs" href="/activity">
-          Activity
-        </a>
-      </div>
-      <ul class="m-0 grid list-none p-0 text-sm text-fg-2">
+    <section aria-labelledby="h-recent">
+      <SectionHead
+        title={<span id="h-recent">Recent</span>}
+        aside={
+          <a class="inline-flex items-center gap-1" href="/activity">
+            Activity ›
+          </a>
+        }
+      />
+      <ul class="m-0 list-none p-0 text-fg" data-recent>
         <For
           each={props.events}
           keyed={(event) => `${event.at.stamp} ${event.text}`}
           fallback={<li class="text-muted">Nothing yet.</li>}
         >
           {(event) => (
-            <li class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2 border-t border-border-soft py-1.5 first:border-t-0">
+            <li class="grid text-fg-2 grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2 border-t border-border-soft py-1.5 first:border-t-0">
               <StatusDot word={event().glyph} />
               <span class="truncate">{event().text}</span>
-              <span class="text-xs text-meta">{ago(event().at.stamp)}</span>
+              <span class="text-sm text-meta">{ago(event().at.stamp)}</span>
             </li>
           )}
         </For>
@@ -100,29 +78,9 @@ function Recent(props: { events: Board["recent"] }) {
   );
 }
 
-function WaveSummaries(props: { board: Board }) {
-  return (
-    <ol class="mb-4 flex max-w-[1100px] flex-col gap-1 text-xs text-fg-2" aria-label="waves">
-      <For each={props.board.waves} keyed={(wave) => wave.name}>
-        {(wave) => (
-          <li class="flex flex-wrap items-center gap-x-3">
-            <StatusDot word={wave().glyph}>
-              <b class="font-medium">{wave().name}</b> {wave().word}
-            </StatusDot>
-            <span class="text-muted">{wave().line}</span>
-            <Show when={wave().note}>
-              <span class="text-muted">{wave().note}</span>
-            </Show>
-          </li>
-        )}
-      </For>
-    </ol>
-  );
-}
-
 function FeatureWaves(props: { board: Board }) {
   return (
-    <div class="grid max-w-[1100px] gap-5" data-waves>
+    <div class="grid gap-5" data-waves>
       <For
         each={props.board.waves}
         keyed={(wave) => wave.name}
@@ -175,32 +133,6 @@ function nextView(mode: Mode): Mode {
   return views[(views.findIndex((v) => v.mode === mode) + 1) % views.length]?.mode ?? "graph";
 }
 
-function FeatureDetails(props: { board: Board }) {
-  return (
-    <>
-      <h2 class={stackTitle}>{props.board.feature_scope}</h2>
-      <DescriptionList>
-        <Show when={props.board.project_scope}>
-          <dt>Project</dt>
-          <dd>{props.board.project_scope}</dd>
-        </Show>
-        <dt>Tickets</dt>
-        <dd>{props.board.ticket_count}</dd>
-        <dt>Waves</dt>
-        <dd>{props.board.wave_count}</dd>
-        <For each={props.board.sections} keyed={(section) => section.key}>
-          {(section) => (
-            <>
-              <dt>{section().title}</dt>
-              <dd>{section().rows.length}</dd>
-            </>
-          )}
-        </For>
-      </DescriptionList>
-    </>
-  );
-}
-
 export function FeaturePage(props: { mode: Mode }) {
   const params = useParams<{ feature: string }>();
   const navigate = useNavigate();
@@ -208,23 +140,10 @@ export function FeaturePage(props: { mode: Mode }) {
   const board = useView<Board>(() => `/f/${feature()}`, "url");
 
   return (
-    <section data-route="feature" class={hasRightbar}>
-      <Errored
-        fallback={(err) => (
-          <div class={rbMain}>
-            <Alert word="failed">Feature failed to load: {String(err())}</Alert>
-          </div>
-        )}
-      >
-        <Loading
-          fallback={
-            <div class={rbMain}>
-              <Alert word="pending">Loading feature</Alert>
-            </div>
-          }
-        >
+    <section data-route="feature">
+      <Errored fallback={(err) => <Alert word="failed">Feature failed to load: {String(err())}</Alert>}>
+        <Loading fallback={<Alert word="pending">Loading feature</Alert>}>
           <PageBar
-            class="col-span-full"
             title={
               <DropdownMenu
                 label={board.feature_scope}
@@ -245,7 +164,7 @@ export function FeaturePage(props: { mode: Mode }) {
                 ›
               </Show>
             }
-            sub={<FeatureSub board={board} />}
+            sub={board.sub}
             actions={
               <>
                 <Show when={board.wave_line}>
@@ -265,47 +184,48 @@ export function FeaturePage(props: { mode: Mode }) {
               </>
             }
             tabs={
-              <nav class={barTabs()} aria-label="feature views">
-                <For each={views}>
-                  {(view) => (
-                    <a
-                      class={barTab()}
-                      href={`/f/${feature()}${view.path}`}
-                      data-key={nextView(props.mode) === view.mode ? "v" : undefined}
-                      aria-current={props.mode === view.mode ? "page" : undefined}
-                    >
-                      {view.label}
-                    </a>
-                  )}
-                </For>
-              </nav>
+              <div data-part="tabs" class="flex items-center">
+                <nav data-component="tab-links" class={barTabs()} aria-label="feature views">
+                  <For each={views}>
+                    {(view) => (
+                      <a
+                        class={barTab()}
+                        href={`/f/${feature()}${view.path}`}
+                        data-key={nextView(props.mode) === view.mode ? "v" : undefined}
+                        aria-current={props.mode === view.mode ? "page" : undefined}
+                      >
+                        {view.label}
+                      </a>
+                    )}
+                  </For>
+                </nav>
+                <span data-part="keys" class="ml-auto flex items-center gap-1.5 text-sm text-meta max-phone:hidden">
+                  <Kbd>V</Kbd>
+                  <span class="mr-2">graph or board</span>
+                  <Kbd>J</Kbd>
+                  <Kbd>K</Kbd>
+                  <span class="mr-2">move</span>
+                  <Kbd>↵</Kbd>
+                  <span>open</span>
+                </span>
+              </div>
             }
           />
-          <div class={rbMain}>
-            <FeatureHead board={board} />
-            <Show when={props.mode !== "waves"}>
-              <WaveSummaries board={board} />
-            </Show>
+          <div class="grid gap-6">
+            <FeatureStrip board={board} />
             <Switch>
               <Match when={props.mode === "graph"}>
-                <FeatureGraph groups={board.groups} />
+                <FeatureGraph groups={board.groups} waves={board.waves} />
               </Match>
               <Match when={props.mode === "waves"}>
                 <FeatureWaves board={board} />
               </Match>
               <Match when={props.mode === "board"}>
-                <FeatureBoard sections={board.sections} />
+                <FeatureBoard columns={board.columns} />
               </Match>
             </Switch>
-            <Show when={props.mode === "graph"}>
-              <Recent events={board.recent} />
-            </Show>
+            <Recent events={board.recent} />
           </div>
-          <Rightbar
-            inProgress={board.tray.in_progress.length}
-            details={<FeatureDetails board={board} />}
-            activity={<TrayPanel tray={board.tray} age={shortAge} onUndo={undo} />}
-          />
         </Loading>
       </Errored>
     </section>

@@ -22,6 +22,8 @@ const board = {
   launched: null,
   groups: [],
   sections: [],
+  columns: [{ key: "ready", glyph: "ready", stat: "ready", title: "Ready", rows: [], empty: "Nothing ready to launch." }],
+  facts: [{ label: "Spent", value: "$6.12" }],
   waves: [],
   tray: { glyph: "done", in_progress: [], recent: [] },
   features: [
@@ -76,16 +78,18 @@ test("opens on the graph with the Recent list under it", async () => {
     "Graph",
   );
   expect(page.querySelector("[data-recent]")?.textContent).toContain("web#12 re-run: queued");
-  expect(page.querySelector("[data-recent] a")?.getAttribute("href")).toBe("/activity");
+  expect(page.querySelector("section[aria-labelledby=h-recent] a")?.getAttribute("href")).toBe("/activity");
+  expect(page.querySelector("[data-part=fh-facts]")?.textContent).toContain("$6.12 spent");
 });
 
-test("the board view carries no Recent list", async () => {
+test("the board view shows every column, an empty one with its copy, and the Recent list", async () => {
   const page = await open("/f/health/board");
 
   expect(page.querySelector("nav[aria-label='feature views'] [aria-current=page]")?.textContent).toBe(
     "Board",
   );
-  expect(page.querySelector("[data-recent]")).toBeNull();
+  expect(page.querySelector("[data-section=ready]")?.textContent).toContain("Nothing ready to launch.");
+  expect(page.querySelector("[data-recent]")).not.toBeNull();
 });
 
 test("the bar shows the project, the merged count, progress and Launch as the primary action", async () => {

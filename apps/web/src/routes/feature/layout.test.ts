@@ -19,12 +19,12 @@ describe("layoutWaves", () => {
     expect(col).toEqual({ "2": 0, "7": 1, "9": 2, "3": 2 });
   });
 
-  test("stacks each wave in input order at that wave's x", () => {
+  test("stacks each wave in input order at that wave's x, centred on the tallest wave", () => {
     expect(layoutWaves(rows).map((p) => [p.url, p.x, p.y])).toEqual([
-      ["9", 24 + 2 * 260, 24],
-      ["2", 24, 24],
-      ["7", 24 + 260, 24],
-      ["3", 24 + 2 * 260, 88],
+      ["9", 20 + 2 * 344, 70],
+      ["2", 20, 117],
+      ["7", 20 + 344, 117],
+      ["3", 20 + 2 * 344, 164],
     ]);
   });
 
@@ -72,9 +72,9 @@ describe("stackByColumn", () => {
       { url: "c", col: 0 },
     ]);
     expect(placed.map((p) => [p.url, p.x, p.y])).toEqual([
-      ["a", 24, 24],
-      ["b", 284, 24],
-      ["c", 24, 88],
+      ["a", 20, 70],
+      ["b", 364, 117],
+      ["c", 20, 164],
     ]);
   });
 });
@@ -104,15 +104,15 @@ describe("edgesFor", () => {
 });
 
 test("edgePath curves from the blocker's right edge to the dependent's left edge", () => {
-  const path = edgePath({ from: { x: 0, y: 0 }, to: { x: 260, y: 64 } });
-  expect(path.startsWith("M 200 20 C")).toBe(true);
+  const path = edgePath({ from: { x: 0, y: 0 }, to: { x: 344, y: 94 } });
+  expect(path.startsWith("M 264 39 C")).toBe(true);
 });
 
 test("bounds grows with the widest column and the tallest row", () => {
   expect(
     bounds([
-      { col: 0, y: 24 },
-      { col: 1, y: 88 },
+      { col: 0, y: 70 },
+      { col: 1, y: 164 },
     ]),
-  ).toEqual({ width: 24 * 2 + 260 + 200, height: 88 + 40 + 24 });
+  ).toEqual({ width: 20 * 2 + 344 + 264, height: 164 + 78 + 20 });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cardTag, subline, waveSubtitle } from "./graph-card";
+import { subline, waveSubtitle } from "./graph-card";
 
 const card = {
   glyph: "ready" as const,
@@ -29,14 +29,6 @@ describe("subline", () => {
   test("a ticket with no PR shows its detail, else its label", () => {
     expect(subline({ ...card, detail: "Every required check passed" })).toBe("Every required check passed");
     expect(subline(card)).toBe("Ready to launch");
-  });
-});
-
-describe("cardTag", () => {
-  test("only Needs you states carry a label", () => {
-    expect(cardTag({ glyph: "failed", label: "CI failed" })).toBe("CI failed");
-    expect(cardTag({ glyph: "attention", label: "Review me" })).toBe("Review me");
-    expect(cardTag({ glyph: "running", label: "Running" })).toBe("");
   });
 });
 
