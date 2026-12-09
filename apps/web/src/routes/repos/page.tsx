@@ -16,6 +16,7 @@ import { iconButton } from "@cc/ui/icon-button.tsx";
 import { Input } from "@cc/ui/input.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
+import { SectionHead } from "@cc/ui/section-head.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { useView } from "../../api/views.ts";
@@ -92,7 +93,7 @@ function RepoCard(props: { row: RepoRow; projects: { name: string }[]; submit: S
     <li class="not-first:border-t not-first:border-border-soft">
       <div
         data-part="repo"
-        class="grid min-h-14 grid-cols-[14px_minmax(0,1fr)_220px_120px_auto] items-center gap-x-3 py-2 pr-2 pl-3.5 text-ui hover:bg-surface-2 max-[1100px]:grid-cols-[14px_minmax(0,1fr)_180px_auto] max-phone:grid-cols-[14px_minmax(0,1fr)_auto] max-phone:items-start max-phone:gap-y-1 max-phone:py-3 max-phone:pl-3 max-phone:*:data-[component=status-dot]:row-span-3"
+        class="grid min-h-14 grid-cols-[14px_minmax(0,1fr)_220px_120px_auto] items-center gap-x-3 py-2 pr-2 pl-3.5 text-ui hover:bg-surface-2 max-[1100px]:grid-cols-[14px_minmax(0,1fr)_180px_auto] max-phone:grid-cols-[14px_minmax(0,1fr)_auto] max-phone:items-start max-phone:gap-y-1 max-phone:py-3 max-phone:pl-3 max-phone:*:data-[component=status-dot]:row-span-3 max-phone:*:data-[component=status-dot]:h-5"
       >
         <StatusDot word={props.row.glyph}>
           <span class="sr-only">{props.row.status}</span>
@@ -174,18 +175,18 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
   const projectPath =() => `/api/projects/${encodeURIComponent(props.group.scope.value)}`;
   return (
     <section data-scope={props.group.scope.kind} id={props.group.anchor}>
-      <div class="mb-2 flex min-h-7 items-center gap-2.5">
-        <h2 class="m-0 flex items-center gap-2 text-sm font-semibold">
+      <SectionHead
+        title={
+          <>
+            <Show when={isProject()}>
+              <Avatar initial={props.group.scope.label.charAt(0).toUpperCase()} />
+            </Show>
+            {props.group.scope.label}
+          </>
+        }
+        count={`${plural(props.group.count, "repo")} · ${plural(props.group.tickets, "ticket")} · ${props.group.running} running`}
+        aside={
           <Show when={isProject()}>
-            <Avatar initial={props.group.scope.label.charAt(0).toUpperCase()} />
-          </Show>
-          {props.group.scope.label}
-        </h2>
-        <span class="text-xs font-normal text-meta">
-          {plural(props.group.count, "repo")} · {plural(props.group.tickets, "ticket")} · {props.group.running} running
-        </span>
-        <Show when={isProject()}>
-          <span class="ml-auto">
             <DropdownMenu
               label={`More for ${props.group.scope.label}`}
               icon="more"
@@ -199,7 +200,10 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
                 },
               ]}
             />
-          </span>
+          </Show>
+        }
+      />
+      <Show when={isProject()}>
           <Dialog open={deleting()} title={`Delete ${props.group.scope.label}?`} onClose={() => setDeleting(false)}>
             <p class="mt-0 text-sm text-muted">Its repos stay tracked and move to No project. Nothing on GitHub changes.</p>
             <div class="flex justify-end gap-2">
@@ -238,8 +242,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
               <DialogFoot onCancel={() => setRenaming(false)} action="Save" busy={props.busy} />
             </form>
           </Dialog>
-        </Show>
-      </div>
+      </Show>
       <ul class={panel}>
         <For each={props.group.rows}>
           {(row) => (
@@ -432,15 +435,13 @@ function Content(props: { submit: Submit; busy: boolean; newProject: boolean; on
         )}
       </For>
       <section aria-labelledby="track-h">
-        <h2 id="track-h" class="m-0 mb-2 flex min-h-7 items-center text-sm font-semibold">
-          Track a repo
-        </h2>
-        <p class="m-0 mb-2 max-w-140 text-sm text-muted">
+        <SectionHead title={<span id="track-h">Track a repo</span>} />
+        <p class="m-0 -mt-1 mb-2 max-w-140 text-sm text-muted">
           Agents only launch in repos that pass four checks: clone, squash-only merges, a main default branch and a
           valid settings file.
         </p>
         <RepoSearchBox submit={props.submit} busy={props.busy} />
-        <p class="mt-1.5 mb-0 text-xs text-meta">
+        <p class="mt-1.25 mb-0 text-sm text-meta">
           Search runs as this machine's <code>gh</code> identity.
         </p>
       </section>
