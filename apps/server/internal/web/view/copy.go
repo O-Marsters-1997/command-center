@@ -35,6 +35,7 @@ type SessionCopy struct {
 	ComposerPlaceholder string `json:"composer_placeholder"`
 	ComposerLabel       string `json:"composer_label"`
 	SendLabel           string `json:"send_label"`
+	PendingNote         string `json:"pending_note"`
 }
 
 func sessionCopy(agentRunning, awaitingInput bool) SessionCopy {
@@ -45,6 +46,7 @@ func sessionCopy(agentRunning, awaitingInput bool) SessionCopy {
 		ComposerPlaceholder: "Reply or add a follow-up",
 		ComposerLabel:       "follow-up prompt",
 		SendLabel:           "Send",
+		PendingNote:         "queued: the loop acts on its next tick.",
 	}
 	if agentRunning {
 		c.ComposerPlaceholder = "Queue a follow-up for when this run ends"

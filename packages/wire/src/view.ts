@@ -408,6 +408,7 @@ export interface SessionCopy {
   composer_placeholder: string;
   composer_label: string;
   send_label: string;
+  pending_note: string;
 }
 
 //////////

@@ -499,7 +499,7 @@ export function Dock(props: { page: SessionPage; verbs: Verbs }) {
         {(a) => (
           <p class="m-0 flex items-center gap-2 text-sm text-muted" data-pending-verb={a.verb}>
             <StatusDot word="pending" />
-            {a.label} queued: the loop acts on its next tick.
+            {a.label} {props.page.copy.pending_note}
           </p>
         )}
       </For>

@@ -346,6 +346,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
         composer_placeholder: F.composer.placeholder,
         composer_label: "reply",
         send_label: "Reply",
+        pending_note: "queued: the loop acts on its next tick.",
       },
       follow_up: true,
       fix_ci: false,
