@@ -560,7 +560,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `x`
 
 Stories:
 
@@ -643,7 +643,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `x`
 
 Stories:
 
@@ -663,7 +663,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `name`: `activity`, `back`, `board`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `x`
 
 Stories:
 
@@ -906,6 +906,7 @@ Primitive: `Progress`
 | `percent` | `number` | no |  |
 | `stale` | `boolean` | no |  |
 | `label` | `string` | no |  |
+| `class` | `string` | no |  |
 | `segments` | `Segment[]` | no |  |
 
 Stories:
@@ -1151,6 +1152,7 @@ Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
+- `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 
 ## Tabs
 
@@ -1168,6 +1170,7 @@ Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
+- `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 
 ## Textarea
 
