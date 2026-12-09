@@ -126,7 +126,7 @@
   .glyph {
     --glyph: var(--color-s-queued);
     position: relative;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
     color: var(--color-fg-2);
