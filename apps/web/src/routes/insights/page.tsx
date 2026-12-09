@@ -639,12 +639,7 @@ export function Insights() {
                 <div class="flex min-w-0 flex-col gap-8 max-phone:gap-6">
                   <Sec id="week-h" title={page.copy.cost.title} note={page.copy.cost.note}>
                     <Card class={chartBox}>
-                      <Show
-                        when={page.cost.Dots.length > 0}
-                        fallback={<EmptyState class="m-0">{page.copy.cost.empty}</EmptyState>}
-                      >
-                        <ChartPanel src={page.spend_src} mode="spend" onOpen={navigate} />
-                      </Show>
+                      <ChartPanel src={page.spend_src} mode="spend" onOpen={navigate} />
                     </Card>
                   </Sec>
                   <Sec id="cost-h" title={page.copy.per_ticket.title} note={page.copy.per_ticket.note}>

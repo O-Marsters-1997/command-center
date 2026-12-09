@@ -28,7 +28,7 @@ type cannedStore struct {
 	rework    derive.ReworkFacts
 	ticket    derive.TicketFacts
 	spend     []derive.SpendDay
-	err      error
+	err       error
 	queries   []store.Query
 }
 
