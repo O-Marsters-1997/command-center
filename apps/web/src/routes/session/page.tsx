@@ -621,13 +621,17 @@ function StackPanel(props: { page: SessionPage }) {
 
 function SessionBody(props: { page: SessionPage }) {
   const verbs = createVerbs(() => props.page);
+  let scroller: HTMLDivElement | undefined;
+  onSettled(() => {
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  });
   return (
     <article
       class={[
         "session h-dvh",
         props.page.review
           ? "flex flex-col"
-          : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]",
+          : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
       ]}
       data-session={props.page.row.url}
     >
@@ -642,7 +646,7 @@ function SessionBody(props: { page: SessionPage }) {
           </div>
         }
       >
-        <div data-part="scroll" class="min-h-0 min-w-0 overflow-y-auto overscroll-contain mask-[linear-gradient(to_bottom,transparent,black_16px)]">
+        <div ref={scroller} data-part="scroll" class="min-h-0 min-w-0 overflow-y-auto overscroll-contain mask-[linear-gradient(to_bottom,transparent,black_16px)]">
           <div
             data-part="scroll-inner"
             class="mx-auto w-full max-w-(--col-w) min-w-0 px-8 [&>*+*]:mt-[18px] pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
