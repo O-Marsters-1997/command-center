@@ -167,6 +167,20 @@ func Waves(feature string, s Snapshot) []Wave {
 	return waves
 }
 
+func CurrentWave(feature string, s Snapshot) (n, of int) {
+	done := make(map[TicketURL]bool)
+	for _, e := range s.Entries {
+		done[e.Ticket.URL] = e.State.Glyph() == GlyphDone
+	}
+	waves := Waves(feature, s)
+	for _, w := range waves {
+		if slices.ContainsFunc(w.Tickets, func(u TicketURL) bool { return !done[u] }) {
+			return w.N, len(waves)
+		}
+	}
+	return 0, len(waves)
+}
+
 type LaunchCandidate struct {
 	URL               TicketURL
 	Unlock            Unlock

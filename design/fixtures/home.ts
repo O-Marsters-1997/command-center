@@ -38,7 +38,8 @@ export function homeViews(p: Prototype): Record<string, unknown> {
         meta: n.meta,
         actions: actions(n.actions, i === 0),
       })),
-    running: V.running.filter(inScope).map((r: { ref: string; title: string; tail: string; elapsed: string; cost: string; word?: string }) => ({
+    running: V.running.filter(inScope).map((r: { ref: string; title: string; tail: string; elapsed: string; cost: string; word?: string; unread?: boolean }) => ({
+      unread: r.unread ?? false,
       ref: r.ref,
       path: sessionPath(r.ref),
       glyph: r.word ? "checking" : "running",

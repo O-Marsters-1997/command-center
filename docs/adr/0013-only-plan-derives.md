@@ -27,6 +27,9 @@ whether a row's state offers a verb.
   `max_agents`, spend limit and held intents. Before the first publish, frame-backed views answer 503
   "cc is starting". External reads such as pushable repository listings and settled log metrics may
   be cached; neither cache holds its mutex during I/O.
+- A view formats facts and does arithmetic on them, such as spend divided by merges for "per merge".
+  It never decides which ticket or wave is current, or whether a ticket is done: the wave a feature
+  is in is `derive.CurrentWave`.
 - `POST /verb` reads the published snapshot and answers 409 with the row's state when it does not
   offer the verb. The loop checks again when it handles the intent, so an answer from a slightly old
   Frame is safe.

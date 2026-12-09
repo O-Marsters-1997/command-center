@@ -610,6 +610,7 @@ export interface RunningItem {
   tail: string;
   elapsed: string;
   cost: string;
+  unread: boolean;
 }
 export interface HomeCounts {
   needs: number /* int */;
