@@ -944,6 +944,7 @@ export interface FeatureOffer {
 export interface ImportError {
   at: string;
   feature: string;
+  repo: string;
   message: string;
 }
 export interface RepoRow {

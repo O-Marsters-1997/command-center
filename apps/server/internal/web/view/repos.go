@@ -45,6 +45,7 @@ type ImportError struct {
 	Age     string `json:"-"`
 	At      string `json:"at"`
 	Feature string `json:"feature"`
+	Repo    string `json:"repo"`
 	Message string `json:"message"`
 }
 
@@ -527,6 +528,7 @@ func (r *Reader) importError(ctx context.Context, now time.Time) (option.Option[
 		Age:     relative(now, lastErr.At).Age,
 		At:      lastErr.At.UTC().Format(time.RFC3339),
 		Feature: lastErr.Feature,
+		Repo:    lastErr.Repo,
 		Message: lastErr.Message,
 	}), nil
 }

@@ -26,9 +26,11 @@ func (l *Loop) importFeature(ctx context.Context, in derive.Input, feature, only
 	var closure *reconcile.FeatureClosureError
 	switch {
 	case errors.As(err, &conflict):
-		err = l.reconcile.RecordImportRefusal(ctx, feature, conflict.URL, conflict.Error(), l.clock.Now())
+		err = l.reconcile.RecordImportRefusal(
+			ctx, feature, repoOfImported(matched, conflict.URL), conflict.URL, conflict.Error(), l.clock.Now())
 	case errors.As(err, &closure):
-		err = l.reconcile.RecordImportRefusal(ctx, feature, "", closure.Error(), l.clock.Now())
+		err = l.reconcile.RecordImportRefusal(
+			ctx, feature, repoOfImported(matched, closure.URL), "", closure.Error(), l.clock.Now())
 	}
 	if err != nil {
 		return fmt.Errorf("import tickets for %s: %w", feature, err)
@@ -36,14 +38,25 @@ func (l *Loop) importFeature(ctx context.Context, in derive.Input, feature, only
 	return nil
 }
 
+func repoOfImported(tickets []reconcile.ImportedTicket, url string) string {
+	for _, t := range tickets {
+		if t.URL == url {
+			return t.Repo
+		}
+	}
+	return ""
+}
+
 func (l *Loop) applyEditTicketIntents(ctx context.Context, in derive.Input) error {
 	now := l.clock.Now()
+	byURL := ticketsByURL(in.Tickets)
 	for _, intent := range in.Edits {
 		err := l.reconcile.EditTicket(ctx, intent.TicketID, intent.Branch, intent.BlockedBy)
 		var closure *reconcile.FeatureClosureError
 		switch {
 		case errors.As(err, &closure):
-			if err := l.reconcile.RecordImportRefusal(ctx, closure.Feature, "", closure.Error(), now); err != nil {
+			repo := byURL[derive.TicketURL(closure.URL)].Repo
+			if err := l.reconcile.RecordImportRefusal(ctx, closure.Feature, repo, "", closure.Error(), now); err != nil {
 				return fmt.Errorf("record import refusal for %s: %w", intent.TicketID, err)
 			}
 		case err != nil:
