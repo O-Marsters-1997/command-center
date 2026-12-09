@@ -367,7 +367,7 @@ app = '[data-route="factory"] [data-part="q-pos"]'
 [[pair.element]]
 name = "tab-links"
 prototype = ".ph-tabs"
-app = '[data-route="factory"] [data-component="tab-links"]'
+app = '[data-route="factory"] [data-part="tabs"]'
 
 [[pair]]
 id = "feature"

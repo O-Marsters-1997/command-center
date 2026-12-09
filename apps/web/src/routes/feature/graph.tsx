@@ -158,7 +158,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
             <SectionHead
               title={<span id="h-graph">Dependencies</span>}
               aside={
-                <span data-part="legend" class="flex items-center gap-3">
+                <span data-part="legend" class="ml-auto flex flex-wrap items-center gap-3.5 text-muted">
                   <span class="inline-flex items-center gap-1.5">
                     <i class="w-[18px] border-t-[1.5px] border-border-strong" />
                     Blocker merged

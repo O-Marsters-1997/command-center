@@ -19,7 +19,7 @@ export function PageBar(props: {
     <header
       data-component="page-bar"
       class={[
-        "sticky top-0 z-10 -mx-8 -mt-8 mb-6 bg-canvas after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:-mx-4 max-phone:-mt-4",
+        "sticky top-0 z-10 -mx-8 -mt-8 mb-6 bg-canvas after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:-mx-3 max-phone:-mt-4",
         props.class,
       ]}
     >
@@ -46,7 +46,12 @@ export function PageBar(props: {
         </Show>
       </div>
       <Show when={props.tabs}>
-        <div class="border-b border-border-soft px-8 max-phone:overflow-x-auto max-phone:px-3">{props.tabs}</div>
+        <div
+          data-part="tabs"
+          class="flex items-center gap-1 border-b border-b-border-soft px-8 max-phone:overflow-x-auto max-phone:px-2.5"
+        >
+          {props.tabs}
+        </div>
       </Show>
     </header>
   );

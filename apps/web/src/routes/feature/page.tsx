@@ -4,6 +4,7 @@ import { DropdownMenu } from "@cc/ui/dropdown-menu.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
 import { barTab, barTabs } from "@cc/ui/tabs.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
@@ -24,6 +25,10 @@ function FeatureStrip(props: { board: Board }) {
   const spent = () => props.board.facts.find((fact) => fact.label === "Spent")?.value;
   return (
     <div data-part="fh-strip" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      <span class="hidden basis-full flex-col gap-1.5 text-fg-2 max-phone:flex">
+        <span>{props.board.sub}</span>
+        <Progress class="w-full" percent={props.board.pct} label={`${props.board.pct}% merged`} />
+      </span>
       <span data-part="fh-sum" class="flex flex-wrap gap-x-4 gap-y-1">
         <For each={props.board.columns.filter((c) => c.rows.length > 0)} keyed={(column) => column.key}>
           {(column) => (
@@ -170,7 +175,7 @@ export function FeaturePage(props: { mode: Mode }) {
                 <Show when={board.wave_line}>
                   <span class="text-sm whitespace-nowrap text-meta max-phone:hidden">{board.wave_line}</span>
                 </Show>
-                <Progress percent={board.pct} label={`${board.pct}% merged`} />
+                <Progress class="max-phone:hidden" percent={board.pct} label={`${board.pct}% merged`} />
                 <a
                   class={button({ variant: "primary" })}
                   data-component="button"
@@ -178,22 +183,29 @@ export function FeaturePage(props: { mode: Mode }) {
                   href={`/f/${feature()}/launch`}
                   data-key="c"
                 >
-                  Launch
-                  {board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
+                  <Icon name="launch" class="size-3.5" />
+                  <span class="max-phone:hidden">
+                    Launch
+                    {board.launch_count > 0 ? ` · ${board.launch_count}` : ""}
+                  </span>
+                  <Kbd class="max-phone:hidden" aria-hidden="true">
+                    C
+                  </Kbd>
                 </a>
               </>
             }
             tabs={
-              <div data-part="tabs" class="flex items-center">
+              <>
                 <nav data-component="tab-links" class={barTabs()} aria-label="feature views">
                   <For each={views}>
                     {(view) => (
                       <a
-                        class={barTab()}
+                        class={barTab({ class: "max-phone:min-h-0" })}
                         href={`/f/${feature()}${view.path}`}
                         data-key={nextView(props.mode) === view.mode ? "v" : undefined}
                         aria-current={props.mode === view.mode ? "page" : undefined}
                       >
+                        <Icon name={view.mode} class="size-3.5" />
                         {view.label}
                       </a>
                     )}
@@ -208,7 +220,7 @@ export function FeaturePage(props: { mode: Mode }) {
                   <Kbd>↵</Kbd>
                   <span>open</span>
                 </span>
-              </div>
+              </>
             }
           />
           <div class="grid gap-6">
