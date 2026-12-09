@@ -296,6 +296,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       transcript_path: self,
       raw_path: `${self}?log=raw`,
       changes_path: `${self}/changes`,
+      review_files: files.length,
       insights_path: `${self}?log=insights`,
       insights_on: false,
       insights: {

@@ -598,6 +598,11 @@ prototype = ".sh-age"
 app = '[data-session] [data-part="sh-age"]'
 
 [[pair.element]]
+name = "review-count"
+prototype = ".sh-review .count"
+app = '[data-session] [data-part="review-count"]'
+
+[[pair.element]]
 name = "scroll"
 prototype = ".scroll"
 app = '[data-session] [data-part="scroll"]'
