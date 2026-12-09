@@ -11,6 +11,44 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
+func TestCurrentWave(t *testing.T) {
+	t.Parallel()
+
+	a := ticket("1", "cc-1-a")
+	b := ticket("2", "cc-2-b", a.URL)
+	for _, tk := range []*derive.Ticket{&a, &b} {
+		tk.Feature = "f"
+	}
+	tests := []struct {
+		name   string
+		merged []derive.Ticket
+		wantN  int
+	}{
+		{name: "nothing merged", wantN: 1},
+		{name: "first wave merged", merged: []derive.Ticket{a}, wantN: 2},
+		{name: "all merged", merged: []derive.Ticket{a, b}, wantN: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			prs := openPRs(a, b)
+			runs := map[derive.TicketURL]derive.RunSummary{}
+			for _, m := range tt.merged {
+				prs[key(m.Branch)] = derive.PR{Number: 1, State: derive.Merged}
+				runs[m.URL] = derive.RunSummary{}
+			}
+			snap := deriveSnap(derive.Rules{}, derive.Input{
+				Tickets: []derive.Ticket{a, b}, Runs: runs, Obs: derive.Observation{PRs: prs},
+			})
+			n, of := derive.CurrentWave("f", snap)
+			if n != tt.wantN || of != 2 {
+				t.Errorf("CurrentWave = %d of %d, want %d of 2", n, of, tt.wantN)
+			}
+		})
+	}
+}
+
 func TestWaves(t *testing.T) {
 	t.Parallel()
 

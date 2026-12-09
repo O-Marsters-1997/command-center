@@ -43,6 +43,7 @@ type RunningItem struct {
 	Tail    string           `json:"tail"`
 	Elapsed string           `json:"elapsed"`
 	Cost    string           `json:"cost"`
+	Unread  bool             `json:"unread"`
 }
 
 type HomeCounts struct {
@@ -136,10 +137,15 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	for _, row := range homeRows(f.rows, RailNeedsYou) {
 		home.Needs = append(home.Needs, inboxItem(row, now))
 	}
+	visit, err := r.reconcile.LastVisit(ctx)
+	if err != nil {
+		return Home{}, fmt.Errorf("load last visit: %w", err)
+	}
 	for _, row := range homeRows(f.rows, RailRunning) {
 		home.Running = append(home.Running, RunningItem{
 			Ref: row.Ticket(), Path: sessionPath(row), Glyph: row.Glyph, Word: row.Label, Title: row.Title, Tail: row.Last,
 			Elapsed: shortAge(time.Duration(row.ElapsedSeconds) * time.Second), Cost: row.Cost,
+			Unread: updatedSince(row, visit),
 		})
 	}
 	for _, row := range homeRows(f.rows, RailQueued) {
@@ -161,7 +167,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	if err := r.homeMerged(ctx, now, &home, f.spent.CCUSD[agentlog.FiveHour]); err != nil {
 		return Home{}, err
 	}
-	settled, err := r.homeSettled(ctx, now)
+	settled, err := r.homeSettled(ctx, now, visit)
 	if err != nil {
 		return Home{}, err
 	}
@@ -263,20 +269,10 @@ func actionLabel(verb derive.Verb) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-func currentWave(feature string, snap derive.Snapshot, rows []Row) string {
-	settled := map[string]bool{}
-	for _, r := range rows {
-		settled[r.URL] = r.Glyph == derive.GlyphDone
-	}
-	waves := derive.Waves(feature, snap)
-	for _, w := range waves {
-		for _, url := range w.Tickets {
-			if !settled[string(url)] {
-				return fmt.Sprintf("Wave %d of %d", w.N, len(waves))
-			}
-		}
-	}
-	return ""
+func updatedSince(r Row, visit option.Option[time.Time]) bool {
+	seen, ok := visit.Get()
+	at, err := time.Parse(time.RFC3339, r.Updated.Stamp)
+	return ok && err == nil && at.After(seen)
 }
 
 func homeFeatures(rows []Row, snap derive.Snapshot) []FeatureProgress {
@@ -308,8 +304,8 @@ func homeFeatures(rows []Row, snap derive.Snapshot) []FeatureProgress {
 			Name: name, Path: FeaturePath(name), Pct: t.done * 100 / t.total,
 			Line: fmt.Sprintf("%d of %d merged", t.done, t.total),
 		}
-		if wave := currentWave(name, snap, rows); wave != "" {
-			p.Line += " · " + wave
+		if n, of := derive.CurrentWave(name, snap); n > 0 {
+			p.Line += fmt.Sprintf(" · Wave %d of %d", n, of)
 		}
 		if t.running > 0 {
 			p.Running = fmt.Sprintf("%d running", t.running)
@@ -326,11 +322,7 @@ type homeSettled struct {
 	label string
 }
 
-func (r *Reader) homeSettled(ctx context.Context, now time.Time) (homeSettled, error) {
-	visit, err := r.reconcile.LastVisit(ctx)
-	if err != nil {
-		return homeSettled{}, fmt.Errorf("load last visit: %w", err)
-	}
+func (r *Reader) homeSettled(ctx context.Context, now time.Time, visit option.Option[time.Time]) (homeSettled, error) {
 	since := visit.UnwrapOr(now.AddDate(0, 0, -homeRecapDays))
 	got, err := r.reconcile.SettledTickets(ctx, reconcile.SettledQuery{Since: option.Some(since), Limit: homeRecapRows})
 	if err != nil {
