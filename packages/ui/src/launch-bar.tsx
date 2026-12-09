@@ -65,6 +65,7 @@ export function LaunchBar(props: LaunchBarProps) {
   return (
     <div
       class="relative w-full text-left"
+      data-component="launch-bar"
       data-launch-bar={open() ? "open" : "closed"}
       onFocusOut={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
