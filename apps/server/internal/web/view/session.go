@@ -83,6 +83,7 @@ type SessionPage struct {
 	HasLog         bool                   `json:"has_log"`
 	Worked         transcripts.WorkedLine `json:"worked"`
 	ProtectedLinks []ProtectedLink        `json:"protected_links"`
+	Copy           SessionCopy            `json:"copy"`
 }
 
 type CardTone string
@@ -377,6 +378,7 @@ func (r *Reader) Session(
 		Worked:         row.Log.Worked,
 		ProtectedLinks: row.ProtectedLinks(),
 		Card:           buildCard(row),
+		Copy:           sessionCopy(row.State == rderive.Running, row.AwaitingInput()),
 		PRURL:          row.PRURL,
 		Row:            row,
 		Stack:          buildStack(board, row),

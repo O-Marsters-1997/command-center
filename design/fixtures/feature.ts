@@ -199,6 +199,7 @@ function board(p: Prototype, f: Feature): Board {
   return {
     ...chrome(p, `/f/${f.id}`, f.title),
     feature_scope: f.title,
+    copy: { title: "", subtitle: "", search_placeholder: "", group_label: "", empty_text: "", select_all: "", clear_selection: "" },
     groups: [{ root: null, children: rows }],
     sections,
     columns: sections,

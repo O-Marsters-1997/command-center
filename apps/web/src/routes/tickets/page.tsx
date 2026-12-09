@@ -15,7 +15,7 @@ import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { TabLinks } from "@cc/ui/tabs.tsx";
 import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
-import type { Board, Confirm, FilterTab, LaunchPreviewView, Row, VerbButton } from "@cc/wire/view.ts";
+import type { Board, BoardCopy, Confirm, FilterTab, LaunchPreviewView, Row, VerbButton } from "@cc/wire/view.ts";
 import { fetchLaunchPreview, postVerb } from "../../api/actions.ts";
 import { useView } from "../../api/views.ts";
 import { launchHref, withAll, without } from "../../lib/select.ts";
@@ -127,6 +127,7 @@ function TicketRow(props: {
 function BucketSection(props: {
   bucket: Bucket;
   order: string[];
+  copy: BoardCopy;
   onVerb: (row: Row, verb: VerbButton) => void;
 }) {
   const urls = () => props.bucket.rows.filter((r) => r.selectable).map((r) => r.url);
@@ -138,10 +139,10 @@ function BucketSection(props: {
         aside={
           <Show when={urls().length > 0}>
             <Button small onClick={() => setSelected(withAll(selected(), urls()))}>
-              Select all
+              {props.copy.select_all}
             </Button>
             <Button small onClick={() => setSelected(without(selected(), urls()))}>
-              Clear
+              {props.copy.clear_selection}
             </Button>
           </Show>
         }
@@ -249,13 +250,8 @@ function Content(props: { board: Board }) {
   return (
     <>
       <PageBar
-        title="Tickets"
-        sub={
-          <>
-            {props.board.open_count} open across {props.board.feature_count}{" "}
-            {plural(props.board.feature_count, "feature", "features")}
-          </>
-        }
+        title={props.board.copy.title}
+        sub={props.board.copy.subtitle}
         actions={
           <Show when={!props.board.launch_in_page}>
             <LaunchLink />
@@ -272,7 +268,7 @@ function Content(props: { board: Board }) {
                 <div class="w-80 max-phone:w-full">
                   <SearchInput
                     aria-label="search tickets"
-                    placeholder="Filter by title, ref, feature or repo"
+                    placeholder={props.board.copy.search_placeholder}
                     shortcut="/"
                     data-key="/"
                     value={query()}
@@ -280,7 +276,7 @@ function Content(props: { board: Board }) {
                   />
                 </div>
                 <span class="flex-1" />
-                <span class="text-sm text-meta max-phone:hidden">Group by</span>
+                <span class="text-sm text-meta max-phone:hidden">{props.board.copy.group_label}</span>
                 <ToggleGroup label="group by" options={groupOptions} value={groupBy()} onChange={setGroupBy} />
               </div>
             }
@@ -303,14 +299,10 @@ function Content(props: { board: Board }) {
                       each={buckets()}
                       keyed={(bucket) => bucket.key}
                       fallback={
-                        <EmptyState class="px-2 py-3 text-sm">
-                          {props.board.ticket_count === 0 && props.board.repo_scope
-                            ? "No tickets in this repo yet"
-                            : "No tickets match this view."}
-                        </EmptyState>
+                        <EmptyState class="px-2 py-3 text-sm">{props.board.copy.empty_text}</EmptyState>
                       }
                     >
-                      {(bucket) => <BucketSection bucket={bucket()} order={order()} onVerb={onVerb} />}
+                      {(bucket) => <BucketSection bucket={bucket()} order={order()} copy={props.board.copy} onVerb={onVerb} />}
                     </For>
                     <Show when={props.board.done_link}>{(link) => <DoneLinkRow link={link()} />}</Show>
                   </>
