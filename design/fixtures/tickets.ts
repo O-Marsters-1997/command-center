@@ -171,7 +171,7 @@ export function ticketsViews(p: Prototype): Record<string, unknown> {
     project_count: 1,
     wave_count: 0,
     launch_count: 0,
-    preview: { summary: "", button: "", slots: "", usage: "", warn: "", picks: [], then: [] },
+    preview: { summary: "", button: "", slots: { label: "", pct: 0, value: "", note: "", warn: false }, usage: { label: "", pct: 0, value: "", note: "", warn: false }, warn: "", picks: [], then: [] },
     waves: [],
     sub: v.sub[scope],
     copy: {

@@ -711,7 +711,8 @@
   "empty_log": "Nothing to show yet: no run has written a log.",
   "composer_placeholder": "Reply or add a follow-up",
   "composer_label": "follow-up prompt",
-  "send_label": "Send"
+  "send_label": "Send",
+  "pending_note": "queued: the loop acts on its next tick."
  },
  "follow_up": true,
  "fix_ci": false,

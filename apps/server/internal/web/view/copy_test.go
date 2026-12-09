@@ -43,7 +43,7 @@ func TestSessionCopy(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := sessionCopy(tt.running, tt.awaiting)
-			if got.ComposerPlaceholder != tt.wantPlaceholder || got.ComposerLabel != tt.wantLabel || got.SendLabel != tt.wantSend {
+			if got.ComposerPlaceholder != tt.wantPlaceholder || got.ComposerLabel != tt.wantLabel || got.SendLabel != tt.wantSend || got.PendingNote == "" {
 				t.Errorf("sessionCopy(%v, %v) = %+v", tt.running, tt.awaiting, got)
 			}
 		})
