@@ -108,10 +108,13 @@ function Chart(props: { chart: MemoryChart }) {
 
   return (
     <>
+      <div class="mb-2 flex items-baseline gap-3">
+        <h3 id="mem-h" class="m-0 text-ui font-semibold text-fg">
+          {props.chart.title}
+        </h3>
+        <span class="text-sm text-meta">{props.chart.note}</span>
+      </div>
       <div class="flex items-center gap-3">
-        <h2 id="mem-h" class="m-0 text-sm font-medium text-fg">
-          Memory
-        </h2>
         <Show when={props.chart.bars.length > 0}>
           <nav class="ml-auto flex items-center gap-0.5 font-mono text-xs" aria-label="Zoom and step">
             <Step path={props.chart.prev_path} label="Previous bucket">
@@ -159,11 +162,22 @@ function Chart(props: { chart: MemoryChart }) {
         )}
       </Show>
       <Show when={props.chart.bars.length > 0}>
-        <div class="relative mt-3 flex h-24 items-end gap-px" role="group" aria-label="Peak memory over time">
+        <div
+          class="relative mt-3 flex h-24 items-end gap-px"
+          role="group"
+          aria-label="Peak memory over time"
+          data-part="ac-chart"
+        >
           <span
             class="pointer-events-none absolute inset-x-0 border-t border-dashed border-border"
             style={{ bottom: `${props.chart.threshold}%` }}
           />
+          <span
+            class="pointer-events-none absolute right-0 font-mono text-[11px] text-meta"
+            style={{ bottom: `${props.chart.threshold}%` }}
+          >
+            {props.chart.limit_label}
+          </span>
           <For each={props.chart.bars}>
             {(bar, i) => (
               <a
@@ -189,6 +203,7 @@ function Chart(props: { chart: MemoryChart }) {
         <div
           class="relative h-5 border-t border-border-soft font-mono text-[11px] text-muted"
           aria-hidden="true"
+          data-part="ac-ticks"
         >
           <For each={props.chart.ticks}>
             {(tick) => (
@@ -274,7 +289,12 @@ export function Memory() {
   const location = useLocation();
   const view = useView<MemoryChart>(() => `/memory${location.search}`, "path");
   return (
-    <section id="mem" class="mb-4" aria-labelledby="mem-h">
+    <section
+      id="mem"
+      class="rounded-md border border-border-soft bg-surface p-4"
+      aria-labelledby="mem-h"
+      data-part="ac-mem"
+    >
       <Errored
         fallback={(err) => (
           <Alert word="failed">

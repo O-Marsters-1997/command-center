@@ -634,6 +634,46 @@ prototype = "activity.html"
 fixture = "bun design/fixtures/views.ts"
 required = [".ac-tabs", ".ac-page", ".ac-progress", ".ac-mem", ".ac-chart", ".ac-ticks", ".ac-toolbar", ".ac-feed"]
 
+[[pair.element]]
+name = "ac-tabs"
+prototype = ".ac-tabs"
+app = '[data-route="activity"] [data-part="ac-tabs"]'
+
+[[pair.element]]
+name = "ac-page"
+prototype = ".ac-page"
+app = '[data-route="activity"] [data-part="ac-page"]'
+
+[[pair.element]]
+name = "ac-progress"
+prototype = ".ac-progress"
+app = '[data-route="activity"] [data-part="ac-progress"]'
+
+[[pair.element]]
+name = "ac-mem"
+prototype = ".ac-mem"
+app = '[data-route="activity"] [data-part="ac-mem"]'
+
+[[pair.element]]
+name = "ac-chart"
+prototype = ".ac-chart"
+app = '[data-route="activity"] [data-part="ac-chart"]'
+
+[[pair.element]]
+name = "ac-ticks"
+prototype = ".ac-ticks"
+app = '[data-route="activity"] [data-part="ac-ticks"]'
+
+[[pair.element]]
+name = "ac-toolbar"
+prototype = ".ac-toolbar"
+app = '[data-route="activity"] [data-part="ac-toolbar"]'
+
+[[pair.element]]
+name = "ac-feed"
+prototype = ".ac-feed"
+app = '[data-route="activity"] [data-part="ac-feed"]'
+
 [[pair]]
 id = "insights"
 route = "/insights"

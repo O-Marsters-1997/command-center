@@ -43,6 +43,20 @@ export interface ActivityPage extends Chrome {
   older_path: string;
   clear_path: string;
   filtered: boolean;
+  sub: string;
+  search_placeholder: string;
+  ranges: ActivityRangeOption[];
+  older_note: string;
+  progress: ActivityProgress;
+}
+export interface ActivityRangeOption {
+  value: ActivityRange;
+  label: string;
+}
+export interface ActivityProgress {
+  title: string;
+  count: number /* int */;
+  empty: string;
 }
 export interface ActivityTab {
   label: string;
@@ -70,6 +84,8 @@ export interface ActivityRow {
   feature: string;
   outcome: plan.IntentOutcome;
   detail: string;
+  feature_path: string;
+  outcome_label: string;
   duration: string;
   trail: ActivityStep[];
   session: string;
@@ -98,6 +114,9 @@ export interface TrayItem {
   undo_until: Option<string>;
   auto: boolean;
   path: string;
+  title: string;
+  detail: string;
+  trail: ActivityStep[];
 }
 export interface TrayLine {
   at: string;
@@ -733,6 +752,9 @@ export interface MemoryChart {
   threshold: number /* int */;
   caption: Option<MemoryCaption>;
   read_error: string;
+  title: string;
+  note: string;
+  limit_label: string;
   prev_path: string;
   next_path: string;
   pan_prev_path: string;

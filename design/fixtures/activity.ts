@@ -17,6 +17,7 @@ type Event = {
   feature: string;
   outcome: string;
   dur: string;
+  featureHref: string;
   peak: string;
   peakWarn?: boolean;
   trail: [string, string][];
@@ -40,6 +41,8 @@ function row(e: Event): ActivityRow {
     title: e.title,
     feature: e.feature,
     outcome: outcome(e.outcome),
+    outcome_label: e.outcome,
+    feature_path: e.featureHref,
     detail: e.detail,
     duration: e.dur,
     trail: e.trail.map(([offset, phase]) => ({ phase, outcome: "", offset })),
@@ -90,6 +93,9 @@ function memory(p: Prototype): MemoryChart {
       },
     },
     read_error: "",
+    title: M.title,
+    note: M.note,
+    limit_label: M.limitLabel,
     prev_path: "",
     next_path: "",
     pan_prev_path: "",
@@ -105,8 +111,11 @@ export function activityViews(p: Prototype): Record<string, unknown> {
   const counts = V.counts[scope] as Record<string, string>;
   const inProgress: TrayItem[] = V.progress.items
     .filter(inScope)
-    .map((i: { id: string; ref: string; verb: string; word: string; glyph: string }) => ({
+    .map((i: { id: string; ref: string; verb: string; word: string; glyph: string; title: string; detail: string; trail: [string, string][] }) => ({
       id: Number(i.id.slice(1)),
+      title: i.title,
+      detail: i.detail,
+      trail: i.trail.map(([offset, phase]) => ({ phase, outcome: "", offset })),
       ticket: issueURL(i.ref),
       verb: verb(i.verb),
       action: i.verb,
@@ -159,6 +168,11 @@ export function activityViews(p: Prototype): Record<string, unknown> {
     older_path: "",
     clear_path: "/activity",
     filtered: false,
+    sub: V.sub,
+    search_placeholder: V.search.placeholder,
+    ranges: V.ranges.map((r: { id: string; label: string }) => ({ value: r.id, label: r.label })),
+    older_note: V.older,
+    progress: { title: V.progress.title, count: inProgress.length, empty: V.progress.empty },
   } satisfies ActivityPage;
   return { "/activity": page, "/memory": memory(p) };
 }
