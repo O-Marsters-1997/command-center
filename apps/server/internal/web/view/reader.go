@@ -392,7 +392,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 			total += ticketSpend[row.URL].TotalUSD()
 		}
 		facts = append(facts, viewkit.Figure{Label: "Spent", Value: dollars(total)})
-		features = featureChoices(homeFeatures(rows), params.Feature, merged, pct, len(scoped))
+		features = featureChoices(homeFeatures(rows, f.snap), params.Feature, merged, pct, len(scoped))
 		recent = featureRecent(f.history, f.in.Runs, scoped, now)
 	}
 	return Board{

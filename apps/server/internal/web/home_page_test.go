@@ -36,8 +36,8 @@ func TestHome(t *testing.T) {
 	})
 
 	t.Run("shows usage dollars beside the limits", func(t *testing.T) {
-		if len(home.Usage.Spend) != 2 || home.Usage.Spend[0].Label != "This five-hour window" {
-			t.Errorf("spend = %+v, want five-hour window then week", home.Usage.Spend)
+		if home.Usage.Spent.Label != "Spent this window" || home.Usage.Spent.Sub != "0 merged" {
+			t.Errorf("spent = %+v, want the window spend with 0 merged", home.Usage.Spent)
 		}
 		if len(home.Usage.Limits) != 2 {
 			t.Errorf("limits = %d, want 2", len(home.Usage.Limits))

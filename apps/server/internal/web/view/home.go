@@ -35,12 +35,33 @@ type InboxItem struct {
 }
 
 type RunningItem struct {
-	Ref     string `json:"ref"`
-	Path    string `json:"path"`
-	Title   string `json:"title"`
-	Tail    string `json:"tail"`
-	Elapsed string `json:"elapsed"`
-	Cost    string `json:"cost"`
+	Ref     string           `json:"ref"`
+	Path    string           `json:"path"`
+	Glyph   derive.GlyphWord `json:"glyph"`
+	Word    string           `json:"word"`
+	Title   string           `json:"title"`
+	Tail    string           `json:"tail"`
+	Elapsed string           `json:"elapsed"`
+	Cost    string           `json:"cost"`
+}
+
+type HomeCounts struct {
+	Needs   int `json:"needs"`
+	Running int `json:"running"`
+	Next    int `json:"next"`
+}
+
+type MergedItem struct {
+	Ref   string `json:"ref"`
+	Path  string `json:"path"`
+	Title string `json:"title"`
+	Meta  string `json:"meta"`
+}
+
+type UsageSpent struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+	Sub   string `json:"sub"`
 }
 
 type NextItem struct {
@@ -62,8 +83,10 @@ type FeatureProgress struct {
 }
 
 type Usage struct {
-	Spend  []viewkit.Figure `json:"spend"`
-	Limits []Limit          `json:"limits"`
+	Title  string     `json:"title"`
+	Note   string     `json:"note"`
+	Spent  UsageSpent `json:"spent"`
+	Limits []Limit    `json:"limits"`
 }
 
 type HomeEmpty struct {
@@ -76,6 +99,8 @@ const (
 	homeNextMax   = 5
 	homeRecapRows = 8
 	homeRecapDays = 7
+	homeMerged    = 4
+	homeWindow    = 5 * time.Hour
 	insightsPath  = "/insights"
 )
 
@@ -97,13 +122,13 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		Needs:    []InboxItem{},
 		Running:  []RunningItem{},
 		Next:     []NextItem{},
-		Features: homeFeatures(f.rows),
+		Features: homeFeatures(f.rows, f.snap),
 		Recap:    option.None[Recap](),
+		Merged:   []MergedItem{},
 		Usage: Usage{
-			Spend: []viewkit.Figure{
-				{Label: "This five-hour window", Value: dollars(f.spent.CCUSD[agentlog.FiveHour])},
-				{Label: "This week", Value: dollars(f.spent.CCUSD[agentlog.SevenDay])},
-			},
+			Title:  "Usage",
+			Note:   "Launching pauses when the five-hour limit is spent.",
+			Spent:  UsageSpent{Label: "Spent this window", Value: dollars(f.spent.CCUSD[agentlog.FiveHour])},
 			Limits: nonNil(chrome.Limits),
 		},
 		Empty: HomeEmpty{Needs: "Nothing needs you.", Running: "Nothing is running.", Next: "Nothing is queued."},
@@ -113,7 +138,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	}
 	for _, row := range homeRows(f.rows, RailRunning) {
 		home.Running = append(home.Running, RunningItem{
-			Ref: row.Ticket(), Path: sessionPath(row), Title: row.Title, Tail: row.Last,
+			Ref: row.Ticket(), Path: sessionPath(row), Glyph: row.Glyph, Word: row.Label, Title: row.Title, Tail: row.Last,
 			Elapsed: shortAge(time.Duration(row.ElapsedSeconds) * time.Second), Cost: row.Cost,
 		})
 	}
@@ -129,8 +154,12 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		home.Needs[0].Actions[0].Primary = true
 	}
 	home.Sub = homeSub(len(home.Needs), len(home.Running))
+	home.Counts = HomeCounts{Needs: len(home.Needs), Running: len(home.Running), Next: len(home.Next)}
 	if len(f.repos) == 0 {
 		return home, nil
+	}
+	if err := r.homeMerged(ctx, now, &home, f.spent.CCUSD[agentlog.FiveHour]); err != nil {
+		return Home{}, err
 	}
 	settled, err := r.homeSettled(ctx, now)
 	if err != nil {
@@ -144,6 +173,35 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	}
 	home.Recap = settled.recap(now, caughtUp)
 	return home, nil
+}
+
+func (r *Reader) homeMerged(ctx context.Context, now time.Time, home *Home, windowSpend float64) error {
+	recent, err := r.reconcile.SettledTickets(ctx, reconcile.SettledQuery{Limit: homeMerged})
+	if err != nil {
+		return fmt.Errorf("load recently merged: %w", err)
+	}
+	for _, s := range recent.Tickets {
+		if s.Outcome != reconcile.SettledMerged {
+			continue
+		}
+		meta := shortAge(now.Sub(s.SettledAt)) + " ago"
+		if n, ok := s.PRNumber.Get(); ok {
+			meta = fmt.Sprintf("PR #%d · %s", n, meta)
+		}
+		home.Merged = append(home.Merged, MergedItem{
+			Ref: ticketRef(s.URL), Path: cmp.Or(viewkit.SessionPath(s.URL), ticketsPath), Title: s.Title, Meta: meta,
+		})
+	}
+	since := option.Some(now.Add(-homeWindow))
+	window, err := r.reconcile.SettledTickets(ctx, reconcile.SettledQuery{Since: since, Limit: 1})
+	if err != nil {
+		return fmt.Errorf("load merges in the window: %w", err)
+	}
+	home.Usage.Spent.Sub = fmt.Sprintf("%d merged", window.Merged)
+	if window.Merged > 0 {
+		home.Usage.Spent.Sub += " · " + dollars(windowSpend/float64(window.Merged)) + " per merge"
+	}
+	return nil
 }
 
 func homeSub(needs, running int) string {
@@ -205,7 +263,23 @@ func actionLabel(verb derive.Verb) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-func homeFeatures(rows []Row) []FeatureProgress {
+func currentWave(feature string, snap derive.Snapshot, rows []Row) string {
+	settled := map[string]bool{}
+	for _, r := range rows {
+		settled[r.URL] = r.Glyph == derive.GlyphDone
+	}
+	waves := derive.Waves(feature, snap)
+	for _, w := range waves {
+		for _, url := range w.Tickets {
+			if !settled[string(url)] {
+				return fmt.Sprintf("Wave %d of %d", w.N, len(waves))
+			}
+		}
+	}
+	return ""
+}
+
+func homeFeatures(rows []Row, snap derive.Snapshot) []FeatureProgress {
 	type tally struct{ total, done, running int }
 	byFeature := map[string]*tally{}
 	for _, r := range rows {
@@ -233,6 +307,9 @@ func homeFeatures(rows []Row) []FeatureProgress {
 		p := FeatureProgress{
 			Name: name, Path: FeaturePath(name), Pct: t.done * 100 / t.total,
 			Line: fmt.Sprintf("%d of %d merged", t.done, t.total),
+		}
+		if wave := currentWave(name, snap, rows); wave != "" {
+			p.Line += " · " + wave
 		}
 		if t.running > 0 {
 			p.Running = fmt.Sprintf("%d running", t.running)
