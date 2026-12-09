@@ -291,7 +291,7 @@ export function Memory() {
   return (
     <section
       id="mem"
-      class="rounded-[10px] border border-border-soft bg-surface p-3.5"
+      class="rounded-[var(--radius-lg)] border border-border-soft bg-surface p-3.5"
       aria-labelledby="mem-h"
       data-part="ac-mem"
     >
