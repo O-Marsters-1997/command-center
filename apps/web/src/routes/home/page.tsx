@@ -168,7 +168,7 @@ function Running(props: { home: HomeView }) {
                   trail={
                     <>
                       <Show when={item.unread}>
-                        <span data-part="unread" class="size-1.5 rounded-full bg-accent">
+                        <span data-part="unread" class="size-1.5 shrink-0 rounded-full bg-accent">
                           <span class="sr-only">New output</span>
                         </span>
                       </Show>
