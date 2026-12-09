@@ -623,10 +623,10 @@ function SessionBody(props: { page: SessionPage }) {
   return (
     <article
       class={[
-        "session flex flex-col",
+        "session h-dvh",
         props.page.review
-          ? "h-dvh"
-          : "min-h-screen min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]",
+          ? "flex flex-col"
+          : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]",
       ]}
       data-session={props.page.row.url}
     >
@@ -641,10 +641,10 @@ function SessionBody(props: { page: SessionPage }) {
           </div>
         }
       >
-        <div data-part="scroll" class="flex min-w-0 flex-1 flex-col">
+        <div data-part="scroll" class="min-h-0 min-w-0 overflow-y-auto overscroll-contain mask-[linear-gradient(to_bottom,transparent,black_16px)]">
           <div
             data-part="scroll-inner"
-            class="mx-auto flex w-full max-w-(--col-w) min-w-0 flex-1 flex-col gap-[18px] px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
+            class="mx-auto w-full max-w-(--col-w) min-w-0 px-8 [&>*+*]:mt-[18px] pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
           >
             <Show when={props.page.settled}>
               {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}
