@@ -1158,6 +1158,7 @@ export interface SessionPage {
   transcript_path: string;
   raw_path: string;
   changes_path: string;
+  review_files: number /* int */;
   insights_path: string;
   insights_on: boolean;
   insights: SessionInsights;

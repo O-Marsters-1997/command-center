@@ -7,7 +7,7 @@ import { Dialog } from "@cc/ui/dialog.tsx";
 import { DropdownMenu, type MenuItem } from "@cc/ui/dropdown-menu.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
-import { iconButton } from "@cc/ui/icon-button.tsx";
+import { IconButton, iconButton } from "@cc/ui/icon-button.tsx";
 import { NeedsCard } from "@cc/ui/needs-card.tsx";
 import { PRChip } from "@cc/ui/pr-chip.tsx";
 import { ResultCard } from "@cc/ui/result-card.tsx";
@@ -332,22 +332,22 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
     { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
   ];
   return (
-    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 bg-canvas py-2 pr-3 pl-8 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
-      <a class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
+    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 py-2 pr-3 pl-8 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+      <a data-component="icon-button" class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
         <Icon name="back" />
       </a>
-      <div class="min-w-0 flex-1">
-        <div class="flex min-w-0 items-center gap-3 max-phone:gap-2">
-          <h1 class="m-0 truncate text-title font-semibold tracking-[-0.012em] max-phone:text-md">
+      <div data-part="sh-main" class="min-w-0 flex-1">
+        <div data-part="sh-line" class="flex min-w-0 items-center gap-3 max-phone:gap-2">
+          <h1 data-part="sh-title" class="m-0 truncate text-title font-semibold tracking-[-0.012em] max-phone:text-md">
             {row().title || props.page.ref}
           </h1>
-          <span class="max-phone:text-sm">
+          <span class="contents max-phone:text-sm">
             <StatusDot word={row().glyph} pulse={row().alive}>
               {row().label}
             </StatusDot>
           </span>
         </div>
-        <div class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
+        <div data-part="sh-meta" class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
           <span>
             {row().repo} {props.page.ref}
           </span>
@@ -361,7 +361,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
           </Show>
           <Show when={props.page.launched}>
             {(at) => (
-              <span class="flex-none font-sans tracking-[-0.006em] before:content-['·']!">
+              <span data-part="sh-age" class="flex-none font-sans tracking-[-0.006em] before:content-['·']!">
                 Launched {stampAgo(at().stamp, now())}
               </span>
             )}
@@ -369,19 +369,22 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
         </div>
       </div>
       <a
-        class={[button({ variant: "ghost" }), "mr-0.5 max-phone:px-2"]}
+        data-component="button"
+        data-variant="ghost"
+        class={[button({ variant: "ghost" }), "mr-0.5"]}
         href={props.page.review ? props.page.transcript_path : props.page.changes_path}
         data-key="d"
         title="Open the review  D"
         aria-current={props.page.review ? "page" : undefined}
       >
-        <Icon name="diff" />
+        <Icon name="diff" class="size-3.5" />
         <span class="max-phone:hidden">Review</span>
+        <span data-part="review-count" class="font-normal tabular-nums text-meta">
+          {props.page.review_files}
+        </span>
       </a>
-      <button type="button" class={iconButton} popovertarget={detailsPanelId} aria-label="Details" title="Details  \">
-        <Icon name="panel" />
-      </button>
-      <DropdownMenu label="Session actions" icon="more" triggerClass={iconButton} items={items()} />
+      <IconButton icon="panel" label="Details" title="Details  \" popovertarget={detailsPanelId} />
+      <DropdownMenu label="Session actions" icon="more" component="icon-button" triggerClass={iconButton} items={items()} />
       <div class="sr-only" aria-hidden="true">
         <For each={props.page.actions.filter((a) => a.key)}>
           {(a) => (

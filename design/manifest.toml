@@ -573,6 +573,36 @@ prototype = ".sh"
 app = '[data-session] [data-part="sh"]'
 
 [[pair.element]]
+name = "sh-main"
+prototype = ".sh-main"
+app = '[data-session] [data-part="sh-main"]'
+
+[[pair.element]]
+name = "sh-line"
+prototype = ".sh-line"
+app = '[data-session] [data-part="sh-line"]'
+
+[[pair.element]]
+name = "sh-title"
+prototype = ".sh-title"
+app = '[data-session] [data-part="sh-title"]'
+
+[[pair.element]]
+name = "sh-meta"
+prototype = ".sh-meta"
+app = '[data-session] [data-part="sh-meta"]'
+
+[[pair.element]]
+name = "sh-age"
+prototype = ".sh-age"
+app = '[data-session] [data-part="sh-age"]'
+
+[[pair.element]]
+name = "review-count"
+prototype = ".sh-review .count"
+app = '[data-session] [data-part="review-count"]'
+
+[[pair.element]]
 name = "scroll"
 prototype = ".scroll"
 app = '[data-session] [data-part="scroll"]'

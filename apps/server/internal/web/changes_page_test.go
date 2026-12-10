@@ -162,6 +162,34 @@ func TestChangesPage(t *testing.T) {
 		}
 	})
 
+	t.Run("the session page counts the files the review lists", func(t *testing.T) {
+		t.Parallel()
+		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
+		rec := do(t, openServer(st, fixedClock(testNow), dataDir), http.MethodGet, "/api/s/acme/web/1", req{})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /api/s/acme/web/1 = %d %q, want 200", rec.Code, rec.Body)
+		}
+		if got := decode[struct {
+			ReviewFiles int `json:"review_files"`
+		}](t, rec).ReviewFiles; got != 2 {
+			t.Errorf("GET /api/s/acme/web/1 review_files = %d, want 2", got)
+		}
+	})
+
+	t.Run("the session page still loads when the diff cannot be read", func(t *testing.T) {
+		t.Parallel()
+		st, dataDir := changesFixture(t, func(string) string { return "0123456789abcdef0123456789abcdef01234567" })
+		rec := do(t, openServer(st, fixedClock(testNow), dataDir), http.MethodGet, "/api/s/acme/web/1", req{})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /api/s/acme/web/1 = %d %q, want 200", rec.Code, rec.Body)
+		}
+		if got := decode[struct {
+			ReviewFiles int `json:"review_files"`
+		}](t, rec).ReviewFiles; got != 0 {
+			t.Errorf("GET /api/s/acme/web/1 review_files = %d, want 0", got)
+		}
+	})
+
 	t.Run("the shell serves the page path", func(t *testing.T) {
 		t.Parallel()
 		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
