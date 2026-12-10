@@ -450,6 +450,7 @@ function Composer(props: { page: SessionPage }) {
         <Select
           variant="chip"
           label="Model"
+          title="Model for the next run"
           value={model()}
           onChange={setModel}
           options={props.page.models}
@@ -457,6 +458,8 @@ function Composer(props: { page: SessionPage }) {
         <Select
           variant="chip"
           label="Effort"
+          title="Effort for the next run"
+          valueSuffix=" effort"
           value={effort()}
           onChange={setEffort}
           options={props.page.efforts}
