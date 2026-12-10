@@ -23,5 +23,5 @@ export const Open: Story = {
 
 export const KeepMounted: Story = {
   args: { summary: "Done", keepMounted: true, children: <p>Rows stay in the layout at zero height.</p> },
-  parameters: why("a rail group folds away yet its rows stay in the document, as the prototype's fold does."),
+  parameters: why("a rail group folds away yet its rows stay in the document."),
 };

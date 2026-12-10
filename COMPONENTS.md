@@ -232,7 +232,7 @@ Stories:
 
 ## Collapsible
 
-A native `<details>` disclosure; extra attributes pass through to it. `keepMounted` lays a closed body out at zero height, as the prototype's `.fold` does.
+A native `<details>` disclosure; extra attributes pass through to it. `keepMounted` lays a closed body out at zero height.
 
 Source: `packages/ui/src/collapsible.tsx`
 Primitive: `Collapsible`
@@ -464,7 +464,7 @@ Stories:
 
 - `collapsible--closed` (Closed): detail the operator rarely needs stays out of the way until asked for.
 - `collapsible--open` (Open): the one section a page exists to show starts expanded.
-- `collapsible--keep-mounted` (Keep Mounted): a rail group folds away yet its rows stay in the document, as the prototype's fold does.
+- `collapsible--keep-mounted` (Keep Mounted): a rail group folds away yet its rows stay in the document.
 
 ## CommandPalette
 
