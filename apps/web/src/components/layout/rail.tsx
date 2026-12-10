@@ -28,6 +28,7 @@ import {
 } from "./styles.ts";
 import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
+import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
 import { iconButton } from "@cc/ui/icon-button.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
@@ -73,7 +74,7 @@ function Row(props: { row: RailRow }) {
 function Group(props: { group: RailGroup; state: RailState }) {
   const open = () => props.state.open()[props.group.key] ?? props.group.open;
   return (
-    <details
+    <Collapsible
       class="group/rg"
       data-rail-key={props.group.key}
       aria-label={props.group.title}
@@ -82,24 +83,27 @@ function Group(props: { group: RailGroup; state: RailState }) {
         const next = e.currentTarget.open;
         if (next !== open()) props.state.setOpen({ ...props.state.open(), [props.group.key]: next });
       }}
+      summaryClass={railGroupHead}
+      summary={
+        <>
+          <span>{props.group.title}</span>
+          <span class="tabular-nums text-meta" data-rail="count">
+            {props.group.count}
+          </span>
+          <Icon
+            name="chev"
+            class="ml-auto size-3.5 text-meta transition-[rotate] duration-(--motion-base) ease-out group-open/rg:rotate-90"
+          />
+        </>
+      }
     >
-      <summary class={railGroupHead}>
-        <span>{props.group.title}</span>
-        <span class="tabular-nums text-meta" data-rail="count">
-          {props.group.count}
-        </span>
-        <Icon
-          name="chev"
-          class="ml-auto size-3.5 text-meta transition-[rotate] duration-(--motion-base) ease-out group-open/rg:rotate-90"
-        />
-      </summary>
       <For each={props.group.rows}>{(row) => <Row row={row} />}</For>
       <Show when={props.group.see_all !== ""}>
         <a class={railSeeAll} href={props.group.see_all} data-rail-link data-rail="see-all">
           See all done →
         </a>
       </Show>
-    </details>
+    </Collapsible>
   );
 }
 
