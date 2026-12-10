@@ -513,10 +513,12 @@ func (s SessionInsights) RunRows() []RunRow {
 			Glyph:   rderive.GlyphRunning,
 		}
 		if run.Outcome != "" {
-			outcome, _ := rderive.ParseOutcome(run.Outcome)
-			row.Glyph = outcome.Glyph()
+			row.Glyph = rderive.GlyphFailed
+			if outcome, err := rderive.ParseOutcome(run.Outcome); err == nil {
+				row.Glyph = outcome.Glyph()
+			}
 		}
-		if run.Kind == string(rderive.RunKindFollowUp) {
+		if i > 0 && run.Kind == string(rderive.RunKindFollowUp) {
 			turn++
 		}
 		if multiTurn {
