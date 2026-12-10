@@ -242,6 +242,43 @@ func TestReader_Session(t *testing.T) {
 	})
 }
 
+func TestSessionInsights_RunRowsGlyphAndGroup(t *testing.T) {
+	t.Parallel()
+	type cell struct {
+		Glyph derive.GlyphWord
+		Group string
+	}
+	tests := []struct {
+		name string
+		runs []insderive.RunFact
+		want []cell
+	}{
+		{
+			name: "several runs are grouped and glyphed by outcome",
+			runs: []insderive.RunFact{{ID: 1, Outcome: "passed"}, {ID: 2, Outcome: "failed"}, {ID: 3}},
+			want: []cell{{derive.GlyphDone, "Run 1"}, {derive.GlyphFailed, "Run 2"}, {derive.GlyphRunning, "Run 3"}},
+		},
+		{
+			name: "a single run has no group",
+			runs: []insderive.RunFact{{ID: 1, Outcome: "asked"}},
+			want: []cell{{derive.GlyphAttention, ""}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			tab := view.SessionInsights{Report: insderive.TicketReport{Runs: tt.runs}}
+			var got []cell
+			for _, r := range tab.RunRows() {
+				got = append(got, cell{r.Glyph, r.RunGroup})
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("RunRows() glyph and group mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestSessionInsights_RunRowsCost(t *testing.T) {
 	t.Parallel()
 	tab := view.SessionInsights{Report: insderive.TicketReport{Runs: []insderive.RunFact{

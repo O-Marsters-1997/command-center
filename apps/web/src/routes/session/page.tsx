@@ -506,7 +506,7 @@ function SessionFacts(props: { page: SessionPage }) {
                 {(c) => (
                   <tr>
                     <td>
-                      <StatusDot word={c.conclusion} title={c.conclusion} />
+                      <StatusDot word={c.glyph} title={c.conclusion} />
                     </td>
                     <td>{c.name}</td>
                     <td class="text-muted">{c.attempt}</td>
@@ -533,18 +533,27 @@ function SessionFacts(props: { page: SessionPage }) {
             </thead>
             <tbody>
               <For each={page().insights.runs}>
-                {(r) => (
-                  <tr>
-                    <td>
-                      <StatusDot word={r.outcome} title={r.outcome} />
-                    </td>
-                    <td>
-                      <a href={`${page().transcript_path}?run=${r.id}`}>{r.step}</a>
-                    </td>
-                    <td class="text-muted">{r.start}</td>
-                    <td class={tblNum}>{r.duration}</td>
-                    <td class={tblNum}>{r.tokens}</td>
-                  </tr>
+                {(r, i) => (
+                  <>
+                    <Show when={r.run_group && r.run_group !== page().insights.runs[i() - 1]?.run_group}>
+                      <tr>
+                        <td colspan={5} class="text-xs font-semibold text-fg-2">
+                          {r.run_group}
+                        </td>
+                      </tr>
+                    </Show>
+                    <tr>
+                      <td>
+                        <StatusDot word={r.glyph} title={r.outcome} />
+                      </td>
+                      <td>
+                        <a href={`${page().transcript_path}?run=${r.id}`}>{r.step}</a>
+                      </td>
+                      <td class="text-muted">{r.start}</td>
+                      <td class={tblNum}>{r.duration}</td>
+                      <td class={tblNum}>{r.tokens}</td>
+                    </tr>
+                  </>
                 )}
               </For>
             </tbody>

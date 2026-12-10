@@ -416,16 +416,18 @@ type SessionInsights struct {
 }
 
 type RunRow struct {
-	ID         int64  `json:"id"`
-	Step       string `json:"step"`
-	Start      string `json:"start"`
-	Duration   string `json:"duration"`
-	Tokens     string `json:"tokens"`
-	Cost       string `json:"cost"`
-	Outcome    string `json:"outcome"`
-	ToolCalls  int    `json:"tool_calls"`
-	Mix        string `json:"mix"`
-	LogExpired bool   `json:"log_expired"`
+	ID         int64             `json:"id"`
+	Step       string            `json:"step"`
+	Start      string            `json:"start"`
+	Duration   string            `json:"duration"`
+	Tokens     string            `json:"tokens"`
+	Cost       string            `json:"cost"`
+	Outcome    string            `json:"outcome"`
+	Glyph      rderive.GlyphWord `json:"glyph"`
+	RunGroup   string            `json:"run_group"`
+	ToolCalls  int               `json:"tool_calls"`
+	Mix        string            `json:"mix"`
+	LogExpired bool              `json:"log_expired"`
 }
 
 type ToolBar struct {
@@ -503,6 +505,13 @@ func (s SessionInsights) RunRows() []RunRow {
 			Tokens:  insights.FormatMetric(insights.MetricTokens, float64(run.Tokens)),
 			Cost:    formatUSD(run.WeightUSD),
 			Outcome: cmp.Or(run.Outcome, "running"),
+			Glyph:   rderive.GlyphRunning,
+		}
+		if outcome, err := rderive.ParseOutcome(run.Outcome); err == nil {
+			row.Glyph = outcome.Glyph()
+		}
+		if len(s.Report.Runs) > 1 {
+			row.RunGroup = "Run " + strconv.Itoa(i+1)
 		}
 		if !run.StartedAt.IsZero() {
 			row.Start = run.StartedAt.UTC().Format("2 Jan 15:04")

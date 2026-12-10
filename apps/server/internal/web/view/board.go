@@ -262,7 +262,7 @@ func sortedChecks(checks map[string]derive.CheckState) []transcripts.Check {
 	for _, name := range slices.Sorted(maps.Keys(checks)) {
 		cs := checks[name]
 		cs.Name = name
-		out = append(out, transcripts.Check{CheckState: cs, Elapsed: checkElapsed(cs)})
+		out = append(out, transcripts.Check{CheckState: cs, Elapsed: checkElapsed(cs), Glyph: cs.Glyph()})
 	}
 	return out
 }

@@ -1250,6 +1250,8 @@ export interface RunRow {
   tokens: string;
   cost: string;
   outcome: string;
+  glyph: plan.GlyphWord;
+  run_group: string;
   tool_calls: number /* int */;
   mix: string;
   log_expired: boolean;

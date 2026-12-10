@@ -75,7 +75,7 @@ const settledPage = (expired: boolean): SessionPage => ({
   actions: [],
   insights: {
     ...page.insights,
-    runs: [{ id: 1, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", tool_calls: 7, mix: "", log_expired: expired }],
+    runs: [{ id: 1, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", glyph: "running", run_group: "", tool_calls: 7, mix: "", log_expired: expired }],
   },
 });
 
@@ -107,7 +107,7 @@ test("the details panel lists the figures, checks, runs and tool calls", async (
       ...page.insights,
       figures: [{ label: "Tool calls", value: "7" }],
       tools: [{ name: "Read", calls: 7, pct: 100 }],
-      runs: [{ id: 3, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", tool_calls: 7, mix: "", log_expired: false }],
+      runs: [{ id: 3, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", glyph: "running", run_group: "", tool_calls: 7, mix: "", log_expired: false }],
     },
   };
   const { container } = await mount(shown);
