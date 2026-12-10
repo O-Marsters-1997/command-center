@@ -119,6 +119,43 @@ test("the details panel lists the figures, checks, runs and tool calls", async (
   expect(panel?.querySelector("section[aria-label='Tool calls by kind']")?.textContent).toContain("Read");
 });
 
+test("the checks and runs tables show the server's glyph words and one heading per run", async () => {
+  const run = (id: number, glyph: string, run_group: string) => ({
+    id, step: `step ${id}`, start: "now", duration: "1m", tokens: "9k", cost: "", outcome: glyph, glyph, run_group,
+    tool_calls: 1, mix: "", log_expired: false,
+  });
+  const shown = {
+    ...page,
+    row: {
+      ...page.row,
+      checks: [{ ...page.row.checks[0], name: "lint", glyph: "failed", elapsed: "12s" }],
+    },
+    insights: {
+      ...page.insights,
+      runs: [run(1, "done", "Run 1"), run(2, "failed", "Run 1"), run(3, "running", "Run 2")],
+    },
+  } as unknown as SessionPage;
+  let container!: HTMLElement;
+  await interact(
+    "mount the session with checks and runs",
+    async () => {
+      container = (await mount(shown)).container;
+    },
+    { allow: ["FALLBACK_FLASH"] },
+  );
+  const panel = container.querySelector("#details-panel");
+
+  expect(panel?.querySelector("section[aria-label='Checks'] .glyph")?.getAttribute("data-glyph")).toBe("failed");
+  const runs = panel?.querySelector("section[aria-label='Runs']");
+  expect([...(runs?.querySelectorAll("tbody .glyph") ?? [])].map((el) => el.getAttribute("data-glyph"))).toEqual([
+    "done",
+    "failed",
+    "running",
+  ]);
+  expect([...(runs?.querySelectorAll("td[colspan]") ?? [])].map((el) => el.textContent)).toEqual(["Run 1", "Run 2"]);
+  expect(runs?.querySelector("th span.sr-only")?.textContent).toBe("State");
+});
+
 test("the verbs live behind the actions menu with their reasons", async () => {
   const { getByRole } = await mount();
 

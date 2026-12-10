@@ -254,14 +254,27 @@ func TestSessionInsights_RunRowsGlyphAndGroup(t *testing.T) {
 		want []cell
 	}{
 		{
-			name: "several runs are grouped and glyphed by outcome",
-			runs: []insderive.RunFact{{ID: 1, Outcome: "passed"}, {ID: 2, Outcome: "failed"}, {ID: 3}},
-			want: []cell{{derive.GlyphDone, "Run 1"}, {derive.GlyphFailed, "Run 2"}, {derive.GlyphRunning, "Run 3"}},
+			name: "steps share a heading until a follow-up starts the next run",
+			runs: []insderive.RunFact{
+				{ID: 1, Kind: "agent", Outcome: "passed"},
+				{ID: 2, Kind: "verify", Outcome: "failed"},
+				{ID: 3, Kind: "follow_up"},
+				{ID: 4, Kind: "command", Outcome: "asked"},
+			},
+			want: []cell{
+				{derive.GlyphDone, "Run 1"}, {derive.GlyphFailed, "Run 1"},
+				{derive.GlyphRunning, "Run 2"}, {derive.GlyphAttention, "Run 2"},
+			},
 		},
 		{
-			name: "a single run has no group",
-			runs: []insderive.RunFact{{ID: 1, Outcome: "asked"}},
-			want: []cell{{derive.GlyphAttention, ""}},
+			name: "a session without follow-ups has no group",
+			runs: []insderive.RunFact{{ID: 1, Kind: "agent", Outcome: "asked"}, {ID: 2, Kind: "verify"}},
+			want: []cell{{derive.GlyphAttention, ""}, {derive.GlyphRunning, ""}},
+		},
+		{
+			name: "an unrecognised outcome reads as failed, not running",
+			runs: []insderive.RunFact{{ID: 1, Kind: "agent", Outcome: "bogus"}},
+			want: []cell{{derive.GlyphFailed, ""}},
 		},
 	}
 	for _, tt := range tests {

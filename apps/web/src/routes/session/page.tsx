@@ -524,7 +524,9 @@ function SessionFacts(props: { page: SessionPage }) {
           <table class={tbl}>
             <thead>
               <tr>
-                <th />
+                <th>
+                  <span class="sr-only">State</span>
+                </th>
                 <th>Step</th>
                 <th>Start</th>
                 <th class={tblNum}>Time</th>

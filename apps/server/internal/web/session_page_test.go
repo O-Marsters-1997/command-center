@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -307,6 +308,10 @@ type sessionDoc struct {
 		PRNumber  int                 `json:"pr_number"`
 		BlockedBy []string            `json:"blocked_by"`
 		RedChecks []workflow.RedCheck `json:"red_checks"`
+		Checks    []struct {
+			Name  string           `json:"name"`
+			Glyph derive.GlyphWord `json:"glyph"`
+		} `json:"checks"`
 	} `json:"row"`
 }
 
@@ -767,6 +772,13 @@ func TestSessionPage(t *testing.T) {
 		}
 		if len(page.Row.RedChecks) != 1 || page.Row.RedChecks[0].DetailsURL != failingRunURL {
 			t.Errorf("red checks = %+v, want the lint run", page.Row.RedChecks)
+		}
+		glyphs := map[string]derive.GlyphWord{}
+		for _, c := range page.Row.Checks {
+			glyphs[c.Name] = c.Glyph
+		}
+		if want := map[string]derive.GlyphWord{"unit": derive.GlyphDone, "lint": derive.GlyphFailed}; !maps.Equal(glyphs, want) {
+			t.Errorf("check glyphs = %v, want %v", glyphs, want)
 		}
 
 		idle, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true})

@@ -19,6 +19,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
+	insderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
@@ -499,6 +500,10 @@ func (s SessionInsights) StageRows() []insights.StageRow { return insights.Stage
 
 func (s SessionInsights) RunRows() []RunRow {
 	rows := make([]RunRow, len(s.Report.Runs))
+	multiTurn := slices.ContainsFunc(s.Report.Runs, func(r insderive.RunFact) bool {
+		return r.Kind == string(rderive.RunKindFollowUp)
+	})
+	turn := 1
 	for i, run := range s.Report.Runs {
 		row := RunRow{
 			ID: run.ID, Step: cmp.Or(run.Step, run.Kind), Start: "—", Duration: "—",
@@ -507,11 +512,15 @@ func (s SessionInsights) RunRows() []RunRow {
 			Outcome: cmp.Or(run.Outcome, "running"),
 			Glyph:   rderive.GlyphRunning,
 		}
-		if outcome, err := rderive.ParseOutcome(run.Outcome); err == nil {
+		if run.Outcome != "" {
+			outcome, _ := rderive.ParseOutcome(run.Outcome)
 			row.Glyph = outcome.Glyph()
 		}
-		if len(s.Report.Runs) > 1 {
-			row.RunGroup = "Run " + strconv.Itoa(i+1)
+		if run.Kind == string(rderive.RunKindFollowUp) {
+			turn++
+		}
+		if multiTurn {
+			row.RunGroup = "Run " + strconv.Itoa(turn)
 		}
 		if !run.StartedAt.IsZero() {
 			row.Start = run.StartedAt.UTC().Format("2 Jan 15:04")
