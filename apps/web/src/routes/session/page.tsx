@@ -40,7 +40,7 @@ const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 round
 const stackHeading = "mb-2 flex items-baseline gap-2 text-xs font-semibold text-fg-2";
 const pnSection = "flex flex-col border-b border-border-soft px-4 py-3.5 last:border-b-0";
 const tbl =
-  "w-full border-collapse text-sm [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t [&_.glyph]:text-xs";
+  "w-full border-collapse text-sm [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t";
 const tblNum = "text-right tabular-nums text-muted [&:is(td,th)]:pr-0";
 const stackCount = "font-normal text-meta tabular-nums";
 
