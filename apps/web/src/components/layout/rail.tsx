@@ -75,6 +75,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
   const open = () => props.state.open()[props.group.key] ?? props.group.open;
   return (
     <Collapsible
+      keepMounted
       class="group/rg"
       data-rail-key={props.group.key}
       aria-label={props.group.title}
@@ -97,12 +98,14 @@ function Group(props: { group: RailGroup; state: RailState }) {
         </>
       }
     >
-      <For each={props.group.rows}>{(row) => <Row row={row} />}</For>
-      <Show when={props.group.see_all !== ""}>
-        <a class={railSeeAll} href={props.group.see_all} data-rail-link data-rail="see-all">
-          See all done →
-        </a>
-      </Show>
+      <div inert={!open()}>
+        <For each={props.group.rows}>{(row) => <Row row={row} />}</For>
+        <Show when={props.group.see_all !== ""}>
+          <a class={railSeeAll} href={props.group.see_all} data-rail-link data-rail="see-all">
+            See all done →
+          </a>
+        </Show>
+      </div>
     </Collapsible>
   );
 }

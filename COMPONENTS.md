@@ -232,7 +232,7 @@ Stories:
 
 ## Collapsible
 
-A native `<details>` disclosure; extra attributes pass through to it.
+A native `<details>` disclosure; extra attributes pass through to it. `keepMounted` lays a closed body out at zero height, as the prototype's `.fold` does.
 
 Source: `packages/ui/src/collapsible.tsx`
 Primitive: `Collapsible`
@@ -458,11 +458,13 @@ Primitive: `Collapsible`
 | `role` | `\| "alert" \| "alertdialog" \| "application" \| "article" \| "banner" \| "button" \| "cell" \| "checkbox" \| "columnheader" \| "combobox" \| "complementary" \| "contentinfo" \| "definition" \| "dialog" \| "directory" \| "document" \| "feed" \| "figure" \| "form" \| "grid" \| "gridcell" \| "group" \| "heading" \| "img" \| "link" \| "list" \| "listbox" \| "listitem" \| "log" \| "main" \| "marquee" \| "math" \| "menu" \| "menubar" \| "menuitem" \| "menuitemcheckbox" \| "menuitemradio" \| "meter" \| "navigation" \| "none" \| "note" \| "option" \| "presentation" \| "progressbar" \| "radio" \| "radiogroup" \| "region" \| "row" \| "rowgroup" \| "rowheader" \| "scrollbar" \| "search" \| "searchbox" \| "separator" \| "slider" \| "spinbutton" \| "status" \| "switch" \| "tab" \| "table" \| "tablist" \| "tabpanel" \| "term" \| "textbox" \| "timer" \| "toolbar" \| "tooltip" \| "tree" \| "treegrid" \| "treeitem" \| RemoveAttribute` | no |  |
 | `summary` | `JSX.Element` | yes |  |
 | `summaryClass` | `string` | no |  |
+| `keepMounted` | `boolean` | no |  |
 
 Stories:
 
 - `collapsible--closed` (Closed): detail the operator rarely needs stays out of the way until asked for.
 - `collapsible--open` (Open): the one section a page exists to show starts expanded.
+- `collapsible--keep-mounted` (Keep Mounted): a rail group folds away yet its rows stay in the document, as the prototype's fold does.
 
 ## CommandPalette
 
