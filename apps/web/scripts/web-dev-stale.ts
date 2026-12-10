@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 
 export const pidFile = new URL("../.web-dev-pids", import.meta.url).pathname;
@@ -8,21 +8,31 @@ function cwdOf(pid: number): string | undefined {
   return out.split("\n").find((l) => l.startsWith("n"))?.slice(1);
 }
 
-export function recordPids(pids: number[], file = pidFile): void {
-  writeFileSync(file, pids.join("\n") + "\n");
+function startOf(pid: number): string {
+  return Bun.spawnSync(["ps", "-o", "lstart=", "-p", String(pid)]).stdout.toString().trim();
 }
 
-/** Stops processes a previous run recorded, only when their working directory is inside root. */
+export function recordPids(pids: number[], file = pidFile): void {
+  writeFileSync(file, pids.map((pid) => `${pid}\t${startOf(pid)}`).join("\n") + "\n");
+}
+
+/** Stops processes a previous run recorded, only when still the same process with its working directory inside root. */
 export function reapStale(root: string, file = pidFile): number[] {
   if (!existsSync(file)) return [];
-  const base = resolve(root);
+  const base = realpathSync(resolve(root));
   const reaped: number[] = [];
-  for (const pid of readFileSync(file, "utf8").split("\n").map(Number)) {
-    if (!pid) continue;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const [id, started] = line.split("\t");
+    const pid = Number(id);
+    if (!pid || !started || startOf(pid) !== started) continue;
     const cwd = cwdOf(pid);
     if (cwd !== base && !cwd?.startsWith(base + sep)) continue;
-    process.kill(pid, "SIGTERM");
-    reaped.push(pid);
+    try {
+      process.kill(pid, "SIGTERM");
+      reaped.push(pid);
+    } catch {
+      continue;
+    }
   }
   return reaped;
 }
