@@ -363,11 +363,8 @@ func (r *Reader) Session(
 		}
 	}
 	reviewFiles := 0
-	switch changes, err := r.loadChanges(ctx, now, ref); {
-	case err == nil:
+	if changes, err := r.loadChanges(ctx, now, ref); err == nil {
 		reviewFiles = len(changes.diffs)
-	case !errors.Is(err, ErrNoLocalTip) && !errors.Is(err, ErrSessionNotFound):
-		return SessionPage{}, fmt.Errorf("count review files: %w", err)
 	}
 	return SessionPage{
 		Settled:        summary,
