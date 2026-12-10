@@ -25,7 +25,7 @@ export function DetailsPanel(props: { overview: JSX.Element; diff: JSX.Element }
         <Tabs
           label="Details view"
           tabs={[
-            { id: "overview", label: "Overview", panel: <div class="flex flex-col gap-4 pt-3">{props.overview}</div> },
+            { id: "overview", label: "Overview", panel: <div class="-mx-4 flex flex-col">{props.overview}</div> },
             { id: "diff", label: "Diff", panel: <div class="flex flex-col gap-2 pt-3">{props.diff}</div> },
           ]}
         />

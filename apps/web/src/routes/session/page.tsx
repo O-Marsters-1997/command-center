@@ -32,16 +32,19 @@ const pulseCard =
 const pulseLimits = "mt-4 grid list-none gap-4 p-0";
 const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
 const stackRowBase =
-  "flex min-h-[30px] items-center gap-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
+  "flex min-h-7 items-center gap-2 -mx-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
 const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
 const stackFoldRow = `${stackRowBase} text-muted`;
 const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
-const stackHeading = "mb-1 flex items-center gap-1.5 text-xs font-medium text-muted";
+const stackHeading = "mb-2 flex items-baseline gap-2 text-xs font-semibold text-fg-2";
+const pnSection = "flex flex-col border-b border-border-soft px-4 py-3.5 last:border-b-0";
 const stackCount = "font-normal text-meta tabular-nums";
 
 function LiveLog(props: { path: string }) {
-  const [items, setItems] = createSignal<LiveItem[]>([], { name: "live-log-items" });
+  const [items, setItems] = createSignal<LiveItem[]>([], {
+    name: "live-log-items",
+  });
   let end!: HTMLDivElement;
   let pinned = true;
 
@@ -358,7 +361,7 @@ function StackDetails(props: { page: SessionPage }) {
   return (
     <>
       <Show when={stack().feature}>
-        <header class="flex flex-col gap-2">
+        <header class={`${pnSection} gap-2`}>
           <h2 class="m-0 flex items-center gap-2 text-md font-semibold tracking-tight">
             <span>{stack().feature}</span>
           </h2>
@@ -387,7 +390,7 @@ function StackDetails(props: { page: SessionPage }) {
           </nav>
         </header>
       </Show>
-      <section class="flex flex-col gap-0.5 border-t border-border-soft pt-3" aria-labelledby="stack-this">
+      <section class={pnSection} aria-labelledby="stack-this">
         <h3 id="stack-this" class={stackHeading}>
           This ticket
         </h3>
@@ -403,38 +406,40 @@ function StackDetails(props: { page: SessionPage }) {
           <p class="m-0 text-xs text-meta">Nothing blocks it and nothing waits on it.</p>
         </Show>
       </section>
-      <DescriptionList>
-        <dt>Spend</dt>
-        <dd class="font-mono">
-          <Show when={props.page.row.spend_pct_week > 0} fallback="—">
-            {props.page.row.spend_pct_week.toFixed(2)}% of week
-          </Show>
-        </dd>
-        <dt>Cost</dt>
-        <dd class="font-mono">{props.page.row.cost || "—"}</dd>
-      </DescriptionList>
-      <details>
-        <summary class={stackFoldSummary}>Edit blockers</summary>
-        <form
-          method="post"
-          action="/api/ticket"
-          class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
-        >
-          <input type="hidden" name="ticket" value={props.page.row.url} />
-          <input type="hidden" name="branch" value={props.page.row.branch} />
-          <input type="hidden" name="return" value={props.page.transcript_path} />
-          <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend class="sr-only">Blockers</legend>
-            <For each={props.page.row.blocked_by}>
-              {(b) => <Input name="blocked_by" value={b} aria-label="blocked by" />}
-            </For>
-            <Input name="blocked_by" placeholder="add a blocker URL" aria-label="add a blocker" />
-          </fieldset>
-          <button type="submit" class={button()}>
-            save
-          </button>
-        </form>
-      </details>
+      <div class={`${pnSection} gap-2`}>
+        <DescriptionList>
+          <dt>Spend</dt>
+          <dd class="font-mono">
+            <Show when={props.page.row.spend_pct_week > 0} fallback="—">
+              {props.page.row.spend_pct_week.toFixed(2)}% of week
+            </Show>
+          </dd>
+          <dt>Cost</dt>
+          <dd class="font-mono">{props.page.row.cost || "—"}</dd>
+        </DescriptionList>
+        <details>
+          <summary class={stackFoldSummary}>Edit blockers</summary>
+          <form
+            method="post"
+            action="/api/ticket"
+            class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
+          >
+            <input type="hidden" name="ticket" value={props.page.row.url} />
+            <input type="hidden" name="branch" value={props.page.row.branch} />
+            <input type="hidden" name="return" value={props.page.transcript_path} />
+            <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend class="sr-only">Blockers</legend>
+              <For each={props.page.row.blocked_by}>
+                {(b) => <Input name="blocked_by" value={b} aria-label="blocked by" />}
+              </For>
+              <Input name="blocked_by" placeholder="add a blocker URL" aria-label="add a blocker" />
+            </fieldset>
+            <button type="submit" class={button()}>
+              save
+            </button>
+          </form>
+        </details>
+      </div>
     </>
   );
 }
@@ -444,23 +449,27 @@ function SessionFacts(props: { page: SessionPage }) {
   return (
     <>
       <Show when={page().prurl}>
-        <a class="flex items-baseline gap-2 text-sm" href={page().prurl} target="_blank" rel="noopener">
-          <span class="font-mono">#{page().row.pr_number}</span>
-          <span class="min-w-0 flex-1 truncate">{page().row.title}</span>
-        </a>
+        <div class={pnSection}>
+          <a class="flex items-baseline gap-2 text-sm" href={page().prurl} target="_blank" rel="noopener">
+            <span class="font-mono">#{page().row.pr_number}</span>
+            <span class="min-w-0 flex-1 truncate">{page().row.title}</span>
+          </a>
+        </div>
       </Show>
-      <dl class="m-0 grid grid-cols-2 gap-2" aria-label="Session figures">
-        <For each={page().insights.figures}>
-          {(f) => (
-            <div class="flex flex-col gap-0.5 rounded-lg bg-surface-2 px-3 py-2">
-              <dt class="text-xs text-muted">{f.label}</dt>
-              <dd class="m-0 font-mono text-md font-semibold tabular-nums">{f.value}</dd>
-            </div>
-          )}
-        </For>
-      </dl>
+      <div class={pnSection}>
+        <dl class="m-0 grid grid-cols-2 gap-2" aria-label="Session figures">
+          <For each={page().insights.figures}>
+            {(f) => (
+              <div class="flex flex-col gap-0.5 rounded-lg bg-surface-2 px-3 py-2">
+                <dt class="text-xs text-muted">{f.label}</dt>
+                <dd class="m-0 font-mono text-md font-semibold tabular-nums">{f.value}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
+      </div>
       <Show when={page().protected_links.length}>
-        <section aria-label="Protected changes" class="flex flex-col gap-1">
+        <section aria-label="Protected changes" class={pnSection}>
           <h3 class={stackHeading}>Protected paths</h3>
           <ul class="m-0 flex list-none flex-col gap-1 p-0 font-mono text-xs">
             <For each={page().protected_links}>
@@ -478,7 +487,7 @@ function SessionFacts(props: { page: SessionPage }) {
           </ul>
         </section>
       </Show>
-      <section aria-label="Checks" class="flex flex-col gap-1">
+      <section aria-label="Checks" class={pnSection}>
         <h3 class={stackHeading}>
           Checks
           <Show when={page().row.checks_total}>
@@ -501,7 +510,7 @@ function SessionFacts(props: { page: SessionPage }) {
         </Show>
       </section>
       <Show when={page().insights.runs.length}>
-        <section aria-label="Runs" class="flex flex-col gap-1">
+        <section aria-label="Runs" class={pnSection}>
           <h3 class={stackHeading}>Runs</h3>
           <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
             <For each={page().insights.runs}>
@@ -519,7 +528,7 @@ function SessionFacts(props: { page: SessionPage }) {
         </section>
       </Show>
       <Show when={page().insights.tools.length}>
-        <section aria-label="Tool calls by kind" class="flex flex-col gap-1">
+        <section aria-label="Tool calls by kind" class={pnSection}>
           <h3 class={stackHeading}>Tool calls</h3>
           <ul class="m-0 grid list-none gap-1.5 p-0 text-xs [&_.meter]:h-1 [&_.meter]:w-auto">
             <For each={page().insights.tools}>
@@ -543,8 +552,11 @@ function SessionFacts(props: { page: SessionPage }) {
 function StackActivity(props: { page: SessionPage }) {
   const stack = () => props.page.stack;
   return (
-    <Show when={stack().feature} fallback={<p class="m-0 text-xs text-meta">Not part of a feature.</p>}>
-      <section class="flex flex-col gap-0.5 pt-3" aria-labelledby="stack-live">
+    <Show
+      when={stack().feature}
+      fallback={<p class={`${pnSection} m-0 text-xs text-meta`}>Not part of a feature.</p>}
+    >
+      <section class={pnSection} aria-labelledby="stack-live">
         <h3 id="stack-live" class={stackHeading}>
           In flight <span class={stackCount}>{stack().in_flight.length}</span>
         </h3>
@@ -646,7 +658,11 @@ function SessionBody(props: { page: SessionPage }) {
           </div>
         }
       >
-        <div ref={scroller} data-part="scroll" class="min-h-0 min-w-0 overflow-y-auto overscroll-contain mask-[linear-gradient(to_bottom,transparent,black_16px)]">
+        <div
+          ref={scroller}
+          data-part="scroll"
+          class="min-h-0 min-w-0 overflow-y-auto overscroll-contain mask-[linear-gradient(to_bottom,transparent,black_16px)]"
+        >
           <div
             data-part="scroll-inner"
             class="mx-auto w-full max-w-(--col-w) min-w-0 px-8 [&>*+*]:mt-[18px] pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
