@@ -371,7 +371,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
       <a
         data-component="button"
         data-variant="ghost"
-        class={[button({ variant: "ghost" }), "mr-0.5 max-phone:px-2"]}
+        class={[button({ variant: "ghost" }), "mr-0.5"]}
         href={props.page.review ? props.page.transcript_path : props.page.changes_path}
         data-key="d"
         title="Open the review  D"
@@ -379,6 +379,9 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
       >
         <Icon name="diff" class="size-3.5" />
         <span class="max-phone:hidden">Review</span>
+        <span data-part="review-count" class="font-normal tabular-nums text-meta">
+          {props.page.review_files}
+        </span>
       </a>
       <IconButton icon="panel" label="Details" title="Details  \" popovertarget={detailsPanelId} />
       <DropdownMenu label="Session actions" icon="more" component="icon-button" triggerClass={iconButton} items={items()} />
