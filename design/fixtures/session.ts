@@ -26,7 +26,7 @@ type ProtoDir = { name: string; dirs?: ProtoDir[]; files?: number[] };
 
 const ref = "#212";
 const self = sessionPath(ref);
-const launched = "2026-12-08T10:36:00Z";
+const launched = "2999-01-01T00:00:00Z";
 
 const line = (fields: Partial<LogLine>): LogLine => ({
   kind: "",
