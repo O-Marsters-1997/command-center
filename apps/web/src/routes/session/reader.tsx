@@ -383,7 +383,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
           {props.page.review_files}
         </span>
       </a>
-      <IconButton icon="panel" label="Details" title="Details  \" popovertarget={detailsPanelId} />
+      <IconButton icon="panel" label="Details" title="Details  \" popovertarget={detailsPanelId} class="in-[[data-session]:has(#details-panel:popover-open)]:bg-hover in-[[data-session]:has(#details-panel:popover-open)]:text-fg" />
       <DropdownMenu label="Session actions" icon="more" component="icon-button" triggerClass={iconButton} items={items()} />
       <div class="sr-only" aria-hidden="true">
         <For each={props.page.actions.filter((a) => a.key)}>

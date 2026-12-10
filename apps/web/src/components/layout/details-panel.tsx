@@ -10,7 +10,7 @@ export function DetailsPanel(props: { overview: JSX.Element; diff: JSX.Element }
       id={detailsPanelId}
       popover="manual"
       aria-label="Session details"
-      class="m-0 hidden w-(--panel-w) flex-col overflow-y-auto border-0 bg-panel p-0 text-inherit shadow-overlay open:fixed open:top-2 open:right-2 open:bottom-2 open:left-auto open:flex open:rounded-lg max-phone:open:inset-x-0 max-phone:open:top-auto max-phone:open:bottom-0 max-phone:open:h-[84dvh] max-phone:open:w-auto max-phone:open:rounded-t-2xl max-phone:open:rounded-b-none"
+      class="m-0 hidden w-(--panel-w) flex-col overflow-y-auto border-0 bg-panel p-0 text-inherit shadow-overlay open:fixed open:top-2 open:right-2 open:bottom-2 open:left-auto open:h-auto open:flex open:rounded-lg max-phone:open:inset-x-0 max-phone:open:top-auto max-phone:open:bottom-0 max-phone:open:h-[84dvh] max-phone:open:w-auto max-phone:open:rounded-t-2xl max-phone:open:rounded-b-none"
     >
       <div class="relative flex flex-col gap-4 p-4">
         <button
