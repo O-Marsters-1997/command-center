@@ -1,10 +1,12 @@
 ci = "async"
 
 [checks]
-  pre_push = ["just fmt", "just lint-changed", "go test ./..."]
+  pre_push = ["just fmt", "just lint-changed", "moon run web:generated-check", "go test ./..."]
   suite = ["just ci"]
 
 [regen]
   "apps/server/internal/loop/testdata/**" = "go test ./apps/server/internal/loop -update"
   "apps/server/internal/services/*/store/sqlc/**" = "sqlc generate"
-  "web/src/wire/**" = "just wire"
+  "packages/wire/src/**" = "just wire"
+  "COMPONENTS.md" = "just components"
+  "packages/ui/src/theme.css" = "just tokens"
