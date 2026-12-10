@@ -242,6 +242,56 @@ func TestReader_Session(t *testing.T) {
 	})
 }
 
+func TestSessionInsights_RunRowsGlyphAndGroup(t *testing.T) {
+	t.Parallel()
+	type cell struct {
+		Glyph derive.GlyphWord
+		Group string
+	}
+	tests := []struct {
+		name string
+		runs []insderive.RunFact
+		want []cell
+	}{
+		{
+			name: "steps share a heading until a follow-up starts the next run",
+			runs: []insderive.RunFact{
+				{ID: 1, Kind: "agent", Outcome: "passed"},
+				{ID: 2, Kind: "verify", Outcome: "failed"},
+				{ID: 3, Kind: "follow_up"},
+				{ID: 4, Kind: "command", Outcome: "asked"},
+			},
+			want: []cell{
+				{derive.GlyphDone, "Run 1"}, {derive.GlyphFailed, "Run 1"},
+				{derive.GlyphRunning, "Run 2"}, {derive.GlyphAttention, "Run 2"},
+			},
+		},
+		{
+			name: "a session without follow-ups has no group",
+			runs: []insderive.RunFact{{ID: 1, Kind: "agent", Outcome: "asked"}, {ID: 2, Kind: "verify"}},
+			want: []cell{{derive.GlyphAttention, ""}, {derive.GlyphRunning, ""}},
+		},
+		{
+			name: "an unrecognised outcome reads as failed, not running",
+			runs: []insderive.RunFact{{ID: 1, Kind: "agent", Outcome: "bogus"}},
+			want: []cell{{derive.GlyphFailed, ""}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			tab := view.SessionInsights{Report: insderive.TicketReport{Runs: tt.runs}}
+			var got []cell
+			for _, r := range tab.RunRows() {
+				got = append(got, cell{r.Glyph, r.RunGroup})
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("RunRows() glyph and group mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestSessionInsights_RunRowsCost(t *testing.T) {
 	t.Parallel()
 	tab := view.SessionInsights{Report: insderive.TicketReport{Runs: []insderive.RunFact{

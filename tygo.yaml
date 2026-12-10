@@ -12,6 +12,7 @@ type_mappings:
   derive.IntentOutcome: "plan.IntentOutcome"
   derive.IntentPhase: "plan.IntentPhase"
   workflow.Effort: "plan.Effort"
+  workflow.GlyphWord: "plan.GlyphWord"
   kernel.TicketURL: "string"
   kernel.SHA: "string"
   kernel.BranchRef: "string"

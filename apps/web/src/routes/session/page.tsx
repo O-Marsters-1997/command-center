@@ -39,6 +39,9 @@ const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
 const stackHeading = "mb-2 flex items-baseline gap-2 text-xs font-semibold text-fg-2";
 const pnSection = "flex flex-col border-b border-border-soft px-4 py-3.5 last:border-b-0";
+const tbl =
+  "w-full border-collapse text-sm [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t";
+const tblNum = "text-right tabular-nums text-muted [&:is(td,th)]:pr-0";
 const stackCount = "font-normal text-meta tabular-nums";
 
 function LiveLog(props: { path: string }) {
@@ -497,34 +500,66 @@ function SessionFacts(props: { page: SessionPage }) {
           </Show>
         </h3>
         <Show when={page().row.checks.length} fallback={<p class="m-0 text-xs text-meta">No checks yet.</p>}>
-          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
-            <For each={page().row.checks}>
-              {(c) => (
-                <li class="flex items-center gap-2" data-glyph={c.conclusion}>
-                  <span class="min-w-0 flex-1 truncate">{c.name}</span>
-                  <span class="font-mono text-meta tabular-nums">{c.elapsed}</span>
-                </li>
-              )}
-            </For>
-          </ul>
+          <table class={tbl}>
+            <tbody>
+              <For each={page().row.checks}>
+                {(c) => (
+                  <tr>
+                    <td>
+                      <StatusDot word={c.glyph} title={c.conclusion} />
+                    </td>
+                    <td>{c.name}</td>
+                    <td class="text-muted">{c.attempt}</td>
+                    <td class={tblNum}>{c.elapsed}</td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
         </Show>
       </section>
       <Show when={page().insights.runs.length}>
         <section aria-label="Runs" class={pnSection}>
           <h3 class={stackHeading}>Runs</h3>
-          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
-            <For each={page().insights.runs}>
-              {(r) => (
-                <li class="flex items-baseline gap-2">
-                  <a class="min-w-0 flex-1 truncate" href={`${page().transcript_path}?run=${r.id}`}>
-                    {r.step}
-                  </a>
-                  <span class="font-mono text-meta tabular-nums">{r.duration}</span>
-                  <span class="font-mono text-meta tabular-nums">{r.tokens}</span>
-                </li>
-              )}
-            </For>
-          </ul>
+          <table class={tbl}>
+            <thead>
+              <tr>
+                <th>
+                  <span class="sr-only">State</span>
+                </th>
+                <th>Step</th>
+                <th>Start</th>
+                <th class={tblNum}>Time</th>
+                <th class={tblNum}>Tokens</th>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={page().insights.runs}>
+                {(r, i) => (
+                  <>
+                    <Show when={r.run_group && r.run_group !== page().insights.runs[i() - 1]?.run_group}>
+                      <tr>
+                        <td colspan={5} class="text-xs font-semibold text-fg-2">
+                          {r.run_group}
+                        </td>
+                      </tr>
+                    </Show>
+                    <tr>
+                      <td>
+                        <StatusDot word={r.glyph} title={r.outcome} />
+                      </td>
+                      <td>
+                        <a href={`${page().transcript_path}?run=${r.id}`}>{r.step}</a>
+                      </td>
+                      <td class="text-muted">{r.start}</td>
+                      <td class={tblNum}>{r.duration}</td>
+                      <td class={tblNum}>{r.tokens}</td>
+                    </tr>
+                  </>
+                )}
+              </For>
+            </tbody>
+          </table>
         </section>
       </Show>
       <Show when={page().insights.tools.length}>
