@@ -15,12 +15,15 @@ export const select = tv({
       "inline-flex cursor-pointer items-center justify-between whitespace-nowrap focus-visible:shadow-focus",
     icon: "size-3",
     content: "z-50 max-h-72 overflow-auto rounded-sm border border-border bg-surface p-1 shadow-overlay",
-    item: "flex min-h-7 cursor-pointer items-center rounded-sm px-2 text-xs outline-none data-highlighted:bg-surface-2 data-selected:font-medium",
+    item: "flex min-h-7 cursor-pointer items-center rounded-sm px-2 outline-none data-highlighted:bg-surface-2 data-selected:font-medium",
   },
   variants: {
     variant: {
-      field: { trigger: "min-h-[30px] gap-1.5 rounded-sm border border-border bg-surface px-2 text-xs text-fg" },
-      bare: { trigger: "h-full gap-1.5 border-0 bg-transparent p-0 text-[inherit] [font:inherit]" },
+      field: {
+        trigger: "min-h-[30px] gap-1.5 rounded-sm border border-border bg-surface px-2 text-xs text-fg",
+        item: "text-xs",
+      },
+      bare: { trigger: "h-full gap-1.5 border-0 bg-transparent p-0 text-[inherit] [font:inherit]", item: "text-xs" },
       chip: {
         content: "min-w-[200px] max-w-[360px] border-0 border-fg bg-overlay",
         item: "min-h-8 gap-2.5 rounded-[4px] px-2 text-ui text-fg data-selected:font-normal",
@@ -85,7 +88,7 @@ export function Select(props: SelectProps) {
         <Primitive.Item item={item.item} class={slots().item()}>
           <Primitive.ItemLabel>{item.item.rawValue.label}</Primitive.ItemLabel>
           <Show when={props.variant === "chip"}>
-            <Primitive.ItemIndicator class="ml-auto">
+            <Primitive.ItemIndicator>
               <Icon name="check" class="size-3.5 text-fg-2" />
             </Primitive.ItemIndicator>
           </Show>

@@ -15,6 +15,7 @@ export function DetailsPanel(props: { overview: JSX.Element; diff: JSX.Element }
       <div class="relative flex flex-col gap-4 p-4">
         <button
           type="button"
+          data-component="icon-button"
           class="absolute top-3 right-2 inline-grid size-[30px] cursor-pointer place-items-center rounded-sm border-0 bg-transparent text-muted hover:bg-hover hover:text-fg"
           popovertarget={detailsPanelId}
           popovertargetaction="hide"

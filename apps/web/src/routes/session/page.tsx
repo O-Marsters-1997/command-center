@@ -4,6 +4,7 @@ import { DescriptionList } from "@cc/ui/description-list.tsx";
 import { Table } from "@cc/ui/table.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { accent, parseTicketWire, spendChart } from "../../lib/chart.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
@@ -453,9 +454,10 @@ function SessionFacts(props: { page: SessionPage }) {
     <>
       <Show when={page().prurl}>
         <div class={pnSection}>
-          <a class="flex items-baseline gap-2 text-sm" href={page().prurl} target="_blank" rel="noopener">
-            <span class="font-mono">#{page().row.pr_number}</span>
-            <span class="min-w-0 flex-1 truncate">{page().row.title}</span>
+          <a class="flex min-w-0 items-center gap-1.5 font-medium" href={page().prurl} target="_blank" rel="noopener">
+            <Icon name="pr" class="text-s-done" />
+            <span class="tabular-nums">#{page().row.pr_number}</span>
+            <span class="min-w-0 flex-1 truncate font-normal text-fg-2">{page().row.title}</span>
           </a>
         </div>
       </Show>
