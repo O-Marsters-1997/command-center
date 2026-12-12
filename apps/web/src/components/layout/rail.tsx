@@ -76,7 +76,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
   return (
     <Collapsible
       keepMounted
-      class="group/rg"
+      class="group/rg min-phone:group-data-[collapsed]/app:[&:not([open])]:hidden"
       data-rail-key={props.group.key}
       aria-label={props.group.title}
       open={open()}
