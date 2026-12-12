@@ -17,7 +17,6 @@ if (!base) {
 const pair = values.pair as string;
 const repo = new URL("../../..", import.meta.url).pathname;
 const scratch = mkdtempSync(join(tmpdir(), "cc-parity-walk-"));
-
 function run(cmd: string[], cwd: string): string {
   const p = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "inherit" });
   if (!p.success) throw new Error(`${cmd.join(" ")} exited ${p.exitCode}`);
