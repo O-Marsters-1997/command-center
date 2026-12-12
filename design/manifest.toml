@@ -1187,6 +1187,56 @@ name = "session"
 prototype = ".session"
 app = "[data-session]"
 
+[[pair.element]]
+name = "diffstat"
+prototype = ".diffstat"
+app = '[data-session] [data-component="result-card"] [data-part="diffstat"]'
+
+[[pair.element]]
+name = "add"
+prototype = ".add"
+app = '[data-session] [data-component="result-card"] [data-part="diffstat"] > [data-part="add"]'
+
+[[pair.element]]
+name = "del"
+prototype = ".del"
+app = '[data-session] [data-component="result-card"] [data-part="diffstat"] > [data-part="del"]'
+
+[[pair.element]]
+name = "rc-files"
+prototype = ".rc-files"
+app = '[data-session] [data-component="result-card"] [data-part="files"]'
+
+[[pair.element]]
+name = "rc-final"
+prototype = ".rc-final"
+app = '[data-session] [data-component="result-card"] [data-part="final"]'
+
+[[pair.element]]
+name = "scrim"
+prototype = ".scrim"
+app = "[data-session] [data-part=\"scrim\"]"
+
+[[pair.element]]
+name = "tg-rows"
+prototype = ".tg-rows"
+app = '[data-session] [data-component="tool-group"] > [data-part="rows"]'
+
+[[pair.element]]
+name = "tg-tail"
+prototype = ".tg-tail"
+app = '[data-session] [data-component="tool-group"] > [data-part="tail"]'
+
+[[pair.element]]
+name = "rg-all"
+prototype = ".rg-all"
+app = '#sidebar [data-part="all"]'
+
+[[pair.element]]
+name = "run-row"
+prototype = ".run-row"
+app = '#details-panel section[aria-label="Runs"] tbody > tr'
+
 [[pair.state]]
 name = "panel-open"
 width = 1440
