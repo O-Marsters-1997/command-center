@@ -56,7 +56,7 @@ jobs:
           auto-install: true
       - uses: extractions/setup-just@v3
       - run: just assets && go build -tags=demo -o /dev/null ./cmd/cc
-      - uses: O-Marsters-1997/parity@v0.1.1
+      - uses: O-Marsters-1997/parity@v0.1.2
         with:
           prototype-repo: O-Marsters-1997/designs
           prototype-path: command-center
