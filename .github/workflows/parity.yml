@@ -23,6 +23,7 @@ jobs:
               - apps/server/internal/web/**
               - apps/server/demo/**
               - design/manifest.toml
+              - design/fixtures/**
               - design/prototype-ref
               - design/parity/**
               - justfile
