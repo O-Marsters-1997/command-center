@@ -129,6 +129,9 @@ parity-check pair="":
 parity-shots:
     parity shots
 
+parity-serve: assets
+    go run -tags=demo ./cmd/cc demo --seed 1 --warm 8m --port 7790
+
 parity-direction:
     parity direction
 
