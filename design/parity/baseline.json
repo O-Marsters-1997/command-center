@@ -18497,6 +18497,34 @@
           "prototype": 4
         },
         {
+          "class": "notice",
+          "element": "tag gap btn[ghost]"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap icon-btn"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap rail-foot"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap rc"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap rg"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap tg"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap tr"
+        },
+        {
           "class": "unmapped",
           "element": "app [data-component=\"bubble\"]"
         },
@@ -19071,34 +19099,6 @@
         {
           "class": "unmapped",
           "element": "prototype .viewed"
-        },
-        {
-          "class": "unmapped",
-          "element": "tag gap btn[ghost]"
-        },
-        {
-          "class": "unmapped",
-          "element": "tag gap icon-btn"
-        },
-        {
-          "class": "unmapped",
-          "element": "tag gap rail-foot"
-        },
-        {
-          "class": "unmapped",
-          "element": "tag gap rc"
-        },
-        {
-          "class": "unmapped",
-          "element": "tag gap rg"
-        },
-        {
-          "class": "unmapped",
-          "element": "tag gap tg"
-        },
-        {
-          "class": "unmapped",
-          "element": "tag gap tr"
         }
       ],
       "causes": 16
