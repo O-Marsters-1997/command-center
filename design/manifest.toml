@@ -683,6 +683,20 @@ app = "41px"
 prototype = "140.28125px"
 reason = "The PR chip's icon, shifted by the result foot's missing diffstat and file count (see pr-chip)."
 
+[[pair.known]]
+element = "sh-age"
+property = "left"
+app = "850.453125px"
+prototype = "815.9375px"
+reason = "The app's meta line names the ticket ref after the repo; the prototype's has the repo alone."
+
+[[pair.known]]
+element = "sh-age"
+property = "width"
+app = "102.109375px"
+prototype = "127.546875px"
+reason = "The fixture's launch stamp is pinned so the age reads 0s; the prototype's is a fixed \"1h 24m\" string."
+
 [[pair]]
 id = "session-changes"
 route = "/s/olly/command-center/212/changes"
