@@ -64,7 +64,7 @@ function Row(props: { row: RailRow }) {
         {props.row.title !== "" ? props.row.title : props.row.ref}
       </span>
       <span class={railTrail} data-rail="trail">
-        {props.row.trail}
+        <span data-rail="time">{props.row.trail}</span>
       </span>
       <span class={railFeature}>{props.row.feature}</span>
     </a>

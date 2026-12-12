@@ -720,7 +720,7 @@ app = '#sidebar [data-rail="trail"]'
 [[pair.element]]
 name = "rr-time"
 prototype = ".rr-time"
-app = '#sidebar [data-rail="trail"]'
+app = '#sidebar [data-rail="time"]'
 
 [[pair.element]]
 name = "rr-dot"
