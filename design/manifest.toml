@@ -912,6 +912,281 @@ name = "tree"
 prototype = ".tree"
 app = '[data-route="changes"] [data-part="tree"]'
 
+[[pair.element]]
+name = "bubble-meta"
+prototype = ".bubble-meta"
+app = '[data-session] [data-component="bubble"] > span'
+
+[[pair.element]]
+name = "cm-foot"
+prototype = ".cm-foot"
+app = '[data-session] [data-part="composer"] > div'
+
+[[pair.element]]
+name = "tg-head"
+prototype = ".tg-head"
+app = '[data-session] [data-component="tool-group"] > summary'
+
+[[pair.element]]
+name = "tr-meta"
+prototype = ".tr-meta"
+app = '[data-session] [data-component="tool-row"] > span:last-child'
+
+[[pair.element]]
+name = "prose"
+prototype = ".prose"
+app = '[data-session] [data-part="transcript"] .line-say'
+
+[[pair.element]]
+name = "run-body"
+prototype = ".run-body"
+app = '[data-session] [data-component="run-mark"] + div'
+
+[[pair.element]]
+name = "review"
+prototype = ".review"
+app = '[data-session] a[data-key="d"]'
+
+[[pair.element]]
+name = "pn-pane"
+prototype = ".pn-pane"
+app = '#details-panel [role="tabpanel"] > div'
+
+[[pair.element]]
+name = "pr-line"
+prototype = ".pr-line"
+app = '#details-panel [role="tabpanel"] a:has(> span.tabular-nums)'
+
+[[pair.element]]
+name = "pr-title"
+prototype = ".pr-title"
+app = '#details-panel [role="tabpanel"] a > span:nth-child(3)'
+
+[[pair.element]]
+name = "tab-count"
+prototype = ".tab-count"
+app = '#details-panel [role="tab"] > span'
+
+[[pair.element]]
+name = "limits"
+prototype = ".limits"
+app = "#rail-footer > div:first-child"
+
+[[pair.element]]
+name = "is-current"
+prototype = ".is-current"
+app = "#sidebar [data-rail-link][aria-current]"
+
+[[pair.element]]
+name = "rv-title"
+prototype = ".rv-title"
+app = '[data-route="changes"] [data-part="rv-title"]'
+
+[[pair.element]]
+name = "rv-ccount"
+prototype = ".rv-ccount"
+app = '[data-route="changes"] [data-part="rv-ccount"]'
+
+[[pair.element]]
+name = "rv-dock"
+prototype = ".rv-dock"
+app = '[data-route="changes"] [data-part="rv-dock"]'
+
+[[pair.element]]
+name = "rv-pager"
+prototype = ".rv-pager"
+app = '[data-route="changes"] [data-part="rv-pager"]'
+
+[[pair.element]]
+name = "rv-pos"
+prototype = ".rv-pos"
+app = '[data-route="changes"] [data-part="rv-pos"]'
+
+[[pair.element]]
+name = "rv-progress"
+prototype = ".rv-progress"
+app = '[data-route="changes"] [data-part="rv-progress"]'
+
+[[pair.element]]
+name = "rv-sep"
+prototype = ".rv-sep"
+app = '[data-route="changes"] [data-part="rv-sep"]'
+
+[[pair.element]]
+name = "rf-head"
+prototype = ".rf-head"
+app = '[data-route="changes"] [data-part="rf-head"]'
+
+[[pair.element]]
+name = "rf-path"
+prototype = ".rf-path"
+app = '[data-route="changes"] [data-part="rf-path"]'
+
+[[pair.element]]
+name = "rf-ccount"
+prototype = ".rf-ccount"
+app = '[data-route="changes"] [data-part="rf-ccount"]'
+
+[[pair.element]]
+name = "rf-protect"
+prototype = ".rf-protect"
+app = '[data-route="changes"] [data-part="rf-protect"]'
+
+[[pair.element]]
+name = "rf-toggle"
+prototype = ".rf-toggle"
+app = '[data-route="changes"] [data-part="rf-toggle"]'
+
+[[pair.element]]
+name = "tree-filter"
+prototype = ".tree-filter"
+app = '[data-route="changes"] [data-part="tree-filter"]'
+
+[[pair.element]]
+name = "tree-list"
+prototype = ".tree-list"
+app = '[data-route="changes"] [data-part="tree-list"]'
+
+[[pair.element]]
+name = "tf"
+prototype = ".tf"
+app = '[data-route="changes"] [data-part="tf"]'
+
+[[pair.element]]
+name = "tf-mark"
+prototype = ".tf-mark"
+app = '[data-route="changes"] [data-part="tf-mark"]'
+
+[[pair.element]]
+name = "tf-name"
+prototype = ".tf-name"
+app = '[data-route="changes"] [data-part="tf-name"]'
+
+[[pair.element]]
+name = "df-dir"
+prototype = ".df-dir"
+app = '[data-route="changes"] [data-part="df-dir"]'
+
+[[pair.element]]
+name = "df-path"
+prototype = ".df-path"
+app = '[data-route="changes"] [data-part="df-path"]'
+
+[[pair.element]]
+name = "dfl"
+prototype = ".dfl"
+app = '[data-route="changes"] [data-part="dfl"]'
+
+[[pair.element]]
+name = "hunk-head"
+prototype = ".hunk-head"
+app = '[data-route="changes"] [data-part="hunk-head"]'
+
+[[pair.element]]
+name = "ln"
+prototype = ".ln"
+app = '[data-route="changes"] [data-part="ln"]'
+
+[[pair.element]]
+name = "ln-add"
+prototype = ".ln-add"
+app = '[data-route="changes"] [data-part="ln-add"]'
+
+[[pair.element]]
+name = "ln-k"
+prototype = ".ln-k"
+app = '[data-route="changes"] [data-part="ln-k"]'
+
+[[pair.element]]
+name = "ln-n"
+prototype = ".ln-n"
+app = '[data-route="changes"] [data-part="ln-n"]'
+
+[[pair.element]]
+name = "ln-o"
+prototype = ".ln-o"
+app = '[data-route="changes"] [data-part="ln-o"]'
+
+[[pair.element]]
+name = "ln-t"
+prototype = ".ln-t"
+app = '[data-route="changes"] [data-part="ln-t"]'
+
+[[pair.element]]
+name = "cmt"
+prototype = ".cmt"
+app = '[data-route="changes"] [data-part="cmt"]'
+
+[[pair.element]]
+name = "cmt-acts"
+prototype = ".cmt-acts"
+app = '[data-route="changes"] [data-part="cmt-acts"]'
+
+[[pair.element]]
+name = "cmt-head"
+prototype = ".cmt-head"
+app = '[data-route="changes"] [data-part="cmt-head"]'
+
+[[pair.element]]
+name = "thread"
+prototype = ".thread"
+app = '[data-route="changes"] [data-part="thread"]'
+
+[[pair.element]]
+name = "viewed"
+prototype = ".viewed"
+app = '[data-route="changes"] [data-part="viewed"]'
+
+[[pair.element]]
+name = "vbox"
+prototype = ".vbox"
+app = '[data-route="changes"] [data-part="vbox"]'
+
+[[pair.element]]
+name = "gap"
+prototype = ".gap"
+app = '[data-route="changes"] [data-part="gap"]'
+
+[[pair.element]]
+name = "code"
+prototype = ".code"
+app = '[data-route="changes"] [data-part="code"]'
+
+[[pair.element]]
+name = "pending"
+prototype = ".pending"
+app = '[data-route="changes"] [data-part="pending"]'
+
+[[pair.element]]
+name = "protect"
+prototype = ".protect"
+app = '[data-route="changes"] [data-part="protect"]'
+
+[[pair.element]]
+name = "td"
+prototype = ".td"
+app = '[data-route="changes"] [data-part="td"]'
+
+[[pair.element]]
+name = "spacer"
+prototype = ".spacer"
+app = '[data-route="changes"] [data-part="spacer"]'
+
+[[pair.element]]
+name = "modal"
+prototype = ".modal"
+app = '[data-route="changes"] [data-part="modal"]'
+
+[[pair.element]]
+name = "sheet-grip"
+prototype = ".sheet-grip"
+app = '[data-route="changes"] [data-part="sheet-grip"]'
+
+[[pair.element]]
+name = "session"
+prototype = ".session"
+app = "[data-session]"
+
 [[pair.state]]
 name = "panel-open"
 width = 1440
