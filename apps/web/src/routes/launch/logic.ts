@@ -9,11 +9,10 @@ export interface Candidate {
   base: string;
   base_verdict: string;
   prompt_hash: string;
+  meta: string;
   blocked_by: string[] | null;
 }
 
-const NOW = "now";
-const ON_UNLOCK = "on unlock";
 export const REFUSED = "refused";
 
 export function initialTicked(candidates: Candidate[]): Set<string> {
@@ -58,25 +57,12 @@ export function toggleResult(candidates: Candidate[], ticked: Set<string>, url: 
   return { ticked: next };
 }
 
-export function whenLabel(c: Candidate, candidates: Candidate[]): string {
-  if (c.label !== ON_UNLOCK) return c.repo;
-  const refs = new Map(candidates.map((other) => [other.url, other.ref]));
-  const blockers = (c.blocked_by || []).map((url) => refs.get(url) ?? `#${url.split("/").pop()}`);
-  return `after ${blockers.join(", ")}`;
+export function inSection(candidates: Candidate[], label: string): Candidate[] {
+  return candidates.filter((c) => c.label === label);
 }
 
-interface Sections {
-  now: Candidate[];
-  onUnlock: Candidate[];
-  refused: Candidate[];
-}
-
-export function sectionsFor(candidates: Candidate[]): Sections {
-  return {
-    now: candidates.filter((c) => c.label === NOW),
-    onUnlock: candidates.filter((c) => c.label === ON_UNLOCK),
-    refused: candidates.filter((c) => c.label !== NOW && c.label !== ON_UNLOCK),
-  };
+export function inFlight(candidates: Candidate[], sections: { label: string }[]): Candidate[] {
+  return candidates.filter((c) => !sections.some((s) => s.label === c.label));
 }
 
 export function cancelHref(feature: string): string {

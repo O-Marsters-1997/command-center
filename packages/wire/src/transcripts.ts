@@ -33,6 +33,7 @@ export interface LogLine {
 }
 export interface Check extends plan.CheckState {
   elapsed: string;
+  glyph: plan.GlyphWord;
 }
 export interface ProseBlock {
   list: boolean;

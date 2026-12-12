@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -307,6 +308,10 @@ type sessionDoc struct {
 		PRNumber  int                 `json:"pr_number"`
 		BlockedBy []string            `json:"blocked_by"`
 		RedChecks []workflow.RedCheck `json:"red_checks"`
+		Checks    []struct {
+			Name  string           `json:"name"`
+			Glyph derive.GlyphWord `json:"glyph"`
+		} `json:"checks"`
 	} `json:"row"`
 }
 
@@ -402,7 +407,7 @@ func TestSessionPage(t *testing.T) {
 			!strings.Contains(got, "/log?from=") {
 			t.Errorf("stream path = %q, want the ticket's log stream", got)
 		}
-		if page.Model != config.AgentModel || !slices.Contains(page.Models, config.AgentModel) {
+		if page.Model != config.AgentModel || !slices.Contains(page.Models, view.Choice{Value: config.AgentModel, Label: "Sonnet 5.5"}) {
 			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
 		}
 		kill, ok := verbOf(page, derive.VerbKill)
@@ -767,6 +772,13 @@ func TestSessionPage(t *testing.T) {
 		}
 		if len(page.Row.RedChecks) != 1 || page.Row.RedChecks[0].DetailsURL != failingRunURL {
 			t.Errorf("red checks = %+v, want the lint run", page.Row.RedChecks)
+		}
+		glyphs := map[string]derive.GlyphWord{}
+		for _, c := range page.Row.Checks {
+			glyphs[c.Name] = c.Glyph
+		}
+		if want := map[string]derive.GlyphWord{"unit": derive.GlyphDone, "lint": derive.GlyphFailed}; !maps.Equal(glyphs, want) {
+			t.Errorf("check glyphs = %v, want %v", glyphs, want)
 		}
 
 		idle, _ := sessionStore(t, sessionRunOpts{Kind: "agent", Prompt: "p", KeepPrompt: true})

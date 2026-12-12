@@ -19,7 +19,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   return (
     <KToggleGroup
       data-component="toggle-group"
-      class="inline-flex rounded-sm border border-border bg-surface p-0.5"
+      class="inline-flex gap-0.5 rounded-sm bg-hover p-0.5"
       aria-label={props.label}
       multiple={false}
       value={props.value}
@@ -31,7 +31,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
         {(option) => (
           <KToggleGroup.Item
             value={option.value}
-            class="h-6 cursor-pointer rounded-xs border-0 bg-transparent px-2 text-xs text-muted hover:text-fg focus-visible:shadow-focus data-pressed:bg-surface-3 data-pressed:font-medium data-pressed:text-fg"
+            class="h-[26px] cursor-pointer rounded-xs border-0 bg-transparent px-2.5 font-medium whitespace-nowrap text-muted hover:text-fg focus-visible:shadow-focus data-pressed:bg-raised data-pressed:text-fg data-pressed:shadow-[0_0_0_1px_var(--color-border)]"
           >
             {option.label}
           </KToggleGroup.Item>

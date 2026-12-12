@@ -12,7 +12,16 @@ import { Badge } from "@cc/ui/badge.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
-import { accent, parseReworkWire, parseWire, reworkChart, ticketChart, weekChart } from "../../lib/chart.ts";
+import {
+  accent,
+  parseReworkWire,
+  parseDailySpendWire,
+  parseWire,
+  reworkChart,
+  dailySpendChart,
+  ticketChart,
+  weekChart,
+} from "../../lib/chart.ts";
 import { get } from "../../api/client.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
 import { useView } from "../../api/views.ts";
@@ -29,6 +38,7 @@ import type {
   Page as InsightsPage,
   PairView,
   ParkView,
+  SectionCopy,
   SkillView,
   StageBarView,
   StageRow,
@@ -42,6 +52,7 @@ const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
 const panelBox = `${box} px-4 py-3.5`;
 const chartBox = `${panelBox} flex flex-col gap-2.5`;
 const tableBox = `${box} px-4 pt-1.5 pb-2`;
+const emptyBox = `${box} m-0 flex flex-col items-start gap-1.5 px-4 py-5`;
 const flatTable = "rounded-none border-0";
 const pulseChip =
   "inline-flex items-center whitespace-nowrap rounded-sm bg-surface-2 px-1.5 py-px font-mono text-[11.5px] tabular-nums text-muted data-[tone=good]:bg-s-done-soft data-[tone=good]:text-[color-mix(in_oklab,var(--color-s-done),var(--color-ink)_28%)] data-[tone=bad]:bg-s-failed-soft data-[tone=bad]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_20%)]";
@@ -62,13 +73,16 @@ function Sec(props: { id: string; title: string; note?: string; count?: number; 
   );
 }
 
-function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href: string) => void }) {
+const chartLabels = { cost: "Merged ticket cost", rework: "Rework by week", spend: "Daily spend" };
+
+function ChartPanel(props: { src: string; mode: "cost" | "rework" | "spend"; onOpen: (href: string) => void }) {
   const definition = createMemo(
     async () => {
       settledStreamSeq();
       const mode = props.mode;
       const body = await get<unknown>(props.src);
       if (mode === "rework") return reworkChart(parseReworkWire(body));
+      if (mode === "spend") return dailySpendChart(parseDailySpendWire(body), accent());
       const wire = parseWire(body);
       return wire.view === "week" ? weekChart(wire, accent()) : ticketChart(wire);
     },
@@ -88,8 +102,8 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework"; onOpen: (href
         <Loading fallback={<Skeleton label="Loading chart" class="h-40" />}>
           <Chart
             definition={definition()}
-            label={props.mode === "rework" ? "Rework by week" : "Merged ticket cost"}
-            aspectRatio={3}
+            label={chartLabels[props.mode]}
+            height={200}
             onSelect={open}
           />
         </Loading>
@@ -336,10 +350,10 @@ function BarCell(props: { share: number; value: number }) {
 function Merged(props: { rows: MergedView[]; days: number }) {
   return (
     <Sec id="merged-h" title="Merged tickets" count={props.rows.length}>
-      <Card class={tableBox}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">No merged tickets in the last {props.days} days</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>No merged tickets in the last {props.days} days</EmptyState>}
         >
           <Table label="merged tickets" class={flatTable}>
             <thead>
@@ -347,6 +361,9 @@ function Merged(props: { rows: MergedView[]; days: number }) {
                 <th scope="col">Ticket</th>
                 <th scope="col">Feature</th>
                 <th scope="col">Merged</th>
+                <th scope="col" class="text-right">
+                  Spend
+                </th>
                 <th scope="col" class="text-right">
                   Tokens
                 </th>
@@ -377,6 +394,7 @@ function Merged(props: { rows: MergedView[]; days: number }) {
                     <td class="text-muted">
                       <time datetime={r.merged_at}>{shortAge(r.merged_at)}</time>
                     </td>
+                    <td class="text-right tabular-nums">{r.spend}</td>
                     <td class="text-right tabular-nums">{r.tokens}</td>
                     <td class="text-right tabular-nums">{r.wall}</td>
                     <td class="text-right tabular-nums">{r.pushes}</td>
@@ -391,17 +409,13 @@ function Merged(props: { rows: MergedView[]; days: number }) {
   );
 }
 
-function Parks(props: { rows: ParkView[]; days: number }) {
+function Parks(props: { rows: ParkView[]; copy: SectionCopy }) {
   return (
-    <Sec
-      id="parks-h"
-      title="Why runs parked"
-      note="Reasons agents handed a ticket back to you, with the tokens those runs spent."
-    >
-      <Card class={tableBox}>
+    <Sec id="parks-h" title={props.copy.title} note={props.copy.note}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">No parked runs in the last {props.days} days</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <Table label="why runs parked" ledger class={flatTable}>
             <thead>
@@ -420,8 +434,9 @@ function Parks(props: { rows: ParkView[]; days: number }) {
                 {(r) => (
                   <tr>
                     <th scope="row" class="w-full max-w-0">
-                      <span class="block truncate" title={r.example}>
-                        {r.reason}
+                      <span class="block truncate">{r.reason}</span>
+                      <span class="block truncate font-normal text-meta" title={r.example}>
+                        {r.example}
                       </span>
                     </th>
                     <BarCell share={r.share} value={r.times} />
@@ -437,17 +452,13 @@ function Parks(props: { rows: ParkView[]; days: number }) {
   );
 }
 
-function Jobs(props: { rows: JobView[]; days: number }) {
+function Jobs(props: { rows: JobView[]; copy: SectionCopy }) {
   return (
-    <Sec
-      id="jobs-h"
-      title="Failing jobs"
-      note="CI checks that failed on a pushed ticket, with the tokens fix runs spent on them."
-    >
-      <Card class={tableBox}>
+    <Sec id="jobs-h" title={props.copy.title} note={props.copy.note}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">No failing jobs in the last {props.days} days</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <Table label="failing jobs" ledger class={flatTable}>
             <thead>
@@ -492,17 +503,13 @@ function Jobs(props: { rows: JobView[]; days: number }) {
   );
 }
 
-function Hotspots(props: { rows: HotspotView[]; days: number }) {
+function Hotspots(props: { rows: HotspotView[]; copy: SectionCopy }) {
   return (
-    <Sec
-      id="hotspots-h"
-      title="Conflict hotspots"
-      note="Paths merge conflicts left unresolved. A repeat is a ticket conflicting again on a path it already conflicted on."
-    >
-      <Card class={tableBox}>
+    <Sec id="hotspots-h" title={props.copy.title} note={props.copy.note}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">No conflicts recorded in the last {props.days} days</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <Table label="conflict hotspots" class={flatTable}>
             <thead>
@@ -554,17 +561,13 @@ function Hotspots(props: { rows: HotspotView[]; days: number }) {
   );
 }
 
-function Pairs(props: { rows: PairView[]; days: number }) {
+function Pairs(props: { rows: PairView[]; copy: SectionCopy }) {
   return (
-    <Sec
-      id="stack-h"
-      title="Should have been stacked"
-      note="Tickets in one feature, open at once, that conflicted on the same hand-written path."
-    >
-      <Card class={tableBox}>
+    <Sec id="stack-h" title={props.copy.title} note={props.copy.note}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
         <Show
           when={props.rows.length > 0}
-          fallback={<EmptyState class="m-0 py-3.5">No pairs in the last {props.days} days</EmptyState>}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
         >
           <ul class="m-0 grid list-none gap-3 p-0 py-2">
             <For each={props.rows}>
@@ -635,17 +638,12 @@ export function Insights() {
               </KpiStrip>
               <div class="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_320px] max-phone:gap-6">
                 <div class="flex min-w-0 flex-col gap-8 max-phone:gap-6">
-                  <Sec id="week-h" title="Cost over time" note="Median per merged ticket, by week.">
+                  <Sec id="week-h" title={page.copy.cost.title} note={page.copy.cost.note}>
                     <Card class={chartBox}>
-                      <Show
-                        when={page.cost.Dots.length > 0}
-                        fallback={<EmptyState class="m-0">No merged tickets in the last {days()} days</EmptyState>}
-                      >
-                        <ChartPanel src={page.week_src} mode="cost" onOpen={navigate} />
-                      </Show>
+                      <ChartPanel src={page.spend_src} mode="spend" onOpen={navigate} />
                     </Card>
                   </Sec>
-                  <Sec id="cost-h" title="Per merged ticket" note="Median per ticket, from launch to merge.">
+                  <Sec id="cost-h" title={page.copy.per_ticket.title} note={page.copy.per_ticket.note}>
                     <Controls>
                       <TabToggle label="Metric" tabs={page.tiles} onPick={navigate} />
                       <TabToggle label="Grouping" tabs={page.views} onPick={navigate} />
@@ -660,17 +658,13 @@ export function Insights() {
                       <Figure tile={selected()} line={`median ${selected()?.label ?? ""} per ticket`} days={days()} />
                       <Show
                         when={page.cost.Dots.length > 0}
-                        fallback={<EmptyState class="m-0">No merged tickets in the last {days()} days</EmptyState>}
+                        fallback={<EmptyState class="m-0">{page.copy.per_ticket.empty}</EmptyState>}
                       >
                         <ChartPanel src={page.chart_src} mode="cost" onOpen={navigate} />
                       </Show>
                     </Card>
                   </Sec>
-                  <Sec
-                    id="rework-h"
-                    title="Rework"
-                    note="How many pushes merged tickets needed before CI went green, and what the extra pushes cost."
-                  >
+                  <Sec id="rework-h" title={page.copy.rework.title} note={page.copy.rework.note}>
                     <Controls>
                       <TabToggle label="Rework metric" tabs={page.rework_view} onPick={navigate} />
                     </Controls>
@@ -678,7 +672,7 @@ export function Insights() {
                       <Figure tile={reworkSelected()} line={reworkSelected()?.label ?? ""} days={days()} />
                       <Show
                         when={page.rework.Weeks.length > 0}
-                        fallback={<EmptyState class="m-0">No merged tickets in the last {days()} days</EmptyState>}
+                        fallback={<EmptyState class="m-0">{page.copy.rework.empty}</EmptyState>}
                       >
                         <ChartPanel src={page.rework_src} mode="rework" onOpen={navigate} />
                         <Bands bands={page.bands} />
@@ -696,16 +690,13 @@ export function Insights() {
                     <ul class="m-0 flex list-none flex-col gap-3 p-0" aria-label="limits">
                       <For each={page.limits}>{(g) => <Limit gauge={g} />}</For>
                     </ul>
-                    <p class={["mt-3", sub]}>
-                      Readings come from the usage lines agents write while they run, so a window with no recent run
-                      has no reading.
-                    </p>
+                    <p class={["mt-3", sub]}>{page.copy.limits_note}</p>
                   </section>
-                  <Sec id="stage-share-h" title="Where a ticket's tokens go" note="Share of tokens by stage, largest first.">
+                  <Sec id="stage-share-h" title={page.copy.stages.title} note={page.copy.stages.note}>
                     <Card class={panelBox}>
                       <Show
                         when={page.stage_ranked.length > 0}
-                        fallback={<EmptyState class="m-0">No recorded tickets in the last {days()} days</EmptyState>}
+                        fallback={<EmptyState class="m-0">{page.copy.stages.empty}</EmptyState>}
                       >
                         <StageList rows={page.stage_ranked} />
                         <Show when={page.stage_bars.length > 0}>
@@ -721,10 +712,7 @@ export function Insights() {
                   </Sec>
                 </aside>
               </div>
-              <Show
-                when={page.params.repo}
-                fallback={<EmptyState class="m-0">Pick a repo above to see its skills.</EmptyState>}
-              >
+              <Show when={page.params.repo}>
                 <Sec
                   id="skills-h"
                   title="Skills"
@@ -738,10 +726,10 @@ export function Insights() {
               </Show>
               <Merged rows={page.merged} days={days()} />
               <div class="grid grid-cols-2 items-start gap-8 max-phone:grid-cols-1 max-phone:gap-6">
-                <Parks rows={page.parks} days={days()} />
-                <Jobs rows={page.jobs} days={days()} />
-                <Hotspots rows={page.hotspots} days={days()} />
-                <Pairs rows={page.pairs} days={days()} />
+                <Parks rows={page.parks} copy={page.copy.parks} />
+                <Jobs rows={page.jobs} copy={page.copy.jobs} />
+                <Hotspots rows={page.hotspots} copy={page.copy.hotspots} />
+                <Pairs rows={page.pairs} copy={page.copy.pairs} />
               </div>
             </div>
           </Show>

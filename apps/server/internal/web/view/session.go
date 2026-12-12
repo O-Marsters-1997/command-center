@@ -19,6 +19,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
+	insderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
@@ -56,6 +57,7 @@ type SessionPage struct {
 	TranscriptPath string                        `json:"transcript_path"`
 	RawPath        string                        `json:"raw_path"`
 	ChangesPath    string                        `json:"changes_path"`
+	ReviewFiles    int                           `json:"review_files"`
 	InsightsPath   string                        `json:"insights_path"`
 	InsightsOn     bool                          `json:"insights_on"`
 	Insights       SessionInsights               `json:"insights"`
@@ -67,8 +69,9 @@ type SessionPage struct {
 
 	PendingMessages []string                `json:"pending_messages"`
 	Model           string                  `json:"model"`
-	Models          []string                `json:"models"`
-	Efforts         []reconcile.Effort      `json:"efforts"`
+	Models          []Choice                `json:"models"`
+	Efforts         []Choice                `json:"efforts"`
+	Effort          string                  `json:"effort"`
 	Launched        option.Option[Age]      `json:"launched"`
 	Steps           []StepCell              `json:"steps"`
 	Selected        option.Option[StepCell] `json:"selected"`
@@ -82,6 +85,7 @@ type SessionPage struct {
 	HasLog         bool                   `json:"has_log"`
 	Worked         transcripts.WorkedLine `json:"worked"`
 	ProtectedLinks []ProtectedLink        `json:"protected_links"`
+	Copy           SessionCopy            `json:"copy"`
 }
 
 type CardTone string
@@ -359,6 +363,10 @@ func (r *Reader) Session(
 			return SessionPage{}, fmt.Errorf("load feature first launch: %w", err)
 		}
 	}
+	reviewFiles := 0
+	if changes, err := r.loadChanges(ctx, now, ref); err == nil {
+		reviewFiles = len(changes.diffs)
+	}
 	return SessionPage{
 		Settled:        summary,
 		Launched:       launched,
@@ -376,6 +384,7 @@ func (r *Reader) Session(
 		Worked:         row.Log.Worked,
 		ProtectedLinks: row.ProtectedLinks(),
 		Card:           buildCard(row),
+		Copy:           sessionCopy(row.State == rderive.Running, row.AwaitingInput()),
 		PRURL:          row.PRURL,
 		Row:            row,
 		Stack:          buildStack(board, row),
@@ -386,12 +395,14 @@ func (r *Reader) Session(
 		TranscriptPath: self,
 		RawPath:        self + "?log=raw",
 		ChangesPath:    self + "/changes",
+		ReviewFiles:    reviewFiles,
 		InsightsPath:   self + "?log=insights",
 
 		PendingMessages: pendingMessages,
 		Model:           model,
-		Models:          models,
-		Efforts:         reconcile.AllEfforts(),
+		Models:          modelChoices(models),
+		Efforts:         effortChoices(),
+		Effort:          string(entry.Ticket.Choice.Effort.UnwrapOr("")),
 	}, nil
 }
 
@@ -406,16 +417,18 @@ type SessionInsights struct {
 }
 
 type RunRow struct {
-	ID         int64  `json:"id"`
-	Step       string `json:"step"`
-	Start      string `json:"start"`
-	Duration   string `json:"duration"`
-	Tokens     string `json:"tokens"`
-	Cost       string `json:"cost"`
-	Outcome    string `json:"outcome"`
-	ToolCalls  int    `json:"tool_calls"`
-	Mix        string `json:"mix"`
-	LogExpired bool   `json:"log_expired"`
+	ID         int64             `json:"id"`
+	Step       string            `json:"step"`
+	Start      string            `json:"start"`
+	Duration   string            `json:"duration"`
+	Tokens     string            `json:"tokens"`
+	Cost       string            `json:"cost"`
+	Outcome    string            `json:"outcome"`
+	Glyph      rderive.GlyphWord `json:"glyph"`
+	RunGroup   string            `json:"run_group"`
+	ToolCalls  int               `json:"tool_calls"`
+	Mix        string            `json:"mix"`
+	LogExpired bool              `json:"log_expired"`
 }
 
 type ToolBar struct {
@@ -487,12 +500,29 @@ func (s SessionInsights) StageRows() []insights.StageRow { return insights.Stage
 
 func (s SessionInsights) RunRows() []RunRow {
 	rows := make([]RunRow, len(s.Report.Runs))
+	multiTurn := slices.ContainsFunc(s.Report.Runs, func(r insderive.RunFact) bool {
+		return r.Kind == string(rderive.RunKindFollowUp)
+	})
+	turn := 1
 	for i, run := range s.Report.Runs {
 		row := RunRow{
 			ID: run.ID, Step: cmp.Or(run.Step, run.Kind), Start: "—", Duration: "—",
 			Tokens:  insights.FormatMetric(insights.MetricTokens, float64(run.Tokens)),
 			Cost:    formatUSD(run.WeightUSD),
 			Outcome: cmp.Or(run.Outcome, "running"),
+			Glyph:   rderive.GlyphRunning,
+		}
+		if run.Outcome != "" {
+			row.Glyph = rderive.GlyphFailed
+			if outcome, err := rderive.ParseOutcome(run.Outcome); err == nil {
+				row.Glyph = outcome.Glyph()
+			}
+		}
+		if i > 0 && run.Kind == string(rderive.RunKindFollowUp) {
+			turn++
+		}
+		if multiTurn {
+			row.RunGroup = "Run " + strconv.Itoa(turn)
 		}
 		if !run.StartedAt.IsZero() {
 			row.Start = run.StartedAt.UTC().Format("2 Jan 15:04")

@@ -20,3 +20,8 @@ export const Open: Story = {
   args: { summary: "Prompt", open: true, children: <p>Implement issue 1551.</p> },
   parameters: why("the one section a page exists to show starts expanded."),
 };
+
+export const KeepMounted: Story = {
+  args: { summary: "Done", keepMounted: true, children: <p>Rows stay in the layout at zero height.</p> },
+  parameters: why("a rail group folds away yet its rows stay in the document."),
+};

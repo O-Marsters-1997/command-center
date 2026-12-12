@@ -31,13 +31,10 @@ export function KeySheet() {
       <dialog
         ref={dialog}
         id="key-sheet"
-        class="w-[min(480px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-lg shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
+        class="m-auto w-[min(760px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-lg shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
         aria-labelledby="key-sheet-title"
       >
-        <form
-          method="dialog"
-          class="flex items-center gap-2 pt-3.5 pr-3 pb-3 pl-[18px] border-b border-border-soft"
-        >
+        <form method="dialog" class="flex items-center gap-2 pt-4 pr-4 pl-5">
           <h2 id="key-sheet-title" class="m-0 mr-auto text-md font-semibold tracking-display">
             Keyboard shortcuts
           </h2>
@@ -45,13 +42,13 @@ export function KeySheet() {
             Close
           </button>
         </form>
-        <div class="overflow-y-auto px-[18px] py-3.5">
+        <div class="grid grid-cols-3 gap-5 overflow-y-auto px-5 pt-2 pb-5 max-phone:grid-cols-1">
           <Errored fallback={<p role="alert">Shortcuts failed to load.</p>}>
             <Loading fallback={<Skeleton label="Loading shortcuts" />}>
               <For each={keymap()}>
                 {(group) => (
-                  <>
-                    <h3 class="mt-1 mb-1.5 text-xs font-medium text-muted">{group.title}</h3>
+                  <section class="min-w-0">
+                    <h3 class="mb-2 text-xs font-medium text-fg-2">{group.title}</h3>
                     <DescriptionList layout="rows">
                       <For each={group.rows}>
                         {(row) => (
@@ -64,7 +61,7 @@ export function KeySheet() {
                         )}
                       </For>
                     </DescriptionList>
-                  </>
+                  </section>
                 )}
               </For>
             </Loading>

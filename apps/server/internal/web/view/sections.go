@@ -17,14 +17,27 @@ type Section struct {
 	Stat  string           `json:"stat"`
 	Title string           `json:"title"`
 	Rows  []Row            `json:"rows"`
+	Empty string           `json:"empty"`
 }
 
 var sectionOrder = []Section{
-	{Key: SectionNeedsYou, Glyph: derive.GlyphAttention, Stat: "need you", Title: "Needs you"},
-	{Key: SectionInProgress, Glyph: derive.GlyphRunning, Stat: "in progress", Title: "In progress"},
-	{Key: SectionReady, Glyph: derive.GlyphReady, Stat: "ready", Title: "Ready"},
-	{Key: SectionBlocked, Glyph: derive.GlyphBlocked, Stat: "blocked", Title: "Blocked"},
-	{Key: SectionDone, Glyph: derive.GlyphDone, Stat: "merged", Title: "Done"},
+	{
+		Key: SectionNeedsYou, Glyph: derive.GlyphAttention, Stat: "need you", Title: "Needs you",
+		Empty: "Nothing needs you.",
+	},
+	{
+		Key: SectionInProgress, Glyph: derive.GlyphRunning, Stat: "in progress", Title: "In progress",
+		Empty: "No agents running.",
+	},
+	{
+		Key: SectionReady, Glyph: derive.GlyphReady, Stat: "ready", Title: "Ready",
+		Empty: "Nothing ready to launch.",
+	},
+	{
+		Key: SectionBlocked, Glyph: derive.GlyphBlocked, Stat: "blocked", Title: "Blocked",
+		Empty: "Nothing waits on a blocker.",
+	},
+	{Key: SectionDone, Glyph: derive.GlyphDone, Stat: "merged", Title: "Done", Empty: "Nothing merged yet."},
 }
 
 func sectionKey(glyph derive.GlyphWord) SectionKey {
@@ -45,7 +58,11 @@ func sectionKey(glyph derive.GlyphWord) SectionKey {
 	return SectionDone
 }
 
-func Sectioned(rows []Row) []Section {
+func Sectioned(rows []Row) []Section { return sectioned(rows, false) }
+
+func Columns(rows []Row) []Section { return sectioned(rows, true) }
+
+func sectioned(rows []Row, keepEmpty bool) []Section {
 	var out []Section
 	for _, s := range sectionOrder {
 		if s.Key == SectionReady {
@@ -56,7 +73,7 @@ func Sectioned(rows []Row) []Section {
 				s.Rows = append(s.Rows, r)
 			}
 		}
-		if len(s.Rows) > 0 {
+		if keepEmpty || len(s.Rows) > 0 {
 			out = append(out, s)
 		}
 	}

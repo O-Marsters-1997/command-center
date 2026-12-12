@@ -13,6 +13,7 @@ const (
 	IntentDone       IntentOutcome = "done"
 	IntentFailed     IntentOutcome = "failed"
 	IntentWithdrawn  IntentOutcome = "withdrawn"
+	IntentAttention  IntentOutcome = "attention"
 )
 
 type QueuedBy string
@@ -117,6 +118,8 @@ func intentGlyph(st IntentStatus) GlyphWord {
 		return GlyphDone
 	case st.Outcome == IntentFailed:
 		return GlyphFailed
+	case st.Outcome == IntentAttention:
+		return GlyphAttention
 	case st.Phase == PhaseRunning:
 		return GlyphRunning
 	}

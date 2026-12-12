@@ -53,6 +53,7 @@ func Windows(r Range, now time.Time) (current, prior Window) {
 type Metric string
 
 const (
+	MetricSpend  Metric = "spend"
 	MetricTokens Metric = "tokens"
 	MetricPct    Metric = "pct"
 	MetricWall   Metric = "wall"
@@ -134,6 +135,7 @@ type Totals struct {
 type MergedTicket struct {
 	Ticket, Title, Feature string
 	MergedAt               time.Time
+	SpendUSD               float64
 	Tokens                 int64
 	Wall                   time.Duration
 	Pushes                 int
@@ -144,7 +146,7 @@ func MergedTickets(facts []TicketFact) []MergedTicket {
 	for i, f := range facts {
 		rows[i] = MergedTicket{
 			Ticket: f.Ticket, Title: f.Title, Feature: f.Feature, MergedAt: f.MergedAt,
-			Tokens: f.Tokens, Wall: f.MergedAt.Sub(f.FirstRunAt), Pushes: len(f.Pushes),
+			SpendUSD: f.WeightUSD, Tokens: f.Tokens, Wall: f.MergedAt.Sub(f.FirstRunAt), Pushes: len(f.Pushes),
 		}
 	}
 	slices.SortStableFunc(rows, func(a, b MergedTicket) int { return b.MergedAt.Compare(a.MergedAt) })
@@ -159,13 +161,15 @@ func DeriveTotals(facts []TicketFact) Totals {
 	return t
 }
 
-var metrics = []Metric{MetricTokens, MetricPct, MetricWall, MetricTools}
+var metrics = []Metric{MetricSpend, MetricTokens, MetricPct, MetricWall, MetricTools}
 
 func DeriveCost(current, prior []TicketFact, r Range, metric Metric, fit spend.Result) Cost {
 	calibrating := fit.Samples < spend.MinSamples
 	valueOf := func(m Metric) func(TicketFact) float64 {
 		return func(f TicketFact) float64 {
 			switch m {
+			case MetricSpend:
+				return f.WeightUSD
 			case MetricTokens:
 				return float64(f.Tokens)
 			case MetricPct:

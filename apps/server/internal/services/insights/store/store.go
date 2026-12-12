@@ -92,6 +92,20 @@ func (s *Store) MergedTicketFacts(ctx context.Context, q Query) ([]derive.Ticket
 	return facts, nil
 }
 
+func (s *Store) DailySpend(ctx context.Context, q Query) ([]derive.SpendDay, error) {
+	rows, err := s.q.DailySpend(ctx, sqlc.DailySpendParams{
+		Repo: text(q.Repo), Feature: text(q.Feature), Timezone: q.timezone(), Since: q.Since, Until: q.Until,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("select daily spend: %w", err)
+	}
+	days := make([]derive.SpendDay, len(rows))
+	for i, row := range rows {
+		days[i] = derive.SpendDay{Day: row.Day, USD: row.SpendUsd}
+	}
+	return days, nil
+}
+
 func phaseLoads(m agentlog.RunMetrics) []derive.SkillLoad {
 	var loads []derive.SkillLoad
 	for i, p := range m.Phases {

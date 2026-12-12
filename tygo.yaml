@@ -12,6 +12,7 @@ type_mappings:
   derive.IntentOutcome: "plan.IntentOutcome"
   derive.IntentPhase: "plan.IntentPhase"
   workflow.Effort: "plan.Effort"
+  workflow.GlyphWord: "plan.GlyphWord"
   kernel.TicketURL: "string"
   kernel.SHA: "string"
   kernel.BranchRef: "string"
@@ -98,7 +99,7 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights
     output_path: packages/wire/src/insights.ts
     enum_style: union
-    include_files: [page.go, params.go, wire.go]
+    include_files: [copy.go, page.go, params.go, wire.go]
     frontmatter: |
       import type * as insight from "./insight";
       import type * as viewkit from "./viewkit";

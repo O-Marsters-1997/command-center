@@ -18,6 +18,7 @@ type Store interface {
 	TicketFacts(ctx context.Context, ticketURL string) (derive.TicketFacts, error)
 	ConflictFacts(ctx context.Context, q store.Query) (derive.ConflictFacts, error)
 	ReworkFacts(ctx context.Context, q store.Query) (derive.ReworkFacts, error)
+	DailySpend(ctx context.Context, q store.Query) ([]derive.SpendDay, error)
 }
 
 type Clock interface{ Now() time.Time }
@@ -128,7 +129,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		Tiles: buildTiles(p, cost, sc.Fit), Cost: cost, Limits: limitsWithReset(sc.Limits, localNow(s.clock)),
 		Merged:   mergedViews(derive.MergedTickets(c.facts)),
 		ChartSrc: p.path(chartPath, func(*Params) {}),
-		WeekSrc:  p.path(chartPath, func(n *Params) { n.View = derive.ViewWeek }),
+		SpendSrc: p.path(spendPath, func(*Params) {}), Copy: pageCopy,
 		Hotspots: hotspotViews(derive.Hotspots(conflicts.Conflicts)), Pairs: pairViews(derive.StackPairs(conflicts)),
 		Rework: c.rework, ReworkSrc: p.path(reworkPath, func(*Params) {}),
 		ReworkView:  reworkView,
@@ -146,6 +147,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 }
 
 var metricUnits = map[derive.Metric]string{
+	derive.MetricSpend:  "usd",
 	derive.MetricTokens: "tokens",
 	derive.MetricPct:    "pct",
 	derive.MetricWall:   "seconds",
@@ -173,6 +175,32 @@ func (s *Service) CostChart(ctx context.Context, sc Scope, p Params) (ChartWire,
 	}
 	for _, b := range c.cost.Buckets {
 		wire.Buckets = append(wire.Buckets, BucketWire{Start: b.Start.UTC().Format(time.RFC3339), Median: b.Median, N: b.N})
+	}
+	return wire, nil
+}
+
+func (s *Service) SpendChart(ctx context.Context, sc Scope, p Params) (SpendWire, error) {
+	p.Repo, p.Feature = sc.Repo, sc.Feature
+	loc, err := time.LoadLocation(ianaName(localNow(s.clock).Location()))
+	if err != nil {
+		return SpendWire{}, fmt.Errorf("load timezone: %w", err)
+	}
+	current, _ := derive.Windows(p.Range, localNow(s.clock))
+	q := query(p, loc, current, 0)
+	days, err := s.store.DailySpend(ctx, q)
+	if err != nil {
+		return SpendWire{}, fmt.Errorf("load daily spend: %w", err)
+	}
+	first := q.Until.AddDate(0, 0, 1-int(current.Until.Sub(current.Since).Hours()/24))
+	if p.Range == derive.RangeAll {
+		first = q.Until
+		if len(days) > 0 {
+			first = days[0].Day
+		}
+	}
+	wire := SpendWire{Unit: metricUnits[derive.MetricSpend], Days: []SpendDayWire{}}
+	for _, d := range derive.SpendSeries(days, first, q.Until) {
+		wire.Days = append(wire.Days, SpendDayWire{Start: d.Day.UTC().Format(time.RFC3339), USD: d.USD})
 	}
 	return wire, nil
 }

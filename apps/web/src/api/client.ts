@@ -7,6 +7,10 @@ export type Fields = FormData | URLSearchParams | Record<string, string>;
 
 const previewKey = "cc-preview-data";
 
+if (import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "1") {
+  localStorage.setItem(previewKey, "1");
+}
+
 export const previewing = () => import.meta.env.DEV && localStorage.getItem(previewKey) === "1";
 
 export function togglePreview() {

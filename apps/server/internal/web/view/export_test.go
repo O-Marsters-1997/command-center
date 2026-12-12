@@ -24,4 +24,5 @@ var (
 	BarOf           = ChangedFile.bar
 	DiffHashOf      = ChangedFile.diffHash
 	ShortAge        = shortAge
+	ReposSummary    = reposSummary
 )

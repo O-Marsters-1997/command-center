@@ -7,7 +7,7 @@ import { Dialog } from "@cc/ui/dialog.tsx";
 import { DropdownMenu, type MenuItem } from "@cc/ui/dropdown-menu.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
-import { iconButton } from "@cc/ui/icon-button.tsx";
+import { IconButton, iconButton } from "@cc/ui/icon-button.tsx";
 import { NeedsCard } from "@cc/ui/needs-card.tsx";
 import { PRChip } from "@cc/ui/pr-chip.tsx";
 import { ResultCard } from "@cc/ui/result-card.tsx";
@@ -261,18 +261,18 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
   const expired = (turn: Turn) =>
     props.page.insights.runs.some((r) => r.id === turn.result?.run_id && r.log_expired);
   return (
-    <div class="flex flex-col gap-[18px]">
+    <div data-part="transcript" class="flex flex-col gap-[18px]">
       <Show when={props.page.prompt.kept}>
-        <Bubble meta="You">{props.page.prompt.text}</Bubble>
+        <Bubble meta={props.page.copy.you_meta}>{props.page.prompt.text}</Bubble>
       </Show>
       <Show when={props.page.empty}>
-        <EmptyState>Nothing to show yet: no run has written a log.</EmptyState>
+        <EmptyState>{props.page.copy.empty_log}</EmptyState>
       </Show>
       <For each={props.page.turns}>
         {(turn) => (
           <>
             <Show when={turn.you}>
-              <Bubble meta="You">{turn.you}</Bubble>
+              <Bubble meta={props.page.copy.you_meta}>{turn.you}</Bubble>
             </Show>
             <Show
               when={turn.result && (!latest(turn) || settled())}
@@ -301,7 +301,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
       </Show>
       <For each={props.page.pending_messages}>
         {(m) => (
-          <Bubble meta="Queued for when this run ends" queued>
+          <Bubble meta={props.page.copy.queued_meta} queued>
             {m}
           </Bubble>
         )}
@@ -332,22 +332,22 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
     { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
   ];
   return (
-    <header class="sticky top-0 z-10 flex min-h-(--bar-h) items-center gap-1.5 bg-canvas py-2 pr-3 pl-8 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
-      <a class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
+    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 py-2 pr-3 pl-8 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+      <a data-component="icon-button" class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
         <Icon name="back" />
       </a>
-      <div class="min-w-0 flex-1">
-        <div class="flex min-w-0 items-center gap-3 max-phone:gap-2">
-          <h1 class="m-0 truncate text-title font-semibold tracking-[-0.012em] max-phone:text-md">
+      <div data-part="sh-main" class="min-w-0 flex-1">
+        <div data-part="sh-line" class="flex min-w-0 items-center gap-3 max-phone:gap-2">
+          <h1 data-part="sh-title" class="m-0 truncate text-title font-semibold tracking-[-0.012em] max-phone:text-md">
             {row().title || props.page.ref}
           </h1>
-          <span class="max-phone:text-sm">
+          <span class="contents max-phone:text-sm">
             <StatusDot word={row().glyph} pulse={row().alive}>
               {row().label}
             </StatusDot>
           </span>
         </div>
-        <div class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
+        <div data-part="sh-meta" class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
           <span>
             {row().repo} {props.page.ref}
           </span>
@@ -361,7 +361,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
           </Show>
           <Show when={props.page.launched}>
             {(at) => (
-              <span class="flex-none font-sans tracking-[-0.006em] before:content-['·']!">
+              <span data-part="sh-age" class="flex-none font-sans tracking-[-0.006em] before:content-['·']!">
                 Launched {stampAgo(at().stamp, now())}
               </span>
             )}
@@ -369,19 +369,22 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
         </div>
       </div>
       <a
-        class={[button({ variant: "ghost" }), "mr-0.5 max-phone:px-2"]}
+        data-component="button"
+        data-variant="ghost"
+        class={[button({ variant: "ghost" }), "mr-0.5"]}
         href={props.page.review ? props.page.transcript_path : props.page.changes_path}
         data-key="d"
         title="Open the review  D"
         aria-current={props.page.review ? "page" : undefined}
       >
-        <Icon name="diff" />
+        <Icon name="diff" class="size-3.5" />
         <span class="max-phone:hidden">Review</span>
+        <span data-part="review-count" class="font-normal tabular-nums text-meta">
+          {props.page.review_files}
+        </span>
       </a>
-      <button type="button" class={iconButton} popovertarget={detailsPanelId} aria-label="Details" title="Details  \">
-        <Icon name="panel" />
-      </button>
-      <DropdownMenu label="Session actions" icon="more" triggerClass={iconButton} items={items()} />
+      <IconButton icon="panel" label="Details" title="Details  \" popovertarget={detailsPanelId} class="in-[[data-session]:has(#details-panel:popover-open)]:bg-hover in-[[data-session]:has(#details-panel:popover-open)]:text-fg" />
+      <DropdownMenu label="Session actions" icon="more" component="icon-button" triggerClass={iconButton} items={items()} />
       <div class="sr-only" aria-hidden="true">
         <For each={props.page.actions.filter((a) => a.key)}>
           {(a) => (
@@ -409,7 +412,7 @@ function Composer(props: { page: SessionPage }) {
   const ticket = () => props.page.row.url;
   const [text, setText] = createSignal(() => draftFor(ticket()), { name: "composer-text" });
   const [model, setModel] = createSignal(() => props.page.model, { name: "composer-model" });
-  const [effort, setEffort] = createSignal("", { name: "composer-effort" });
+  const [effort, setEffort] = createSignal(() => props.page.effort, { name: "composer-effort" });
   const [error, setError] = createSignal("", { name: "composer-error" });
 
   const send = async () => {
@@ -427,6 +430,7 @@ function Composer(props: { page: SessionPage }) {
 
   return (
     <form
+      data-part="composer"
       class="flex flex-col rounded-lg bg-raised shadow-raised transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_8px_24px_-10px_oklch(0.2_0.01_90/0.18)]"
       onSubmit={(e) => {
         e.preventDefault();
@@ -438,8 +442,8 @@ function Composer(props: { page: SessionPage }) {
         rows={1}
         data-key="enter"
         value={text()}
-        placeholder={props.page.agent_running ? "Queue a follow-up for when this run ends" : "Reply or add a follow-up"}
-        aria-label={props.page.awaiting_input ? "reply" : "follow-up prompt"}
+        placeholder={props.page.copy.composer_placeholder}
+        aria-label={props.page.copy.composer_label}
         onInput={(e) => {
           setText(e.currentTarget.value);
           saveDraft(ticket(), e.currentTarget.value);
@@ -449,21 +453,24 @@ function Composer(props: { page: SessionPage }) {
         <Select
           variant="chip"
           label="Model"
+          title="Model for the next run"
           value={model()}
           onChange={setModel}
-          options={props.page.models.map((m) => ({ value: m, label: m }))}
+          options={props.page.models}
         />
         <Select
           variant="chip"
           label="Effort"
+          title="Effort for the next run"
+          valueSuffix=" effort"
           value={effort()}
           onChange={setEffort}
-          options={[{ value: "", label: "Default effort" }, ...props.page.efforts.map((f) => ({ value: f, label: `${f} effort` }))]}
+          options={props.page.efforts}
         />
         <button
           class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta"
           type="submit"
-          aria-label={props.page.awaiting_input ? "Reply" : "Send"}
+          aria-label={props.page.copy.send_label}
           disabled={text().trim() === ""}
         >
           <Icon name="send" />
@@ -480,7 +487,7 @@ function Composer(props: { page: SessionPage }) {
 
 export function Dock(props: { page: SessionPage; verbs: Verbs }) {
   return (
-    <div class="sticky bottom-0 z-10 mx-auto flex w-full max-w-(--col-w) flex-col gap-2 bg-canvas px-8 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
+    <div data-part="dock" class="mx-auto flex w-full max-w-(--col-w) flex-col gap-2 px-8 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
       <Show when={props.page.card}>
         {(card) => (
           <NeedsCard tone={card().tone} glyph={props.page.row.glyph} word={card().word} title={card().title} why={card().why}>
@@ -498,7 +505,7 @@ export function Dock(props: { page: SessionPage; verbs: Verbs }) {
         {(a) => (
           <p class="m-0 flex items-center gap-2 text-sm text-muted" data-pending-verb={a.verb}>
             <StatusDot word="pending" />
-            {a.label} queued: the loop acts on its next tick.
+            {a.label} {props.page.copy.pending_note}
           </p>
         )}
       </For>

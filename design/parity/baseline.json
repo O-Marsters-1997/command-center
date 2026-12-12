@@ -17849,140 +17849,36 @@
     "session": {
       "lines": [
         {
-          "class": "mismatch",
-          "element": "btn[default]",
-          "property": "left",
+          "class": "context",
+          "element": "ic app \"fold\", prototype \"rail\" (4)",
           "context": "default@1440"
         },
         {
-          "class": "mismatch",
-          "element": "btn[default]",
-          "property": "left",
-          "context": "default@1440"
+          "class": "context",
+          "element": "ic app \"fold\", prototype \"rail\" (4)",
+          "context": "effort-menu@1440"
         },
         {
-          "class": "mismatch",
-          "element": "btn[default]",
-          "property": "top",
-          "context": "default@1440"
+          "class": "context",
+          "element": "ic app \"fold\", prototype \"rail\" (4)",
+          "context": "model-menu@1440"
         },
         {
-          "class": "mismatch",
-          "element": "btn[default]",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "btn[default]",
-          "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "btn[default]",
-          "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "btn[primary]",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "btn[primary]",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "btn[primary]",
-          "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "bubble",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "bubble",
-          "property": "left",
-          "context": "default@1440"
+          "class": "context",
+          "element": "ic app \"fold\", prototype \"rail\" (4)",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
           "element": "bubble",
           "property": "top",
-          "context": "default@1440"
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
           "element": "bubble",
           "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "bubble",
-          "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "bubble",
-          "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "display",
-          "context": "default@1440",
-          "value": "flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "display",
-          "context": "default@1440",
-          "value": "inline-flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "display",
-          "context": "default@390",
-          "value": "flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "display",
-          "context": "default@390",
-          "value": "inline-flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "left",
-          "context": "default@390"
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
@@ -18006,68 +17902,256 @@
           "class": "mismatch",
           "element": "glyph",
           "property": "top",
-          "context": "default@390"
+          "context": "default@1440"
         },
         {
           "class": "mismatch",
           "element": "glyph",
           "property": "top",
-          "context": "default@390"
+          "context": "default@1440"
         },
         {
           "class": "mismatch",
           "element": "glyph",
           "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-attention",
-          "property": "display",
-          "context": "default@1440",
-          "value": "flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-attention",
-          "property": "display",
-          "context": "default@1440",
-          "value": "inline-flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-attention",
-          "property": "display",
-          "context": "default@390",
-          "value": "flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-attention",
-          "property": "display",
-          "context": "default@390",
-          "value": "inline-flex"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-attention",
-          "property": "left",
           "context": "default@1440"
         },
         {
           "class": "mismatch",
-          "element": "glyph-attention",
-          "property": "left",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-attention",
+          "element": "glyph",
           "property": "top",
           "context": "default@1440"
         },
         {
           "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
           "element": "glyph-attention",
           "property": "top",
           "context": "default@1440"
@@ -18076,18 +18160,54 @@
           "class": "mismatch",
           "element": "glyph-attention",
           "property": "top",
-          "context": "default@390"
+          "context": "default@1440"
         },
         {
           "class": "mismatch",
           "element": "glyph-attention",
           "property": "top",
-          "context": "default@390"
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "top",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
           "element": "glyph-done",
-          "property": "left",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
           "context": "default@1440"
         },
         {
@@ -18100,447 +18220,244 @@
           "class": "mismatch",
           "element": "glyph-done",
           "property": "top",
-          "context": "default@390"
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "border-color",
-          "context": "default@390",
+          "context": "panel-open@1440",
           "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.5550 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "default@390",
+          "context": "panel-open@1440",
           "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "font-size",
-          "context": "default@1440",
-          "value": "12px"
+          "context": "effort-menu@1440",
+          "value": "11.5px"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "font-size",
-          "context": "default@1440",
-          "value": "12px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-size",
-          "context": "default@1440",
-          "value": "12px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-size",
-          "context": "default@1440",
-          "value": "13px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-size",
-          "context": "default@1440",
-          "value": "13px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-size",
-          "context": "default@1440",
-          "value": "13px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-size",
-          "context": "default@1440",
-          "value": "13px"
+          "context": "model-menu@1440",
+          "value": "11.5px"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "font-weight",
-          "context": "default@1440",
+          "context": "panel-open@1440",
           "value": "400"
         },
         {
           "class": "mismatch",
           "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "400"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "400"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "400"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "400"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "510"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "510"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "510"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "510"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "510"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "default@1440",
-          "value": "590"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "height",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
           "property": "left",
           "context": "default@1440"
         },
@@ -18578,207 +18495,87 @@
           "class": "mismatch",
           "element": "ic",
           "property": "left",
-          "context": "default@390"
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "line-height",
-          "context": "default@1440",
-          "value": "17.4px"
+          "context": "effort-menu@1440",
+          "value": "16.675px"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "line-height",
-          "context": "default@1440",
-          "value": "17.4px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "line-height",
-          "context": "default@1440",
-          "value": "17.4px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "line-height",
-          "context": "default@1440",
-          "value": "18.85px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "line-height",
-          "context": "default@1440",
-          "value": "18.85px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "line-height",
-          "context": "default@1440",
-          "value": "18.85px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "line-height",
-          "context": "default@1440",
-          "value": "18.85px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "margin-left",
-          "context": "default@1440",
-          "value": "0px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "margin-left",
-          "context": "default@1440",
-          "value": "0px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "margin-left",
-          "context": "default@1440",
-          "value": "0px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "margin-left",
-          "context": "default@1440",
-          "value": "0px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "margin-left",
-          "context": "default@1440",
-          "value": "141.75px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "margin-left",
-          "context": "default@1440",
-          "value": "155.594px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "margin-left",
-          "context": "default@1440",
-          "value": "157.516px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
+          "context": "model-menu@1440",
+          "value": "16.675px"
         },
         {
           "class": "mismatch",
@@ -18808,161 +18605,85 @@
           "class": "mismatch",
           "element": "ic",
           "property": "top",
-          "context": "default@390"
+          "context": "effort-menu@1440"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "top",
-          "context": "default@390"
+          "context": "effort-menu@1440"
         },
         {
           "class": "mismatch",
           "element": "ic",
           "property": "top",
-          "context": "default@390"
+          "context": "effort-menu@1440"
         },
         {
           "class": "mismatch",
           "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "meter",
           "property": "top",
-          "context": "default@1440"
+          "context": "model-menu@1440"
         },
         {
           "class": "mismatch",
-          "element": "meter",
+          "element": "ic",
           "property": "top",
-          "context": "default@1440"
+          "context": "model-menu@1440"
         },
         {
           "class": "mismatch",
-          "element": "nc",
-          "property": "border-color",
-          "context": "default@1440",
-          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
         },
         {
           "class": "mismatch",
-          "element": "nc",
-          "property": "border-color",
-          "context": "default@390",
-          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
-          "element": "nc",
-          "property": "color",
-          "context": "default@1440",
-          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
-          "element": "nc",
-          "property": "color",
-          "context": "default@390",
-          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
-          "element": "nc",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pop",
           "property": "height",
-          "context": "default@1440"
+          "context": "effort-menu@1440"
         },
         {
           "class": "mismatch",
-          "element": "nc",
-          "property": "height",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "nc",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "nc",
+          "element": "pop",
           "property": "top",
-          "context": "default@1440"
+          "context": "effort-menu@1440"
         },
         {
           "class": "mismatch",
-          "element": "nc",
+          "element": "pop",
           "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "nc",
-          "property": "width",
-          "context": "default@1440"
+          "context": "model-menu@1440"
         },
         {
           "class": "mismatch",
@@ -18979,149 +18700,148 @@
         {
           "class": "mismatch",
           "element": "pr-chip",
-          "property": "top",
-          "context": "default@1440"
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "left",
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
           "element": "pr-chip",
           "property": "top",
-          "context": "default@390"
+          "context": "panel-open@1440"
         },
         {
           "class": "mismatch",
           "element": "run-mark",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
           "property": "left",
           "context": "default@1440"
         },
         {
           "class": "mismatch",
-          "element": "run-mark",
-          "property": "top",
-          "context": "default@1440"
+          "element": "sh-age",
+          "property": "left",
+          "context": "effort-menu@1440"
         },
         {
           "class": "mismatch",
-          "element": "run-mark",
-          "property": "top",
-          "context": "default@390"
+          "element": "sh-age",
+          "property": "left",
+          "context": "model-menu@1440"
         },
         {
           "class": "mismatch",
-          "element": "run-mark",
+          "element": "sh-age",
+          "property": "left",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
           "property": "width",
           "context": "default@1440"
         },
         {
-          "class": "missing",
-          "element": "btn[ghost]",
-          "context": "default@1440"
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "effort-menu@1440"
         },
         {
-          "class": "missing",
-          "element": "btn[ghost]",
-          "context": "default@390"
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "model-menu@1440"
         },
         {
-          "class": "missing",
-          "element": "chip",
-          "context": "default@1440"
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "panel-open@1440"
         },
         {
-          "class": "missing",
-          "element": "chip",
-          "context": "default@390"
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "top",
+          "context": "panel-open@1440"
         },
         {
           "class": "missing",
           "element": "fold",
-          "context": "default@1440"
+          "context": "default@1440",
+          "instance": "rail"
+        },
+        {
+          "class": "missing",
+          "element": "fold",
+          "context": "effort-menu@1440",
+          "instance": "rail"
+        },
+        {
+          "class": "missing",
+          "element": "fold",
+          "context": "model-menu@1440",
+          "instance": "rail"
+        },
+        {
+          "class": "missing",
+          "element": "fold",
+          "context": "panel-open@1440",
+          "instance": "rail"
         },
         {
           "class": "missing",
           "element": "glyph",
-          "context": "default@1440"
+          "context": "panel-open@1440",
+          "instance": "panel"
         },
         {
           "class": "missing",
           "element": "glyph",
-          "context": "default@1440",
-          "instance": "fold",
-          "prototype": 10
+          "context": "panel-open@1440",
+          "instance": "tbl",
+          "prototype": 8
         },
         {
           "class": "missing",
           "element": "glyph-attention",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "glyph-attention",
-          "context": "default@1440",
-          "instance": "fold",
-          "prototype": 2
-        },
-        {
-          "class": "missing",
-          "element": "glyph-done",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "glyph-done",
-          "context": "default@1440",
-          "instance": "fold",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "glyph-queued",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "glyph-queued",
-          "context": "default@1440",
-          "instance": "fold",
-          "prototype": 2
-        },
-        {
-          "class": "missing",
-          "element": "glyph-running",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "glyph-running",
-          "context": "default@1440",
-          "instance": "fold",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@1440",
-          "instance": "btn[ghost]",
+          "context": "panel-open@1440",
+          "instance": "tbl",
           "prototype": 1
         },
         {
           "class": "missing",
-          "element": "ic",
-          "context": "default@1440",
-          "instance": "chip",
-          "prototype": 2
+          "element": "glyph-done",
+          "context": "panel-open@1440",
+          "instance": "tbl",
+          "prototype": 6
         },
         {
           "class": "missing",
-          "element": "ic",
-          "context": "default@1440",
-          "instance": "icon-btn",
-          "prototype": 3
+          "element": "glyph-failed",
+          "context": "panel-open@1440"
         },
         {
           "class": "missing",
@@ -19133,45 +18853,103 @@
         {
           "class": "missing",
           "element": "ic",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@390",
-          "instance": "btn[ghost]",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@390",
-          "instance": "chip",
-          "prototype": 2
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@390",
-          "instance": "icon-btn",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "ic",
           "context": "default@390",
           "instance": "tg",
           "prototype": 2
         },
         {
           "class": "missing",
-          "element": "icon-btn",
-          "context": "default@1440"
+          "element": "ic",
+          "context": "effort-menu@1440",
+          "instance": "tg",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "model-menu@1440",
+          "instance": "tg",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "panel-open@1440",
+          "instance": "icon-btn",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "panel-open@1440",
+          "instance": "panel",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "panel-open@1440",
+          "instance": "tg",
+          "prototype": 2
         },
         {
           "class": "missing",
           "element": "icon-btn",
+          "context": "panel-open@1440",
+          "instance": "panel",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "meter",
+          "context": "panel-open@1440",
+          "instance": "panel",
+          "prototype": 5
+        },
+        {
+          "class": "missing",
+          "element": "panel",
+          "context": "default@1440"
+        },
+        {
+          "class": "missing",
+          "element": "panel",
           "context": "default@390"
+        },
+        {
+          "class": "missing",
+          "element": "panel",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "missing",
+          "element": "panel",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "missing",
+          "element": "scope-menu",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "missing",
+          "element": "scope-menu",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "missing",
+          "element": "sh-age",
+          "context": "default@390"
+        },
+        {
+          "class": "missing",
+          "element": "sh-meta",
+          "context": "default@390"
+        },
+        {
+          "class": "missing",
+          "element": "tbl",
+          "context": "panel-open@1440"
         },
         {
           "class": "missing",
@@ -19184,6 +18962,27 @@
           "class": "missing",
           "element": "tg",
           "context": "default@390",
+          "instance": "fold",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "tg",
+          "context": "effort-menu@1440",
+          "instance": "fold",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "tg",
+          "context": "model-menu@1440",
+          "instance": "fold",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "tg",
+          "context": "panel-open@1440",
           "instance": "fold",
           "prototype": 2
         },
@@ -19212,6 +19011,48 @@
           "class": "missing",
           "element": "tr",
           "context": "default@390",
+          "instance": "tg",
+          "prototype": 4
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "effort-menu@1440",
+          "instance": "fold",
+          "prototype": 26
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "effort-menu@1440",
+          "instance": "tg",
+          "prototype": 4
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "model-menu@1440",
+          "instance": "fold",
+          "prototype": 26
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "model-menu@1440",
+          "instance": "tg",
+          "prototype": 4
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "panel-open@1440",
+          "instance": "fold",
+          "prototype": 26
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "panel-open@1440",
           "instance": "tg",
           "prototype": 4
         },
@@ -19225,10 +19066,6 @@
         },
         {
           "class": "unmapped",
-          "element": "app [data-component=\"dropdown-menu\"]"
-        },
-        {
-          "class": "unmapped",
           "element": "app [data-component=\"input\"]"
         },
         {
@@ -19238,6 +19075,10 @@
         {
           "class": "unmapped",
           "element": "app [data-component=\"popover\"]"
+        },
+        {
+          "class": "unmapped",
+          "element": "app [data-component=\"select\"]"
         },
         {
           "class": "unmapped",
@@ -19285,14 +19126,6 @@
         },
         {
           "class": "unmapped",
-          "element": "prototype .composer"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .count"
-        },
-        {
-          "class": "unmapped",
           "element": "prototype .del"
         },
         {
@@ -19326,10 +19159,6 @@
         {
           "class": "unmapped",
           "element": "prototype .diffstat"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .dock"
         },
         {
           "class": "unmapped",
@@ -19405,6 +19234,10 @@
         },
         {
           "class": "unmapped",
+          "element": "prototype .mi"
+        },
+        {
+          "class": "unmapped",
           "element": "prototype .mix-n"
         },
         {
@@ -19461,10 +19294,6 @@
         },
         {
           "class": "unmapped",
-          "element": "prototype .panel"
-        },
-        {
-          "class": "unmapped",
           "element": "prototype .pending"
         },
         {
@@ -19493,6 +19322,10 @@
         },
         {
           "class": "unmapped",
+          "element": "prototype .pop-title"
+        },
+        {
+          "class": "unmapped",
           "element": "prototype .pr-line"
         },
         {
@@ -19517,27 +19350,11 @@
         },
         {
           "class": "unmapped",
-          "element": "prototype .rail"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .rail-foot"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .rail-foot-nav"
-        },
-        {
-          "class": "unmapped",
           "element": "prototype .rail-groups"
         },
         {
           "class": "unmapped",
           "element": "prototype .rail-nav"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .rail-search"
         },
         {
           "class": "unmapped",
@@ -19602,6 +19419,10 @@
         {
           "class": "unmapped",
           "element": "prototype .rg"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .rg-all"
         },
         {
           "class": "unmapped",
@@ -19713,43 +19534,11 @@
         },
         {
           "class": "unmapped",
-          "element": "prototype .scroll"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .scroll-inner"
-        },
-        {
-          "class": "unmapped",
           "element": "prototype .send"
         },
         {
           "class": "unmapped",
           "element": "prototype .session"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .sh"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .sh-age"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .sh-line"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .sh-main"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .sh-meta"
-        },
-        {
-          "class": "unmapped",
-          "element": "prototype .sh-title"
         },
         {
           "class": "unmapped",
@@ -19829,10 +19618,6 @@
         },
         {
           "class": "unmapped",
-          "element": "prototype .transcript"
-        },
-        {
-          "class": "unmapped",
           "element": "prototype .tree"
         },
         {
@@ -19853,6 +19638,22 @@
         },
         {
           "class": "unmapped",
+          "element": "tag gap btn[ghost]"
+        },
+        {
+          "class": "unmapped",
+          "element": "tag gap fold"
+        },
+        {
+          "class": "unmapped",
+          "element": "tag gap icon-btn"
+        },
+        {
+          "class": "unmapped",
+          "element": "tag gap rail-foot"
+        },
+        {
+          "class": "unmapped",
           "element": "tag gap rc"
         },
         {
@@ -19862,26 +19663,6 @@
         {
           "class": "unmapped",
           "element": "tag gap tr"
-        },
-        {
-          "class": "unserved",
-          "element": "/api/s/acme/api/1/changes",
-          "context": "default@1440"
-        },
-        {
-          "class": "unserved",
-          "element": "/api/s/acme/api/1/changes",
-          "context": "default@390"
-        },
-        {
-          "class": "unserved",
-          "element": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0&records=118",
-          "context": "default@1440"
-        },
-        {
-          "class": "unserved",
-          "element": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0&records=118",
-          "context": "default@390"
         }
       ],
       "causes": 33

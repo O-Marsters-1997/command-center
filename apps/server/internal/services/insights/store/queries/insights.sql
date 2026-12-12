@@ -148,3 +148,15 @@ WHERE (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
                 AND (e.at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date)
 GROUP BY t.url, t.feature, t.withdrawn_at
 ORDER BY t.url;
+
+-- name: DailySpend :many
+SELECT (r.proc_started_at AT TIME ZONE sqlc.arg(timezone)::text)::date AS day,
+       COALESCE(SUM(r.cost_usd), 0)::double precision AS spend_usd
+FROM runs r
+JOIN tickets t ON t.url = r.ticket_id
+WHERE r.proc_started_at IS NOT NULL
+  AND (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
+  AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
+  AND (r.proc_started_at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date
+GROUP BY day
+ORDER BY day;

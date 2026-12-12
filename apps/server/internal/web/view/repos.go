@@ -45,6 +45,7 @@ type ImportError struct {
 	Age     string `json:"-"`
 	At      string `json:"at"`
 	Feature string `json:"feature"`
+	Repo    string `json:"repo"`
 	Message string `json:"message"`
 }
 
@@ -75,6 +76,7 @@ type RepoAction struct {
 
 type ReposPage struct {
 	ProjectsPane    `tstype:",extends"`
+	Summary         string                            `json:"summary"`
 	LastImportError option.Option[ImportError]        `json:"last_import_error"`
 	Empty           option.Option[viewkit.EmptyState] `json:"empty"`
 }
@@ -251,11 +253,34 @@ func (r *Reader) Repos(
 	if err != nil {
 		return ReposPage{}, err
 	}
-	page := ReposPage{ProjectsPane: pane, LastImportError: importErr}
+	page := ReposPage{ProjectsPane: pane, Summary: reposSummary(pane.Groups), LastImportError: importErr}
 	if len(pane.Groups) == 0 && pane.Shipped.Hidden == 0 {
 		page.Empty = reposConsole()
 	}
 	return page, nil
+}
+
+func reposSummary(groups []RepoGroup) string {
+	var repoCount, refused, syncing int
+	for _, g := range groups {
+		repoCount += len(g.Rows)
+		for _, row := range g.Rows {
+			switch row.Glyph {
+			case derive.GlyphFailed:
+				refused++
+			case derive.GlyphRunning:
+				syncing++
+			}
+		}
+	}
+	parts := []string{counted(repoCount, "repo", "repos")}
+	if refused > 0 {
+		parts = append(parts, fmt.Sprintf("%d refused", refused))
+	}
+	if syncing > 0 {
+		parts = append(parts, fmt.Sprintf("%d syncing", syncing))
+	}
+	return strings.Join(parts, " · ")
 }
 
 func (r *Reader) projectsPane(
@@ -503,6 +528,7 @@ func (r *Reader) importError(ctx context.Context, now time.Time) (option.Option[
 		Age:     relative(now, lastErr.At).Age,
 		At:      lastErr.At.UTC().Format(time.RFC3339),
 		Feature: lastErr.Feature,
+		Repo:    lastErr.Repo,
 		Message: lastErr.Message,
 	}), nil
 }

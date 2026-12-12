@@ -24,7 +24,7 @@ export function Checkbox(props: CheckboxProps) {
       onChange={(checked) => props.onChange?.(checked)}
     >
       <KCheckbox.Input />
-      <KCheckbox.Control class="inline-flex size-4 cursor-pointer items-center justify-center rounded-xs border border-border bg-surface data-checked:border-transparent data-checked:bg-accent data-checked:text-accent-on data-indeterminate:border-transparent data-indeterminate:bg-accent data-indeterminate:text-accent-on focus-within:shadow-focus">
+      <KCheckbox.Control class="inline-flex size-3.5 cursor-pointer items-center justify-center rounded-xs border border-border bg-surface data-checked:border-transparent data-checked:bg-accent data-checked:text-accent-on data-indeterminate:border-transparent data-indeterminate:bg-accent data-indeterminate:text-accent-on focus-within:shadow-focus">
         <KCheckbox.Indicator>
           <span class="-mt-px block h-2 w-1 rotate-45 border-r-[1.5px] border-b-[1.5px] border-current" />
         </KCheckbox.Indicator>

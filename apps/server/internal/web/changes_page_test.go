@@ -37,6 +37,7 @@ type commentBody struct {
 
 type changesBody struct {
 	Tip         string `json:"tip"`
+	Branch      string `json:"branch"`
 	Added       int    `json:"added"`
 	Deleted     int    `json:"deleted"`
 	CanFollowUp bool   `json:"can_follow_up"`
@@ -144,6 +145,9 @@ func TestChangesPage(t *testing.T) {
 		if len(got.Files) != 2 || got.Added != 2 || got.Tip != sha {
 			t.Fatalf("GET %s files, added, tip = %d, %d, %q, want 2, 2, %q", changesAPI, len(got.Files), got.Added, got.Tip, sha)
 		}
+		if got.Branch != "cc-1" {
+			t.Errorf("GET %s branch = %q, want %q", changesAPI, got.Branch, "cc-1")
+		}
 		protected := 0
 		for _, f := range got.Files {
 			if f.DiffHash == "" {
@@ -155,6 +159,34 @@ func TestChangesPage(t *testing.T) {
 		}
 		if protected != 1 {
 			t.Errorf("GET %s protected files = %d, want 1", changesAPI, protected)
+		}
+	})
+
+	t.Run("the session page counts the files the review lists", func(t *testing.T) {
+		t.Parallel()
+		st, dataDir := changesFixture(t, func(repo string) string { return gittest.Run(t, repo, "rev-parse", "cc-1") })
+		rec := do(t, openServer(st, fixedClock(testNow), dataDir), http.MethodGet, "/api/s/acme/web/1", req{})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /api/s/acme/web/1 = %d %q, want 200", rec.Code, rec.Body)
+		}
+		if got := decode[struct {
+			ReviewFiles int `json:"review_files"`
+		}](t, rec).ReviewFiles; got != 2 {
+			t.Errorf("GET /api/s/acme/web/1 review_files = %d, want 2", got)
+		}
+	})
+
+	t.Run("the session page still loads when the diff cannot be read", func(t *testing.T) {
+		t.Parallel()
+		st, dataDir := changesFixture(t, func(string) string { return "0123456789abcdef0123456789abcdef01234567" })
+		rec := do(t, openServer(st, fixedClock(testNow), dataDir), http.MethodGet, "/api/s/acme/web/1", req{})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /api/s/acme/web/1 = %d %q, want 200", rec.Code, rec.Body)
+		}
+		if got := decode[struct {
+			ReviewFiles int `json:"review_files"`
+		}](t, rec).ReviewFiles; got != 0 {
+			t.Errorf("GET /api/s/acme/web/1 review_files = %d, want 0", got)
 		}
 	})
 

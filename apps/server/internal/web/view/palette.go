@@ -29,8 +29,13 @@ type PaletteEntry struct {
 	Path  string           `json:"path"`
 }
 
-type Palette struct {
+type PaletteGroup struct {
+	Label   string         `json:"label"`
 	Entries []PaletteEntry `json:"entries"`
+}
+
+type Palette struct {
+	Groups []PaletteGroup `json:"groups"`
 }
 
 func (r *Reader) Palette(ctx context.Context, now time.Time, params RailParams) (Palette, error) {
@@ -47,11 +52,11 @@ func paletteFromFrame(f frame, params RailParams) Palette {
 	rows := scopeRailRows(f.rows, params)
 	scope := Params{Project: params.Project}
 	nav := railNav(f, "")
-	entries := []PaletteEntry{}
+	var sessions, featureEntries, repos, pages []PaletteEntry
 
 	for _, item := range slices.Concat(nav.Items, nav.Foot) {
 		if item.Path != "" {
-			entries = append(entries, PaletteEntry{
+			pages = append(pages, PaletteEntry{
 				Kind: PalettePage, Glyph: derive.GlyphUnknown, Title: item.Label, Meta: item.Key, Path: item.Path,
 			})
 		}
@@ -60,9 +65,9 @@ func paletteFromFrame(f frame, params RailParams) Palette {
 	features := map[string]derive.GlyphWord{}
 	for _, row := range rows {
 		if path := viewkit.SessionPath(row.URL); path != "" {
-			entries = append(entries, PaletteEntry{
+			sessions = append(sessions, PaletteEntry{
 				Kind: PaletteSession, Glyph: row.Glyph, Title: cmp.Or(row.Title, row.Ticket()),
-				Meta: row.Ticket(), Path: scope.withScope(path),
+				Meta: sessionMeta(row), Path: scope.withScope(path),
 			})
 		}
 		if row.Feature != "" {
@@ -70,7 +75,7 @@ func paletteFromFrame(f frame, params RailParams) Palette {
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(features)) {
-		entries = append(entries, PaletteEntry{
+		featureEntries = append(featureEntries, PaletteEntry{
 			Kind: PaletteFeature, Glyph: features[name], Title: name, Meta: "feature",
 			Path: scope.withScope(FeaturePath(name)),
 		})
@@ -83,12 +88,30 @@ func paletteFromFrame(f frame, params RailParams) Palette {
 		if params.Project != "" && !slices.Contains(params.ProjectRepos, repo.Name) {
 			continue
 		}
-		entries = append(entries, PaletteEntry{
+		repos = append(repos, PaletteEntry{
 			Kind: PaletteRepo, Glyph: trackedRow(repo, 0).Glyph, Title: repo.Name, Meta: repo.Project,
 			Path: RepoPath(repo.Name),
 		})
 	}
-	return Palette{Entries: entries}
+	var groups []PaletteGroup
+	for _, g := range []PaletteGroup{
+		{Label: "Sessions", Entries: sessions},
+		{Label: "Features", Entries: featureEntries},
+		{Label: "Repos", Entries: repos},
+		{Label: "Pages", Entries: pages},
+	} {
+		if len(g.Entries) > 0 {
+			groups = append(groups, g)
+		}
+	}
+	return Palette{Groups: groups}
+}
+
+func sessionMeta(row Row) string {
+	if row.Feature == "" {
+		return row.Ticket()
+	}
+	return row.Ticket() + " · " + row.Feature
 }
 
 var louderOrder = []derive.GlyphWord{

@@ -45,5 +45,5 @@ export const Rows: Story = {
       </>
     ),
   },
-  parameters: why("a key sheet pairs a wide key column with what each key does."),
+  parameters: why("a key sheet lists what each key does with the key at the right edge."),
 };

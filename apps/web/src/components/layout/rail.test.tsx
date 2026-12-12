@@ -143,6 +143,7 @@ test("the sidebar renders the nav, its badges and the scope menu from the view m
       ],
       foot: [
         navItem({ label: "Activity", path: "/activity", key: "g a", icon: "activity" }),
+        navItem({ label: "Logs", path: "/logs", key: "g l", icon: "log" }),
         navItem({ label: "Shortcuts", path: "", key: "?", icon: "keys" }),
       ],
       scope: "acme",
@@ -165,10 +166,11 @@ test("the sidebar renders the nav, its badges and the scope menu from the view m
   expect(container.querySelector('#sidebar-nav [aria-current="page"]')?.textContent).toBe("Insights");
   expect(container.querySelector("#sidebar-head summary")?.textContent).toBe("acme");
   const scopes = [...container.querySelectorAll<HTMLAnchorElement>("#sidebar-head nav a")];
-  expect(scopes.map((a) => a.dataset.key)).toEqual(["⌘0", "⌘1"]);
+  expect(scopes.map((a) => a.dataset.key)).toEqual(["⌘0", "⌘1", undefined]);
   expect(container.querySelector('#sidebar-head [aria-current="true"]')?.getAttribute("href")).toBe("/tickets?project=acme");
   expect(container.querySelector('#sidebar [data-key="?"]')?.textContent).toContain("Shortcuts");
   expect(container.querySelector("#activity-button")?.textContent).toContain("Activity");
+  expect(container.querySelector('#rail-footer a[href="/logs"]')?.textContent).toBe("Logs");
 });
 
 test("the menu button opens the rail on a phone and the route change closes it", async () => {

@@ -37,11 +37,13 @@ type Chrome struct {
 type Home struct {
 	Chrome   `tstype:",extends"`
 	Sub      string                            `json:"sub"`
+	Counts   HomeCounts                        `json:"counts"`
 	Needs    []InboxItem                       `json:"needs"`
 	Running  []RunningItem                     `json:"running"`
 	Next     []NextItem                        `json:"next"`
 	Usage    Usage                             `json:"usage"`
 	Features []FeatureProgress                 `json:"features"`
+	Merged   []MergedItem                      `json:"merged"`
 	Recap    option.Option[Recap]              `json:"recap"`
 	Console  option.Option[viewkit.EmptyState] `json:"console"`
 	Empty    HomeEmpty                         `json:"empty"`

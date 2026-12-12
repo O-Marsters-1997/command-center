@@ -43,7 +43,7 @@ type reconciler interface {
 		ctx context.Context, feature, repo string, tickets []reconcile.ImportedTicket, now time.Time,
 	) error
 	EditTicket(ctx context.Context, ticketURL, branch string, blockedBy []string) error
-	RecordImportRefusal(ctx context.Context, feature, ticketURL, message string, now time.Time) error
+	RecordImportRefusal(ctx context.Context, feature, repo, ticketURL, message string, now time.Time) error
 	RecordTickError(ctx context.Context, at time.Time, msg string) error
 	PruneHistory(ctx context.Context, now time.Time) error
 }

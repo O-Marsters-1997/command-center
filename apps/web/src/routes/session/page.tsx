@@ -16,7 +16,7 @@ import { SettledSummary } from "@cc/ui/settled-summary.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
-import { DetailsPanel, detailsPanelId } from "../../components/layout/details-panel.tsx";
+import { DetailsPanel } from "../../components/layout/details-panel.tsx";
 import { ChangesPage } from "../changes/page.tsx";
 import { useView } from "../../api/views.ts";
 import { get } from "../../api/client.ts";
@@ -32,26 +32,33 @@ const pulseCard =
 const pulseLimits = "mt-4 grid list-none gap-4 p-0";
 const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
 const stackRowBase =
-  "flex min-h-[30px] items-center gap-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
+  "flex min-h-7 items-center gap-2 -mx-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
 const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
 const stackFoldRow = `${stackRowBase} text-muted`;
 const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
-const stackHeading = "mb-1 flex items-center gap-1.5 text-xs font-medium text-muted";
+const stackHeading = "mb-2 flex items-baseline gap-2 text-xs font-semibold text-fg-2";
+const pnSection = "flex flex-col border-b border-border-soft px-4 py-3.5 last:border-b-0";
+const tbl =
+  "w-full border-collapse text-sm [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t";
+const tblNum = "text-right tabular-nums text-muted [&:is(td,th)]:pr-0";
 const stackCount = "font-normal text-meta tabular-nums";
 
 function LiveLog(props: { path: string }) {
-  const [items, setItems] = createSignal<LiveItem[]>([], { name: "live-log-items" });
+  const [items, setItems] = createSignal<LiveItem[]>([], {
+    name: "live-log-items",
+  });
   let end!: HTMLDivElement;
   let pinned = true;
 
   const onScroll = () => {
-    const el = document.documentElement;
-    pinned = isPinned(el.scrollTop, el.clientHeight, el.scrollHeight);
+    const el = end.closest("[data-part=scroll]");
+    if (el) pinned = isPinned(el.scrollTop, el.clientHeight, el.scrollHeight);
   };
   onSettled(() => {
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const scroller = end.closest("[data-part=scroll]");
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller?.removeEventListener("scroll", onScroll);
   });
 
   createEffect(
@@ -100,7 +107,10 @@ function RawLogTable(props: { page: SessionPage }) {
           name="kind"
           label="kind"
           value={props.page.raw_log.filter.type}
-          options={[{ value: "", label: "all kinds" }, ...props.page.raw_log.types.map((t) => ({ value: t, label: t }))]}
+          options={[
+            { value: "", label: "all kinds" },
+            ...props.page.raw_log.types.map((t) => ({ value: t, label: t })),
+          ]}
         />
         <SearchInput
           name="q"
@@ -123,37 +133,37 @@ function RawLogTable(props: { page: SessionPage }) {
           label="raw log"
           tableClass="table-fixed [&_td]:pt-2.5 [&_td]:align-top [&_td]:whitespace-nowrap [&_th:nth-child(-n+3)]:w-28"
         >
-            <thead>
-              <tr>
-                <th scope="col">time</th>
-                <th scope="col">kind</th>
-                <th scope="col">tool</th>
-                <th scope="col">summary</th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={props.page.raw_log.lines}>
-                {(l) => (
-                  <tr id={`raw-${l.N}`}>
-                    <td class="font-mono">
-                      <Show when={l.Failed}>
-                        <StatusDot word="failed" />{" "}
-                      </Show>
-                      {l.At}
-                    </td>
-                    <td>{l.Type}</td>
-                    <td class="font-mono">{l.Tool}</td>
-                    <td>
-                      <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
-                        <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
-                          {l.JSON}
-                        </pre>
-                      </Collapsible>
-                    </td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
+          <thead>
+            <tr>
+              <th scope="col">time</th>
+              <th scope="col">kind</th>
+              <th scope="col">tool</th>
+              <th scope="col">summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            <For each={props.page.raw_log.lines}>
+              {(l) => (
+                <tr id={`raw-${l.N}`}>
+                  <td class="font-mono">
+                    <Show when={l.Failed}>
+                      <StatusDot word="failed" />{" "}
+                    </Show>
+                    {l.At}
+                  </td>
+                  <td>{l.Type}</td>
+                  <td class="font-mono">{l.Tool}</td>
+                  <td>
+                    <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
+                      <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        {l.JSON}
+                      </pre>
+                    </Collapsible>
+                  </td>
+                </tr>
+              )}
+            </For>
+          </tbody>
         </Table>
       </Show>
     </Show>
@@ -265,37 +275,37 @@ function Insights(props: { page: SessionPage }) {
         <h2>Runs</h2>
         <Show when={props.page.insights.runs.length} fallback={<EmptyState>No runs yet.</EmptyState>}>
           <Table label="runs">
-              <thead>
-                <tr>
-                  <th scope="col">step</th>
-                  <th scope="col">start</th>
-                  <th scope="col">duration</th>
-                  <th scope="col">tokens</th>
-                  <th scope="col">cost</th>
-                  <th scope="col">tool calls</th>
-                  <th scope="col">outcome</th>
-                </tr>
-              </thead>
-              <tbody>
-                <For each={props.page.insights.runs}>
-                  {(r) => (
-                    <tr>
-                      <td>
-                        <Collapsible summary={r.step}>
-                          <p class="text-muted text-xs">{r.mix || "No tool calls."}</p>
-                          <a href={`${props.page.transcript_path}?run=${r.id}`}>Open transcript</a>
-                        </Collapsible>
-                      </td>
-                      <td class="font-mono">{r.start}</td>
-                      <td class="font-mono">{r.duration}</td>
-                      <td class="font-mono">{r.tokens}</td>
-                      <td class="font-mono">{r.cost || "—"}</td>
-                      <td class="font-mono">{r.tool_calls}</td>
-                      <td>{r.outcome}</td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
+            <thead>
+              <tr>
+                <th scope="col">step</th>
+                <th scope="col">start</th>
+                <th scope="col">duration</th>
+                <th scope="col">tokens</th>
+                <th scope="col">cost</th>
+                <th scope="col">tool calls</th>
+                <th scope="col">outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={props.page.insights.runs}>
+                {(r) => (
+                  <tr>
+                    <td>
+                      <Collapsible summary={r.step}>
+                        <p class="text-muted text-xs">{r.mix || "No tool calls."}</p>
+                        <a href={`${props.page.transcript_path}?run=${r.id}`}>Open transcript</a>
+                      </Collapsible>
+                    </td>
+                    <td class="font-mono">{r.start}</td>
+                    <td class="font-mono">{r.duration}</td>
+                    <td class="font-mono">{r.tokens}</td>
+                    <td class="font-mono">{r.cost || "—"}</td>
+                    <td class="font-mono">{r.tool_calls}</td>
+                    <td>{r.outcome}</td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
           </Table>
         </Show>
       </div>
@@ -354,7 +364,7 @@ function StackDetails(props: { page: SessionPage }) {
   return (
     <>
       <Show when={stack().feature}>
-        <header class="flex flex-col gap-2">
+        <header class={`${pnSection} gap-2`}>
           <h2 class="m-0 flex items-center gap-2 text-md font-semibold tracking-tight">
             <span>{stack().feature}</span>
           </h2>
@@ -383,7 +393,7 @@ function StackDetails(props: { page: SessionPage }) {
           </nav>
         </header>
       </Show>
-      <section class="flex flex-col gap-0.5 border-t border-border-soft pt-3" aria-labelledby="stack-this">
+      <section class={pnSection} aria-labelledby="stack-this">
         <h3 id="stack-this" class={stackHeading}>
           This ticket
         </h3>
@@ -399,38 +409,40 @@ function StackDetails(props: { page: SessionPage }) {
           <p class="m-0 text-xs text-meta">Nothing blocks it and nothing waits on it.</p>
         </Show>
       </section>
-      <DescriptionList>
-        <dt>Spend</dt>
-        <dd class="font-mono">
-          <Show when={props.page.row.spend_pct_week > 0} fallback="—">
-            {props.page.row.spend_pct_week.toFixed(2)}% of week
-          </Show>
-        </dd>
-        <dt>Cost</dt>
-        <dd class="font-mono">{props.page.row.cost || "—"}</dd>
-      </DescriptionList>
-      <details>
-        <summary class={stackFoldSummary}>Edit blockers</summary>
-        <form
-          method="post"
-          action="/api/ticket"
-          class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
-        >
-          <input type="hidden" name="ticket" value={props.page.row.url} />
-          <input type="hidden" name="branch" value={props.page.row.branch} />
-          <input type="hidden" name="return" value={props.page.transcript_path} />
-          <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend class="sr-only">Blockers</legend>
-            <For each={props.page.row.blocked_by}>
-              {(b) => <Input name="blocked_by" value={b} aria-label="blocked by" />}
-            </For>
-            <Input name="blocked_by" placeholder="add a blocker URL" aria-label="add a blocker" />
-          </fieldset>
-          <button type="submit" class={button()}>
-            save
-          </button>
-        </form>
-      </details>
+      <div class={`${pnSection} gap-2`}>
+        <DescriptionList>
+          <dt>Spend</dt>
+          <dd class="font-mono">
+            <Show when={props.page.row.spend_pct_week > 0} fallback="—">
+              {props.page.row.spend_pct_week.toFixed(2)}% of week
+            </Show>
+          </dd>
+          <dt>Cost</dt>
+          <dd class="font-mono">{props.page.row.cost || "—"}</dd>
+        </DescriptionList>
+        <details>
+          <summary class={stackFoldSummary}>Edit blockers</summary>
+          <form
+            method="post"
+            action="/api/ticket"
+            class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
+          >
+            <input type="hidden" name="ticket" value={props.page.row.url} />
+            <input type="hidden" name="branch" value={props.page.row.branch} />
+            <input type="hidden" name="return" value={props.page.transcript_path} />
+            <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend class="sr-only">Blockers</legend>
+              <For each={props.page.row.blocked_by}>
+                {(b) => <Input name="blocked_by" value={b} aria-label="blocked by" />}
+              </For>
+              <Input name="blocked_by" placeholder="add a blocker URL" aria-label="add a blocker" />
+            </fieldset>
+            <button type="submit" class={button()}>
+              save
+            </button>
+          </form>
+        </details>
+      </div>
     </>
   );
 }
@@ -440,23 +452,27 @@ function SessionFacts(props: { page: SessionPage }) {
   return (
     <>
       <Show when={page().prurl}>
-        <a class="flex items-baseline gap-2 text-sm" href={page().prurl} target="_blank" rel="noopener">
-          <span class="font-mono">#{page().row.pr_number}</span>
-          <span class="min-w-0 flex-1 truncate">{page().row.title}</span>
-        </a>
+        <div class={pnSection}>
+          <a class="flex items-baseline gap-2 text-sm" href={page().prurl} target="_blank" rel="noopener">
+            <span class="font-mono">#{page().row.pr_number}</span>
+            <span class="min-w-0 flex-1 truncate">{page().row.title}</span>
+          </a>
+        </div>
       </Show>
-      <dl class="m-0 grid grid-cols-2 gap-2" aria-label="Session figures">
-        <For each={page().insights.figures}>
-          {(f) => (
-            <div class="flex flex-col gap-0.5 rounded-lg bg-surface-2 px-3 py-2">
-              <dt class="text-xs text-muted">{f.label}</dt>
-              <dd class="m-0 font-mono text-md font-semibold tabular-nums">{f.value}</dd>
-            </div>
-          )}
-        </For>
-      </dl>
+      <div class={pnSection}>
+        <dl class="m-0 grid grid-cols-2 gap-2" aria-label="Session figures">
+          <For each={page().insights.figures}>
+            {(f) => (
+              <div class="flex flex-col gap-0.5 rounded-lg bg-surface-2 px-3 py-2">
+                <dt class="text-xs text-muted">{f.label}</dt>
+                <dd class="m-0 font-mono text-md font-semibold tabular-nums">{f.value}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
+      </div>
       <Show when={page().protected_links.length}>
-        <section aria-label="Protected changes" class="flex flex-col gap-1">
+        <section aria-label="Protected changes" class={pnSection}>
           <h3 class={stackHeading}>Protected paths</h3>
           <ul class="m-0 flex list-none flex-col gap-1 p-0 font-mono text-xs">
             <For each={page().protected_links}>
@@ -474,7 +490,7 @@ function SessionFacts(props: { page: SessionPage }) {
           </ul>
         </section>
       </Show>
-      <section aria-label="Checks" class="flex flex-col gap-1">
+      <section aria-label="Checks" class={pnSection}>
         <h3 class={stackHeading}>
           Checks
           <Show when={page().row.checks_total}>
@@ -484,38 +500,70 @@ function SessionFacts(props: { page: SessionPage }) {
           </Show>
         </h3>
         <Show when={page().row.checks.length} fallback={<p class="m-0 text-xs text-meta">No checks yet.</p>}>
-          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
-            <For each={page().row.checks}>
-              {(c) => (
-                <li class="flex items-center gap-2" data-glyph={c.conclusion}>
-                  <span class="min-w-0 flex-1 truncate">{c.name}</span>
-                  <span class="font-mono text-meta tabular-nums">{c.elapsed}</span>
-                </li>
-              )}
-            </For>
-          </ul>
+          <table class={tbl}>
+            <tbody>
+              <For each={page().row.checks}>
+                {(c) => (
+                  <tr>
+                    <td>
+                      <StatusDot word={c.glyph} title={c.conclusion} />
+                    </td>
+                    <td>{c.name}</td>
+                    <td class="text-muted">{c.attempt}</td>
+                    <td class={tblNum}>{c.elapsed}</td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
         </Show>
       </section>
       <Show when={page().insights.runs.length}>
-        <section aria-label="Runs" class="flex flex-col gap-1">
+        <section aria-label="Runs" class={pnSection}>
           <h3 class={stackHeading}>Runs</h3>
-          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
-            <For each={page().insights.runs}>
-              {(r) => (
-                <li class="flex items-baseline gap-2">
-                  <a class="min-w-0 flex-1 truncate" href={`${page().transcript_path}?run=${r.id}`}>
-                    {r.step}
-                  </a>
-                  <span class="font-mono text-meta tabular-nums">{r.duration}</span>
-                  <span class="font-mono text-meta tabular-nums">{r.tokens}</span>
-                </li>
-              )}
-            </For>
-          </ul>
+          <table class={tbl}>
+            <thead>
+              <tr>
+                <th>
+                  <span class="sr-only">State</span>
+                </th>
+                <th>Step</th>
+                <th>Start</th>
+                <th class={tblNum}>Time</th>
+                <th class={tblNum}>Tokens</th>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={page().insights.runs}>
+                {(r, i) => (
+                  <>
+                    <Show when={r.run_group && r.run_group !== page().insights.runs[i() - 1]?.run_group}>
+                      <tr>
+                        <td colspan={5} class="text-xs font-semibold text-fg-2">
+                          {r.run_group}
+                        </td>
+                      </tr>
+                    </Show>
+                    <tr>
+                      <td>
+                        <StatusDot word={r.glyph} title={r.outcome} />
+                      </td>
+                      <td>
+                        <a href={`${page().transcript_path}?run=${r.id}`}>{r.step}</a>
+                      </td>
+                      <td class="text-muted">{r.start}</td>
+                      <td class={tblNum}>{r.duration}</td>
+                      <td class={tblNum}>{r.tokens}</td>
+                    </tr>
+                  </>
+                )}
+              </For>
+            </tbody>
+          </table>
         </section>
       </Show>
       <Show when={page().insights.tools.length}>
-        <section aria-label="Tool calls by kind" class="flex flex-col gap-1">
+        <section aria-label="Tool calls by kind" class={pnSection}>
           <h3 class={stackHeading}>Tool calls</h3>
           <ul class="m-0 grid list-none gap-1.5 p-0 text-xs [&_.meter]:h-1 [&_.meter]:w-auto">
             <For each={page().insights.tools}>
@@ -539,8 +587,11 @@ function SessionFacts(props: { page: SessionPage }) {
 function StackActivity(props: { page: SessionPage }) {
   const stack = () => props.page.stack;
   return (
-    <Show when={stack().feature} fallback={<p class="m-0 text-xs text-meta">Not part of a feature.</p>}>
-      <section class="flex flex-col gap-0.5 pt-3" aria-labelledby="stack-live">
+    <Show
+      when={stack().feature}
+      fallback={<p class={`${pnSection} m-0 text-xs text-meta`}>Not part of a feature.</p>}
+    >
+      <section class={pnSection} aria-labelledby="stack-live">
         <h3 id="stack-live" class={stackHeading}>
           In flight <span class={stackCount}>{stack().in_flight.length}</span>
         </h3>
@@ -582,7 +633,9 @@ function DiffTab(props: { page: SessionPage }) {
             <For each={changes.files}>
               {(f) => (
                 <li class="flex items-baseline gap-2 py-0.5">
-                  <span class="min-w-0 flex-1 overflow-hidden font-mono text-ellipsis whitespace-nowrap">{f.Path}</span>
+                  <span class="min-w-0 flex-1 overflow-hidden font-mono text-ellipsis whitespace-nowrap">
+                    {f.Path}
+                  </span>
                   <span class="flex-none font-mono text-add">+{f.Added}</span>
                   <span class="flex-none font-mono text-del">−{f.Deleted}</span>
                 </li>
@@ -615,51 +668,65 @@ function StackPanel(props: { page: SessionPage }) {
 
 function SessionBody(props: { page: SessionPage }) {
   const verbs = createVerbs(() => props.page);
+  let scroller: HTMLDivElement | undefined;
   onSettled(() => {
-    if (!window.matchMedia?.("(min-width: 1180px)").matches) return;
-    const frame = requestAnimationFrame(() => {
-      const panel = document.getElementById(detailsPanelId);
-      if (panel && !panel.matches(":popover-open")) panel.showPopover();
-    });
-    return () => cancelAnimationFrame(frame);
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
   });
   return (
     <article
-      class="session flex min-h-screen flex-col min-[1180px]:has-[#details-panel:popover-open]:pr-[calc(var(--panel-w)+1rem)]"
+      class={[
+        "session h-dvh",
+        props.page.review
+          ? "flex flex-col"
+          : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
+      ]}
       data-session={props.page.row.url}
     >
-      <SessionHeader page={props.page} verbs={verbs} />
+      <Show when={!props.page.review}>
+        <SessionHeader page={props.page} verbs={verbs} />
+      </Show>
       <Show
         when={!props.page.review}
         fallback={
-          <div class="min-w-0 flex-1">
+          <div class="min-h-0 min-w-0 flex-1">
             <ChangesPage />
           </div>
         }
       >
-        <div class="mx-auto flex w-full max-w-(--col-w) min-w-0 flex-1 flex-col gap-[18px] px-8 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5">
-          <Show when={props.page.settled}>
-            {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}
-          </Show>
-          <Show
-            when={props.page.insights_on}
-            fallback={
-              <Show
-                when={props.page.raw}
-                fallback={<ReaderTranscript page={props.page} live={(path) => <LiveLog path={path} />} />}
-              >
-                <RawLogTable page={props.page} />
-              </Show>
-            }
+        <div
+          ref={scroller}
+          data-part="scroll"
+          class="min-h-0 min-w-0 overflow-y-auto overscroll-contain mask-[linear-gradient(to_bottom,transparent,black_16px)]"
+        >
+          <div
+            data-part="scroll-inner"
+            class="mx-auto w-full max-w-(--col-w) min-w-0 px-8 [&>*+*]:mt-[18px] pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
           >
-            <Insights page={props.page} />
-          </Show>
+            <Show when={props.page.settled}>
+              {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}
+            </Show>
+            <Show
+              when={props.page.insights_on}
+              fallback={
+                <Show
+                  when={props.page.raw}
+                  fallback={<ReaderTranscript page={props.page} live={(path) => <LiveLog path={path} />} />}
+                >
+                  <RawLogTable page={props.page} />
+                </Show>
+              }
+            >
+              <Insights page={props.page} />
+            </Show>
+          </div>
         </div>
         <Show when={!props.page.settled}>
           <Dock page={props.page} verbs={verbs} />
         </Show>
       </Show>
-      <StackPanel page={props.page} />
+      <Show when={!props.page.review}>
+        <StackPanel page={props.page} />
+      </Show>
       <VerbDialogs page={props.page} verbs={verbs} />
     </article>
   );

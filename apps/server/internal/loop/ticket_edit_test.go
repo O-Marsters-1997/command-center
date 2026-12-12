@@ -113,8 +113,8 @@ func TestEditTicket(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LastImportError(): %v", err)
 		}
-		if !failed || lastErr.Feature != "project:x" || !strings.Contains(lastErr.Message, outsider) {
-			t.Errorf("LastImportError = %+v, failed=%v, want project:x naming %s", lastErr, failed, outsider)
+		if !failed || lastErr.Feature != "project:x" || lastErr.Repo != "alpha" || !strings.Contains(lastErr.Message, outsider) {
+			t.Errorf("LastImportError = %+v, failed=%v, want project:x on alpha naming %s", lastErr, failed, outsider)
 		}
 	})
 }

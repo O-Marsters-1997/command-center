@@ -38,3 +38,17 @@ export const Links: Story = {
   ),
   parameters: why("a list filter shows its counts and marks the current one."),
 };
+
+export const LinksWithIcons: Story = {
+  args: { label: "factory views", tabs: [] },
+  render: () => (
+    <TabLinks
+      label="factory views"
+      links={[
+        { href: "/factory?tab=queue", label: "Queue", icon: "launch", current: true },
+        { href: "/factory?tab=pipeline", label: "Pipeline", icon: "board" },
+      ]}
+    />
+  ),
+  parameters: why("a page's views carry an icon each so the two read apart at a glance."),
+};

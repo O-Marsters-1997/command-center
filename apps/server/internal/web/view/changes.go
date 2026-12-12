@@ -58,6 +58,7 @@ type TreeDir struct {
 type ChangesPage struct {
 	Changes     `tstype:",extends"`
 	SessionPath string         `json:"session_path"`
+	Branch      string         `json:"branch"`
 	Tree        TreeDir        `json:"tree"`
 	Reason      derive.Reason  `json:"reason"`
 	Request     RequestChanges `json:"request"`
@@ -141,6 +142,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 	return ChangesPage{
 		Changes:     changes,
 		SessionPath: self,
+		Branch:      row.Branch,
 		Tree:        buildTree(changes.Files),
 		Reason:      entry.Reason,
 		Request:     NewRequestChanges(self, tip, changes.CanFollowUp, entry.Reason, "", pending),

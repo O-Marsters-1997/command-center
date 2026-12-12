@@ -34,6 +34,7 @@ type Board struct {
 	Chrome           `tstype:",extends"`
 	Groups           []Group                           `json:"groups"`
 	Sections         []Section                         `json:"sections"`
+	Columns          []Section                         `json:"columns"`
 	Tabs             []FilterTab                       `json:"tabs"`
 	Context          RowContext                        `json:"context"`
 	BoardPath        string                            `json:"board_path"`
@@ -56,6 +57,7 @@ type Board struct {
 	Empty            option.Option[viewkit.EmptyState] `json:"empty"`
 	Done             option.Option[DoneTab]            `json:"done"`
 	DoneLink         option.Option[DoneLink]           `json:"done_link"`
+	Copy             BoardCopy                         `json:"copy"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -374,23 +376,35 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	}
 	recent := []FeatureEvent{}
 	features := []FeatureProgress{}
+	columns := []Section{}
+	facts := []viewkit.Figure{
+		{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
+		{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},
+		{Label: "Merged", Value: strconv.Itoa(merged)},
+	}
 	if params.Feature != "" {
-		features = featureChoices(homeFeatures(rows), params.Feature, merged, pct, len(scoped))
+		columns = Columns(scoped)
+		ticketSpend, err := r.reconcile.BoardTicketSpend(ctx, params.Repo, params.Feature)
+		if err != nil {
+			return Board{}, fmt.Errorf("load feature spend: %w", err)
+		}
+		total := 0.0
+		for _, row := range scoped {
+			total += ticketSpend[row.URL].TotalUSD()
+		}
+		facts = append(facts, viewkit.Figure{Label: "Spent", Value: dollars(total)})
+		features = featureChoices(homeFeatures(rows, f.snap), params.Feature, merged, pct, len(scoped))
 		recent = featureRecent(f.history, f.in.Runs, scoped, now)
 	}
 	return Board{
-		Recent:   recent,
-		Features: features,
-		WaveLine: waveLine(waves),
-		Empty:    empty,
-		Waves:    waves,
-		Sub:      fmt.Sprintf("%d of %d merged", merged, len(scoped)),
-		Pct:      pct,
-		Facts: []viewkit.Figure{
-			{Label: "Tickets", Value: strconv.Itoa(len(scoped))},
-			{Label: "Waves", Value: strconv.Itoa(derive.WaveCount(blocking))},
-			{Label: "Merged", Value: strconv.Itoa(merged)},
-		},
+		Recent:           recent,
+		Features:         features,
+		WaveLine:         waveLine(waves),
+		Empty:            empty,
+		Waves:            waves,
+		Sub:              fmt.Sprintf("%d of %d merged", merged, len(scoped)),
+		Pct:              pct,
+		Facts:            facts,
 		Context:          context,
 		Launched:         launched,
 		TicketCount:      len(scoped),
@@ -399,10 +413,12 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
 		WaveCount:        derive.WaveCount(blocking),
 		LaunchCount:      len(launchable),
-		Preview:          launchPreviewView(f.snap, launchable),
+		Preview:          launchPreviewView(f.snap, launchable, f.spent, f.now),
 		Chrome:           chrome,
+		Copy:             boardCopy(openCount(scoped), distinctCount(scoped, func(r Row) string { return r.Feature }), len(scoped), chrome.RepoScope != ""),
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),
+		Columns:          columns,
 		Tabs:             filterTabs(sections, params, done.total),
 		Done:             done.tab,
 		DoneLink:         done.link,

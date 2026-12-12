@@ -4,10 +4,10 @@ import {
   dependentsOf,
   initialTicked,
   missingBlockersOf,
+  inFlight,
+  inSection,
   REFUSED,
-  sectionsFor,
   toggleResult,
-  whenLabel,
 } from "./logic";
 import type { Candidate } from "./logic";
 
@@ -22,6 +22,7 @@ function candidate(over: Partial<Candidate> & { url: string }): Candidate {
     base: "",
     base_verdict: "",
     prompt_hash: `hash-${over.url}`,
+    meta: "",
     blocked_by: null,
     ...over,
   };
@@ -101,31 +102,18 @@ describe("missingBlockersOf", () => {
   });
 });
 
-describe("whenLabel", () => {
-  test("a ready ticket shows its repo", () => {
-    const c = candidate({ url: "a", repo: "olly/x" });
-    expect(whenLabel(c, [c])).toBe("olly/x");
-  });
-
-  test("an on-unlock ticket names its blockers by their supplied refs", () => {
-    const blocker = candidate({ url: "linear://ACME-1", ref: "ACME-1" });
-    const c = candidate({ url: "z", label: "on unlock", blocked_by: ["linear://ACME-1", "gh://o/r/7"] });
-    expect(whenLabel(c, [blocker, c])).toBe("after ACME-1, #7");
-  });
-});
-
-describe("sectionsFor", () => {
-  test("splits by preview label, keeping order within a section", () => {
+describe("inSection and inFlight", () => {
+  test("split by the label each section names, keeping order within a section", () => {
     const candidates = [
       candidate({ url: "a" }),
       candidate({ url: "b", label: "on unlock", blocked_by: ["a"] }),
       candidate({ url: "c", label: REFUSED }),
       candidate({ url: "d" }),
     ];
-    const sections = sectionsFor(candidates);
-    expect(sections.now.map((c) => c.url)).toEqual(["a", "d"]);
-    expect(sections.onUnlock.map((c) => c.url)).toEqual(["b"]);
-    expect(sections.refused.map((c) => c.url)).toEqual(["c"]);
+    const sections = [{ label: "now" }, { label: "on unlock" }];
+    expect(inSection(candidates, "now").map((c) => c.url)).toEqual(["a", "d"]);
+    expect(inSection(candidates, "on unlock").map((c) => c.url)).toEqual(["b"]);
+    expect(inFlight(candidates, sections).map((c) => c.url)).toEqual(["c"]);
   });
 });
 

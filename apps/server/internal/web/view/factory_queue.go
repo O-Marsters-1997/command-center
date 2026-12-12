@@ -15,6 +15,11 @@ const (
 	queueNextLine   = "Takes the free slot next"
 	queueWaitLine   = "Waits for a free slot"
 	queuePausedLine = "Held while launching is paused"
+	queueNote       = "What the loop launches next, in order. Ready tickets take a free slot; armed ones launch when their blockers merge."
+	queueEmpty      = "Nothing ready or armed in this scope. Arm a blocked ticket below, or launch a feature."
+	waitingNote     = "Not armed. Each needs a launch from you once its blockers merge, or arm it now."
+	waitingEmpty    = "Nothing else waits on a blocker in this scope."
+	freeSlotLabel   = "Free slot"
 )
 
 func (f *Factory) fillQueue(snap derive.Snapshot, fiveHour Limit, all, scoped []Row) {
@@ -23,6 +28,8 @@ func (f *Factory) fillQueue(snap derive.Snapshot, fiveHour Limit, all, scoped []
 	f.Slots = buildSlots(all, load, caps)
 	f.Queue = buildQueue(snap.LaunchQueue(), scoped, f.Slots.Free, pause.IsSome())
 	f.Waiting = waitingRows(scoped)
+	f.QueueNote, f.QueueEmpty = queueNote, queueEmpty
+	f.WaitingNote, f.WaitingEmpty = waitingNote, waitingEmpty
 	f.Waves = factoryWaves(snap, scoped)
 	if pause.IsSome() {
 		f.Paused = option.Some(f.Pause)
@@ -32,7 +39,8 @@ func (f *Factory) fillQueue(snap derive.Snapshot, fiveHour Limit, all, scoped []
 		f.Slots.FreeNote = f.Queue[0].Row.Ticket() + " takes it next"
 	}
 	f.KPIs = factoryKPIs(f.Slots, f.Queue, load, caps, fiveHour, scoped)
-	f.Sub = fmt.Sprintf("%d working · %d up next · %d waiting", f.Counts.Working, len(f.Queue), len(f.Waiting))
+	f.Sub = fmt.Sprintf("%d %s working · %d up next · %d of %d slots in use",
+		f.Counts.Working, plural(f.Counts.Working, "agent", "agents"), len(f.Queue), load.Agents, caps.Agents)
 }
 
 func factoryKPIs(slots Slots, queue []QueueRow, load derive.Load, caps derive.Caps, fiveHour Limit, rows []Row) []FactoryKPI {
@@ -84,9 +92,10 @@ func plural(n int, one, many string) string {
 
 func buildSlots(rows []Row, load derive.Load, caps derive.Caps) Slots {
 	slots := Slots{
-		Aside:   fmt.Sprintf("%d of %d in use", load.Agents, caps.Agents),
-		Free:    max(caps.Agents-load.Agents, 0),
-		Running: []Row{},
+		Aside:     fmt.Sprintf("%d of %d in use", load.Agents, caps.Agents),
+		Free:      max(caps.Agents-load.Agents, 0),
+		FreeLabel: freeSlotLabel,
+		Running:   []Row{},
 	}
 	if caps.Agents > 0 {
 		slots.Pct = min(load.Agents*100/caps.Agents, 100)

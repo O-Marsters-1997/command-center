@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -85,4 +86,19 @@ func TestReader_HomeRecap(t *testing.T) {
 			t.Errorf("Home.Recap = %+v, want none", home.Recap.Unwrap())
 		}
 	})
+}
+
+func TestReader_HomeMerged(t *testing.T) {
+	t.Parallel()
+
+	home, err := settledReader(t, true).Home(t.Context(), testNow)
+	if err != nil {
+		t.Fatalf("Home: %v", err)
+	}
+	if len(home.Merged) != 1 || home.Merged[0].Title != "Merged one" || !strings.HasSuffix(home.Merged[0].Meta, "2h ago") {
+		t.Errorf("Home.Merged = %+v, want only the merged ticket, settled 2h ago", home.Merged)
+	}
+	if want := "1 merged · $0.00 per merge"; home.Usage.Spent.Sub != want {
+		t.Errorf("Usage.Spent.Sub = %q, want %q", home.Usage.Spent.Sub, want)
+	}
 }

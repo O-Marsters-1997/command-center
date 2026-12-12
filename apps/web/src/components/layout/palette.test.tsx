@@ -8,9 +8,9 @@ import { interact } from "../../test/diagnostics.ts";
 import { emptyRail, stubApi } from "../../test/rail-fixture.ts";
 
 const palette: Palette = {
-  entries: [
-    { kind: "session", glyph: "running", title: "Export", meta: "#1", path: "/s/acme/web/1" },
-    { kind: "repo", glyph: "done", title: "acme/web", meta: "", path: "/repos/acme/web" },
+  groups: [
+    { label: "Sessions", entries: [{ kind: "session", glyph: "running", title: "Export", meta: "#1", path: "/s/acme/web/1" }] },
+    { label: "Repos", entries: [{ kind: "repo", glyph: "done", title: "acme/web", meta: "", path: "/repos/acme/web" }] },
   ],
 };
 

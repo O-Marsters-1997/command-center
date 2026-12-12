@@ -43,6 +43,20 @@ export interface ActivityPage extends Chrome {
   older_path: string;
   clear_path: string;
   filtered: boolean;
+  sub: string;
+  search_placeholder: string;
+  ranges: ActivityRangeOption[];
+  older_note: string;
+  progress: ActivityProgress;
+}
+export interface ActivityRangeOption {
+  value: ActivityRange;
+  label: string;
+}
+export interface ActivityProgress {
+  title: string;
+  count: number /* int */;
+  empty: string;
 }
 export interface ActivityTab {
   label: string;
@@ -70,6 +84,8 @@ export interface ActivityRow {
   feature: string;
   outcome: plan.IntentOutcome;
   detail: string;
+  feature_path: string;
+  outcome_label: string;
   duration: string;
   trail: ActivityStep[];
   session: string;
@@ -98,6 +114,10 @@ export interface TrayItem {
   undo_until: Option<string>;
   auto: boolean;
   path: string;
+  title: string;
+  detail: string;
+  trail: ActivityStep[];
+  withdraw: Confirm;
 }
 export interface TrayLine {
   at: string;
@@ -208,19 +228,28 @@ export interface Candidate {
   base: string;
   base_verdict: string;
   prompt_hash: string;
+  meta: string;
   blocked_by: string[];
+}
+export interface LaunchSection {
+  label: string;
+  title: string;
+  hint: string;
 }
 export interface LaunchModal {
   feature: string;
+  title: string;
+  sections: LaunchSection[];
+  flight_title: string;
   project: viewkit.ProjectMark;
   feature_query: string;
   ticket_query: string;
   pending: boolean;
   refused: string;
   empty: boolean;
-  models: string[];
+  models: Choice[];
   default_model: string;
-  efforts: plan.Effort[];
+  efforts: Choice[];
   workflows: string[];
   workflow: string;
   candidates: Candidate[];
@@ -260,6 +289,7 @@ export interface TreeDir {
 }
 export interface ChangesPage extends Changes {
   session_path: string;
+  branch: string;
   tree: TreeDir;
   reason: string;
   request: RequestChanges;
@@ -277,6 +307,14 @@ export interface DiffLine {
 export interface RaiseResult {
   prurl: string;
   problem: string;
+}
+
+//////////
+// source: choices.go
+
+export interface Choice {
+  value: string;
+  label: string;
 }
 
 //////////
@@ -302,11 +340,13 @@ export interface Chrome {
 }
 export interface Home extends Chrome {
   sub: string;
+  counts: HomeCounts;
   needs: InboxItem[];
   running: RunningItem[];
   next: NextItem[];
   usage: Usage;
   features: FeatureProgress[];
+  merged: MergedItem[];
   recap: Option<Recap>;
   console: Option<viewkit.EmptyState>;
   empty: HomeEmpty;
@@ -348,6 +388,28 @@ export interface Limit {
 export interface SpendPaused {
   pct: number /* int */;
   limit: number /* int */;
+}
+
+//////////
+// source: copy.go
+
+export interface BoardCopy {
+  title: string;
+  subtitle: string;
+  search_placeholder: string;
+  group_label: string;
+  empty_text: string;
+  select_all: string;
+  clear_selection: string;
+}
+export interface SessionCopy {
+  you_meta: string;
+  queued_meta: string;
+  empty_log: string;
+  composer_placeholder: string;
+  composer_label: string;
+  send_label: string;
+  pending_note: string;
 }
 
 //////////
@@ -406,6 +468,7 @@ export interface QueueRow {
 export interface Slots {
   aside: string;
   free: number /* int */;
+  free_label: string;
   free_note: string;
   pct: number /* int */;
   running: Row[];
@@ -443,7 +506,11 @@ export interface Factory {
   sub: string;
   kpis: FactoryKPI[];
   queue: QueueRow[];
+  queue_note: string;
+  queue_empty: string;
   waiting: Row[];
+  waiting_note: string;
+  waiting_empty: string;
   slots: Slots;
   waves: FeatureWaves[];
   paused: Option<PauseView>;
@@ -538,10 +605,29 @@ export interface InboxItem {
 export interface RunningItem {
   ref: string;
   path: string;
+  glyph: plan.GlyphWord;
+  word: string;
   title: string;
   tail: string;
   elapsed: string;
   cost: string;
+  unread: boolean;
+}
+export interface HomeCounts {
+  needs: number /* int */;
+  running: number /* int */;
+  next: number /* int */;
+}
+export interface MergedItem {
+  ref: string;
+  path: string;
+  title: string;
+  meta: string;
+}
+export interface UsageSpent {
+  label: string;
+  value: string;
+  sub: string;
 }
 export interface NextItem {
   ref: string;
@@ -560,7 +646,9 @@ export interface FeatureProgress {
   running: string;
 }
 export interface Usage {
-  spend: viewkit.Figure[];
+  title: string;
+  note: string;
+  spent: UsageSpent;
   limits: Limit[];
 }
 export interface HomeEmpty {
@@ -587,11 +675,18 @@ export interface KeyGroup {
 export interface LaunchPreviewView {
   summary: string;
   button: string;
-  slots: string;
-  usage: string;
+  slots: LaunchMeter;
+  usage: LaunchMeter;
   warn: string;
   picks: PreviewPickRow[];
   then: viewkit.Figure[];
+}
+export interface LaunchMeter {
+  label: string;
+  pct: number /* int */;
+  value: string;
+  note: string;
+  warn: boolean;
 }
 export interface PreviewPickRow {
   url: string;
@@ -703,6 +798,9 @@ export interface MemoryChart {
   threshold: number /* int */;
   caption: Option<MemoryCaption>;
   read_error: string;
+  title: string;
+  note: string;
+  limit_label: string;
   prev_path: string;
   next_path: string;
   pan_prev_path: string;
@@ -726,8 +824,12 @@ export interface PaletteEntry {
   meta: string;
   path: string;
 }
-export interface Palette {
+export interface PaletteGroup {
+  label: string;
   entries: PaletteEntry[];
+}
+export interface Palette {
+  groups: PaletteGroup[];
 }
 
 //////////
@@ -807,6 +909,7 @@ export interface RailParams {
 export interface Board extends Chrome {
   groups: Group[];
   sections: Section[];
+  columns: Section[];
   tabs: FilterTab[];
   context: RowContext;
   board_path: string;
@@ -829,6 +932,7 @@ export interface Board extends Chrome {
   empty: Option<viewkit.EmptyState>;
   done: Option<DoneTab>;
   done_link: Option<DoneLink>;
+  copy: BoardCopy;
 }
 export interface Reader {
 }
@@ -865,6 +969,7 @@ export interface FeatureOffer {
 export interface ImportError {
   at: string;
   feature: string;
+  repo: string;
   message: string;
 }
 export interface RepoRow {
@@ -891,6 +996,7 @@ export interface RepoAction {
   queued: boolean;
 }
 export interface ReposPage extends ProjectsPane {
+  summary: string;
   last_import_error: Option<ImportError>;
   empty: Option<viewkit.EmptyState>;
 }
@@ -1017,6 +1123,7 @@ export interface Section {
   stat: string;
   title: string;
   rows: Row[];
+  empty: string;
 }
 export interface FilterTab {
   key: SectionKey;
@@ -1051,6 +1158,7 @@ export interface SessionPage {
   transcript_path: string;
   raw_path: string;
   changes_path: string;
+  review_files: number /* int */;
   insights_path: string;
   insights_on: boolean;
   insights: SessionInsights;
@@ -1061,8 +1169,9 @@ export interface SessionPage {
   settled: Option<SettledSummary>;
   pending_messages: string[];
   model: string;
-  models: string[];
-  efforts: plan.Effort[];
+  models: Choice[];
+  efforts: Choice[];
+  effort: string;
   launched: Option<Age>;
   steps: StepCell[];
   selected: Option<StepCell>;
@@ -1075,6 +1184,7 @@ export interface SessionPage {
   has_log: boolean;
   worked: transcripts.WorkedLine;
   protected_links: ProtectedLink[];
+  copy: SessionCopy;
 }
 export type CardTone = string;
 export const ToneAttention: CardTone = "attention";
@@ -1140,6 +1250,8 @@ export interface RunRow {
   tokens: string;
   cost: string;
   outcome: string;
+  glyph: plan.GlyphWord;
+  run_group: string;
   tool_calls: number /* int */;
   mix: string;
   log_expired: boolean;

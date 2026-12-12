@@ -7,6 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 type LineShape string
@@ -40,7 +41,8 @@ type LogLine struct {
 
 type Check struct {
 	reconcile.CheckState `tstype:",extends"`
-	Elapsed              string `json:"elapsed"`
+	Elapsed              string             `json:"elapsed"`
+	Glyph                workflow.GlyphWord `json:"glyph"`
 }
 
 type ProseBlock struct {

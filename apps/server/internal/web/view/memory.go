@@ -90,6 +90,10 @@ type MemoryChart struct {
 	Caption   option.Option[MemoryCaption] `json:"caption"`
 	ReadError string                       `json:"read_error"`
 
+	Title      string `json:"title"`
+	Note       string `json:"note"`
+	LimitLabel string `json:"limit_label"`
+
 	PrevPath    string                `json:"prev_path"`
 	NextPath    string                `json:"next_path"`
 	PanPrevPath string                `json:"pan_prev_path"`
@@ -109,6 +113,15 @@ func bucketPct(b memory.Bucket) int {
 		return 0
 	}
 	return int(min(100, max(0, p.Used*100/p.Total)))
+}
+
+func limitLabel(buckets []memory.Bucket) string {
+	for _, b := range buckets {
+		if p, ok := b.Peak.Get(); ok && p.Total > 0 {
+			return fmt.Sprintf("%d%% of %.0f GB", memorySpikePct, float64(p.Total)/(1<<30))
+		}
+	}
+	return ""
 }
 
 func bucketTitle(b memory.Bucket) string {
@@ -274,11 +287,13 @@ func (r *Reader) memoryChart(
 		w = slideToNow(w, now)
 	}
 	chart := MemoryChart{
+		Title: "Memory", Note: "Peak memory on this machine. Not scoped to a project.",
 		Presets: memoryPresetLinks(p, w, now), Ticks: memoryTicks(w), Threshold: memorySpikePct,
 		Caption: option.None[MemoryCaption](), ZoomInPath: option.None[string](), ZoomOutPath: option.None[string](),
 	}
 	failed := func(err error) MemoryChart {
 		return MemoryChart{
+			Title: chart.Title, Note: chart.Note,
 			Presets: chart.Presets, Bars: []MemoryBar{}, Ticks: []Tick{}, Threshold: memorySpikePct,
 			Caption: chart.Caption, ZoomInPath: chart.ZoomInPath, ZoomOutPath: chart.ZoomOutPath,
 			ReadError: fmt.Sprintf("Could not load memory: %v", err),
@@ -289,6 +304,7 @@ func (r *Reader) memoryChart(
 		return failed(err)
 	}
 	chart.buckets = memory.Buckets(w, peaks)
+	chart.LimitLabel = limitLabel(chart.buckets)
 	chart.selected = memory.Select(chart.buckets, at)
 	b := chart.buckets[chart.selected]
 	caption := MemoryCaption{

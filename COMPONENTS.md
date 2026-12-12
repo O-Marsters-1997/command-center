@@ -179,11 +179,13 @@ Primitive: `Chart`
 | `definition` | `object` | yes |  |
 | `label` | `string` | yes |  |
 | `aspectRatio` | `number` | no |  |
+| `height` | `number` | no |  |
 | `onSelect` | `ChartHostCommonOptions<any>["onSelect"]` | no |  |
 
 Stories:
 
 - `chart--trend` (Trend): a weekly series on the chart-1 token, the shape every insights chart takes.
+- `chart--fixed-height` (Fixed Height): a chart whose height is fixed while its width follows the card, as insights draws them.
 
 ## Checkbox
 
@@ -230,7 +232,7 @@ Stories:
 
 ## Collapsible
 
-A native `<details>` disclosure; extra attributes pass through to it.
+A native `<details>` disclosure; extra attributes pass through to it. `keepMounted` lays a closed body out at zero height.
 
 Source: `packages/ui/src/collapsible.tsx`
 Primitive: `Collapsible`
@@ -456,15 +458,17 @@ Primitive: `Collapsible`
 | `role` | `\| "alert" \| "alertdialog" \| "application" \| "article" \| "banner" \| "button" \| "cell" \| "checkbox" \| "columnheader" \| "combobox" \| "complementary" \| "contentinfo" \| "definition" \| "dialog" \| "directory" \| "document" \| "feed" \| "figure" \| "form" \| "grid" \| "gridcell" \| "group" \| "heading" \| "img" \| "link" \| "list" \| "listbox" \| "listitem" \| "log" \| "main" \| "marquee" \| "math" \| "menu" \| "menubar" \| "menuitem" \| "menuitemcheckbox" \| "menuitemradio" \| "meter" \| "navigation" \| "none" \| "note" \| "option" \| "presentation" \| "progressbar" \| "radio" \| "radiogroup" \| "region" \| "row" \| "rowgroup" \| "rowheader" \| "scrollbar" \| "search" \| "searchbox" \| "separator" \| "slider" \| "spinbutton" \| "status" \| "switch" \| "tab" \| "table" \| "tablist" \| "tabpanel" \| "term" \| "textbox" \| "timer" \| "toolbar" \| "tooltip" \| "tree" \| "treegrid" \| "treeitem" \| RemoveAttribute` | no |  |
 | `summary` | `JSX.Element` | yes |  |
 | `summaryClass` | `string` | no |  |
+| `keepMounted` | `boolean` | no |  |
 
 Stories:
 
 - `collapsible--closed` (Closed): detail the operator rarely needs stays out of the way until asked for.
 - `collapsible--open` (Open): the one section a page exists to show starts expanded.
+- `collapsible--keep-mounted` (Keep Mounted): a rail group folds away yet its rows stay in the document.
 
 ## CommandPalette
 
-A search-and-pick overlay over entries; the arrow keys move, Enter picks, Escape closes.
+A search-and-pick overlay over grouped entries; the arrow keys move, Enter picks, Escape closes.
 
 Source: `packages/ui/src/command-palette.tsx`
 Primitive: `CommandPalette`
@@ -472,7 +476,7 @@ Primitive: `CommandPalette`
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `open` | `boolean` | yes |  |
-| `items` | `PaletteItem[]` | yes |  |
+| `groups` | `PaletteGroup[]` | yes |  |
 | `onPick` | `(item: PaletteItem) => void` | yes |  |
 | `onClose` | `() => void` | yes |  |
 
@@ -505,7 +509,7 @@ Stories:
 
 ## DescriptionList
 
-Term and detail pairs. `stack` lays `dt`/`dd` as a two-column grid; `rows` wraps each pair in a `div`.
+Term and detail pairs. `stack` lays `dt`/`dd` as a two-column grid; `rows` wraps each pair in a `div`, detail left and term right.
 
 Source: `packages/ui/src/description-list.tsx`
 Primitive: `DescriptionList`
@@ -523,7 +527,7 @@ Variants:
 Stories:
 
 - `description-list--stack` (Stack): a sidebar lists a few facts about one thing as label and value pairs.
-- `description-list--rows` (Rows): a key sheet pairs a wide key column with what each key does.
+- `description-list--rows` (Rows): a key sheet lists what each key does with the key at the right edge.
 
 ## Dialog
 
@@ -556,11 +560,12 @@ Primitive: `DropdownMenu`
 | `items` | `MenuItem[]` | yes |  |
 | `icon` | `IconName` | no |  |
 | `triggerClass` | `string` | no |  |
+| `component` | `string` | no |  |
 | `chevron` | `boolean` | no |  |
 
 Variants:
 
-- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -643,7 +648,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -663,7 +668,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `back`, `chart`, `chev`, `diff`, `down`, `factory`, `home`, `keys`, `more`, `panel`, `plus`, `pr`, `repo`, `search`, `send`, `ticket`, `x`
+- `name`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -906,6 +911,7 @@ Primitive: `Progress`
 | `percent` | `number` | no |  |
 | `stale` | `boolean` | no |  |
 | `label` | `string` | no |  |
+| `class` | `string` | no |  |
 | `segments` | `Segment[]` | no |  |
 
 Stories:
@@ -1017,6 +1023,8 @@ Primitive: `Select`
 | `name` | `string` | no | Submits the selected value with the enclosing form under this name. |
 | `value` | `string` | no | The value the server holds; the control follows it, and follows the operator between changes. |
 | `variant` | `"field" \| "bare" \| "chip"` | no |  |
+| `title` | `string` | no | Heads the open menu, chip variant only. |
+| `valueSuffix` | `string` | no | Follows the chosen label on the trigger, never in the menu. |
 | `class` | `string` | no |  |
 | `onChange` | `(value: string) => void` | no |  |
 
@@ -1151,6 +1159,7 @@ Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
+- `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 
 ## Tabs
 
@@ -1168,6 +1177,7 @@ Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
+- `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 
 ## Textarea
 

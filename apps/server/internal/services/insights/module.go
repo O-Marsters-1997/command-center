@@ -64,6 +64,7 @@ func (m *Module) Routes(mux *http.ServeMux) {
 	log := m.deps.Logger
 	mux.Handle("GET /api/insights", handlers.Serve(log, decodeParams, m.page, writeView))
 	mux.Handle("GET /api/insights/chart", handlers.Serve(log, decodeParams, m.costChart, writeJSON))
+	mux.Handle("GET /api/insights/spend", handlers.Serve(log, decodeParams, m.spendChart, writeJSON))
 	mux.Handle("GET /api/insights/rework", handlers.Serve(log, decodeParams, m.reworkChart, writeJSON))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/insights/chart", handlers.Serve(log, decodeTicket, m.TicketChart, writeJSON))
 }
@@ -110,6 +111,14 @@ func (m *Module) costChart(ctx context.Context, p Params) (ChartWire, error) {
 		return ChartWire{}, err
 	}
 	return m.service.CostChart(ctx, sc, p)
+}
+
+func (m *Module) spendChart(ctx context.Context, p Params) (SpendWire, error) {
+	sc, err := m.scope(ctx, p)
+	if err != nil {
+		return SpendWire{}, err
+	}
+	return m.service.SpendChart(ctx, sc, p)
 }
 
 func (m *Module) reworkChart(ctx context.Context, p Params) (ReworkWire, error) {

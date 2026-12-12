@@ -9,10 +9,10 @@ const card = tv({
   variants: {
     tone: {
       attention:
-        "bg-[color-mix(in_oklab,var(--color-accent),var(--color-raised)_95%)] text-accent-ink shadow-[0_0_0_1px_var(--color-accent-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)]",
+        "[--tone-ink:var(--color-accent-ink)] bg-[color-mix(in_oklab,var(--color-accent),var(--color-raised)_95%)] shadow-[0_0_0_1px_var(--color-accent-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)]",
       failed:
-        "bg-[color-mix(in_oklab,var(--color-s-failed),var(--color-raised)_95%)] text-s-failed-ink shadow-[0_0_0_1px_var(--color-s-failed-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)]",
-      quiet: "bg-raised text-fg-2 shadow-raised",
+        "[--tone-ink:var(--color-s-failed-ink)] bg-[color-mix(in_oklab,var(--color-s-failed),var(--color-raised)_95%)] shadow-[0_0_0_1px_var(--color-s-failed-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)]",
+      quiet: "[--tone-ink:var(--color-fg-2)] bg-raised shadow-raised",
     },
   },
   defaultVariants: { tone: "attention" },
@@ -35,7 +35,7 @@ export function NeedsCard(props: {
 }) {
   return (
     <section data-component="needs-card" class={card({ tone: toneOf(props.tone) })} aria-label={props.word}>
-      <span class="flex h-5 items-center text-sm font-semibold [&_.glyph]:text-[inherit]">
+      <span class="[&_.glyph]:text-[12px] [&_.glyph]:font-[590] [&_.glyph]:text-(--tone-ink)">
         <StatusDot word={props.glyph}>{props.word}</StatusDot>
       </span>
       <h2 data-part="title" class="m-0 text-title font-semibold tracking-[-0.01em] text-balance text-fg">{props.title}</h2>

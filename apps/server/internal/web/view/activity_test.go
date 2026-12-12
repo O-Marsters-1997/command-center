@@ -53,9 +53,19 @@ func TestParseActivityParams(t *testing.T) {
 		t.Parallel()
 		q := url.Values{"outcome": {"bogus"}, "verb": {"bogus"}, "range": {"1y"}, "page": {"-4"}}
 
-		want := view.ActivityParams{Page: 1}
+		want := view.ActivityParams{Page: 1, Range: view.Range30d}
 		if diff := cmp.Diff(want, view.ParseActivityParams(q, view.Params{})); diff != "" {
 			t.Errorf("ParseActivityParams() mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("the needs-you outcome and a loop-reported verb are accepted", func(t *testing.T) {
+		t.Parallel()
+		q := url.Values{"outcome": {"attention"}, "verb": {"question"}}
+
+		got := view.ParseActivityParams(q, view.Params{})
+		if got.Outcome != derive.IntentAttention || got.Verb != derive.VerbQuestion {
+			t.Errorf("ParseActivityParams() = %q/%q, want attention/question", got.Outcome, got.Verb)
 		}
 	})
 }
@@ -100,6 +110,17 @@ func TestNewActivityPage(t *testing.T) {
 		if first.Label != "Yesterday" || first.Sub == "" || last.Sub != "" {
 			t.Errorf("days = %q/%q ... %q/%q, want Yesterday with a date and no sub on the oldest",
 				first.Label, first.Sub, last.Label, last.Sub)
+		}
+	})
+
+	t.Run("the page carries the progress count and the range options", func(t *testing.T) {
+		t.Parallel()
+		chrome := view.Chrome{Tray: view.Tray{InProgress: []view.TrayItem{{ID: 1}, {ID: 2}}}}
+
+		page := view.NewActivityPage(chrome, view.ActivityParams{Page: 1}, rows, nil, testNow)
+
+		if page.Progress.Count != 2 || len(page.Ranges) != 3 {
+			t.Errorf("Progress.Count = %d, len(Ranges) = %d, want 2 and 3", page.Progress.Count, len(page.Ranges))
 		}
 	})
 

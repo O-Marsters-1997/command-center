@@ -9,6 +9,7 @@ export type ChartProps = {
   definition: object;
   label: string;
   aspectRatio?: number;
+  height?: number;
   onSelect?: ChartHostCommonOptions<any>["onSelect"];
 };
 
@@ -24,6 +25,7 @@ export function Chart(props: ChartProps) {
     definition: props.definition as Options["definition"],
     ariaLabel: props.label,
     renderer,
+    ...(props.height === undefined ? {} : { height: props.height }),
     ...(props.aspectRatio === undefined ? {} : { aspectRatio: props.aspectRatio }),
     ...(props.onSelect === undefined ? {} : { onSelect: props.onSelect }),
   });
@@ -47,7 +49,11 @@ export function Chart(props: ChartProps) {
       ref={host}
       data-component="chart"
       class="ts-chart-host w-full"
-      style={{ "aspect-ratio": String(props.aspectRatio ?? 3) }}
+      style={
+        props.height === undefined
+          ? { "aspect-ratio": String(props.aspectRatio ?? 3) }
+          : { height: `${props.height}px` }
+      }
     />
   );
 }

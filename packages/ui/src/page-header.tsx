@@ -19,12 +19,12 @@ export function PageBar(props: {
     <header
       data-component="page-bar"
       class={[
-        "sticky top-0 z-10 -mx-8 -mt-8 mb-5 bg-canvas after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:-mx-4 max-phone:-mt-4",
+        "sticky top-0 z-10 -mx-8 -mt-8 mb-6 bg-canvas after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-canvas after:to-transparent after:content-[''] max-phone:-mx-3 max-phone:-mt-4",
         props.class,
       ]}
     >
-      <div data-part="bar" class="flex min-h-(--bar-h) items-center gap-2 py-2 pr-3 pl-8 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-4">
-        <div class="flex min-w-0 flex-1 items-baseline gap-3">
+      <div data-part="bar" class="flex min-h-(--bar-h) items-center gap-2 py-2 pr-3 pl-8 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1">
+        <div class="flex min-w-0 flex-1 items-baseline gap-3 max-phone:pl-10">
           <Show when={props.crumb}>
             <span class="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-muted">{props.crumb}</span>
           </Show>
@@ -46,7 +46,12 @@ export function PageBar(props: {
         </Show>
       </div>
       <Show when={props.tabs}>
-        <div class="border-b border-border-soft px-8 max-phone:overflow-x-auto max-phone:px-3">{props.tabs}</div>
+        <div
+          data-part="tabs"
+          class="flex items-center gap-1 border-b border-b-border-soft px-8 max-phone:overflow-x-auto max-phone:px-2.5"
+        >
+          {props.tabs}
+        </div>
       </Show>
     </header>
   );

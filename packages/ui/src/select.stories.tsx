@@ -34,6 +34,6 @@ export const Bare: Story = {
 };
 
 export const Chip: Story = {
-  args: { variant: "chip", label: "Model", value: "opus" },
+  args: { variant: "chip", label: "Model", value: "opus", title: "Model for the next run", valueSuffix: " effort" },
   parameters: why("the composer's model and effort pickers: quiet text that only grounds on hover or open."),
 };

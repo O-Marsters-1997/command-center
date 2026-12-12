@@ -10,10 +10,6 @@ interface Card {
   checks_total: number;
 }
 
-export function cardTag(row: Pick<Card, "glyph" | "label">): string {
-  return row.glyph === "failed" || row.glyph === "attention" ? row.label : "";
-}
-
 export function subline(row: Card): string {
   if (row.glyph === "blocked" && row.after?.length) return `after ${row.after.join(", ")}`;
   if (!row.pr_number) return row.detail || row.label;

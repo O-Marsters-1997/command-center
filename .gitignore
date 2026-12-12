@@ -1,5 +1,6 @@
 /bin/
 apps/web/.web-dev-url
+apps/web/.web-dev-pids
 .vscode
 .claude/*
 !.claude/fleet.toml

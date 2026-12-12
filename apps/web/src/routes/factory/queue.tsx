@@ -49,7 +49,7 @@ function FeatureWaves(props: { feature: FeatureWavesView }) {
           <b class="min-w-0 truncate font-medium">{props.feature.name}</b>
           <span class="text-sm whitespace-nowrap text-meta">{props.feature.line}</span>
         </span>
-        <Progress word="done" percent={props.feature.pct} label={`${props.feature.name} merged`} />
+        <Progress word="done" percent={props.feature.pct} label={`${props.feature.name} merged`} class="w-full" />
         <span data-part="fw-waves" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <For each={props.feature.waves}>
             {(wave) => (
@@ -60,7 +60,7 @@ function FeatureWaves(props: { feature: FeatureWavesView }) {
           </For>
         </span>
         <span class="flex items-center gap-1.5 text-sm text-muted">
-          <Icon name="chev" class="size-3 text-meta" />
+          <Icon name="right" class="size-3 text-meta" />
           {props.feature.next}
         </span>
       </a>
@@ -81,21 +81,18 @@ export function QueueTab(props: { view: Factory }) {
         <div class={column}>
           <section aria-label="Up next">
             <SectionHead title="Up next" count={props.view.queue.length} />
-            <p class={note}>
-              What the loop launches next, in order. Ready tickets take a free slot; armed ones launch when their
-              blockers merge.
-            </p>
+            <p class={note}>{props.view.queue_note}</p>
             <ul class={list}>
-              <For each={props.view.queue} fallback={<li class={empty}>Nothing is queued to launch</li>}>
+              <For each={props.view.queue} fallback={<li class={empty}>{props.view.queue_empty}</li>}>
                 {(item) => <TicketRow row={item.row} pos={item.pos} line={item.line} />}
               </For>
             </ul>
           </section>
           <section aria-label="Waiting on blockers">
             <SectionHead title="Waiting on blockers" count={props.view.waiting.length} />
-            <p class={note}>Each ticket launches once the tickets blocking it have merged.</p>
+            <p class={note}>{props.view.waiting_note}</p>
             <ul class={list}>
-              <For each={props.view.waiting} fallback={<li class={empty}>Nothing waiting on a blocker</li>}>
+              <For each={props.view.waiting} fallback={<li class={empty}>{props.view.waiting_empty}</li>}>
                 {(row) => <TicketRow row={row} line={row.detail} />}
               </For>
             </ul>
@@ -115,7 +112,7 @@ export function QueueTab(props: { view: Factory }) {
               <h2 class="m-0 text-ui font-semibold">Slots</h2>
               <span class="ml-auto text-sm text-meta">{props.view.slots.aside}</span>
             </div>
-            <Progress word="running" percent={props.view.slots.pct} label="Agent slots in use" />
+            <Progress word="running" percent={props.view.slots.pct} label="Agent slots in use" class="w-full" />
             <ul data-part="slots" class="m-0 mt-2.5 flex list-none flex-col p-0 [&>li+li]:border-t [&>li+li]:border-border-soft">
               <For each={props.view.slots.running}>
                 {(row) => (
@@ -138,7 +135,7 @@ export function QueueTab(props: { view: Factory }) {
                     aria-hidden="true"
                   />
                   <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="truncate text-muted">{props.view.slots.free} free</span>
+                    <span class="truncate text-muted">{props.view.slots.free_label}</span>
                     <Show when={props.view.slots.free_note}>
                       <span class="truncate text-sm text-meta">{props.view.slots.free_note}</span>
                     </Show>
