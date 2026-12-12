@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"maps"
 	"os"
 	"slices"
@@ -21,7 +22,7 @@ import (
 
 type ObserveFunc func(ctx context.Context, in derive.Input) (derive.Observation, error)
 
-func NewObserver(rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFunc {
+func NewObserver(rm *repos.Module, forge gh.Forge, cfg config.Config, logger *slog.Logger) ObserveFunc {
 	return func(ctx context.Context, in derive.Input) (derive.Observation, error) {
 		observable, err := observableRepos(ctx, rm, cfg.DataDir)
 		if err != nil {
@@ -37,7 +38,8 @@ func NewObserver(rm *repos.Module, forge gh.Forge, cfg config.Config) ObserveFun
 				issues: issuesFor(tickets, repo.Name),
 				pushed: pushedTipsFor(tickets, repo.Name, in.Verdict.PushRows),
 			}
-			part, err := observeRepo(ctx, forge, read, prevObs)
+			part, timing, err := observeRepo(ctx, forge, read, prevObs)
+			timing.log(ctx, logger, repo.Name)
 			if err != nil {
 				obs.RepoErrors[repo.Name] = err.Error()
 				obs.CarryForward(prevObs, repo.Name)
@@ -82,12 +84,14 @@ func pushedTipsFor(
 
 func observeRepo(
 	ctx context.Context, forge gh.Forge, read repoRead, prevObs derive.Observation,
-) (derive.Observation, error) {
+) (derive.Observation, observeTiming, error) {
+	var tm observeTiming
 	obs := derive.NewObservation(time.Time{})
-	if err := git.Fetch(ctx, read.path); err != nil {
-		return derive.Observation{}, fmt.Errorf("fetch: %w", err)
+	if err := tm.measure(&tm.Fetch, func() error { return git.Fetch(ctx, read.path) }); err != nil {
+		return derive.Observation{}, tm, fmt.Errorf("fetch: %w", err)
 	}
 
+	settingsStart := time.Now()
 	settings, source, settingsErr := repos.ReadSettings(ctx, read.path)
 	if settingsErr == nil {
 		_, settingsErr = resolveMCP(ctx, read.path, read.userConfig, settings.MCP)
@@ -98,25 +102,30 @@ func observeRepo(
 		obs.Settings[read.name] = settings
 		obs.SettingsSources[read.name] = string(source)
 	}
+	tm.Settings = time.Since(settingsStart)
 
-	if err := observePullRequests(ctx, forge, read, &obs); err != nil {
-		return derive.Observation{}, err
+	phases := []struct {
+		d *time.Duration
+		f func() error
+	}{
+		{&tm.PullRequests, func() error { return observePullRequests(ctx, forge, read, &obs) }},
+		{&tm.Tips, func() error { return observeTips(ctx, read, prevObs, &obs) }},
+		{&tm.Worktrees, func() error { return observeWorktrees(ctx, read, &obs) }},
 	}
-	if err := observeTips(ctx, read, prevObs, &obs); err != nil {
-		return derive.Observation{}, err
-	}
-	if err := observeWorktrees(ctx, read, &obs); err != nil {
-		return derive.Observation{}, err
+	for _, p := range phases {
+		if err := tm.measure(p.d, p.f); err != nil {
+			return derive.Observation{}, tm, err
+		}
 	}
 
 	if settings.MergifySHA != "" {
 		hash, err := mergifyHash(ctx, read.path)
 		if err != nil {
-			return derive.Observation{}, fmt.Errorf("hash .mergify.yml for %s: %w", read.name, err)
+			return derive.Observation{}, tm, fmt.Errorf("hash .mergify.yml for %s: %w", read.name, err)
 		}
 		obs.MergifyHash[read.name] = hash
 	}
-	return obs, nil
+	return obs, tm, nil
 }
 
 func observePullRequests(ctx context.Context, forge gh.Forge, read repoRead, obs *derive.Observation) error {
