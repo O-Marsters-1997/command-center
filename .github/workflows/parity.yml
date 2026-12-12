@@ -54,7 +54,7 @@ jobs:
       - uses: moonrepo/setup-toolchain@v0
         with:
           auto-install: true
-      - uses: extractions/setup-just@v3
+      - uses: extractions/setup-just@v4
       - run: just assets && go build -tags=demo -o /dev/null ./cmd/cc
       - uses: O-Marsters-1997/parity@v0.1.2
         with:
