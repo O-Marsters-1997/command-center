@@ -57,6 +57,11 @@ app = '[data-component="badge"]'
 [[parity.element]]
 name = "fold"
 prototype = ".fold"
+app = '[data-component="collapsible"] > [data-part="body"]'
+
+[[parity.element]]
+name = "rg"
+prototype = ".rg"
 app = '[data-component="collapsible"]'
 
 [[parity.element]]
