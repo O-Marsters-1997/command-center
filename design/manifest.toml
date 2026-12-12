@@ -925,7 +925,7 @@ app = '[data-session] [data-part="composer"] > div'
 [[pair.element]]
 name = "tg-head"
 prototype = ".tg-head"
-app = '[data-session] [data-component="tool-group"] > summary'
+app = '[data-session] [data-component="tool-group"] > summary > span:first-child'
 
 [[pair.element]]
 name = "tr-meta"
