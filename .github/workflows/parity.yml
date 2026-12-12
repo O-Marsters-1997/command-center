@@ -49,6 +49,8 @@ jobs:
       CC_TEST_DATABASE_URL: postgres://cc:cc@localhost:5432/cc?sslmode=disable
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: moonrepo/setup-toolchain@v0
         with:
           auto-install: true
