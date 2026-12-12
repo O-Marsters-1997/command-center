@@ -655,6 +655,34 @@ width = 1440
 app.steps = [{ kind = "click", selector = 'form button[aria-label="Effort"]' }]
 prototype.steps = [{ kind = "click", selector = '.composer .chip[data-chip="effort"]' }]
 
+[[pair.known]]
+element = "pr-chip"
+property = "left"
+app = "508px"
+prototype = "607.28125px"
+reason = "The prototype's result foot leads with a diffstat and a file count; view.ResultCard has no field for either."
+
+[[pair.known]]
+element = "pr-chip"
+property = "left"
+app = "34px"
+prototype = "133.28125px"
+reason = "The prototype's result foot leads with a diffstat and a file count; view.ResultCard has no field for either."
+
+[[pair.known]]
+element = "ic"
+property = "left"
+app = "515px"
+prototype = "614.28125px"
+reason = "The PR chip's icon, shifted by the result foot's missing diffstat and file count (see pr-chip)."
+
+[[pair.known]]
+element = "ic"
+property = "left"
+app = "41px"
+prototype = "140.28125px"
+reason = "The PR chip's icon, shifted by the result foot's missing diffstat and file count (see pr-chip)."
+
 [[pair]]
 id = "session-changes"
 route = "/s/olly/command-center/212/changes"
