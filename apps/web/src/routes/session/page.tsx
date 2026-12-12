@@ -677,7 +677,7 @@ function SessionBody(props: { page: SessionPage }) {
   return (
     <article
       class={[
-        "session h-dvh",
+        "session h-dvh bg-canvas",
         props.page.review
           ? "flex flex-col"
           : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
