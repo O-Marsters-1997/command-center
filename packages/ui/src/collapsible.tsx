@@ -18,9 +18,9 @@ export function Collapsible(
 ) {
   const rest = omit(props, "summary", "summaryClass", "children", "keepMounted", "class");
   return (
-    <details {...rest} class={[props.keepMounted && keepMountedClass, props.class]}>
+    <details {...rest} class={[props.keepMounted && keepMountedClass, props.class]} data-component="collapsible">
       <summary data-part="summary" class={["cursor-pointer", props.summaryClass]}>{props.summary}</summary>
-      <div data-component="collapsible" class="grid grid-cols-[minmax(0,1fr)]">
+      <div data-part="body" class="grid grid-cols-[minmax(0,1fr)]">
         {props.children}
       </div>
     </details>

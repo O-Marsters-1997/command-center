@@ -76,7 +76,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
   return (
     <Collapsible
       keepMounted
-      class="group/rg min-phone:group-data-[collapsed]/app:not-open:hidden"
+      class="group/rg not-first:mt-3.5 min-phone:group-data-[collapsed]/app:not-open:hidden"
       data-rail-key={props.group.key}
       aria-label={props.group.title}
       open={open()}
@@ -112,7 +112,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
 
 function RailBody(props: { view: Rail; state: RailState }) {
   return (
-    <div id="rail-body" class="flex flex-col gap-3.5">
+    <div id="rail-body" class="flex flex-col">
       <For each={props.view.groups} fallback={<p class="px-2 text-sm text-meta">Nothing here yet.</p>}>
         {(group) => <Group group={group} state={props.state} />}
       </For>
