@@ -21,6 +21,15 @@ const underline = tv({
 
 export const { tabs: barTabs, tab: barTab } = underline();
 
+const panelBar = tv({
+  slots: {
+    tabs: "flex h-(--bar-h) flex-none items-center gap-1 border-0 border-b border-solid border-border-soft py-0 pr-2 pl-3",
+    tab: "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent px-2 font-[inherit] font-[510] text-muted hover:text-fg focus-visible:shadow-focus aria-selected:bg-selected aria-selected:text-fg",
+  },
+});
+
+const variants = { pill: pill(), panel: panelBar() };
+
 export type TabLink = { href: string; label: string; count?: number; current?: boolean; icon?: IconName };
 
 /**
@@ -48,10 +57,12 @@ export function TabLinks(props: { label: string; links: TabLink[] }) {
 export type Tab = { id: string; label: string; panel: JSX.Element };
 
 /**
- * Pill-styled tabs that keep every panel mounted and hide the unselected.
+ * Tabs that keep every panel mounted and hide the unselected. The panel variant is a full-width
+ * bar with an optional trailing slot.
  * @primitive Tabs
  */
-export function Tabs(props: { label: string; tabs: Tab[] }) {
+export function Tabs(props: { label: string; tabs: Tab[]; variant?: "pill" | "panel"; end?: JSX.Element }) {
+  const styles = () => variants[props.variant ?? "pill"];
   const [chosen, setCurrent] = createSignal<string | undefined>(undefined, { name: "tabs-chosen" });
   const current = () => (props.tabs.some((t) => t.id === chosen()) ? chosen() : props.tabs[0]?.id);
   const base = createUniqueId();
@@ -71,7 +82,7 @@ export function Tabs(props: { label: string; tabs: Tab[] }) {
 
   return (
     <div data-component="tabs">
-      <div ref={list} role="tablist" class={pillTabs()} aria-label={props.label} onKeyDown={onKeyDown}>
+      <div ref={list} role="tablist" class={styles().tabs()} aria-label={props.label} onKeyDown={onKeyDown}>
         <For each={props.tabs}>
           {(tab) => (
             <button
@@ -79,7 +90,7 @@ export function Tabs(props: { label: string; tabs: Tab[] }) {
               role="tab"
               id={`${base}-tab-${tab.id}`}
               data-tab={tab.id}
-              class={pillTab()}
+              class={styles().tab()}
               aria-selected={current() === tab.id ? "true" : "false"}
               aria-controls={`${base}-panel-${tab.id}`}
               tabindex={current() === tab.id ? 0 : -1}
@@ -89,6 +100,7 @@ export function Tabs(props: { label: string; tabs: Tab[] }) {
             </button>
           )}
         </For>
+        {props.end}
       </div>
       <For each={props.tabs}>
         {(tab) => (

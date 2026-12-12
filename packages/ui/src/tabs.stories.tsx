@@ -23,6 +23,18 @@ export const Request: Story = {
   parameters: why("one request split into views the operator switches between by keyboard or pointer."),
 };
 
+export const PanelBar: Story = {
+  args: {
+    label: "Details view",
+    variant: "panel",
+    tabs: [
+      { id: "overview", label: "Overview", panel: <p>The session at a glance.</p> },
+      { id: "diff", label: "Diff", panel: <p>Changed files.</p> },
+    ],
+  },
+  parameters: why("a side panel's views sit in a full-width bar under the panel edge."),
+};
+
 export const Links: Story = {
   args: { label: "ticket filters", tabs: [] },
   render: () => (
