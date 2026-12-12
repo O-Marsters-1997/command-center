@@ -17899,235 +17899,187 @@
         {
           "class": "mismatch",
           "element": "ic",
-          "property": "border-color",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "margin-left",
           "context": "panel-open@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
+          "value": "0px"
         },
         {
           "class": "mismatch",
-          "element": "ic",
-          "property": "color",
-          "context": "panel-open@1440",
-          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-size",
-          "context": "effort-menu@1440",
-          "value": "11.5px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-size",
-          "context": "model-menu@1440",
-          "value": "11.5px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "font-weight",
-          "context": "panel-open@1440",
-          "value": "400"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "panel-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "panel-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "panel-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "panel-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "line-height",
-          "context": "effort-menu@1440",
-          "value": "16.675px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "line-height",
-          "context": "model-menu@1440",
-          "value": "16.675px"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "panel-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "panel-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
+          "element": "icon-btn",
           "property": "top",
           "context": "panel-open@1440"
         },
@@ -18315,13 +18267,6 @@
           "class": "missing",
           "element": "ic",
           "context": "panel-open@1440",
-          "instance": "icon-btn",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "panel-open@1440",
           "instance": "panel",
           "prototype": 2
         },
@@ -18331,13 +18276,6 @@
           "context": "panel-open@1440",
           "instance": "tg",
           "prototype": 2
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "panel-open@1440",
-          "instance": "panel",
-          "prototype": 1
         },
         {
           "class": "missing",
@@ -19101,7 +19039,7 @@
           "element": "prototype .viewed"
         }
       ],
-      "causes": 16
+      "causes": 12
     },
     "session-changes": {
       "lines": [
