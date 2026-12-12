@@ -362,7 +362,7 @@ export function Shell(props: { children?: JSX.Element }) {
   );
   return (
     <div
-      class="group/app flex min-h-screen"
+      class="group/app grid min-h-screen grid-cols-[var(--rail-w)_minmax(0,1fr)] data-[collapsed]:grid-cols-[var(--rail-w-collapsed)_minmax(0,1fr)] max-phone:grid-cols-[minmax(0,1fr)]"
       data-collapsed={state.collapsed() ? "" : undefined}
       data-menu={state.menu() ? "" : undefined}
     >
