@@ -126,6 +126,9 @@ route-check route="/":
 parity-check pair="":
     parity check {{ if pair == "" { "" } else { "--pair " + pair } }}
 
+parity-walk base *args:
+    cd apps/web && bun scripts/parity-walk.ts {{base}} {{args}}
+
 parity-shots:
     parity shots
 
