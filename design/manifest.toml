@@ -637,6 +637,606 @@ name = "panel"
 prototype = ".panel"
 app = '[data-session] #details-panel'
 
+[[pair.element]]
+name = "app"
+prototype = ".app"
+app = "div:has(> aside#sidebar)"
+
+[[pair.element]]
+name = "rail-top"
+prototype = ".rail-top"
+app = "#sidebar > div:first-child"
+
+[[pair.element]]
+name = "scope"
+prototype = ".scope"
+app = "#sidebar details[data-scope-menu] > summary"
+
+[[pair.element]]
+name = "brand-mark"
+prototype = ".brand-mark"
+app = "#sidebar details[data-scope-menu] > summary > span:first-child"
+
+[[pair.element]]
+name = "scope-name"
+prototype = ".scope-name"
+app = "#sidebar details[data-scope-menu] > summary > span:nth-child(2)"
+
+[[pair.element]]
+name = "rail-nav"
+prototype = ".rail-nav"
+app = '#sidebar nav[aria-label="pages"]'
+
+[[pair.element]]
+name = "nav-link"
+prototype = ".nav-link"
+app = '#sidebar nav[aria-label="pages"] > a'
+
+[[pair.element]]
+name = "nav-label"
+prototype = ".nav-label"
+app = '#sidebar nav[aria-label="pages"] > a > span:first-of-type'
+
+[[pair.element]]
+name = "nav-aside"
+prototype = ".nav-aside"
+app = '#sidebar nav[aria-label="pages"] > a > span:nth-of-type(2)'
+
+[[pair.element]]
+name = "rail-groups"
+prototype = ".rail-groups"
+app = "#sidebar > div:has(> div > details[data-rail-key])"
+
+[[pair.element]]
+name = "rg-head"
+prototype = ".rg-head"
+app = "#sidebar details[data-rail-key] > summary"
+
+[[pair.element]]
+name = "rg-word"
+prototype = ".rg-word"
+app = "#sidebar details[data-rail-key] > summary > span:first-child"
+
+[[pair.element]]
+name = "rg-count"
+prototype = ".rg-count"
+app = '#sidebar [data-rail="count"]'
+
+[[pair.element]]
+name = "rr"
+prototype = ".rr"
+app = "#sidebar [data-rail-link]"
+
+[[pair.element]]
+name = "rr-title"
+prototype = ".rr-title"
+app = '#sidebar [data-rail="title"]'
+
+[[pair.element]]
+name = "rr-trail"
+prototype = ".rr-trail"
+app = '#sidebar [data-rail="trail"]'
+
+[[pair.element]]
+name = "rr-time"
+prototype = ".rr-time"
+app = '#sidebar [data-rail="trail"]'
+
+[[pair.element]]
+name = "rr-dot"
+prototype = ".rr-dot"
+app = '#sidebar [data-part="unread"]'
+
+[[pair.element]]
+name = "rr-feature"
+prototype = ".rr-feature"
+app = "#sidebar [data-rail-link] > span:last-child"
+
+[[pair.element]]
+name = "sr"
+prototype = ".sr"
+app = "#sidebar .sr-only"
+
+[[pair.element]]
+name = "lbl"
+prototype = ".lbl"
+app = '[data-session] a[data-key="d"] > span:first-of-type'
+
+[[pair.element]]
+name = "bubble-row"
+prototype = ".bubble-row"
+app = '[data-session] [data-component="bubble"]'
+
+[[pair.element]]
+name = "rc-top"
+prototype = ".rc-top"
+app = '[data-session] [data-component="result-card"] > [data-part="header"]'
+
+[[pair.element]]
+name = "rc-label"
+prototype = ".rc-label"
+app = '[data-session] [data-component="result-card"] > [data-part="header"] > span:first-child'
+
+[[pair.element]]
+name = "rc-meta"
+prototype = ".rc-meta"
+app = '[data-session] [data-component="result-card"] > [data-part="header"] > span:last-child'
+
+[[pair.element]]
+name = "rc-foot"
+prototype = ".rc-foot"
+app = '[data-session] [data-component="result-card"] > [data-part="foot"]'
+
+[[pair.element]]
+name = "rc-toggle"
+prototype = ".rc-toggle"
+app = '[data-session] [data-component="result-card"] > [data-part="foot"] > button'
+
+[[pair.element]]
+name = "tr-verb"
+prototype = ".tr-verb"
+app = '[data-session] [data-component="tool-row"] > span:first-child'
+
+[[pair.element]]
+name = "tr-target"
+prototype = ".tr-target"
+app = '[data-session] [data-component="tool-row"] > span:nth-child(2)'
+
+[[pair.element]]
+name = "nc-head"
+prototype = ".nc-head"
+app = '[data-session] [data-component="needs-card"] > div:first-child'
+
+[[pair.element]]
+name = "nc-title"
+prototype = ".nc-title"
+app = '[data-session] [data-component="needs-card"] [data-part="title"]'
+
+[[pair.element]]
+name = "nc-why"
+prototype = ".nc-why"
+app = '[data-session] [data-component="needs-card"] [data-part="why"]'
+
+[[pair.element]]
+name = "nc-actions"
+prototype = ".nc-actions"
+app = '[data-session] [data-component="needs-card"] [data-part="actions"]'
+
+[[pair.element]]
+name = "send"
+prototype = ".send"
+app = '[data-session] [data-part="composer"] button[type="submit"]'
+
+[[pair.element]]
+name = "pn-tabs"
+prototype = ".pn-tabs"
+app = '#details-panel [role="tablist"]'
+
+[[pair.element]]
+name = "pn-tab"
+prototype = ".pn-tab"
+app = '#details-panel [role="tab"]'
+
+[[pair.element]]
+name = "pn-body"
+prototype = ".pn-body"
+app = '#details-panel [role="tabpanel"]'
+
+[[pair.element]]
+name = "pn-section"
+prototype = ".pn-section"
+app = "#details-panel section"
+
+[[pair.element]]
+name = "stats"
+prototype = ".stats"
+app = '#details-panel dl[aria-label="Session figures"]'
+
+[[pair.element]]
+name = "stat"
+prototype = ".stat"
+app = '#details-panel dl[aria-label="Session figures"] > div'
+
+[[pair.element]]
+name = "mixes"
+prototype = ".mixes"
+app = '#details-panel section[aria-label="Tool calls by kind"] > ul'
+
+[[pair.element]]
+name = "mix-name"
+prototype = ".mix-name"
+app = '#details-panel section[aria-label="Tool calls by kind"] li > span:first-child'
+
+[[pair.element]]
+name = "mix-n"
+prototype = ".mix-n"
+app = '#details-panel section[aria-label="Tool calls by kind"] li > span:last-child'
+
+[[pair.element]]
+name = "meter-fill"
+prototype = ".meter-fill"
+app = "#details-panel .meter-fill"
+
+[[pair.element]]
+name = "stack-links"
+prototype = ".stack-links"
+app = '#details-panel nav[aria-label="Feature views"]'
+
+[[pair.element]]
+name = "stack-head"
+prototype = ".stack-head"
+app = '#details-panel section[aria-labelledby^="stack-"] > h3'
+
+[[pair.element]]
+name = "dep-ref"
+prototype = ".dep-ref"
+app = '#details-panel section[aria-labelledby="stack-this"] li > a > span:nth-child(2)'
+
+[[pair.element]]
+name = "dep-title"
+prototype = ".dep-title"
+app = '#details-panel section[aria-labelledby="stack-this"] li > a > span:nth-child(3)'
+
+[[pair.element]]
+name = "pr-num"
+prototype = ".pr-num"
+app = '#details-panel [role="tabpanel"] a > span.tabular-nums'
+
+[[pair.element]]
+name = "diffs"
+prototype = ".diffs"
+app = '[data-route="changes"] [data-part="diffs"]'
+
+[[pair.element]]
+name = "rf"
+prototype = ".rf"
+app = '[data-route="changes"] [data-part="rf"]'
+
+[[pair.element]]
+name = "rv-bar"
+prototype = ".rv-bar"
+app = '[data-route="changes"] [data-part="rv-bar"]'
+
+[[pair.element]]
+name = "rv-body"
+prototype = ".rv-body"
+app = '[data-route="changes"] [data-part="rv-body"]'
+
+[[pair.element]]
+name = "rv-head"
+prototype = ".rv-head"
+app = '[data-route="changes"] [data-part="rv-head"]'
+
+[[pair.element]]
+name = "tree"
+prototype = ".tree"
+app = '[data-route="changes"] [data-part="tree"]'
+
+[[pair.element]]
+name = "bubble-meta"
+prototype = ".bubble-meta"
+app = '[data-session] [data-component="bubble"] > span'
+
+[[pair.element]]
+name = "cm-foot"
+prototype = ".cm-foot"
+app = '[data-session] [data-part="composer"] > div'
+
+[[pair.element]]
+name = "tg-head"
+prototype = ".tg-head"
+app = '[data-session] [data-component="tool-group"] > summary'
+
+[[pair.element]]
+name = "tr-meta"
+prototype = ".tr-meta"
+app = '[data-session] [data-component="tool-row"] > span:last-child'
+
+[[pair.element]]
+name = "prose"
+prototype = ".prose"
+app = '[data-session] [data-part="transcript"] .line-say'
+
+[[pair.element]]
+name = "run-body"
+prototype = ".run-body"
+app = '[data-session] [data-component="run-mark"] + div'
+
+[[pair.element]]
+name = "review"
+prototype = ".review"
+app = '[data-session] a[data-key="d"]'
+
+[[pair.element]]
+name = "pn-pane"
+prototype = ".pn-pane"
+app = '#details-panel [role="tabpanel"] > div'
+
+[[pair.element]]
+name = "pr-line"
+prototype = ".pr-line"
+app = '#details-panel [role="tabpanel"] a:has(> span.tabular-nums)'
+
+[[pair.element]]
+name = "pr-title"
+prototype = ".pr-title"
+app = '#details-panel [role="tabpanel"] a > span:nth-child(3)'
+
+[[pair.element]]
+name = "tab-count"
+prototype = ".tab-count"
+app = '#details-panel [role="tab"] > span'
+
+[[pair.element]]
+name = "limits"
+prototype = ".limits"
+app = "#rail-footer > div:first-child"
+
+[[pair.element]]
+name = "is-current"
+prototype = ".is-current"
+app = "#sidebar [data-rail-link][aria-current]"
+
+[[pair.element]]
+name = "rv-title"
+prototype = ".rv-title"
+app = '[data-route="changes"] [data-part="rv-title"]'
+
+[[pair.element]]
+name = "rv-ccount"
+prototype = ".rv-ccount"
+app = '[data-route="changes"] [data-part="rv-ccount"]'
+
+[[pair.element]]
+name = "rv-dock"
+prototype = ".rv-dock"
+app = '[data-route="changes"] [data-part="rv-dock"]'
+
+[[pair.element]]
+name = "rv-pager"
+prototype = ".rv-pager"
+app = '[data-route="changes"] [data-part="rv-pager"]'
+
+[[pair.element]]
+name = "rv-pos"
+prototype = ".rv-pos"
+app = '[data-route="changes"] [data-part="rv-pos"]'
+
+[[pair.element]]
+name = "rv-progress"
+prototype = ".rv-progress"
+app = '[data-route="changes"] [data-part="rv-progress"]'
+
+[[pair.element]]
+name = "rv-sep"
+prototype = ".rv-sep"
+app = '[data-route="changes"] [data-part="rv-sep"]'
+
+[[pair.element]]
+name = "rf-head"
+prototype = ".rf-head"
+app = '[data-route="changes"] [data-part="rf-head"]'
+
+[[pair.element]]
+name = "rf-path"
+prototype = ".rf-path"
+app = '[data-route="changes"] [data-part="rf-path"]'
+
+[[pair.element]]
+name = "rf-ccount"
+prototype = ".rf-ccount"
+app = '[data-route="changes"] [data-part="rf-ccount"]'
+
+[[pair.element]]
+name = "rf-protect"
+prototype = ".rf-protect"
+app = '[data-route="changes"] [data-part="rf-protect"]'
+
+[[pair.element]]
+name = "rf-toggle"
+prototype = ".rf-toggle"
+app = '[data-route="changes"] [data-part="rf-toggle"]'
+
+[[pair.element]]
+name = "tree-filter"
+prototype = ".tree-filter"
+app = '[data-route="changes"] [data-part="tree-filter"]'
+
+[[pair.element]]
+name = "tree-list"
+prototype = ".tree-list"
+app = '[data-route="changes"] [data-part="tree-list"]'
+
+[[pair.element]]
+name = "tf"
+prototype = ".tf"
+app = '[data-route="changes"] [data-part="tf"]'
+
+[[pair.element]]
+name = "tf-mark"
+prototype = ".tf-mark"
+app = '[data-route="changes"] [data-part="tf-mark"]'
+
+[[pair.element]]
+name = "tf-name"
+prototype = ".tf-name"
+app = '[data-route="changes"] [data-part="tf-name"]'
+
+[[pair.element]]
+name = "df-dir"
+prototype = ".df-dir"
+app = '[data-route="changes"] [data-part="df-dir"]'
+
+[[pair.element]]
+name = "df-path"
+prototype = ".df-path"
+app = '[data-route="changes"] [data-part="df-path"]'
+
+[[pair.element]]
+name = "dfl"
+prototype = ".dfl"
+app = '[data-route="changes"] [data-part="dfl"]'
+
+[[pair.element]]
+name = "hunk-head"
+prototype = ".hunk-head"
+app = '[data-route="changes"] [data-part="hunk-head"]'
+
+[[pair.element]]
+name = "ln"
+prototype = ".ln"
+app = '[data-route="changes"] [data-part="ln"]'
+
+[[pair.element]]
+name = "ln-add"
+prototype = ".ln-add"
+app = '[data-route="changes"] [data-part="ln-add"]'
+
+[[pair.element]]
+name = "ln-k"
+prototype = ".ln-k"
+app = '[data-route="changes"] [data-part="ln-k"]'
+
+[[pair.element]]
+name = "ln-n"
+prototype = ".ln-n"
+app = '[data-route="changes"] [data-part="ln-n"]'
+
+[[pair.element]]
+name = "ln-o"
+prototype = ".ln-o"
+app = '[data-route="changes"] [data-part="ln-o"]'
+
+[[pair.element]]
+name = "ln-t"
+prototype = ".ln-t"
+app = '[data-route="changes"] [data-part="ln-t"]'
+
+[[pair.element]]
+name = "cmt"
+prototype = ".cmt"
+app = '[data-route="changes"] [data-part="cmt"]'
+
+[[pair.element]]
+name = "cmt-acts"
+prototype = ".cmt-acts"
+app = '[data-route="changes"] [data-part="cmt-acts"]'
+
+[[pair.element]]
+name = "cmt-head"
+prototype = ".cmt-head"
+app = '[data-route="changes"] [data-part="cmt-head"]'
+
+[[pair.element]]
+name = "thread"
+prototype = ".thread"
+app = '[data-route="changes"] [data-part="thread"]'
+
+[[pair.element]]
+name = "viewed"
+prototype = ".viewed"
+app = '[data-route="changes"] [data-part="viewed"]'
+
+[[pair.element]]
+name = "vbox"
+prototype = ".vbox"
+app = '[data-route="changes"] [data-part="vbox"]'
+
+[[pair.element]]
+name = "gap"
+prototype = ".gap"
+app = '[data-route="changes"] [data-part="gap"]'
+
+[[pair.element]]
+name = "code"
+prototype = ".code"
+app = '[data-route="changes"] [data-part="code"]'
+
+[[pair.element]]
+name = "pending"
+prototype = ".pending"
+app = '[data-route="changes"] [data-part="pending"]'
+
+[[pair.element]]
+name = "protect"
+prototype = ".protect"
+app = '[data-route="changes"] [data-part="protect"]'
+
+[[pair.element]]
+name = "td"
+prototype = ".td"
+app = '[data-route="changes"] [data-part="td"]'
+
+[[pair.element]]
+name = "spacer"
+prototype = ".spacer"
+app = '[data-route="changes"] [data-part="spacer"]'
+
+[[pair.element]]
+name = "modal"
+prototype = ".modal"
+app = '[data-route="changes"] [data-part="modal"]'
+
+[[pair.element]]
+name = "sheet-grip"
+prototype = ".sheet-grip"
+app = '[data-route="changes"] [data-part="sheet-grip"]'
+
+[[pair.element]]
+name = "session"
+prototype = ".session"
+app = "[data-session]"
+
+[[pair.element]]
+name = "diffstat"
+prototype = ".diffstat"
+app = '[data-session] [data-component="result-card"] [data-part="diffstat"]'
+
+[[pair.element]]
+name = "add"
+prototype = ".add"
+app = '[data-session] [data-component="result-card"] [data-part="diffstat"] > [data-part="add"]'
+
+[[pair.element]]
+name = "del"
+prototype = ".del"
+app = '[data-session] [data-component="result-card"] [data-part="diffstat"] > [data-part="del"]'
+
+[[pair.element]]
+name = "rc-files"
+prototype = ".rc-files"
+app = '[data-session] [data-component="result-card"] [data-part="files"]'
+
+[[pair.element]]
+name = "rc-final"
+prototype = ".rc-final"
+app = '[data-session] [data-component="result-card"] [data-part="final"]'
+
+[[pair.element]]
+name = "scrim"
+prototype = ".scrim"
+app = "[data-session] [data-part=\"scrim\"]"
+
+[[pair.element]]
+name = "tg-rows"
+prototype = ".tg-rows"
+app = '[data-session] [data-component="tool-group"] > [data-part="rows"]'
+
+[[pair.element]]
+name = "tg-tail"
+prototype = ".tg-tail"
+app = '[data-session] [data-component="tool-group"] > [data-part="tail"]'
+
+[[pair.element]]
+name = "rg-all"
+prototype = ".rg-all"
+app = '#sidebar [data-part="all"]'
+
+[[pair.element]]
+name = "run-row"
+prototype = ".run-row"
+app = '#details-panel section[aria-label="Runs"] tbody > tr'
+
 [[pair.state]]
 name = "panel-open"
 width = 1440
