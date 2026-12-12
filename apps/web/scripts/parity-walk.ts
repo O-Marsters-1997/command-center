@@ -45,29 +45,32 @@ interface Baseline {
 async function measure(sha: string, previous: string | undefined, next: string): Promise<Baseline | undefined> {
   const dir = join(scratch, sha.slice(0, 12));
   run(["git", "worktree", "add", "--detach", dir, sha], repo);
-  symlinkSync(realpathSync(join(repo, "design/prototype")), join(dir, "design/prototype"));
-  run(["bun", "install", "--frozen-lockfile"], dir);
-  const app = Bun.spawn(["bun", "scripts/web-dev.ts"], {
-    cwd: join(dir, "apps/web"),
-    stdout: "ignore",
-    stderr: "ignore",
-  });
+  let app: ReturnType<typeof Bun.spawn> | undefined;
   try {
+    symlinkSync(realpathSync(join(repo, "design/prototype")), join(dir, "design/prototype"));
+    run(["bun", "install", "--frozen-lockfile"], dir);
+    app = Bun.spawn(["bun", "scripts/web-dev.ts"], {
+      cwd: join(dir, "apps/web"),
+      stdout: "ignore",
+      stderr: "ignore",
+    });
     await ready(dir);
     const args = ["parity", "check", "--root", dir, "--pair", pair, "--summary", "--json", "--write-baseline", next];
     if (previous) args.push("--baseline", previous);
     const out = Bun.spawnSync(args, { cwd: dir, stdout: "pipe", stderr: "inherit" }).stdout.toString();
-    return JSON.parse(out).pairs[0].baseline;
+    const baseline = JSON.parse(out).pairs?.[0]?.baseline;
+    if (previous && !baseline) throw new Error(`parity gave no baseline verdict for ${sha}`);
+    return baseline;
   } finally {
-    app.kill();
-    await app.exited;
+    app?.kill();
+    await app?.exited;
     reapStale(dir, join(dir, "apps/web/.web-dev-pids"));
-    run(["git", "worktree", "remove", "--force", dir], repo);
+    Bun.spawnSync(["git", "worktree", "remove", "--force", dir], { cwd: repo });
   }
 }
 
 try {
-  const commits = run(["git", "rev-list", "--reverse", `${base}..HEAD`], repo).split("\n").filter(Boolean);
+  const commits = run(["git", "rev-list", "--first-parent", "--reverse", `${base}..HEAD`], repo).split("\n").filter(Boolean);
   let previous = join(scratch, "base.json");
   await measure(run(["git", "rev-parse", base], repo), undefined, previous);
   console.log("| commit | subject | lines before | lines after | verdict |");
