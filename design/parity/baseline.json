@@ -17849,31 +17849,64 @@
     "session": {
       "lines": [
         {
-          "class": "context",
-          "element": "glyph app \"\", prototype \"fold\" (4)",
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "left",
           "context": "default@1440"
         },
         {
-          "class": "context",
-          "element": "glyph-running app \"\", prototype \"fold\" (1)",
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "left",
           "context": "default@1440"
         },
         {
-          "class": "context",
-          "element": "ic app \"\", prototype \"icon-btn\" (2)",
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[primary]",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[primary]",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[primary]",
+          "property": "top",
           "context": "default@390"
         },
         {
           "class": "mismatch",
           "element": "bubble",
-          "property": "height",
+          "property": "left",
           "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "bubble",
-          "property": "height",
-          "context": "default@390"
         },
         {
           "class": "mismatch",
@@ -17891,6 +17924,18 @@
           "class": "mismatch",
           "element": "bubble",
           "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
           "context": "default@390"
         },
         {
@@ -17898,7 +17943,21 @@
           "element": "glyph",
           "property": "display",
           "context": "default@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "display",
+          "context": "default@1440",
           "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "display",
+          "context": "default@390",
+          "value": "flex"
         },
         {
           "class": "mismatch",
@@ -17928,43 +17987,101 @@
         {
           "class": "mismatch",
           "element": "glyph",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "display",
+          "context": "default@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "display",
+          "context": "default@1440",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "display",
+          "context": "default@390",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "display",
+          "context": "default@390",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
           "property": "left",
           "context": "default@390"
         },
         {
           "class": "mismatch",
-          "element": "glyph",
+          "element": "glyph-attention",
           "property": "top",
           "context": "default@1440"
         },
         {
           "class": "mismatch",
-          "element": "glyph",
+          "element": "glyph-attention",
           "property": "top",
           "context": "default@1440"
         },
         {
           "class": "mismatch",
-          "element": "glyph",
+          "element": "glyph-attention",
           "property": "top",
           "context": "default@390"
         },
         {
           "class": "mismatch",
-          "element": "glyph",
+          "element": "glyph-attention",
           "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "width",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "width",
           "context": "default@390"
         },
         {
@@ -17972,12 +18089,6 @@
           "element": "glyph-done",
           "property": "left",
           "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-done",
-          "property": "left",
-          "context": "default@390"
         },
         {
           "class": "mismatch",
@@ -17996,7 +18107,7 @@
           "element": "ic",
           "property": "border-color",
           "context": "default@1440",
-          "value": "oklch(0.2300 0.0050 90.00 / 1.000)"
+          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
         },
         {
           "class": "mismatch",
@@ -18073,7 +18184,7 @@
           "element": "ic",
           "property": "color",
           "context": "default@1440",
-          "value": "oklch(0.2300 0.0050 90.00 / 1.000)"
+          "value": "oklch(0.5100 0.0050 90.00 / 1.000)"
         },
         {
           "class": "mismatch",
@@ -18431,6 +18542,42 @@
           "class": "mismatch",
           "element": "ic",
           "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
           "context": "default@390"
         },
         {
@@ -18631,6 +18778,42 @@
           "class": "mismatch",
           "element": "ic",
           "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
           "context": "default@390"
         },
         {
@@ -18718,46 +18901,126 @@
           "context": "default@1440"
         },
         {
-          "class": "missing",
-          "element": "btn[default]",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "btn[default]",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "btn[ghost]",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "btn[ghost]",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "btn[primary]",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "btn[primary]",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "bubble",
+          "class": "mismatch",
+          "element": "nc",
+          "property": "border-color",
           "context": "default@1440",
-          "prototype": 1
+          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "border-color",
+          "context": "default@390",
+          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "color",
+          "context": "default@1440",
+          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "color",
+          "context": "default@390",
+          "value": "oklch(0.4596 0.1039 276.14 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "height",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "height",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "width",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-mark",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-mark",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-mark",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-mark",
+          "property": "width",
+          "context": "default@1440"
         },
         {
           "class": "missing",
-          "element": "bubble",
-          "context": "default@390",
-          "prototype": 1
+          "element": "btn[ghost]",
+          "context": "default@1440"
+        },
+        {
+          "class": "missing",
+          "element": "btn[ghost]",
+          "context": "default@390"
         },
         {
           "class": "missing",
@@ -18784,26 +19047,7 @@
           "element": "glyph",
           "context": "default@1440",
           "instance": "fold",
-          "prototype": 6
-        },
-        {
-          "class": "missing",
-          "element": "glyph",
-          "context": "default@1440",
-          "instance": "nc",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "glyph",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "glyph",
-          "context": "default@390",
-          "instance": "nc",
-          "prototype": 1
+          "prototype": 10
         },
         {
           "class": "missing",
@@ -18813,7 +19057,9 @@
         {
           "class": "missing",
           "element": "glyph-attention",
-          "context": "default@390"
+          "context": "default@1440",
+          "instance": "fold",
+          "prototype": 2
         },
         {
           "class": "missing",
@@ -18826,11 +19072,6 @@
           "context": "default@1440",
           "instance": "fold",
           "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "glyph-done",
-          "context": "default@390"
         },
         {
           "class": "missing",
@@ -18839,10 +19080,22 @@
         },
         {
           "class": "missing",
-          "element": "glyph-running",
+          "element": "glyph-queued",
           "context": "default@1440",
           "instance": "fold",
           "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "glyph-running",
+          "context": "default@1440"
+        },
+        {
+          "class": "missing",
+          "element": "glyph-running",
+          "context": "default@1440",
+          "instance": "fold",
+          "prototype": 3
         },
         {
           "class": "missing",
@@ -18874,15 +19127,8 @@
           "class": "missing",
           "element": "ic",
           "context": "default@1440",
-          "instance": "pr-chip",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@1440",
           "instance": "tg",
-          "prototype": 4
+          "prototype": 2
         },
         {
           "class": "missing",
@@ -18908,81 +19154,66 @@
           "element": "ic",
           "context": "default@390",
           "instance": "icon-btn",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@390",
-          "instance": "pr-chip",
-          "prototype": 1
+          "prototype": 3
         },
         {
           "class": "missing",
           "element": "ic",
           "context": "default@390",
           "instance": "tg",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "default@1440"
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "default@390"
+        },
+        {
+          "class": "missing",
+          "element": "tg",
+          "context": "default@1440",
+          "instance": "fold",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "tg",
+          "context": "default@390",
+          "instance": "fold",
+          "prototype": 2
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "default@1440",
+          "instance": "fold",
+          "prototype": 26
+        },
+        {
+          "class": "missing",
+          "element": "tr",
+          "context": "default@1440",
+          "instance": "tg",
           "prototype": 4
         },
         {
           "class": "missing",
-          "element": "icon-btn",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "nc",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "nc",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "pr-chip",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "pr-chip",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "run-mark",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "run-mark",
-          "context": "default@390"
-        },
-        {
-          "class": "missing",
-          "element": "tg",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "tg",
-          "context": "default@390"
+          "element": "tr",
+          "context": "default@390",
+          "instance": "fold",
+          "prototype": 26
         },
         {
           "class": "missing",
           "element": "tr",
-          "context": "default@1440"
-        },
-        {
-          "class": "missing",
-          "element": "tr",
-          "context": "default@390"
+          "context": "default@390",
+          "instance": "tg",
+          "prototype": 4
         },
         {
           "class": "unmapped",
@@ -19007,10 +19238,6 @@
         {
           "class": "unmapped",
           "element": "app [data-component=\"popover\"]"
-        },
-        {
-          "class": "unmapped",
-          "element": "app [data-component=\"settled-summary\"]"
         },
         {
           "class": "unmapped",
@@ -19629,6 +19856,14 @@
           "element": "tag gap rc"
         },
         {
+          "class": "unmapped",
+          "element": "tag gap tg"
+        },
+        {
+          "class": "unmapped",
+          "element": "tag gap tr"
+        },
+        {
           "class": "unserved",
           "element": "/api/s/acme/api/1/changes",
           "context": "default@1440"
@@ -19640,16 +19875,16 @@
         },
         {
           "class": "unserved",
-          "element": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0\u0026records=118",
+          "element": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0&records=118",
           "context": "default@1440"
         },
         {
           "class": "unserved",
-          "element": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0\u0026records=118",
+          "element": "/api/ticket/https:%2F%2Fgithub.com%2Facme%2Fapi%2Fissues%2F1/log?from=0&records=118",
           "context": "default@390"
         }
       ],
-      "causes": 22
+      "causes": 33
     },
     "session-changes": {
       "lines": [
