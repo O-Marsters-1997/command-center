@@ -206,8 +206,8 @@ One app route and one prototype page, compared at 1440px and 390px and listed in
 _Avoid_: Screen, mapping
 
 **Element**:
-One node of a pair that the selector map names on both sides: a `data-component` or `data-part` in
-the app, a class in the prototype. Its computed styles are what `parity` compares.
+One node of a pair that the selector map names on both sides by the same `data-component` or
+`data-part`. Its computed styles are what `parity` compares.
 _Avoid_: Component (that is any Solid function), selector
 
 **Parity**:
@@ -224,6 +224,11 @@ _Avoid_: Mock, seed (that is `cc demo --seed`)
 A manifest entry naming one element, property and both values, with a reason, for what the
 prototype cannot show. If either value changes the mismatch returns.
 _Avoid_: Exception, ignore
+
+**Token**:
+A custom property in `tokens.css`, the one file on each side where a design value is written. The
+app's copy is `packages/ui/tokens.css`, and `theme.css` is generated from it (ADR 35).
+_Avoid_: Variable, theme value, literal (that is a value written outside the token file)
 
 **Run phase**:
 A span of a run's log, cut at each skill invocation. Always qualified — bare "phase" means a

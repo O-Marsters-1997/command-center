@@ -9,7 +9,7 @@ colours the marks would read as states; drawn in indigo they would read as your 
 
 ## Decision
 
-Chart marks take their colour from the chart tokens in DESIGN.md and from nothing else:
+Chart marks take their colour from the chart tokens in `tokens.css` and from nothing else:
 
 - `--color-chart-1` is the main series and `--color-chart-2` the comparison.
 - `--color-chart-3` is the accent, and only for the series the owner is acting on.
@@ -20,5 +20,4 @@ There is no data hue. Identity comes from labels, the tooltip and the hidden tab
 
 ## Consequences
 
-State colours keep their meaning on every page. DESIGN.md's frontmatter and Don't/Do lists carry the
-same rules.
+State colours keep their meaning on every page. DESIGN.md's Don't/Do lists carry the same rules.
