@@ -138,6 +138,7 @@ type Entry struct {
 	Ticket         Ticket
 	Unlock         Unlock
 	State          State
+	Attention      Attention
 	Reason         Reason
 	Intent         option.Option[IntentStatus]
 	Run            option.Option[RunFact]
@@ -382,7 +383,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		gating := GatingBlockers(t, byURL)
 		snap.byURL[t.URL] = len(snap.Entries)
 		entry := Entry{
-			Ticket: t, Unlock: unlock, State: state, Reason: reason, Run: run,
+			Ticket: t, Unlock: unlock, State: state, Attention: attentionFor(state), Reason: reason, Run: run,
 			Elapsed: elapsed, LogPath: logPath, ConflictedBase: conflictedBase,
 			OpensAsDraft: len(gating) > 0,
 			PromptHash:   membership.PromptHash, LastPush: lastPush,
