@@ -239,5 +239,6 @@ test("the session shows the composer's inert buttons, the machine, message times
   expect(container.querySelector("[data-part=cm-status]")?.textContent).toBe("studio-1");
   expect(container.querySelector("[data-component=bubble]")?.textContent).toContain("You · 2h");
   expect(container.querySelector("[data-part=diffstat]")?.textContent).toBe("+12 −3");
-  expect(container.querySelector("#details-panel")?.textContent).toContain("a.ts");
+  const names = [...container.querySelectorAll("#details-panel ul ul span.font-mono")].map((el) => el.textContent);
+  expect(names).toContain("a.ts");
 });

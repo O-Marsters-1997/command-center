@@ -708,7 +708,9 @@ function FilesTab(props: { page: SessionPage }) {
     <Errored fallback={<p class="m-0 text-xs text-meta">This ticket has no files to show.</p>}>
       <Loading fallback={<Skeleton label="Loading files" class="h-24" />}>
         <Show when={changes.ticket}>
-          <FileTree dir={changes.tree} files={changes.files} />
+          <Show when={changes.files.length} fallback={<p class="m-0 text-xs text-meta">No files changed yet.</p>}>
+            <FileTree dir={changes.tree} files={changes.files} />
+          </Show>
         </Show>
       </Loading>
     </Errored>
