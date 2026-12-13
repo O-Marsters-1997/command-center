@@ -152,3 +152,16 @@ SELECT COALESCE(session_id::text, '')::text AS session_id,
        COALESCE(message, '')::text AS message,
        COALESCE(outcome, '')::text AS outcome
 FROM runs WHERE id = sqlc.arg(id);
+
+-- name: TicketRuns :many
+SELECT runs.id, runs.kind,
+  COALESCE(runs.log_path, '')::text AS log_path,
+  COALESCE(runs.message, '')::text AS message,
+  COALESCE(runs.prompt, '')::text AS prompt,
+  COALESCE(runs.outcome, '')::text AS outcome,
+  (runs.ended_at IS NOT NULL)::boolean AS ended,
+  runs.cost_usd,
+  COALESCE(runs.metrics, 'null'::jsonb) AS metrics
+FROM runs
+WHERE runs.ticket_id = sqlc.arg(ticket_id)
+ORDER BY runs.id;

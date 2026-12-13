@@ -111,6 +111,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/launch", viewRoute(s, s.launchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
+	mux.Handle("GET /api/inbox", s.handle(s.handleInbox))
 	mux.Handle("GET /api/palette", s.handle(s.handlePalette))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
@@ -119,6 +120,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/transcript", s.handle(s.handleTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
 	if d.Assets != nil {
 		mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(d.Assets)))
@@ -248,6 +250,30 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load rail: %w", err)
 	}
 	return writeView(w, r, rail)
+}
+
+func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) error {
+	var after uint64
+	if raw := r.URL.Query().Get("after"); raw != "" {
+		n, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil {
+			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
+		}
+		after = n
+	}
+	inbox, err := s.view.Inbox(r.Context(), s.clock.Now(), after)
+	if err != nil {
+		return fmt.Errorf("load inbox: %w", err)
+	}
+	return writeJSON(w, inbox)
+}
+
+func (s *Server) handleTranscript(w http.ResponseWriter, r *http.Request) error {
+	transcript, err := s.view.Transcript(r.Context(), s.clock.Now(), sessionRef(r))
+	if err != nil {
+		return fmt.Errorf("load transcript: %w", err)
+	}
+	return writeJSON(w, transcript)
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {

@@ -109,7 +109,7 @@ func TestReader_Session(t *testing.T) {
 		}{{derive.GlyphDone, "Done"}, {derive.GlyphFailed, "Failed"}}
 		for i, turn := range page.Turns {
 			want := view.ResultCard{
-				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Summary: "1m 30s · 0 tool calls",
+				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Worked: "Worked for 1m 30s", Stats: []string{"0 tool calls"},
 			}
 			equate := cmpopts.EquateComparable(option.Option[view.Diffstat]{})
 			if diff := cmp.Diff(want, turn.Result.Unwrap(), equate); diff != "" {
@@ -265,13 +265,13 @@ func TestAttachDiffstat(t *testing.T) {
 	diffs := []git.FileDiff{{Path: "a.go", Added: 3, Deleted: 1}, {Path: "b.go", Added: 4, Deleted: 2}}
 	tests := []struct {
 		name  string
-		turns []view.Turn
+		turns []view.SessionTurn
 		diffs []git.FileDiff
 		want  []option.Option[view.Diffstat]
 	}{
 		{
 			name:  "totals the diff onto the last turn with a result",
-			turns: []view.Turn{{Result: card()}, {Result: card()}, {Result: option.None[view.ResultCard]()}},
+			turns: []view.SessionTurn{{Result: card()}, {Result: card()}, {Result: option.None[view.ResultCard]()}},
 			diffs: diffs,
 			want: []option.Option[view.Diffstat]{
 				option.None[view.Diffstat](), option.Some(view.Diffstat{Added: 7, Deleted: 3}), option.None[view.Diffstat](),
@@ -279,7 +279,7 @@ func TestAttachDiffstat(t *testing.T) {
 		},
 		{
 			name:  "skips a trailing failed card",
-			turns: []view.Turn{{Result: card()}, {Result: failed}},
+			turns: []view.SessionTurn{{Result: card()}, {Result: failed}},
 			diffs: diffs,
 			want: []option.Option[view.Diffstat]{
 				option.Some(view.Diffstat{Added: 7, Deleted: 3}), option.None[view.Diffstat](),
@@ -287,7 +287,7 @@ func TestAttachDiffstat(t *testing.T) {
 		},
 		{
 			name:  "leaves cards alone when nothing changed",
-			turns: []view.Turn{{Result: card()}},
+			turns: []view.SessionTurn{{Result: card()}},
 			want:  []option.Option[view.Diffstat]{option.None[view.Diffstat]()},
 		},
 	}

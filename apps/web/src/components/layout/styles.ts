@@ -38,9 +38,9 @@ const link = [
   railFocus,
 ].join(" ");
 
-export const navLink = `${link} h-[30px] font-medium text-fg-2 [&_svg]:text-muted`;
+export const navLink = `${link} h-[30px] font-medium text-fg-2 [&_svg]:text-icon`;
 
-export const footLink = `${link} h-7 cursor-pointer border-0 bg-transparent text-left font-normal text-muted`;
+export const footLink = `${link} h-7 cursor-pointer border-0 bg-transparent text-left font-normal text-muted [&_svg]:text-icon`;
 
 export const navCount = (warn: boolean) =>
   ["ml-auto text-sm font-normal whitespace-nowrap tabular-nums", warn ? "text-s-failed-ink" : "text-meta", railHidden].join(

@@ -11,7 +11,7 @@ import type {
   Stack,
   StackLink,
   TreeDir,
-  Turn,
+  SessionTurn,
   VerbButton,
 } from "../../packages/wire/src/view.ts";
 import type { DiffLine, Hunk } from "../../packages/wire/src/git.ts";
@@ -26,7 +26,7 @@ type ProtoDir = { name: string; dirs?: ProtoDir[]; files?: number[] };
 
 const ref = "#212";
 const self = sessionPath(ref);
-const launched = "2999-01-01T00:00:00Z";
+const launched = new Date(Date.now() - 84 * 60_000).toISOString();
 
 const line = (fields: Partial<LogLine>): LogLine => ({
   kind: "",
@@ -73,15 +73,15 @@ function logItem(it: Item): LogItem {
   return { kind: "calls", line: line({}), group, folded: true, first_fail: false };
 }
 
-const log = (items: Item[], final: string | null): LogDetail => ({
+const log = (items: Item[], final: string | null, wall: string): LogDetail => ({
   path: "",
   streaming: false,
   lines: 0,
   phase_count: 1,
   phases: [{ skill: "", note: "", at: "", items: items.map(logItem) }],
   stream_path: "",
-  worked: { label: "", stats: "" },
-  summary: { wall: "", turns: 0 },
+  worked: { label: `Worked for ${wall}`, stats: "" },
+  summary: { wall, turns: 0 },
   final: final === null ? null : say(final),
 });
 
@@ -157,7 +157,6 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
   const efforts = (s.efforts as string[]).map((e) => e.toLowerCase()).filter((e): e is Effort => ["low", "medium", "high", "max"].includes(e));
 
   const checks = (F.checks.base as { glyph: string; word: string; name: string; attempt: string; time: string }[]).map((c) => ({
-    glyph: c.glyph,
     word: checkWord(c.word),
     attempt_label: c.attempt,
     name: c.name,
@@ -166,8 +165,9 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     details_url: "",
     started_at: "",
     completed_at: "",
-    attempt: 0,
+    attempt: c.attempt === "Rerun" ? 2 : 1,
     elapsed: c.time,
+    glyph: c.glyph,
   }));
 
   const verbs: Record<string, VerbButton["verb"]> = { rerun: "re-run", raisepr: "raise", disarm: "cancel" };
@@ -263,24 +263,25 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
 
   const r1 = F.run1;
   const r2 = F.run2;
-  const turns: Turn[] = [
+  const turns: SessionTurn[] = [
     {
       run: r1.label,
       you: "",
       you_at: "",
-      log: log(r1.items, r1.final),
+      log: log(r1.items, r1.final, r1.duration),
       ask: "",
       result: {
         run_id: 1,
         glyph: "done",
         word: "Done",
-        summary: `${r1.duration} · ${r1.toolCalls} · ${r1.cost}`,
+        worked: `Worked for ${r1.duration}`,
+        stats: [r1.toolCalls, r1.cost],
         prurl,
         pr_label: `#${s.pr.number}`,
         diffstat: { added: files.reduce((n, f) => n + f.a, 0), deleted: files.reduce((n, f) => n + f.d, 0) },
       },
     },
-    { run: r2.label, you: F.followUp.text, you_at: launched, log: log(r2.items, null), ask: r2.endings.needs[0].text, result: null },
+    { run: r2.label, you: F.followUp.text, you_at: launched, log: log(r2.items, null, r2.card.duration), ask: r2.endings.needs[0].text, result: null },
   ];
 
   const c = F.cards.needs;
@@ -324,9 +325,13 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
         tool_calls: (F.tools as { count: string }[]).reduce((n, t) => n + Number(t.count), 0),
         stages: [],
         stage_times: (F.stages as { name: string; time: string }[]).map((t) => ({ name: t.name, time: t.time })),
-        runs: (F.runs as { step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]).map(
+        runs: (
+          F.runs as { run: string; glyph: string; step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]
+        ).map(
           (r, i) => ({
             id: i + 1,
+            run_group: r.run,
+            glyph: r.glyph === "live" ? state.glyph : r.glyph,
             step: r.step,
             start: r.start,
             duration: r.duration,

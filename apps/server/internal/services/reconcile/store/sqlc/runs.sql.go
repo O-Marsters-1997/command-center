@@ -896,6 +896,65 @@ func (q *Queries) TicketActivities(ctx context.Context) ([]TicketActivitiesRow, 
 	return items, nil
 }
 
+const ticketRuns = `-- name: TicketRuns :many
+SELECT runs.id, runs.kind,
+  COALESCE(runs.log_path, '')::text AS log_path,
+  COALESCE(runs.message, '')::text AS message,
+  COALESCE(runs.prompt, '')::text AS prompt,
+  COALESCE(runs.outcome, '')::text AS outcome,
+  (runs.ended_at IS NOT NULL)::boolean AS ended,
+  runs.cost_usd,
+  COALESCE(runs.metrics, 'null'::jsonb) AS metrics
+FROM runs
+WHERE runs.ticket_id = $1
+ORDER BY runs.id
+`
+
+type TicketRunsRow struct {
+	ID      int64
+	Kind    string
+	LogPath string
+	Message string
+	Prompt  string
+	Outcome string
+	Ended   bool
+	CostUsd sql.NullFloat64
+	Metrics json.RawMessage
+}
+
+func (q *Queries) TicketRuns(ctx context.Context, ticketID sql.NullString) ([]TicketRunsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ticketRuns, ticketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TicketRunsRow
+	for rows.Next() {
+		var i TicketRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.LogPath,
+			&i.Message,
+			&i.Prompt,
+			&i.Outcome,
+			&i.Ended,
+			&i.CostUsd,
+			&i.Metrics,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const withdrawHeldIntent = `-- name: WithdrawHeldIntent :execrows
 UPDATE intents SET outcome = 'withdrawn', consumed_at = $1, finished_at = $1
 WHERE id = $2 AND consumed_at IS NULL AND hold_until > $1

@@ -52,7 +52,7 @@ type SessionPage struct {
 	Stack          Stack                         `json:"stack"`
 	Ref            string                        `json:"ref"`
 	Prompt         Prompt                        `json:"prompt"`
-	Turns          []Turn                        `json:"turns"`
+	Turns          []SessionTurn                 `json:"turns"`
 	Raw            bool                          `json:"raw"`
 	RawLog         transcripts.RawLog            `json:"raw_log"`
 	TranscriptPath string                        `json:"transcript_path"`
@@ -112,7 +112,7 @@ type Diffstat struct {
 	Deleted int `json:"deleted"`
 }
 
-func attachDiffstat(turns []Turn, diffs []git.FileDiff) {
+func attachDiffstat(turns []SessionTurn, diffs []git.FileDiff) {
 	if len(diffs) == 0 {
 		return
 	}
@@ -135,7 +135,8 @@ type ResultCard struct {
 	RunID    int64                   `json:"run_id"`
 	Glyph    rderive.GlyphWord       `json:"glyph"`
 	Word     string                  `json:"word"`
-	Summary  string                  `json:"summary"`
+	Worked   string                  `json:"worked"`
+	Stats    []string                `json:"stats"`
 	PRURL    string                  `json:"prurl"`
 	PRLabel  string                  `json:"pr_label"`
 }
@@ -176,13 +177,13 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 	for _, n := range m.Tools {
 		calls += n
 	}
-	var parts []string
+	worked := "Worked"
 	if wall, ok := m.Wall.Get(); ok {
-		parts = append(parts, transcripts.FormatShort(wall))
+		worked = "Worked for " + transcripts.FormatShort(wall)
 	}
-	parts = append(parts, strconv.Itoa(calls)+" tool calls")
+	stats := []string{strconv.Itoa(calls) + " tool calls"}
 	if cost, ok := r.Cost.Get(); ok && formatUSD(cost) != "" {
-		parts = append(parts, formatUSD(cost))
+		stats = append(stats, formatUSD(cost))
 	}
 	label := ""
 	if row.PRNumber > 0 {
@@ -194,7 +195,7 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 	}
 	return option.Some(ResultCard{
 		Diffstat: option.None[Diffstat](), RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
-		Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
+		Worked: worked, Stats: stats, PRURL: row.PRURL, PRLabel: label,
 	})
 }
 
@@ -259,7 +260,7 @@ func buildSteps(runs []reconcile.SessionRun, in stepInputs) ([]StepCell, option.
 	return cells, option.Some(selected)
 }
 
-type Turn struct {
+type SessionTurn struct {
 	Run    string                    `json:"run"`
 	You    string                    `json:"you"`
 	YouAt  string                    `json:"you_at"`
@@ -362,7 +363,7 @@ func (r *Reader) Session(
 	if row.Log.Worked.Label != "" {
 		worked = option.Some(row.Log.Summary)
 	}
-	turns := []Turn{{Log: row.Log}}
+	turns := []SessionTurn{{Log: row.Log}}
 	if raw.IsNone() {
 		turns = buildTurns(row, runs)
 	}
@@ -422,7 +423,7 @@ func (r *Reader) Session(
 		Selected:       selected,
 		Turns:          turns,
 		Actions:        actions,
-		Empty:          !slices.ContainsFunc(turns, func(t Turn) bool { return len(t.Log.Phases) > 0 }),
+		Empty:          !slices.ContainsFunc(turns, func(t SessionTurn) bool { return len(t.Log.Phases) > 0 }),
 		AgentRunning:   row.State == rderive.Running,
 		AwaitingInput:  row.AwaitingInput(),
 		FollowUp:       row.FollowUpAvailable(),
@@ -628,15 +629,15 @@ func (s SessionInsights) RunRows() []RunRow {
 	return rows
 }
 
-func buildTurns(row Row, runs []reconcile.SessionRun) []Turn {
+func buildTurns(row Row, runs []reconcile.SessionRun) []SessionTurn {
 	if len(runs) < 2 {
-		turn := Turn{Log: row.Log, Ask: row.Question}
+		turn := SessionTurn{Log: row.Log, Ask: row.Question}
 		if len(runs) == 1 {
 			turn.Result = resultOf(row, runs[0], row.Alive)
 		}
-		return []Turn{turn}
+		return []SessionTurn{turn}
 	}
-	turns := make([]Turn, len(runs))
+	turns := make([]SessionTurn, len(runs))
 	for i, run := range runs {
 		turns[i].Run = "Run " + strconv.Itoa(i+1)
 		turns[i].Result = resultOf(row, run, i == len(runs)-1 && row.Alive)

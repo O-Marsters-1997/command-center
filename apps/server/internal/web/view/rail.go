@@ -193,6 +193,8 @@ var intentWords = map[derive.Verb]struct{ action, running string }{
 	derive.VerbFollowUp:       {"Follow-up", "Following up…"},
 	derive.VerbRaise:          {"Raise", "Raising…"},
 	derive.VerbAdoptHead:      {"Adopt head", "Adopting head…"},
+	derive.VerbTakeOver:       {"Take over", "Taking over…"},
+	derive.VerbHandBack:       {"Hand back", "Handing back…"},
 }
 
 func intentLabel(st derive.IntentStatus) string {

@@ -3,6 +3,7 @@ package loop_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -68,7 +69,7 @@ func openPRs(t *testing.T, forge *ghtest.Forge) map[string]gh.PR {
 type observeFn = func(context.Context) (derive.Observation, error)
 
 func observer(st *storepkg.Store, forge gh.Forge, cfg config.Config) observeFn {
-	observe := loop.NewObserver(reposOf(st), forge, cfg)
+	observe := loop.NewObserver(reposOf(st), forge, cfg, slog.New(slog.DiscardHandler))
 	return func(ctx context.Context) (derive.Observation, error) {
 		in, err := reconcile.New(st, noSpend{}, cfg, nil).Load(ctx)
 		if err != nil {

@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { tv } from "tailwind-variants";
 
 export const kbd = tv({
-  base: "rounded-xs border border-b-[1.5px] border-border bg-raised px-[5px] py-0.5 font-sans font-[500] tracking-normal whitespace-nowrap text-meta",
+  base: "rounded-[4px] border border-b-[1.5px] border-border bg-raised px-[5px] py-0.5 font-sans font-[500] tracking-normal whitespace-nowrap text-meta",
   variants: { small: { true: "text-[10.5px] leading-none", false: "text-[11px] leading-none" } },
   defaultVariants: { small: false },
 });

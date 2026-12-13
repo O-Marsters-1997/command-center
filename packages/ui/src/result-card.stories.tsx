@@ -9,13 +9,19 @@ const meta = {
   component: ResultCard,
   tags: ["autodocs"],
   args: {
+    worked: "Worked for 42m",
     label: "Run 1",
-    glyph: "done",
-    word: "Done",
-    meta: "42m · 21 tool calls · $2.61",
     children:
       "Opened PR #212. The loop now drains queued follow-ups when a run ends, and the composer shows “Queued for when this run ends” while one is going.",
-    foot: <PRChip href="https://github.com/acme/api/pull/212" label="#212" />,
+    foot: (
+      <>
+        <span>21 tool calls</span>
+        <span>$2.61</span>
+        <span class="ml-auto">
+          <PRChip href="https://github.com/acme/api/pull/212" label="#212" />
+        </span>
+      </>
+    ),
   },
 } satisfies Meta<typeof ResultCard>;
 export default meta;
@@ -23,7 +29,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  parameters: why("a finished run reduced to what it did, so the latest run leads the transcript."),
+  parameters: why("a finished run reduced to what it said last, so the transcript reads as a conversation."),
 };
 
 export const WithRun: Story = {
@@ -35,20 +41,15 @@ export const WithRun: Story = {
       </>
     ),
   },
-  parameters: why("a finished run whose transcript can be reopened in place without leaving the card."),
-};
-
-export const LogExpired: Story = {
-  args: { run: <p class="m-0">kept</p>, runNoun: "transcript", expired: true, foot: undefined },
-  parameters: why("a settled run whose log was pruned says so instead of offering a transcript that is gone."),
-};
-
-export const Failed: Story = {
-  args: { glyph: "failed", word: "Failed", foot: undefined, children: "CI failed on go test after the push." },
-  parameters: why("a run that ended badly, so the outcome reads before the message."),
+  parameters: why("a finished run whose work can be unfolded in place from its Worked-for line."),
 };
 
 export const WithDiffstat: Story = {
   args: { diffstat: { added: 142, deleted: 31 } },
   parameters: why("a finished run that changed code shows how much, before the PR link."),
+};
+
+export const LogExpired: Story = {
+  args: { run: <p class="m-0">kept</p>, expired: true, foot: undefined },
+  parameters: why("a settled run whose log was pruned says so instead of offering a transcript that is gone."),
 };

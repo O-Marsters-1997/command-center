@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -32,9 +33,11 @@ type Board struct {
 	events   Events
 	notifier Notifier
 	logger   *slog.Logger
+	mu       sync.Mutex
+	changed  chan struct{}
 }
 
-func New(pub stream.Publisher) *Board { return &Board{pub: pub} }
+func New(pub stream.Publisher) *Board { return &Board{pub: pub, changed: make(chan struct{})} }
 
 func (b *Board) Record(events Events, notifier Notifier, logger *slog.Logger) *Board {
 	b.events, b.notifier, b.logger = events, notifier, logger
@@ -47,9 +50,29 @@ func (b *Board) Publish(ctx context.Context, f reconcile.Frame) error {
 			return fmt.Errorf("record transitions: %w", err)
 		}
 	}
+	b.mu.Lock()
 	b.latest.Store(&Frame{Seq: b.seq.Add(1), Frame: f})
+	close(b.changed)
+	b.changed = make(chan struct{})
+	b.mu.Unlock()
 	b.pub.Publish(stream.Tick)
 	return nil
+}
+
+func (b *Board) Wait(ctx context.Context, after uint64) *Frame {
+	for {
+		b.mu.Lock()
+		changed := b.changed
+		b.mu.Unlock()
+		if f := b.latest.Load(); f != nil && f.Seq > after {
+			return f
+		}
+		select {
+		case <-changed:
+		case <-ctx.Done():
+			return b.latest.Load()
+		}
+	}
 }
 
 func (b *Board) Seq() uint64 { return b.seq.Load() }

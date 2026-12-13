@@ -142,6 +142,24 @@ _Avoid_: Apply, execute
 
 ### The surface
 
+**Attention**:
+Why a ticket needs Olly: asked, stuck, review, with you, housekeeping, or none. Derived per ticket
+beside its state. It is distinct from the board's attention sections, which group tickets for display.
+_Avoid_: Priority, urgency
+
+**Taken**:
+A ticket Olly has taken over in a terminal. Its Attention is `with_you` whatever its state; the loop
+does not launch it, run auto steps on it or apply any verb but `hand-back`. It is distinct from a held
+intent, the 5-second undo hold.
+_Avoid_: Locked, claimed
+
+**Inbox**:
+The published Frame cut down to tickets with an Attention, ordered asked, stuck, review, with you,
+housekeeping. Served at `/api/inbox`, long-polled by `ccx`.
+
+**ccx**:
+CC's client binary for other programs. It talks HTTP and never opens the store.
+
 **Board**:
 The table of tickets sectioned by attention: Needs you, In progress, Ready, Blocked, Done. It
 renders on `/tickets`, `/f/{feature}` and a repo page, and is also `#board`, the element htmx swaps.
@@ -206,8 +224,8 @@ One app route and one prototype page, compared at 1440px and 390px and listed in
 _Avoid_: Screen, mapping
 
 **Element**:
-One node of a pair that the selector map names on both sides: a `data-component` or `data-part` in
-the app, a class in the prototype. Its computed styles are what `parity` compares.
+One node of a pair that the selector map names on both sides by the same `data-component` or
+`data-part`. Its computed styles are what `parity` compares.
 _Avoid_: Component (that is any Solid function), selector
 
 **Parity**:
@@ -224,6 +242,11 @@ _Avoid_: Mock, seed (that is `cc demo --seed`)
 A manifest entry naming one element, property and both values, with a reason, for what the
 prototype cannot show. If either value changes the mismatch returns.
 _Avoid_: Exception, ignore
+
+**Token**:
+A custom property in `tokens.css`, the one file on each side where a design value is written. The
+app's copy is `packages/ui/tokens.css`, and `theme.css` is generated from it (ADR 35).
+_Avoid_: Variable, theme value, literal (that is a value written outside the token file)
 
 **Run phase**:
 A span of a run's log, cut at each skill invocation. Always qualified — bare "phase" means a
