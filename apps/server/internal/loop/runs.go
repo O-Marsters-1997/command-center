@@ -247,7 +247,7 @@ func (l *Loop) followUpQueued(in derive.Input, ticketURL string) bool {
 	})
 }
 
-const maxQuestionBytes = 4096
+const maxQuestionBytes = 16384
 
 func (l *Loop) questionPath(runID derive.RunID) string {
 	return filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.question", runID))

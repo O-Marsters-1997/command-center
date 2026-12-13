@@ -120,6 +120,11 @@ func ComposeAsking(questionPath string) string {
 		"\n\n## Asking the owner\n\n"+
 			"If you need a decision only the owner can make, write one question to %s and end your turn. "+
 			"The owner's answer resumes this session. Do not ask what you can decide yourself.\n\n"+
+			"Plain text is fine. You may instead write JSON: "+
+			`{"text": "one-line summary", "items": [{"q": "...", "options": [{"label": "...", "detail": "...", `+
+			`"rec": true, "pros": ["..."], "cons": ["..."], "note": "..."}]}]}. `+
+			"Ask one question, or a few at most, never a whole grilling session. "+
+			"On every option list, set \"rec\" on exactly one option: your recommendation.\n\n"+
 			"If code from a blocking ticket is missing from your branch, start the question with %s "+
 			"and name what is missing. Do not implement the blocker's work yourself.",
 		questionPath, MissingDependencyMarker)
