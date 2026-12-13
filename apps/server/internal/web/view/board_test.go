@@ -222,3 +222,19 @@ func TestDetailOf(t *testing.T) {
 		})
 	}
 }
+
+func TestSortedChecks_wordAndAttempt(t *testing.T) {
+	t.Parallel()
+	got := view.SortedChecks(map[string]derive.CheckState{
+		"lint": {Status: "COMPLETED", Conclusion: "SUCCESS", Attempt: 2},
+		"test": {Status: "COMPLETED", Conclusion: "FAILURE", Attempt: 1},
+	})
+	want := []string{"lint Passed Rerun", "test Failed Run 1"}
+	var lines []string
+	for _, c := range got {
+		lines = append(lines, c.Name+" "+c.Word+" "+c.AttemptLabel)
+	}
+	if diff := cmp.Diff(want, lines); diff != "" {
+		t.Errorf("SortedChecks word and attempt (-want +got):\n%s", diff)
+	}
+}
