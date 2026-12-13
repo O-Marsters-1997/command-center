@@ -203,3 +203,41 @@ test("the details panel shows the check word and attempt, PR state, week share, 
   expect(panel?.querySelector("section[aria-label='Tool calls by kind'] h3")?.textContent).toContain("7");
   expect(panel?.querySelector("ul[aria-label='Stage times']")?.textContent).toBe("Implement31m");
 });
+
+test("the session shows the composer's inert buttons, the machine, message times, the files tab and the diffstat", async () => {
+  const ago = new Date(Date.now() - 125 * 60_000).toISOString();
+  const [first, ...rest] = page.turns;
+  const shown: SessionPage = {
+    ...page,
+    machine: "studio-1",
+    prompt: { text: "Do the thing", lead: "", kept: true, at: ago },
+    turns: [{ ...first!, result: { ...first!.result!, diffstat: { added: 12, deleted: 3 } } }, ...rest],
+  };
+  const changes = {
+    ticket: "t",
+    files: [{ id: "f0", Path: "src/a.ts", Added: 1, Deleted: 0 }],
+    added: 1,
+    deleted: 0,
+    tree: { name: "", path: "", dirs: [{ name: "src", path: "src", dirs: [], files: [0] }], files: [] },
+  };
+  vi.stubGlobal(
+    "fetch",
+    stubApi({
+      "/api/keymap": [],
+      "/api/rail": emptyRail,
+      "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
+      "/api/s/acme/api/5": shown,
+      "/api/s/acme/api/5/changes": changes,
+    }),
+  );
+  const App = createApp(memoryHistory("/s/acme/api/5"));
+  const { container, getByRole } = render(() => <App />);
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+
+  expect(getByRole("button", { name: "Attach" }).hasAttribute("disabled")).toBe(true);
+  expect(container.querySelector("[data-part=cm-status]")?.textContent).toBe("studio-1");
+  expect(container.querySelector("[data-component=bubble]")?.textContent).toContain("You · 2h");
+  expect(container.querySelector("[data-part=diffstat]")?.textContent).toBe("+12 −3");
+  expect(container.querySelector("#details-panel")?.textContent).toContain("a.ts");
+});
