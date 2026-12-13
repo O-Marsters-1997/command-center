@@ -325,7 +325,8 @@ SELECT runs.id,
   COALESCE(runs.model, '')::text AS model,
   COALESCE(runs.outcome, '')::text AS outcome,
   runs.cost_usd,
-  COALESCE(runs.metrics, 'null'::jsonb) AS metrics
+  COALESCE(runs.metrics, 'null'::jsonb) AS metrics,
+  runs.proc_started_at
 FROM runs
 WHERE runs.ticket_id = $1 AND runs.kind IN ('agent', 'follow_up') AND runs.session_id = (
   SELECT latest.session_id FROM runs latest
@@ -336,16 +337,17 @@ ORDER BY runs.id
 `
 
 type LatestSessionRunsRow struct {
-	ID       int64
-	LogPath  string
-	Message  string
-	Question string
-	Prompt   string
-	Step     string
-	Model    string
-	Outcome  string
-	CostUsd  sql.NullFloat64
-	Metrics  json.RawMessage
+	ID            int64
+	LogPath       string
+	Message       string
+	Question      string
+	Prompt        string
+	Step          string
+	Model         string
+	Outcome       string
+	CostUsd       sql.NullFloat64
+	Metrics       json.RawMessage
+	ProcStartedAt sql.NullTime
 }
 
 func (q *Queries) LatestSessionRuns(ctx context.Context, ticketID sql.NullString) ([]LatestSessionRunsRow, error) {
@@ -368,6 +370,7 @@ func (q *Queries) LatestSessionRuns(ctx context.Context, ticketID sql.NullString
 			&i.Outcome,
 			&i.CostUsd,
 			&i.Metrics,
+			&i.ProcStartedAt,
 		); err != nil {
 			return nil, err
 		}

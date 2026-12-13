@@ -237,6 +237,7 @@ func buildSteps(runs []reconcile.SessionRun, in stepInputs) ([]StepCell, option.
 type Turn struct {
 	Run    string                    `json:"run"`
 	You    string                    `json:"you"`
+	YouAt  string                    `json:"you_at"`
 	Log    transcripts.LogDetail     `json:"log"`
 	Ask    string                    `json:"ask"`
 	Result option.Option[ResultCard] `json:"result"`
@@ -246,6 +247,15 @@ type Prompt struct {
 	Text string `json:"text"`
 	Lead string `json:"lead"`
 	Kept bool   `json:"kept"`
+	At   string `json:"at"`
+}
+
+func startStamp(run reconcile.SessionRun) string {
+	started, ok := run.Started.Get()
+	if !ok {
+		return ""
+	}
+	return started.UTC().Format(time.RFC3339)
 }
 
 type SessionRef struct {
@@ -348,6 +358,9 @@ func (r *Reader) Session(
 	}
 	if !prompt.Kept && len(runs) > 0 && runs[0].Prompt != "" {
 		prompt = keptPrompt(runs[0].Prompt)
+	}
+	if len(runs) > 0 {
+		prompt.At = startStamp(runs[0])
 	}
 	var rawLog transcripts.RawLog
 	if filter, ok := raw.Get(); ok {
@@ -608,6 +621,7 @@ func buildTurns(row Row, runs []reconcile.SessionRun) []Turn {
 		}
 		if i > 0 {
 			turns[i].You = run.Message
+			turns[i].YouAt = startStamp(run)
 		}
 	}
 	return turns

@@ -20,7 +20,7 @@ import { ToolRow } from "@cc/ui/tool-row.tsx";
 import { detailsPanelId } from "../../components/layout/details-panel.tsx";
 import { stampAgo } from "../../components/layout/rail-state.ts";
 import { launchActions, launchFlight } from "../../lib/launch-styles.ts";
-import { now } from "../../primitives/clock.ts";
+import { now, shortAge } from "../../primitives/clock.ts";
 import { postVerb } from "../../api/actions.ts";
 import { draftFor, saveDraft } from "./session-log.ts";
 import type { CallGroup, LogLine } from "@cc/wire/transcripts.ts";
@@ -32,6 +32,8 @@ const diffRow: Record<string, string> = {
   add: "bg-add-soft shadow-[inset_2px_0_var(--color-add)]",
   del: "bg-del-soft shadow-[inset_2px_0_var(--color-del)]",
 };
+
+const youMeta = (who: string, at: string) => (at ? `${who} · ${shortAge(at)}` : who);
 
 export function createVerbs(page: () => SessionPage) {
   const [confirming, setConfirming] = createSignal<{ verb: string; confirm: Confirm } | null>(null, {
@@ -263,7 +265,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
   return (
     <div data-part="transcript" class="flex flex-col gap-[18px]">
       <Show when={props.page.prompt.kept}>
-        <Bubble meta={props.page.copy.you_meta}>{props.page.prompt.text}</Bubble>
+        <Bubble meta={youMeta(props.page.copy.you_meta, props.page.prompt.at)}>{props.page.prompt.text}</Bubble>
       </Show>
       <Show when={props.page.empty}>
         <EmptyState>{props.page.copy.empty_log}</EmptyState>
@@ -272,7 +274,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
         {(turn) => (
           <>
             <Show when={turn.you}>
-              <Bubble meta={props.page.copy.you_meta}>{turn.you}</Bubble>
+              <Bubble meta={youMeta(props.page.copy.you_meta, turn.you_at)}>{turn.you}</Bubble>
             </Show>
             <Show
               when={turn.result && (!latest(turn) || settled())}

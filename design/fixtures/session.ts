@@ -267,6 +267,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     {
       run: r1.label,
       you: "",
+      you_at: "",
       log: log(r1.items, r1.final),
       ask: "",
       result: {
@@ -278,7 +279,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
         pr_label: `#${s.pr.number}`,
       },
     },
-    { run: r2.label, you: F.followUp.text, log: log(r2.items, null), ask: r2.endings.needs[0].text, result: null },
+    { run: r2.label, you: F.followUp.text, you_at: launched, log: log(r2.items, null), ask: r2.endings.needs[0].text, result: null },
   ];
 
   const c = F.cards.needs;
@@ -300,7 +301,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       row,
       stack,
       ref,
-      prompt: { text: F.prompt.text, lead: "", kept: true },
+      prompt: { text: F.prompt.text, lead: "", kept: true, at: launched },
       turns,
       raw: false,
       raw_log: { filter: { type: "", query: "" }, types: [], lines: [], total: 0 },

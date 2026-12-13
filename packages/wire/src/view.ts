@@ -1223,6 +1223,7 @@ export interface StepCell {
 export interface Turn {
   run: string;
   you: string;
+  you_at: string;
   log: transcripts.LogDetail;
   ask: string;
   result: Option<ResultCard>;
@@ -1231,6 +1232,7 @@ export interface Prompt {
   text: string;
   lead: string;
   kept: boolean;
+  at: string;
 }
 export interface SessionRef {
   owner: string;
