@@ -43,6 +43,8 @@ type Check struct {
 	reconcile.CheckState `tstype:",extends"`
 	Elapsed              string             `json:"elapsed"`
 	Glyph                workflow.GlyphWord `json:"glyph"`
+	Word                 string             `json:"word"`
+	AttemptLabel         string             `json:"attempt_label"`
 }
 
 type ProseBlock struct {

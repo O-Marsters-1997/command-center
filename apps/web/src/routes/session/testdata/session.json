@@ -47,6 +47,7 @@
   "worktree": "",
   "pr_number": 0,
   "pr_url": "",
+  "pr_state": "",
   "pgid": "",
   "elapsed": "",
   "started": "",
@@ -550,7 +551,9 @@
   "chart_src": "",
   "spent": false,
   "tools": [],
+  "tool_calls": 0,
   "stages": [],
+  "stage_times": [],
   "runs": []
  },
  "actions": [
@@ -682,6 +685,7 @@
  },
  "review": false,
  "prurl": "",
+ "week_share": "",
  "pending_messages": [
   "Also add a test"
  ],

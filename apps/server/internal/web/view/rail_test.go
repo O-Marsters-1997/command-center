@@ -293,3 +293,26 @@ func TestRailNavKey(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildRailGroups_unread(t *testing.T) {
+	t.Parallel()
+	visit := testNow.Add(-time.Hour)
+	stamp := func(at time.Time) view.Age { return view.Age{Stamp: at.Format(time.RFC3339)} }
+	rows := []view.Row{
+		{URL: "https://github.com/acme/api/issues/1", Repo: "acme/api", Glyph: derive.GlyphRunning, Updated: stamp(testNow)},
+		{
+			URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Glyph: derive.GlyphRunning,
+			Updated: stamp(testNow.Add(-2 * time.Hour)),
+		},
+	}
+	groups := view.BuildRailGroups(rows, nil, testNow, view.RailParams{Visit: option.Some(visit)})
+	var got []bool
+	for _, g := range groups {
+		for _, r := range g.Rows {
+			got = append(got, r.Unread)
+		}
+	}
+	if diff := cmp.Diff([]bool{true, false}, got); diff != "" {
+		t.Errorf("rail Unread by row (-want +got):\n%s", diff)
+	}
+}

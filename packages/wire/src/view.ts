@@ -188,6 +188,7 @@ export interface Row {
   worktree: string;
   pr_number: number /* int */;
   pr_url: string;
+  pr_state: string;
   pgid: string;
   elapsed: string;
   started: string;
@@ -873,6 +874,7 @@ export interface RailRow {
   glyph: plan.GlyphWord;
   trail: string;
   current: boolean;
+  unread: boolean;
 }
 export interface Rail {
   nav: RailNav;
@@ -1166,6 +1168,7 @@ export interface SessionPage {
   card: Option<NeedsCard>;
   review: boolean;
   prurl: string;
+  week_share: string;
   settled: Option<SettledSummary>;
   pending_messages: string[];
   model: string;
@@ -1234,12 +1237,18 @@ export interface SessionRef {
   n: string;
   run: plan.RunID;
 }
+export interface StageTime {
+  name: string;
+  time: string;
+}
 export interface SessionInsights {
   figures: viewkit.Figure[];
   chart_src: string;
   spent: boolean;
   tools: ToolBar[];
+  tool_calls: number /* int */;
   stages: insights.StageRow[];
+  stage_times: StageTime[];
   runs: RunRow[];
 }
 export interface RunRow {

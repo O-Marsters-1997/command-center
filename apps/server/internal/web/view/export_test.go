@@ -25,4 +25,7 @@ var (
 	DiffHashOf      = ChangedFile.diffHash
 	ShortAge        = shortAge
 	ReposSummary    = reposSummary
+	SortedChecks    = sortedChecks
+	PRStateLabel    = prStateLabel
+	WeekShare       = weekShare
 )
