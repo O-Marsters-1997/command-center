@@ -39,32 +39,62 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 	switch fs.Arg(0) {
 	case "inbox":
+		return runInbox(ctx, *base, fs.Args()[1:], stdout)
+	case "transcript":
+		return runTranscript(ctx, *base, fs.Args()[1:], stdout)
 	case "verb":
 		return runVerb(ctx, *base, fs.Args()[1:])
 	default:
-		return errors.New("usage: ccx [-url <cc base url>] inbox --json [--after <seq>] | verb <owner/repo#n> <verb> [--note <text>]")
+		return errors.New("usage: ccx [-url <cc base url>] inbox --json [--after <seq>] | transcript <owner/repo#n> --json | verb <owner/repo#n> <verb> [--note <text>]")
 	}
+}
+
+func runInbox(ctx context.Context, base string, args []string, stdout io.Writer) error {
 	inbox := flag.NewFlagSet("inbox", flag.ContinueOnError)
 	inbox.SetOutput(io.Discard)
 	asJSON := inbox.Bool("json", false, "print JSON")
 	after := inbox.String("after", "", "wait until the frame seq exceeds this")
-	if err := inbox.Parse(fs.Args()[1:]); err != nil {
+	if err := inbox.Parse(args); err != nil {
 		return fmt.Errorf("parse inbox flags: %w", err)
 	}
 	if !*asJSON {
 		return errors.New("inbox needs --json")
 	}
-	return fetchInbox(ctx, *base, *after, stdout)
+	var query url.Values
+	if *after != "" {
+		query = url.Values{"after": {*after}}
+	}
+	return fetch(ctx, base, "/api/inbox", query, stdout)
 }
 
-func fetchInbox(ctx context.Context, base, after string, stdout io.Writer) error {
-	u, err := url.Parse(strings.TrimRight(base, "/") + "/api/inbox")
+func runTranscript(ctx context.Context, base string, args []string, stdout io.Writer) error {
+	if len(args) == 0 {
+		return errors.New("transcript needs <owner/repo#n>")
+	}
+	repo, n, ok := strings.Cut(args[0], "#")
+	owner, name, slash := strings.Cut(repo, "/")
+	if !ok || !slash || owner == "" || name == "" || n == "" {
+		return fmt.Errorf("ticket %q is not owner/repo#n", args[0])
+	}
+	transcript := flag.NewFlagSet("transcript", flag.ContinueOnError)
+	transcript.SetOutput(io.Discard)
+	asJSON := transcript.Bool("json", false, "print JSON")
+	if err := transcript.Parse(args[1:]); err != nil {
+		return fmt.Errorf("parse transcript flags: %w", err)
+	}
+	if !*asJSON {
+		return errors.New("transcript needs --json")
+	}
+	path := "/api/s/" + url.PathEscape(owner) + "/" + url.PathEscape(name) + "/" + url.PathEscape(n) + "/transcript"
+	return fetch(ctx, base, path, nil, stdout)
+}
+
+func fetch(ctx context.Context, base, path string, query url.Values, stdout io.Writer) error {
+	u, err := url.Parse(strings.TrimRight(base, "/") + path)
 	if err != nil {
 		return fmt.Errorf("parse url: %w", err)
 	}
-	if after != "" {
-		u.RawQuery = url.Values{"after": {after}}.Encode()
-	}
+	u.RawQuery = query.Encode()
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
@@ -81,7 +111,7 @@ func fetchInbox(ctx context.Context, base, after string, stdout io.Writer) error
 		return fmt.Errorf("cc answered %s: %s", resp.Status, strings.TrimSpace(string(msg)))
 	}
 	if _, err := io.Copy(stdout, resp.Body); err != nil {
-		return fmt.Errorf("print inbox: %w", err)
+		return fmt.Errorf("print response: %w", err)
 	}
 	return nil
 }
@@ -97,7 +127,7 @@ func runVerb(ctx context.Context, base string, args []string) error {
 		return fmt.Errorf("parse verb flags: %w", err)
 	}
 	var inbox bytes.Buffer
-	if err := fetchInbox(ctx, base, "", &inbox); err != nil {
+	if err := fetch(ctx, base, "/api/inbox", nil, &inbox); err != nil {
 		return err
 	}
 	var rows struct {
