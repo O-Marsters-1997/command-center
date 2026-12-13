@@ -1158,12 +1158,13 @@ Primitive: `TabLinks`
 Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
+- `tabs--panel-bar` (Panel Bar): a side panel's views sit in a full-width bar under the panel edge.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
 - `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 
 ## Tabs
 
-Pill-styled tabs that keep every panel mounted and hide the unselected.
+Tabs that keep every panel mounted and hide the unselected. The panel variant is a full-width bar with an optional trailing slot.
 
 Source: `packages/ui/src/tabs.tsx`
 Primitive: `Tabs`
@@ -1172,10 +1173,17 @@ Primitive: `Tabs`
 | --- | --- | --- | --- |
 | `label` | `string` | yes |  |
 | `tabs` | `Tab[]` | yes |  |
+| `variant` | `"pill" \| "panel"` | no |  |
+| `end` | `JSX.Element` | no |  |
+
+Variants:
+
+- `variant`: `panel`, `pill`
 
 Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
+- `tabs--panel-bar` (Panel Bar): a side panel's views sit in a full-width bar under the panel edge.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
 - `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 

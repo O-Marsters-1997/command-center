@@ -5,6 +5,7 @@ import { Icon, type IconName } from "./icon.tsx";
 
 const pill = tv({
   slots: {
+    bar: "contents",
     tabs: "inline-flex self-end gap-0.5 mb-4 p-0.5 border border-border rounded-full bg-surface-2 max-phone:max-w-full max-phone:overflow-x-auto",
     tab: "inline-flex items-center gap-1 min-h-7 px-3 border-0 rounded-full bg-transparent text-fg-2 font-medium font-[inherit] no-underline cursor-pointer focus-visible:shadow-focus aria-[current=page]:bg-surface aria-[current=page]:text-fg aria-[current=page]:shadow-[0_0_0_1px_var(--color-border),0_1px_0_var(--color-shadow-hairline)] aria-selected:bg-surface aria-selected:text-fg aria-selected:shadow-[0_0_0_1px_var(--color-border),0_1px_0_var(--color-shadow-hairline)] max-phone:h-auto max-phone:min-h-(--hit-min) max-phone:whitespace-nowrap",
   },
@@ -20,6 +21,16 @@ const underline = tv({
 });
 
 export const { tabs: barTabs, tab: barTab } = underline();
+
+const panelBar = tv({
+  slots: {
+    bar: "flex h-(--bar-h) flex-none items-center gap-1 border-0 border-b border-solid border-b-border-soft py-0 pr-2 pl-3",
+    tabs: "flex items-center gap-1",
+    tab: "inline-flex h-7 cursor-pointer max-phone:min-h-(--hit-min) items-center gap-1.5 rounded-sm border-0 bg-transparent px-2 font-[inherit] font-[510] text-muted hover:text-fg focus-visible:shadow-focus aria-selected:bg-selected aria-selected:text-fg",
+  },
+});
+
+const variants = { pill: pill(), panel: panelBar() };
 
 export type TabLink = { href: string; label: string; count?: number; current?: boolean; icon?: IconName };
 
@@ -48,10 +59,12 @@ export function TabLinks(props: { label: string; links: TabLink[] }) {
 export type Tab = { id: string; label: string; panel: JSX.Element };
 
 /**
- * Pill-styled tabs that keep every panel mounted and hide the unselected.
+ * Tabs that keep every panel mounted and hide the unselected. The panel variant is a full-width
+ * bar with an optional trailing slot.
  * @primitive Tabs
  */
-export function Tabs(props: { label: string; tabs: Tab[] }) {
+export function Tabs(props: { label: string; tabs: Tab[]; variant?: "pill" | "panel"; end?: JSX.Element }) {
+  const styles = () => variants[props.variant ?? "pill"];
   const [chosen, setCurrent] = createSignal<string | undefined>(undefined, { name: "tabs-chosen" });
   const current = () => (props.tabs.some((t) => t.id === chosen()) ? chosen() : props.tabs[0]?.id);
   const base = createUniqueId();
@@ -71,24 +84,27 @@ export function Tabs(props: { label: string; tabs: Tab[] }) {
 
   return (
     <div data-component="tabs">
-      <div ref={list} role="tablist" class={pillTabs()} aria-label={props.label} onKeyDown={onKeyDown}>
-        <For each={props.tabs}>
-          {(tab) => (
-            <button
-              type="button"
-              role="tab"
-              id={`${base}-tab-${tab.id}`}
-              data-tab={tab.id}
-              class={pillTab()}
-              aria-selected={current() === tab.id ? "true" : "false"}
-              aria-controls={`${base}-panel-${tab.id}`}
-              tabindex={current() === tab.id ? 0 : -1}
-              onClick={() => setCurrent(tab.id)}
-            >
-              {tab.label}
-            </button>
-          )}
-        </For>
+      <div data-part="bar" class={styles().bar()}>
+        <div ref={list} role="tablist" class={styles().tabs()} aria-label={props.label} onKeyDown={onKeyDown}>
+          <For each={props.tabs}>
+            {(tab) => (
+              <button
+                type="button"
+                role="tab"
+                id={`${base}-tab-${tab.id}`}
+                data-tab={tab.id}
+                class={styles().tab()}
+                aria-selected={current() === tab.id ? "true" : "false"}
+                aria-controls={`${base}-panel-${tab.id}`}
+                tabindex={current() === tab.id ? 0 : -1}
+                onClick={() => setCurrent(tab.id)}
+              >
+                {tab.label}
+              </button>
+            )}
+          </For>
+        </div>
+        {props.end}
       </div>
       <For each={props.tabs}>
         {(tab) => (
