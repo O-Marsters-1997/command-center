@@ -24,7 +24,8 @@ import { openLogStream } from "../../api/log-stream.ts";
 import { appendBoundary, appendLive, isPinned, type LiveItem } from "./session-log.ts";
 import { createVerbs, Dock, LogLineView, ReaderTranscript, SessionHeader, VerbDialogs } from "./reader.tsx";
 import type { LogLine } from "@cc/wire/transcripts.ts";
-import type { ChangesPage as ChangesView, SessionPage, StackLink } from "@cc/wire/view.ts";
+import { Icon } from "@cc/ui/icon.tsx";
+import type { ChangesPage as ChangesView, SessionPage, StackLink, TreeDir } from "@cc/wire/view.ts";
 
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 const pulseCard =
@@ -675,6 +676,45 @@ function DiffTab(props: { page: SessionPage }) {
   );
 }
 
+function FileTree(props: { dir: TreeDir; files: ChangesView["files"] }) {
+  return (
+    <ul class="m-0 flex list-none flex-col p-0 text-xs [&_ul]:ml-3">
+      <For each={props.dir.dirs}>
+        {(d) => (
+          <li>
+            <span class="flex items-center gap-1.5 py-0.5 text-fg-2">
+              <Icon name="folder" class="size-3.5" />
+              <span class="font-mono">{d.name}</span>
+            </span>
+            <FileTree dir={d} files={props.files} />
+          </li>
+        )}
+      </For>
+      <For each={props.dir.files}>
+        {(i) => (
+          <li class="flex items-center gap-1.5 py-0.5">
+            <Icon name="files" class="size-3.5 text-meta" />
+            <span class="min-w-0 flex-1 truncate font-mono">{props.files[i]?.Path.split("/").pop()}</span>
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+function FilesTab(props: { page: SessionPage }) {
+  const changes = useView<ChangesView>(() => props.page.changes_path, "id");
+  return (
+    <Errored fallback={<p class="m-0 text-xs text-meta">This ticket has no files to show.</p>}>
+      <Loading fallback={<Skeleton label="Loading files" class="h-24" />}>
+        <Show when={changes.ticket}>
+          <FileTree dir={changes.tree} files={changes.files} />
+        </Show>
+      </Loading>
+    </Errored>
+  );
+}
+
 function StackPanel(props: { page: SessionPage }) {
   return (
     <DetailsPanel
@@ -685,6 +725,7 @@ function StackPanel(props: { page: SessionPage }) {
           <StackActivity page={props.page} />
         </>
       }
+      files={<FilesTab page={props.page} />}
       diff={<DiffTab page={props.page} />}
     />
   );

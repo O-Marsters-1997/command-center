@@ -4,7 +4,7 @@ import { Tabs } from "@cc/ui/tabs.tsx";
 
 export const detailsPanelId = "details-panel";
 
-export function DetailsPanel(props: { overview: JSX.Element; diff: JSX.Element }) {
+export function DetailsPanel(props: { overview: JSX.Element; files: JSX.Element; diff: JSX.Element }) {
   return (
     <aside
       id={detailsPanelId}
@@ -26,6 +26,7 @@ export function DetailsPanel(props: { overview: JSX.Element; diff: JSX.Element }
           label="Details view"
           tabs={[
             { id: "overview", label: "Overview", panel: <div class="-mx-4 flex flex-col">{props.overview}</div> },
+            { id: "files", label: "Files", panel: <div class="flex flex-col gap-2 pt-3">{props.files}</div> },
             { id: "diff", label: "Diff", panel: <div class="flex flex-col gap-2 pt-3">{props.diff}</div> },
           ]}
         />
