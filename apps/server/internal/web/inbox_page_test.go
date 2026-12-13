@@ -64,3 +64,39 @@ func TestInboxPage(t *testing.T) {
 		t.Error("seq = 0, want the published frame's seq")
 	}
 }
+
+func TestInboxPage_AskedRowCarriesItsQuestion(t *testing.T) {
+	t.Parallel()
+	st := track(t, openStore(t), named("repo")...)
+	reconciletest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://CC-1", Repo: "repo", Branch: "one"})
+	runID := reconciletest.Run(t, st, reconciletest.RunOpts{
+		TicketURL: "sandbox://CC-1", Kind: "agent", PromptHash: "hash-1", Pgid: 111,
+		StartedAt: testNow, EndedAt: testNow, LogPath: "/state/runs/1.jsonl",
+		Outcome: option.Some(derive.OutcomeAsked),
+	})
+	raw := `{"text":"Which database?\nPostgres or SQLite.","items":[{"q":"Which?","options":[{"label":"Postgres","rec":true}]}]}`
+	if err := st.RecordQuestion(t.Context(), derive.RunID(runID), raw); err != nil {
+		t.Fatalf("RecordQuestion: %v", err)
+	}
+
+	rec := do(t, newServer(st, testNow), http.MethodGet, "/api/inbox", req{})
+	var inbox struct {
+		Rows []struct {
+			Reason   string           `json:"reason"`
+			Question *derive.Question `json:"question"`
+		} `json:"rows"`
+	}
+	if err := json.Unmarshal([]byte(rec.Body), &inbox); err != nil {
+		t.Fatalf("decode inbox: %v", err)
+	}
+	if len(inbox.Rows) != 1 || inbox.Rows[0].Question == nil {
+		t.Fatalf("rows = %+v, want one row with a question", inbox.Rows)
+	}
+	row := inbox.Rows[0]
+	if row.Reason != "Which database?" {
+		t.Errorf("reason = %q, want %q", row.Reason, "Which database?")
+	}
+	if got := row.Question.Items[0].Options[0]; got.Label != "Postgres" || !got.Rec {
+		t.Errorf("first option = %+v, want recommended Postgres", got)
+	}
+}

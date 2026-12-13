@@ -686,6 +686,7 @@ export interface InboxRow {
   session: string; // "" when not resumable (ADR 17)
   spend_pct: number /* float64 */;
   ctx_pct?: number /* int */;
+  question?: plan.Question;
 }
 
 //////////

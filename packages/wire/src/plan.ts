@@ -88,6 +88,26 @@ export interface IntentStep {
 }
 
 //////////
+// source: question.go
+
+export interface Question {
+  text: string;
+  items: QuestionItem[];
+}
+export interface QuestionItem {
+  q: string;
+  options: QuestionOption[];
+}
+export interface QuestionOption {
+  label: string;
+  detail: string;
+  rec: boolean;
+  pros: string[];
+  cons: string[];
+  note: string;
+}
+
+//////////
 // source: review.go
 
 export const SideOld = "old";

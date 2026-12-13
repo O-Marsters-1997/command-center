@@ -41,6 +41,7 @@ type InboxRow struct {
 	Session   string           `json:"session"` // "" when not resumable (ADR 17)
 	SpendPct  float64          `json:"spend_pct"`
 	CtxPct    *int             `json:"ctx_pct"`
+	Question  *derive.Question `json:"question"`
 }
 
 var attentionOrder = []derive.Attention{
@@ -79,10 +80,16 @@ func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox,
 			continue
 		}
 		session, _ := f.snap.Session(entry.Ticket.URL)
+		var question *derive.Question
+		if run, ok := entry.Run.Get(); ok && entry.Attention == derive.AttentionAsked {
+			q := derive.ParseQuestion(run.Question)
+			question = &q
+		}
 		inbox.Rows = append(inbox.Rows, InboxRow{
 			Ticket: row.Repo + row.Ref, Title: row.Title, URL: row.URL, PRURL: row.PRURL,
 			Worktree: row.Worktree, Machine: machine, State: row.State, Attention: entry.Attention,
 			Reason: row.Reason, Session: session, SpendPct: row.SpendPctWeek, CtxPct: contextPct(row.LogPath),
+			Question: question,
 		})
 	}
 	slices.SortStableFunc(inbox.Rows, func(a, b InboxRow) int {

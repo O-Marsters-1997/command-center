@@ -301,7 +301,8 @@ func statusFromNext(next option.Option[workflow.Next]) (State, Reason, bool) {
 	return StateUnknown, "", false
 }
 
-func askedReason(question string) Reason {
+func askedReason(raw string) Reason {
+	question := ParseQuestion(raw).Text
 	if rest, ok := strings.CutPrefix(question, MissingDependencyMarker); ok {
 		return "blocker work missing from the branch: " + firstLine(strings.TrimSpace(rest))
 	}

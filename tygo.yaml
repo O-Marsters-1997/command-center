@@ -8,6 +8,7 @@ type_mappings:
   derive.State: "plan.State"
   derive.GlyphWord: "plan.GlyphWord"
   derive.Attention: "plan.Attention"
+  derive.Question: "plan.Question"
   derive.Verb: "plan.Verb"
   derive.ReviewComment: "plan.ReviewComment"
   derive.IntentOutcome: "plan.IntentOutcome"
@@ -129,7 +130,7 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive
     output_path: packages/wire/src/plan.ts
     enum_style: union
-    include_files: [vocab.go, review.go, intent.go, ids.go, disposition.go, checkstate.go, attention.go]
+    include_files: [vocab.go, review.go, intent.go, ids.go, disposition.go, checkstate.go, attention.go, question.go]
     frontmatter: |
       export * from "./workflow";
       export * from "./delivery";
