@@ -12,6 +12,8 @@ type stateSpec struct {
 	glyph GlyphWord
 	stage Stage
 	verbs []Verb
+
+	primary Verb
 }
 
 var stateInfo = map[State]stateSpec{
@@ -33,12 +35,12 @@ var stateInfo = map[State]stateSpec{
 	},
 	Failed: {
 		name: "failed", label: "Failed", glyph: GlyphFailed, stage: StageWorking,
-		verbs: []Verb{VerbReRun, VerbFollowUp},
+		verbs: []Verb{VerbReRun, VerbFollowUp}, primary: VerbReRun,
 	},
 	PushPending: {name: "push_pending", label: "Waiting to push", glyph: GlyphPending, stage: StageWorking},
 	AwaitingPR: {
 		name: "awaiting_pr", label: "Awaiting PR", glyph: GlyphAttention, stage: StagePR,
-		verbs: []Verb{VerbRaise, VerbFollowUp, VerbReRun},
+		verbs: []Verb{VerbRaise, VerbFollowUp, VerbReRun}, primary: VerbRaise,
 	},
 	Checking: {
 		name: "checking", label: "Waiting on checks", glyph: GlyphChecking, stage: StagePR,
@@ -50,7 +52,7 @@ var stateInfo = map[State]stateSpec{
 	},
 	PushFailed: {
 		name: "push_failed", label: "Push failed", glyph: GlyphFailed, stage: StageWorking,
-		verbs: []Verb{VerbRetryPush, VerbReRun, VerbFollowUp},
+		verbs: []Verb{VerbRetryPush, VerbReRun, VerbFollowUp}, primary: VerbRetryPush,
 	},
 	ReviewMe: {
 		name: "review_me", label: "Ready for review", glyph: GlyphAttention, stage: StageReview,
@@ -71,7 +73,7 @@ var stateInfo = map[State]stateSpec{
 	Cancelled: {name: "cancelled", label: "Cancelled", glyph: GlyphReady, verbs: []Verb{VerbLaunch}},
 	BaseMoved: {
 		name: "base_moved", label: "Base moved", glyph: GlyphPending, stage: StagePR,
-		verbs: []Verb{VerbRefresh, VerbReRun, VerbFollowUp},
+		verbs: []Verb{VerbRefresh, VerbReRun, VerbFollowUp}, primary: VerbRefresh,
 	},
 	CIFailed: {
 		name: "ci_failed", label: "Checks failing", glyph: GlyphFailed, stage: StagePR,
@@ -83,7 +85,7 @@ var stateInfo = map[State]stateSpec{
 	},
 	ConflictsWithMain: {
 		name: "conflicts_with_main", label: "Conflicts with main", glyph: GlyphFailed, stage: StagePR,
-		verbs: []Verb{VerbRefresh},
+		verbs: []Verb{VerbRefresh}, primary: VerbRefresh,
 	},
 	VerificationFailed: {
 		name: "verification_failed", label: "Verification failed", glyph: GlyphFailed, stage: StageWorking,
@@ -95,7 +97,7 @@ var stateInfo = map[State]stateSpec{
 	},
 	AwaitingInput: {
 		name: "awaiting_input", label: "Asked you a question", glyph: GlyphAttention, stage: StageWorking,
-		verbs: []Verb{VerbFollowUp, VerbReRun},
+		verbs: []Verb{VerbFollowUp, VerbReRun}, primary: VerbFollowUp,
 	},
 	PushRefused: {
 		name: "push_refused", label: "Push refused", glyph: GlyphAttention, stage: StageWorking,
@@ -137,6 +139,8 @@ func (s State) Stage() Stage { return s.spec().stage }
 func Verbs(s State) []Verb {
 	return slices.Clone(stateInfo[s].verbs)
 }
+
+func Primary(s State) Verb { return s.spec().primary }
 
 func AllStates() []State {
 	return slices.Sorted(maps.Keys(stateInfo))

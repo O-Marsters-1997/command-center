@@ -42,6 +42,37 @@ type InboxRow struct {
 	SpendPct  float64          `json:"spend_pct"`
 	CtxPct    *int             `json:"ctx_pct"`
 	Question  *derive.Question `json:"question"`
+	Verbs     []InboxVerb      `json:"verbs"`
+	Primary   derive.Verb      `json:"primary"`
+}
+
+var ReservedKeys = []string{"j", "k", "o", "escape", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"}
+
+type InboxVerb struct {
+	Verb      derive.Verb `json:"verb"`
+	Label     string      `json:"label"`
+	Key       string      `json:"key"`
+	NeedsNote bool        `json:"needs_note"`
+}
+
+func inboxVerbs(snap derive.Snapshot, entry derive.Entry) ([]InboxVerb, derive.Verb) {
+	verbs := []InboxVerb{}
+	primary := derive.Primary(entry.State)
+	offeredPrimary := false
+	for _, v := range snap.OfferedVerbs(entry) {
+		if !v.IsRowVerb() {
+			continue
+		}
+		spec := verbTable[v]
+		verbs = append(verbs, InboxVerb{
+			Verb: v, Label: cmp.Or(spec.label, string(v)), Key: spec.key, NeedsNote: v == derive.VerbFollowUp,
+		})
+		offeredPrimary = offeredPrimary || v == primary
+	}
+	if !offeredPrimary {
+		primary = derive.VerbUnknown
+	}
+	return verbs, primary
 }
 
 var attentionOrder = []derive.Attention{
@@ -85,7 +116,9 @@ func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox,
 			q := derive.ParseQuestion(run.Question)
 			question = &q
 		}
+		verbs, primary := inboxVerbs(f.snap, entry)
 		inbox.Rows = append(inbox.Rows, InboxRow{
+			Verbs: verbs, Primary: primary,
 			Ticket: row.Repo + row.Ref, Title: row.Title, URL: row.URL, PRURL: row.PRURL,
 			Worktree: row.Worktree, Machine: machine, State: row.State, Attention: entry.Attention,
 			Reason: row.Reason, Session: session, SpendPct: row.SpendPctWeek, CtxPct: contextPct(row.LogPath),

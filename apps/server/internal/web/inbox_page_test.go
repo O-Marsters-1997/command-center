@@ -3,6 +3,7 @@ package web_test
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -43,8 +44,10 @@ func TestInboxPage(t *testing.T) {
 		Seq    uint64           `json:"seq"`
 		Counts view.InboxCounts `json:"counts"`
 		Rows   []struct {
-			URL       string `json:"url"`
-			Attention string `json:"attention"`
+			URL       string           `json:"url"`
+			Attention string           `json:"attention"`
+			Primary   string           `json:"primary"`
+			Verbs     []view.InboxVerb `json:"verbs"`
 		} `json:"rows"`
 	}
 	if err := json.Unmarshal([]byte(rec.Body), &inbox); err != nil {
@@ -53,6 +56,13 @@ func TestInboxPage(t *testing.T) {
 
 	if len(inbox.Rows) != 1 || inbox.Rows[0].URL != "sandbox://CC-1" || inbox.Rows[0].Attention != string(derive.AttentionStuck) {
 		t.Fatalf("rows = %+v, want only CC-1, stuck", inbox.Rows)
+	}
+	wantVerbs := []view.InboxVerb{
+		{Verb: derive.VerbReRun, Label: "re-run", Key: "r"},
+		{Verb: derive.VerbFollowUp, Label: "Reply", Key: "n", NeedsNote: true},
+	}
+	if got := inbox.Rows[0]; got.Primary != string(derive.VerbReRun) || !slices.Equal(got.Verbs, wantVerbs) {
+		t.Errorf("primary %q verbs %+v, want re-run and %+v", got.Primary, got.Verbs, wantVerbs)
 	}
 	if inbox.Counts.NeedYou != 1 || inbox.Counts.Escalate != 1 || inbox.Counts.WithYou != 0 {
 		t.Errorf("counts = %+v, want need_you 1, escalate 1, with_you 0", inbox.Counts)

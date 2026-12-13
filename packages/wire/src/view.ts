@@ -687,6 +687,14 @@ export interface InboxRow {
   spend_pct: number /* float64 */;
   ctx_pct?: number /* int */;
   question?: plan.Question;
+  verbs: InboxVerb[];
+  primary: plan.Verb;
+}
+export interface InboxVerb {
+  verb: plan.Verb;
+  label: string;
+  key: string;
+  needs_note: boolean;
 }
 
 //////////
