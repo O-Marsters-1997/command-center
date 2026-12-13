@@ -23,7 +23,7 @@ export const { tabs: barTabs, tab: barTab } = underline();
 
 const panelBar = tv({
   slots: {
-    tabs: "flex h-(--bar-h) flex-none items-center gap-1 border-0 border-b border-solid border-border-soft py-0 pr-2 pl-3",
+    tabs: "flex h-(--bar-h) flex-none items-center gap-1 border-0 border-b border-solid border-b-border-soft py-0 pr-2 pl-3",
     tab: "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent px-2 font-[inherit] font-[510] text-muted hover:text-fg focus-visible:shadow-focus aria-selected:bg-selected aria-selected:text-fg",
   },
 });
