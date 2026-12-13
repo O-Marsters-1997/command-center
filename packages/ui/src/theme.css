@@ -47,6 +47,7 @@
   --color-ink: oklch(0 0 0);
   --color-shadow-hairline: oklch(0.2 0.01 90 / 0.03);
   --color-scrim: oklch(0.2 0.01 90 / 0.18);
+  --color-scrim-soft: oklch(0.2 0.01 90 / 0.06);
   --color-sheen: oklch(1 0 0 / 0.12);
   --color-sheen-strong: oklch(1 0 0 / 0.14);
 

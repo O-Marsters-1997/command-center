@@ -319,11 +319,12 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
       group: a.section,
       disabled: !a.available || a.pending,
       hint: a.pending ? "Queued" : a.available ? "" : a.why,
+      key: a.key.toUpperCase(),
       onSelect: () => props.verbs.act(a.verb),
     })),
     ...(props.page.fix_ci ? [{ label: "Fix CI", group: "more", onSelect: () => props.verbs.setFixing(true) }] : []),
     ...(props.page.prurl
-      ? [{ label: "Open PR", group: "more", onSelect: () => window.open(props.page.prurl, "_blank", "noopener") }]
+      ? [{ label: `Open PR #${row().pr_number}`, group: "more", key: "O", onSelect: () => window.open(props.page.prurl, "_blank", "noopener") }]
       : []),
     ...(props.page.raw || props.page.insights_on
       ? [{ label: "Transcript", group: "views", onSelect: () => navigate(props.page.transcript_path) }]
@@ -384,7 +385,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
         </span>
       </a>
       <IconButton icon="panel" label="Details" title="Details  \" popovertarget={detailsPanelId} class="in-[[data-session]:has(#details-panel:popover-open)]:bg-hover in-[[data-session]:has(#details-panel:popover-open)]:text-fg" />
-      <DropdownMenu label="Session actions" icon="more" component="icon-button" triggerClass={iconButton} items={items()} />
+      <DropdownMenu label="Session actions" title="Session" icon="more" component="icon-button" triggerClass={iconButton} items={items()} />
       <div class="sr-only" aria-hidden="true">
         <For each={props.page.actions.filter((a) => a.key)}>
           {(a) => (

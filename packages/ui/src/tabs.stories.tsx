@@ -29,7 +29,7 @@ export const PanelBar: Story = {
     variant: "panel",
     tabs: [
       { id: "overview", label: "Overview", panel: <p>The session at a glance.</p> },
-      { id: "diff", label: "Diff", panel: <p>Changed files.</p> },
+      { id: "diff", label: "Diff", count: 6, panel: <p>Changed files.</p> },
     ],
   },
   parameters: why("a side panel's views sit in a full-width bar under the panel edge."),

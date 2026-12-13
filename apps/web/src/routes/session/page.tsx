@@ -1,10 +1,10 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
-import { DescriptionList } from "@cc/ui/description-list.tsx";
 import { Table } from "@cc/ui/table.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
+import { Kbd } from "@cc/ui/kbd.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { accent, parseTicketWire, spendChart } from "../../lib/chart.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
@@ -38,10 +38,12 @@ const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:te
 const stackFoldRow = `${stackRowBase} text-muted`;
 const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
-const stackHeading = "mb-2 flex items-baseline gap-2 text-xs font-semibold text-fg-2";
+const stackHeading = "mb-2 flex items-baseline gap-2 text-sm font-semibold text-fg-2";
+const stackSubhead = "mt-2.5 mb-0.5 text-sm font-normal text-muted";
+const pnLink = "inline-flex items-center gap-1 text-sm text-muted no-underline hover:text-fg";
 const pnSection = "flex flex-col border-b border-border-soft px-4 py-3.5 last:border-b-0";
 const tbl =
-  "w-full border-collapse text-sm [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t";
+  "w-full border-collapse [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_td]:pl-0 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:pl-0 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t";
 const tblNum = "text-right tabular-nums text-muted [&:is(td,th)]:pr-0";
 const stackCount = "font-normal text-meta tabular-nums";
 
@@ -346,13 +348,13 @@ function StackRow(props: { link: StackLink }) {
       <Show when={props.link.glyph}>
         <StatusDot word={props.link.glyph} />
       </Show>
-      <span class="flex-none font-mono text-xs text-meta tabular-nums">{props.link.ref}</span>
       <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
         {props.link.title || props.link.ref}
       </span>
-      <span class="flex-none font-mono text-xs text-meta tabular-nums">
+      <span class="flex-none text-sm text-meta tabular-nums">
         {props.link.metric || (props.link.wave ? `wave ${props.link.wave}` : "")}
       </span>
+      <span class="flex-none text-sm text-meta tabular-nums">{props.link.ref}</span>
       <Show when={props.link.label}>
         <span class="sr-only">{props.link.label}</span>
       </Show>
@@ -363,65 +365,72 @@ function StackRow(props: { link: StackLink }) {
 function StackDetails(props: { page: SessionPage }) {
   const stack = () => props.page.stack;
   return (
-    <>
-      <Show when={stack().feature}>
-        <header class={`${pnSection} gap-2`}>
-          <h2 class="m-0 flex items-center gap-2 text-md font-semibold tracking-tight">
-            <span>{stack().feature}</span>
-          </h2>
-          <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs text-muted [&_.meter]:w-auto">
-            <span
-              class="meter"
-              data-glyph="done"
-              role="meter"
-              aria-valuenow={stack().merged_percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`${stack().merged} of ${stack().total} merged`}
-            >
-              <span class="meter-fill" style={{ width: `${stack().merged_percent}%` }} />
-            </span>
-            <span class="font-mono">
-              {stack().merged}/{stack().total} merged
-            </span>
-          </div>
-          <nav
-            class="flex gap-3 text-xs [&_a]:text-muted [&_a]:underline-offset-[3px] [&_a:hover]:text-fg"
-            aria-label="Feature views"
-          >
-            <a href={stack().graph_path}>Graph</a>
-            <a href={stack().board_path}>Board</a>
-          </nav>
-        </header>
+    <section class={pnSection} aria-labelledby="stack-feature">
+      <h3 id="stack-feature" class={stackHeading}>
+        Feature
+      </h3>
+      <Show
+        when={stack().feature}
+        fallback={<p class="m-0 text-sm text-meta">Not part of a feature.</p>}
+      >
+        <div class="mb-1.5 flex items-baseline justify-between gap-2">
+          <b class="font-medium">{stack().feature}</b>
+          <span class="text-sm text-meta tabular-nums">
+            {stack().merged} of {stack().total} merged
+          </span>
+        </div>
+        <span
+          class="meter w-auto"
+          data-glyph="done"
+          role="meter"
+          aria-valuenow={stack().merged_percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${stack().merged} of ${stack().total} merged`}
+        >
+          <span class="meter-fill" style={{ width: `${stack().merged_percent}%` }} />
+        </span>
       </Show>
-      <section class={pnSection} aria-labelledby="stack-this">
-        <h3 id="stack-this" class={stackHeading}>
-          This ticket
-        </h3>
-        <Show when={stack().blockers.length}>
-          <p class="mt-1.5 text-xs text-meta">Blocked by</p>
-          <StackList links={stack().blockers} />
+      <Show when={stack().blockers.length}>
+        <h4 class={stackSubhead}>Blocked by</h4>
+        <StackList links={stack().blockers} />
+      </Show>
+      <Show when={stack().unlocks.length}>
+        <h4 class={stackSubhead}>Unlocks</h4>
+        <StackList links={stack().unlocks} />
+      </Show>
+      <Show when={stack().feature}>
+        <h4 class={stackSubhead}>In flight</h4>
+        <Show
+          when={stack().in_flight.length}
+          fallback={<p class="m-0 text-sm text-meta">Nothing is running in this feature.</p>}
+        >
+          <StackList links={stack().in_flight} />
         </Show>
-        <Show when={stack().unlocks.length}>
-          <p class="mt-1.5 text-xs text-meta">Merging it unlocks</p>
-          <StackList links={stack().unlocks} />
-        </Show>
-        <Show when={!stack().blockers.length && !stack().unlocks.length}>
-          <p class="m-0 text-xs text-meta">Nothing blocks it and nothing waits on it.</p>
-        </Show>
-      </section>
-      <div class={`${pnSection} gap-2`}>
-        <DescriptionList>
-          <dt>Spend</dt>
-          <dd class="font-mono">
-            <Show when={props.page.row.spend_pct_week > 0} fallback="—">
-              {props.page.row.spend_pct_week.toFixed(2)}% of week
+        <For each={stack().folds}>
+          {(f) => (
+            <Show when={f.links.length}>
+              <details>
+                <summary class={stackFoldSummary}>
+                  {f.label}
+                  <span class={`${stackCount} ml-auto`}>{f.links.length}</span>
+                </summary>
+                <StackList links={f.links} muted />
+              </details>
             </Show>
-          </dd>
-          <dt>Cost</dt>
-          <dd class="font-mono">{props.page.row.cost || "—"}</dd>
-        </DescriptionList>
-        <details>
+          )}
+        </For>
+        <nav class="mt-2.5 flex gap-3.5" aria-label="Feature views">
+          <a class={pnLink} href={stack().graph_path}>
+            Feature graph
+          </a>
+          <a class={pnLink} href={stack().board_path}>
+            Board
+            <Icon name="arrow" class="size-3" />
+          </a>
+        </nav>
+      </Show>
+      <details class="mt-2">
           <summary class={stackFoldSummary}>Edit blockers</summary>
           <form
             method="post"
@@ -443,8 +452,7 @@ function StackDetails(props: { page: SessionPage }) {
             </button>
           </form>
         </details>
-      </div>
-    </>
+    </section>
   );
 }
 
@@ -454,20 +462,30 @@ function SessionFacts(props: { page: SessionPage }) {
     <>
       <Show when={page().prurl}>
         <div class={pnSection}>
-          <a class="flex min-w-0 items-center gap-1.5 font-medium" href={page().prurl} target="_blank" rel="noopener">
+          <a
+            class="group flex min-w-0 items-center gap-1.5 font-medium text-fg no-underline"
+            href={page().prurl}
+            target="_blank"
+            rel="noopener"
+          >
             <Icon name="pr" class="text-s-done" />
             <span class="tabular-nums">#{page().row.pr_number}</span>
-            <span class="min-w-0 flex-1 truncate font-normal text-fg-2">{page().row.title}</span>
+            <span class="min-w-0 flex-1 truncate font-normal text-fg-2 underline-offset-[3px] group-hover:text-fg group-hover:underline">
+              {page().row.title}
+            </span>
           </a>
         </div>
       </Show>
       <div class={pnSection}>
-        <dl class="m-0 grid grid-cols-2 gap-2" aria-label="Session figures">
+        <dl
+          class="m-0 grid grid-cols-2 rounded-sm shadow-[inset_0_0_0_1px_var(--color-border-soft)]"
+          aria-label="Session figures"
+        >
           <For each={page().insights.figures}>
             {(f) => (
-              <div class="flex flex-col gap-0.5 rounded-lg bg-surface-2 px-3 py-2">
-                <dt class="text-xs text-muted">{f.label}</dt>
-                <dd class="m-0 font-mono text-md font-semibold tabular-nums">{f.value}</dd>
+              <div class="min-w-0 px-3 py-2 even:border-l even:border-border-soft nth-[n+3]:border-t nth-[n+3]:border-border-soft">
+                <dt class="text-sm whitespace-nowrap text-muted">{f.label}</dt>
+                <dd class="m-0 text-title font-medium tracking-[-0.012em] whitespace-nowrap tabular-nums">{f.value}</dd>
               </div>
             )}
           </For>
@@ -475,17 +493,21 @@ function SessionFacts(props: { page: SessionPage }) {
       </div>
       <Show when={page().protected_links.length}>
         <section aria-label="Protected changes" class={pnSection}>
-          <h3 class={stackHeading}>Protected paths</h3>
-          <ul class="m-0 flex list-none flex-col gap-1 p-0 font-mono text-xs">
+          <h3 class={stackHeading}>
+            Protected paths<span class={`${stackCount} ml-auto`}>{page().protected_links.length}</span>
+          </h3>
+          <ul class="m-0 flex list-none flex-col p-0">
             <For each={page().protected_links}>
               {(l) => (
-                <li>
-                  <Show when={l.href} fallback={l.path}>
-                    <a href={l.href} target="_blank" rel="noopener">
-                      {l.path}
-                    </a>
-                  </Show>{" "}
-                  <span class="font-sans text-muted">{l.rule}</span> +{l.added} −{l.deleted}
+                <li class="flex flex-col gap-0.5 py-1.5">
+                  <span class="font-mono text-xs wrap-break-word text-fg">
+                    <Show when={l.href} fallback={<BreakablePath path={l.path} />}>
+                      <a href={l.href} target="_blank" rel="noopener">
+                        <BreakablePath path={l.path} />
+                      </a>
+                    </Show>
+                  </span>
+                  <span class="text-sm text-muted">{l.rule}</span>
                 </li>
               )}
             </For>
@@ -493,21 +515,14 @@ function SessionFacts(props: { page: SessionPage }) {
         </section>
       </Show>
       <section aria-label="Checks" class={pnSection}>
-        <h3 class={stackHeading}>
-          Checks
-          <Show when={page().row.checks_total}>
-            <span class={`${stackCount} ml-auto`}>
-              {page().row.checks_passed}/{page().row.checks_total} passing
-            </span>
-          </Show>
-        </h3>
+        <h3 class={stackHeading}>Checks</h3>
         <Show when={page().row.checks.length} fallback={<p class="m-0 text-xs text-meta">No checks yet.</p>}>
           <table class={tbl}>
             <tbody>
               <For each={page().row.checks}>
                 {(c) => (
                   <tr>
-                    <td>
+                    <td class="text-sm">
                       <StatusDot word={c.glyph} title={c.conclusion} />
                     </td>
                     <td>{c.name}</td>
@@ -541,17 +556,19 @@ function SessionFacts(props: { page: SessionPage }) {
                   <>
                     <Show when={r.run_group && r.run_group !== page().insights.runs[i() - 1]?.run_group}>
                       <tr>
-                        <td colspan={5} class="text-xs font-semibold text-fg-2">
+                        <td colspan={5} class="h-[26px]! text-sm text-meta">
                           {r.run_group}
                         </td>
                       </tr>
                     </Show>
-                    <tr>
-                      <td>
+                    <tr class="hover:[&>td]:bg-hover">
+                      <td class="text-sm">
                         <StatusDot word={r.glyph} title={r.outcome} />
                       </td>
                       <td>
-                        <a href={`${page().transcript_path}?run=${r.id}`}>{r.step}</a>
+                        <a class="text-inherit no-underline" href={`${page().transcript_path}?run=${r.id}`}>
+                          {r.step}
+                        </a>
                       </td>
                       <td class="text-muted">{r.start}</td>
                       <td class={tblNum}>{r.duration}</td>
@@ -567,57 +584,58 @@ function SessionFacts(props: { page: SessionPage }) {
       <Show when={page().insights.tools.length}>
         <section aria-label="Tool calls by kind" class={pnSection}>
           <h3 class={stackHeading}>Tool calls</h3>
-          <ul class="m-0 grid list-none gap-1.5 p-0 text-xs [&_.meter]:h-1 [&_.meter]:w-auto">
+          <ul class="m-0 grid list-none p-0 [&_.meter]:h-1 [&_.meter]:w-auto">
             <For each={page().insights.tools}>
               {(t) => (
-                <li class="grid grid-cols-[5rem_minmax(0,1fr)_2rem] items-center gap-2">
-                  <span class="truncate font-mono">{t.name}</span>
+                <li class="grid h-6 grid-cols-[5.5em_minmax(0,1fr)_2.5em] items-center gap-2.5">
+                  <span class="truncate text-fg-2">{t.name}</span>
                   <span class="meter" aria-hidden="true">
                     <span class="meter-fill" style={{ width: `${t.pct}%` }} />
                   </span>
-                  <span class="text-right font-mono tabular-nums">{t.calls}</span>
+                  <span class="text-right text-muted tabular-nums">{t.calls}</span>
                 </li>
               )}
             </For>
           </ul>
+          <a
+            class="mt-2.5 inline-flex items-center gap-1 self-start text-sm text-muted no-underline hover:text-fg"
+            href={page().insights_path}
+          >
+            Cost over time on Insights
+            <Icon name="arrow" class="size-3" />
+          </a>
         </section>
       </Show>
     </>
   );
 }
 
-function StackActivity(props: { page: SessionPage }) {
-  const stack = () => props.page.stack;
+function BreakablePath(props: { path: string }) {
   return (
-    <Show
-      when={stack().feature}
-      fallback={<p class={`${pnSection} m-0 text-xs text-meta`}>Not part of a feature.</p>}
-    >
-      <section class={pnSection} aria-labelledby="stack-live">
-        <h3 id="stack-live" class={stackHeading}>
-          In flight <span class={stackCount}>{stack().in_flight.length}</span>
-        </h3>
-        <Show
-          when={stack().in_flight.length}
-          fallback={<p class="m-0 text-xs text-meta">Nothing is running in this feature.</p>}
-        >
-          <StackList links={stack().in_flight} />
-        </Show>
-        <For each={stack().folds}>
-          {(f) => (
-            <Show when={f.links.length}>
-              <details>
-                <summary class={stackFoldSummary}>
-                  {f.label}
-                  <span class={`${stackCount} ml-auto`}>{f.links.length}</span>
-                </summary>
-                <StackList links={f.links} muted />
-              </details>
-            </Show>
-          )}
-        </For>
-      </section>
-    </Show>
+    <For each={props.path.split("/")}>
+      {(part, i) => (
+        <>
+          <Show when={i()}>
+            /<wbr />
+          </Show>
+          {part}
+        </>
+      )}
+    </For>
+  );
+}
+
+function DiffStat(props: { added: number; deleted: number }) {
+  return (
+    <>
+      <Show when={props.added}>
+        <span class="text-add">+{props.added}</span>
+      </Show>
+      <Show when={props.added && props.deleted}> </Show>
+      <Show when={props.deleted}>
+        <span class="text-del">−{props.deleted}</span>
+      </Show>
+    </>
   );
 }
 
@@ -627,25 +645,31 @@ function DiffTab(props: { page: SessionPage }) {
     <Errored fallback={<p class="m-0 text-xs text-meta">This ticket has no diff to review.</p>}>
       <Loading fallback={<Skeleton label="Loading diff" class="h-24" />}>
         <Show when={changes.ticket}>
-          <p class="m-0 font-mono text-xs">
-            {changes.files.length} files <span class="text-add">+{changes.added}</span>{" "}
-            <span class="text-del">−{changes.deleted}</span>
-          </p>
-          <ul class="m-0 flex list-none flex-col p-0 text-xs">
+          <h3 class={stackHeading}>
+            {changes.files.length} files
+            <span class="ml-auto font-mono text-xs font-normal">
+              <DiffStat added={changes.added} deleted={changes.deleted} />
+            </span>
+          </h3>
+          <ul class="m-0 flex list-none flex-col p-0">
             <For each={changes.files}>
               {(f) => (
-                <li class="flex items-baseline gap-2 py-0.5">
-                  <span class="min-w-0 flex-1 overflow-hidden font-mono text-ellipsis whitespace-nowrap">
-                    {f.Path}
+                <li class="flex h-[30px] min-w-0 items-center gap-2">
+                  <Icon name={f.protected ? "shield" : "diff"} class="text-muted" />
+                  <span class="min-w-0 flex-1 overflow-hidden text-left font-mono text-xs text-ellipsis whitespace-nowrap [direction:rtl]">
+                    <span class="text-meta">{f.Path.slice(0, f.Path.lastIndexOf("/") + 1)}</span>
+                    {f.Path.slice(f.Path.lastIndexOf("/") + 1)}
                   </span>
-                  <span class="flex-none font-mono text-add">+{f.Added}</span>
-                  <span class="flex-none font-mono text-del">−{f.Deleted}</span>
+                  <span class="flex-none font-mono text-xs">
+                    <DiffStat added={f.Added} deleted={f.Deleted} />
+                  </span>
                 </li>
               )}
             </For>
           </ul>
-          <a class={button()} href={props.page.changes_path}>
-            Open review
+          <a class={[button(), "mt-3 w-full"]} href={props.page.changes_path}>
+            Open the review
+            <Kbd aria-hidden="true">D</Kbd>
           </a>
         </Show>
       </Loading>
@@ -660,10 +684,10 @@ function StackPanel(props: { page: SessionPage }) {
         <>
           <SessionFacts page={props.page} />
           <StackDetails page={props.page} />
-          <StackActivity page={props.page} />
         </>
       }
       diff={<DiffTab page={props.page} />}
+      diffCount={props.page.review_files}
     />
   );
 }

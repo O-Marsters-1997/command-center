@@ -158,6 +158,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     completed_at: "",
     attempt: 0,
     elapsed: c.time,
+    glyph: c.glyph,
   }));
 
   const verbs: Record<string, VerbButton["verb"]> = { rerun: "re-run", raisepr: "raise", disarm: "cancel" };
@@ -309,9 +310,13 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
           pct: t.pct,
         })),
         stages: [],
-        runs: (F.runs as { step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]).map(
+        runs: (
+          F.runs as { run: string; glyph: string; step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]
+        ).map(
           (r, i) => ({
             id: i + 1,
+            run_group: r.run,
+            glyph: r.glyph === "live" ? state.glyph : r.glyph,
             step: r.step,
             start: r.start,
             duration: r.duration,

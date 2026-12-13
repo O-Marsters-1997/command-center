@@ -50,6 +50,7 @@ colors:
   ink: "oklch(0 0 0)"
   shadow-hairline: "oklch(0.2 0.01 90 / 0.03)"
   scrim: "oklch(0.2 0.01 90 / 0.18)"
+  scrim-soft: "oklch(0.2 0.01 90 / 0.06)"
   sheen: "oklch(1 0 0 / 0.12)"
   sheen-strong: "oklch(1 0 0 / 0.14)"
 typography:

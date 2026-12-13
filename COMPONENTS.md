@@ -562,10 +562,11 @@ Primitive: `DropdownMenu`
 | `triggerClass` | `string` | no |  |
 | `component` | `string` | no |  |
 | `chevron` | `boolean` | no |  |
+| `title` | `string` | no | Heads the open menu. |
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `arrow`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -648,7 +649,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `arrow`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -668,7 +669,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `ticket`, `waves`, `x`
+- `name`: `activity`, `arrow`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 

@@ -24,7 +24,7 @@ export const { tabs: barTabs, tab: barTab } = underline();
 
 const panelBar = tv({
   slots: {
-    bar: "flex h-(--bar-h) flex-none items-center gap-1 border-0 border-b border-solid border-b-border-soft py-0 pr-2 pl-3",
+    bar: "sticky top-0 z-10 flex h-(--bar-h) flex-none items-center bg-panel gap-1 border-0 border-b border-solid border-b-border-soft py-0 pr-2 pl-3",
     tabs: "flex items-center gap-1",
     tab: "inline-flex h-7 cursor-pointer max-phone:min-h-(--hit-min) items-center gap-1.5 rounded-sm border-0 bg-transparent px-2 font-[inherit] font-[510] text-muted hover:text-fg focus-visible:shadow-focus aria-selected:bg-selected aria-selected:text-fg",
   },
@@ -56,7 +56,7 @@ export function TabLinks(props: { label: string; links: TabLink[] }) {
   );
 }
 
-export type Tab = { id: string; label: string; panel: JSX.Element };
+export type Tab = { id: string; label: string; count?: number | undefined; panel: JSX.Element };
 
 /**
  * Tabs that keep every panel mounted and hide the unselected. The panel variant is a full-width
@@ -100,6 +100,9 @@ export function Tabs(props: { label: string; tabs: Tab[]; variant?: "pill" | "pa
                 onClick={() => setCurrent(tab.id)}
               >
                 {tab.label}
+                <Show when={tab.count !== undefined}>
+                  <span class="font-normal text-meta tabular-nums">{tab.count}</span>
+                </Show>
               </button>
             )}
           </For>
