@@ -3,9 +3,10 @@ layer: 'application'
 
 tasks:
   build:
-    command: 'go build -o bin/cc ./cmd/cc'
+    script: 'go build -o bin/cc ./cmd/cc && go build -o bin/ccx ./cmd/ccx'
     outputs:
       - 'bin/cc'
+      - 'bin/ccx'
     options:
       cache: false
 

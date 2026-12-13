@@ -33,6 +33,7 @@ docs/prds/
 !/design/manifest.toml
 !/design/fixtures/
 !/design/prototype-ref
+!/design/parity/
 .od-skills/
 skills-lock.json
 packages/ui/.storybook-url

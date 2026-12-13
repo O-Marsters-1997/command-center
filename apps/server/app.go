@@ -138,7 +138,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	notifier := notify.Log{Logger: logger}
 	board := published.New(hub).Record(reconcileModule, notifier, logger)
 	if seams.Observe == nil {
-		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg)
+		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg, logger)
 	}
 	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
 	reader := view.NewReader(reconcileModule, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)

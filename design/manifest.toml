@@ -57,6 +57,11 @@ app = '[data-component="badge"]'
 [[parity.element]]
 name = "fold"
 prototype = ".fold"
+app = '[data-component="collapsible"] > [data-part="body"]'
+
+[[parity.element]]
+name = "rg"
+prototype = ".rg"
 app = '[data-component="collapsible"]'
 
 [[parity.element]]
@@ -146,7 +151,7 @@ app = "dialog#key-sheet"
 
 [[parity.element]]
 name = "scope-menu"
-prototype = ".pop:has(.pop-title)"
+prototype = 'body:has(.scope[aria-expanded="true"]) .pop'
 app = 'details[data-scope-menu] nav[aria-label="scope"]'
 
 [[parity.element]]
@@ -563,7 +568,7 @@ app = '[data-route="launch"] [data-part="dlg-foot"]'
 [[pair]]
 id = "session"
 route = "/s/olly/command-center/212"
-prototype = "session.html"
+prototype = "session.html?tab=diff"
 fixture = "bun design/fixtures/views.ts"
 required = [".sh", ".scroll", ".transcript", ".dock", ".composer", ".panel"]
 
@@ -632,11 +637,393 @@ name = "panel"
 prototype = ".panel"
 app = '[data-session] #details-panel'
 
+[[pair.element]]
+name = "app"
+prototype = ".app"
+app = "div:has(> aside#sidebar)"
+
+[[pair.element]]
+name = "rail-top"
+prototype = ".rail-top"
+app = "#sidebar > div:first-child"
+
+[[pair.element]]
+name = "scope"
+prototype = ".scope"
+app = "#sidebar details[data-scope-menu] > summary"
+
+[[pair.element]]
+name = "brand-mark"
+prototype = ".brand-mark"
+app = "#sidebar details[data-scope-menu] > summary > span:first-child"
+
+[[pair.element]]
+name = "scope-name"
+prototype = ".scope-name"
+app = "#sidebar details[data-scope-menu] > summary > span:nth-child(2)"
+
+[[pair.element]]
+name = "rail-nav"
+prototype = ".rail-nav"
+app = '#sidebar nav[aria-label="pages"]'
+
+[[pair.element]]
+name = "nav-link"
+prototype = ".nav-link"
+app = '#sidebar nav[aria-label="pages"] > a, #rail-footer nav[aria-label="more"] > *'
+
+[[pair.element]]
+name = "nav-label"
+prototype = ".nav-label"
+app = '#sidebar nav[aria-label="pages"] > a > span:first-of-type, #rail-footer nav[aria-label="more"] > * > span:first-of-type'
+
+[[pair.element]]
+name = "nav-aside"
+prototype = ".nav-aside"
+app = '#sidebar nav[aria-label="pages"] > a > span:nth-of-type(2), #rail-footer nav[aria-label="more"] > * > span:nth-of-type(2)'
+
+[[pair.element]]
+name = "rail-foot"
+prototype = ".rail-foot"
+app = "#rail-footer"
+
+[[pair.element]]
+name = "rail-groups"
+prototype = ".rail-groups"
+app = "#sidebar > div:has(> div > details[data-rail-key])"
+
+[[pair.element]]
+name = "rg-head"
+prototype = ".rg-head"
+app = "#sidebar details[data-rail-key] > summary"
+
+[[pair.element]]
+name = "rg-word"
+prototype = ".rg-word"
+app = "#sidebar details[data-rail-key] > summary > span:first-child"
+
+[[pair.element]]
+name = "rg-count"
+prototype = ".rg-count"
+app = '#sidebar [data-rail="count"]'
+
+[[pair.element]]
+name = "rr"
+prototype = ".rr"
+app = "#sidebar [data-rail-link]"
+
+[[pair.element]]
+name = "rr-title"
+prototype = ".rr-title"
+app = '#sidebar [data-rail="title"]'
+
+[[pair.element]]
+name = "rr-trail"
+prototype = ".rr-trail"
+app = '#sidebar [data-rail="trail"]'
+
+[[pair.element]]
+name = "rr-time"
+prototype = ".rr-time"
+app = '#sidebar [data-rail="time"]'
+
+[[pair.element]]
+name = "rr-feature"
+prototype = ".rr-feature"
+app = "#sidebar [data-rail-link] > span:last-child"
+
+[[pair.element]]
+name = "lbl"
+prototype = ".lbl"
+app = '[data-session] a[data-key="d"] > span:first-of-type'
+
+[[pair.element]]
+name = "bubble-row"
+prototype = ".bubble-row"
+app = '[data-session] [data-component="bubble"]'
+
+[[pair.element]]
+name = "rc-toggle"
+prototype = ".rc > .wk-head"
+app = '[data-session] [data-component="result-card"] > [data-part="header"]'
+
+[[pair.element]]
+name = "rc-label"
+prototype = ".rc > .wk-head > span:first-child"
+app = '[data-session] [data-component="result-card"] > [data-part="header"] > span:first-child'
+
+[[pair.element]]
+name = "rc-meta"
+prototype = ".rc > .wk-head > .wk-label"
+app = '[data-session] [data-component="result-card"] > [data-part="header"] > [data-part="label"]'
+
+[[pair.element]]
+name = "rc-foot"
+prototype = ".wk-foot"
+app = '[data-session] [data-component="result-card"] > [data-part="foot"]'
+
+[[pair.element]]
+name = "final"
+prototype = ".transcript .wk > .prose"
+app = '[data-session] [data-component="result-card"] > [data-part="body"], [data-session] [data-part="transcript"] > p'
+
+[[pair.element]]
+name = "run-body"
+prototype = ".wk .run-body"
+app = '[data-session] [data-component="result-card"] > [data-part="run"]'
+
+[[pair.element]]
+name = "prose"
+prototype = ".run-body > .prose"
+app = '[data-session] [data-component="result-card"] [data-part="run"] .line-say'
+
+[[pair.element]]
+name = "ot"
+prototype = ".tg-rows > .ot"
+app = '[data-session] [data-component="tool-group"] > summary + div > details'
+
+[[pair.element]]
+name = "ot-head"
+prototype = ".ot-head"
+app = '[data-session] [data-component="tool-row"]'
+
+[[pair.element]]
+name = "tr-verb"
+prototype = ".ot-verb"
+app = '[data-session] [data-component="tool-row"] > :nth-child(2)'
+
+[[pair.element]]
+name = "tr-target"
+prototype = ".ot-target"
+app = '[data-session] [data-component="tool-row"] > :nth-child(3)'
+
+[[pair.element]]
+name = "nc-head"
+prototype = ".nc-head"
+app = '[data-session] [data-component="needs-card"] > span:first-child'
+
+[[pair.element]]
+name = "nc-title"
+prototype = ".nc-title"
+app = '[data-session] [data-component="needs-card"] [data-part="title"]'
+
+[[pair.element]]
+name = "nc-why"
+prototype = ".nc-why"
+app = '[data-session] [data-component="needs-card"] [data-part="why"]'
+
+[[pair.element]]
+name = "nc-actions"
+prototype = ".nc-actions"
+app = '[data-session] [data-component="needs-card"] [data-part="actions"]'
+
+[[pair.element]]
+name = "send"
+prototype = ".send"
+app = '[data-session] [data-part="composer"] button[type="submit"]'
+
+[[pair.element]]
+name = "pn-tabs"
+prototype = ".pn-rail"
+app = '#details-panel [data-part="bar"]'
+
+[[pair.element]]
+name = "tab-changes"
+prototype = '.pr-tab[data-tab="diff"]'
+app = '#details-panel [role="tab"][id$="-tab-diff"]'
+
+[[pair.element]]
+name = "tab-checks"
+prototype = '.pr-tab[data-tab="checks"]'
+app = '#details-panel [role="tab"][id$="-tab-checks"]'
+
+[[pair.element]]
+name = "tab-details"
+prototype = '.pr-tab[data-tab="overview"]'
+app = '#details-panel [role="tab"][id$="-tab-overview"]'
+
+[[pair.element]]
+name = "pn-head"
+prototype = ".pn-head"
+app = '#details-panel [role="tabpanel"] > div:first-child'
+
+[[pair.element]]
+name = "pn-section"
+prototype = ".pn-section"
+app = '#details-panel [role="tabpanel"]:not([id$="-panel-overview"]) > div:nth-child(2), #details-panel [id$="-panel-overview"] > div:nth-child(2) > *'
+
+[[pair.element]]
+name = "chg-row"
+prototype = ".chg-row"
+app = '#details-panel [id$="-panel-diff"] li'
+
+[[pair.element]]
+name = "chg-status"
+prototype = ".chg-row > .ft-st"
+app = '#details-panel [id$="-panel-diff"] li > span:first-child'
+
+[[pair.element]]
+name = "chg-name"
+prototype = ".chg-row .df-path > b"
+app = '#details-panel [id$="-panel-diff"] li > span:nth-child(2) > b'
+
+[[pair.element]]
+name = "chg-dir"
+prototype = ".chg-row .df-dir"
+app = '#details-panel [id$="-panel-diff"] li > span:nth-child(2) > span'
+
+[[pair.element]]
+name = "chg-stat"
+prototype = ".chg-row > .diffstat"
+app = '#details-panel [id$="-panel-diff"] li > span:last-child'
+
+[[pair.element]]
+name = "pn-cta"
+prototype = ".pn-cta"
+app = '#details-panel [id$="-panel-diff"] > div:nth-child(2) > a'
+
+[[pair.element]]
+name = "stats"
+prototype = ".stats"
+app = '#details-panel dl[aria-label="Session figures"]'
+
+[[pair.element]]
+name = "stat"
+prototype = ".stat"
+app = '#details-panel dl[aria-label="Session figures"] > div'
+
+[[pair.element]]
+name = "mixes"
+prototype = ".mixes"
+app = '#details-panel section[aria-label="Tool calls by kind"] > ul'
+
+[[pair.element]]
+name = "mix-name"
+prototype = ".mix-name"
+app = '#details-panel section[aria-label="Tool calls by kind"] li > span:first-child'
+
+[[pair.element]]
+name = "mix-n"
+prototype = ".mix-n"
+app = '#details-panel section[aria-label="Tool calls by kind"] li > span:last-child'
+
+[[pair.element]]
+name = "meter-fill"
+prototype = ".panel .meter-fill"
+app = "#details-panel .meter-fill"
+
+[[pair.element]]
+name = "stack-links"
+prototype = ".stack-links"
+app = '#details-panel nav[aria-label="Feature views"]'
+
+[[pair.element]]
+name = "stack-head"
+prototype = ".stack-head"
+app = "#details-panel #stack-feature + div"
+
+[[pair.element]]
+name = "dep-title"
+prototype = ".dep-title"
+app = '#details-panel section:has(> #stack-feature) li > a > span:nth-child(2)'
+
+[[pair.element]]
+name = "pr-num"
+prototype = ".pr-num"
+app = '#details-panel [id$="-panel-overview"] > div:nth-child(2) > div:first-child > a > span.tabular-nums'
+
+[[pair.element]]
+name = "bubble-meta"
+prototype = ".bubble-meta"
+app = '[data-session] [data-component="bubble"] > span'
+
+[[pair.element]]
+name = "cm-foot"
+prototype = ".cm-foot"
+app = '[data-session] [data-part="composer"] > div'
+
+[[pair.element]]
+name = "tg-head"
+prototype = ".tg-head"
+app = '[data-session] [data-component="tool-group"] > summary'
+
+[[pair.element]]
+name = "tg-sum"
+prototype = ".tg-sum"
+app = '[data-session] [data-component="tool-group"] > summary > span.truncate'
+
+[[pair.element]]
+name = "review"
+prototype = ".sh-review"
+app = '[data-session] a[data-key="d"]'
+
+[[pair.element]]
+name = "pr-line"
+prototype = ".pr-line"
+app = '#details-panel [id$="-panel-overview"] > div:nth-child(2) > div:first-child > a'
+
+[[pair.element]]
+name = "pr-title"
+prototype = ".pr-title"
+app = '#details-panel [id$="-panel-overview"] > div:nth-child(2) > div:first-child > a > span:nth-child(3)'
+
+[[pair.element]]
+name = "tbl"
+prototype = ".tbl"
+app = "#details-panel table"
+
+[[pair.element]]
+name = "tab-count"
+prototype = ".pr-badge"
+app = '#details-panel [role="tab"] > span:not(.sr-only)'
+
+[[pair.element]]
+name = "limits"
+prototype = ".limits"
+app = "#rail-footer > div:first-child"
+
+[[pair.element]]
+name = "is-current"
+prototype = ".is-current"
+app = "#sidebar [data-rail-link][aria-current]"
+
+[[pair.element]]
+name = "session"
+prototype = ".session"
+app = "[data-session]"
+
+[[pair.element]]
+name = "tg-rows"
+prototype = ".tg-rows"
+app = '[data-session] [data-component="tool-group"] > summary + div'
+
+[[pair.element]]
+name = "run-row"
+prototype = ".run-row"
+app = '#details-panel section[aria-label="Runs"] tbody > tr:not(:has(> td[colspan]))'
+
+[[pair.element]]
+name = "kbd"
+prototype = "kbd"
+app = '[data-component="kbd"]'
+
 [[pair.state]]
-name = "panel-open"
+name = "panel-details"
 width = 1440
-app.steps = [{ kind = "click", selector = 'button[aria-label="Details"]' }]
-prototype.steps = [{ kind = "click", selector = '.sh [data-act="panel"]' }]
+app.steps = [{ kind = "click", selector = '#details-panel [role="tab"][id$="-tab-overview"]' }]
+prototype.steps = [{ kind = "click", selector = '.pr-tab[data-tab="overview"]' }]
+
+[[pair.state]]
+name = "run-open"
+width = 1440
+app.steps = [
+  { kind = "click", selector = '[data-session] [data-component="result-card"] > [data-part="header"]' },
+  { kind = "click", selector = '[data-session] [data-component="tool-group"] > summary' },
+]
+prototype.steps = [
+  { kind = "click", selector = "#run1 .rc-toggle" },
+  { kind = "click", selector = "#run1 .tg-head" },
+]
 
 [[pair.state]]
 name = "model-menu"

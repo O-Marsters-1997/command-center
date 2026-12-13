@@ -15,7 +15,6 @@ const meta = {
   tags: ["autodocs"],
   args: {
     summary: "Edited 2 files, ran 1 command",
-    tail: rows.slice(-2).map((r) => <ToolRow {...r} />),
     children: rows.map((r) => <ToolRow {...r} />),
   },
 } satisfies Meta<typeof ToolGroup>;
@@ -31,8 +30,7 @@ export const Failed: Story = {
   args: {
     summary: "Ran 3 commands",
     failed: "1 failed",
-    tail: <ToolRow verb="Ran" target="gh run watch 1189042" failed />,
     children: <ToolRow verb="Ran" target="gh run watch 1189042" failed />,
   },
-  parameters: why("a fold where a call failed, so the count and the row read red before it is opened."),
+  parameters: why("a fold where a call failed, so the failure shows before it is opened."),
 };

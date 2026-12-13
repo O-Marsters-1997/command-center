@@ -5,14 +5,12 @@ import type { GlyphWord } from "@cc/wire/plan.ts";
 import { StatusDot } from "./status-dot.tsx";
 
 const card = tv({
-  base: "flex flex-col gap-1.5 rounded-lg px-4 pt-3.5 pb-4",
+  base: "flex flex-col gap-1.5 rounded-lg bg-raised px-4 pt-3.5 pb-4 shadow-[0_0_0_1px_var(--color-border)]",
   variants: {
     tone: {
-      attention:
-        "[--tone-ink:var(--color-accent-ink)] bg-[color-mix(in_oklab,var(--color-accent),var(--color-raised)_95%)] shadow-[0_0_0_1px_var(--color-accent-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)]",
-      failed:
-        "[--tone-ink:var(--color-s-failed-ink)] bg-[color-mix(in_oklab,var(--color-s-failed),var(--color-raised)_95%)] shadow-[0_0_0_1px_var(--color-s-failed-line),0_8px_24px_-12px_oklch(0.2_0.01_90/0.18)]",
-      quiet: "[--tone-ink:var(--color-fg-2)] bg-raised shadow-raised",
+      attention: "[--tone-ink:var(--color-s-attention)]",
+      failed: "[--tone-ink:var(--color-s-failed-ink)]",
+      quiet: "[--tone-ink:var(--color-fg-2)]",
     },
   },
   defaultVariants: { tone: "attention" },

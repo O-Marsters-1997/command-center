@@ -255,6 +255,12 @@ func (l *Loop) absorb(ctx context.Context, in derive.Input, t *tick) error {
 	if err := l.applyKillIntents(ctx, in, t); err != nil {
 		return fmt.Errorf("kill: %w", err)
 	}
+	if err := l.applyTakeOverIntents(ctx, in, t); err != nil {
+		return fmt.Errorf("take over: %w", err)
+	}
+	if err := l.applyHandBackIntents(ctx, in); err != nil {
+		return fmt.Errorf("hand back: %w", err)
+	}
 	if err := l.interruptForFollowUps(in, t); err != nil {
 		return fmt.Errorf("interrupt for follow-ups: %w", err)
 	}
@@ -324,7 +330,7 @@ func (l *Loop) automatic(ctx context.Context, f reconcile.Frame, t *tick) error 
 	if err := l.timed(&t.timing.Push, func() error { return l.pushPushable(ctx, pushable, t) }); err != nil {
 		return fmt.Errorf("push: %w", err)
 	}
-	if err := l.applyDraftGate(ctx, snap); err != nil {
+	if err := l.applyDraftGate(ctx, pushable); err != nil {
 		return fmt.Errorf("draft gate: %w", err)
 	}
 	if err := l.timed(&t.timing.Cut, func() error { return l.launchEligible(ctx, snap, t, byURL) }); err != nil {
@@ -482,7 +488,7 @@ func pendingIntents(in derive.Input, verb derive.Verb) []derive.Intent {
 	for _, byTicket := range []map[derive.TicketURL][]derive.Intent{in.Intents, in.Held} {
 		for _, intents := range byTicket {
 			for _, i := range intents {
-				if i.Verb == verb {
+				if _, taken := in.Taken[i.Ticket]; i.Verb == verb && (!taken || verb == derive.VerbHandBack) {
 					out = append(out, i)
 				}
 			}

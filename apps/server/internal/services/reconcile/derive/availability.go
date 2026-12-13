@@ -17,7 +17,7 @@ type RiskItem struct{ Label, Value string }
 
 var menuVerbs = []Verb{
 	VerbReRun, VerbRetryPush, VerbRefresh, VerbResolve, VerbAbort, VerbCancel,
-	VerbRaise, VerbAdoptHead, VerbKill, VerbRemoveWorktree,
+	VerbRaise, VerbAdoptHead, VerbKill, VerbRemoveWorktree, VerbTakeOver, VerbHandBack,
 }
 
 func Availabilities(t Ticket, s Snapshot) []Availability {
@@ -25,7 +25,7 @@ func Availabilities(t Ticket, s Snapshot) []Availability {
 	if !ok {
 		return nil
 	}
-	offered := Verbs(e.State)
+	offered := s.OfferedVerbs(e)
 	out := make([]Availability, len(menuVerbs))
 	for i, verb := range menuVerbs {
 		a := Availability{Verb: verb, Available: slices.Contains(offered, verb)}

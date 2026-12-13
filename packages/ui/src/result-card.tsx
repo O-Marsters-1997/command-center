@@ -1,69 +1,58 @@
 import { createSignal, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { GlyphWord } from "@cc/wire/plan.ts";
 import { Icon } from "./icon.tsx";
-import { StatusDot } from "./status-dot.tsx";
 
 /**
- * What one finished run did: its outcome, its last message, its links, and the run itself folded away.
+ * One finished run: how long it worked, folded away, then its last message and what it produced.
  * @primitive ResultCard
  */
 export function ResultCard(props: {
-  label: string;
-  glyph?: GlyphWord | undefined;
-  word?: string | undefined;
-  meta?: string | undefined;
+  worked: string;
+  label?: string | undefined;
   foot?: JSX.Element;
   run?: JSX.Element;
-  runNoun?: string;
   expired?: boolean | undefined;
   children?: JSX.Element;
 }) {
   const [open, setOpen] = createSignal(false, { name: "result-card-open" });
+  const foldable = () => Boolean(props.run) && !props.expired;
   return (
-    <section data-component="result-card" class="flex flex-col gap-2.5 rounded-lg bg-raised px-4 py-3.5 shadow-raised" aria-label={`${props.label} result`}>
-      <div data-part="header" class="flex items-center gap-2.5">
-        <span class="font-semibold">{props.label}</span>
-        <Show when={props.glyph}>
-          {(glyph) => (
-            <span class="flex text-sm">
-              <StatusDot word={glyph()}>{props.word}</StatusDot>
-            </span>
-          )}
+    <section data-component="result-card" class="flex flex-col gap-5" aria-label={`${props.label || props.worked} result`}>
+      <button
+        type="button"
+        data-part="header"
+        class="flex h-[38px] w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 border-b border-solid border-border bg-transparent px-0.5 text-left text-[15px] text-muted transition-colors duration-(--motion-fast) ease-(--ease-out) hover:text-fg focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-default disabled:hover:text-muted"
+        aria-expanded={foldable() ? (open() ? "true" : "false") : undefined}
+        disabled={!foldable()}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>{props.worked}</span>
+        <Show when={foldable()}>
+          <Icon name="down" class="size-3.5 transition-[rotate] duration-(--motion-base) ease-(--ease-out) in-aria-expanded:rotate-180" />
         </Show>
-        <Show when={props.meta}>
-          <span class="ml-auto text-sm text-meta tabular-nums max-phone:hidden">{props.meta}</span>
+        <Show when={props.expired}>
+          <span class="text-sm text-meta">· transcript expired</span>
         </Show>
-      </div>
-      <Show when={props.children}>
-        <div data-part="body" class="text-md leading-[1.6] text-pretty text-fg-2">{props.children}</div>
-      </Show>
-      <Show when={props.foot || props.run || props.expired}>
-        <div data-part="foot" class="flex items-center gap-3 border-t border-border-soft pt-2.5">
-          {props.foot}
-          <Show when={props.expired}>
-            <span class="ml-auto text-sm text-meta">Transcript expired: the log is no longer kept</span>
-          </Show>
-          <Show when={props.run && !props.expired}>
-            <button
-              type="button"
-              class="ml-auto inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent pr-1 pl-2 text-sm text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg focus-visible:shadow-focus focus-visible:outline-none"
-              aria-expanded={open() ? "true" : "false"}
-              onClick={() => {
-                setOpen((o) => !o);
-              }}
-            >
-              <span>{open() ? "Hide" : "Show"} {props.runNoun ?? "run"}</span>
-              <Icon
-                name="chev"
-                class="size-3.5 text-meta transition-[rotate] duration-(--motion-base) ease-(--ease-out) in-aria-expanded:rotate-90"
-              />
-            </button>
-          </Show>
+        <Show when={props.label}>
+          <span data-part="label" class="ml-auto text-sm text-meta">
+            {props.label}
+          </span>
+        </Show>
+      </button>
+      <Show when={open() && foldable()}>
+        <div data-part="run" class="flex flex-col gap-5">
+          {props.run}
         </div>
       </Show>
-      <Show when={open() && props.run && !props.expired}>
-        <div class="-mt-2.5 flex flex-col gap-[18px] pt-3.5 pb-1">{props.run}</div>
+      <Show when={props.children}>
+        <div data-part="body" class="max-w-[70ch] text-read leading-read text-pretty text-fg">
+          {props.children}
+        </div>
+      </Show>
+      <Show when={props.foot}>
+        <div data-part="foot" class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-meta tabular-nums">
+          {props.foot}
+        </div>
       </Show>
     </section>
   );

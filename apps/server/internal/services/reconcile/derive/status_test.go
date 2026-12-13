@@ -202,6 +202,15 @@ func statusLatestRunOutcome(t *testing.T) {
 			reasonHas: []string{"Which database?"},
 		},
 		{
+			name: "a JSON question derives awaiting input with its text's first line",
+			latestRun: option.Some(derive.RunFact{
+				Alive: false, Outcome: option.Some(derive.OutcomeAsked),
+				Question: `{"text":"Which database?\nPostgres or SQLite.","items":[]}`,
+			}),
+			wantState: derive.AwaitingInput,
+			reasonHas: []string{"Which database?"},
+		},
+		{
 			name: "a missing-dependency question derives awaiting input with its own wording",
 			latestRun: option.Some(derive.RunFact{
 				Alive: false, Outcome: option.Some(derive.OutcomeAsked),

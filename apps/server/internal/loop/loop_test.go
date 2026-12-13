@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -401,7 +402,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("RecordSpawn: %v", err)
 		}
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
-		long := "Which database?\n" + strings.Repeat("x", 5000)
+		long := "Which database?\n" + strings.Repeat("x", 20000)
 		questionPath := filepath.Join(ws.RunsDir, fmt.Sprintf("%d.question", runID))
 		if err := os.WriteFile(questionPath, []byte(long), 0o600); err != nil {
 			t.Fatalf("WriteFile(%q): %v", questionPath, err)
@@ -421,8 +422,8 @@ func TestLoop_RunOnce(t *testing.T) {
 		if summary.Outcome != option.Some(derive.OutcomeAsked) {
 			t.Fatalf("outcome = %v, want asked", summary.Outcome)
 		}
-		if !strings.HasPrefix(summary.Question, "Which database?\n") || len(summary.Question) != 4096 {
-			t.Errorf("question = %d bytes, want 4096 starting with the agent's question", len(summary.Question))
+		if !strings.HasPrefix(summary.Question, "Which database?\n") || len(summary.Question) != 16384 {
+			t.Errorf("question = %d bytes, want 16384 starting with the agent's question", len(summary.Question))
 		}
 		if got := gittest.Run(t, repoPath, "ls-remote", "origin", "refs/heads/cc-1"); got != "" {
 			t.Errorf("ls-remote origin cc-1 = %q, want nothing pushed", got)
@@ -444,7 +445,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		fake := &runnertest.Runner{}
 		reposModule := repos.New(cctest.Pool(store), resolve, nil, nil, nil)
 		lp := newLoopWithDeps(store, loop.Deps{
-			Observe: loop.NewObserver(reposModule, forge, cfg), Clock: fixedClock(at),
+			Observe: loop.NewObserver(reposModule, forge, cfg, slog.New(slog.DiscardHandler)), Clock: fixedClock(at),
 			Config: cfg, Workspace: ws, Runner: fake, Repos: reposModule,
 		}, loop.WithForge(forge))
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
