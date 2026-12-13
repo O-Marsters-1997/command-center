@@ -1161,6 +1161,8 @@ export interface SessionPage {
   raw_path: string;
   changes_path: string;
   review_files: number /* int */;
+  review_added: number /* int */;
+  review_deleted: number /* int */;
   insights_path: string;
   insights_on: boolean;
   insights: SessionInsights;

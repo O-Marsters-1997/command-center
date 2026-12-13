@@ -14,6 +14,7 @@ export function ResultCard(props: {
   word?: string | undefined;
   meta?: string | undefined;
   foot?: JSX.Element;
+  diffstat?: { added: number; deleted: number } | undefined;
   run?: JSX.Element;
   runNoun?: string;
   expired?: boolean | undefined;
@@ -38,8 +39,15 @@ export function ResultCard(props: {
       <Show when={props.children}>
         <div data-part="body" class="text-md leading-[1.6] text-pretty text-fg-2">{props.children}</div>
       </Show>
-      <Show when={props.foot || props.run || props.expired}>
+      <Show when={props.foot || props.diffstat || props.run || props.expired}>
         <div data-part="foot" class="flex items-center gap-3 border-t border-border-soft pt-2.5">
+          <Show when={props.diffstat}>
+            {(d) => (
+              <span data-part="diffstat" class="font-mono text-sm tabular-nums">
+                <span class="text-add">+{d().added}</span> <span class="text-del">−{d().deleted}</span>
+              </span>
+            )}
+          </Show>
           {props.foot}
           <Show when={props.expired}>
             <span class="ml-auto text-sm text-meta">Transcript expired: the log is no longer kept</span>

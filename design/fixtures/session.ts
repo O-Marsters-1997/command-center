@@ -309,6 +309,8 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       raw_path: `${self}?log=raw`,
       changes_path: `${self}/changes`,
       review_files: files.length,
+      review_added: files.reduce((n, f) => n + f.a, 0),
+      review_deleted: files.reduce((n, f) => n + f.d, 0),
       insights_path: `${self}?log=insights`,
       insights_on: false,
       insights: {

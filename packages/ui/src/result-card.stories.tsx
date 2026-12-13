@@ -47,3 +47,8 @@ export const Failed: Story = {
   args: { glyph: "failed", word: "Failed", foot: undefined, children: "CI failed on go test after the push." },
   parameters: why("a run that ended badly, so the outcome reads before the message."),
 };
+
+export const WithDiffstat: Story = {
+  args: { diffstat: { added: 142, deleted: 31 } },
+  parameters: why("a finished run that changed code shows how much, before the PR link."),
+};

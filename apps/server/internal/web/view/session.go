@@ -58,6 +58,8 @@ type SessionPage struct {
 	RawPath        string                        `json:"raw_path"`
 	ChangesPath    string                        `json:"changes_path"`
 	ReviewFiles    int                           `json:"review_files"`
+	ReviewAdded    int                           `json:"review_added"`
+	ReviewDeleted  int                           `json:"review_deleted"`
 	InsightsPath   string                        `json:"insights_path"`
 	InsightsOn     bool                          `json:"insights_on"`
 	Insights       SessionInsights               `json:"insights"`
@@ -378,9 +380,13 @@ func (r *Reader) Session(
 			return SessionPage{}, fmt.Errorf("load feature first launch: %w", err)
 		}
 	}
-	reviewFiles := 0
+	reviewFiles, reviewAdded, reviewDeleted := 0, 0, 0
 	if changes, err := r.loadChanges(ctx, now, ref); err == nil {
 		reviewFiles = len(changes.diffs)
+		for _, d := range changes.diffs {
+			reviewAdded += d.Added
+			reviewDeleted += d.Deleted
+		}
 	}
 	machine, err := os.Hostname()
 	if err != nil {
@@ -417,6 +423,8 @@ func (r *Reader) Session(
 		RawPath:        self + "?log=raw",
 		ChangesPath:    self + "/changes",
 		ReviewFiles:    reviewFiles,
+		ReviewAdded:    reviewAdded,
+		ReviewDeleted:  reviewDeleted,
 		InsightsPath:   self + "?log=insights",
 
 		PendingMessages: pendingMessages,
