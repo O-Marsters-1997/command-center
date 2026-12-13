@@ -1,0 +1,6654 @@
+{
+  "version": "0.20 (1c27391a9d60cbc39cf4d032bf9fa8b4e03aaa12, 2026-12-13T20:24:00Z)",
+  "env": "docker:1.64.1/amd64",
+  "pairs": {
+    "session": {
+      "lines": [
+        {
+          "class": "context",
+          "element": "panel app \"session\", prototype \"app\" (1)",
+          "context": "default@1440"
+        },
+        {
+          "class": "context",
+          "element": "panel app \"session\", prototype \"app\" (1)",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "context",
+          "element": "panel app \"session\", prototype \"app\" (1)",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "context",
+          "element": "panel app \"session\", prototype \"app\" (1)",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "context",
+          "element": "panel app \"session\", prototype \"app\" (1)",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[default]",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "btn[primary]",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-meta",
+          "property": "width",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "bubble-row",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "color",
+          "context": "effort-menu@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "width",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "chip",
+          "property": "width",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "cm-foot",
+          "property": "height",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "cm-foot",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "composer",
+          "property": "height",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "composer",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dep-title",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "dock",
+          "property": "height",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "dock",
+          "property": "padding-bottom",
+          "context": "default@390",
+          "value": "10px"
+        },
+        {
+          "class": "mismatch",
+          "element": "dock",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-attention",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-done",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-failed",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-failed",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-failed",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-queued",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "glyph-running",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "color",
+          "context": "effort-menu@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "margin-left",
+          "context": "default@1440",
+          "value": "189px"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "margin-left",
+          "context": "effort-menu@1440",
+          "value": "189px"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "margin-left",
+          "context": "model-menu@1440",
+          "value": "189px"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "margin-left",
+          "context": "panel-details@1440",
+          "value": "189px"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "margin-left",
+          "context": "run-open@1440",
+          "value": "189px"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter-fill",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter-fill",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter-fill",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "meter-fill",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "display",
+          "context": "panel-details@1440",
+          "value": "grid"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc-actions",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc-title",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "nc-why",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-color",
+          "context": "default@1440",
+          "value": "none"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-color",
+          "context": "effort-menu@1440",
+          "value": "none"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-color",
+          "context": "model-menu@1440",
+          "value": "none"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-color",
+          "context": "panel-details@1440",
+          "value": "none"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-color",
+          "context": "run-open@1440",
+          "value": "none"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-width",
+          "context": "default@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-width",
+          "context": "effort-menu@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-width",
+          "context": "model-menu@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-width",
+          "context": "panel-details@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "border-width",
+          "context": "run-open@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "display",
+          "context": "default@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "display",
+          "context": "effort-menu@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "display",
+          "context": "model-menu@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "display",
+          "context": "panel-details@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "display",
+          "context": "panel-details@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "display",
+          "context": "run-open@1440",
+          "value": "flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "height",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "height",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "height",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "height",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-tabs",
+          "property": "background-color",
+          "context": "default@1440",
+          "value": "oklch(0.9810 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-tabs",
+          "property": "background-color",
+          "context": "effort-menu@1440",
+          "value": "oklch(0.9810 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-tabs",
+          "property": "background-color",
+          "context": "model-menu@1440",
+          "value": "oklch(0.9810 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-tabs",
+          "property": "background-color",
+          "context": "panel-details@1440",
+          "value": "oklch(0.9810 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-tabs",
+          "property": "background-color",
+          "context": "run-open@1440",
+          "value": "oklch(0.9810 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "pop",
+          "property": "height",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pop",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pop",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pop",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pop",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "display",
+          "context": "default@1440",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "display",
+          "context": "default@390",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "display",
+          "context": "effort-menu@1440",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "display",
+          "context": "model-menu@1440",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "display",
+          "context": "panel-details@1440",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "display",
+          "context": "run-open@1440",
+          "value": "inline-flex"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "margin-left",
+          "context": "default@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "margin-left",
+          "context": "default@390",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "margin-left",
+          "context": "effort-menu@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "margin-left",
+          "context": "model-menu@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "margin-left",
+          "context": "panel-details@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "margin-left",
+          "context": "run-open@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-chip",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pr-title",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "prose",
+          "property": "margin-bottom",
+          "context": "run-open@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "prose",
+          "property": "margin-top",
+          "context": "run-open@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-foot",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-foot",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-foot",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-foot",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-foot",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-foot",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-label",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-meta",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rc-toggle",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-time",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-time",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-time",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-time",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-time",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-title",
+          "property": "width",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "width",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "width",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "width",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "rr-trail",
+          "property": "width",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-row",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-row",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-row",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "run-row",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "scope",
+          "property": "margin-right",
+          "context": "default@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "scope",
+          "property": "margin-right",
+          "context": "effort-menu@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "scope",
+          "property": "margin-right",
+          "context": "model-menu@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "scope",
+          "property": "margin-right",
+          "context": "panel-details@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "scope",
+          "property": "margin-right",
+          "context": "run-open@1440",
+          "value": "0px"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll",
+          "property": "height",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "height",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "scroll-inner",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "send",
+          "property": "left",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "send",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "send",
+          "property": "width",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "session",
+          "property": "padding-right",
+          "context": "default@1440",
+          "value": "360px"
+        },
+        {
+          "class": "mismatch",
+          "element": "session",
+          "property": "padding-right",
+          "context": "effort-menu@1440",
+          "value": "360px"
+        },
+        {
+          "class": "mismatch",
+          "element": "session",
+          "property": "padding-right",
+          "context": "model-menu@1440",
+          "value": "360px"
+        },
+        {
+          "class": "mismatch",
+          "element": "session",
+          "property": "padding-right",
+          "context": "panel-details@1440",
+          "value": "360px"
+        },
+        {
+          "class": "mismatch",
+          "element": "session",
+          "property": "padding-right",
+          "context": "run-open@1440",
+          "value": "360px"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "sh-age",
+          "property": "width",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "stack-head",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "stack-links",
+          "property": "margin-top",
+          "context": "panel-details@1440",
+          "value": "10px"
+        },
+        {
+          "class": "mismatch",
+          "element": "stat",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "stat",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "stat",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "stat",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "stats",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-changes",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-changes",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-changes",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-changes",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-changes",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-checks",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-checks",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-checks",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-checks",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-checks",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-count",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-count",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-count",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-count",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-count",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-details",
+          "property": "left",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-details",
+          "property": "left",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-details",
+          "property": "left",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-details",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tab-details",
+          "property": "left",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tbl",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tbl",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tg-head",
+          "property": "background-color",
+          "context": "run-open@1440",
+          "value": "oklch(0.9550 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "tg-head",
+          "property": "color",
+          "context": "run-open@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "tg-sum",
+          "property": "color",
+          "context": "run-open@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "tg-sum",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tg-sum",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-target",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "tr-verb",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "height",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "top",
+          "context": "default@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "top",
+          "context": "model-menu@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "transcript",
+          "property": "top",
+          "context": "run-open@1440"
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "default@1440",
+          "instance": "rc",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "default@1440",
+          "instance": "transcript"
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "default@390",
+          "instance": "rc",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "default@390",
+          "instance": "transcript"
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "effort-menu@1440",
+          "instance": "rc",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "effort-menu@1440",
+          "instance": "transcript"
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "model-menu@1440",
+          "instance": "rc",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "model-menu@1440",
+          "instance": "transcript"
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "panel-details@1440",
+          "instance": "rc",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "panel-details@1440",
+          "instance": "transcript"
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "run-open@1440",
+          "instance": "rc",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "final",
+          "context": "run-open@1440",
+          "instance": "transcript"
+        },
+        {
+          "class": "missing",
+          "element": "fold",
+          "context": "run-open@1440",
+          "instance": "rc",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "fold",
+          "context": "run-open@1440",
+          "instance": "tg",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "default@1440",
+          "instance": "dock",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "default@1440",
+          "instance": "icon-btn",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "default@1440",
+          "instance": "pn-tabs",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "default@390",
+          "instance": "dock",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "default@390",
+          "instance": "icon-btn",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "effort-menu@1440",
+          "instance": "dock",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "effort-menu@1440",
+          "instance": "icon-btn",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "effort-menu@1440",
+          "instance": "pn-tabs",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "model-menu@1440",
+          "instance": "dock",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "model-menu@1440",
+          "instance": "icon-btn",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "model-menu@1440",
+          "instance": "pn-tabs",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "panel-details@1440",
+          "instance": "dock",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "panel-details@1440",
+          "instance": "icon-btn",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "panel-details@1440",
+          "instance": "pn-tabs",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "run-open@1440",
+          "instance": "dock",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "run-open@1440",
+          "instance": "icon-btn",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "ic",
+          "context": "run-open@1440",
+          "instance": "pn-tabs",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "default@1440",
+          "instance": "cm-foot",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "default@390",
+          "instance": "cm-foot",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "effort-menu@1440",
+          "instance": "cm-foot",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "model-menu@1440",
+          "instance": "cm-foot",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "panel-details@1440",
+          "instance": "cm-foot",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "icon-btn",
+          "context": "run-open@1440",
+          "instance": "cm-foot",
+          "prototype": 3
+        },
+        {
+          "class": "missing",
+          "element": "kbd",
+          "context": "panel-details@1440",
+          "instance": "stack-links",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "meter",
+          "context": "panel-details@1440",
+          "instance": "pn-section",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "meter-fill",
+          "context": "panel-details@1440",
+          "instance": "meter",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "meter-fill",
+          "context": "panel-details@1440",
+          "instance": "pn-section"
+        },
+        {
+          "class": "missing",
+          "element": "mix-n",
+          "context": "panel-details@1440",
+          "instance": "mixes",
+          "prototype": 4
+        },
+        {
+          "class": "missing",
+          "element": "mix-name",
+          "context": "panel-details@1440",
+          "instance": "mixes",
+          "prototype": 4
+        },
+        {
+          "class": "missing",
+          "element": "mixes",
+          "context": "panel-details@1440",
+          "instance": "pn-section",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "rr-trail",
+          "context": "default@1440",
+          "instance": "is-current",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "rr-trail",
+          "context": "effort-menu@1440",
+          "instance": "is-current",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "rr-trail",
+          "context": "model-menu@1440",
+          "instance": "is-current",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "rr-trail",
+          "context": "panel-details@1440",
+          "instance": "is-current",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "rr-trail",
+          "context": "run-open@1440",
+          "instance": "is-current",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "run-body",
+          "context": "run-open@1440",
+          "instance": "fold",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "run-body",
+          "context": "run-open@1440",
+          "instance": "rc"
+        },
+        {
+          "class": "missing",
+          "element": "tg-rows",
+          "context": "run-open@1440",
+          "instance": "fold",
+          "prototype": 1
+        },
+        {
+          "class": "missing",
+          "element": "tg-rows",
+          "context": "run-open@1440",
+          "instance": "tg"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap btn[default]"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap btn[ghost]"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap chg-row"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap final"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap icon-btn"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap nav-link"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap nc-head"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap ot"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap ot-head"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap pn-cta"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap pn-section"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap prose"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap rail-foot"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap rc"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap review"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap rg"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap rg-head"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap scope"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap session"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap stack-links"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap tg"
+        },
+        {
+          "class": "notice",
+          "element": "tag gap tg-head"
+        },
+        {
+          "class": "unmapped",
+          "element": "app [data-component=\"select\"]"
+        },
+        {
+          "class": "unmapped",
+          "element": "app [data-component=\"tabs\"]"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .add"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .chg"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .cm-status"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .del"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .dep-ref"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .deps"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .df-path"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .diffstat"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .h-aside"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .limit"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .limit-val"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .meter-fill"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .mi"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .mono"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .muted"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .num"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .pn-body"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .pn-link"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .pn-orca"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .pop-title"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .pr-state"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .pr-tab"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .protect"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .rr-dot"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .rule"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .run-group"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .scrim"
+        },
+        {
+          "class": "unmapped",
+          "element": "prototype .sr"
+        }
+      ],
+      "causes": 69,
+      "measured": [
+        {
+          "element": "sh",
+          "context": "default@1440"
+        },
+        {
+          "element": "sh-main",
+          "context": "default@1440"
+        },
+        {
+          "element": "sh-line",
+          "context": "default@1440"
+        },
+        {
+          "element": "sh-title",
+          "context": "default@1440"
+        },
+        {
+          "element": "sh-meta",
+          "context": "default@1440"
+        },
+        {
+          "element": "sh-age",
+          "context": "default@1440"
+        },
+        {
+          "element": "review-count",
+          "context": "default@1440"
+        },
+        {
+          "element": "scroll",
+          "context": "default@1440"
+        },
+        {
+          "element": "scroll-inner",
+          "context": "default@1440"
+        },
+        {
+          "element": "transcript",
+          "context": "default@1440"
+        },
+        {
+          "element": "dock",
+          "context": "default@1440"
+        },
+        {
+          "element": "composer",
+          "context": "default@1440"
+        },
+        {
+          "element": "panel",
+          "context": "default@1440"
+        },
+        {
+          "element": "app",
+          "context": "default@1440"
+        },
+        {
+          "element": "rail-top",
+          "context": "default@1440"
+        },
+        {
+          "element": "scope",
+          "context": "default@1440"
+        },
+        {
+          "element": "brand-mark",
+          "context": "default@1440"
+        },
+        {
+          "element": "scope-name",
+          "context": "default@1440"
+        },
+        {
+          "element": "rail-nav",
+          "context": "default@1440"
+        },
+        {
+          "element": "nav-link",
+          "context": "default@1440"
+        },
+        {
+          "element": "nav-label",
+          "context": "default@1440"
+        },
+        {
+          "element": "nav-aside",
+          "context": "default@1440"
+        },
+        {
+          "element": "rail-foot",
+          "context": "default@1440"
+        },
+        {
+          "element": "rail-groups",
+          "context": "default@1440"
+        },
+        {
+          "element": "rg-head",
+          "context": "default@1440"
+        },
+        {
+          "element": "rg-word",
+          "context": "default@1440"
+        },
+        {
+          "element": "rg-count",
+          "context": "default@1440"
+        },
+        {
+          "element": "rr",
+          "context": "default@1440"
+        },
+        {
+          "element": "rr-title",
+          "context": "default@1440"
+        },
+        {
+          "element": "rr-trail",
+          "context": "default@1440"
+        },
+        {
+          "element": "rr-time",
+          "context": "default@1440"
+        },
+        {
+          "element": "rr-feature",
+          "context": "default@1440"
+        },
+        {
+          "element": "lbl",
+          "context": "default@1440"
+        },
+        {
+          "element": "bubble-row",
+          "context": "default@1440"
+        },
+        {
+          "element": "rc-toggle",
+          "context": "default@1440"
+        },
+        {
+          "element": "rc-label",
+          "context": "default@1440"
+        },
+        {
+          "element": "rc-meta",
+          "context": "default@1440"
+        },
+        {
+          "element": "rc-foot",
+          "context": "default@1440"
+        },
+        {
+          "element": "final",
+          "context": "default@1440"
+        },
+        {
+          "element": "run-body",
+          "context": "default@1440"
+        },
+        {
+          "element": "prose",
+          "context": "default@1440"
+        },
+        {
+          "element": "ot",
+          "context": "default@1440"
+        },
+        {
+          "element": "ot-head",
+          "context": "default@1440"
+        },
+        {
+          "element": "tr-verb",
+          "context": "default@1440"
+        },
+        {
+          "element": "tr-target",
+          "context": "default@1440"
+        },
+        {
+          "element": "nc-head",
+          "context": "default@1440"
+        },
+        {
+          "element": "nc-title",
+          "context": "default@1440"
+        },
+        {
+          "element": "nc-why",
+          "context": "default@1440"
+        },
+        {
+          "element": "nc-actions",
+          "context": "default@1440"
+        },
+        {
+          "element": "send",
+          "context": "default@1440"
+        },
+        {
+          "element": "pn-tabs",
+          "context": "default@1440"
+        },
+        {
+          "element": "tab-changes",
+          "context": "default@1440"
+        },
+        {
+          "element": "tab-checks",
+          "context": "default@1440"
+        },
+        {
+          "element": "tab-details",
+          "context": "default@1440"
+        },
+        {
+          "element": "pn-head",
+          "context": "default@1440"
+        },
+        {
+          "element": "pn-section",
+          "context": "default@1440"
+        },
+        {
+          "element": "chg-row",
+          "context": "default@1440"
+        },
+        {
+          "element": "chg-status",
+          "context": "default@1440"
+        },
+        {
+          "element": "chg-name",
+          "context": "default@1440"
+        },
+        {
+          "element": "chg-dir",
+          "context": "default@1440"
+        },
+        {
+          "element": "chg-stat",
+          "context": "default@1440"
+        },
+        {
+          "element": "pn-cta",
+          "context": "default@1440"
+        },
+        {
+          "element": "stats",
+          "context": "default@1440"
+        },
+        {
+          "element": "stat",
+          "context": "default@1440"
+        },
+        {
+          "element": "mixes",
+          "context": "default@1440"
+        },
+        {
+          "element": "mix-name",
+          "context": "default@1440"
+        },
+        {
+          "element": "mix-n",
+          "context": "default@1440"
+        },
+        {
+          "element": "meter-fill",
+          "context": "default@1440"
+        },
+        {
+          "element": "stack-links",
+          "context": "default@1440"
+        },
+        {
+          "element": "stack-head",
+          "context": "default@1440"
+        },
+        {
+          "element": "dep-title",
+          "context": "default@1440"
+        },
+        {
+          "element": "pr-num",
+          "context": "default@1440"
+        },
+        {
+          "element": "bubble-meta",
+          "context": "default@1440"
+        },
+        {
+          "element": "cm-foot",
+          "context": "default@1440"
+        },
+        {
+          "element": "tg-head",
+          "context": "default@1440"
+        },
+        {
+          "element": "tg-sum",
+          "context": "default@1440"
+        },
+        {
+          "element": "review",
+          "context": "default@1440"
+        },
+        {
+          "element": "pr-line",
+          "context": "default@1440"
+        },
+        {
+          "element": "pr-title",
+          "context": "default@1440"
+        },
+        {
+          "element": "tbl",
+          "context": "default@1440"
+        },
+        {
+          "element": "tab-count",
+          "context": "default@1440"
+        },
+        {
+          "element": "limits",
+          "context": "default@1440"
+        },
+        {
+          "element": "is-current",
+          "context": "default@1440"
+        },
+        {
+          "element": "session",
+          "context": "default@1440"
+        },
+        {
+          "element": "tg-rows",
+          "context": "default@1440"
+        },
+        {
+          "element": "run-row",
+          "context": "default@1440"
+        },
+        {
+          "element": "kbd",
+          "context": "default@1440"
+        },
+        {
+          "element": "banner",
+          "context": "default@1440"
+        },
+        {
+          "element": "box",
+          "context": "default@1440"
+        },
+        {
+          "element": "btn",
+          "context": "default@1440"
+        },
+        {
+          "element": "bubble",
+          "context": "default@1440"
+        },
+        {
+          "element": "chip",
+          "context": "default@1440"
+        },
+        {
+          "element": "fchip",
+          "context": "default@1440"
+        },
+        {
+          "element": "field",
+          "context": "default@1440"
+        },
+        {
+          "element": "dialog",
+          "context": "default@1440"
+        },
+        {
+          "element": "empty",
+          "context": "default@1440"
+        },
+        {
+          "element": "flag",
+          "context": "default@1440"
+        },
+        {
+          "element": "fold",
+          "context": "default@1440"
+        },
+        {
+          "element": "rg",
+          "context": "default@1440"
+        },
+        {
+          "element": "glyph",
+          "context": "default@1440"
+        },
+        {
+          "element": "glyph-attention",
+          "context": "default@1440"
+        },
+        {
+          "element": "glyph-done",
+          "context": "default@1440"
+        },
+        {
+          "element": "glyph-failed",
+          "context": "default@1440"
+        },
+        {
+          "element": "glyph-queued",
+          "context": "default@1440"
+        },
+        {
+          "element": "glyph-running",
+          "context": "default@1440"
+        },
+        {
+          "element": "ic",
+          "context": "default@1440"
+        },
+        {
+          "element": "icon-btn",
+          "context": "default@1440"
+        },
+        {
+          "element": "kpi",
+          "context": "default@1440"
+        },
+        {
+          "element": "kpis",
+          "context": "default@1440"
+        },
+        {
+          "element": "lr",
+          "context": "default@1440"
+        },
+        {
+          "element": "meter",
+          "context": "default@1440"
+        },
+        {
+          "element": "nc",
+          "context": "default@1440"
+        },
+        {
+          "element": "ph",
+          "context": "default@1440"
+        },
+        {
+          "element": "pop",
+          "context": "default@1440"
+        },
+        {
+          "element": "palette",
+          "context": "default@1440"
+        },
+        {
+          "element": "key-sheet",
+          "context": "default@1440"
+        },
+        {
+          "element": "scope-menu",
+          "context": "default@1440"
+        },
+        {
+          "element": "rail",
+          "context": "default@1440"
+        },
+        {
+          "element": "rail-search",
+          "context": "default@1440"
+        },
+        {
+          "element": "rail-foot-nav",
+          "context": "default@1440"
+        },
+        {
+          "element": "pr-chip",
+          "context": "default@1440"
+        },
+        {
+          "element": "rc",
+          "context": "default@1440"
+        },
+        {
+          "element": "run-mark",
+          "context": "default@1440"
+        },
+        {
+          "element": "sec-head",
+          "context": "default@1440"
+        },
+        {
+          "element": "seg",
+          "context": "default@1440"
+        },
+        {
+          "element": "tg",
+          "context": "default@1440"
+        },
+        {
+          "element": "toast",
+          "context": "default@1440"
+        },
+        {
+          "element": "tr",
+          "context": "default@1440"
+        },
+        {
+          "element": "btn[default]",
+          "context": "default@1440"
+        },
+        {
+          "element": "btn[ghost]",
+          "context": "default@1440"
+        },
+        {
+          "element": "btn[primary]",
+          "context": "default@1440"
+        },
+        {
+          "element": "btn[small]",
+          "context": "default@1440"
+        },
+        {
+          "element": "sh",
+          "context": "default@390"
+        },
+        {
+          "element": "sh-main",
+          "context": "default@390"
+        },
+        {
+          "element": "sh-line",
+          "context": "default@390"
+        },
+        {
+          "element": "sh-title",
+          "context": "default@390"
+        },
+        {
+          "element": "sh-meta",
+          "context": "default@390"
+        },
+        {
+          "element": "sh-age",
+          "context": "default@390"
+        },
+        {
+          "element": "review-count",
+          "context": "default@390"
+        },
+        {
+          "element": "scroll",
+          "context": "default@390"
+        },
+        {
+          "element": "scroll-inner",
+          "context": "default@390"
+        },
+        {
+          "element": "transcript",
+          "context": "default@390"
+        },
+        {
+          "element": "dock",
+          "context": "default@390"
+        },
+        {
+          "element": "composer",
+          "context": "default@390"
+        },
+        {
+          "element": "panel",
+          "context": "default@390"
+        },
+        {
+          "element": "app",
+          "context": "default@390"
+        },
+        {
+          "element": "rail-top",
+          "context": "default@390"
+        },
+        {
+          "element": "scope",
+          "context": "default@390"
+        },
+        {
+          "element": "brand-mark",
+          "context": "default@390"
+        },
+        {
+          "element": "scope-name",
+          "context": "default@390"
+        },
+        {
+          "element": "rail-nav",
+          "context": "default@390"
+        },
+        {
+          "element": "nav-link",
+          "context": "default@390"
+        },
+        {
+          "element": "nav-label",
+          "context": "default@390"
+        },
+        {
+          "element": "nav-aside",
+          "context": "default@390"
+        },
+        {
+          "element": "rail-foot",
+          "context": "default@390"
+        },
+        {
+          "element": "rail-groups",
+          "context": "default@390"
+        },
+        {
+          "element": "rg-head",
+          "context": "default@390"
+        },
+        {
+          "element": "rg-word",
+          "context": "default@390"
+        },
+        {
+          "element": "rg-count",
+          "context": "default@390"
+        },
+        {
+          "element": "rr",
+          "context": "default@390"
+        },
+        {
+          "element": "rr-title",
+          "context": "default@390"
+        },
+        {
+          "element": "rr-trail",
+          "context": "default@390"
+        },
+        {
+          "element": "rr-time",
+          "context": "default@390"
+        },
+        {
+          "element": "rr-feature",
+          "context": "default@390"
+        },
+        {
+          "element": "lbl",
+          "context": "default@390"
+        },
+        {
+          "element": "bubble-row",
+          "context": "default@390"
+        },
+        {
+          "element": "rc-toggle",
+          "context": "default@390"
+        },
+        {
+          "element": "rc-label",
+          "context": "default@390"
+        },
+        {
+          "element": "rc-meta",
+          "context": "default@390"
+        },
+        {
+          "element": "rc-foot",
+          "context": "default@390"
+        },
+        {
+          "element": "final",
+          "context": "default@390"
+        },
+        {
+          "element": "run-body",
+          "context": "default@390"
+        },
+        {
+          "element": "prose",
+          "context": "default@390"
+        },
+        {
+          "element": "ot",
+          "context": "default@390"
+        },
+        {
+          "element": "ot-head",
+          "context": "default@390"
+        },
+        {
+          "element": "tr-verb",
+          "context": "default@390"
+        },
+        {
+          "element": "tr-target",
+          "context": "default@390"
+        },
+        {
+          "element": "nc-head",
+          "context": "default@390"
+        },
+        {
+          "element": "nc-title",
+          "context": "default@390"
+        },
+        {
+          "element": "nc-why",
+          "context": "default@390"
+        },
+        {
+          "element": "nc-actions",
+          "context": "default@390"
+        },
+        {
+          "element": "send",
+          "context": "default@390"
+        },
+        {
+          "element": "pn-tabs",
+          "context": "default@390"
+        },
+        {
+          "element": "tab-changes",
+          "context": "default@390"
+        },
+        {
+          "element": "tab-checks",
+          "context": "default@390"
+        },
+        {
+          "element": "tab-details",
+          "context": "default@390"
+        },
+        {
+          "element": "pn-head",
+          "context": "default@390"
+        },
+        {
+          "element": "pn-section",
+          "context": "default@390"
+        },
+        {
+          "element": "chg-row",
+          "context": "default@390"
+        },
+        {
+          "element": "chg-status",
+          "context": "default@390"
+        },
+        {
+          "element": "chg-name",
+          "context": "default@390"
+        },
+        {
+          "element": "chg-dir",
+          "context": "default@390"
+        },
+        {
+          "element": "chg-stat",
+          "context": "default@390"
+        },
+        {
+          "element": "pn-cta",
+          "context": "default@390"
+        },
+        {
+          "element": "stats",
+          "context": "default@390"
+        },
+        {
+          "element": "stat",
+          "context": "default@390"
+        },
+        {
+          "element": "mixes",
+          "context": "default@390"
+        },
+        {
+          "element": "mix-name",
+          "context": "default@390"
+        },
+        {
+          "element": "mix-n",
+          "context": "default@390"
+        },
+        {
+          "element": "meter-fill",
+          "context": "default@390"
+        },
+        {
+          "element": "stack-links",
+          "context": "default@390"
+        },
+        {
+          "element": "stack-head",
+          "context": "default@390"
+        },
+        {
+          "element": "dep-title",
+          "context": "default@390"
+        },
+        {
+          "element": "pr-num",
+          "context": "default@390"
+        },
+        {
+          "element": "bubble-meta",
+          "context": "default@390"
+        },
+        {
+          "element": "cm-foot",
+          "context": "default@390"
+        },
+        {
+          "element": "tg-head",
+          "context": "default@390"
+        },
+        {
+          "element": "tg-sum",
+          "context": "default@390"
+        },
+        {
+          "element": "review",
+          "context": "default@390"
+        },
+        {
+          "element": "pr-line",
+          "context": "default@390"
+        },
+        {
+          "element": "pr-title",
+          "context": "default@390"
+        },
+        {
+          "element": "tbl",
+          "context": "default@390"
+        },
+        {
+          "element": "tab-count",
+          "context": "default@390"
+        },
+        {
+          "element": "limits",
+          "context": "default@390"
+        },
+        {
+          "element": "is-current",
+          "context": "default@390"
+        },
+        {
+          "element": "session",
+          "context": "default@390"
+        },
+        {
+          "element": "tg-rows",
+          "context": "default@390"
+        },
+        {
+          "element": "run-row",
+          "context": "default@390"
+        },
+        {
+          "element": "kbd",
+          "context": "default@390"
+        },
+        {
+          "element": "banner",
+          "context": "default@390"
+        },
+        {
+          "element": "box",
+          "context": "default@390"
+        },
+        {
+          "element": "btn",
+          "context": "default@390"
+        },
+        {
+          "element": "bubble",
+          "context": "default@390"
+        },
+        {
+          "element": "chip",
+          "context": "default@390"
+        },
+        {
+          "element": "fchip",
+          "context": "default@390"
+        },
+        {
+          "element": "field",
+          "context": "default@390"
+        },
+        {
+          "element": "dialog",
+          "context": "default@390"
+        },
+        {
+          "element": "empty",
+          "context": "default@390"
+        },
+        {
+          "element": "flag",
+          "context": "default@390"
+        },
+        {
+          "element": "fold",
+          "context": "default@390"
+        },
+        {
+          "element": "rg",
+          "context": "default@390"
+        },
+        {
+          "element": "glyph",
+          "context": "default@390"
+        },
+        {
+          "element": "glyph-attention",
+          "context": "default@390"
+        },
+        {
+          "element": "glyph-done",
+          "context": "default@390"
+        },
+        {
+          "element": "glyph-failed",
+          "context": "default@390"
+        },
+        {
+          "element": "glyph-queued",
+          "context": "default@390"
+        },
+        {
+          "element": "glyph-running",
+          "context": "default@390"
+        },
+        {
+          "element": "ic",
+          "context": "default@390"
+        },
+        {
+          "element": "icon-btn",
+          "context": "default@390"
+        },
+        {
+          "element": "kpi",
+          "context": "default@390"
+        },
+        {
+          "element": "kpis",
+          "context": "default@390"
+        },
+        {
+          "element": "lr",
+          "context": "default@390"
+        },
+        {
+          "element": "meter",
+          "context": "default@390"
+        },
+        {
+          "element": "nc",
+          "context": "default@390"
+        },
+        {
+          "element": "ph",
+          "context": "default@390"
+        },
+        {
+          "element": "pop",
+          "context": "default@390"
+        },
+        {
+          "element": "palette",
+          "context": "default@390"
+        },
+        {
+          "element": "key-sheet",
+          "context": "default@390"
+        },
+        {
+          "element": "scope-menu",
+          "context": "default@390"
+        },
+        {
+          "element": "rail",
+          "context": "default@390"
+        },
+        {
+          "element": "rail-search",
+          "context": "default@390"
+        },
+        {
+          "element": "rail-foot-nav",
+          "context": "default@390"
+        },
+        {
+          "element": "pr-chip",
+          "context": "default@390"
+        },
+        {
+          "element": "rc",
+          "context": "default@390"
+        },
+        {
+          "element": "run-mark",
+          "context": "default@390"
+        },
+        {
+          "element": "sec-head",
+          "context": "default@390"
+        },
+        {
+          "element": "seg",
+          "context": "default@390"
+        },
+        {
+          "element": "tg",
+          "context": "default@390"
+        },
+        {
+          "element": "toast",
+          "context": "default@390"
+        },
+        {
+          "element": "tr",
+          "context": "default@390"
+        },
+        {
+          "element": "btn[default]",
+          "context": "default@390"
+        },
+        {
+          "element": "btn[ghost]",
+          "context": "default@390"
+        },
+        {
+          "element": "btn[primary]",
+          "context": "default@390"
+        },
+        {
+          "element": "btn[small]",
+          "context": "default@390"
+        },
+        {
+          "element": "sh",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "sh-main",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "sh-line",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "sh-title",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "sh-meta",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "sh-age",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "review-count",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "scroll",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "scroll-inner",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "transcript",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "dock",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "composer",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "panel",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "app",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rail-top",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "scope",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "brand-mark",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "scope-name",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rail-nav",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nav-link",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nav-label",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nav-aside",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rail-foot",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rail-groups",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rg-head",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rg-word",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rg-count",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rr",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rr-title",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rr-trail",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rr-time",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rr-feature",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "lbl",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "bubble-row",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rc-toggle",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rc-label",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rc-meta",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rc-foot",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "final",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "run-body",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "prose",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "ot",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "ot-head",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tr-verb",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tr-target",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nc-head",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nc-title",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nc-why",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nc-actions",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "send",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pn-tabs",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tab-changes",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tab-checks",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tab-details",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pn-head",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pn-section",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "chg-row",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "chg-status",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "chg-name",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "chg-dir",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "chg-stat",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pn-cta",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "stats",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "stat",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "mixes",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "mix-name",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "mix-n",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "meter-fill",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "stack-links",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "stack-head",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "dep-title",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pr-num",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "bubble-meta",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "cm-foot",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tg-head",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tg-sum",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "review",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pr-line",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pr-title",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tbl",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tab-count",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "limits",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "is-current",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "session",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tg-rows",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "run-row",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "kbd",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "banner",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "box",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "btn",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "bubble",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "chip",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "fchip",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "field",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "dialog",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "empty",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "flag",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "fold",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rg",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "glyph",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "glyph-attention",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "glyph-done",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "glyph-failed",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "glyph-queued",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "glyph-running",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "ic",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "icon-btn",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "kpi",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "kpis",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "lr",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "meter",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "nc",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "ph",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pop",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "palette",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "key-sheet",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "scope-menu",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rail",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rail-search",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rail-foot-nav",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "pr-chip",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "rc",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "run-mark",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "sec-head",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "seg",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tg",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "toast",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "tr",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "btn[default]",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "btn[ghost]",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "btn[primary]",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "btn[small]",
+          "context": "panel-details@1440"
+        },
+        {
+          "element": "sh",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "sh-main",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "sh-line",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "sh-title",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "sh-meta",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "sh-age",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "review-count",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "scroll",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "scroll-inner",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "transcript",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "dock",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "composer",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "panel",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "app",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rail-top",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "scope",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "brand-mark",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "scope-name",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rail-nav",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nav-link",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nav-label",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nav-aside",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rail-foot",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rail-groups",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rg-head",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rg-word",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rg-count",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rr",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rr-title",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rr-trail",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rr-time",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rr-feature",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "lbl",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "bubble-row",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rc-toggle",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rc-label",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rc-meta",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rc-foot",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "final",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "run-body",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "prose",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "ot",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "ot-head",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tr-verb",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tr-target",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nc-head",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nc-title",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nc-why",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nc-actions",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "send",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pn-tabs",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tab-changes",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tab-checks",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tab-details",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pn-head",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pn-section",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "chg-row",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "chg-status",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "chg-name",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "chg-dir",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "chg-stat",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pn-cta",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "stats",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "stat",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "mixes",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "mix-name",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "mix-n",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "meter-fill",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "stack-links",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "stack-head",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "dep-title",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pr-num",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "bubble-meta",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "cm-foot",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tg-head",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tg-sum",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "review",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pr-line",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pr-title",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tbl",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tab-count",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "limits",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "is-current",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "session",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tg-rows",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "run-row",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "kbd",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "banner",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "box",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "btn",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "bubble",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "chip",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "fchip",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "field",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "dialog",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "empty",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "flag",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "fold",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rg",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "glyph",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "glyph-attention",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "glyph-done",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "glyph-failed",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "glyph-queued",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "glyph-running",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "ic",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "icon-btn",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "kpi",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "kpis",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "lr",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "meter",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "nc",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "ph",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pop",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "palette",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "key-sheet",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "scope-menu",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rail",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rail-search",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rail-foot-nav",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "pr-chip",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "rc",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "run-mark",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "sec-head",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "seg",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tg",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "toast",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "tr",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "btn[default]",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "btn[ghost]",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "btn[primary]",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "btn[small]",
+          "context": "run-open@1440"
+        },
+        {
+          "element": "sh",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "sh-main",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "sh-line",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "sh-title",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "sh-meta",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "sh-age",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "review-count",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "scroll",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "scroll-inner",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "transcript",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "dock",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "composer",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "panel",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "app",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rail-top",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "scope",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "brand-mark",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "scope-name",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rail-nav",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nav-link",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nav-label",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nav-aside",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rail-foot",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rail-groups",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rg-head",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rg-word",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rg-count",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rr",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rr-title",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rr-trail",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rr-time",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rr-feature",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "lbl",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "bubble-row",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rc-toggle",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rc-label",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rc-meta",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rc-foot",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "final",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "run-body",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "prose",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "ot",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "ot-head",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tr-verb",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tr-target",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nc-head",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nc-title",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nc-why",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nc-actions",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "send",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pn-tabs",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tab-changes",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tab-checks",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tab-details",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pn-head",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pn-section",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "chg-row",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "chg-status",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "chg-name",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "chg-dir",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "chg-stat",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pn-cta",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "stats",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "stat",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "mixes",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "mix-name",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "mix-n",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "meter-fill",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "stack-links",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "stack-head",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "dep-title",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pr-num",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "bubble-meta",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "cm-foot",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tg-head",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tg-sum",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "review",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pr-line",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pr-title",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tbl",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tab-count",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "limits",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "is-current",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "session",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tg-rows",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "run-row",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "kbd",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "banner",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "box",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "btn",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "bubble",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "chip",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "fchip",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "field",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "dialog",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "empty",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "flag",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "fold",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rg",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "glyph",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "glyph-attention",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "glyph-done",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "glyph-failed",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "glyph-queued",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "glyph-running",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "ic",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "icon-btn",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "kpi",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "kpis",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "lr",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "meter",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "nc",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "ph",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pop",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "palette",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "key-sheet",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "scope-menu",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rail",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rail-search",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rail-foot-nav",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "pr-chip",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "rc",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "run-mark",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "sec-head",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "seg",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tg",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "toast",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "tr",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "btn[default]",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "btn[ghost]",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "btn[primary]",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "btn[small]",
+          "context": "model-menu@1440"
+        },
+        {
+          "element": "sh",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "sh-main",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "sh-line",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "sh-title",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "sh-meta",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "sh-age",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "review-count",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "scroll",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "scroll-inner",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "transcript",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "dock",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "composer",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "panel",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "app",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rail-top",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "scope",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "brand-mark",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "scope-name",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rail-nav",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nav-link",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nav-label",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nav-aside",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rail-foot",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rail-groups",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rg-head",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rg-word",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rg-count",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rr",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rr-title",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rr-trail",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rr-time",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rr-feature",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "lbl",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "bubble-row",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rc-toggle",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rc-label",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rc-meta",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rc-foot",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "final",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "run-body",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "prose",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "ot",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "ot-head",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tr-verb",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tr-target",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nc-head",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nc-title",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nc-why",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nc-actions",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "send",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pn-tabs",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tab-changes",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tab-checks",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tab-details",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pn-head",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pn-section",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "chg-row",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "chg-status",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "chg-name",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "chg-dir",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "chg-stat",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pn-cta",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "stats",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "stat",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "mixes",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "mix-name",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "mix-n",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "meter-fill",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "stack-links",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "stack-head",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "dep-title",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pr-num",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "bubble-meta",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "cm-foot",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tg-head",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tg-sum",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "review",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pr-line",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pr-title",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tbl",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tab-count",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "limits",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "is-current",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "session",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tg-rows",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "run-row",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "kbd",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "banner",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "box",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "btn",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "bubble",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "chip",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "fchip",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "field",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "dialog",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "empty",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "flag",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "fold",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rg",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "glyph",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "glyph-attention",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "glyph-done",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "glyph-failed",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "glyph-queued",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "glyph-running",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "ic",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "icon-btn",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "kpi",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "kpis",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "lr",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "meter",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "nc",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "ph",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pop",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "palette",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "key-sheet",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "scope-menu",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rail",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rail-search",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rail-foot-nav",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "pr-chip",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "rc",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "run-mark",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "sec-head",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "seg",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tg",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "toast",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "tr",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "btn[default]",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "btn[ghost]",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "btn[primary]",
+          "context": "effort-menu@1440"
+        },
+        {
+          "element": "btn[small]",
+          "context": "effort-menu@1440"
+        }
+      ]
+    }
+  }
+}

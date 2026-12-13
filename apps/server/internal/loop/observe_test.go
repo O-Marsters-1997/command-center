@@ -1,6 +1,8 @@
 package loop_test
 
 import (
+	"bytes"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +14,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -70,6 +74,32 @@ func TestNewObserver(t *testing.T) {
 		gittest.Run(t, f.repoPath, "push", "-q", "origin", "ticket")
 		if diff := cmp.Diff([]string{"go.mod"}, deny()); diff != "" {
 			t.Errorf("Settings[repo].Deny after a branch changed mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("logs one timing line per repo with every observe phase", func(t *testing.T) {
+		t.Parallel()
+		root, _ := repoWithOrigin(t)
+		cfg, _ := testConfigAndWorkspace(t, root, 1, []string{"true"})
+		st := openStore(t)
+		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
+		var buf bytes.Buffer
+		observe := loop.NewObserver(reposOf(st), &ghtest.Forge{}, cfg, slog.New(slog.NewTextHandler(&buf, nil)))
+		in, err := reconcile.New(st, noSpend{}, cfg, nil).Load(t.Context())
+		if err != nil {
+			t.Fatalf("Load() error = %v", err)
+		}
+		if _, err := observe(t.Context(), in); err != nil {
+			t.Fatalf("observe() error = %v", err)
+		}
+		got := buf.String()
+		if n := strings.Count(got, `msg="observe timing"`); n != 1 {
+			t.Fatalf("observe timing lines = %d, want 1; log:\n%s", n, got)
+		}
+		for _, field := range []string{"repo=repo", "fetch=", "settings=", "pull_requests=", "tips=", "worktrees="} {
+			if !strings.Contains(got, field) {
+				t.Errorf("observe timing line lacks %q; log:\n%s", field, got)
+			}
 		}
 	})
 

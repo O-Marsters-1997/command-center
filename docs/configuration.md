@@ -107,7 +107,7 @@ and `not`. This repo's own file:
 
 ```toml
 stacking = true
-deny     = [".github/**", "go.mod", "go.sum"]
+deny     = ["go.mod", "go.sum"]
 
 [[checks.all_of]]
 success = "test"

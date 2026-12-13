@@ -64,7 +64,7 @@ function Row(props: { row: RailRow }) {
         {props.row.title !== "" ? props.row.title : props.row.ref}
       </span>
       <span class={railTrail} data-rail="trail">
-        {props.row.trail}
+        <span data-rail="time">{props.row.trail}</span>
       </span>
       <Show when={props.row.unread}>
         <span data-rail="unread" class="size-1.5 flex-none rounded-full bg-accent">
@@ -81,7 +81,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
   return (
     <Collapsible
       keepMounted
-      class="group/rg"
+      class="group/rg not-first:mt-3.5 min-phone:group-data-[collapsed]/app:not-open:hidden"
       data-rail-key={props.group.key}
       aria-label={props.group.title}
       open={open()}
@@ -117,7 +117,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
 
 function RailBody(props: { view: Rail; state: RailState }) {
   return (
-    <div id="rail-body" class="flex flex-col gap-3.5">
+    <div id="rail-body" class="flex flex-col">
       <For each={props.view.groups} fallback={<p class="px-2 text-sm text-meta">Nothing here yet.</p>}>
         {(group) => <Group group={group} state={props.state} />}
       </For>
@@ -289,7 +289,7 @@ function Sidebar(props: { state: RailState }) {
         data-key="mod+k"
         onClick={() => props.state.setSearching(true)}
       >
-        <Icon name="search" class="size-3.5" />
+        <Icon name="search" class="size-3.5 text-icon" />
         <span class={`flex-1 ${railText}`}>Search</span>
         <Kbd class={railHidden}>⌘K</Kbd>
       </button>
@@ -367,7 +367,7 @@ export function Shell(props: { children?: JSX.Element }) {
   );
   return (
     <div
-      class="group/app flex min-h-screen"
+      class="group/app grid min-h-screen grid-cols-[var(--rail-w)_minmax(0,1fr)] data-[collapsed]:grid-cols-[var(--rail-w-collapsed)_minmax(0,1fr)] max-phone:grid-cols-[minmax(0,1fr)]"
       data-collapsed={state.collapsed() ? "" : undefined}
       data-menu={state.menu() ? "" : undefined}
     >

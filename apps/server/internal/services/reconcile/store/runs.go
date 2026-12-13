@@ -460,6 +460,45 @@ func (s *Store) SessionRunsForTicket(ctx context.Context, ticketID string) ([]Se
 	return runs, nil
 }
 
+type TicketRun struct {
+	ID      int64
+	Kind    derive.RunKind
+	LogPath string
+	Message string
+	Prompt  string
+	Outcome string
+	Ended   bool
+	Cost    option.Option[float64]
+	Metrics option.Option[agentlog.RunMetrics]
+}
+
+func (s *Store) TicketRuns(ctx context.Context, ticketID string) ([]TicketRun, error) {
+	rows, err := s.q.TicketRuns(ctx, notNull(ticketID))
+	if err != nil {
+		return nil, fmt.Errorf("select runs for %s: %w", ticketID, err)
+	}
+	runs := make([]TicketRun, len(rows))
+	for i, row := range rows {
+		kind, err := derive.ParseRunKind(row.Kind)
+		if err != nil {
+			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
+		}
+		run := TicketRun{
+			ID: row.ID, Kind: kind, LogPath: row.LogPath, Message: row.Message, Prompt: row.Prompt,
+			Outcome: row.Outcome, Ended: row.Ended, Cost: optFloat(row.CostUsd), Metrics: option.None[agentlog.RunMetrics](),
+		}
+		if string(row.Metrics) != "null" {
+			var m agentlog.RunMetrics
+			if err := json.Unmarshal(row.Metrics, &m); err != nil {
+				return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
+			}
+			run.Metrics = option.Some(m)
+		}
+		runs[i] = run
+	}
+	return runs, nil
+}
+
 func (s *Store) LatestRunLog(ctx context.Context, ticketURL string) (path string, ended bool, err error) {
 	row, err := s.q.LatestRunLog(ctx, notNull(ticketURL))
 	switch {

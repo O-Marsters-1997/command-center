@@ -177,6 +177,7 @@ type Ticket struct {
 	Feature     string
 	SyncedAt    pgtype.Timestamptz
 	WithdrawnAt pgtype.Timestamptz
+	TakenAt     pgtype.Timestamptz
 }
 
 type UtilizationInterval struct {

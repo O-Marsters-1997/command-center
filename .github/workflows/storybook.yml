@@ -1,0 +1,40 @@
+name: storybook
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      storybook: ${{ github.event_name == 'push' || steps.filter.outputs.storybook == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            storybook:
+              - apps/web/**
+              - packages/ui/**
+              - packages/wire/**
+              - bun.lock
+              - .github/workflows/storybook.yml
+
+  storybook-test:
+    needs: changes
+    if: needs.changes.outputs.storybook == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+        working-directory: packages/ui
+      - run: moon run ui:storybook-test

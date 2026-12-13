@@ -11,7 +11,7 @@ twice. Shadow DOM also hides content from htmx. Nothing on the page is third-par
 Tailwind purges class names not written literally in scanned source, and Go composes some class names
 at render time (`"glyph glyph-" + word`). Those must be named classes already in the sheet.
 
-The Signal design system is light only, and the app is reached from a phone over a tailnet, so a page
+The design system is light only, and the app is reached from a phone over a tailnet, so a page
 must not depend on a third-party origin.
 
 ## Decision
@@ -23,7 +23,9 @@ must not depend on a third-party origin.
   `@layer components`: the `glyph` family, `ribbon`, `meter`, `meter-fill`, `segbar-segment`,
   `banner`, `flag`, `flag-warning`, `avatar`, the `line-*` family, and the `[data-glyph]` and
   `[data-hue]` mappings. Go never returns a utility string ([ADR 14](0014-glyph-is-the-only-colour-key.md)).
-- Colour is an oklch token in `@theme`. There is one theme, light, and a token has no dark entry.
+- Colour is an oklch token in `packages/ui/tokens.css`, which reaches Tailwind as the emitted
+  `@theme` ([ADR 35](0035-design-values-live-in-one-token-file-shared-with-the-prototype.md)).
+  There is one theme, light, and a token has no dark entry.
 - Inter and JetBrains Mono are woff2 files under `apps/web/public/fonts`, embedded in the binary and
   declared with `@font-face`. No font package enters `apps/web/package.json`.
 
@@ -33,5 +35,5 @@ A glyph is byte-identical whether Go or Solid drew it. Island styles are page st
 a sheet per island gets harder with each island. Revisit only if untrusted markup ever mounts on the
 page. A new piece of derived state needs a new named class first.
 
-Dark mode, once a dark Signal exists, is one token block. The repo carries roughly 400KB of fonts,
+Dark mode would be a second token block, shared with the prototype, and a new decision. The repo carries roughly 400KB of fonts,
 and pages render offline exactly as on the desk.

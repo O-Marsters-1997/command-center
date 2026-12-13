@@ -1,0 +1,149 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+)
+
+func TestRun_Verb(t *testing.T) {
+	t.Parallel()
+
+	serve := func(t *testing.T, status int, reason string, got *url.Values) string {
+		t.Helper()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/inbox" {
+				if _, err := w.Write([]byte(`{"rows":[{"ticket":"o/r#1","url":"sandbox://CC-1"}]}`)); err != nil {
+					t.Error(err)
+				}
+				return
+			}
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+			}
+			*got = r.PostForm
+			http.Error(w, reason, status)
+		}))
+		t.Cleanup(srv.Close)
+		return srv.URL
+	}
+
+	t.Run("accepted posts the ticket url, verb and note", func(t *testing.T) {
+		t.Parallel()
+		var got url.Values
+		base := serve(t, http.StatusSeeOther, "", &got)
+		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "follow-up", "--note", "go on"}, &bytes.Buffer{})
+		if err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if got.Get("ticket") != "sandbox://CC-1" || got.Get("verb") != "follow-up" || got.Get("prompt") != "go on" {
+			t.Errorf("posted %v, want ticket sandbox://CC-1, verb follow-up, prompt go on", got)
+		}
+	})
+
+	t.Run("refused carries cc's reason and is not unreachable", func(t *testing.T) {
+		t.Parallel()
+		var got url.Values
+		base := serve(t, http.StatusConflict, "not offered while Running", &got)
+		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "not offered while Running") || errors.Is(err, errUnreachable) {
+			t.Errorf("run error = %v, want cc's reason and not errUnreachable", err)
+		}
+	})
+
+	t.Run("unreachable when cc is down", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.NotFoundHandler())
+		base := srv.URL
+		srv.Close()
+		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
+		if !errors.Is(err, errUnreachable) {
+			t.Errorf("run error = %v, want errUnreachable", err)
+		}
+	})
+}
+
+func TestRun(t *testing.T) {
+	t.Parallel()
+
+	t.Run("prints the inbox and passes --after", func(t *testing.T) {
+		t.Parallel()
+		var gotQuery string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotQuery = r.URL.RawQuery
+			if _, err := w.Write([]byte(`{"seq":4}`)); err != nil {
+				t.Error(err)
+			}
+		}))
+		defer srv.Close()
+
+		var out bytes.Buffer
+		if err := run(context.Background(), []string{"-url", srv.URL, "inbox", "--json", "--after", "3"}, &out); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if out.String() != `{"seq":4}` || gotQuery != "after=3" {
+			t.Errorf("run printed %q with query %q, want {\"seq\":4} with after=3", out.String(), gotQuery)
+		}
+	})
+
+	t.Run("prints a ticket's transcript", func(t *testing.T) {
+		t.Parallel()
+		var gotPath string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotPath = r.URL.Path
+			if _, err := w.Write([]byte(`{"runs":[]}`)); err != nil {
+				t.Error(err)
+			}
+		}))
+		defer srv.Close()
+
+		var out bytes.Buffer
+		if err := run(t.Context(), []string{"-url", srv.URL, "transcript", "o/r#76", "--json"}, &out); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if out.String() != `{"runs":[]}` || gotPath != "/api/s/o/r/76/transcript" {
+			t.Errorf("run printed %q from %q, want the runs from /api/s/o/r/76/transcript", out.String(), gotPath)
+		}
+	})
+
+	t.Run("one-line error for an unknown ticket", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.NotFoundHandler())
+		defer srv.Close()
+
+		err := run(t.Context(), []string{"-url", srv.URL, "transcript", "o/r#9", "--json"}, &bytes.Buffer{})
+		if err == nil {
+			t.Error("run error = nil, want an error for cc's 404")
+		}
+	})
+
+	t.Run("one-line error when cc is down", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.NotFoundHandler())
+		url := srv.URL
+		srv.Close()
+
+		err := run(context.Background(), []string{"-url", url, "inbox", "--json"}, &bytes.Buffer{})
+		if err == nil || strings.Contains(err.Error(), "\n") {
+			t.Errorf("run error = %v, want a one-line error", err)
+		}
+	})
+
+	t.Run("one-line error while cc is starting", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "cc is starting", http.StatusServiceUnavailable)
+		}))
+		defer srv.Close()
+
+		err := run(context.Background(), []string{"-url", srv.URL, "inbox", "--json"}, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "cc is starting") {
+			t.Errorf("run error = %v, want it to say cc is starting", err)
+		}
+	})
+}

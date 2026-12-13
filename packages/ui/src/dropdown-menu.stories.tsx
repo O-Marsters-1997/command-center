@@ -37,9 +37,10 @@ export const Switcher: Story = {
 export const Sections: Story = {
   args: {
     label: "Session actions",
+    title: "Session",
     icon: "more",
     items: [
-      { label: "Re-run", group: "run", onSelect: () => {} },
+      { label: "Re-run", group: "run", key: "R", onSelect: () => {} },
       { label: "Kill", group: "run", disabled: true, hint: "No live agent run", onSelect: () => {} },
       { label: "Raise PR", group: "pr", disabled: true, hint: "PR #212 exists", onSelect: () => {} },
       { label: "Remove worktree", group: "danger", onSelect: () => {} },
