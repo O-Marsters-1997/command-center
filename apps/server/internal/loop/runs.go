@@ -44,7 +44,7 @@ func (l *Loop) applyTakeOverIntents(ctx context.Context, in derive.Input, t *tic
 			}
 		}
 		if err := l.reconcile.SetTaken(ctx, intent.Ticket, l.clock.Now()); err != nil {
-			return handled{}, err
+			return handled{}, fmt.Errorf("take over %s: %w", intent.Ticket, err)
 		}
 		return succeeded, nil
 	})
@@ -53,7 +53,7 @@ func (l *Loop) applyTakeOverIntents(ctx context.Context, in derive.Input, t *tic
 func (l *Loop) applyHandBackIntents(ctx context.Context, in derive.Input) error {
 	return l.eachPendingIntent(ctx, in, derive.VerbHandBack, func(intent derive.Intent) (handled, error) {
 		if err := l.reconcile.ClearTaken(ctx, intent.Ticket); err != nil {
-			return handled{}, err
+			return handled{}, fmt.Errorf("hand back %s: %w", intent.Ticket, err)
 		}
 		return succeeded, nil
 	})

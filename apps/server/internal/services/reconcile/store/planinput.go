@@ -118,6 +118,11 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		return derive.Input{}, fmt.Errorf("read edit ticket intents: %w", err)
 	}
 
+	taken, err := s.Taken(ctx)
+	if err != nil {
+		return derive.Input{}, fmt.Errorf("read taken tickets: %w", err)
+	}
+
 	planTickets := make([]derive.Ticket, len(tickets))
 	recorded, err := s.recordedEvents(ctx, tickets)
 	if err != nil {
@@ -140,6 +145,7 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		Verifies: verifies,
 		Pending:  pending,
 		Edits:    edits,
+		Taken:    taken,
 	}, nil
 }
 
