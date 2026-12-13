@@ -194,6 +194,13 @@ func TestReader_Session(t *testing.T) {
 			if want := fmt.Sprintf("Run %d", i+1); turn.Run != want {
 				t.Errorf("Session(acme/web/1) turn %d run = %q, want %q", i, turn.Run, want)
 			}
+			wantAt := ""
+			if i > 0 {
+				wantAt = "2026-08-20T12:00:00Z"
+			}
+			if turn.YouAt != wantAt {
+				t.Errorf("Session(acme/web/1) turn %d you_at = %q, want %q", i, turn.YouAt, wantAt)
+			}
 		}
 	})
 
@@ -234,6 +241,9 @@ func TestReader_Session(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Session(acme/web/1): %v", err)
 		}
+		if host, err := os.Hostname(); err != nil || page.Machine != host {
+			t.Errorf("Session(acme/web/1) machine = %q, want hostname %q (err %v)", page.Machine, host, err)
+		}
 		want := view.Prompt{
 			Text: text,
 			Lead: "Implement the rail so that every feature group folds and…",
@@ -249,8 +259,9 @@ func TestReader_Session(t *testing.T) {
 func TestAttachDiffstat(t *testing.T) {
 	t.Parallel()
 	card := func() option.Option[view.ResultCard] {
-		return option.Some(view.ResultCard{Diffstat: option.None[view.Diffstat]()})
+		return option.Some(view.ResultCard{Glyph: derive.GlyphDone, Diffstat: option.None[view.Diffstat]()})
 	}
+	failed := option.Some(view.ResultCard{Glyph: derive.GlyphFailed, Diffstat: option.None[view.Diffstat]()})
 	diffs := []git.FileDiff{{Path: "a.go", Added: 3, Deleted: 1}, {Path: "b.go", Added: 4, Deleted: 2}}
 	tests := []struct {
 		name  string
@@ -264,6 +275,14 @@ func TestAttachDiffstat(t *testing.T) {
 			diffs: diffs,
 			want: []option.Option[view.Diffstat]{
 				option.None[view.Diffstat](), option.Some(view.Diffstat{Added: 7, Deleted: 3}), option.None[view.Diffstat](),
+			},
+		},
+		{
+			name:  "skips a trailing failed card",
+			turns: []view.Turn{{Result: card()}, {Result: failed}},
+			diffs: diffs,
+			want: []option.Option[view.Diffstat]{
+				option.Some(view.Diffstat{Added: 7, Deleted: 3}), option.None[view.Diffstat](),
 			},
 		},
 		{

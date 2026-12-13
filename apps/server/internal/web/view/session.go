@@ -122,7 +122,7 @@ func attachDiffstat(turns []Turn, diffs []git.FileDiff) {
 		stat.Deleted += d.Deleted
 	}
 	for i := len(turns) - 1; i >= 0; i-- {
-		if card, ok := turns[i].Result.Get(); ok {
+		if card, ok := turns[i].Result.Get(); ok && card.Glyph == rderive.GlyphDone {
 			card.Diffstat = option.Some(stat)
 			turns[i].Result = option.Some(card)
 			return
