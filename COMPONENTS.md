@@ -565,7 +565,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `back`, `board`, `branch`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -648,7 +648,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `back`, `board`, `branch`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -668,7 +668,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `ticket`, `waves`, `x`
+- `name`: `activity`, `back`, `board`, `branch`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -934,6 +934,7 @@ Primitive: `ResultCard`
 | `word` | `string \| undefined` | no |  |
 | `meta` | `string \| undefined` | no |  |
 | `foot` | `JSX.Element` | no |  |
+| `diffstat` | `{ added: number; deleted: number } \| undefined` | no |  |
 | `run` | `JSX.Element` | no |  |
 | `runNoun` | `string` | no |  |
 | `expired` | `boolean \| undefined` | no |  |
@@ -945,6 +946,7 @@ Stories:
 - `result-card--with-run` (With Run): a finished run whose transcript can be reopened in place without leaving the card.
 - `result-card--log-expired` (Log Expired): a settled run whose log was pruned says so instead of offering a transcript that is gone.
 - `result-card--failed` (Failed): a run that ended badly, so the outcome reads before the message.
+- `result-card--with-diffstat` (With Diffstat): a finished run that changed code shows how much, before the PR link.
 
 ## RunMark
 
