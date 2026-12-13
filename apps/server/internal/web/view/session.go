@@ -85,6 +85,7 @@ type SessionPage struct {
 	FixCIPrompt    string                 `json:"fix_ci_prompt"`
 	HasLog         bool                   `json:"has_log"`
 	Worked         transcripts.WorkedLine `json:"worked"`
+	Machine        string                 `json:"machine"`
 	ProtectedLinks []ProtectedLink        `json:"protected_links"`
 	Copy           SessionCopy            `json:"copy"`
 }
@@ -368,7 +369,12 @@ func (r *Reader) Session(
 	if changes, err := r.loadChanges(ctx, now, ref); err == nil {
 		reviewFiles = len(changes.diffs)
 	}
+	machine, err := os.Hostname()
+	if err != nil {
+		machine = ""
+	}
 	return SessionPage{
+		Machine:        machine,
 		Settled:        summary,
 		Launched:       launched,
 		Steps:          steps,

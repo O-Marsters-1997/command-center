@@ -429,6 +429,7 @@ function Composer(props: { page: SessionPage }) {
   };
 
   return (
+    <>
     <form
       data-part="composer"
       class="flex flex-col rounded-lg bg-raised shadow-raised transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_8px_24px_-10px_oklch(0.2_0.01_90/0.18)]"
@@ -486,6 +487,13 @@ function Composer(props: { page: SessionPage }) {
         </p>
       </Show>
     </form>
+    <Show when={props.page.machine}>
+      <p data-part="cm-status" class="m-0 flex items-center gap-1.5 px-1 text-xs text-meta">
+        <Icon name="machine" />
+        {props.page.machine}
+      </p>
+    </Show>
+    </>
   );
 }
 

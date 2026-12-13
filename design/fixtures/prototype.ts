@@ -12,11 +12,12 @@ const files = [
   "data/activity.js",
   "data/insights.js",
   "data/projects.js",
+  "data/orca.js",
 ];
 
 type Loose = Record<string, any>;
 
-export type Prototype = { SHELL: Loose; FIXTURE: Loose; VIEW: Record<string, Loose> };
+export type Prototype = { SHELL: Loose; FIXTURE: Loose; VIEW: Record<string, Loose>; ORCA: Loose };
 
 export function loadPrototype(): Prototype {
   const window: Loose = {};

@@ -368,6 +368,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       fix_ci_prompt: "",
       has_log: true,
       worked: { label: "", stats: "" },
+      machine: p.ORCA.machine,
       protected_links: (F.protected as { path: string; rule: string }[]).map((x) => {
         const f = files.find((file) => file.path === x.path);
         return { path: x.path, rule: x.rule, tier: "protected", added: f?.a ?? 0, deleted: f?.d ?? 0, href: "" };

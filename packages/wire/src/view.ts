@@ -1186,6 +1186,7 @@ export interface SessionPage {
   fix_ci_prompt: string;
   has_log: boolean;
   worked: transcripts.WorkedLine;
+  machine: string;
   protected_links: ProtectedLink[];
   copy: SessionCopy;
 }
