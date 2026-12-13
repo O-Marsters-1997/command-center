@@ -6,6 +6,17 @@ import type { Option } from "./option";
 export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
 
 //////////
+// source: attention.go
+
+export const AttentionNone = "";
+export const AttentionAsked = "asked";
+export const AttentionStuck = "stuck";
+export const AttentionReview = "review";
+export const AttentionWithYou = "with_you";
+export const AttentionHousekeeping = "housekeeping";
+export type Attention = typeof AttentionNone | typeof AttentionAsked | typeof AttentionStuck | typeof AttentionReview | typeof AttentionWithYou | typeof AttentionHousekeeping;
+
+//////////
 // source: checkstate.go
 
 export interface CheckState {

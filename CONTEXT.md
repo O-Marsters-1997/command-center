@@ -147,6 +147,13 @@ Why a ticket needs Olly: asked, stuck, review, with you, housekeeping, or none. 
 beside its state. It is distinct from the board's attention sections, which group tickets for display.
 _Avoid_: Priority, urgency
 
+**Inbox**:
+The published Frame cut down to tickets with an Attention, ordered asked, stuck, review, with you,
+housekeeping. Served at `/api/inbox`, long-polled by `ccx`.
+
+**ccx**:
+CC's client binary for other programs. It talks HTTP and never opens the store.
+
 **Board**:
 The table of tickets sectioned by attention: Needs you, In progress, Ready, Blocked, Done. It
 renders on `/tickets`, `/f/{feature}` and a repo page, and is also `#board`, the element htmx swaps.

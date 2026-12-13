@@ -658,6 +658,37 @@ export interface HomeEmpty {
 }
 
 //////////
+// source: inbox.go
+
+export const InboxWait = 25 * 1e9;
+export interface Inbox {
+  seq: number /* uint64 */;
+  counts: InboxCounts;
+  week_used_pct: number /* float64 */;
+  rows: InboxRow[];
+}
+export interface InboxCounts {
+  need_you: number /* int */;
+  escalate: number /* int */; // asked + stuck
+  running: number /* int */;
+  with_you: number /* int */;
+}
+export interface InboxRow {
+  ticket: string; // owner/repo#n
+  title: string;
+  url: string;
+  pr_url: string;
+  worktree: string;
+  machine: string;
+  state: plan.State;
+  attention: plan.Attention;
+  reason: string;
+  session: string; // "" when not resumable (ADR 17)
+  spend_pct: number /* float64 */;
+  ctx_pct?: number /* int */;
+}
+
+//////////
 // source: keymap.go
 
 export interface KeyRow {
