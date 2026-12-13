@@ -406,7 +406,9 @@ func (r *Reader) Session(
 	reviewFiles := 0
 	if changes, err := r.loadChanges(ctx, now, ref); err == nil {
 		reviewFiles = len(changes.diffs)
-		attachDiffstat(turns, changes.diffs)
+		if picked < 0 {
+			attachDiffstat(turns, changes.diffs)
+		}
 	}
 	machine, err := os.Hostname()
 	if err != nil {
