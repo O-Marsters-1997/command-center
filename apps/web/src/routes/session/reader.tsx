@@ -24,7 +24,7 @@ import { now } from "../../primitives/clock.ts";
 import { postVerb } from "../../api/actions.ts";
 import { draftFor, saveDraft } from "./session-log.ts";
 import type { CallGroup, LogLine } from "@cc/wire/transcripts.ts";
-import type { Confirm, SessionPage, Turn } from "@cc/wire/view.ts";
+import type { Confirm, SessionPage, SessionTurn } from "@cc/wire/view.ts";
 
 const prose = "max-w-[70ch] text-read leading-read text-pretty text-fg";
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
@@ -200,7 +200,7 @@ function CallGroupView(props: { group: CallGroup }) {
   );
 }
 
-function RunItems(props: { turn: Turn }) {
+function RunItems(props: { turn: SessionTurn }) {
   return (
     <For each={props.turn.log.phases}>
       {(phase) => (
@@ -225,7 +225,7 @@ function RunItems(props: { turn: Turn }) {
   );
 }
 
-function ResultFoot(props: { turn: Turn }) {
+function ResultFoot(props: { turn: SessionTurn }) {
   return (
     <>
       <For each={props.turn.result?.stats ?? []}>{(s) => <span>{s}</span>}</For>
@@ -240,7 +240,7 @@ function ResultFoot(props: { turn: Turn }) {
   );
 }
 
-function TurnResult(props: { turn: Turn; expired: boolean }) {
+function TurnResult(props: { turn: SessionTurn; expired: boolean }) {
   const result = () => props.turn.result;
   return (
     <ResultCard
@@ -261,9 +261,9 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
       .slice()
       .reverse()
       .find((t) => t.log.stream_path)?.log.stream_path ?? "";
-  const latest = (turn: Turn) => props.page.turns[props.page.turns.length - 1] === turn;
-  const live = (turn: Turn) => latest(turn) && props.page.agent_running && !props.page.settled;
-  const expired = (turn: Turn) =>
+  const latest = (turn: SessionTurn) => props.page.turns[props.page.turns.length - 1] === turn;
+  const live = (turn: SessionTurn) => latest(turn) && props.page.agent_running && !props.page.settled;
+  const expired = (turn: SessionTurn) =>
     props.page.insights.runs.some((r) => r.id === turn.result?.run_id && r.log_expired);
   return (
     <div data-part="transcript" class="flex flex-col gap-5">

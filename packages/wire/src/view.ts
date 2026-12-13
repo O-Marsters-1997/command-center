@@ -5,6 +5,7 @@ import type * as git from "./git";
 import type * as viewkit from "./viewkit";
 import type * as insights from "./insights";
 import type * as transcripts from "./transcripts";
+import type * as agentlog from "./agentlog";
 import type { Option } from "./option";
 
 //////////
@@ -1183,7 +1184,7 @@ export interface SessionPage {
   stack: Stack;
   ref: string;
   prompt: Prompt;
-  turns: Turn[];
+  turns: SessionTurn[];
   raw: boolean;
   raw_log: transcripts.RawLog;
   transcript_path: string;
@@ -1248,7 +1249,7 @@ export interface StepCell {
   live: boolean;
   run_id: plan.RunID;
 }
-export interface Turn {
+export interface SessionTurn {
   run: string;
   you: string;
   log: transcripts.LogDetail;
@@ -1329,6 +1330,37 @@ export interface Stack {
   board_path: string;
   in_flight: StackLink[];
   folds: StackFold[]; // Ready to launch, Blocked, Merged, in that order
+}
+
+//////////
+// source: transcript.go
+
+export const RunEndRunning = "running";
+export const RunEndWaitingOnYou = "waiting_on_you";
+export const RunEndExitedOK = "exited_ok";
+export const RunEndExitedFailed = "exited_failed";
+export type RunEnd = typeof RunEndRunning | typeof RunEndWaitingOnYou | typeof RunEndExitedOK | typeof RunEndExitedFailed;
+export type TurnWho = string;
+export const TurnYou: TurnWho = "you";
+export const TurnAgent: TurnWho = "agent";
+export const TurnTool: TurnWho = "tool";
+export const TurnFail: TurnWho = "fail";
+export interface Transcript {
+  spend_pct: number /* float64 */;
+  ctx?: agentlog.ContextUse;
+  runs: TranscriptRun[];
+}
+export interface TranscriptRun {
+  index: number /* int */;
+  kind: plan.RunKind;
+  minutes: number /* int */;
+  spend_pct: number /* float64 */;
+  end: RunEnd;
+  turns: Turn[];
+}
+export interface Turn {
+  who: TurnWho;
+  body: string;
 }
 
 //////////

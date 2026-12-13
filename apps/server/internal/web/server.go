@@ -120,6 +120,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/transcript", s.handle(s.handleTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
 	if d.Assets != nil {
 		mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(d.Assets)))
@@ -265,6 +266,14 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load inbox: %w", err)
 	}
 	return writeJSON(w, inbox)
+}
+
+func (s *Server) handleTranscript(w http.ResponseWriter, r *http.Request) error {
+	transcript, err := s.view.Transcript(r.Context(), s.clock.Now(), sessionRef(r))
+	if err != nil {
+		return fmt.Errorf("load transcript: %w", err)
+	}
+	return writeJSON(w, transcript)
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) error {

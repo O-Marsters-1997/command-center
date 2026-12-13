@@ -55,6 +55,8 @@ type_mappings:
   git.FileDiff: "git.FileDiff"
   git.DiffLine: "git.DiffLine"
   agentlog.RawLine: "agentlog.RawLine"
+  agentlog.ContextUse: "agentlog.ContextUse"
+  derive.RunKind: "plan.RunKind"
   verdict.Predicate: "verdict.Predicate"
   verdict.Result: "verdict.Result"
   viewkit.ScopeTab: "viewkit.ScopeTab"
@@ -91,6 +93,7 @@ packages:
       import type * as viewkit from "./viewkit";
       import type * as insights from "./insights";
       import type * as transcripts from "./transcripts";
+      import type * as agentlog from "./agentlog";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit
     output_path: packages/wire/src/viewkit.ts
@@ -149,7 +152,7 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
     output_path: packages/wire/src/agentlog.ts
     enum_style: union
-    include_files: [raw.go]
+    include_files: [raw.go, context.go]
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git
     output_path: packages/wire/src/git.ts
     enum_style: union

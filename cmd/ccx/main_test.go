@@ -32,6 +32,37 @@ func TestRun(t *testing.T) {
 		}
 	})
 
+	t.Run("prints a ticket's transcript", func(t *testing.T) {
+		t.Parallel()
+		var gotPath string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotPath = r.URL.Path
+			if _, err := w.Write([]byte(`{"runs":[]}`)); err != nil {
+				t.Error(err)
+			}
+		}))
+		defer srv.Close()
+
+		var out bytes.Buffer
+		if err := run(t.Context(), []string{"-url", srv.URL, "transcript", "o/r#76", "--json"}, &out); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if out.String() != `{"runs":[]}` || gotPath != "/api/s/o/r/76/transcript" {
+			t.Errorf("run printed %q from %q, want the runs from /api/s/o/r/76/transcript", out.String(), gotPath)
+		}
+	})
+
+	t.Run("one-line error for an unknown ticket", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.NotFoundHandler())
+		defer srv.Close()
+
+		err := run(t.Context(), []string{"-url", srv.URL, "transcript", "o/r#9", "--json"}, &bytes.Buffer{})
+		if err == nil {
+			t.Error("run error = nil, want an error for cc's 404")
+		}
+	})
+
 	t.Run("one-line error when cc is down", func(t *testing.T) {
 		t.Parallel()
 		srv := httptest.NewServer(http.NotFoundHandler())

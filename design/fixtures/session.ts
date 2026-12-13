@@ -11,7 +11,7 @@ import type {
   Stack,
   StackLink,
   TreeDir,
-  Turn,
+  SessionTurn,
   VerbButton,
 } from "../../packages/wire/src/view.ts";
 import type { DiffLine, Hunk } from "../../packages/wire/src/git.ts";
@@ -253,7 +253,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
 
   const r1 = F.run1;
   const r2 = F.run2;
-  const turns: Turn[] = [
+  const turns: SessionTurn[] = [
     {
       run: r1.label,
       you: "",
