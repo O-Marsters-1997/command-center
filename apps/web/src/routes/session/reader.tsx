@@ -360,7 +360,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
           </Show>
           <Show when={props.page.launched}>
             {(at) => (
-              <span data-part="sh-age" class="font-sans before:content-['·']!">
+              <span data-part="sh-age" class="font-sans tracking-[-0.006em] before:content-['·']!">
                 Launched {stampAgo(at().stamp, now())}
               </span>
             )}
@@ -451,7 +451,7 @@ function Composer(props: { page: SessionPage }) {
       <div class="flex items-center justify-end gap-0.5 px-3 pt-1 pb-3">
         <Select
           variant="chip"
-          class="font-medium text-fg"
+          class="font-[500] text-fg"
           label="Model"
           title="Model for the next run"
           value={model()}
@@ -468,7 +468,7 @@ function Composer(props: { page: SessionPage }) {
           options={props.page.efforts}
         />
         <button
-          class="ml-1 inline-grid size-[34px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-border-strong disabled:text-raised"
+          class="ml-1 inline-grid size-[34px] flex-none cursor-pointer place-items-center rounded-[50%] border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-border-strong disabled:text-raised"
           type="submit"
           aria-label={props.page.copy.send_label}
           disabled={text().trim() === ""}
@@ -518,7 +518,7 @@ export function Dock(props: { page: SessionPage; verbs: Verbs }) {
         <Composer page={props.page} />
       </Show>
       <Show when={props.page.row.worktree || props.page.row.branch}>
-        <div data-part="where" class="flex min-w-0 flex-wrap gap-x-[22px] gap-y-1.5 px-5 text-md text-muted max-phone:hidden">
+        <div data-part="where" class="flex min-w-0 flex-wrap gap-x-[22px] gap-y-1.5 px-5 text-md text-muted">
           <Show when={props.page.row.worktree}>
             <span class="inline-flex min-w-0 items-center gap-[7px]">
               <Icon name="folder" class="size-[15px] text-icon" />

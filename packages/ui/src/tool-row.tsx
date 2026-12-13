@@ -29,7 +29,7 @@ export function ToolRow(props: { verb: string; target: JSX.Element; meta?: JSX.E
         <StatusDot word="failed" title="Failed" />
       </Show>
       <Show when={props.expandable}>
-        <Icon name="chev" class="size-3.5 text-meta transition-[rotate] duration-(--motion-base) ease-(--ease-out) group-open/ot:rotate-90" />
+        <Icon name="chev" class="size-3.5 text-icon transition-[rotate] duration-(--motion-base) ease-(--ease-out) group-open/ot:rotate-90" />
       </Show>
     </span>
   );

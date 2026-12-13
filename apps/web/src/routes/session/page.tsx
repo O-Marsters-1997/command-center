@@ -5,6 +5,7 @@ import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
 import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { accent, parseTicketWire, spendChart } from "../../lib/chart.ts";
 import { settledStreamSeq } from "../../api/stream.ts";
@@ -43,7 +44,7 @@ const stackSubhead = "mt-2.5 mb-0.5 text-sm font-normal text-muted";
 const pnLink = "inline-flex items-center gap-1 text-sm text-muted no-underline hover:text-fg";
 const pnSection = "flex flex-col border-b border-border-soft px-4 py-3.5 last:border-b-0";
 const tbl =
-  "w-full border-collapse [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_td]:pl-0 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:pl-0 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t";
+  "w-full border-collapse text-ui [&_td]:h-[30px] [&_td]:whitespace-nowrap [&_td]:border-t [&_td]:border-border-soft [&_td]:py-0 [&_td]:pr-2 [&_td]:pl-0 [&_th]:h-6 [&_th]:py-0 [&_th]:pr-2 [&_th]:pl-0 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-meta [&_tbody_tr:first-child_td]:border-t-0 [&_thead+tbody_tr:first-child_td]:border-t";
 const tblNum = "text-right tabular-nums text-muted [&:is(td,th)]:pr-0";
 const stackCount = "font-normal text-meta tabular-nums";
 
@@ -611,9 +612,7 @@ function SessionFacts(props: { page: SessionPage }) {
               {(t) => (
                 <li class="grid h-6 grid-cols-[5.5em_minmax(0,1fr)_2.5em] items-center gap-2.5">
                   <span class="truncate text-fg-2">{t.name}</span>
-                  <span class="meter" aria-hidden="true">
-                    <span class="meter-fill" style={{ width: `${t.pct}%` }} />
-                  </span>
+                  <Progress percent={t.pct} label={`${t.name} share of tool calls`} />
                   <span class="text-right text-muted tabular-nums">{t.calls}</span>
                 </li>
               )}
@@ -681,15 +680,15 @@ function DiffTab(props: { page: SessionPage }) {
                 <li class="grid min-h-11 grid-cols-[14px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-sm px-2 py-1 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover">
                   <span
                     class={[
-                      "text-[11.5px] leading-none font-semibold",
+                      "text-[11.5px] leading-none font-[600]",
                       f.Kind === "added" ? "text-add" : f.Kind === "deleted" ? "text-del" : "text-modified",
                     ]}
                   >
                     {fileKind[f.Kind] ?? "M"}
                   </span>
                   <span class="flex min-w-0 flex-col">
-                    <b class="truncate text-md font-medium text-fg">{f.Path.slice(f.Path.lastIndexOf("/") + 1)}</b>
-                    <span class="truncate text-xs text-meta">{f.Path.slice(0, f.Path.lastIndexOf("/"))}</span>
+                    <b class="truncate text-md font-[500] text-fg">{f.Path.slice(f.Path.lastIndexOf("/") + 1)}</b>
+                    <span class="truncate text-sm text-meta">{f.Path.slice(0, f.Path.lastIndexOf("/") + 1)}</span>
                   </span>
                   <span>
                     <Show when={f.protected}>
@@ -703,7 +702,7 @@ function DiffTab(props: { page: SessionPage }) {
               )}
             </For>
           </ul>
-          <a class={[button(), "mt-3 w-full"]} href={props.page.changes_path}>
+          <a data-component="button" data-variant="default" class={[button(), "mt-3 w-full"]} href={props.page.changes_path}>
             Open the review
             <Kbd aria-hidden="true">D</Kbd>
           </a>

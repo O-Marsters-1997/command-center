@@ -284,7 +284,7 @@ function Sidebar(props: { state: RailState }) {
         data-key="mod+k"
         onClick={() => props.state.setSearching(true)}
       >
-        <Icon name="search" class="size-3.5" />
+        <Icon name="search" class="size-3.5 text-icon" />
         <span class={`flex-1 ${railText}`}>Search</span>
         <Kbd class={railHidden}>⌘K</Kbd>
       </button>
