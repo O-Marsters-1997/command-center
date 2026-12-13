@@ -16,7 +16,7 @@ import { Select } from "@cc/ui/select.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Textarea } from "@cc/ui/textarea.tsx";
 import { ToolGroup, toolRule } from "@cc/ui/tool-group.tsx";
-import { ToolRow } from "@cc/ui/tool-row.tsx";
+import { ToolRow, toolCall } from "@cc/ui/tool-row.tsx";
 import { detailsPanelId } from "../../components/layout/details-panel.tsx";
 import { stampAgo } from "../../components/layout/rail-state.ts";
 import { launchActions, launchFlight } from "../../lib/launch-styles.ts";
@@ -69,7 +69,7 @@ function Spans(props: { spans: { text: string; code: boolean; strong?: boolean }
             </Show>
           }
         >
-          <code class="rounded-xs bg-code-bg px-[0.3em] py-[0.05em] font-mono text-[0.92em] tracking-normal text-fg-2 [font-variant-ligatures:none]">
+          <code class="rounded-xs bg-code-bg px-[0.4em] py-[0.12em] font-mono text-[0.875em] tracking-normal text-fg shadow-[inset_0_0_0_1px_var(--color-border)] [font-variant-ligatures:none]">
             {s.text}
           </code>
         </Show>
@@ -115,7 +115,7 @@ function callMeta(line: LogLine) {
 }
 
 function CallRow(props: { line: LogLine }) {
-  return <ToolRow verb={props.line.verb} target={props.line.arg} meta={callMeta(props.line)} failed={props.line.failed} />;
+  return <ToolRow verb={props.line.verb} target={props.line.arg} meta={callMeta(props.line)} failed={props.line.failed} expandable />;
 }
 
 export function LogLineView(props: { line: LogLine }) {
@@ -158,16 +158,16 @@ export function LogLineView(props: { line: LogLine }) {
             </div>
           }
         >
-          <details class="line call">
-            <summary class={`cursor-pointer rounded-sm hover:[&>span]:text-fg ${detailsMarker}`}>
+          <details class={`line call ${toolCall}`}>
+            <summary class={`cursor-pointer rounded-[10px] hover:[&>span]:bg-hover ${detailsMarker}`}>
               <CallRow line={props.line} />
             </summary>
-            <div class="mt-0.5 mb-2">
+            <div class="mt-1.5 mb-2 ml-[34px]">
               <Show when={props.line.output}>
                 <pre
                   class={[
-                    "my-1 rounded-sm bg-code-bg px-3 py-2 font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]",
-                    props.line.failed ? "text-s-failed-ink" : "text-fg-2",
+                    "m-0 max-h-[228px] overflow-auto rounded-lg bg-code-bg px-[18px] py-3.5 font-mono text-[13px] leading-[1.75] whitespace-pre-wrap shadow-[inset_0_0_0_1px_var(--color-border-soft)] [overflow-wrap:anywhere]",
+                    props.line.failed ? "text-s-failed-ink" : "text-fg",
                   ]}
                 >
                   {props.line.output}
@@ -194,11 +194,7 @@ export function LogLineView(props: { line: LogLine }) {
 
 function CallGroupView(props: { group: CallGroup }) {
   return (
-    <ToolGroup
-      summary={props.group.mix}
-      failed={props.group.failed ? `${props.group.failed} failed` : ""}
-      tail={<For each={props.group.lines.slice(-2)}>{(l) => <CallRow line={l} />}</For>}
-    >
+    <ToolGroup summary={props.group.mix} failed={props.group.failed ? `${props.group.failed} failed` : ""}>
       <For each={props.group.lines}>{(l) => <LogLineView line={l} />}</For>
     </ToolGroup>
   );
@@ -208,7 +204,7 @@ function RunItems(props: { turn: Turn }) {
   return (
     <For each={props.turn.log.phases}>
       {(phase) => (
-        <div class="flex flex-col gap-[18px] [&>.line:not(.line-say)+.line:not(.line-say)]:-mt-[18px]">
+        <div class="flex flex-col gap-5 [&>.line:not(.line-say)+.line:not(.line-say)]:-mt-5">
           <For each={phase.items}>
             {(item) => (
               <Show
@@ -229,23 +225,32 @@ function RunItems(props: { turn: Turn }) {
   );
 }
 
-function TurnResult(props: { turn: Turn; run?: JSX.Element; settled?: boolean; expired?: boolean }) {
+function ResultFoot(props: { turn: Turn }) {
+  return (
+    <>
+      <For each={props.turn.result?.stats ?? []}>{(s) => <span>{s}</span>}</For>
+      <Show when={props.turn.result?.prurl}>
+        {(href) => (
+          <span class="ml-auto">
+            <PRChip href={href()} label={props.turn.result?.pr_label || "PR"} />
+          </span>
+        )}
+      </Show>
+    </>
+  );
+}
+
+function TurnResult(props: { turn: Turn; expired: boolean }) {
+  const result = () => props.turn.result;
   return (
     <ResultCard
-      label={props.turn.run || "Result"}
-      runNoun={props.settled ? "transcript" : "run"}
+      worked={result()?.worked || props.turn.log.worked.label || "Worked"}
+      label={props.turn.run}
       expired={props.expired}
-      glyph={props.turn.result?.glyph}
-      word={props.turn.result?.word}
-      meta={props.turn.result?.summary}
-      run={props.run}
-      foot={
-        <Show when={props.turn.result?.prurl}>
-          <PRChip href={props.turn.result?.prurl ?? ""} label={props.turn.result?.pr_label || "PR"} />
-        </Show>
-      }
+      run={<RunItems turn={props.turn} />}
+      foot={result() ? <ResultFoot turn={props.turn} /> : undefined}
     >
-      <Show when={props.turn.log.final}>{(line) => <SayBlocks line={line()} />}</Show>
+      {props.turn.log.final ? <Show when={props.turn.log.final}>{(line) => <SayBlocks line={line()} />}</Show> : undefined}
     </ResultCard>
   );
 }
@@ -257,11 +262,11 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
       .reverse()
       .find((t) => t.log.stream_path)?.log.stream_path ?? "";
   const latest = (turn: Turn) => props.page.turns[props.page.turns.length - 1] === turn;
-  const settled = () => Boolean(props.page.settled);
+  const live = (turn: Turn) => latest(turn) && props.page.agent_running && !props.page.settled;
   const expired = (turn: Turn) =>
     props.page.insights.runs.some((r) => r.id === turn.result?.run_id && r.log_expired);
   return (
-    <div data-part="transcript" class="flex flex-col gap-[18px]">
+    <div data-part="transcript" class="flex flex-col gap-5">
       <Show when={props.page.prompt.kept}>
         <Bubble meta={props.page.copy.you_meta}>{props.page.prompt.text}</Bubble>
       </Show>
@@ -275,20 +280,17 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
               <Bubble meta={props.page.copy.you_meta}>{turn.you}</Bubble>
             </Show>
             <Show
-              when={turn.result && (!latest(turn) || settled())}
+              when={live(turn)}
               fallback={
-                <>
-                  <Show when={turn.run}>
-                    <RunMark>{turn.run}</RunMark>
-                  </Show>
-                  <RunItems turn={turn} />
-                  <Show when={turn.log.final || turn.result}>
-                    <TurnResult turn={turn} />
-                  </Show>
-                </>
+                <Show when={turn.result || turn.log.phases.length}>
+                  <TurnResult turn={turn} expired={expired(turn)} />
+                </Show>
               }
             >
-              <TurnResult turn={turn} run={<RunItems turn={turn} />} settled={settled()} expired={expired(turn)} />
+              <Show when={turn.run}>
+                <RunMark>{turn.run}</RunMark>
+              </Show>
+              <RunItems turn={turn} />
             </Show>
             <Show when={turn.ask}>
               <p class={`m-0 ${prose}`}>{turn.ask}</p>
@@ -333,7 +335,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
     { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
   ];
   return (
-    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 py-2 pr-3 pl-8 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 py-2 pr-3 pl-14 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
       <a data-component="icon-button" class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
         <Icon name="back" />
       </a>
@@ -348,21 +350,17 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
             </StatusDot>
           </span>
         </div>
-        <div data-part="sh-meta" class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:flex-none [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
-          <span>
-            {row().repo} {props.page.ref}
-          </span>
+        <div data-part="sh-meta" class="mt-px flex min-w-0 gap-1.5 overflow-hidden font-mono text-xs tracking-normal whitespace-nowrap text-meta [font-variant-ligatures:none] max-phone:hidden [&>span]:min-w-0 [&>span]:truncate [&>span+span]:before:mr-1.5 [&>span+span]:before:text-border-strong [&>span+span]:before:content-['/']">
+          <span title={row().repo}>{row().repo}</span>
           <Show when={row().branch}>
-            <span>{row().branch}</span>
+            <span title={row().branch}>{row().branch}</span>
           </Show>
           <Show when={row().worktree}>
-            <span class="min-w-0 shrink! truncate" title={row().worktree}>
-              {row().worktree}
-            </span>
+            <span title={row().worktree}>{row().worktree}</span>
           </Show>
           <Show when={props.page.launched}>
             {(at) => (
-              <span data-part="sh-age" class="flex-none font-sans tracking-[-0.006em] before:content-['·']!">
+              <span data-part="sh-age" class="font-sans before:content-['·']!">
                 Launched {stampAgo(at().stamp, now())}
               </span>
             )}
@@ -432,15 +430,15 @@ function Composer(props: { page: SessionPage }) {
   return (
     <form
       data-part="composer"
-      class="flex flex-col rounded-lg bg-raised shadow-raised transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_8px_24px_-10px_oklch(0.2_0.01_90/0.18)]"
+      class="flex flex-col rounded-composer bg-raised shadow-[0_0_0_1px_var(--color-border),0_1px_3px_var(--color-shadow-hairline)] transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_1px_3px_var(--color-shadow-hairline)]"
       onSubmit={(e) => {
         e.preventDefault();
         void send();
       }}
     >
       <textarea
-        class="block min-h-[46px] w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-1.5 text-read leading-normal text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
-        rows={1}
+        class="block min-h-[68px] w-full resize-none border-0 bg-transparent px-5 pt-[18px] pb-1 text-read leading-[1.55] text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
+        rows={2}
         data-key="enter"
         value={text()}
         placeholder={props.page.copy.composer_placeholder}
@@ -450,9 +448,10 @@ function Composer(props: { page: SessionPage }) {
           saveDraft(ticket(), e.currentTarget.value);
         }}
       />
-      <div class="flex items-center gap-1 px-2 pt-1.5 pb-2">
+      <div class="flex items-center justify-end gap-0.5 px-3 pt-1 pb-3">
         <Select
           variant="chip"
+          class="font-medium text-fg"
           label="Model"
           title="Model for the next run"
           value={model()}
@@ -469,7 +468,7 @@ function Composer(props: { page: SessionPage }) {
           options={props.page.efforts}
         />
         <button
-          class="ml-auto inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta"
+          class="ml-1 inline-grid size-[34px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-border-strong disabled:text-raised"
           type="submit"
           aria-label={props.page.copy.send_label}
           disabled={text().trim() === ""}
@@ -488,7 +487,7 @@ function Composer(props: { page: SessionPage }) {
 
 export function Dock(props: { page: SessionPage; verbs: Verbs }) {
   return (
-    <div data-part="dock" class="mx-auto flex w-full max-w-(--col-w) flex-col gap-2 px-8 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
+    <div data-part="dock" class="mx-auto flex w-full max-w-(--col-w) flex-col gap-2.5 px-14 pb-3.5 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
       <Show when={props.page.card}>
         {(card) => (
           <NeedsCard tone={card().tone} glyph={props.page.row.glyph} word={card().word} title={card().title} why={card().why}>
@@ -517,6 +516,22 @@ export function Dock(props: { page: SessionPage; verbs: Verbs }) {
       </Show>
       <Show when={props.page.follow_up}>
         <Composer page={props.page} />
+      </Show>
+      <Show when={props.page.row.worktree || props.page.row.branch}>
+        <div data-part="where" class="flex min-w-0 flex-wrap gap-x-[22px] gap-y-1.5 px-5 text-md text-muted max-phone:hidden">
+          <Show when={props.page.row.worktree}>
+            <span class="inline-flex min-w-0 items-center gap-[7px]">
+              <Icon name="folder" class="size-[15px] text-icon" />
+              <span class="truncate">{props.page.row.worktree}</span>
+            </span>
+          </Show>
+          <Show when={props.page.row.branch}>
+            <span class="inline-flex min-w-0 items-center gap-[7px]">
+              <Icon name="branch" class="size-[15px] text-icon" />
+              <span class="truncate">{props.page.row.branch}</span>
+            </span>
+          </Show>
+        </div>
       </Show>
     </div>
   );

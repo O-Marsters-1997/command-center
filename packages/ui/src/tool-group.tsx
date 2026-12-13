@@ -1,27 +1,25 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Icon } from "./icon.tsx";
+import { StatusDot } from "./status-dot.tsx";
 
-export const toolRule = "ml-1.5 border-l border-border-soft pl-[9px]";
+export const toolRule = "ml-[11px] border-l border-border pl-3.5";
 
 /**
- * A fold of tool calls: closed it shows its summary and its last rows, open it shows every row.
+ * A fold of tool calls: closed it shows its summary, open it shows every call.
  * @primitive ToolGroup
  */
-export function ToolGroup(props: { summary: string; failed?: string; tail: JSX.Element; children: JSX.Element }) {
+export function ToolGroup(props: { summary: string; failed?: string; children: JSX.Element }) {
   return (
-    <details data-component="tool-group" class="group/tg -my-0.5 flex flex-col">
-      <summary class="flex cursor-pointer list-none flex-col [&::-webkit-details-marker]:hidden">
-        <span class="-ml-0.5 inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-sm pr-1.5 pl-0.5 text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg">
-          <Icon name="chev" class="size-3.5 transition-[rotate] duration-(--motion-base) ease-(--ease-out) group-open/tg:rotate-90" />
-          <span class="truncate">{props.summary}</span>
-          <Show when={props.failed}>
-            <span class="text-s-failed-ink tabular-nums">· {props.failed}</span>
-          </Show>
-        </span>
-        <span class={`${toolRule} flex flex-col opacity-85 group-open/tg:hidden`}>{props.tail}</span>
+    <details data-component="tool-group" class="group/tg flex flex-col">
+      <summary class="-ml-1 flex h-[34px] cursor-pointer list-none items-center gap-2.5 pr-2 pl-1 text-[15px] text-muted transition-colors duration-(--motion-fast) ease-(--ease-out) hover:text-fg [&::-webkit-details-marker]:hidden [&_.glyph::before]:size-[13px]">
+        <Icon name="wrench" class="text-icon" />
+        <span class="truncate">{props.summary}</span>
+        <Show when={props.failed} fallback={<Icon name="check" class="size-3.5 text-meta" />}>
+          {(failed) => <StatusDot word="failed" title={failed()} />}
+        </Show>
       </summary>
-      <div class={`${toolRule} flex flex-col py-0.5`}>{props.children}</div>
+      <div class={`${toolRule} my-1 flex flex-col gap-0.5`}>{props.children}</div>
     </details>
   );
 }

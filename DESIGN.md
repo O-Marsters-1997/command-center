@@ -3,35 +3,38 @@ name: Command Centre
 description: Reader, a light, quiet, warm-grey surface for reading what agents did and deciding what happens next.
 prototype: design/prototype
 colors:
-  canvas: "oklch(0.99 0.005 90)"
-  panel: "oklch(0.998 0.002 90)"
-  rail-bg: "oklch(0.975 0.005 90)"
-  raised: "oklch(0.998 0.002 90)"
-  overlay: "oklch(0.998 0.002 90)"
-  surface: "oklch(0.998 0.002 90)"
-  surface-2: "oklch(0.955 0.005 90)"
-  surface-3: "oklch(0.94 0.005 90)"
-  bubble-bg: "oklch(0.962 0.005 90)"
-  code-bg: "oklch(0.955 0.005 90)"
-  hover: "oklch(0.955 0.005 90)"
-  selected: "oklch(0.94 0.005 90)"
-  fg: "oklch(0.23 0.005 90)"
-  fg-2: "oklch(0.39 0.005 90)"
-  muted: "oklch(0.51 0.005 90)"
-  meta: "oklch(0.555 0.005 90)"
-  border: "oklch(0.915 0.005 90)"
-  border-soft: "oklch(0.94 0.005 90)"
-  border-strong: "oklch(0.86 0.005 90)"
-  accent: "oklch(0.56 0.15 276)"
-  accent-on: "oklch(0.995 0.001 90)"
-  accent-hover: "color-mix(in oklab, {colors.accent}, black 8%)"
+  canvas: "oklch(0.997 0 0)"
+  panel: "oklch(0.981 0 0)"
+  rail-bg: "oklch(0.977 0 0)"
+  raised: "oklch(0.999 0 0)"
+  overlay: "oklch(0.999 0 0)"
+  surface: "oklch(0.999 0 0)"
+  surface-2: "oklch(0.955 0 0)"
+  surface-3: "oklch(0.94 0 0)"
+  bubble-bg: "oklch(0.955 0 0)"
+  code-bg: "oklch(0.965 0 0)"
+  hover: "oklch(0.955 0 0)"
+  selected: "oklch(0.925 0 0)"
+  segment-on: "oklch(0.905 0 0)"
+  fg: "oklch(0.185 0 0)"
+  fg-2: "oklch(0.33 0 0)"
+  muted: "oklch(0.48 0 0)"
+  meta: "oklch(0.56 0 0)"
+  icon: "oklch(0.4 0 0)"
+  border: "oklch(0.915 0 0)"
+  border-soft: "oklch(0.94 0 0)"
+  border-strong: "oklch(0.85 0 0)"
+  accent: "oklch(0.2 0 0)"
+  accent-on: "oklch(0.99 0 0)"
+  accent-hover: "oklch(0.32 0 0)"
   accent-soft: "color-mix(in oklab, {colors.accent}, {colors.raised} 92%)"
-  accent-line: "color-mix(in oklab, {colors.accent}, {colors.raised} 60%)"
-  accent-ink: "color-mix(in oklab, {colors.accent}, {colors.fg} 30%)"
-  s-queued: "oklch(0.72 0.005 90)"
+  accent-line: "oklch(0.8 0 0)"
+  accent-ink: "oklch(0.2 0 0)"
+  modified: "oklch(0.56 0.12 70)"
+  s-queued: "oklch(0.72 0 0)"
   s-running: "oklch(0.76 0.15 75)"
-  s-attention: "{colors.accent}"
-  s-attention-soft: "color-mix(in oklab, {colors.accent}, {colors.raised} 93%)"
+  s-attention: "oklch(0.55 0.17 258)"
+  s-attention-soft: "color-mix(in oklab, {colors.s-attention}, {colors.raised} 93%)"
   s-done: "oklch(0.6 0.14 155)"
   s-failed: "oklch(0.6 0.2 27)"
   s-running-soft: "color-mix(in oklab, {colors.s-running}, {colors.raised} 86%)"
@@ -44,7 +47,7 @@ colors:
   add-soft: "color-mix(in oklab, {colors.s-done}, {colors.raised} 90%)"
   del-soft: "color-mix(in oklab, {colors.s-failed}, {colors.raised} 92%)"
   chart-1: "{colors.fg-2}"
-  chart-2: "oklch(0.72 0.005 90)"
+  chart-2: "oklch(0.72 0 0)"
   chart-3: "{colors.accent}"
   chart-grid: "{colors.border-soft}"
   ink: "oklch(0 0 0)"
@@ -55,58 +58,60 @@ colors:
   sheen-strong: "oklch(1 0 0 / 0.14)"
 typography:
   display:
-    fontFamily: "\"Inter\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
     fontSize: "22px"
     fontWeight: 590
     lineHeight: 1.25
     letterSpacing: "-0.016em"
     fontFeature: "\"cv01\", \"ss03\""
   title:
-    fontFamily: "\"Inter\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 590
     lineHeight: 1.45
     letterSpacing: "-0.016em"
   read:
-    fontFamily: "\"Inter\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
-    fontSize: "15px"
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.7
-    letterSpacing: "-0.006em"
+    letterSpacing: "0"
   md:
-    fontFamily: "\"Inter\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.45
-    letterSpacing: "-0.006em"
+    letterSpacing: "0"
   ui:
-    fontFamily: "\"Inter\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
-    fontSize: "13px"
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontSize: "13.5px"
     fontWeight: 400
     lineHeight: 1.45
-    letterSpacing: "-0.006em"
+    letterSpacing: "0"
     fontFeature: "\"cv01\", \"ss03\""
   sm:
-    fontFamily: "\"Inter\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.45
-    letterSpacing: "-0.006em"
+    letterSpacing: "0"
   xs:
-    fontFamily: "\"Inter\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
     fontSize: "11.5px"
     fontWeight: 400
     lineHeight: 1.45
-    letterSpacing: "-0.006em"
+    letterSpacing: "0"
   mono:
-    fontFamily: "\"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, monospace"
+    fontFamily: "\"SF Mono\", ui-monospace, Menlo, \"JetBrains Mono\", monospace"
     fontSize: "0.92em"
     fontWeight: 400
     letterSpacing: "0"
 rounded:
-  xs: "4px"
-  sm: "6px"
-  lg: "10px"
+  xs: "6px"
+  sm: "8px"
+  lg: "14px"
+  composer: "20px"
+  bubble: "18px"
   pill: "9999px"
 spacing:
   "1": "4px"
@@ -129,8 +134,9 @@ motion:
 layout:
   rail-w: "264px"
   rail-w-collapsed: "56px"
-  panel-w: "400px"
-  col-w: "784px"
+  panel-w: "360px"
+  col-w: "860px"
+  tree-row: "30px"
   page-w: "1120px"
   tree-w: "264px"
   row-h: "32px"
@@ -140,7 +146,7 @@ layout:
   breakpoint-phone: "640px"
   leading-ui: "1.45"
   leading-read: "1.7"
-  tracking-tight: "-0.006em"
+  tracking-tight: "0"
   tracking-display: "-0.016em"
   font-weight-medium: "510"
   font-weight-semibold: "590"
@@ -238,16 +244,17 @@ The visual source is the Reader prototype in `design/prototype`; this file recor
 ## North star: Reader
 
 The app is read before it is operated. A session is a transcript the owner reads, and every other
-page is a short document that says what needs them. Warm grey carries the page, indigo marks the one
-place the owner acts, and nothing else competes.
+page is a short document that says what needs them. This is the Paper look: monochrome ink on white,
+generous reading type, and one blue for the place the owner is needed.
 
 ## Decisions
 
-- **Warm neutrals.** Every neutral is oklch at hue 90. The accent is the only colour away from it,
-  at hue 276. There is no dark theme ([ADR 1](docs/adr/0001-one-global-stylesheet.md)).
-- **Your move is indigo, and only that.** The accent marks primary buttons, the needs-you glyph, the
-  unread dot and the focus ring. `accent-ink` is accent text, `s-attention-soft` is the needs-you
-  tint.
+- **Neutral greys.** Every neutral is oklch at chroma 0. There is no dark theme
+  ([ADR 1](docs/adr/0001-one-global-stylesheet.md)).
+- **Primary is ink.** The accent is near-black: primary buttons, the send button and the focus ring.
+  `icon` is the stroke colour of icons, `modified` a changed file's name.
+- **Needs you is blue, and only that.** `s-attention` marks the needs-you glyph and the unread dot;
+  `s-attention-soft` is its tint.
 - **State is a glyph.** Colour reaches state only through the glyph family
   ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)): `s-queued`, `s-running`, `s-attention`,
   `s-done` and `s-failed`, with `s-failed-soft`, `-line` and `-ink` for a failed card. Tints belong
@@ -265,14 +272,14 @@ place the owner acts, and nothing else competes.
   names: raised, hover and selected.
 - **Depth.** Raised things in the flow carry `shadow-raised`; the panel, menus, dialogs and toasts
   carry `shadow-overlay`. Everything else is flat, held by a hairline.
-- **Radius** is 10px for cards, lists, dialogs and the panel, 6px for buttons, inputs, rows and
-  menus, and 4px for kbd and small marks.
-- **Type** is Inter, with JetBrains Mono for paths, SHAs, tool calls, diffs and log lines only. UI
-  text is 13px (`ui`), meta and counts 12px (`sm`), mono targets 11.5px (`xs`), inbox titles 14px
-  (`md`), page and session titles 15px (`title`), prose 15px at 1.7 (`read`), and KPI numbers 22px
-  (`display`). Headings and labels are sentence case.
+- **Radius** is 14px for cards, lists, dialogs and the panel, 8px for buttons, inputs, rows and
+  menus, 6px for kbd and small marks, 18px for a message bubble and 20px for the composer.
+- **Type** is the system face (SF on a Mac, Inter elsewhere), with SF Mono for SHAs, diffs and log
+  lines only. UI text is 13.5px (`ui`), meta and counts 12px (`sm`), mono targets 11.5px (`xs`),
+  inbox titles 14px (`md`), page and session titles 15px (`title`), prose 16px at 1.7 (`read`), and
+  KPI numbers 22px (`display`). Headings and labels are sentence case.
 - **Space** runs on a 4px grid: 4, 8, 12, 16, 24, 32.
-- **Size.** The rail is 264px, 56px collapsed; the details panel 400px; the reading column 784px;
+- **Size.** The rail is 264px, 56px collapsed; the side panel 360px; the reading column 860px;
   page content 1120px; the review tree 264px. Rows are 32px, header bars 52px, buttons 32px (44px on
   a phone).
 - **One breakpoint.** A phone is under 640px, written `max-phone:` and `min-phone:`. There is no
@@ -294,7 +301,7 @@ place the owner acts, and nothing else competes.
 
 ## Rules
 
-- **The Your-Move Rule.** Indigo marks the next action and nothing else.
+- **The Your-Move Rule.** Blue marks where the owner is needed and nothing else.
 - **The State-or-Nothing Rule.** A colour is a state or your next move. Charts are grey.
 - **The No-Literal Rule.** Templates and islands never carry a colour literal.
 - **The Sentence-Case Rule.** Every heading, label and group head is sentence case.
@@ -304,7 +311,7 @@ place the owner acts, and nothing else competes.
 ## Don't
 
 - Don't use uppercase labels, gradients or a coloured sidebar.
-- Don't colour `running` indigo or `checking` teal.
+- Don't colour `running` blue or `checking` teal.
 - Don't add a token outside the frontmatter.
 - Don't draw full table grids, tinted table heads or `[bracket]` buttons.
 - Don't use mono as decoration, or a colour that is not a state or your move.

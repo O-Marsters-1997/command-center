@@ -24,9 +24,9 @@ export const { tabs: barTabs, tab: barTab } = underline();
 
 const panelBar = tv({
   slots: {
-    bar: "sticky top-0 z-10 flex h-(--bar-h) flex-none items-center bg-panel gap-1 border-0 border-b border-solid border-b-border-soft py-0 pr-2 pl-3",
+    bar: "sticky top-0 z-10 flex h-(--bar-h) flex-none items-center bg-panel gap-1 border-0 border-b border-solid border-b-border py-0 px-2.5",
     tabs: "flex items-center gap-1",
-    tab: "inline-flex h-7 cursor-pointer max-phone:min-h-(--hit-min) items-center gap-1.5 rounded-sm border-0 bg-transparent px-2 font-[inherit] font-[510] text-muted hover:text-fg focus-visible:shadow-focus aria-selected:bg-selected aria-selected:text-fg",
+    tab: "relative inline-grid h-[30px] w-9 cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 text-icon transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg focus-visible:shadow-focus aria-selected:text-fg aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-[11px] aria-selected:after:h-0.5 aria-selected:after:rounded-[2px] aria-selected:after:bg-fg aria-selected:after:content-[''] [&_svg]:size-[18px]",
   },
 });
 
@@ -56,7 +56,7 @@ export function TabLinks(props: { label: string; links: TabLink[] }) {
   );
 }
 
-export type Tab = { id: string; label: string; count?: number | undefined; panel: JSX.Element };
+export type Tab = { id: string; label: string; count?: number | undefined; icon?: IconName; panel: JSX.Element };
 
 /**
  * Tabs that keep every panel mounted and hide the unselected. The panel variant is a full-width
@@ -97,11 +97,31 @@ export function Tabs(props: { label: string; tabs: Tab[]; variant?: "pill" | "pa
                 aria-selected={current() === tab.id ? "true" : "false"}
                 aria-controls={`${base}-panel-${tab.id}`}
                 tabindex={current() === tab.id ? 0 : -1}
+                title={tab.icon ? tab.label : undefined}
                 onClick={() => setCurrent(tab.id)}
               >
-                {tab.label}
-                <Show when={tab.count !== undefined}>
-                  <span class="font-normal text-meta tabular-nums">{tab.count}</span>
+                <Show
+                  when={tab.icon}
+                  fallback={
+                    <>
+                      {tab.label}
+                      <Show when={tab.count !== undefined}>
+                        <span class="font-normal text-meta tabular-nums">{tab.count}</span>
+                      </Show>
+                    </>
+                  }
+                >
+                  {(name) => (
+                    <>
+                      <Icon name={name()} />
+                      <span class="sr-only">{tab.label}</span>
+                      <Show when={tab.count !== undefined}>
+                        <span class="absolute top-px right-0 min-w-3.5 rounded-[7px] bg-panel px-[3px] text-[10px] leading-[14px] text-meta tabular-nums">
+                          {tab.count}
+                        </span>
+                      </Show>
+                    </>
+                  )}
                 </Show>
               </button>
             )}

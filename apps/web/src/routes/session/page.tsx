@@ -456,6 +456,45 @@ function StackDetails(props: { page: SessionPage }) {
   );
 }
 
+function ChecksTable(props: { page: SessionPage }) {
+  return (
+    <Show when={props.page.row.checks.length} fallback={<p class="m-0 text-xs text-meta">No checks yet.</p>}>
+      <table class={tbl}>
+        <tbody>
+          <For each={props.page.row.checks}>
+            {(c) => (
+              <tr>
+                <td class="text-sm">
+                  <StatusDot word={c.glyph} title={c.conclusion} />
+                </td>
+                <td>{c.name}</td>
+                <td class="text-muted">{c.attempt}</td>
+                <td class={tblNum}>{c.elapsed}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </Show>
+  );
+}
+
+function ChecksTab(props: { page: SessionPage }) {
+  return (
+    <section aria-label="Checks" class={pnSection}>
+      <h3 class={stackHeading}>
+        {props.page.row.pr_number ? `CI on #${props.page.row.pr_number}` : "Checks"}
+        <Show when={props.page.row.checks_total}>
+          <span class={`${stackCount} ml-auto`}>
+            {props.page.row.checks_passed} of {props.page.row.checks_total} passed
+          </span>
+        </Show>
+      </h3>
+      <ChecksTable page={props.page} />
+    </section>
+  );
+}
+
 function SessionFacts(props: { page: SessionPage }) {
   const page = () => props.page;
   return (
@@ -516,24 +555,7 @@ function SessionFacts(props: { page: SessionPage }) {
       </Show>
       <section aria-label="Checks" class={pnSection}>
         <h3 class={stackHeading}>Checks</h3>
-        <Show when={page().row.checks.length} fallback={<p class="m-0 text-xs text-meta">No checks yet.</p>}>
-          <table class={tbl}>
-            <tbody>
-              <For each={page().row.checks}>
-                {(c) => (
-                  <tr>
-                    <td class="text-sm">
-                      <StatusDot word={c.glyph} title={c.conclusion} />
-                    </td>
-                    <td>{c.name}</td>
-                    <td class="text-muted">{c.attempt}</td>
-                    <td class={tblNum}>{c.elapsed}</td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
-          </table>
-        </Show>
+        <ChecksTable page={page()} />
       </section>
       <Show when={page().insights.runs.length}>
         <section aria-label="Runs" class={pnSection}>
@@ -639,6 +661,8 @@ function DiffStat(props: { added: number; deleted: number }) {
   );
 }
 
+const fileKind: Record<string, string> = { added: "A", modified: "M", deleted: "D", renamed: "R" };
+
 function DiffTab(props: { page: SessionPage }) {
   const changes = useView<ChangesView>(() => props.page.changes_path, "id");
   return (
@@ -651,16 +675,28 @@ function DiffTab(props: { page: SessionPage }) {
               <DiffStat added={changes.added} deleted={changes.deleted} />
             </span>
           </h3>
-          <ul class="m-0 flex list-none flex-col p-0">
+          <ul class="-mx-2 m-0 flex list-none flex-col p-0">
             <For each={changes.files}>
               {(f) => (
-                <li class="flex h-[30px] min-w-0 items-center gap-2">
-                  <Icon name={f.protected ? "shield" : "diff"} class="text-muted" />
-                  <span class="min-w-0 flex-1 overflow-hidden text-left font-mono text-xs text-ellipsis whitespace-nowrap [direction:rtl]">
-                    <span class="text-meta">{f.Path.slice(0, f.Path.lastIndexOf("/") + 1)}</span>
-                    {f.Path.slice(f.Path.lastIndexOf("/") + 1)}
+                <li class="grid min-h-11 grid-cols-[14px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-sm px-2 py-1 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover">
+                  <span
+                    class={[
+                      "text-[11.5px] leading-none font-semibold",
+                      f.Kind === "added" ? "text-add" : f.Kind === "deleted" ? "text-del" : "text-modified",
+                    ]}
+                  >
+                    {fileKind[f.Kind] ?? "M"}
                   </span>
-                  <span class="flex-none font-mono text-xs">
+                  <span class="flex min-w-0 flex-col">
+                    <b class="truncate text-md font-medium text-fg">{f.Path.slice(f.Path.lastIndexOf("/") + 1)}</b>
+                    <span class="truncate text-xs text-meta">{f.Path.slice(0, f.Path.lastIndexOf("/"))}</span>
+                  </span>
+                  <span>
+                    <Show when={f.protected}>
+                      <Icon name="shield" class="size-[15px] text-icon" />
+                    </Show>
+                  </span>
+                  <span class="font-mono text-xs">
                     <DiffStat added={f.Added} deleted={f.Deleted} />
                   </span>
                 </li>
@@ -687,6 +723,7 @@ function StackPanel(props: { page: SessionPage }) {
         </>
       }
       diff={<DiffTab page={props.page} />}
+      checks={<ChecksTab page={props.page} />}
       diffCount={props.page.review_files}
     />
   );
@@ -701,7 +738,7 @@ function SessionBody(props: { page: SessionPage }) {
   return (
     <article
       class={[
-        "session h-dvh bg-canvas",
+        "session h-dvh bg-canvas min-phone:has-[#details-panel:popover-open]:pr-(--panel-w)",
         props.page.review
           ? "flex flex-col"
           : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
@@ -726,7 +763,7 @@ function SessionBody(props: { page: SessionPage }) {
         >
           <div
             data-part="scroll-inner"
-            class="mx-auto w-full max-w-(--col-w) min-w-0 px-8 [&>*+*]:mt-[18px] pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
+            class="mx-auto w-full max-w-(--col-w) min-w-0 px-14 [&>*+*]:mt-5 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
           >
             <Show when={props.page.settled}>
               {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}

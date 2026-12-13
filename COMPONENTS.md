@@ -566,7 +566,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -649,7 +649,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -669,7 +669,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `arrow`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `ticket`, `waves`, `x`
+- `name`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -923,29 +923,25 @@ Stories:
 
 ## ResultCard
 
-What one finished run did: its outcome, its last message, its links, and the run itself folded away.
+One finished run: how long it worked, folded away, then its last message and what it produced.
 
 Source: `packages/ui/src/result-card.tsx`
 Primitive: `ResultCard`
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | yes |  |
-| `glyph` | `GlyphWord \| undefined` | no |  |
-| `word` | `string \| undefined` | no |  |
-| `meta` | `string \| undefined` | no |  |
+| `worked` | `string` | yes |  |
+| `label` | `string \| undefined` | no |  |
 | `foot` | `JSX.Element` | no |  |
 | `run` | `JSX.Element` | no |  |
-| `runNoun` | `string` | no |  |
 | `expired` | `boolean \| undefined` | no |  |
 | `children` | `JSX.Element` | no |  |
 
 Stories:
 
-- `result-card--default` (Default): a finished run reduced to what it did, so the latest run leads the transcript.
-- `result-card--with-run` (With Run): a finished run whose transcript can be reopened in place without leaving the card.
+- `result-card--default` (Default): a finished run reduced to what it said last, so the transcript reads as a conversation.
+- `result-card--with-run` (With Run): a finished run whose work can be unfolded in place from its Worked-for line.
 - `result-card--log-expired` (Log Expired): a settled run whose log was pruned says so instead of offering a transcript that is gone.
-- `result-card--failed` (Failed): a run that ended badly, so the outcome reads before the message.
 
 ## RunMark
 
@@ -1159,7 +1155,7 @@ Primitive: `TabLinks`
 Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
-- `tabs--panel-bar` (Panel Bar): a side panel's views sit in a full-width bar under the panel edge.
+- `tabs--panel-bar` (Panel Bar): a side panel's views are icons in a bar under the panel edge, so the panel stays narrow.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
 - `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 
@@ -1184,7 +1180,7 @@ Variants:
 Stories:
 
 - `tabs--request` (Request): one request split into views the operator switches between by keyboard or pointer.
-- `tabs--panel-bar` (Panel Bar): a side panel's views sit in a full-width bar under the panel edge.
+- `tabs--panel-bar` (Panel Bar): a side panel's views are icons in a bar under the panel edge, so the panel stays narrow.
 - `tabs--links` (Links): a list filter shows its counts and marks the current one.
 - `tabs--links-with-icons` (Links With Icons): a page's views carry an icon each so the two read apart at a glance.
 
@@ -1271,7 +1267,7 @@ Stories:
 
 ## ToolGroup
 
-A fold of tool calls: closed it shows its summary and its last rows, open it shows every row.
+A fold of tool calls: closed it shows its summary, open it shows every call.
 
 Source: `packages/ui/src/tool-group.tsx`
 Primitive: `ToolGroup`
@@ -1280,17 +1276,16 @@ Primitive: `ToolGroup`
 | --- | --- | --- | --- |
 | `summary` | `string` | yes |  |
 | `failed` | `string` | no |  |
-| `tail` | `JSX.Element` | yes |  |
 | `children` | `JSX.Element` | yes |  |
 
 Stories:
 
 - `tool-group--default` (Default): a run of tool calls between two things the agent said, folded so the prose stays readable.
-- `tool-group--failed` (Failed): a fold where a call failed, so the count and the row read red before it is opened.
+- `tool-group--failed` (Failed): a fold where a call failed, so the failure shows before it is opened.
 
 ## ToolRow
 
-One tool call in a transcript: its verb, its mono target and an optional trailing meta.
+One tool call in a transcript: its verb, its target and an optional trailing meta.
 
 Source: `packages/ui/src/tool-row.tsx`
 Primitive: `ToolRow`
@@ -1301,6 +1296,7 @@ Primitive: `ToolRow`
 | `target` | `JSX.Element` | yes |  |
 | `meta` | `JSX.Element` | no |  |
 | `failed` | `boolean` | no |  |
+| `expandable` | `boolean` | no |  |
 
 Stories:
 

@@ -28,11 +28,12 @@ export const PanelBar: Story = {
     label: "Details view",
     variant: "panel",
     tabs: [
-      { id: "overview", label: "Overview", panel: <p>The session at a glance.</p> },
-      { id: "diff", label: "Diff", count: 6, panel: <p>Changed files.</p> },
+      { id: "diff", label: "Changes", icon: "changes", count: 6, panel: <p>Changed files.</p> },
+      { id: "checks", label: "Checks", icon: "checks", panel: <p>CI on the pull request.</p> },
+      { id: "overview", label: "Details", icon: "details", panel: <p>The session at a glance.</p> },
     ],
   },
-  parameters: why("a side panel's views sit in a full-width bar under the panel edge."),
+  parameters: why("a side panel's views are icons in a bar under the panel edge, so the panel stays narrow."),
 };
 
 export const Links: Story = {
