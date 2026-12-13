@@ -7,7 +7,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
 func TestLastContext(t *testing.T) {
@@ -21,8 +20,12 @@ func TestLastContext(t *testing.T) {
 			{At: at.Add(2 * time.Minute), Model: "claude-opus-4", Input: 1, CacheRead: 2, CacheCreate: 3},
 			{At: at, Model: "claude-opus-4", Input: 500},
 		}
-		want := option.Some(agentlog.ContextUse{Used: 6, Window: agentlog.ContextWindow("claude-opus-4")})
-		if diff := cmp.Diff(want, agentlog.LastContext(requests)); diff != "" {
+		want := agentlog.ContextUse{Used: 6, Window: agentlog.ContextWindow("claude-opus-4")}
+		got, ok := agentlog.LastContext(requests).Get()
+		if !ok {
+			t.Fatal("LastContext = none, want some")
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("LastContext mismatch (-want +got):\n%s", diff)
 		}
 	})
