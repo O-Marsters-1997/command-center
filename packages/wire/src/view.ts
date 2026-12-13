@@ -1239,6 +1239,7 @@ export interface SessionInsights {
   chart_src: string;
   spent: boolean;
   tools: ToolBar[];
+  tool_calls: number /* int */;
   stages: insights.StageRow[];
   runs: RunRow[];
 }

@@ -34,6 +34,8 @@ export interface LogLine {
 export interface Check extends plan.CheckState {
   elapsed: string;
   glyph: plan.GlyphWord;
+  word: string;
+  attempt_label: string;
 }
 export interface ProseBlock {
   list: boolean;

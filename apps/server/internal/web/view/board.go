@@ -262,9 +262,31 @@ func sortedChecks(checks map[string]derive.CheckState) []transcripts.Check {
 	for _, name := range slices.Sorted(maps.Keys(checks)) {
 		cs := checks[name]
 		cs.Name = name
-		out = append(out, transcripts.Check{CheckState: cs, Elapsed: checkElapsed(cs), Glyph: cs.Glyph()})
+		out = append(out, transcripts.Check{
+			CheckState: cs, Elapsed: checkElapsed(cs), Glyph: cs.Glyph(),
+			Word: checkWord(cs.Glyph()), AttemptLabel: attemptLabel(cs.Attempt),
+		})
 	}
 	return out
+}
+
+var checkWords = map[derive.GlyphWord]string{
+	derive.GlyphDone:    "Passed",
+	derive.GlyphFailed:  "Failed",
+	derive.GlyphRunning: "Running",
+}
+
+func checkWord(g derive.GlyphWord) string { return cmp.Or(checkWords[g], "Queued") }
+
+func attemptLabel(attempt int) string {
+	switch {
+	case attempt <= 0:
+		return ""
+	case attempt == 1:
+		return "Run 1"
+	default:
+		return "Rerun"
+	}
 }
 
 func checkElapsed(cs derive.CheckState) string {

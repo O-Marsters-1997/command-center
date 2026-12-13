@@ -506,10 +506,12 @@ function SessionFacts(props: { page: SessionPage }) {
                 {(c) => (
                   <tr>
                     <td>
-                      <StatusDot word={c.glyph} title={c.conclusion} />
+                      <StatusDot word={c.glyph} title={c.conclusion}>
+                        {c.word}
+                      </StatusDot>
                     </td>
                     <td>{c.name}</td>
-                    <td class="text-muted">{c.attempt}</td>
+                    <td class="text-muted">{c.attempt_label}</td>
                     <td class={tblNum}>{c.elapsed}</td>
                   </tr>
                 )}
@@ -564,7 +566,10 @@ function SessionFacts(props: { page: SessionPage }) {
       </Show>
       <Show when={page().insights.tools.length}>
         <section aria-label="Tool calls by kind" class={pnSection}>
-          <h3 class={stackHeading}>Tool calls</h3>
+          <h3 class={stackHeading}>
+            Tool calls
+            <span class={`${stackCount} ml-auto`}>{page().insights.tool_calls}</span>
+          </h3>
           <ul class="m-0 grid list-none gap-1.5 p-0 text-xs [&_.meter]:h-1 [&_.meter]:w-auto">
             <For each={page().insights.tools}>
               {(t) => (

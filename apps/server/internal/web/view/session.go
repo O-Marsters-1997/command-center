@@ -407,13 +407,14 @@ func (r *Reader) Session(
 }
 
 type SessionInsights struct {
-	Report   insights.TicketReport `json:"-"`
-	Figures  []viewkit.Figure      `json:"figures"`
-	ChartSrc string                `json:"chart_src"`
-	Spent    bool                  `json:"spent"`
-	Tools    []ToolBar             `json:"tools"`
-	Stages   []insights.StageRow   `json:"stages"`
-	Runs     []RunRow              `json:"runs"`
+	Report    insights.TicketReport `json:"-"`
+	Figures   []viewkit.Figure      `json:"figures"`
+	ChartSrc  string                `json:"chart_src"`
+	Spent     bool                  `json:"spent"`
+	Tools     []ToolBar             `json:"tools"`
+	ToolCalls int                   `json:"tool_calls"`
+	Stages    []insights.StageRow   `json:"stages"`
+	Runs      []RunRow              `json:"runs"`
 }
 
 type RunRow struct {
@@ -451,6 +452,9 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 		Spent: len(report.Cumulative) > 0,
 	}
 	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows()
+	for _, t := range report.Tools {
+		tab.ToolCalls += t.Calls
+	}
 	if s, ok := settled.Get(); ok && s.LogsExpired {
 		for i := range tab.Runs {
 			tab.Runs[i].LogExpired = true

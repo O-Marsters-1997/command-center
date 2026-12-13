@@ -149,7 +149,10 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
   const prurl = url.replace("/issues/", "/pull/");
   const efforts = (s.efforts as string[]).map((e) => e.toLowerCase()).filter((e): e is Effort => ["low", "medium", "high", "max"].includes(e));
 
-  const checks = (F.checks.base as { glyph: string; name: string; time: string }[]).map((c) => ({
+  const checks = (F.checks.base as { glyph: string; word: string; name: string; attempt: string; time: string }[]).map((c) => ({
+    glyph: c.glyph,
+    word: c.word,
+    attempt_label: c.attempt,
     name: c.name,
     status: "completed",
     conclusion: c.glyph,
@@ -308,6 +311,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
           calls: Number(t.count),
           pct: t.pct,
         })),
+        tool_calls: (F.tools as { count: string }[]).reduce((n, t) => n + Number(t.count), 0),
         stages: [],
         runs: (F.runs as { step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]).map(
           (r, i) => ({
