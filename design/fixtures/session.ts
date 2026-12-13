@@ -140,7 +140,7 @@ function treeDir(d: ProtoDir, parent: string, order: number[]): TreeDir {
   };
 }
 
-const checkWords = ["Passed", "Failed", "Running", "Queued"];
+const checkWords = ["Passed", "Failed", "Running"];
 
 function checkWord(word: string): string {
   if (!checkWords.includes(word)) throw new Error(`prototype check word ${word} is not one the server sends`);
