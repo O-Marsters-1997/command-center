@@ -40,8 +40,11 @@ var verbTable = map[derive.Verb]verbPresentation{
 		label: "Settle", key: "e", section: SectionDanger,
 		effect: "closes its GitHub issue, deletes its worktree from disk, and freezes a record of the session",
 	},
-	derive.VerbRaise:     {section: SectionPR},
+	derive.VerbRaise:     {label: "Raise PR", key: "i", section: SectionPR},
 	derive.VerbAdoptHead: {section: SectionPR},
+	derive.VerbFollowUp:  {label: "Reply", key: "n"},
+	derive.VerbRetryPush: {label: "Retry push", key: "p"},
+	derive.VerbRefresh:   {key: "f"},
 	derive.VerbTakeOver:  {label: "Take over", key: "t"},
 	derive.VerbHandBack:  {label: "Hand back", key: "h"},
 }

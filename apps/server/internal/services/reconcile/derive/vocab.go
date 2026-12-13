@@ -3,6 +3,7 @@ package derive
 import (
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo"
 )
@@ -106,6 +107,13 @@ func ParseRefusalKind(s string) (RefusalKind, error) {
 		return repo.RefusalUnknown, fmt.Errorf("parse refusal kind: %w", err)
 	}
 	return kind, nil
+}
+
+func (v Verb) MarshalJSON() ([]byte, error) {
+	if v == VerbUnknown {
+		return []byte("null"), nil
+	}
+	return []byte(strconv.Quote(string(v))), nil
 }
 
 func (v Verb) IsRowVerb() bool {
