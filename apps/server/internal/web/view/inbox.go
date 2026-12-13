@@ -49,9 +49,13 @@ var attentionOrder = []derive.Attention{
 }
 
 func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox, error) {
-	waitCtx, cancel := context.WithTimeout(ctx, InboxWait)
+	wait := InboxWait
+	if after == 0 {
+		wait = 0
+	}
+	waitCtx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
 	latest := r.board.Wait(waitCtx, after)
-	cancel()
 	if latest == nil {
 		return Inbox{}, ErrStarting
 	}
