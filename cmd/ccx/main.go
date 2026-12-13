@@ -127,7 +127,7 @@ func runVerb(ctx context.Context, base string, args []string) error {
 		return fmt.Errorf("parse verb flags: %w", err)
 	}
 	var inbox bytes.Buffer
-	if err := fetchInbox(ctx, base, "", &inbox); err != nil {
+	if err := fetch(ctx, base, "/api/inbox", nil, &inbox); err != nil {
 		return err
 	}
 	var rows struct {
