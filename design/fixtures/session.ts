@@ -140,6 +140,13 @@ function treeDir(d: ProtoDir, parent: string, order: number[]): TreeDir {
   };
 }
 
+const checkWords = ["Passed", "Failed", "Running", "Queued"];
+
+function checkWord(word: string): string {
+  if (!checkWords.includes(word)) throw new Error(`prototype check word ${word} is not one the server sends`);
+  return word;
+}
+
 export function sessionViews(p: Prototype): Record<string, unknown> {
   const F = p.FIXTURE;
   const s = F.session;
@@ -151,7 +158,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
 
   const checks = (F.checks.base as { glyph: string; word: string; name: string; attempt: string; time: string }[]).map((c) => ({
     glyph: c.glyph,
-    word: c.word,
+    word: checkWord(c.word),
     attempt_label: c.attempt,
     name: c.name,
     status: "completed",
@@ -219,6 +226,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     worktree: s.worktree,
     pr_number: s.pr.number,
     pr_url: prurl,
+    pr_state: s.pr.state,
     pgid: "",
     elapsed: "",
     started: "",
@@ -313,6 +321,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
         })),
         tool_calls: (F.tools as { count: string }[]).reduce((n, t) => n + Number(t.count), 0),
         stages: [],
+        stage_times: (F.stages as { name: string; time: string }[]).map((t) => ({ name: t.name, time: t.time })),
         runs: (F.runs as { step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]).map(
           (r, i) => ({
             id: i + 1,
@@ -332,6 +341,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       card,
       review,
       prurl,
+      week_share: (s.stats as { label: string; sub?: string }[]).find((x) => x.label === "Cost")?.sub ?? "",
       settled: null,
       pending_messages: [],
       model: choiceOf(s.model).value,

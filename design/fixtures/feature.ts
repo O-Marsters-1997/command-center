@@ -123,6 +123,7 @@ function row(f: Feature, id: string): Row {
     worktree: "",
     pr_number: t.pr ? Number(t.pr.num.slice(1)) : 0,
     pr_url: "",
+    pr_state: "",
     pgid: "",
     elapsed: "",
     started: "",

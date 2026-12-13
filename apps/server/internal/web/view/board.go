@@ -56,6 +56,7 @@ type Row struct {
 	Worktree       string                             `json:"worktree"`
 	PRNumber       int                                `json:"pr_number"`
 	PRURL          string                             `json:"pr_url"`
+	PRState        string                             `json:"pr_state"`
 	Pgid           string                             `json:"pgid"`
 	Elapsed        string                             `json:"elapsed"`
 	ElapsedSeconds int                                `json:"-"`
@@ -216,6 +217,7 @@ func deriveRows(
 			Worktree:       in.Obs.Worktrees[t.Ref()],
 			PRNumber:       pr.Number,
 			PRURL:          pr.URL,
+			PRState:        prStateLabel(pr),
 			Pgid:           pgid,
 			Elapsed:        elapsed,
 			Started:        started,
@@ -268,6 +270,20 @@ func sortedChecks(checks map[string]derive.CheckState) []transcripts.Check {
 		})
 	}
 	return out
+}
+
+func prStateLabel(pr derive.PR) string {
+	switch {
+	case pr.State == derive.Merged:
+		return "Merged"
+	case pr.State == derive.Closed:
+		return "Closed"
+	case pr.State == derive.Open && pr.IsDraft:
+		return "Open · draft"
+	case pr.State == derive.Open:
+		return "Open"
+	}
+	return ""
 }
 
 var checkWords = map[derive.GlyphWord]string{

@@ -174,3 +174,32 @@ test("the verbs live behind the actions menu with their reasons", async () => {
   );
   expect(items).toMatchObject({ Kill: null, "Retry pushnot offered while Blocked": "true" });
 });
+
+test("the details panel shows the check word and attempt, PR state, week share, tool calls total and stage times", async () => {
+  const shown = {
+    ...page,
+    prurl: "https://github.com/acme/api/pull/9",
+    week_share: "6% of the week",
+    row: {
+      ...page.row,
+      pr_state: "Open · draft",
+      checks: [{ ...page.row.checks[0], name: "lint", glyph: "done", word: "Passed", attempt_label: "Rerun", elapsed: "12s" }],
+      checks_total: 1,
+      checks_passed: 1,
+    },
+    insights: {
+      ...page.insights,
+      tools: [{ name: "Read", calls: 7, pct: 100 }],
+      tool_calls: 7,
+      stage_times: [{ name: "Implement", time: "31m" }],
+    },
+  } as unknown as SessionPage;
+  const { container } = await mount(shown);
+  const panel = container.querySelector("#details-panel");
+
+  expect(panel?.textContent).toContain("Open · draft");
+  expect(panel?.textContent).toContain("6% of the week");
+  expect(panel?.querySelector("section[aria-label='Checks'] tbody")?.textContent).toContain("PassedlintRerun");
+  expect(panel?.querySelector("section[aria-label='Tool calls by kind'] h3")?.textContent).toContain("7");
+  expect(panel?.querySelector("ul[aria-label='Stage times']")?.textContent).toBe("Implement31m");
+});

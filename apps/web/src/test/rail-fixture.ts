@@ -32,6 +32,7 @@ export function row(over: Partial<RailRow>): RailRow {
     glyph: "running",
     trail: "12m",
     current: false,
+    unread: false,
     ...over,
   };
 }

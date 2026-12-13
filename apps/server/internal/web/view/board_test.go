@@ -239,3 +239,26 @@ func TestSortedChecks_wordAndAttempt(t *testing.T) {
 		t.Errorf("SortedChecks word and attempt (-want +got):\n%s", diff)
 	}
 }
+
+func TestPRStateLabel(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		pr   derive.PR
+		want string
+	}{
+		{"no PR", derive.PR{}, ""},
+		{"draft", derive.PR{State: derive.Open, IsDraft: true}, "Open · draft"},
+		{"open", derive.PR{State: derive.Open}, "Open"},
+		{"merged", derive.PR{State: derive.Merged}, "Merged"},
+		{"closed", derive.PR{State: derive.Closed}, "Closed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := view.PRStateLabel(tt.pr); got != tt.want {
+				t.Errorf("PRStateLabel(%s) = %q, want %q", tt.name, got, tt.want)
+			}
+		})
+	}
+}

@@ -65,6 +65,7 @@ type SessionPage struct {
 	Card           option.Option[NeedsCard]      `json:"card"`
 	Review         bool                          `json:"review"`
 	PRURL          string                        `json:"prurl"`
+	WeekShare      string                        `json:"week_share"`
 	Settled        option.Option[SettledSummary] `json:"settled"`
 
 	PendingMessages []string                `json:"pending_messages"`
@@ -386,6 +387,7 @@ func (r *Reader) Session(
 		Card:           buildCard(row),
 		Copy:           sessionCopy(row.State == rderive.Running, row.AwaitingInput()),
 		PRURL:          row.PRURL,
+		WeekShare:      weekShare(row.SpendPctWeek),
 		Row:            row,
 		Stack:          buildStack(board, row),
 		Ref:            ticketRef(ticketURL),
@@ -406,15 +408,28 @@ func (r *Reader) Session(
 	}, nil
 }
 
+func weekShare(pct float64) string {
+	if pct <= 0 {
+		return ""
+	}
+	return insights.FormatMetric(insderive.MetricPct, pct) + " of the week"
+}
+
+type StageTime struct {
+	Name string `json:"name"`
+	Time string `json:"time"`
+}
+
 type SessionInsights struct {
-	Report    insights.TicketReport `json:"-"`
-	Figures   []viewkit.Figure      `json:"figures"`
-	ChartSrc  string                `json:"chart_src"`
-	Spent     bool                  `json:"spent"`
-	Tools     []ToolBar             `json:"tools"`
-	ToolCalls int                   `json:"tool_calls"`
-	Stages    []insights.StageRow   `json:"stages"`
-	Runs      []RunRow              `json:"runs"`
+	Report     insights.TicketReport `json:"-"`
+	Figures    []viewkit.Figure      `json:"figures"`
+	ChartSrc   string                `json:"chart_src"`
+	Spent      bool                  `json:"spent"`
+	Tools      []ToolBar             `json:"tools"`
+	ToolCalls  int                   `json:"tool_calls"`
+	Stages     []insights.StageRow   `json:"stages"`
+	StageTimes []StageTime           `json:"stage_times"`
+	Runs       []RunRow              `json:"runs"`
 }
 
 type RunRow struct {
@@ -452,6 +467,7 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 		Spent: len(report.Cumulative) > 0,
 	}
 	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows()
+	tab.StageTimes = tab.StageTimeRows()
 	for _, t := range report.Tools {
 		tab.ToolCalls += t.Calls
 	}
@@ -498,6 +514,25 @@ func (s SessionInsights) ToolBars() []ToolBar {
 		bars[i] = ToolBar{Name: t.Name, Calls: t.Calls, Pct: t.Calls * 100 / s.Report.Tools[0].Calls}
 	}
 	return bars
+}
+
+func (s SessionInsights) StageTimeRows() []StageTime {
+	rows := []StageTime{}
+	byName := map[string]time.Duration{}
+	for _, run := range s.Report.Runs {
+		if run.StartedAt.IsZero() || run.EndedAt.IsZero() {
+			continue
+		}
+		name := cmp.Or(run.Step, run.Kind)
+		if _, seen := byName[name]; !seen {
+			rows = append(rows, StageTime{Name: name})
+		}
+		byName[name] += run.EndedAt.Sub(run.StartedAt)
+	}
+	for i := range rows {
+		rows[i].Time = insights.FormatMetric(insderive.MetricWall, byName[rows[i].Name].Seconds())
+	}
+	return rows
 }
 
 func (s SessionInsights) StageRows() []insights.StageRow { return insights.StageRows(s.Report.Stages) }

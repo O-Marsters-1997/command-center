@@ -66,6 +66,11 @@ function Row(props: { row: RailRow }) {
       <span class={railTrail} data-rail="trail">
         {props.row.trail}
       </span>
+      <Show when={props.row.unread}>
+        <span data-rail="unread" class="size-1.5 flex-none rounded-full bg-accent">
+          <span class="sr-only">New output</span>
+        </span>
+      </Show>
       <span class={railFeature}>{props.row.feature}</span>
     </a>
   );

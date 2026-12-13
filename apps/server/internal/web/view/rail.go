@@ -47,6 +47,7 @@ type RailRow struct {
 	Glyph   derive.GlyphWord `json:"glyph"`
 	Trail   string           `json:"trail"`
 	Current bool             `json:"current"`
+	Unread  bool             `json:"unread"`
 }
 
 type Rail struct {
@@ -79,7 +80,8 @@ type RailParams struct {
 	NavKey    string `json:"nav_key"`
 	Collapsed bool   `json:"collapsed"`
 
-	ProjectRepos []string `json:"project_repos"`
+	ProjectRepos []string                 `json:"project_repos"`
+	Visit        option.Option[time.Time] `json:"-"`
 }
 
 func RailNavKey(currentURL string) string {
@@ -131,6 +133,11 @@ func (r *Reader) Rail(ctx context.Context, now time.Time, params RailParams) (Ra
 	if err != nil {
 		return Rail{}, fmt.Errorf("load frame: %w", err)
 	}
+	visit, err := r.reconcile.LastVisit(ctx)
+	if err != nil {
+		return Rail{}, fmt.Errorf("load last visit: %w", err)
+	}
+	params.Visit = visit
 	return railFromFrame(f, params), nil
 }
 
@@ -275,7 +282,7 @@ func BuildRailGroups(rows []Row, settled []reconcile.SettledTicket, now time.Tim
 		row := RailRow{
 			URL: r.URL, Ref: r.Ticket(), Title: r.Title, Feature: featureTitle(r), Glyph: r.Glyph,
 			Path:  scope.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath)),
-			Trail: railTrail(r, key, now),
+			Trail: railTrail(r, key, now), Unread: updatedSince(r, params.Visit),
 		}
 		if r.Intent.IsSome() {
 			row.Glyph = r.Intent.Unwrap().Glyph

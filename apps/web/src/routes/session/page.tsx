@@ -418,7 +418,12 @@ function StackDetails(props: { page: SessionPage }) {
             </Show>
           </dd>
           <dt>Cost</dt>
-          <dd class="font-mono">{props.page.row.cost || "—"}</dd>
+          <dd class="font-mono">
+            {props.page.row.cost || "—"}
+            <Show when={props.page.week_share}>
+              <small class="ml-1.5 font-sans text-xs text-meta">{props.page.week_share}</small>
+            </Show>
+          </dd>
         </DescriptionList>
         <details>
           <summary class={stackFoldSummary}>Edit blockers</summary>
@@ -456,6 +461,7 @@ function SessionFacts(props: { page: SessionPage }) {
           <a class="flex items-baseline gap-2 text-sm" href={page().prurl} target="_blank" rel="noopener">
             <span class="font-mono">#{page().row.pr_number}</span>
             <span class="min-w-0 flex-1 truncate">{page().row.title}</span>
+            <span class="flex-none text-xs text-muted">{page().row.pr_state}</span>
           </a>
         </div>
       </Show>
@@ -583,6 +589,19 @@ function SessionFacts(props: { page: SessionPage }) {
               )}
             </For>
           </ul>
+          <Show when={page().insights.stage_times.length}>
+            <h4 class="mt-3 mb-1.5 text-xs font-semibold text-fg-2">Stages</h4>
+            <ul aria-label="Stage times" class="m-0 grid list-none gap-1.5 p-0 text-xs">
+              <For each={page().insights.stage_times}>
+                {(s) => (
+                  <li class="flex justify-between">
+                    <span class="truncate">{s.name}</span>
+                    <span class="font-mono tabular-nums text-muted">{s.time}</span>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
         </section>
       </Show>
     </>
