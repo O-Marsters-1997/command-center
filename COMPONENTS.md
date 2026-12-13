@@ -565,7 +565,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `branch`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -644,11 +644,12 @@ Primitive: `IconButton`
 | `title` | `string` | no |  |
 | `class` | `string` | no |  |
 | `popovertarget` | `string` | no |  |
+| `disabled` | `boolean` | no |  |
 | `onClick` | `JSX.EventHandler<HTMLButtonElement, MouseEvent>` | no |  |
 
 Variants:
 
-- `icon`: `activity`, `back`, `board`, `branch`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
+- `icon`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 
@@ -668,7 +669,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `back`, `board`, `branch`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
+- `name`: `activity`, `back`, `board`, `chart`, `check`, `chev`, `diff`, `down`, `factory`, `files`, `folder`, `graph`, `home`, `keys`, `launch`, `machine`, `mic`, `more`, `panel`, `pause`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `shield`, `ticket`, `waves`, `x`
 
 Stories:
 

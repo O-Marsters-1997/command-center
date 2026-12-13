@@ -35,7 +35,6 @@ export const iconNames = [
   "mic",
   "machine",
   "folder",
-  "branch",
   "files",
 ] as const;
 
@@ -157,12 +156,6 @@ export function Icon(props: { name: IconName; class?: string }) {
         </Match>
         <Match when={props.name === "folder"}>
           <path d="M2 4.5h4l1.5 1.5H14v6.5H2z" />
-        </Match>
-        <Match when={props.name === "branch"}>
-          <circle cx="4.5" cy="3.5" r="1.5" />
-          <circle cx="4.5" cy="12.5" r="1.5" />
-          <circle cx="11.5" cy="6" r="1.5" />
-          <path d="M4.5 5v6M11.5 7.5c0 2-3 2.5-7 3.5" />
         </Match>
         <Match when={props.name === "files"}>
           <path d="M4 2.5h5l3 3v8H4z" />

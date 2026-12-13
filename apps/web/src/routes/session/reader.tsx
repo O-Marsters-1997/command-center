@@ -470,8 +470,8 @@ function Composer(props: { page: SessionPage }) {
         }}
       />
       <div class="flex items-center gap-1 px-2 pt-1.5 pb-2">
-        <IconButton icon="plus" label="Attach" title="Attach (not available yet)" />
-        <IconButton icon="shield" label="Permissions" title="Permissions (not available yet)" />
+        <IconButton icon="plus" label="Attach" title="Attach (not available yet)" disabled />
+        <IconButton icon="shield" label="Permissions" title="Permissions (not available yet)" disabled />
         <span class="flex-1" />
         <Select
           variant="chip"
@@ -490,7 +490,7 @@ function Composer(props: { page: SessionPage }) {
           onChange={setEffort}
           options={props.page.efforts}
         />
-        <IconButton icon="mic" label="Dictate" title="Dictate (not available yet)" />
+        <IconButton icon="mic" label="Dictate" title="Dictate (not available yet)" disabled />
         <button
           class="inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-hover disabled:text-meta"
           type="submit"
