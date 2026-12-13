@@ -108,6 +108,7 @@ type Input struct {
 	Verifies     map[TicketURL]VerifyFact
 	Pending      []PendingRun
 	Edits        []EditIntent
+	Taken        map[TicketURL]time.Time
 }
 
 type PendingRun struct {
@@ -160,6 +161,7 @@ type Entry struct {
 	RedBlocker     TicketURL
 	StageSince     option.Option[time.Time]
 	StateSince     option.Option[time.Time]
+	Taken          bool
 }
 
 func (e Entry) HoldsWorktree() bool {
@@ -230,7 +232,7 @@ func (s Snapshot) SlotFree(command bool, started Load) bool {
 
 func (s Snapshot) Skipping() Snapshot {
 	repos := s.SkippedRepos()
-	if len(repos) == 0 {
+	if len(repos) == 0 && !slices.ContainsFunc(s.Entries, func(e Entry) bool { return e.Taken }) {
 		return s
 	}
 	out := s
@@ -238,7 +240,7 @@ func (s Snapshot) Skipping() Snapshot {
 	out.launch = nil
 	out.byURL = make(map[TicketURL]int, len(s.Entries))
 	for _, e := range s.Entries {
-		if repos[e.Ticket.Repo] {
+		if repos[e.Ticket.Repo] || e.Taken {
 			continue
 		}
 		out.byURL[e.Ticket.URL] = len(out.Entries)
@@ -268,7 +270,32 @@ func (s Snapshot) Entry(url TicketURL) (Entry, bool) {
 
 func (s Snapshot) Offers(url TicketURL, verb Verb) bool {
 	e, ok := s.Entry(url)
-	return ok && slices.Contains(Verbs(e.State), verb)
+	return ok && slices.Contains(s.OfferedVerbs(e), verb)
+}
+
+func (s Snapshot) OfferedVerbs(e Entry) []Verb {
+	switch {
+	case e.Taken:
+		return []Verb{VerbHandBack}
+	case s.obs.Worktrees[e.Ticket.Ref()] != "":
+		return append(Verbs(e.State), VerbTakeOver)
+	}
+	return Verbs(e.State)
+}
+
+func exceptTakenVerbs(intents map[TicketURL][]Intent, taken map[TicketURL]time.Time) map[TicketURL][]Intent {
+	if len(taken) == 0 {
+		return intents
+	}
+	out := make(map[TicketURL][]Intent, len(intents))
+	for url, list := range intents {
+		if _, ok := taken[url]; !ok {
+			out[url] = list
+			continue
+		}
+		out[url] = slices.DeleteFunc(slices.Clone(list), func(i Intent) bool { return i.Verb != VerbHandBack })
+	}
+	return out
 }
 
 func ticketsByURL(tickets []Ticket) map[TicketURL]Ticket {
@@ -298,8 +325,8 @@ func (r Rules) Derive(in Input) Snapshot {
 		caps:          Caps{Agents: r.MaxAgents, Commands: r.MaxVerifies},
 		spendPaused:   spend.Paused(in.FiveHour, r.SpendLimit5h),
 		ownerPausedAt: in.LaunchPaused,
-		intents:       in.Intents,
-		held:          in.Held,
+		intents:       exceptTakenVerbs(in.Intents, in.Taken),
+		held:          exceptTakenVerbs(in.Held, in.Taken),
 		sessions:      make(map[TicketURL]string, len(in.Tickets)),
 		removals:      make(map[TicketURL]Removal, len(in.Tickets)),
 		refusals:      in.Removals,
@@ -356,17 +383,20 @@ func (r Rules) Derive(in Input) Snapshot {
 			RedBlocker:      redBlocker,
 		})
 		state, reason = parkExhausted(state, reason, in.Auto[t.URL])
-		snap.launch = append(snap.launch, LaunchCandidate{
-			URL:               t.URL,
-			Unlock:            unlock,
-			Authorised:        authorised,
-			PromptHashMatches: authorised && membership.PromptHash == workflow.Hash(workflow.Compose(t)),
-			HasRun:            run.IsSome(),
-			ConflictedBase:    conflictedBase,
-			Next:              next,
-			InFlight:          run.IsSome() && next.Kind == workflow.NextRun,
-			RedBlocker:        redBlocker,
-		})
+		_, taken := in.Taken[t.URL]
+		if !taken {
+			snap.launch = append(snap.launch, LaunchCandidate{
+				URL:               t.URL,
+				Unlock:            unlock,
+				Authorised:        authorised,
+				PromptHashMatches: authorised && membership.PromptHash == workflow.Hash(workflow.Compose(t)),
+				HasRun:            run.IsSome(),
+				ConflictedBase:    conflictedBase,
+				Next:              next,
+				InFlight:          run.IsSome() && next.Kind == workflow.NextRun,
+				RedBlocker:        redBlocker,
+			})
+		}
 		if in.Runs[t.URL].Pgid.IsSome() && run.IsSome() && run.Unwrap().Outcome.IsNone() {
 			snap.load = snap.load.charge(slices.ContainsFunc(in.Passes[t.URL], func(r workflow.StepRun) bool {
 				return r.Alive && r.Command
@@ -375,7 +405,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		if in.Verifies[t.URL].Alive {
 			snap.load = snap.load.charge(true)
 		}
-		if verify == VerifyWaiting {
+		if verify == VerifyWaiting && !taken {
 			snap.verifies = append(snap.verifies, Verify{Ticket: t.URL, Tip: in.Obs.LocalTips[t.Ref()]})
 		}
 
@@ -390,6 +420,10 @@ func (r Rules) Derive(in Input) Snapshot {
 			Restacked: in.Restacked[t.URL], LaunchID: membership.LaunchID, Base: base,
 			Next: next, Workflow: membership.Workflow, Raise: raise, RedBlocker: redBlocker,
 			StageSince: in.Recorded[t.URL].StageSince, StateSince: in.Recorded[t.URL].StateSince,
+			Taken: taken,
+		}
+		if taken {
+			entry.Attention = AttentionWithYou
 		}
 		if state != in.Recorded[t.URL].State {
 			entry.StateSince = option.Some(in.Now)

@@ -36,6 +36,29 @@ func (l *Loop) applyKillIntents(ctx context.Context, in derive.Input, t *tick) e
 	})
 }
 
+func (l *Loop) applyTakeOverIntents(ctx context.Context, in derive.Input, t *tick) error {
+	return l.eachPendingIntent(ctx, in, derive.VerbTakeOver, func(intent derive.Intent) (handled, error) {
+		if run, ok := in.Runs[intent.Ticket]; ok && run.Pgid.IsSome() && run.Outcome.IsNone() {
+			if err := l.cancelRun(t, string(intent.Ticket), run.Pgid.Unwrap()); err != nil {
+				return handled{}, err
+			}
+		}
+		if err := l.reconcile.SetTaken(ctx, intent.Ticket, l.clock.Now()); err != nil {
+			return handled{}, err
+		}
+		return succeeded, nil
+	})
+}
+
+func (l *Loop) applyHandBackIntents(ctx context.Context, in derive.Input) error {
+	return l.eachPendingIntent(ctx, in, derive.VerbHandBack, func(intent derive.Intent) (handled, error) {
+		if err := l.reconcile.ClearTaken(ctx, intent.Ticket); err != nil {
+			return handled{}, err
+		}
+		return succeeded, nil
+	})
+}
+
 func (l *Loop) killOverdue(ctx context.Context, f reconcile.Frame, t *tick) error {
 	overdue := f.Snapshot.Overdue()
 	for _, run := range f.Input.Pending {

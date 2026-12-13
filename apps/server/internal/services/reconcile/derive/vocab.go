@@ -31,6 +31,8 @@ const (
 	VerbPush           Verb = "push"
 	VerbMerge          Verb = "merge"
 	VerbArm            Verb = "arm"
+	VerbTakeOver       Verb = "take-over"
+	VerbHandBack       Verb = "hand-back"
 )
 
 type RunKind string
@@ -62,6 +64,7 @@ var (
 		VerbLaunch, VerbKill, VerbReRun, VerbRetryPush, VerbRemoveWorktree, VerbCancel,
 		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbImport, VerbTrack,
 		VerbRaise, VerbAdoptHead, VerbRefreshRepo,
+		VerbTakeOver, VerbHandBack,
 	}
 	reportedVerbs = []Verb{VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm}
 	allRunKinds   = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindResolve, RunKindVerify}
@@ -108,7 +111,8 @@ func ParseRefusalKind(s string) (RefusalKind, error) {
 func (v Verb) IsRowVerb() bool {
 	switch v {
 	case VerbKill, VerbReRun, VerbRetryPush, VerbRemoveWorktree, VerbCancel,
-		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbRaise, VerbAdoptHead:
+		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbRaise, VerbAdoptHead,
+		VerbTakeOver, VerbHandBack:
 		return true
 	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack, VerbRefreshRepo:
 		return false
