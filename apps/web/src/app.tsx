@@ -11,7 +11,6 @@ import LaunchPage from "./routes/launch/page.tsx";
 import { Insights } from "./routes/insights/page.tsx";
 import { pageContent } from "./lib/page-styles.ts";
 import { Shell } from "./components/layout/rail.tsx";
-import { previewing } from "./api/client.ts";
 import { PreviewToggle } from "./components/layout/preview-toggle.tsx";
 import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";
@@ -59,7 +58,7 @@ export function createApp(history?: RouterHistory) {
               <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
               {props.children}
             </main>
-            {previewing() && <PreviewToggle />}
+            {import.meta.env.DEV && <PreviewToggle />}
           </Shell>
         )}
       </Router>
