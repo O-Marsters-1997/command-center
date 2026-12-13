@@ -810,7 +810,7 @@ app = '[data-session] [data-part="composer"] button[type="submit"]'
 [[pair.element]]
 name = "pn-tabs"
 prototype = ".pn-tabs"
-app = '#details-panel [role="tablist"]'
+app = '#details-panel [data-part="bar"]'
 
 [[pair.element]]
 name = "pn-tab"
