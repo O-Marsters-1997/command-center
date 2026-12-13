@@ -9,8 +9,8 @@ const docked = "(min-width: 900px)";
 
 function PanelHead(props: { title: string }) {
   return (
-    <div class="flex min-h-12 items-center px-4 pt-2 pb-1">
-      <b class="min-w-0 flex-1 truncate text-[15px] font-medium">{props.title}</b>
+    <div class="flex min-h-12 items-center gap-0.5 pt-2 pr-2 pb-1 pl-4">
+      <b class="min-w-0 flex-1 truncate text-[15px] font-[500]">{props.title}</b>
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function DetailsPanel(props: { overview: JSX.Element; diff: JSX.Element; 
             panel: (
               <>
                 <PanelHead title="Changes" />
-                <div class="flex flex-col px-4 pb-3.5">{props.diff}</div>
+                <div class="flex flex-col px-4 py-3.5">{props.diff}</div>
               </>
             ),
           },

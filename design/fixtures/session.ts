@@ -26,7 +26,7 @@ type ProtoDir = { name: string; dirs?: ProtoDir[]; files?: number[] };
 
 const ref = "#212";
 const self = sessionPath(ref);
-const launched = "2999-01-01T00:00:00Z";
+const launched = new Date(Date.now() - 84 * 60_000).toISOString();
 
 const line = (fields: Partial<LogLine>): LogLine => ({
   kind: "",
@@ -149,14 +149,14 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
   const prurl = url.replace("/issues/", "/pull/");
   const efforts = (s.efforts as string[]).map((e) => e.toLowerCase()).filter((e): e is Effort => ["low", "medium", "high", "max"].includes(e));
 
-  const checks = (F.checks.base as { glyph: string; name: string; time: string }[]).map((c) => ({
+  const checks = (F.checks.base as { glyph: string; name: string; attempt: string; time: string }[]).map((c) => ({
     name: c.name,
     status: "completed",
     conclusion: c.glyph,
     details_url: "",
     started_at: "",
     completed_at: "",
-    attempt: 0,
+    attempt: c.attempt === "Rerun" ? 2 : 1,
     elapsed: c.time,
     glyph: c.glyph,
   }));

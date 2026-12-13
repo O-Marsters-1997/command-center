@@ -21,7 +21,7 @@ export function ResultCard(props: {
       <button
         type="button"
         data-part="header"
-        class="flex h-[38px] w-full cursor-pointer items-center gap-1.5 border-0 border-b border-solid border-border bg-transparent px-0.5 text-left text-[15px] text-muted transition-colors duration-(--motion-fast) ease-(--ease-out) hover:text-fg focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-default disabled:hover:text-muted"
+        class="flex h-[38px] w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 border-b border-solid border-border bg-transparent px-0.5 text-left text-[15px] text-muted transition-colors duration-(--motion-fast) ease-(--ease-out) hover:text-fg focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-default disabled:hover:text-muted"
         aria-expanded={foldable() ? (open() ? "true" : "false") : undefined}
         disabled={!foldable()}
         onClick={() => setOpen((o) => !o)}
