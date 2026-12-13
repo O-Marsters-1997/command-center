@@ -147,6 +147,12 @@ Why a ticket needs Olly: asked, stuck, review, with you, housekeeping, or none. 
 beside its state. It is distinct from the board's attention sections, which group tickets for display.
 _Avoid_: Priority, urgency
 
+**Taken**:
+A ticket Olly has taken over in a terminal. Its Attention is `with_you` whatever its state; the loop
+does not launch it, run auto steps on it or apply any verb but `hand-back`. It is distinct from a held
+intent, the 5-second undo hold.
+_Avoid_: Locked, claimed
+
 **Inbox**:
 The published Frame cut down to tickets with an Attention, ordered asked, stuck, review, with you,
 housekeeping. Served at `/api/inbox`, long-polled by `ccx`.

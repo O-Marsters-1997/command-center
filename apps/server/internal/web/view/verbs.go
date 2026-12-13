@@ -42,6 +42,8 @@ var verbTable = map[derive.Verb]verbPresentation{
 	},
 	derive.VerbRaise:     {section: SectionPR},
 	derive.VerbAdoptHead: {section: SectionPR},
+	derive.VerbTakeOver:  {label: "Take over", key: "t"},
+	derive.VerbHandBack:  {label: "Hand back", key: "h"},
 }
 
 func (r Row) VerbButtons() []VerbButton {
