@@ -236,11 +236,10 @@ function TurnResult(props: {
   run?: JSX.Element;
   settled?: boolean;
   expired?: boolean;
-  diffstat?: { added: number; deleted: number } | undefined;
 }) {
   return (
     <ResultCard
-      diffstat={props.diffstat}
+      diffstat={props.turn.result?.diffstat}
       label={props.turn.run || "Result"}
       runNoun={props.settled ? "transcript" : "run"}
       expired={props.expired}
@@ -302,11 +301,6 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
                 run={<RunItems turn={turn} />}
                 settled={settled()}
                 expired={expired(turn)}
-                diffstat={
-                  props.page.turns.filter((t) => t.result).at(-1) === turn && props.page.review_files
-                    ? { added: props.page.review_added, deleted: props.page.review_deleted }
-                    : undefined
-                }
               />
             </Show>
             <Show when={turn.ask}>

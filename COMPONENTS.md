@@ -935,7 +935,7 @@ Primitive: `ResultCard`
 | `word` | `string \| undefined` | no |  |
 | `meta` | `string \| undefined` | no |  |
 | `foot` | `JSX.Element` | no |  |
-| `diffstat` | `{ added: number; deleted: number } \| undefined` | no |  |
+| `diffstat` | `{ added: number; deleted: number } \| null \| undefined` | no |  |
 | `run` | `JSX.Element` | no |  |
 | `runNoun` | `string` | no |  |
 | `expired` | `boolean \| undefined` | no |  |

@@ -277,6 +277,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
         summary: `${r1.duration} · ${r1.toolCalls} · ${r1.cost}`,
         prurl,
         pr_label: `#${s.pr.number}`,
+        diffstat: { added: files.reduce((n, f) => n + f.a, 0), deleted: files.reduce((n, f) => n + f.d, 0) },
       },
     },
     { run: r2.label, you: F.followUp.text, you_at: launched, log: log(r2.items, null), ask: r2.endings.needs[0].text, result: null },
@@ -309,8 +310,6 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       raw_path: `${self}?log=raw`,
       changes_path: `${self}/changes`,
       review_files: files.length,
-      review_added: files.reduce((n, f) => n + f.a, 0),
-      review_deleted: files.reduce((n, f) => n + f.d, 0),
       insights_path: `${self}?log=insights`,
       insights_on: false,
       insights: {

@@ -7,6 +7,7 @@ func HideShipped(rows []Row, groups []RepoGroup) ([]RepoGroup, int) {
 }
 
 var (
+	AttachDiffstat  = attachDiffstat
 	DetailOf        = detailOf
 	ApplyActivities = applyActivities
 	BuildTray       = buildTray

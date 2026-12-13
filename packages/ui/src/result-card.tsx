@@ -14,7 +14,7 @@ export function ResultCard(props: {
   word?: string | undefined;
   meta?: string | undefined;
   foot?: JSX.Element;
-  diffstat?: { added: number; deleted: number } | undefined;
+  diffstat?: { added: number; deleted: number } | null | undefined;
   run?: JSX.Element;
   runNoun?: string;
   expired?: boolean | undefined;

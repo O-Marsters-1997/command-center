@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
@@ -58,8 +59,6 @@ type SessionPage struct {
 	RawPath        string                        `json:"raw_path"`
 	ChangesPath    string                        `json:"changes_path"`
 	ReviewFiles    int                           `json:"review_files"`
-	ReviewAdded    int                           `json:"review_added"`
-	ReviewDeleted  int                           `json:"review_deleted"`
 	InsightsPath   string                        `json:"insights_path"`
 	InsightsOn     bool                          `json:"insights_on"`
 	Insights       SessionInsights               `json:"insights"`
@@ -108,13 +107,37 @@ type NeedsCard struct {
 	Actions []Action `json:"actions"`
 }
 
+type Diffstat struct {
+	Added   int `json:"added"`
+	Deleted int `json:"deleted"`
+}
+
+func attachDiffstat(turns []Turn, diffs []git.FileDiff) {
+	if len(diffs) == 0 {
+		return
+	}
+	var stat Diffstat
+	for _, d := range diffs {
+		stat.Added += d.Added
+		stat.Deleted += d.Deleted
+	}
+	for i := len(turns) - 1; i >= 0; i-- {
+		if card, ok := turns[i].Result.Get(); ok {
+			card.Diffstat = option.Some(stat)
+			turns[i].Result = option.Some(card)
+			return
+		}
+	}
+}
+
 type ResultCard struct {
-	RunID   int64             `json:"run_id"`
-	Glyph   rderive.GlyphWord `json:"glyph"`
-	Word    string            `json:"word"`
-	Summary string            `json:"summary"`
-	PRURL   string            `json:"prurl"`
-	PRLabel string            `json:"pr_label"`
+	Diffstat option.Option[Diffstat] `json:"diffstat"`
+	RunID    int64                   `json:"run_id"`
+	Glyph    rderive.GlyphWord       `json:"glyph"`
+	Word     string                  `json:"word"`
+	Summary  string                  `json:"summary"`
+	PRURL    string                  `json:"prurl"`
+	PRLabel  string                  `json:"pr_label"`
 }
 
 var resultWords = map[rderive.GlyphWord]string{
@@ -170,7 +193,7 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 		glyph = outcome.Glyph()
 	}
 	return option.Some(ResultCard{
-		RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
+		Diffstat: option.None[Diffstat](), RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
 		Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
 	})
 }
@@ -380,13 +403,10 @@ func (r *Reader) Session(
 			return SessionPage{}, fmt.Errorf("load feature first launch: %w", err)
 		}
 	}
-	reviewFiles, reviewAdded, reviewDeleted := 0, 0, 0
+	reviewFiles := 0
 	if changes, err := r.loadChanges(ctx, now, ref); err == nil {
 		reviewFiles = len(changes.diffs)
-		for _, d := range changes.diffs {
-			reviewAdded += d.Added
-			reviewDeleted += d.Deleted
-		}
+		attachDiffstat(turns, changes.diffs)
 	}
 	machine, err := os.Hostname()
 	if err != nil {
@@ -423,8 +443,6 @@ func (r *Reader) Session(
 		RawPath:        self + "?log=raw",
 		ChangesPath:    self + "/changes",
 		ReviewFiles:    reviewFiles,
-		ReviewAdded:    reviewAdded,
-		ReviewDeleted:  reviewDeleted,
 		InsightsPath:   self + "?log=insights",
 
 		PendingMessages: pendingMessages,

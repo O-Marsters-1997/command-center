@@ -1161,8 +1161,6 @@ export interface SessionPage {
   raw_path: string;
   changes_path: string;
   review_files: number /* int */;
-  review_added: number /* int */;
-  review_deleted: number /* int */;
   insights_path: string;
   insights_on: boolean;
   insights: SessionInsights;
@@ -1203,7 +1201,12 @@ export interface NeedsCard {
   why: string;
   actions: Action[];
 }
+export interface Diffstat {
+  added: number /* int */;
+  deleted: number /* int */;
+}
 export interface ResultCard {
+  diffstat: Option<Diffstat>;
   run_id: number /* int64 */;
   glyph: plan.GlyphWord;
   word: string;
