@@ -228,8 +228,9 @@ func TestSortedChecks_wordAndAttempt(t *testing.T) {
 	got := view.SortedChecks(map[string]derive.CheckState{
 		"lint": {Status: "COMPLETED", Conclusion: "SUCCESS", Attempt: 2},
 		"test": {Status: "COMPLETED", Conclusion: "FAILURE", Attempt: 1},
+		"web":  {Status: "IN_PROGRESS"},
 	})
-	want := []string{"lint Passed Rerun", "test Failed Run 1"}
+	want := []string{"lint Passed Rerun", "test Failed Run 1", "web Running "}
 	var lines []string
 	for _, c := range got {
 		lines = append(lines, c.Name+" "+c.Word+" "+c.AttemptLabel)

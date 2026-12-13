@@ -276,7 +276,7 @@ var checkWords = map[derive.GlyphWord]string{
 	derive.GlyphRunning: "Running",
 }
 
-func checkWord(g derive.GlyphWord) string { return cmp.Or(checkWords[g], "Queued") }
+func checkWord(g derive.GlyphWord) string { return cmp.Or(checkWords[g], "Running") }
 
 func attemptLabel(attempt int) string {
 	switch {
