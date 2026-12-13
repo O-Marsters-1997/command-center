@@ -6,6 +6,17 @@ import type { Option } from "./option";
 export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
 
 //////////
+// source: attention.go
+
+export const AttentionNone = "";
+export const AttentionAsked = "asked";
+export const AttentionStuck = "stuck";
+export const AttentionReview = "review";
+export const AttentionWithYou = "with_you";
+export const AttentionHousekeeping = "housekeeping";
+export type Attention = typeof AttentionNone | typeof AttentionAsked | typeof AttentionStuck | typeof AttentionReview | typeof AttentionWithYou | typeof AttentionHousekeeping;
+
+//////////
 // source: checkstate.go
 
 export interface CheckState {
@@ -77,6 +88,26 @@ export interface IntentStep {
 }
 
 //////////
+// source: question.go
+
+export interface Question {
+  text: string;
+  items: QuestionItem[];
+}
+export interface QuestionItem {
+  q: string;
+  options: QuestionOption[];
+}
+export interface QuestionOption {
+  label: string;
+  detail: string;
+  rec: boolean;
+  pros: string[];
+  cons: string[];
+  note: string;
+}
+
+//////////
 // source: review.go
 
 export const SideOld = "old";
@@ -116,7 +147,9 @@ export const VerbChecks = "checks";
 export const VerbPush = "push";
 export const VerbMerge = "merge";
 export const VerbArm = "arm";
-export type Verb = typeof VerbUnknown | typeof VerbLaunch | typeof VerbKill | typeof VerbReRun | typeof VerbRetryPush | typeof VerbRemoveWorktree | typeof VerbCancel | typeof VerbRefresh | typeof VerbAbort | typeof VerbResolve | typeof VerbFollowUp | typeof VerbImport | typeof VerbTrack | typeof VerbRaise | typeof VerbAdoptHead | typeof VerbRefreshRepo | typeof VerbQuestion | typeof VerbChecks | typeof VerbPush | typeof VerbMerge | typeof VerbArm;
+export const VerbTakeOver = "take-over";
+export const VerbHandBack = "hand-back";
+export type Verb = typeof VerbUnknown | typeof VerbLaunch | typeof VerbKill | typeof VerbReRun | typeof VerbRetryPush | typeof VerbRemoveWorktree | typeof VerbCancel | typeof VerbRefresh | typeof VerbAbort | typeof VerbResolve | typeof VerbFollowUp | typeof VerbImport | typeof VerbTrack | typeof VerbRaise | typeof VerbAdoptHead | typeof VerbRefreshRepo | typeof VerbQuestion | typeof VerbChecks | typeof VerbPush | typeof VerbMerge | typeof VerbArm | typeof VerbTakeOver | typeof VerbHandBack;
 export const RunKindUnknown = "";
 export const RunKindAgent = "agent";
 export const RunKindFollowUp = "follow_up";

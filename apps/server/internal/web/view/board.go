@@ -207,7 +207,7 @@ func deriveRows(
 			InStageAge:     inStageAge,
 			Glyph:          e.State.Glyph(),
 			Alive:          in.Obs.Runs[url].Alive,
-			Verbs:          derive.Verbs(e.State),
+			Verbs:          snap.OfferedVerbs(e),
 			PendingVerbs:   pendingVerbs(in.Intents[url]),
 			Intent:         e.Intent,
 			Branch:         t.Branch,

@@ -177,6 +177,7 @@ type Ticket struct {
 	Feature     string
 	SyncedAt    sql.NullTime
 	WithdrawnAt sql.NullTime
+	TakenAt     sql.NullTime
 }
 
 type UtilizationInterval struct {

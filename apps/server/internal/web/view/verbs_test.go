@@ -33,6 +33,20 @@ func TestKeymap_SessionVerbKeysMatchButtons(t *testing.T) {
 	}
 }
 
+func TestVerbTable_KeysAvoidReservedKeys(t *testing.T) {
+	t.Parallel()
+
+	row := view.Row{}
+	for _, verb := range derive.AllVerbs() {
+		row.Availabilities = append(row.Availabilities, derive.Availability{Verb: verb})
+	}
+	for _, button := range row.VerbButtons() {
+		if slices.Contains(view.ReservedKeys, button.Key) {
+			t.Errorf("verb %s key %q is reserved", button.Verb, button.Key)
+		}
+	}
+}
+
 func TestRow_VerbButtons(t *testing.T) {
 	t.Parallel()
 
@@ -48,7 +62,7 @@ func TestRow_VerbButtons(t *testing.T) {
 	}
 	want := []view.VerbButton{
 		{Verb: derive.VerbReRun, Label: "re-run", Key: "r", Section: view.SectionRun, Available: true, Pending: true},
-		{Verb: derive.VerbRaise, Label: "raise", Section: view.SectionPR, Why: "PR #212 exists"},
+		{Verb: derive.VerbRaise, Label: "Raise PR", Key: "i", Section: view.SectionPR, Why: "PR #212 exists"},
 		{Verb: derive.VerbCancel, Label: "disarm", Section: view.SectionRun, Why: "not offered while Running"},
 		{
 			Verb: derive.VerbKill, Label: "kill", Section: view.SectionDanger, Available: true,
