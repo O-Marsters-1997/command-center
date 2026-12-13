@@ -3,11 +3,70 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
+
+func TestRun_Verb(t *testing.T) {
+	t.Parallel()
+
+	serve := func(t *testing.T, status int, reason string, got *url.Values) string {
+		t.Helper()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/inbox" {
+				if _, err := w.Write([]byte(`{"rows":[{"ticket":"o/r#1","url":"sandbox://CC-1"}]}`)); err != nil {
+					t.Error(err)
+				}
+				return
+			}
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+			}
+			*got = r.PostForm
+			http.Error(w, reason, status)
+		}))
+		t.Cleanup(srv.Close)
+		return srv.URL
+	}
+
+	t.Run("accepted posts the ticket url, verb and note", func(t *testing.T) {
+		t.Parallel()
+		var got url.Values
+		base := serve(t, http.StatusSeeOther, "", &got)
+		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "follow-up", "--note", "go on"}, &bytes.Buffer{})
+		if err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if got.Get("ticket") != "sandbox://CC-1" || got.Get("verb") != "follow-up" || got.Get("prompt") != "go on" {
+			t.Errorf("posted %v, want ticket sandbox://CC-1, verb follow-up, prompt go on", got)
+		}
+	})
+
+	t.Run("refused carries cc's reason and is not unreachable", func(t *testing.T) {
+		t.Parallel()
+		var got url.Values
+		base := serve(t, http.StatusConflict, "not offered while Running", &got)
+		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "not offered while Running") || errors.Is(err, errUnreachable) {
+			t.Errorf("run error = %v, want cc's reason and not errUnreachable", err)
+		}
+	})
+
+	t.Run("unreachable when cc is down", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.NotFoundHandler())
+		base := srv.URL
+		srv.Close()
+		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
+		if !errors.Is(err, errUnreachable) {
+			t.Errorf("run error = %v, want errUnreachable", err)
+		}
+	})
+}
 
 func TestRun(t *testing.T) {
 	t.Parallel()
