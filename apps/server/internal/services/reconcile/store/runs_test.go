@@ -753,7 +753,7 @@ func TestStore_SessionRunsForTicket(t *testing.T) {
 			t.Fatalf("SessionRunsForTicket: %v", err)
 		}
 		want := []storepkg.SessionRun{{ID: int64(launchID)}, {ID: int64(followID), Message: "go on"}}
-		if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(storepkg.SessionRun{}, "Cost", "Metrics")); diff != "" {
+		if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(storepkg.SessionRun{}, "Cost", "Metrics", "Started")); diff != "" {
 			t.Errorf("SessionRunsForTicket(%s) mismatch (-want +got):\n%s", ticket, diff)
 		}
 	})

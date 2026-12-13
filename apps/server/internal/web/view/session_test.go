@@ -235,6 +235,7 @@ func TestReader_Session(t *testing.T) {
 			Text: text,
 			Lead: "Implement the rail so that every feature group folds and…",
 			Kept: true,
+			At:   "2026-08-20T12:00:00Z",
 		}
 		if diff := cmp.Diff(want, page.Prompt); diff != "" {
 			t.Errorf("Session(acme/web/1) prompt mismatch (-want +got):\n%s", diff)
