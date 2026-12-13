@@ -3,7 +3,9 @@ package view
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 	"time"
@@ -54,7 +56,7 @@ type Turn struct {
 }
 
 func (r *Reader) Transcript(ctx context.Context, now time.Time, ref SessionRef) (Transcript, error) {
-	board, row, err := r.sessionRow(ctx, now, ref)
+	board, row, _, err := r.readSessionRow(ctx, now, ref)
 	if err != nil {
 		return Transcript{}, err
 	}
@@ -78,8 +80,8 @@ func (r *Reader) Transcript(ctx context.Context, now time.Time, ref SessionRef) 
 		}
 		out.Runs[i] = tr
 	}
-	if len(runs) > 0 {
-		out.Ctx = lastContext(runs[len(runs)-1].LogPath)
+	for i := len(runs) - 1; i >= 0 && out.Ctx == nil; i-- {
+		out.Ctx = lastContext(runs[i].LogPath)
 	}
 	return out, nil
 }
@@ -103,7 +105,11 @@ func runTurns(run reconcile.TicketRun, end RunEnd) ([]Turn, error) {
 	} else if run.Prompt != "" {
 		turns = append(turns, Turn{Who: TurnYou, Body: run.Prompt})
 	}
-	if data, err := os.ReadFile(run.LogPath); err == nil {
+	data, err := os.ReadFile(run.LogPath)
+	if err != nil && run.LogPath != "" && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("read log of run %d: %w", run.ID, err)
+	}
+	if err == nil {
 		parsed, err := agentlog.Parse(bytes.NewReader(data))
 		if err != nil {
 			return nil, fmt.Errorf("parse log of run %d: %w", run.ID, err)
