@@ -724,7 +724,7 @@ function SessionBody(props: { page: SessionPage }) {
         >
           <div
             data-part="scroll-inner"
-            class="mx-auto w-full max-w-(--col-w) min-w-0 px-8 [&>*+*]:mt-[18px] pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
+            class="mx-auto w-full max-w-(--col-w) min-w-0 px-8 min-[900px]:px-14 [&>*+*]:mt-[18px] pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
           >
             <Show when={props.page.settled}>
               {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}

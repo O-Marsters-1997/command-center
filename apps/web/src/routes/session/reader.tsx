@@ -332,7 +332,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
     { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
   ];
   return (
-    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 py-2 pr-3 pl-8 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 py-2 pr-3 pl-8 min-[900px]:pl-14 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
       <a data-component="icon-button" class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
         <Icon name="back" />
       </a>
@@ -487,7 +487,7 @@ function Composer(props: { page: SessionPage }) {
 
 export function Dock(props: { page: SessionPage; verbs: Verbs }) {
   return (
-    <div data-part="dock" class="mx-auto flex w-full max-w-(--col-w) flex-col gap-2 px-8 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
+    <div data-part="dock" class="mx-auto flex w-full max-w-(--col-w) flex-col gap-2 px-8 min-[900px]:px-14 pb-4 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
       <Show when={props.page.card}>
         {(card) => (
           <NeedsCard tone={card().tone} glyph={props.page.row.glyph} word={card().word} title={card().title} why={card().why}>
