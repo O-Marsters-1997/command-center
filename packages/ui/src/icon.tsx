@@ -2,7 +2,7 @@ import { Match, Switch } from "solid-js";
 import { tv } from "tailwind-variants";
 
 export const icon = tv({
-  base: "flex-none fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5] [:where(&)]:size-4",
+  base: "flex-none fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.2] [:where(&)]:size-4",
 });
 
 export const iconNames = [
@@ -33,6 +33,17 @@ export const iconNames = [
   "check",
   "log",
   "settings",
+  "arrow",
+  "shield",
+  "wrench",
+  "terminal",
+  "pencil",
+  "file",
+  "checks",
+  "details",
+  "changes",
+  "folder",
+  "branch",
 ] as const;
 
 export type IconName = (typeof iconNames)[number];
@@ -147,6 +158,48 @@ export function Icon(props: { name: IconName; class?: string }) {
         </Match>
         <Match when={props.name === "check"}>
           <path d="M3.5 8.5l3 3 6-7" />
+        </Match>
+        <Match when={props.name === "arrow"}>
+          <path d="M4 12L12 4M6 4h6v6" />
+        </Match>
+        <Match when={props.name === "shield"}>
+          <path d="M8 2.5l4.5 1.5v3.5c0 3-2 5-4.5 6-2.5-1-4.5-3-4.5-6V4z" />
+        </Match>
+        <Match when={props.name === "wrench"}>
+          <path d="M10.6 3.7a3 3 0 00-3.7 3.9l-3.5 3.5a1.2 1.2 0 001.7 1.7l3.5-3.5a3 3 0 003.9-3.7l-1.6 1.6-1.3-.3-.3-1.3z" />
+        </Match>
+        <Match when={props.name === "terminal"}>
+          <rect x="2" y="3" width="12" height="10" rx="1.5" />
+          <path d="M4.5 6.5L6.5 8l-2 1.5M8 10h3" />
+        </Match>
+        <Match when={props.name === "pencil"}>
+          <path d="M10.5 3l2.5 2.5-7 7H3.5V10z" />
+          <path d="M9 4.5L11.5 7" />
+        </Match>
+        <Match when={props.name === "file"}>
+          <path d="M4 2.5h5l3 3v8H4z" />
+          <path d="M9 2.5v3h3" />
+        </Match>
+        <Match when={props.name === "checks"}>
+          <path d="M2.5 4.5l1.5 1.5 2.5-3M2.5 11l1.5 1.5 2.5-3M8.5 4.5h5M8.5 11h5" />
+        </Match>
+        <Match when={props.name === "details"}>
+          <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+          <path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" />
+        </Match>
+        <Match when={props.name === "changes"}>
+          <circle cx="4.5" cy="4" r="1.5" />
+          <circle cx="11.5" cy="12" r="1.5" />
+          <path d="M4.5 5.5v3a2 2 0 002 2h3.5M11.5 10.5v-3a2 2 0 00-2-2H6" />
+        </Match>
+        <Match when={props.name === "folder"}>
+          <path d="M2.5 4.5a1 1 0 011-1h3l1.5 1.5h4.5a1 1 0 011 1v6a1 1 0 01-1 1h-9a1 1 0 01-1-1z" />
+        </Match>
+        <Match when={props.name === "branch"}>
+          <circle cx="5" cy="4" r="1.5" />
+          <circle cx="5" cy="12" r="1.5" />
+          <circle cx="11" cy="6" r="1.5" />
+          <path d="M5 5.5v5M11 7.5c0 2-2 2.5-6 3" />
         </Match>
       </Switch>
     </svg>

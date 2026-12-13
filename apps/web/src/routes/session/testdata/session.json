@@ -463,7 +463,8 @@
    "ask": "",
    "result": {
     "run_id": 1,
-    "summary": "1m 30s · 3 tool calls",
+    "worked": "Worked for 1m 30s",
+    "stats": ["3 tool calls"],
     "prurl": "https://github.com/acme/api/pull/9",
     "pr_label": "#9"
    }

@@ -108,7 +108,8 @@ type ResultCard struct {
 	RunID   int64             `json:"run_id"`
 	Glyph   rderive.GlyphWord `json:"glyph"`
 	Word    string            `json:"word"`
-	Summary string            `json:"summary"`
+	Worked  string            `json:"worked"`
+	Stats   []string          `json:"stats"`
 	PRURL   string            `json:"prurl"`
 	PRLabel string            `json:"pr_label"`
 }
@@ -149,13 +150,13 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 	for _, n := range m.Tools {
 		calls += n
 	}
-	var parts []string
+	worked := "Worked"
 	if wall, ok := m.Wall.Get(); ok {
-		parts = append(parts, transcripts.FormatShort(wall))
+		worked = "Worked for " + transcripts.FormatShort(wall)
 	}
-	parts = append(parts, strconv.Itoa(calls)+" tool calls")
+	stats := []string{strconv.Itoa(calls) + " tool calls"}
 	if cost, ok := r.Cost.Get(); ok && formatUSD(cost) != "" {
-		parts = append(parts, formatUSD(cost))
+		stats = append(stats, formatUSD(cost))
 	}
 	label := ""
 	if row.PRNumber > 0 {
@@ -167,7 +168,7 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 	}
 	return option.Some(ResultCard{
 		RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
-		Summary: strings.Join(parts, " · "), PRURL: row.PRURL, PRLabel: label,
+		Worked: worked, Stats: stats, PRURL: row.PRURL, PRLabel: label,
 	})
 }
 

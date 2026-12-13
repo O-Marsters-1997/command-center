@@ -40,25 +40,28 @@ test("the session reads as a conversation under one header bar", async () => {
   expect(article?.querySelector("header h1")?.textContent).toBe(page.row.title);
   expect(article?.querySelector("header .glyph")?.getAttribute("data-glyph")).toBe("attention");
   const card = container.querySelector("section[aria-label='Run 1 result']");
-  expect(card?.textContent).toContain("1m 30s · 3 tool calls");
+  expect(card?.querySelector("[data-part=header]")?.textContent).toContain("Worked for 1m 30s");
+  expect(card?.querySelector("[data-part=foot]")?.textContent).toContain("3 tool calls");
   expect(card?.querySelector("a")?.textContent).toBe("#9");
-  const marks = [...container.querySelectorAll("article div")].filter((el) => /^Run \d$/.test(el.textContent ?? ""));
-  expect(marks.map((el) => el.textContent)).toEqual(["Run 2"]);
+  expect(container.querySelector("section[aria-label='Run 2 result']")).not.toBeNull();
   expect(container.querySelector("[data-queued]")?.textContent).toContain("Also add a test");
   expect(container.querySelector("section[aria-label='Needs you'] h2")?.textContent).toBe(page.card?.title);
 });
 
-test("a finished run folds into its result card until it is shown", async () => {
-  const { container, getByRole } = await mount();
+const runHeader = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>("section[aria-label='Run 1 result'] [data-part=header]");
+
+test("a finished run folds under its Worked-for line until it is shown", async () => {
+  const { container } = await mount();
   expect(container.querySelector("details.group\\/tg")).toBeNull();
 
   await interact("show the first run", async () => {
-    getByRole("button", { name: "Show run" }).click();
+    runHeader(container)?.click();
     flush();
   });
 
   expect(container.querySelector("details.group\\/tg summary")?.textContent).toContain("Read 2 files, edited 1 file");
-  expect(getByRole("button", { name: "Hide run" }).getAttribute("aria-expanded")).toBe("true");
+  expect(runHeader(container)?.getAttribute("aria-expanded")).toBe("true");
 });
 
 const settledPage = (expired: boolean): SessionPage => ({
@@ -82,21 +85,21 @@ const settledPage = (expired: boolean): SessionPage => ({
 test("a settled ticket shows its summary, offers no composer and keeps the transcript behind a button", async () => {
   expect(await mount(page).then((v) => v.container.querySelector("textarea"))).not.toBeNull();
   cleanup();
-  const { container, getByRole } = await mount(settledPage(false));
+  const { container } = await mount(settledPage(false));
 
   const summary = container.querySelector("section[aria-label='Settled summary']");
   expect(summary?.textContent).toContain("Merged");
   expect(summary?.textContent).toContain("2h 00m");
   expect(summary?.querySelector("a")?.getAttribute("href")).toBe("https://github.com/acme/api/pull/9");
   expect(container.querySelector("textarea")).toBeNull();
-  expect(getByRole("button", { name: "Show transcript" })).toBeDefined();
+  expect(runHeader(container)?.disabled).toBe(false);
 });
 
 test("a run whose log expired says so instead of offering the transcript", async () => {
-  const { container, queryByRole } = await mount(settledPage(true));
+  const { container } = await mount(settledPage(true));
 
-  expect(queryByRole("button", { name: "Show transcript" })).toBeNull();
-  expect(container.querySelector("section[aria-label='Run 1 result']")?.textContent).toContain("Transcript expired");
+  expect(runHeader(container)?.disabled).toBe(true);
+  expect(runHeader(container)?.textContent).toContain("transcript expired");
 });
 
 test("the details panel lists the figures, checks, runs and tool calls", async () => {

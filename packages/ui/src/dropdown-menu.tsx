@@ -2,6 +2,7 @@ import { DropdownMenu as Primitive } from "@kobalte/core/dropdown-menu";
 import { For, Show } from "solid-js";
 import { button } from "./button.tsx";
 import { Icon, type IconName } from "./icon.tsx";
+import { Kbd } from "./kbd.tsx";
 
 export type MenuItem = {
   label: string;
@@ -11,6 +12,8 @@ export type MenuItem = {
   hint?: string;
   /** Items with different groups are split by a separator. */
   group?: string;
+  /** The keyboard shortcut, shown as a keycap on enabled items. */
+  key?: string;
 };
 
 /**
@@ -24,6 +27,8 @@ export function DropdownMenu(props: {
   triggerClass?: string;
   component?: string;
   chevron?: boolean;
+  /** Heads the open menu. */
+  title?: string;
 }) {
   return (
     <Primitive>
@@ -43,7 +48,10 @@ export function DropdownMenu(props: {
         </Show>
       </Primitive.Trigger>
       <Primitive.Portal>
-        <Primitive.Content class="z-50 flex min-w-56 flex-col gap-px rounded-sm bg-overlay p-1 shadow-overlay">
+        <Primitive.Content class="z-50 flex max-w-[360px] min-w-[200px] flex-col gap-px rounded-sm bg-overlay p-1 shadow-overlay">
+          <Show when={props.title}>
+            <div class="px-2 pt-1.5 pb-1 text-sm text-meta">{props.title}</div>
+          </Show>
           <For each={props.items}>
             {(item, i) => (
               <>
@@ -51,13 +59,18 @@ export function DropdownMenu(props: {
                   <Primitive.Separator class="my-1 border-0 border-t border-border-soft" />
                 </Show>
                 <Primitive.Item
-                  class="flex h-8 cursor-pointer items-center gap-3 rounded-sm px-2 text-fg outline-none data-disabled:cursor-default data-disabled:text-meta data-highlighted:bg-hover"
+                  class="flex h-8 cursor-pointer items-center gap-2.5 rounded-xs px-2 whitespace-nowrap text-fg outline-none data-disabled:cursor-default data-disabled:text-meta data-highlighted:bg-hover"
                   disabled={item.disabled ?? false}
                   onSelect={() => item.onSelect()}
                 >
-                  <span class="flex-1">{item.label}</span>
+                  <span class="flex-1 shrink-0">{item.label}</span>
                   <Show when={item.hint}>
-                    <span class="text-sm text-meta">{item.hint}</span>
+                    <span class="min-w-0 truncate text-sm text-meta" title={item.hint}>
+                      {item.hint}
+                    </span>
+                  </Show>
+                  <Show when={!item.disabled && item.key}>
+                    {(key) => <Kbd aria-hidden="true">{key()}</Kbd>}
                   </Show>
                 </Primitive.Item>
               </>

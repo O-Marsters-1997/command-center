@@ -107,7 +107,7 @@ func TestReader_Session(t *testing.T) {
 		}{{derive.GlyphDone, "Done"}, {derive.GlyphFailed, "Failed"}}
 		for i, turn := range page.Turns {
 			want := view.ResultCard{
-				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Summary: "1m 30s · 0 tool calls",
+				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Worked: "Worked for 1m 30s", Stats: []string{"0 tool calls"},
 			}
 			if diff := cmp.Diff(want, turn.Result.Unwrap()); diff != "" {
 				t.Errorf("Session(acme/web/1) turn %d result mismatch (-want +got):\n%s", i, diff)

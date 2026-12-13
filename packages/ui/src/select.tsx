@@ -15,7 +15,7 @@ export const select = tv({
       "inline-flex cursor-pointer items-center justify-between whitespace-nowrap focus-visible:shadow-focus",
     icon: "size-3",
     content: "z-50 max-h-72 overflow-auto rounded-sm border border-border bg-surface p-1 shadow-overlay",
-    item: "flex min-h-7 cursor-pointer items-center rounded-sm px-2 outline-none data-highlighted:bg-surface-2 data-selected:font-medium",
+    item: "flex min-h-7 cursor-pointer items-center rounded-sm px-2 outline-none focus-visible:shadow-none data-highlighted:bg-surface-2 data-selected:font-medium",
   },
   variants: {
     variant: {
@@ -28,7 +28,7 @@ export const select = tv({
         content: "min-w-[200px] max-w-[360px] border-0 border-fg bg-overlay",
         item: "min-h-8 gap-2.5 rounded-[4px] px-2 text-ui text-fg data-selected:font-normal",
         trigger:
-          "flex h-[26px] gap-[3px] rounded-sm border-0 bg-transparent pr-1.5 pl-2 text-sm text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",
+          "flex h-8 gap-[3px] rounded-sm border-0 bg-transparent pr-1.5 pl-2 text-[15px] text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",
       },
     },
   },
@@ -73,7 +73,7 @@ export function Select(props: SelectProps) {
       optionTextValue="label"
       multiple={false}
       placement={props.variant === "chip" ? "top-start" : "bottom"}
-      gutter={props.variant === "chip" ? 10 : 8}
+      gutter={props.variant === "chip" ? 6 : 8}
       value={chosen()}
       disallowEmptySelection
       onChange={(choice) => {

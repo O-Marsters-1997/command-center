@@ -73,15 +73,15 @@ function logItem(it: Item): LogItem {
   return { kind: "calls", line: line({}), group, folded: true, first_fail: false };
 }
 
-const log = (items: Item[], final: string | null): LogDetail => ({
+const log = (items: Item[], final: string | null, wall: string): LogDetail => ({
   path: "",
   streaming: false,
   lines: 0,
   phase_count: 1,
   phases: [{ skill: "", note: "", at: "", items: items.map(logItem) }],
   stream_path: "",
-  worked: { label: "", stats: "" },
-  summary: { wall: "", turns: 0 },
+  worked: { label: `Worked for ${wall}`, stats: "" },
+  summary: { wall, turns: 0 },
   final: final === null ? null : say(final),
 });
 
@@ -158,6 +158,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     completed_at: "",
     attempt: 0,
     elapsed: c.time,
+    glyph: c.glyph,
   }));
 
   const verbs: Record<string, VerbButton["verb"]> = { rerun: "re-run", raisepr: "raise", disarm: "cancel" };
@@ -256,18 +257,19 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     {
       run: r1.label,
       you: "",
-      log: log(r1.items, r1.final),
+      log: log(r1.items, r1.final, r1.duration),
       ask: "",
       result: {
         run_id: 1,
         glyph: "done",
         word: "Done",
-        summary: `${r1.duration} · ${r1.toolCalls} · ${r1.cost}`,
+        worked: `Worked for ${r1.duration}`,
+        stats: [r1.toolCalls, r1.cost],
         prurl,
         pr_label: `#${s.pr.number}`,
       },
     },
-    { run: r2.label, you: F.followUp.text, log: log(r2.items, null), ask: r2.endings.needs[0].text, result: null },
+    { run: r2.label, you: F.followUp.text, log: log(r2.items, null, r2.card.duration), ask: r2.endings.needs[0].text, result: null },
   ];
 
   const c = F.cards.needs;
@@ -309,9 +311,13 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
           pct: t.pct,
         })),
         stages: [],
-        runs: (F.runs as { step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]).map(
+        runs: (
+          F.runs as { run: string; glyph: string; step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]
+        ).map(
           (r, i) => ({
             id: i + 1,
+            run_group: r.run,
+            glyph: r.glyph === "live" ? state.glyph : r.glyph,
             step: r.step,
             start: r.start,
             duration: r.duration,

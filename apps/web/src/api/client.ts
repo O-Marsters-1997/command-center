@@ -7,20 +7,33 @@ export type Fields = FormData | URLSearchParams | Record<string, string>;
 
 const previewKey = "cc-preview-data";
 
-if (import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "1") {
-  localStorage.setItem(previewKey, "1");
+export const previewSources = ["live", "capture", "prototype"] as const;
+export type PreviewSource = (typeof previewSources)[number];
+
+const fromParam: Record<string, PreviewSource> = { "0": "live", "1": "capture", prototype: "prototype" };
+const requested = import.meta.env.DEV ? fromParam[new URLSearchParams(location.search).get("preview") ?? ""] : undefined;
+if (requested === "live") localStorage.removeItem(previewKey);
+else if (requested) localStorage.setItem(previewKey, requested === "capture" ? "1" : requested);
+
+export function previewSource(): PreviewSource {
+  if (!import.meta.env.DEV) return "live";
+  const stored = localStorage.getItem(previewKey);
+  return stored === "1" ? "capture" : stored === "prototype" ? "prototype" : "live";
 }
 
-export const previewing = () => import.meta.env.DEV && localStorage.getItem(previewKey) === "1";
+export const previewing = () => previewSource() !== "live";
 
-export function togglePreview() {
-  if (previewing()) localStorage.removeItem(previewKey);
-  else localStorage.setItem(previewKey, "1");
+export function choosePreview(source: PreviewSource) {
+  if (source === "live") localStorage.removeItem(previewKey);
+  else localStorage.setItem(previewKey, source === "capture" ? "1" : source);
   location.reload();
 }
 
 export async function request(path: string, init?: RequestInit): Promise<Response> {
-  if (import.meta.env.DEV && previewing()) return (await import("./preview/fixtures.ts")).previewResponse(path, init);
+  if (import.meta.env.DEV && previewSource() === "capture")
+    return (await import("./preview/fixtures.ts")).previewResponse(path, init);
+  if (import.meta.env.DEV && previewSource() === "prototype")
+    return (await import("./preview/prototype.ts")).prototypeResponse(path, init);
   const res = await fetch(path, init);
   if (res.status === 503) {
     const banner = (await res

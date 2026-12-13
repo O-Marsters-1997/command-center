@@ -206,6 +206,7 @@ Tooling:
   Each capture of the live demo rewrites the whole file, so parallel tickets conflict on it. A ticket
   may recapture locally to check its route, then `git restore` it before committing. It is
   recaptured once on the feature branch after the wave merges.
-- `.github/**`, `go.mod`, `go.sum` are deny-listed for agent pushes. Work that needs a CI change
-  stops and says so. Work that needs a Go dependency imports it, then stops and names the `go get`
-  for a human to run on the branch.
+- `go.mod` and `go.sum` are deny-listed for agent pushes (`.command-centre.toml`). Work that
+  needs a Go dependency imports it, then stops and names the `go get` for a human to run on the
+  branch. `.github/**` is protected, not denied: an agent may change CI, and the PR is labelled
+  `cc-protected` and lists the path ([ADR 23](docs/adr/0023-protected-paths-push-and-are-shown-loudly.md)).

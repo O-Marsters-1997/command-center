@@ -30,6 +30,7 @@
     font: var(--text-ui)/var(--leading-ui) var(--font-sans);
     font-feature-settings: "cv01", "ss03";
     letter-spacing: var(--tracking-tight);
+    -webkit-font-smoothing: antialiased;
   }
 
   code,

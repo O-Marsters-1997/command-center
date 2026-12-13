@@ -183,5 +183,5 @@ export function activityViews(p: Prototype): Record<string, unknown> {
     older_note: V.older,
     progress: { title: V.progress.title, count: inProgress.length, empty: V.progress.empty },
   } satisfies ActivityPage;
-  return { "/activity": page, "/memory": memory(p) };
+  return { "/activity": page, "/activity/tray": page.tray, "/memory": memory(p) };
 }
