@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -109,7 +111,8 @@ func TestReader_Session(t *testing.T) {
 			want := view.ResultCard{
 				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Worked: "Worked for 1m 30s", Stats: []string{"0 tool calls"},
 			}
-			if diff := cmp.Diff(want, turn.Result.Unwrap()); diff != "" {
+			equate := cmpopts.EquateComparable(option.Option[view.Diffstat]{})
+			if diff := cmp.Diff(want, turn.Result.Unwrap(), equate); diff != "" {
 				t.Errorf("Session(acme/web/1) turn %d result mismatch (-want +got):\n%s", i, diff)
 			}
 		}
@@ -191,6 +194,13 @@ func TestReader_Session(t *testing.T) {
 			if want := fmt.Sprintf("Run %d", i+1); turn.Run != want {
 				t.Errorf("Session(acme/web/1) turn %d run = %q, want %q", i, turn.Run, want)
 			}
+			wantAt := ""
+			if i > 0 {
+				wantAt = "2026-08-20T12:00:00Z"
+			}
+			if turn.YouAt != wantAt {
+				t.Errorf("Session(acme/web/1) turn %d you_at = %q, want %q", i, turn.YouAt, wantAt)
+			}
 		}
 	})
 
@@ -231,15 +241,71 @@ func TestReader_Session(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Session(acme/web/1): %v", err)
 		}
+		if host, err := os.Hostname(); err != nil || page.Machine != host {
+			t.Errorf("Session(acme/web/1) machine = %q, want hostname %q (err %v)", page.Machine, host, err)
+		}
 		want := view.Prompt{
 			Text: text,
 			Lead: "Implement the rail so that every feature group folds and…",
 			Kept: true,
+			At:   "2026-08-20T12:00:00Z",
 		}
 		if diff := cmp.Diff(want, page.Prompt); diff != "" {
 			t.Errorf("Session(acme/web/1) prompt mismatch (-want +got):\n%s", diff)
 		}
 	})
+}
+
+func TestAttachDiffstat(t *testing.T) {
+	t.Parallel()
+	card := func() option.Option[view.ResultCard] {
+		return option.Some(view.ResultCard{Glyph: derive.GlyphDone, Diffstat: option.None[view.Diffstat]()})
+	}
+	failed := option.Some(view.ResultCard{Glyph: derive.GlyphFailed, Diffstat: option.None[view.Diffstat]()})
+	diffs := []git.FileDiff{{Path: "a.go", Added: 3, Deleted: 1}, {Path: "b.go", Added: 4, Deleted: 2}}
+	tests := []struct {
+		name  string
+		turns []view.SessionTurn
+		diffs []git.FileDiff
+		want  []option.Option[view.Diffstat]
+	}{
+		{
+			name:  "totals the diff onto the last turn with a result",
+			turns: []view.SessionTurn{{Result: card()}, {Result: card()}, {Result: option.None[view.ResultCard]()}},
+			diffs: diffs,
+			want: []option.Option[view.Diffstat]{
+				option.None[view.Diffstat](), option.Some(view.Diffstat{Added: 7, Deleted: 3}), option.None[view.Diffstat](),
+			},
+		},
+		{
+			name:  "skips a trailing failed card",
+			turns: []view.SessionTurn{{Result: card()}, {Result: failed}},
+			diffs: diffs,
+			want: []option.Option[view.Diffstat]{
+				option.Some(view.Diffstat{Added: 7, Deleted: 3}), option.None[view.Diffstat](),
+			},
+		},
+		{
+			name:  "leaves cards alone when nothing changed",
+			turns: []view.SessionTurn{{Result: card()}},
+			want:  []option.Option[view.Diffstat]{option.None[view.Diffstat]()},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			view.AttachDiffstat(tt.turns, tt.diffs)
+			for i, turn := range tt.turns {
+				got := option.None[view.Diffstat]()
+				if c, ok := turn.Result.Get(); ok {
+					got = c.Diffstat
+				}
+				if got != tt.want[i] {
+					t.Errorf("turn %d diffstat = %v, want %v", i, got, tt.want[i])
+				}
+			}
+		})
+	}
 }
 
 func TestSessionInsights_RunRowsGlyphAndGroup(t *testing.T) {

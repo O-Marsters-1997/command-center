@@ -434,6 +434,7 @@ type SessionRun struct {
 	Outcome  string
 	Cost     option.Option[float64]
 	Metrics  option.Option[agentlog.RunMetrics]
+	Started  option.Option[time.Time]
 }
 
 func (s *Store) SessionRunsForTicket(ctx context.Context, ticketID string) ([]SessionRun, error) {
@@ -447,6 +448,10 @@ func (s *Store) SessionRunsForTicket(ctx context.Context, ticketID string) ([]Se
 			ID: row.ID, LogPath: row.LogPath, Message: row.Message, Question: row.Question,
 			Prompt: row.Prompt, Step: workflow.StepName(row.Step), Model: row.Model, Outcome: row.Outcome,
 			Cost: optFloat(row.CostUsd), Metrics: option.None[agentlog.RunMetrics](),
+			Started: option.None[time.Time](),
+		}
+		if row.ProcStartedAt.Valid {
+			run.Started = option.Some(row.ProcStartedAt.Time)
 		}
 		if string(row.Metrics) != "null" {
 			var m agentlog.RunMetrics

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
@@ -85,6 +86,7 @@ type SessionPage struct {
 	FixCIPrompt    string                 `json:"fix_ci_prompt"`
 	HasLog         bool                   `json:"has_log"`
 	Worked         transcripts.WorkedLine `json:"worked"`
+	Machine        string                 `json:"machine"`
 	ProtectedLinks []ProtectedLink        `json:"protected_links"`
 	Copy           SessionCopy            `json:"copy"`
 }
@@ -105,14 +107,38 @@ type NeedsCard struct {
 	Actions []Action `json:"actions"`
 }
 
+type Diffstat struct {
+	Added   int `json:"added"`
+	Deleted int `json:"deleted"`
+}
+
+func attachDiffstat(turns []SessionTurn, diffs []git.FileDiff) {
+	if len(diffs) == 0 {
+		return
+	}
+	var stat Diffstat
+	for _, d := range diffs {
+		stat.Added += d.Added
+		stat.Deleted += d.Deleted
+	}
+	for i := len(turns) - 1; i >= 0; i-- {
+		if card, ok := turns[i].Result.Get(); ok && card.Glyph == rderive.GlyphDone {
+			card.Diffstat = option.Some(stat)
+			turns[i].Result = option.Some(card)
+			return
+		}
+	}
+}
+
 type ResultCard struct {
-	RunID   int64             `json:"run_id"`
-	Glyph   rderive.GlyphWord `json:"glyph"`
-	Word    string            `json:"word"`
-	Worked  string            `json:"worked"`
-	Stats   []string          `json:"stats"`
-	PRURL   string            `json:"prurl"`
-	PRLabel string            `json:"pr_label"`
+	Diffstat option.Option[Diffstat] `json:"diffstat"`
+	RunID    int64                   `json:"run_id"`
+	Glyph    rderive.GlyphWord       `json:"glyph"`
+	Word     string                  `json:"word"`
+	Worked   string                  `json:"worked"`
+	Stats    []string                `json:"stats"`
+	PRURL    string                  `json:"prurl"`
+	PRLabel  string                  `json:"pr_label"`
 }
 
 var resultWords = map[rderive.GlyphWord]string{
@@ -168,7 +194,7 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 		glyph = outcome.Glyph()
 	}
 	return option.Some(ResultCard{
-		RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
+		Diffstat: option.None[Diffstat](), RunID: r.ID, Glyph: glyph, Word: resultWords[glyph],
 		Worked: worked, Stats: stats, PRURL: row.PRURL, PRLabel: label,
 	})
 }
@@ -237,6 +263,7 @@ func buildSteps(runs []reconcile.SessionRun, in stepInputs) ([]StepCell, option.
 type SessionTurn struct {
 	Run    string                    `json:"run"`
 	You    string                    `json:"you"`
+	YouAt  string                    `json:"you_at"`
 	Log    transcripts.LogDetail     `json:"log"`
 	Ask    string                    `json:"ask"`
 	Result option.Option[ResultCard] `json:"result"`
@@ -246,6 +273,15 @@ type Prompt struct {
 	Text string `json:"text"`
 	Lead string `json:"lead"`
 	Kept bool   `json:"kept"`
+	At   string `json:"at"`
+}
+
+func startStamp(run reconcile.SessionRun) string {
+	started, ok := run.Started.Get()
+	if !ok {
+		return ""
+	}
+	return started.UTC().Format(time.RFC3339)
 }
 
 type SessionRef struct {
@@ -349,6 +385,9 @@ func (r *Reader) Session(
 	if !prompt.Kept && len(runs) > 0 && runs[0].Prompt != "" {
 		prompt = keptPrompt(runs[0].Prompt)
 	}
+	if len(runs) > 0 {
+		prompt.At = startStamp(runs[0])
+	}
 	var rawLog transcripts.RawLog
 	if filter, ok := raw.Get(); ok {
 		if rawLog, err = transcripts.ReadRaw(row.LogPath, filter); err != nil {
@@ -368,8 +407,16 @@ func (r *Reader) Session(
 	reviewFiles := 0
 	if changes, err := r.loadChanges(ctx, now, ref); err == nil {
 		reviewFiles = len(changes.diffs)
+		if picked < 0 {
+			attachDiffstat(turns, changes.diffs)
+		}
+	}
+	machine, err := os.Hostname()
+	if err != nil {
+		machine = ""
 	}
 	return SessionPage{
+		Machine:        machine,
 		Settled:        summary,
 		Launched:       launched,
 		Steps:          steps,
@@ -603,6 +650,7 @@ func buildTurns(row Row, runs []reconcile.SessionRun) []SessionTurn {
 		}
 		if i > 0 {
 			turns[i].You = run.Message
+			turns[i].YouAt = startStamp(run)
 		}
 	}
 	return turns

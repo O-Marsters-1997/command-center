@@ -1227,6 +1227,7 @@ export interface SessionPage {
   fix_ci_prompt: string;
   has_log: boolean;
   worked: transcripts.WorkedLine;
+  machine: string;
   protected_links: ProtectedLink[];
   copy: SessionCopy;
 }
@@ -1241,7 +1242,12 @@ export interface NeedsCard {
   why: string;
   actions: Action[];
 }
+export interface Diffstat {
+  added: number /* int */;
+  deleted: number /* int */;
+}
 export interface ResultCard {
+  diffstat: Option<Diffstat>;
   run_id: number /* int64 */;
   glyph: plan.GlyphWord;
   word: string;
@@ -1264,6 +1270,7 @@ export interface StepCell {
 export interface SessionTurn {
   run: string;
   you: string;
+  you_at: string;
   log: transcripts.LogDetail;
   ask: string;
   result: Option<ResultCard>;
@@ -1272,6 +1279,7 @@ export interface Prompt {
   text: string;
   lead: string;
   kept: boolean;
+  at: string;
 }
 export interface SessionRef {
   owner: string;

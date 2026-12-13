@@ -20,7 +20,7 @@ import { ToolRow, toolCall } from "@cc/ui/tool-row.tsx";
 import { detailsPanelId } from "../../components/layout/details-panel.tsx";
 import { stampAgo } from "../../components/layout/rail-state.ts";
 import { launchActions, launchFlight } from "../../lib/launch-styles.ts";
-import { now } from "../../primitives/clock.ts";
+import { now, shortAge } from "../../primitives/clock.ts";
 import { postVerb } from "../../api/actions.ts";
 import { draftFor, saveDraft } from "./session-log.ts";
 import type { CallGroup, LogLine } from "@cc/wire/transcripts.ts";
@@ -32,6 +32,8 @@ const diffRow: Record<string, string> = {
   add: "bg-add-soft shadow-[inset_2px_0_var(--color-add)]",
   del: "bg-del-soft shadow-[inset_2px_0_var(--color-del)]",
 };
+
+const youMeta = (who: string, at: string) => (at ? `${who} · ${shortAge(at)}` : who);
 
 export function createVerbs(page: () => SessionPage) {
   const [confirming, setConfirming] = createSignal<{ verb: string; confirm: Confirm } | null>(null, {
@@ -246,6 +248,7 @@ function TurnResult(props: { turn: SessionTurn; expired: boolean }) {
     <ResultCard
       worked={result()?.worked || props.turn.log.worked.label || "Worked"}
       label={props.turn.run}
+      diffstat={result()?.diffstat}
       expired={props.expired}
       run={<RunItems turn={props.turn} />}
       foot={result() ? <ResultFoot turn={props.turn} /> : undefined}
@@ -268,7 +271,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
   return (
     <div data-part="transcript" class="flex flex-col gap-5">
       <Show when={props.page.prompt.kept}>
-        <Bubble meta={props.page.copy.you_meta}>{props.page.prompt.text}</Bubble>
+        <Bubble meta={youMeta(props.page.copy.you_meta, props.page.prompt.at)}>{props.page.prompt.text}</Bubble>
       </Show>
       <Show when={props.page.empty}>
         <EmptyState>{props.page.copy.empty_log}</EmptyState>
@@ -277,7 +280,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
         {(turn) => (
           <>
             <Show when={turn.you}>
-              <Bubble meta={props.page.copy.you_meta}>{turn.you}</Bubble>
+              <Bubble meta={youMeta(props.page.copy.you_meta, turn.you_at)}>{turn.you}</Bubble>
             </Show>
             <Show
               when={live(turn)}
@@ -448,7 +451,10 @@ function Composer(props: { page: SessionPage }) {
           saveDraft(ticket(), e.currentTarget.value);
         }}
       />
-      <div class="flex items-center justify-end gap-0.5 px-3 pt-1 pb-3">
+      <div class="flex items-center gap-0.5 px-3 pt-1 pb-3">
+        <IconButton icon="plus" label="Attach" title="Attach (not available yet)" disabled />
+        <IconButton icon="shield" label="Permissions" title="Permissions (not available yet)" disabled />
+        <span class="flex-1" />
         <Select
           variant="chip"
           class="font-[500] text-fg"
@@ -467,6 +473,7 @@ function Composer(props: { page: SessionPage }) {
           onChange={setEffort}
           options={props.page.efforts}
         />
+        <IconButton icon="mic" label="Dictate" title="Dictate (not available yet)" disabled />
         <button
           class="ml-1 inline-grid size-[34px] flex-none cursor-pointer place-items-center rounded-[50%] border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-border-strong disabled:text-raised"
           type="submit"
@@ -517,8 +524,14 @@ export function Dock(props: { page: SessionPage; verbs: Verbs }) {
       <Show when={props.page.follow_up}>
         <Composer page={props.page} />
       </Show>
-      <Show when={props.page.row.worktree || props.page.row.branch}>
+      <Show when={props.page.machine || props.page.row.worktree || props.page.row.branch}>
         <div data-part="where" class="flex min-w-0 flex-wrap gap-x-[22px] gap-y-1.5 px-5 text-md text-muted">
+          <Show when={props.page.machine}>
+            <span class="inline-flex min-w-0 items-center gap-[7px]">
+              <Icon name="machine" class="size-[15px] text-icon" />
+              <span class="truncate">{props.page.machine}</span>
+            </span>
+          </Show>
           <Show when={props.page.row.worktree}>
             <span class="inline-flex min-w-0 items-center gap-[7px]">
               <Icon name="folder" class="size-[15px] text-icon" />

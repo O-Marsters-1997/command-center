@@ -44,6 +44,11 @@ export const WithRun: Story = {
   parameters: why("a finished run whose work can be unfolded in place from its Worked-for line."),
 };
 
+export const WithDiffstat: Story = {
+  args: { diffstat: { added: 142, deleted: 31 } },
+  parameters: why("a finished run that changed code shows how much, before the PR link."),
+};
+
 export const LogExpired: Story = {
   args: { run: <p class="m-0">kept</p>, expired: true, foot: undefined },
   parameters: why("a settled run whose log was pruned says so instead of offering a transcript that is gone."),
