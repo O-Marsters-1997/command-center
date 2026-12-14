@@ -1,4 +1,5 @@
-import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
+import { ViewBoundary } from "../../../components/layout/view-boundary.tsx";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
@@ -295,23 +296,9 @@ export function Memory() {
       aria-labelledby="mem-h"
       data-part="ac-mem"
     >
-      <Errored
-        fallback={(err) => (
-          <Alert word="failed">
-            Could not load memory: {err instanceof Error ? err.message : String(err)}
-          </Alert>
-        )}
-      >
-        <Loading
-          fallback={
-            <p class="text-muted" role="status">
-              Loading memory…
-            </p>
-          }
-        >
-          <Chart chart={view} />
-        </Loading>
-      </Errored>
+      <ViewBoundary label="Memory">
+        <Chart chart={view} />
+      </ViewBoundary>
     </section>
   );
 }

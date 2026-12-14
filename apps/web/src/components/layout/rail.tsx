@@ -1,10 +1,10 @@
 import { useLocation } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
+import { ViewBoundary } from "./view-boundary.tsx";
 import { ActivityTray } from "./activity-tray.tsx";
 import { KeySheet } from "./key-sheet.tsx";
 import { PaletteMount } from "./palette.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { persisted } from "../../primitives/persisted.ts";
 import { railPath, stampAgo } from "./rail-state.ts";
 import {
@@ -273,11 +273,9 @@ function Sidebar(props: { state: RailState }) {
       id="sidebar"
       aria-label="sections"
     >
-      <Errored fallback={null}>
-        <Loading>
-          <Head state={props.state} nav={view.nav} />
-        </Loading>
-      </Errored>
+      <ViewBoundary label="Rail" compact>
+        <Head state={props.state} nav={view.nav} />
+      </ViewBoundary>
       <button
         type="button"
         class={railSearch}
@@ -293,41 +291,27 @@ function Sidebar(props: { state: RailState }) {
         id="sidebar-nav"
         aria-label="pages"
       >
-        <Errored fallback={null}>
-          <Loading>
-            <For each={view.nav.items}>{(item) => <NavLink item={item} />}</For>
-          </Loading>
-        </Errored>
+        <ViewBoundary label="Navigation" compact>
+          <For each={view.nav.items}>{(item) => <NavLink item={item} />}</For>
+        </ViewBoundary>
       </nav>
       <div
         class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1.5 pt-2 pb-4 max-phone:order-3 max-phone:flex-none max-phone:overflow-visible"
         id="rail"
       >
-        <Errored
-          fallback={
-            <p class="px-2 text-sm text-meta" role="alert">
-              The rail failed to load.
-            </p>
-          }
-        >
-          <Loading fallback={<Skeleton label="Loading the rail" />}>
-            <RailBody view={view} state={props.state} />
-          </Loading>
-        </Errored>
+        <ViewBoundary label="The rail" compact>
+          <RailBody view={view} state={props.state} />
+        </ViewBoundary>
       </div>
       <footer class="flex-none border-t border-border-soft px-1.5 py-2 max-phone:order-5" id="rail-footer">
-        <Errored fallback={null}>
-          <Loading>
-            <Limits view={view} at={tick()} />
-          </Loading>
-        </Errored>
+        <ViewBoundary label="Limits" compact>
+          <Limits view={view} at={tick()} />
+        </ViewBoundary>
         <nav class="flex flex-col gap-px" aria-label="more">
           <ActivityTray />
-          <Errored fallback={null}>
-            <Loading>
-              <For each={view.nav.foot}>{(item) => <FootItem item={item} />}</For>
-            </Loading>
-          </Errored>
+          <ViewBoundary label="Footer links" compact>
+            <For each={view.nav.foot}>{(item) => <FootItem item={item} />}</For>
+          </ViewBoundary>
           <KeySheet />
         </nav>
       </footer>

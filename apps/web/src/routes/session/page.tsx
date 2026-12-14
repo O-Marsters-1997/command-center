@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useLocation, useParams } from "@solidjs/router";
 import { Table } from "@cc/ui/table.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
@@ -185,7 +186,7 @@ function SpendChart(props: { src: string }) {
   return (
     <Errored
       fallback={(err) => (
-        <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
+        <Alert word="failed">Chart out of date: {String(err())}</Alert>
       )}
     >
       <Loading fallback={<Skeleton label="Loading chart" class="h-40" />}>
@@ -805,16 +806,8 @@ export default function Session(props: { review?: boolean }) {
     "url",
   );
   return (
-    <Errored
-      fallback={
-        <p class="text-muted" role="alert">
-          This session could not be loaded.
-        </p>
-      }
-    >
-      <Loading fallback={<Skeleton label="Loading session" />}>
-        <SessionBody page={page} />
-      </Loading>
-    </Errored>
+    <ViewBoundary label="This session">
+      <SessionBody page={page} />
+    </ViewBoundary>
   );
 }

@@ -117,7 +117,7 @@ export function ChangesPage() {
     <section data-route="changes" class="h-full">
       <Errored
         fallback={(err) =>
-          String(err()).endsWith(": 404") ? (
+          (err() as { status?: number }).status === 404 ? (
             <p class="text-muted">This ticket has no diff to review.</p>
           ) : (
             <p role="alert">The changes failed to load.</p>

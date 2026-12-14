@@ -1,4 +1,5 @@
-import { createSignal, Errored, For, Loading, Match, onCleanup, Show, Switch } from "solid-js";
+import { createSignal, For, Loading, Match, onCleanup, Show, Switch } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { post } from "../../api/client.ts";
 import { shortAge } from "../../primitives/clock.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
@@ -17,7 +18,6 @@ import { Input } from "@cc/ui/input.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { useView } from "../../api/views.ts";
 import type { FeatureOffer, ReposPage as ReposView, RepoGroup, RepoRow, RepoSearch } from "@cc/wire/view.ts";
@@ -351,8 +351,7 @@ function SearchHit(props: { row: RepoRow; submit: Submit; busy: boolean }) {
 function SearchResults(props: { query: string; submit: Submit; busy: boolean }) {
   const search = useView<RepoSearch>(() => `/repos/search?q=${encodeURIComponent(props.query)}`, "full_name");
   return (
-    <Errored fallback={(err) => <Alert word="failed">search failed: {String(err)}</Alert>}>
-      <Loading fallback={<Skeleton label="Searching" />}>
+    <ViewBoundary label="Search">
         <Show when={search.search_error}>
           <Alert word="failed">gh search failed: {search.search_error}</Alert>
         </Show>
@@ -364,8 +363,7 @@ function SearchResults(props: { query: string; submit: Submit; busy: boolean }) 
             <EmptyState class="text-sm p-2">No repos on GitHub match &ldquo;{search.query}&rdquo;.</EmptyState>
           </Show>
         </div>
-      </Loading>
-    </Errored>
+    </ViewBoundary>
   );
 }
 
@@ -513,16 +511,14 @@ export default function ReposPage() {
       <Show when={saved()}>
         <Toast>Saved</Toast>
       </Show>
-      <Errored fallback={(err) => <Alert word="failed">could not load projects: {String(err)}</Alert>}>
-        <Loading fallback={<Skeleton label="Loading projects" />}>
+      <ViewBoundary label="Projects">
           <Content
             submit={submit}
             busy={pending() > 0}
             newProject={creating()}
             onCloseNewProject={() => setCreating(false)}
           />
-        </Loading>
-      </Errored>
+      </ViewBoundary>
     </section>
   );
 }
