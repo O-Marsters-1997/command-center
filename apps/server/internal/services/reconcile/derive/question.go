@@ -12,15 +12,15 @@ type Question struct {
 
 type QuestionItem struct {
 	Q       string           `json:"q"`
-	Options []QuestionOption `json:"options"`
+	Options []QuestionOption `json:"options" jsonschema:"nullable"`
 }
 
 type QuestionOption struct {
 	Label  string   `json:"label"`
 	Detail string   `json:"detail"`
 	Rec    bool     `json:"rec"`
-	Pros   []string `json:"pros"`
-	Cons   []string `json:"cons"`
+	Pros   []string `json:"pros" jsonschema:"nullable"`
+	Cons   []string `json:"cons" jsonschema:"nullable"`
 	Note   string   `json:"note"`
 }
 

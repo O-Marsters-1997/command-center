@@ -3,15 +3,14 @@ layer: 'application'
 
 tasks:
   build:
-    script: 'go build -o bin/cc ./cmd/cc && go build -o bin/ccx ./cmd/ccx'
+    script: 'go build -o bin/ccx ./cmd/ccx'
     outputs:
-      - 'bin/cc'
       - 'bin/ccx'
     options:
       cache: false
 
   assets:
-    script: 'mkdir -p cmd/cc/dist && find cmd/cc/dist -mindepth 1 ! -name .gitkeep -delete && cp -R apps/web/dist/. cmd/cc/dist/'
+    script: 'mkdir -p cmd/ccx/dist && find cmd/ccx/dist -mindepth 1 ! -name .gitkeep -delete && cp -R apps/web/dist/. cmd/ccx/dist/'
     deps: ['web:build']
     options:
       cache: false

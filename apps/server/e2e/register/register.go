@@ -22,7 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
-type subcommand = func(ctx context.Context, logger *slog.Logger, configPath string, env config.Env, args []string) error
+type subcommand = func(ctx context.Context, logger *slog.Logger, env config.Env, args []string) error
 
 func Commands() map[string]subcommand {
 	return map[string]subcommand{
@@ -36,14 +36,14 @@ func Seams() server.Seams {
 	return server.Seams{Validate: SandboxValidate, RemoteOf: SandboxRemote}
 }
 
-func tick(ctx context.Context, logger *slog.Logger, configPath string, env config.Env, args []string) (err error) {
+func tick(ctx context.Context, logger *slog.Logger, env config.Env, args []string) (err error) {
 	flags := flag.NewFlagSet("tick", flag.ContinueOnError)
 	count := flags.Int("count", 1, "number of ticks to run")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("parse tick flags: %w", err)
 	}
 
-	instance, err := server.New(logger, configPath, env, Seams())
+	instance, err := server.New(logger, env, Seams())
 	if err != nil {
 		return fmt.Errorf("start app: %w", err)
 	}
@@ -57,7 +57,7 @@ func tick(ctx context.Context, logger *slog.Logger, configPath string, env confi
 	return nil
 }
 
-func importFeature(ctx context.Context, logger *slog.Logger, configPath string, env config.Env, args []string) error {
+func importFeature(ctx context.Context, logger *slog.Logger, env config.Env, args []string) error {
 	if len(args) < 1 || len(args) > 2 {
 		return errors.New("usage: cc import <feature> [owner/name]")
 	}
@@ -66,7 +66,7 @@ func importFeature(ctx context.Context, logger *slog.Logger, configPath string, 
 		repo = args[1]
 	}
 
-	err := server.WithReconcile(ctx, configPath, env, logger, func(
+	err := server.WithReconcile(ctx, env, logger, func(
 		_ config.Config, rec *reconcile.Module, _ *usage.Module,
 	) error {
 		if _, err := rec.Queue(ctx, reconcile.VerbRequest{
@@ -83,7 +83,7 @@ func importFeature(ctx context.Context, logger *slog.Logger, configPath string, 
 }
 
 func request(
-	ctx context.Context, logger *slog.Logger, configPath string, env config.Env, args []string,
+	ctx context.Context, logger *slog.Logger, env config.Env, args []string,
 ) error {
 	flags := flag.NewFlagSet("request", flag.ContinueOnError)
 	origin := flags.String("origin", "", "Origin header to send (default: the server's own URL)")
@@ -98,7 +98,7 @@ func request(
 	method, path := rest[0], rest[1]
 
 	spec := requestSpec{method: method, path: path, form: *form, origin: *origin}
-	err := server.WithReconcile(ctx, configPath, env, logger, func(
+	err := server.WithReconcile(ctx, env, logger, func(
 		cfg config.Config, rec *reconcile.Module, spender *usage.Module,
 	) error {
 		return send(ctx, logger, cfg, rec, spender, spec)

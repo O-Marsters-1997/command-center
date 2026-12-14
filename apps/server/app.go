@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -42,6 +44,10 @@ type App struct {
 	cfg       config.Config
 	logger    *slog.Logger
 	lock      *Flock
+	seams     Seams
+	ws        config.Workspace
+	starting  http.Handler
+	mu        sync.Mutex
 	pool      *pgxpool.Pool
 	reconcile *reconcile.Module
 	board     *published.Board
@@ -49,7 +55,7 @@ type App struct {
 	loop      *loop.Loop
 	sampler   *loop.Sampler
 	disk      *loop.DiskSampler
-	server    *web.Server
+	server    atomic.Pointer[web.Server]
 	usage     *usage.Module
 	review    *review.Module
 }
@@ -66,7 +72,7 @@ type Seams struct {
 	Assets   fs.FS
 }
 
-func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (app *App, err error) {
+func New(logger *slog.Logger, env config.Env, seams Seams) (app *App, err error) {
 	if seams.Clock == nil {
 		seams.Clock = loop.RealClock{}
 	}
@@ -83,7 +89,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		seams.RemoteOf = gh.CLI{}.RepoRemote
 	}
 
-	cfg, err := config.Load(configPath, env)
+	cfg, err := config.Load(env)
 	if err != nil {
 		return nil, fmt.Errorf("load config: %w", err)
 	}
@@ -111,10 +117,30 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	if seams.Resolve == nil {
 		seams.Resolve = tracker.Resolve(gh.CLI{})
 	}
+
+	a := &App{cfg: cfg, logger: logger, lock: lock, seams: seams, ws: ws}
+	a.starting = web.NewStarting(Build(), seams.Assets, a.State)
+	return a, nil
+}
+
+func (a *App) State() view.DaemonState {
+	if a.server.Load() == nil {
+		return view.DaemonWaiting
+	}
+	return view.DaemonUp
+}
+
+func (a *App) Connect(ctx context.Context) (err error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.server.Load() != nil {
+		return nil
+	}
+	cfg, logger, seams, ws := a.cfg, a.logger, a.seams, a.ws
 	hub := stream.NewHub()
-	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("open insights pool: %w", err)
+		return fmt.Errorf("open insights pool: %w", err)
 	}
 	defer func() {
 		if err != nil {
@@ -127,7 +153,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	reposModule := repos.New(pool, seams.Resolve, seams.Clock, hub, logger)
 	reconcileStore, err := reconcile.OpenStore(cfg.DatabaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("open reconcile store: %w", err)
+		return fmt.Errorf("open reconcile store: %w", err)
 	}
 	reconcileModule := reconcile.New(reconcileStore, usageModule, cfg, reconcile.Workflows(config.Workflows()))
 	defer func() {
@@ -152,34 +178,30 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 	})
 	diskReadings := published.NewDiskReadings()
 	server := web.NewServer(web.Deps{
-		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(), Disk: diskReadings,
+		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Build: Build(), Nudger: lp.Nudger(), Disk: diskReadings,
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
-		Insights: insightsModule, Usage: usageModule, Reconcile: reconcileModule,
+		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Reconcile: reconcileModule,
 		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
-	return &App{
-		cfg:       cfg,
-		logger:    logger,
-		lock:      lock,
-		pool:      pool,
-		reconcile: reconcileModule,
-		board:     board,
-		repos:     reposModule,
-		loop:      lp,
-		sampler: &loop.Sampler{
-			Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: seams.Meter,
-			Clock: seams.Clock, Publisher: hub,
-		},
-		disk: &loop.DiskSampler{
-			Logger: logger, Disk: git.Du{}, Readings: diskReadings, Clock: seams.Clock, Publisher: hub,
-			Paths: func() []string { return worktreePaths(board) },
-		},
-		server: server,
-		usage:  usageModule,
-		review: reviewModule,
-	}, nil
+	a.pool = pool
+	a.reconcile = reconcileModule
+	a.board = board
+	a.repos = reposModule
+	a.loop = lp
+	a.sampler = &loop.Sampler{
+		Logger: logger, Memory: memoryModule, Reconcile: reconcileModule, Meter: seams.Meter,
+		Clock: seams.Clock, Publisher: hub,
+	}
+	a.disk = &loop.DiskSampler{
+		Logger: logger, Disk: git.Du{}, Readings: diskReadings, Clock: seams.Clock, Publisher: hub,
+		Paths: func() []string { return worktreePaths(board) },
+	}
+	a.usage = usageModule
+	a.review = reviewModule
+	a.server.Store(server)
+	return nil
 }
 
 func worktreePaths(board *published.Board) []string {
@@ -191,6 +213,9 @@ func worktreePaths(board *published.Board) []string {
 }
 
 func (a *App) RunOnce(ctx context.Context) error {
+	if err := a.Connect(ctx); err != nil {
+		return err
+	}
 	if err := a.loop.RunOnce(ctx); err != nil {
 		return fmt.Errorf("run loop once: %w", err)
 	}
@@ -198,6 +223,9 @@ func (a *App) RunOnce(ctx context.Context) error {
 }
 
 func (a *App) SampleOnce(ctx context.Context) error {
+	if err := a.Connect(ctx); err != nil {
+		return err
+	}
 	if err := a.sampler.SampleOnce(ctx); err != nil {
 		return fmt.Errorf("sample once: %w", err)
 	}
@@ -210,7 +238,32 @@ func (a *App) Board() *published.Board { return a.board }
 
 func (a *App) Repos() *repos.Module { return a.repos }
 
-func (a *App) Handler() http.Handler { return a.server }
+func (a *App) Handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s := a.server.Load(); s != nil {
+			s.ServeHTTP(w, r)
+			return
+		}
+		a.starting.ServeHTTP(w, r)
+	})
+}
+
+func (a *App) connectWithBackoff(ctx context.Context) bool {
+	delay := 500 * time.Millisecond
+	for {
+		err := a.Connect(ctx)
+		if err == nil {
+			return true
+		}
+		a.logger.WarnContext(ctx, "store unreachable, retrying", "err", err, "retry_in", delay)
+		select {
+		case <-ctx.Done():
+			return false
+		case <-a.seams.Clock.After(delay):
+		}
+		delay = min(delay*2, 10*time.Second)
+	}
+}
 
 func (a *App) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
@@ -219,7 +272,7 @@ func (a *App) Run(ctx context.Context) error {
 
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("127.0.0.1", strconv.Itoa(a.cfg.Port)),
-		Handler:           a.server,
+		Handler:           a.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		// net/http Shutdown waits for active streams; cancel their request contexts first.
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -227,8 +280,20 @@ func (a *App) Run(ctx context.Context) error {
 
 	a.logger.Info("serving", "addr", "http://"+srv.Addr)
 
+	ready := make(chan struct{})
+	g.Go(func() error {
+		if a.connectWithBackoff(ctx) {
+			close(ready)
+		}
+		return nil
+	})
 	g.Go(func() error {
 		defer stop()
+		select {
+		case <-ready:
+		case <-ctx.Done():
+			return nil
+		}
 		if err := a.loop.Run(ctx); err != nil {
 			return fmt.Errorf("run loop: %w", err)
 		}
@@ -236,6 +301,11 @@ func (a *App) Run(ctx context.Context) error {
 	})
 	g.Go(func() error {
 		defer stop()
+		select {
+		case <-ready:
+		case <-ctx.Done():
+			return nil
+		}
 		if err := a.sampler.Run(ctx); err != nil {
 			return fmt.Errorf("run sampler: %w", err)
 		}
@@ -243,6 +313,11 @@ func (a *App) Run(ctx context.Context) error {
 	})
 	g.Go(func() error {
 		defer stop()
+		select {
+		case <-ready:
+		case <-ctx.Done():
+			return nil
+		}
 		if err := a.disk.Run(ctx); err != nil {
 			return fmt.Errorf("run disk sampler: %w", err)
 		}
@@ -273,6 +348,11 @@ func (a *App) Run(ctx context.Context) error {
 }
 
 func (a *App) Close() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.pool == nil {
+		return a.lock.Close()
+	}
 	a.pool.Close()
 	return errors.Join(a.reconcile.Close(), a.lock.Close())
 }

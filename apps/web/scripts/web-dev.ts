@@ -23,7 +23,7 @@ const web = await freePort();
 writeFileSync(new URL("../.web-dev-url", import.meta.url), `http://127.0.0.1:${web}\n`);
 
 const bin = join(mkdtempSync(join(tmpdir(), "cc-web-dev-")), "cc");
-const build = Bun.spawnSync(["go", "build", "-tags=demo", "-o", bin, "./cmd/cc"], {
+const build = Bun.spawnSync(["go", "build", "-tags=demo", "-o", bin, "./cmd/ccx"], {
   cwd: root,
   stdout: "inherit",
   stderr: "inherit",

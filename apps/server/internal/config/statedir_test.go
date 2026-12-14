@@ -50,30 +50,27 @@ func TestResolveDataDir(t *testing.T) {
 
 	home := t.TempDir()
 	envDir := t.TempDir()
-	keyDir := t.TempDir()
 	withEnv := config.Env{Home: home, UserConfigDir: filepath.Join(home, ".config"), DataDir: envDir}
 	noEnv := config.Env{Home: home, UserConfigDir: filepath.Join(home, ".config")}
 
 	tests := []struct {
-		name       string
-		configured string
-		env        config.Env
-		want       string
+		name string
+		env  config.Env
+		want string
 	}{
-		{name: "the config key wins over the environment", configured: keyDir, env: withEnv, want: keyDir},
-		{name: "CC_DATA_DIR when the key is unset", env: withEnv, want: envDir},
+		{name: "CC_DATA_DIR", env: withEnv, want: envDir},
 		{name: "the default under the user config dir", env: noEnv, want: filepath.Join(home, ".config", "command-centre")},
-		{name: "a leading ~ expands to home", configured: "~/cc-data", env: noEnv, want: filepath.Join(home, "cc-data")},
+		{name: "a leading ~ expands to home", env: config.Env{Home: home, DataDir: "~/cc-data"}, want: filepath.Join(home, "cc-data")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := config.ResolveDataDir(tt.configured, tt.env)
+			got, err := config.ResolveDataDir(tt.env)
 			if err != nil {
-				t.Fatalf("ResolveDataDir(%q) error = %v", tt.configured, err)
+				t.Fatalf("ResolveDataDir(%q) error = %v", tt.name, err)
 			}
 			if got != tt.want {
-				t.Errorf("ResolveDataDir(%q) = %q, want %q", tt.configured, got, tt.want)
+				t.Errorf("ResolveDataDir(%q) = %q, want %q", tt.name, got, tt.want)
 			}
 		})
 	}

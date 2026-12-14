@@ -18,7 +18,7 @@ import (
 
 func demoCommands() map[string]command {
 	return map[string]command{
-		"demo": func(ctx context.Context, logger *slog.Logger, _ string, _ server.Env, args []string) error {
+		"demo": func(ctx context.Context, logger *slog.Logger, _ server.Env, args []string) error {
 			return runDemo(ctx, logger, args)
 		},
 	}
@@ -35,7 +35,7 @@ func runDemo(ctx context.Context, logger *slog.Logger, args []string) error {
 		return fmt.Errorf("parse demo flags: %w", err)
 	}
 	if flags.NArg() > 0 || *tickets < 1 || !(*speed > 0 && *speed <= 1000) || *warm < 0 {
-		return errors.New("usage: cc demo [--seed N] [--tickets N] [--speed X] [--warm D] [--port N]")
+		return errors.New("usage: ccx demo [--seed N] [--tickets N] [--speed X] [--warm D] [--port N]")
 	}
 
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(*port))

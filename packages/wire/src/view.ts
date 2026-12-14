@@ -394,6 +394,24 @@ export interface SpendPaused {
 }
 
 //////////
+// source: clientticket.go
+
+export interface ClientTicket {
+  seq: number /* uint64 */;
+  InboxRow: InboxRow;
+}
+export interface Queued {
+  intent: number /* int64 */;
+  seq: number /* uint64 */;
+}
+export interface IntentWait {
+  seq: number /* uint64 */;
+  phase: plan.IntentPhase;
+  outcome: plan.IntentOutcome;
+  detail: string;
+}
+
+//////////
 // source: copy.go
 
 export interface BoardCopy {
@@ -990,6 +1008,14 @@ export interface ReaderSettings {
 
 
 //////////
+// source: repomatch.go
+
+export interface RepoMatch {
+  repo: string; // owner/name; "" when no tracked repo holds dir
+  url: string; // the page to open: the repo's, else home
+}
+
+//////////
 // source: repos.go
 
 export interface ImportOffer {
@@ -1360,6 +1386,21 @@ export interface Stack {
 }
 
 //////////
+// source: status.go
+
+export type DaemonState = string;
+export const DaemonUp: DaemonState = "up";
+export const DaemonDown: DaemonState = "down";
+export const DaemonWaiting: DaemonState = "waiting";
+export interface Status {
+  state: DaemonState;
+  build: string; // the Daemon's; "" when down
+  client_build: string; // filled by the client
+  seq: number /* uint64 */;
+  url: string;
+}
+
+//////////
 // source: transcript.go
 
 export const RunEndRunning = "running";
@@ -1373,6 +1414,7 @@ export const TurnAgent: TurnWho = "agent";
 export const TurnTool: TurnWho = "tool";
 export const TurnFail: TurnWho = "fail";
 export interface Transcript {
+  seq: number /* uint64 */;
   spend_pct: number /* float64 */;
   ctx?: agentlog.ContextUse;
   runs: TranscriptRun[];

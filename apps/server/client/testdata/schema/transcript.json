@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/web/view/transcript",
+  "$ref": "#/$defs/Transcript",
+  "$defs": {
+    "ContextUse": {
+      "properties": {
+        "used_tokens": {
+          "type": "integer"
+        },
+        "window_tokens": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "used_tokens",
+        "window_tokens"
+      ]
+    },
+    "Transcript": {
+      "properties": {
+        "seq": {
+          "type": "integer"
+        },
+        "spend_pct": {
+          "type": "number"
+        },
+        "ctx": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ContextUse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runs": {
+          "items": {
+            "$ref": "#/$defs/TranscriptRun"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "seq",
+        "spend_pct",
+        "ctx",
+        "runs"
+      ]
+    },
+    "TranscriptRun": {
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "integer"
+        },
+        "spend_pct": {
+          "type": "number"
+        },
+        "end": {
+          "type": "string"
+        },
+        "turns": {
+          "items": {
+            "$ref": "#/$defs/Turn"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "index",
+        "kind",
+        "minutes",
+        "spend_pct",
+        "end",
+        "turns"
+      ]
+    },
+    "Turn": {
+      "properties": {
+        "who": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "who",
+        "body"
+      ]
+    }
+  }
+}

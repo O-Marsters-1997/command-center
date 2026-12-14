@@ -11,7 +11,7 @@ export default defineConfig({
   expect: { timeout: 90_000 },
   use: { baseURL: origin, browserName: "chromium", trace: "retain-on-failure" },
   webServer: {
-    command: `just assets && go build -tags=demo -o .cc-demo ../../cmd/cc && exec ./.cc-demo demo --seed 3 --speed 0.5 --port ${port}`,
+    command: `just assets && go build -tags=demo -o .cc-demo ../../cmd/ccx&& exec ./.cc-demo demo --seed 3 --speed 0.5 --port ${port}`,
     url: `${origin}/api/rail`,
     timeout: 300_000,
     reuseExistingServer: false,

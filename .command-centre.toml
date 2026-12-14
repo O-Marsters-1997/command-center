@@ -8,9 +8,7 @@ success = "e2e"
 [[checks.all_of]]
 success = "lint"
 [[checks.all_of]]
-success = "build (ubuntu-latest)"
-[[checks.all_of]]
-success = "build (macos-latest)"
+success = "build"
 [[checks.all_of]]
 success = "tidy"
 [[checks.all_of]]

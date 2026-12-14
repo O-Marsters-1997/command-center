@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
@@ -20,12 +21,17 @@ import (
 
 type Nudger interface{ Nudge() }
 
+type StatuslineRecorder interface {
+	RecordStatusline(ctx context.Context, readings []agentlog.Reading) error
+}
+
 type Clock interface{ Now() time.Time }
 
 type Deps struct {
 	Logger           *slog.Logger
 	Clock            Clock
 	DataDir          string
+	Build            string
 	Nudger           Nudger
 	SpendLimit5h     int
 	BoardPollSeconds int
@@ -35,6 +41,7 @@ type Deps struct {
 	Disk             *published.DiskReadings
 	Insights         *insights.Module
 	Usage            view.Spender
+	Statusline       StatuslineRecorder
 	Reconcile        *reconcile.Module
 	Review           *review.Module
 	Memory           *memory.Module

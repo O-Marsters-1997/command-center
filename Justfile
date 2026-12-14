@@ -10,7 +10,20 @@ wire:
 log_view := "{ command -v hl >/dev/null && hl -P || cat; }"
 
 run *args: assets
-    set -o pipefail; go run ./cmd/cc {{args}} 2>&1 | {{log_view}}
+    set -o pipefail; go run ./cmd/ccx serve {{args}} 2>&1 | {{log_view}}
+
+install:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src=$(mktemp -d)
+    trap 'git worktree remove --force "$src/cc" 2>/dev/null; rm -rf "$src"' EXIT
+    git fetch origin main
+    git worktree add --detach "$src/cc" origin/main
+    (cd "$src/cc" && bun install --frozen-lockfile && just assets && go build -o "$src/ccx" ./cmd/ccx)
+    mkdir -p ~/.local/bin
+    rm -f ~/.local/bin/ccx
+    cp "$src/ccx" ~/.local/bin/ccx
+    if ~/.local/bin/ccx service installed; then ~/.local/bin/ccx service restart; fi
 
 # Start the Postgres the app and the tests connect to.
 up:
@@ -133,7 +146,7 @@ parity-shots:
     parity shots
 
 parity-serve: assets
-    go run -tags=demo ./cmd/cc demo --seed 1 --warm 8m --port 7790
+    go run -tags=demo ./cmd/ccx demo --seed 1 --warm 8m --port 7790
 
 parity-direction:
     parity direction
@@ -191,4 +204,4 @@ components:
     cd packages/ui && bun scripts/components.ts
 
 demo *args: assets
-    set -o pipefail; go run -tags=demo ./cmd/cc demo {{args}} 2>&1 | {{log_view}}
+    set -o pipefail; go run -tags=demo ./cmd/ccx demo {{args}} 2>&1 | {{log_view}}

@@ -105,7 +105,7 @@ func TestWriteAgentFiles(t *testing.T) {
 		if err := json.Unmarshal(raw, &settings); err != nil {
 			t.Fatalf("decode settings: %v\n%s", err, raw)
 		}
-		want := []string{"Bash(git push:*)", "Bash(gh:*)", "WebFetch", "WebSearch"}
+		want := []string{"Bash(git push:*)", "Bash(gh:*)", "Bash(ccx:*)", "WebFetch", "WebSearch"}
 		if diff := cmp.Diff(want, settings.Permissions.Deny); diff != "" {
 			t.Errorf("settings deny mismatch (-want +got):\n%s", diff)
 		}
