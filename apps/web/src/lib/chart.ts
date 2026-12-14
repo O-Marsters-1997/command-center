@@ -260,7 +260,7 @@ export function parseDailySpendWire(raw: unknown): DailySpendWire {
 export function dailySpendChart(wire: DailySpendWire) {
   const rows = wire.days.map((d) => ({ label: formatDay(new Date(d.start)), value: d.usd }));
   return defineChart({
-    marks: [barY(rows, { x: "label", y1: 0, y2: "value", fill: token("chart-1"), inset: 8 })],
+    marks: [barY(rows, { x: "label", y1: 0, y2: "value", fill: token("chart-1"), inset: 26 })],
     scales: { x: { scale: scaleBand, axis: axisText }, y: scales(wire.unit).y },
     focus: "nearest-x",
     tooltip: {
