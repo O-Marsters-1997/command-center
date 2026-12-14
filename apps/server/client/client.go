@@ -96,6 +96,7 @@ func (c *Client) Verb(ctx context.Context, ticket string, verb derive.Verb, note
 	for _, r := range inbox.Rows {
 		if r.Ticket == ticket {
 			ticketURL = r.URL
+			break
 		}
 	}
 	if ticketURL == "" {
