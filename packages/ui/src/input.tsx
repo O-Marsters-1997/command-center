@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { tv } from "tailwind-variants";
 
 export const field = tv({
-  base: "min-h-[30px] min-w-0 rounded-sm border border-border bg-surface px-3 text-sm text-fg caret-accent transition-[border-color,box-shadow] duration-(--motion-fast) ease-(--ease-out) placeholder:text-muted focus-visible:border-accent-line focus-visible:shadow-[0_0_0_3px_var(--color-accent-soft)]",
+  base: "h-8 min-w-0 rounded-sm border-0 bg-raised px-2.5 text-sm text-fg caret-accent shadow-[inset_0_0_0_1px_var(--color-border)] transition-shadow duration-(--motion-fast) ease-(--ease-out) placeholder:text-muted hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus-visible:shadow-[inset_0_0_0_1px_var(--color-accent-line),var(--shadow-focus)]",
 });
 
 export type InputProps = {
