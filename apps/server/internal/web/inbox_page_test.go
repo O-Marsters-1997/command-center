@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
@@ -108,5 +110,35 @@ func TestInboxPage_AskedRowCarriesItsQuestion(t *testing.T) {
 	}
 	if got := row.Question.Items[0].Options[0]; got.Label != "Postgres" || !got.Rec {
 		t.Errorf("first option = %+v, want recommended Postgres", got)
+	}
+}
+
+func TestClientTicket(t *testing.T) {
+	t.Parallel()
+	st := track(t, openStore(t), named("repo")...)
+	reconciletest.Tickets(t, st, storepkg.Ticket{URL: "sandbox://CC-1", Repo: "repo", Branch: "one"})
+	srv := newServer(st, testNow)
+
+	byHandle := do(t, srv, http.MethodGet, "/api/ticket?ref=repo%23CC-1", req{})
+	byURL := do(t, srv, http.MethodGet, "/api/ticket?ref=sandbox://CC-1", req{})
+	if byHandle.Code != http.StatusOK || byURL.Code != http.StatusOK {
+		t.Fatalf("by handle = %d %s, by url = %d %s; want 200", byHandle.Code, byHandle.Body, byURL.Code, byURL.Body)
+	}
+	var got, other map[string]any
+	if err := json.Unmarshal([]byte(byHandle.Body), &got); err != nil {
+		t.Fatalf("decode ticket: %v", err)
+	}
+	if err := json.Unmarshal([]byte(byURL.Body), &other); err != nil {
+		t.Fatalf("decode ticket: %v", err)
+	}
+	other["seq"] = got["seq"]
+	if diff := cmp.Diff(got, other); diff != "" {
+		t.Errorf("handle and url rows differ (-handle +url):\n%s", diff)
+	}
+	if got["url"] != "sandbox://CC-1" || got["attention"] != string(derive.AttentionNone) {
+		t.Errorf("ticket = %v attention %v, want CC-1 without attention", got["url"], got["attention"])
+	}
+	if rec := do(t, srv, http.MethodGet, "/api/ticket?ref=repo%239", req{}); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown handle = %d, want 404", rec.Code)
 	}
 }
