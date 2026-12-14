@@ -418,73 +418,7 @@
           "class": "mismatch",
           "element": "chip",
           "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
           "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "run-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "chip",
-          "property": "left",
-          "context": "run-open@1440"
         },
         {
           "class": "mismatch",
@@ -513,19 +447,7 @@
         {
           "class": "mismatch",
           "element": "cm-foot",
-          "property": "height",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "cm-foot",
           "property": "top",
-          "context": "default@390"
-        },
-        {
-          "class": "mismatch",
-          "element": "composer",
-          "property": "height",
           "context": "default@390"
         },
         {
@@ -604,30 +526,6 @@
         {
           "class": "mismatch",
           "element": "glyph",
-          "property": "height",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "height",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "height",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "height",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
           "property": "top",
           "context": "default@390"
         },
@@ -705,30 +603,6 @@
         },
         {
           "class": "mismatch",
-          "element": "glyph",
-          "property": "width",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "width",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "width",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph",
-          "property": "width",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
           "element": "glyph-attention",
           "property": "top",
           "context": "default@390"
@@ -742,24 +616,6 @@
         {
           "class": "mismatch",
           "element": "glyph-done",
-          "property": "height",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-done",
-          "property": "height",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-done",
-          "property": "height",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-done",
           "property": "top",
           "context": "panel-details@1440"
         },
@@ -797,42 +653,12 @@
           "class": "mismatch",
           "element": "glyph-done",
           "property": "top",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-done",
-          "property": "width",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-done",
-          "property": "width",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-done",
-          "property": "width",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-failed",
-          "property": "height",
           "context": "panel-details@1440"
         },
         {
           "class": "mismatch",
           "element": "glyph-failed",
           "property": "top",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "glyph-failed",
-          "property": "width",
           "context": "panel-details@1440"
         },
         {
@@ -888,19 +714,7 @@
           "class": "mismatch",
           "element": "ic",
           "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "default@1440"
+          "context": "default@390"
         },
         {
           "class": "mismatch",
@@ -948,30 +762,6 @@
           "class": "mismatch",
           "element": "ic",
           "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
           "context": "model-menu@1440"
         },
         {
@@ -991,48 +781,6 @@
           "element": "ic",
           "property": "left",
           "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "panel-details@1440"
         },
         {
           "class": "mismatch",
@@ -1087,30 +835,6 @@
           "element": "ic",
           "property": "left",
           "context": "run-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "run-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "run-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "left",
-          "context": "run-open@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "default@1440"
         },
         {
           "class": "mismatch",
@@ -1182,7 +906,25 @@
           "class": "mismatch",
           "element": "ic",
           "property": "top",
-          "context": "effort-menu@1440"
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "ic",
+          "property": "top",
+          "context": "default@390"
         },
         {
           "class": "mismatch",
@@ -1236,12 +978,6 @@
           "class": "mismatch",
           "element": "ic",
           "property": "top",
-          "context": "model-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
           "context": "panel-details@1440"
         },
         {
@@ -1272,12 +1008,6 @@
           "class": "mismatch",
           "element": "ic",
           "property": "top",
-          "context": "panel-details@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "ic",
-          "property": "top",
           "context": "run-open@1440"
         },
         {
@@ -1414,9 +1144,9 @@
         },
         {
           "class": "mismatch",
-          "element": "ic",
-          "property": "top",
-          "context": "run-open@1440"
+          "element": "icon-btn",
+          "property": "left",
+          "context": "default@390"
         },
         {
           "class": "mismatch",
@@ -1455,6 +1185,24 @@
         },
         {
           "class": "mismatch",
+          "element": "icon-btn",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
+          "element": "icon-btn",
+          "property": "top",
+          "context": "default@390"
+        },
+        {
+          "class": "mismatch",
           "element": "meter",
           "property": "top",
           "context": "panel-details@1440"
@@ -1504,6 +1252,122 @@
         {
           "class": "mismatch",
           "element": "mix-n",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "left",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
           "property": "top",
           "context": "panel-details@1440"
         },
@@ -1527,6 +1391,162 @@
         },
         {
           "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-n",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "color",
+          "context": "panel-details@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "color",
+          "context": "panel-details@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "color",
+          "context": "panel-details@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "color",
+          "context": "panel-details@1440",
+          "value": "oklch(0.1850 0.0000 0.00 / 1.000)"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
           "element": "mix-name",
           "property": "top",
           "context": "panel-details@1440"
@@ -1548,6 +1568,49 @@
           "element": "mix-name",
           "property": "top",
           "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "top",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mix-name",
+          "property": "width",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "column-gap",
+          "context": "panel-details@1440",
+          "value": "6px"
         },
         {
           "class": "mismatch",
@@ -1555,6 +1618,46 @@
           "property": "display",
           "context": "panel-details@1440",
           "value": "grid"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "display",
+          "context": "panel-details@1440",
+          "value": "grid"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "font-size",
+          "context": "panel-details@1440",
+          "value": "12px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "line-height",
+          "context": "panel-details@1440",
+          "value": "17.4px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "row-gap",
+          "context": "panel-details@1440",
+          "value": "6px"
+        },
+        {
+          "class": "mismatch",
+          "element": "mixes",
+          "property": "top",
+          "context": "panel-details@1440"
         },
         {
           "class": "mismatch",
@@ -1726,6 +1829,12 @@
           "class": "mismatch",
           "element": "pn-section",
           "property": "height",
+          "context": "panel-details@1440"
+        },
+        {
+          "class": "mismatch",
+          "element": "pn-section",
+          "property": "height",
           "context": "run-open@1440"
         },
         {
@@ -1774,18 +1883,6 @@
           "element": "pop",
           "property": "height",
           "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "pop",
-          "property": "left",
-          "context": "effort-menu@1440"
-        },
-        {
-          "class": "mismatch",
-          "element": "pop",
-          "property": "left",
-          "context": "model-menu@1440"
         },
         {
           "class": "mismatch",
@@ -3003,50 +3100,8 @@
           "class": "missing",
           "element": "ic",
           "context": "default@1440",
-          "instance": "dock",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@1440",
-          "instance": "icon-btn",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@1440",
           "instance": "pn-tabs",
           "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@390",
-          "instance": "dock",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "default@390",
-          "instance": "icon-btn",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "effort-menu@1440",
-          "instance": "dock",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "effort-menu@1440",
-          "instance": "icon-btn",
-          "prototype": 3
         },
         {
           "class": "missing",
@@ -3059,36 +3114,8 @@
           "class": "missing",
           "element": "ic",
           "context": "model-menu@1440",
-          "instance": "dock",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "model-menu@1440",
-          "instance": "icon-btn",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "model-menu@1440",
           "instance": "pn-tabs",
           "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "panel-details@1440",
-          "instance": "dock",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "panel-details@1440",
-          "instance": "icon-btn",
-          "prototype": 3
         },
         {
           "class": "missing",
@@ -3101,64 +3128,8 @@
           "class": "missing",
           "element": "ic",
           "context": "run-open@1440",
-          "instance": "dock",
-          "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "run-open@1440",
-          "instance": "icon-btn",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "ic",
-          "context": "run-open@1440",
           "instance": "pn-tabs",
           "prototype": 1
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "default@1440",
-          "instance": "cm-foot",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "default@390",
-          "instance": "cm-foot",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "effort-menu@1440",
-          "instance": "cm-foot",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "model-menu@1440",
-          "instance": "cm-foot",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "panel-details@1440",
-          "instance": "cm-foot",
-          "prototype": 3
-        },
-        {
-          "class": "missing",
-          "element": "icon-btn",
-          "context": "run-open@1440",
-          "instance": "cm-foot",
-          "prototype": 3
         },
         {
           "class": "missing",
@@ -3186,27 +3157,6 @@
           "element": "meter-fill",
           "context": "panel-details@1440",
           "instance": "pn-section"
-        },
-        {
-          "class": "missing",
-          "element": "mix-n",
-          "context": "panel-details@1440",
-          "instance": "mixes",
-          "prototype": 4
-        },
-        {
-          "class": "missing",
-          "element": "mix-name",
-          "context": "panel-details@1440",
-          "instance": "mixes",
-          "prototype": 4
-        },
-        {
-          "class": "missing",
-          "element": "mixes",
-          "context": "panel-details@1440",
-          "instance": "pn-section",
-          "prototype": 1
         },
         {
           "class": "missing",
@@ -3478,7 +3428,7 @@
           "element": "prototype .sr"
         }
       ],
-      "causes": 69,
+      "causes": 73,
       "measured": [
         {
           "element": "sh",
