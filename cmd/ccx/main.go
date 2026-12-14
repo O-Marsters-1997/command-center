@@ -53,6 +53,7 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Usage:  "run the Command Centre daemon",
 				Action: func(ctx context.Context, c *cli.Command) error { return serve(ctx, logger) },
 			},
+			serviceCommand(),
 			{
 				Name:  "record-usage",
 				Usage: "send a statusline payload from stdin to the Daemon",
