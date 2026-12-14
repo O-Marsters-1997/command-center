@@ -1342,6 +1342,21 @@ export interface Stack {
 }
 
 //////////
+// source: status.go
+
+export type DaemonState = string;
+export const DaemonUp: DaemonState = "up";
+export const DaemonDown: DaemonState = "down";
+export const DaemonWaiting: DaemonState = "waiting";
+export interface Status {
+  state: DaemonState;
+  build: string; // the Daemon's; "" when down
+  client_build: string; // filled by the client
+  seq: number /* uint64 */;
+  url: string;
+}
+
+//////////
 // source: transcript.go
 
 export const RunEndRunning = "running";

@@ -31,6 +31,39 @@ func failure(err error) client.Error {
 
 func exitCode(err error) client.ExitCode { return failure(err).Code }
 
+func TestRun_Status(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("CC-Build", "other")
+		if _, err := w.Write([]byte(`{"state":"up","build":"other","seq":3}`)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer srv.Close()
+
+	var out, warn bytes.Buffer
+	app := newApp(slog.New(slog.DiscardHandler), &out, &warn)
+	if err := app.Run(t.Context(), []string{"ccx", "-url", srv.URL, "status", "--json"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"state":"up"`) {
+		t.Errorf("stdout = %q, want state up", out.String())
+	}
+	if !strings.Contains(warn.String(), "build mismatch") {
+		t.Errorf("stderr = %q, want a build mismatch warning", warn.String())
+	}
+	if strings.Contains(out.String(), "mismatch") {
+		t.Errorf("stdout carries the warning: %q", out.String())
+	}
+
+	srv.Close()
+	out.Reset()
+	err := run(t.Context(), []string{"-url", srv.URL, "status", "--json"}, &out)
+	if exitCode(err) != client.ExitDown || !strings.Contains(out.String(), `"state":"down"`) {
+		t.Errorf("down: code %d stdout %q", exitCode(err), out.String())
+	}
+}
+
 func TestRun_JSONFailure(t *testing.T) {
 	t.Parallel()
 	srv := httptest.NewServer(http.NotFoundHandler())

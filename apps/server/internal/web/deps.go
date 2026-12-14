@@ -26,6 +26,7 @@ type Deps struct {
 	Logger           *slog.Logger
 	Clock            Clock
 	DataDir          string
+	Build            string
 	Nudger           Nudger
 	SpendLimit5h     int
 	BoardPollSeconds int

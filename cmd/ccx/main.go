@@ -55,6 +55,26 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Action: func(ctx context.Context, c *cli.Command) error { return serve(ctx, logger) },
 			},
 			{
+				Name:  "status",
+				Usage: "say whether the Daemon is up",
+				Flags: []cli.Flag{jsonFlag},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					cl, err := newClient(c, stderr)
+					if err != nil {
+						return err
+					}
+					st := cl.Status(ctx)
+					if c.Bool("json") {
+						if err := json.NewEncoder(stdout).Encode(st); err != nil {
+							return fmt.Errorf("print status: %w", err)
+						}
+					} else {
+						fmt.Fprintf(stdout, "%s %s\n", st.State, st.URL)
+					}
+					return client.StatusError(st)
+				},
+			},
+			{
 				Name:  "inbox",
 				Usage: "print the inbox",
 				Flags: []cli.Flag{jsonFlag, &cli.StringFlag{Name: "after", Usage: "wait until the frame seq exceeds this"}},
@@ -182,7 +202,7 @@ func asClientError(err error) *client.Error {
 
 func newClient(c *cli.Command, warn io.Writer) (*client.Client, error) {
 	if base := c.Root().String("url"); base != "" {
-		return &client.Client{Base: strings.TrimRight(base, "/"), Warn: warn}, nil
+		return &client.Client{Base: strings.TrimRight(base, "/"), Build: server.Build(), Warn: warn}, nil
 	}
 	env, err := server.EnvFrom(os.Getenv)
 	if err != nil {

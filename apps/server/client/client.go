@@ -10,14 +10,15 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
 const requestTimeout = 40 * time.Second
@@ -27,12 +28,14 @@ type Client struct {
 	Base  string // http://127.0.0.1:<port>, from the shared config
 	Build string // this binary's Build
 	Warn  io.Writer
+
+	warned bool
 }
 
 func New(cfg config.Config, warn io.Writer) *Client {
 	return &Client{
 		Base:  "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.Port)),
-		Build: build(),
+		Build: server.Build(),
 		Warn:  warn,
 	}
 }
@@ -50,17 +53,28 @@ func AfterFlag(s string) (option.Option[uint64], error) {
 	return option.Some(n), nil
 }
 
-func build() string {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return "unknown"
+func StatusError(st view.Status) error {
+	switch st.State {
+	case view.DaemonDown:
+		return &Error{Code: ExitDown, Message: "cc is down at " + st.URL}
+	case view.DaemonWaiting:
+		return &Error{Code: ExitWaiting, Message: "cc is starting"}
 	}
-	for _, s := range info.Settings {
-		if s.Key == "vcs.revision" {
-			return s.Value
-		}
+	return nil
+}
+
+func (c *Client) Status(ctx context.Context) view.Status {
+	st := view.Status{State: view.DaemonDown, ClientBuild: c.Build, URL: c.Base}
+	body, err := c.get(ctx, "/api/status", nil)
+	var cerr *Error
+	switch {
+	case errors.As(err, &cerr) && cerr.Code == ExitWaiting:
+		st.State = view.DaemonWaiting
+	case err != nil:
+	case json.Unmarshal(body, &st) == nil:
+		st.ClientBuild, st.URL = c.Build, c.Base
 	}
-	return "unknown"
+	return st
 }
 
 func (c *Client) Inbox(ctx context.Context, after option.Option[uint64]) (json.RawMessage, error) {
@@ -151,6 +165,10 @@ func (c *Client) send(hc *http.Client, req *http.Request) (status int, body []by
 		return 0, nil, c.down(err)
 	}
 	defer func() { err = errors.Join(err, resp.Body.Close()) }()
+	if daemon := resp.Header.Get("CC-Build"); daemon != "" && daemon != c.Build && !c.warned && c.Warn != nil {
+		c.warned = true
+		fmt.Fprintf(c.Warn, "ccx: build mismatch: daemon %s, client %s\n", daemon, c.Build)
+	}
 	body, err = io.ReadAll(resp.Body)
 	if err != nil {
 		return 0, nil, &Error{Code: ExitDown, Message: fmt.Sprintf("read response: %v", err)}
