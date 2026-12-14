@@ -64,13 +64,15 @@ function Row(props: { row: RailRow }) {
         {props.row.title !== "" ? props.row.title : props.row.ref}
       </span>
       <span class={railTrail} data-rail="trail">
-        <span data-rail="time">{props.row.trail}</span>
-      </span>
-      <Show when={props.row.unread}>
-        <span data-rail="unread" class="size-1.5 flex-none rounded-full bg-accent">
-          <span class="sr-only">New output</span>
+        <span data-rail="time" class={railHidden}>
+          {props.row.trail}
         </span>
-      </Show>
+        <Show when={props.row.unread}>
+          <span data-rail="unread" class="size-1.5 flex-none rounded-full bg-s-attention">
+            <span class="sr-only">New output</span>
+          </span>
+        </Show>
+      </span>
       <span class={railFeature}>{props.row.feature}</span>
     </a>
   );
@@ -81,7 +83,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
   return (
     <Collapsible
       keepMounted
-      class="group/rg not-first:mt-3.5 min-phone:group-data-[collapsed]/app:not-open:hidden"
+      class="group/rg not-first:mt-3.5 min-phone:group-data-[collapsed]/app:not-first:mt-0 min-phone:group-data-[collapsed]/app:not-open:hidden"
       data-rail-key={props.group.key}
       aria-label={props.group.title}
       open={open()}
