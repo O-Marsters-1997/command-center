@@ -11,8 +11,8 @@ type (
 	Config = config.Config
 )
 
-func LoadConfig(path string, env Env) (Config, error) {
-	cfg, err := config.Load(path, env)
+func LoadConfig(env Env) (Config, error) {
+	cfg, err := config.Load(env)
 	if err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
 	}

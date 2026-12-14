@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"maps"
 	"os"
@@ -22,12 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/client"
 )
 
-const (
-	defaultConfigPath = "cc/config.toml"
-	defaultPort       = 7777
-)
-
-type command func(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, args []string) error
+type command func(ctx context.Context, logger *slog.Logger, env server.Env, args []string) error
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -49,7 +43,6 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 		Name:  "ccx",
 		Usage: "run Command Centre and talk to it",
 		Flags: []cli.Flag{
-			&cli.StringFlag{Name: "config", Value: defaultConfigPath, Usage: "path to config file"},
 			&cli.StringFlag{Name: "url", Usage: "cc base url, overriding the config's port"},
 		},
 		Writer:         stdout,
@@ -59,7 +52,7 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 			{
 				Name:   "serve",
 				Usage:  "run the Command Centre daemon",
-				Action: func(ctx context.Context, c *cli.Command) error { return serve(ctx, logger, c.String("config")) },
+				Action: func(ctx context.Context, c *cli.Command) error { return serve(ctx, logger) },
 			},
 			{
 				Name:  "inbox",
@@ -115,11 +108,11 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 	}
 
 	legacy := map[string]command{
-		"open": func(ctx context.Context, _ *slog.Logger, configPath string, env server.Env, _ []string) error {
-			return server.Open(ctx, configPath, env, os.Stdout, os.Stderr)
+		"open": func(ctx context.Context, _ *slog.Logger, env server.Env, _ []string) error {
+			return server.Open(ctx, env, os.Stdout, os.Stderr)
 		},
-		"record-usage": func(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, _ []string) error {
-			server.RecordUsage(ctx, logger, configPath, env, os.Stdin, time.Now())
+		"record-usage": func(ctx context.Context, logger *slog.Logger, env server.Env, _ []string) error {
+			server.RecordUsage(ctx, logger, env, os.Stdin, time.Now())
 			return nil
 		},
 	}
@@ -135,23 +128,22 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				if err != nil {
 					return err
 				}
-				return run(ctx, logger, c.Root().String("config"), env, c.Args().Slice())
+				return run(ctx, logger, env, c.Args().Slice())
 			},
 		})
 	}
 	return root
 }
 
-func serve(ctx context.Context, logger *slog.Logger, configPath string) (err error) {
+func serve(ctx context.Context, logger *slog.Logger) (err error) {
 	env, err := server.EnvFrom(os.Getenv)
 	if err != nil {
 		return err
 	}
-	logger.Info("loading config", "path", configPath)
 
 	seams := appSeams()
 	seams.Assets = assets()
-	instance, err := server.New(logger, configPath, env, seams)
+	instance, err := server.New(logger, env, seams)
 	if err != nil {
 		return fmt.Errorf("start app: %w", err)
 	}
@@ -196,11 +188,8 @@ func newClient(c *cli.Command, warn io.Writer) (*client.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := server.LoadConfig(c.Root().String("config"), env)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		cfg = server.Config{Port: defaultPort}
-	case err != nil:
+	cfg, err := server.LoadConfig(env)
+	if err != nil {
 		return nil, err
 	}
 	return client.New(cfg, warn), nil
