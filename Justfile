@@ -23,6 +23,7 @@ install:
     mkdir -p ~/.local/bin
     rm -f ~/.local/bin/ccx
     cp "$src/ccx" ~/.local/bin/ccx
+    if ~/.local/bin/ccx service installed; then ~/.local/bin/ccx service restart; fi
 
 # Start the Postgres the app and the tests connect to.
 up:

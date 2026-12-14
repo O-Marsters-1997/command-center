@@ -995,6 +995,14 @@ export interface ReaderSettings {
 
 
 //////////
+// source: repomatch.go
+
+export interface RepoMatch {
+  repo: string; // owner/name; "" when no tracked repo holds dir
+  url: string; // the page to open: the repo's, else home
+}
+
+//////////
 // source: repos.go
 
 export interface ImportOffer {
@@ -1347,6 +1355,21 @@ export interface Stack {
   board_path: string;
   in_flight: StackLink[];
   folds: StackFold[]; // Ready to launch, Blocked, Merged, in that order
+}
+
+//////////
+// source: status.go
+
+export type DaemonState = string;
+export const DaemonUp: DaemonState = "up";
+export const DaemonDown: DaemonState = "down";
+export const DaemonWaiting: DaemonState = "waiting";
+export interface Status {
+  state: DaemonState;
+  build: string; // the Daemon's; "" when down
+  client_build: string; // filled by the client
+  seq: number /* uint64 */;
+  url: string;
 }
 
 //////////

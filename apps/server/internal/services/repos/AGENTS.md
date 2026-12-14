@@ -37,7 +37,7 @@ and `git`, so the loop calls it on the tick. `ReadSettings` and `Refuse` are its
 ready repos' trackers and write nothing; the loop passes `FeatureTickets`' result to
 `reconcile.ImportTickets`, which owns the ticket write.
 
-`cc open` (`cmd/cc/open.go`) and `cc demo` seeding (`internal/demo/sim.go`) build their own
+`cc demo` seeding (`internal/demo/sim.go`) builds its own
 `Module` on the pool they open; no code outside this service touches `repos` or `projects` except
 the read-join below.
 
