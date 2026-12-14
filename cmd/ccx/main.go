@@ -203,6 +203,82 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 					})
 				},
 			},
+			{
+				Name:  "repo",
+				Usage: "manage tracked repos",
+				Commands: []*cli.Command{{
+					Name:      "track",
+					Usage:     "track a repo",
+					ArgsUsage: "<owner/repo>",
+					Action: func(ctx context.Context, c *cli.Command) error {
+						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+							if c.NArg() != 1 {
+								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx repo track <owner/repo>"}
+							}
+							queued, err := cl.Track(ctx, c.Args().First())
+							if err != nil {
+								return err
+							}
+							return json.NewEncoder(stdout).Encode(queued)
+						})
+					},
+				}},
+			},
+			{
+				Name:  "feature",
+				Usage: "manage features",
+				Commands: []*cli.Command{{
+					Name:      "import",
+					Usage:     "import a feature's tickets",
+					ArgsUsage: "<feature>",
+					Flags: []cli.Flag{
+						&cli.StringFlag{Name: "repo", Usage: "owner/repo to import from"},
+						&cli.BoolFlag{Name: "wait", Usage: "wait until the import has finished"},
+					},
+					Action: func(ctx context.Context, c *cli.Command) error {
+						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+							if c.NArg() != 1 {
+								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx feature import <feature> [--repo <owner/repo>] [--wait]"}
+							}
+							queued, err := cl.Import(ctx, c.Args().First(), c.String("repo"))
+							if err != nil {
+								return err
+							}
+							if !c.Bool("wait") {
+								return json.NewEncoder(stdout).Encode(queued)
+							}
+							wait, err := cl.Wait(ctx, queued.Intent)
+							if err != nil {
+								return err
+							}
+							return json.NewEncoder(stdout).Encode(wait)
+						})
+					},
+				}},
+			},
+			{
+				Name:      "launch",
+				Usage:     "launch a ticket",
+				ArgsUsage: "<url|owner/repo#n>",
+				Flags:     []cli.Flag{&cli.BoolFlag{Name: "wait", Usage: "wait until the ticket is running"}},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+						if c.NArg() != 1 {
+							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx launch <url|owner/repo#n> [--wait]"}
+						}
+						queued, err := cl.Launch(ctx, c.Args().First())
+						if err != nil {
+							return err
+						}
+						if c.Bool("wait") {
+							if err := cl.WaitStarted(ctx, c.Args().First()); err != nil {
+								return err
+							}
+						}
+						return json.NewEncoder(stdout).Encode(queued)
+					})
+				},
+			},
 		},
 	}
 
