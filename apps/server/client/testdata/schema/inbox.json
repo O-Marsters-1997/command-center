@@ -75,7 +75,7 @@
           "type": "string"
         },
         "state": {
-          "type": "integer"
+          "type": "string"
         },
         "attention": {
           "type": "string"
@@ -195,10 +195,17 @@
           "type": "string"
         },
         "options": {
-          "items": {
-            "$ref": "#/$defs/QuestionOption"
-          },
-          "type": "array"
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/QuestionOption"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -220,16 +227,30 @@
           "type": "boolean"
         },
         "pros": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
+          "oneOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "cons": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
+          "oneOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "note": {
           "type": "string"

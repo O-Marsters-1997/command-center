@@ -35,7 +35,7 @@ type InboxRow struct {
 	PRURL     string           `json:"pr_url"`
 	Worktree  string           `json:"worktree"`
 	Machine   string           `json:"machine"`
-	State     derive.State     `json:"state"`
+	State     derive.State     `json:"state" jsonschema:"type=string"`
 	Attention derive.Attention `json:"attention"`
 	Reason    string           `json:"reason"`
 	Session   string           `json:"session"` // "" when not resumable (ADR 17)
