@@ -18,6 +18,11 @@ The tracker's own identifier for a ticket, as the board renders it (`#CC-1`), an
 the tracker. A ticket has exactly one ref.
 _Avoid_: Ticket (a ref names the work, it is not the work), number, key, ID
 
+**Handle**:
+The `owner/repo#n` shorthand a client may type in place of a ticket's URL. The Daemon resolves it
+against tracked tickets and refuses one that matches none or several; output always carries the URL.
+_Avoid_: Ref (the tracker's own identifier), ID, slug
+
 **Feature**:
 The tracker's own grouping of tickets. It is the unit the board scopes to, the unit a launch is
 offered against, and the only grouping with routes of its own, `/f/{feature}` and its graph. A
@@ -158,7 +163,14 @@ The published Frame cut down to tickets with an Attention, ordered asked, stuck,
 housekeeping. Served at `/api/inbox`, long-polled by `ccx`.
 
 **ccx**:
-CC's client binary for other programs. It talks HTTP and never opens the store.
+The one Command Centre binary. `ccx serve` is the Daemon; every other subcommand is a client of the
+running Daemon and never opens the store.
+_Avoid_: cc (that is the C compiler on PATH)
+
+**Daemon**:
+The one running `ccx serve`: the loop, the store and the HTTP surface every client talks to. There
+is one per machine, kept alive by launchd.
+_Avoid_: Server (the HTTP part of it), backend, instance
 
 **Board**:
 The table of tickets sectioned by attention: Needs you, In progress, Ready, Blocked, Done. It

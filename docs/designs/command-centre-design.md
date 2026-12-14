@@ -735,7 +735,7 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
 | Chain depth cap or warning | rebase churn from deep chains shows up in practice (a ~4-deep flag already ships in `to-tickets`' guidance; the page shows depth as information) |
 | Parent decision-trace into descendant prompts | descendants re-litigate decisions their parent already made |
 | Retention on run logs / worktree disk | disk pressure is noticed. Worktrees measure ~2–4 GB each under `[sync]`; prune run logs on `remove worktree` |
-| Multi-machine | never — different product, different auth |
+| Multi-machine: other machines as execution targets of the one Daemon (one store, one loop), never peer daemons | a second machine (the Mac mini) is ready to take tickets. Until then the Daemon binds 127.0.0.1 with no auth, and the remote runner, its transport and its auth get their own design |
 
 ## 13 · Known limits accepted
 
