@@ -128,7 +128,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
 	mux.Handle("GET /api/transcript", s.handle(s.handleClientTranscript))
-	mux.Handle("GET /api/s/{owner}/{name}/{n}/transcript",s.handle(s.handleTranscript))
+	mux.Handle("GET /api/s/{owner}/{name}/{n}/transcript", s.handle(s.handleTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
 	if d.Assets != nil {
 		mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(d.Assets)))

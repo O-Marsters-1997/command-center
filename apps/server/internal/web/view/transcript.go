@@ -58,25 +58,8 @@ type Turn struct {
 }
 
 func (r *Reader) ClientTranscript(ctx context.Context, now time.Time, ref string, after uint64) (Transcript, error) {
-	seq, err := r.awaitFrame(ctx, after)
+	seq, _, url, err := r.awaitTicket(ctx, now, ref, after)
 	if err != nil {
-		return Transcript{}, err
-	}
-	f, err := r.loadFrame(ctx, now, Params{})
-	if err != nil {
-		return Transcript{}, fmt.Errorf("load frame: %w", err)
-	}
-	tickets := make([]derive.Ticket, len(f.snap.Entries))
-	for i, e := range f.snap.Entries {
-		tickets[i] = e.Ticket
-	}
-	url, err := ResolveTicket(tickets, ref)
-	switch {
-	case errors.Is(err, ErrNoTicket):
-		return Transcript{}, apperr.NotFound(err.Error())
-	case errors.Is(err, ErrAmbiguousTicket):
-		return Transcript{}, apperr.Conflict(err.Error())
-	case err != nil:
 		return Transcript{}, err
 	}
 	session, err := ParseSessionRef(url)
