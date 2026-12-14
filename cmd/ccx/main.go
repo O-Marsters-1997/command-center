@@ -15,7 +15,6 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/urfave/cli/v3"
 
@@ -55,6 +54,39 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Name:   "serve",
 				Usage:  "run the Command Centre daemon",
 				Action: func(ctx context.Context, c *cli.Command) error { return serve(ctx, logger) },
+			},
+			serviceCommand(),
+			{
+				Name:  "record-usage",
+				Usage: "send a statusline payload from stdin to the Daemon",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					cl, err := newClient(c, stderr)
+					if err != nil {
+						return err
+					}
+					cl.RecordUsage(ctx, os.Stdin)
+					return nil
+				},
+			},
+			{
+				Name:  "status",
+				Usage: "say whether the Daemon is up",
+				Flags: []cli.Flag{jsonFlag},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					cl, err := newClient(c, stderr)
+					if err != nil {
+						return err
+					}
+					st := cl.Status(ctx)
+					if c.Bool("json") {
+						if err := json.NewEncoder(stdout).Encode(st); err != nil {
+							return fmt.Errorf("print status: %w", err)
+						}
+					} else {
+						fmt.Fprintf(stdout, "%s %s\n", st.State, st.URL)
+					}
+					return client.StatusError(st)
+				},
 			},
 			{
 				Name:  "inbox",
@@ -118,12 +150,7 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 		},
 	}
 
-	legacy := map[string]command{
-		"record-usage": func(ctx context.Context, logger *slog.Logger, env server.Env, _ []string) error {
-			server.RecordUsage(ctx, logger, env, os.Stdin, time.Now())
-			return nil
-		},
-	}
+	legacy := map[string]command{}
 	maps.Copy(legacy, e2eCommands())
 	maps.Copy(legacy, demoCommands())
 	for _, name := range slices.Sorted(maps.Keys(legacy)) {
@@ -190,7 +217,7 @@ func asClientError(err error) *client.Error {
 
 func newClient(c *cli.Command, warn io.Writer) (*client.Client, error) {
 	if base := c.Root().String("url"); base != "" {
-		return &client.Client{Base: strings.TrimRight(base, "/"), Warn: warn}, nil
+		return &client.Client{Base: strings.TrimRight(base, "/"), Build: server.Build(), Warn: warn}, nil
 	}
 	env, err := server.EnvFrom(os.Getenv)
 	if err != nil {

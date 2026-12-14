@@ -35,12 +35,14 @@ type Server struct {
 	logger     *slog.Logger
 	reconcile  *reconcile.Module
 	review     *review.Module
+	statusline StatuslineRecorder
 	transcript *transcripts.Module
 	clock      Clock
 	view       *view.Reader
 	repos      *repos.Module
 	mux        http.Handler
 	nudger     Nudger
+	build      string
 	pushable   pushableCache
 	agentCmd   []string
 	hub        *stream.Hub
@@ -78,7 +80,9 @@ func NewServer(d Deps, opts ...Option) *Server {
 	s := &Server{
 		logger: d.Logger, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
+		build:      d.Build,
 		review:     d.Review,
+		statusline: d.Statusline,
 		transcript: d.Transcripts,
 		repos:      d.Repos,
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
@@ -111,6 +115,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/launch", viewRoute(s, s.launchPicker))
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
+	mux.Handle("GET /api/status", s.handle(s.handleStatus))
 	mux.Handle("GET /api/inbox", s.handle(s.handleInbox))
 	mux.Handle("GET /api/palette", s.handle(s.handlePalette))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
@@ -142,6 +147,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
 	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
 	mux.Handle("POST /api/ticket", s.handle(s.handleTicket))
+	mux.Handle("POST /api/usage", s.handle(s.handleUsage))
 	if d.Insights != nil {
 		s.view.UseInsights(d.Insights)
 		d.Insights.Routes(mux)
@@ -164,7 +170,19 @@ func (s *Server) now() time.Time {
 	return s.clock.Now().In(time.Local)
 }
 
-func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("CC-Build", s.build)
+	s.mux.ServeHTTP(w, r)
+}
+
+func (s *Server) handleStatus(w http.ResponseWriter, _ *http.Request) error {
+	seq := s.view.FrameSeq()
+	state := view.DaemonUp
+	if seq == 0 {
+		state = view.DaemonWaiting
+	}
+	return writeJSON(w, view.Status{State: state, Build: s.build, Seq: seq})
+}
 
 func (s *Server) handle(h func(http.ResponseWriter, *http.Request) error) http.Handler {
 	return handlers.Handle(s.logger, func(w http.ResponseWriter, r *http.Request) error {

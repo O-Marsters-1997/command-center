@@ -152,10 +152,10 @@ func New(logger *slog.Logger, env config.Env, seams Seams) (app *App, err error)
 	})
 	diskReadings := published.NewDiskReadings()
 	server := web.NewServer(web.Deps{
-		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Nudger: lp.Nudger(), Disk: diskReadings,
+		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Build: Build(), Nudger: lp.Nudger(), Disk: diskReadings,
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
-		Insights: insightsModule, Usage: usageModule, Reconcile: reconcileModule,
+		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Reconcile: reconcileModule,
 		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
