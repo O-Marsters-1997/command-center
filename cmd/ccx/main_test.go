@@ -3,13 +3,51 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/client"
 )
+
+func run(ctx context.Context, args []string, stdout io.Writer) error {
+	app := newApp(slog.New(slog.DiscardHandler), stdout, io.Discard)
+	return app.Run(ctx, append([]string{"ccx"}, args...))
+}
+
+func exitCode(err error) client.ExitCode {
+	var cerr *client.Error
+	if errors.As(err, &cerr) {
+		return cerr.Code
+	}
+	return client.ExitUsage
+}
+
+func TestRun_JSONFailure(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.NotFoundHandler())
+	base := srv.URL
+	srv.Close()
+
+	var out bytes.Buffer
+	err := run(context.Background(), []string{"-url", base, "inbox", "--json"}, &out)
+	var got struct {
+		Error string `json:"error"`
+		Code  int    `json:"code"`
+	}
+	if jsonErr := json.Unmarshal(out.Bytes(), &got); jsonErr != nil || got.Code != int(client.ExitDown) || got.Error == "" {
+		t.Errorf("stdout = %q (%v), want {error, code:2}", out.String(), jsonErr)
+	}
+	if exitCode(err) != client.ExitDown {
+		t.Errorf("exit code = %d, want %d", exitCode(err), client.ExitDown)
+	}
+}
 
 func TestRun_Verb(t *testing.T) {
 	t.Parallel()
@@ -51,8 +89,8 @@ func TestRun_Verb(t *testing.T) {
 		var got url.Values
 		base := serve(t, http.StatusConflict, "not offered while Running", &got)
 		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
-		if err == nil || !strings.Contains(err.Error(), "not offered while Running") || errors.Is(err, errUnreachable) {
-			t.Errorf("run error = %v, want cc's reason and not errUnreachable", err)
+		if err == nil || !strings.Contains(err.Error(), "not offered while Running") || exitCode(err) != client.ExitRefused {
+			t.Errorf("run error = %v, want cc's reason and exit code %d", err, client.ExitRefused)
 		}
 	})
 
@@ -62,8 +100,8 @@ func TestRun_Verb(t *testing.T) {
 		base := srv.URL
 		srv.Close()
 		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
-		if !errors.Is(err, errUnreachable) {
-			t.Errorf("run error = %v, want errUnreachable", err)
+		if exitCode(err) != client.ExitDown {
+			t.Errorf("run error = %v, want exit code %d", err, client.ExitDown)
 		}
 	})
 }

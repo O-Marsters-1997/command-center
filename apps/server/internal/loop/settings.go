@@ -65,6 +65,7 @@ const agentSettings = `{
     "deny": [
       "Bash(git push:*)",
       "Bash(gh:*)",
+      "Bash(ccx:*)",
       "WebFetch",
       "WebSearch"
     ]
