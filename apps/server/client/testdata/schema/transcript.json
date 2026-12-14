@@ -28,7 +28,14 @@
           "type": "number"
         },
         "ctx": {
-          "$ref": "#/$defs/ContextUse"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ContextUse"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "runs": {
           "items": {

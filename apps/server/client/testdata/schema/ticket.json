@@ -42,10 +42,24 @@
           "type": "number"
         },
         "ctx_pct": {
-          "type": "integer"
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "question": {
-          "$ref": "#/$defs/Question"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "verbs": {
           "items": {
@@ -54,7 +68,14 @@
           "type": "array"
         },
         "primary": {
-          "type": "string"
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
