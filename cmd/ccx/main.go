@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/urfave/cli/v3"
 
@@ -53,6 +52,18 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Name:   "serve",
 				Usage:  "run the Command Centre daemon",
 				Action: func(ctx context.Context, c *cli.Command) error { return serve(ctx, logger) },
+			},
+			{
+				Name:  "record-usage",
+				Usage: "send a statusline payload from stdin to the Daemon",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					cl, err := newClient(c, stderr)
+					if err != nil {
+						return err
+					}
+					cl.RecordUsage(ctx, os.Stdin)
+					return nil
+				},
 			},
 			{
 				Name:  "inbox",
@@ -110,10 +121,6 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 	legacy := map[string]command{
 		"open": func(ctx context.Context, _ *slog.Logger, env server.Env, _ []string) error {
 			return server.Open(ctx, env, os.Stdout, os.Stderr)
-		},
-		"record-usage": func(ctx context.Context, logger *slog.Logger, env server.Env, _ []string) error {
-			server.RecordUsage(ctx, logger, env, os.Stdin, time.Now())
-			return nil
 		},
 	}
 	maps.Copy(legacy, e2eCommands())

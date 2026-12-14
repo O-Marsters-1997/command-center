@@ -20,7 +20,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
-const requestTimeout = 40 * time.Second
+const (
+	requestTimeout     = 40 * time.Second
+	recordUsageTimeout = 3 * time.Second
+)
 
 // Client talks to a running cc daemon.
 type Client struct {
@@ -119,6 +122,30 @@ func (c *Client) Verb(ctx context.Context, ticket string, verb derive.Verb, note
 		return err
 	}
 	if status >= http.StatusBadRequest {
+		return refused(status, body)
+	}
+	return nil
+}
+
+func (c *Client) RecordUsage(ctx context.Context, statusline io.Reader) {
+	ctx, cancel := context.WithTimeout(ctx, recordUsageTimeout)
+	defer cancel()
+	if err := c.postUsage(ctx, statusline); err != nil {
+		_, _ = fmt.Fprintf(c.Warn, "record usage: %v\n", err)
+	}
+}
+
+func (c *Client) postUsage(ctx context.Context, statusline io.Reader) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+"/api/usage", statusline)
+	if err != nil {
+		return fmt.Errorf("build request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	status, body, err := c.send(http.DefaultClient, req)
+	if err != nil {
+		return err
+	}
+	if status != http.StatusNoContent {
 		return refused(status, body)
 	}
 	return nil
