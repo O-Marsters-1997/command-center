@@ -32,9 +32,9 @@ func (r *Reader) ClientTicket(ctx context.Context, now time.Time, ref string, af
 	url, err := ResolveTicket(tickets, ref)
 	switch {
 	case errors.Is(err, ErrNoTicket):
-		return ClientTicket{}, fmt.Errorf("%w: %w", apperr.NotFound(err.Error()), err)
+		return ClientTicket{}, apperr.NotFound(err.Error())
 	case errors.Is(err, ErrAmbiguousTicket):
-		return ClientTicket{}, fmt.Errorf("%w: %w", apperr.Conflict(err.Error()), err)
+		return ClientTicket{}, apperr.Conflict(err.Error())
 	case err != nil:
 		return ClientTicket{}, err
 	}
@@ -49,5 +49,5 @@ func (r *Reader) ClientTicket(ctx context.Context, now time.Time, ref string, af
 			return ClientTicket{Seq: seq, InboxRow: inboxRow(f, row, entry, machine)}, nil
 		}
 	}
-	return ClientTicket{}, fmt.Errorf("%w: %q", ErrNoTicket, ref)
+	return ClientTicket{}, apperr.NotFound(fmt.Sprintf("%v: %q has no row", ErrNoTicket, ref))
 }
