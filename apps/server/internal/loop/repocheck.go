@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 )
@@ -111,17 +110,4 @@ func findRepo(tracked []repos.Repo, name string) (repos.Repo, bool) {
 		return repos.Repo{}, false
 	}
 	return tracked[i], true
-}
-
-func RepoNameForDir(ctx context.Context, dir string, tracked []repos.Repo) (name string, ok bool) {
-	origin, err := git.OriginURL(ctx, dir)
-	if err != nil {
-		return "", false
-	}
-	for _, r := range tracked {
-		if git.SameRemote(origin, r.Remote) {
-			return r.Name, true
-		}
-	}
-	return "", false
 }
