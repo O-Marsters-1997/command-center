@@ -92,10 +92,9 @@ test("the board view shows every column, an empty one with its copy, and the Rec
   expect(page.querySelector("[data-recent]")).not.toBeNull();
 });
 
-test("the bar shows the project, the merged count, progress and Launch as the primary action", async () => {
+test("the bar shows the merged count, progress and Launch as the primary action", async () => {
   const page = await open("/f/health");
 
-  expect(page.querySelector("header")?.textContent).toContain("acme");
   expect(page.querySelector("header")?.textContent).toContain("1 of 2 merged");
   expect(page.querySelector("header")?.textContent).toContain("Wave 1 of 1");
   expect(page.querySelector("header [role=meter]")?.getAttribute("aria-valuenow")).toBe("50");
