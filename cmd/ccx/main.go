@@ -37,10 +37,7 @@ func main() {
 	if err == nil {
 		return
 	}
-	var cerr *client.Error
-	if !errors.As(err, &cerr) {
-		cerr = &client.Error{Code: client.ExitUsage, Message: err.Error()}
-	}
+	cerr := asClientError(err)
 	fmt.Fprintln(os.Stderr, "ccx:", strings.Join(strings.Fields(cerr.Message), " "))
 	os.Exit(int(cerr.Code))
 }
@@ -174,16 +171,21 @@ func withClient(c *cli.Command, stdout, stderr io.Writer, asJSON bool, do func(*
 	if err == nil {
 		return nil
 	}
-	var cerr *client.Error
-	if !errors.As(err, &cerr) {
-		cerr = &client.Error{Code: client.ExitUsage, Message: err.Error()}
-	}
+	cerr := asClientError(err)
 	if asJSON {
 		if encErr := json.NewEncoder(stdout).Encode(cerr); encErr != nil {
 			return errors.Join(cerr, encErr)
 		}
 	}
 	return cerr
+}
+
+func asClientError(err error) *client.Error {
+	var cerr *client.Error
+	if errors.As(err, &cerr) {
+		return cerr
+	}
+	return &client.Error{Code: client.ExitUsage, Message: err.Error()}
 }
 
 func newClient(c *cli.Command, warn io.Writer) (*client.Client, error) {
