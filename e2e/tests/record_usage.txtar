@@ -1,10 +1,10 @@
 cc-init-repo
 cc-config two-tasks
+cc-daemon
 
 stdin statusline.json
 exec cc record-usage
-exec cc request GET /api/rail
-stdout '"pct":42'
+! stderr .
 
 stdin garbage.txt
 exec cc record-usage

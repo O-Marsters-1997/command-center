@@ -59,7 +59,8 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Action: func(ctx context.Context, c *cli.Command) error {
 					cl, err := newClient(c, stderr)
 					if err != nil {
-						return err
+						_, _ = fmt.Fprintf(stderr, "record usage: %v\n", err)
+						return nil
 					}
 					cl.RecordUsage(ctx, os.Stdin)
 					return nil
