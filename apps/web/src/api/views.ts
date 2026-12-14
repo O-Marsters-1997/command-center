@@ -12,7 +12,7 @@ export class ViewError extends Error {
   }
 }
 
-const cached =new Map<string, { etag: string; body: object }>();
+const cached = new Map<string, { etag: string; body: object }>();
 
 async function fetchView(path: string): Promise<object> {
   const hit = cached.get(path);
