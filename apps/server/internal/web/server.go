@@ -35,6 +35,7 @@ type Server struct {
 	logger     *slog.Logger
 	reconcile  *reconcile.Module
 	review     *review.Module
+	statusline StatuslineRecorder
 	transcript *transcripts.Module
 	clock      Clock
 	view       *view.Reader
@@ -79,6 +80,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		logger: d.Logger, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
 		review:     d.Review,
+		statusline: d.Statusline,
 		transcript: d.Transcripts,
 		repos:      d.Repos,
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
@@ -141,6 +143,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
 	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
 	mux.Handle("POST /api/ticket", s.handle(s.handleTicket))
+	mux.Handle("POST /api/usage", s.handle(s.handleUsage))
 	if d.Insights != nil {
 		s.view.UseInsights(d.Insights)
 		d.Insights.Routes(mux)
