@@ -27,7 +27,7 @@ function FeatureStrip(props: { board: Board }) {
     <div data-part="fh-strip" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       <span class="hidden basis-full flex-col gap-1.5 text-fg-2 max-phone:flex">
         <span>{props.board.sub}</span>
-        <Progress word="done" class="w-full"percent={props.board.pct} label={`${props.board.pct}% merged`} />
+        <Progress word="done" class="w-full" percent={props.board.pct} label={`${props.board.pct}% merged`} />
       </span>
       <span data-part="fh-sum" class="flex flex-wrap gap-x-4 gap-y-1">
         <For each={props.board.columns.filter((c) => c.rows.length > 0)} keyed={(column) => column.key}>
