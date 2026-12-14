@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/web/view/client-ticket",
+  "$ref": "#/$defs/ClientTicket",
+  "$defs": {
+    "ClientTicket": {
+      "properties": {
+        "seq": {
+          "type": "integer"
+        },
+        "ticket": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "pr_url": {
+          "type": "string"
+        },
+        "worktree": {
+          "type": "string"
+        },
+        "machine": {
+          "type": "string"
+        },
+        "state": {
+          "type": "integer"
+        },
+        "attention": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "spend_pct": {
+          "type": "number"
+        },
+        "ctx_pct": {
+          "type": "integer"
+        },
+        "question": {
+          "$ref": "#/$defs/Question"
+        },
+        "verbs": {
+          "items": {
+            "$ref": "#/$defs/InboxVerb"
+          },
+          "type": "array"
+        },
+        "primary": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "seq",
+        "ticket",
+        "title",
+        "url",
+        "pr_url",
+        "worktree",
+        "machine",
+        "state",
+        "attention",
+        "reason",
+        "session",
+        "spend_pct",
+        "ctx_pct",
+        "question",
+        "verbs",
+        "primary"
+      ]
+    },
+    "InboxVerb": {
+      "properties": {
+        "verb": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "needs_note": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "verb",
+        "label",
+        "key",
+        "needs_note"
+      ]
+    },
+    "Question": {
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/QuestionItem"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "text",
+        "items"
+      ]
+    },
+    "QuestionItem": {
+      "properties": {
+        "q": {
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/QuestionOption"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "q",
+        "options"
+      ]
+    },
+    "QuestionOption": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "rec": {
+          "type": "boolean"
+        },
+        "pros": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "label",
+        "detail",
+        "rec",
+        "pros",
+        "cons",
+        "note"
+      ]
+    }
+  }
+}

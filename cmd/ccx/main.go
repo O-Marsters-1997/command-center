@@ -151,6 +151,22 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				},
 			},
 			{
+				Name:      "schema",
+				Usage:     "print the JSON Schema of a command's --json output",
+				ArgsUsage: "[command]",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					if c.NArg() == 0 {
+						_, err := fmt.Fprintln(stdout, strings.Join(client.Commands(), "\n"))
+						return err
+					}
+					body, err := client.Schema(c.Args().First())
+					if err != nil {
+						return err
+					}
+					return printBody(stdout, append(body, '\n'), nil)
+				},
+			},
+			{
 				Name:  "open",
 				Usage: "open the page for the repo in this directory",
 				Action: func(ctx context.Context, c *cli.Command) error {
