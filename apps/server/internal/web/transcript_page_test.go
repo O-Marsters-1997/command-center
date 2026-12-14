@@ -3,7 +3,10 @@ package web_test
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -57,6 +60,38 @@ func TestTranscriptPage(t *testing.T) {
 		other.Seq = got.Seq
 		if diff := cmp.Diff(got, other); diff != "" {
 			t.Errorf("handle and url transcripts differ (-handle +url):\n%s", diff)
+		}
+	})
+
+	t.Run("after blocks until a newer frame, then returns it", func(t *testing.T) {
+		t.Parallel()
+		srv := newServer(detailStore(t, writeRunLog(t, ""), testNow, testNow), testNow)
+		var first view.Transcript
+		if err := json.Unmarshal([]byte(do(t, srv, http.MethodGet, "/api/transcript?ref=repo%2376", req{}).Body), &first); err != nil {
+			t.Fatalf("decode transcript: %v", err)
+		}
+
+		target := "/api/transcript?ref=repo%2376&after=" + strconv.FormatUint(first.Seq, 10)
+		done := make(chan view.Transcript)
+		go func() {
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+			var got view.Transcript
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Errorf("decode transcript: %v", err)
+			}
+			done <- got
+		}()
+
+		select {
+		case got := <-done:
+			t.Fatalf("transcript after seq %d returned seq %d before a newer frame", first.Seq, got.Seq)
+		case <-time.After(100 * time.Millisecond):
+		}
+		republish(t, srv)
+		got := <-done
+		if got.Seq <= first.Seq {
+			t.Errorf("transcript seq = %d, want more than %d", got.Seq, first.Seq)
 		}
 	})
 
