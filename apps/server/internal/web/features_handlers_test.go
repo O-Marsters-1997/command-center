@@ -1,6 +1,7 @@
 package web_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -69,6 +70,22 @@ func TestFeatures(t *testing.T) {
 		}
 		if len(pending) != 1 || pending[0].Ticket != "project:x" {
 			t.Fatalf("pending import intents = %+v, want one queued for project:x", pending)
+		}
+	})
+
+	t.Run("handle import feature answers the queued intent to a JSON client", func(t *testing.T) {
+		t.Parallel()
+
+		store := openStore(t)
+		result := do(t, newServer(store, testNow), http.MethodPost, "/api/features/"+url.PathEscape("project:x")+"/import",
+			req{Header: http.Header{"Accept": {"application/json"}}})
+		pending, err := store.PendingIntents(t.Context(), "import")
+		if err != nil || len(pending) != 1 {
+			t.Fatalf("pending import intents = %+v, %v, want one", pending, err)
+		}
+		want := fmt.Sprintf(`"intent":%d`, pending[0].ID)
+		if result.Code != http.StatusOK || !strings.Contains(result.Body, want) {
+			t.Errorf("POST import = %d %q, want 200 containing %s", result.Code, result.Body, want)
 		}
 	})
 

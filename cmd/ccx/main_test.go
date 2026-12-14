@@ -5,12 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server"
@@ -180,6 +182,58 @@ func TestRun_Verb(t *testing.T) {
 		err := run(t.Context(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
 		if exitCode(err) != client.ExitDown {
 			t.Errorf("run error = %v, want exit code %d", err, client.ExitDown)
+		}
+	})
+}
+
+func TestRun_QueueCommands(t *testing.T) {
+	t.Parallel()
+
+	var launches atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/intents/5":
+			_, _ = w.Write([]byte(`{"seq":9,"phase":"finished","outcome":"failed","detail":"closure refused"}`))
+		case r.URL.Path == "/api/ticket":
+			state := "queued"
+			if launches.Add(1) > 1 {
+				state = "running"
+			}
+			_, _ = fmt.Fprintf(w, `{"seq":%d,"state":%q}`, launches.Load(), state)
+		case r.URL.Path == "/api/features/project:x/import":
+			_, _ = w.Write([]byte(`{"intent":5,"seq":1}`))
+		default:
+			_, _ = w.Write([]byte(`{"intent":0,"seq":1}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	t.Run("track prints the queued answer", func(t *testing.T) {
+		t.Parallel()
+		var out bytes.Buffer
+		if err := run(t.Context(), []string{"-url", srv.URL, "repo", "track", "o/r"}, &out); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if !strings.Contains(out.String(), `"seq":1`) {
+			t.Errorf("stdout = %q, want the queued answer", out.String())
+		}
+	})
+
+	t.Run("a refused import exits 4 with the reason", func(t *testing.T) {
+		t.Parallel()
+		err := run(t.Context(), []string{"-url", srv.URL, "feature", "import", "project:x", "--repo", "o/r", "--wait"}, &bytes.Buffer{})
+		if exitCode(err) != client.ExitRefused || !strings.Contains(failure(err).Message, "closure refused") {
+			t.Errorf("run error = %v, want exit %d with the reason", err, client.ExitRefused)
+		}
+	})
+
+	t.Run("launch wait returns once the ticket is running", func(t *testing.T) {
+		t.Parallel()
+		if err := run(t.Context(), []string{"-url", srv.URL, "launch", "o/r#1", "--wait"}, &bytes.Buffer{}); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if launches.Load() < 2 {
+			t.Errorf("ticket polls = %d, want at least 2", launches.Load())
 		}
 	})
 }
