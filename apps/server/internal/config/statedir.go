@@ -31,13 +31,11 @@ func resolveDatabaseURL(configured string, env Env) string {
 	return cmp.Or(configured, env.DatabaseURL, defaultDatabaseURL)
 }
 
-// ResolveDataDir answers where the app keeps everything: the config's own data_dir, else
-// CC_DATA_DIR, else os.UserConfigDir()/command-centre. A leading ~ expands.
-func ResolveDataDir(configured string, env Env) (string, error) {
-	dir := cmp.Or(configured, env.DataDir)
+func ResolveDataDir(env Env) (string, error) {
+	dir := env.DataDir
 	if dir == "" {
 		if env.UserConfigDir == "" {
-			return "", errors.New("resolve data dir: no data_dir, CC_DATA_DIR or user config dir")
+			return "", errors.New("resolve data dir: no CC_DATA_DIR or user config dir")
 		}
 		dir = filepath.Join(env.UserConfigDir, "command-centre")
 	}

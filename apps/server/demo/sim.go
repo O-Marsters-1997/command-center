@@ -151,12 +151,11 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario, assets fs.FS)
 	agent := newAgent(clock, issues, sc.Seed)
 
 	configPath := filepath.Join(sb.root, "config.toml")
-	settings := fmt.Sprintf("data_dir = %q\ndatabase_url = %q\nmax_agents = %d\nboard_poll_seconds = 1\n",
-		sb.root, sb.DSN, maxAgents)
+	settings := fmt.Sprintf("database_url = %q\nmax_agents = %d\nboard_poll_seconds = 1\n", sb.DSN, maxAgents)
 	if err := os.WriteFile(configPath, []byte(settings), 0o600); err != nil {
 		return nil, fmt.Errorf("write config: %w", err)
 	}
-	instance, err := server.New(logger, configPath, config.Env{Home: sb.root, UserConfigDir: sb.root}, server.Seams{
+	instance, err := server.New(logger, config.Env{Home: sb.root, UserConfigDir: sb.root, DataDir: sb.root}, server.Seams{
 		Clock: clock, Forge: forge, Runner: agent, Meter: NewMeter(agent), Resolve: trackerSource(issues),
 		Assets: assets,
 	})

@@ -14,17 +14,17 @@ import (
 const recordUsageTimeout = 3 * time.Second
 
 func RecordUsage(
-	ctx context.Context, logger *slog.Logger, configPath string, env Env, statusline io.Reader, now time.Time,
+	ctx context.Context, logger *slog.Logger, env Env, statusline io.Reader, now time.Time,
 ) {
 	ctx, cancel := context.WithTimeout(ctx, recordUsageTimeout)
 	defer cancel()
-	if err := recordReadings(ctx, logger, configPath, env, statusline, now); err != nil {
+	if err := recordReadings(ctx, logger, env, statusline, now); err != nil {
 		logger.Warn("record usage", "err", err)
 	}
 }
 
 func recordReadings(
-	ctx context.Context, logger *slog.Logger, configPath string, env Env, statusline io.Reader, now time.Time,
+	ctx context.Context, logger *slog.Logger, env Env, statusline io.Reader, now time.Time,
 ) error {
 	readings, err := agentlog.ParseStatusline(statusline, now)
 	switch {
@@ -33,7 +33,7 @@ func recordReadings(
 	case len(readings) == 0:
 		return nil
 	}
-	err = WithUsage(ctx, configPath, env, logger, func(m *usage.Module) error {
+	err = WithUsage(ctx, env, logger, func(m *usage.Module) error {
 		return m.RecordStatusline(ctx, readings)
 	})
 	if err != nil {

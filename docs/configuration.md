@@ -1,18 +1,18 @@
 # Configuration
 
-Command Centre reads two kinds of config: the daemon's own TOML file, passed with `--config`, and a
+Command Centre reads two kinds of config: the daemon's own `config.toml` in the data directory, and a
 `.command-centre.toml` in each tracked repo. Repos themselves are not configured: track one from
 the page at `/repos`.
 
 ## The daemon config
 
-`--config` defaults to `cc/config.toml`, the config this project runs itself on. It names no repo
-and nothing machine-specific, so the same file works on a laptop and on an always-on host.
-`docs/command-centre.sample.toml` is a read-only variant that spawns nothing.
+The daemon reads `<data dir>/config.toml`, where the data dir is `CC_DATA_DIR`, else
+`$UserConfigDir/command-centre`. A missing file means every default. `data_dir` is not a key: the
+file lives in the data dir, so it cannot name it, and the daemon refuses one. `cc/config.toml` is a
+sample to copy there; `docs/command-centre.sample.toml` is a read-only variant that spawns nothing.
 
 | Key | Default | What |
 |---|---|---|
-| `data_dir` | `CC_DATA_DIR`, else `$UserConfigDir/command-centre` | Where state and repo checkouts live. A leading `~` expands. |
 | `database_url` | `CC_DATABASE_URL`, else the `compose.yaml` server | The Postgres the store runs on. |
 | `claude_projects_dir` | `~/.claude/projects` | Where the Claude CLI writes session transcripts, read to weigh actual spend. |
 | `max_agents` | 1 | How many agents may run at once. |
@@ -26,7 +26,7 @@ and nothing machine-specific, so the same file works on a laptop and on an alway
 
 | Variable | What |
 |---|---|
-| `CC_DATA_DIR` | Fallback for `data_dir`. |
+| `CC_DATA_DIR` | The data directory, which holds `config.toml`, state and repo checkouts. |
 | `CC_DATABASE_URL` | Fallback for `database_url`. |
 | `CC_AGENT_COMMAND` | A JSON array that replaces `agent_command` wholesale, for a machine-local wrapper. |
 

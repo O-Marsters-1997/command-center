@@ -15,15 +15,15 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server"
 )
 
-type command func(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, args []string) error
+type command func(ctx context.Context, logger *slog.Logger, env server.Env, args []string) error
 
 func subcommands() map[string]command {
 	cmds := map[string]command{
-		"open": func(ctx context.Context, _ *slog.Logger, configPath string, env server.Env, _ []string) error {
-			return server.Open(ctx, configPath, env, os.Stdout, os.Stderr)
+		"open": func(ctx context.Context, _ *slog.Logger, env server.Env, _ []string) error {
+			return server.Open(ctx, env, os.Stdout, os.Stderr)
 		},
-		"record-usage": func(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, _ []string) error {
-			server.RecordUsage(ctx, logger, configPath, env, os.Stdin, time.Now())
+		"record-usage": func(ctx context.Context, logger *slog.Logger, env server.Env, _ []string) error {
+			server.RecordUsage(ctx, logger, env, os.Stdin, time.Now())
 			return nil
 		},
 	}
@@ -33,7 +33,6 @@ func subcommands() map[string]command {
 }
 
 func main() {
-	configPath := flag.String("config", "cc/config.toml", "path to config file")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -51,18 +50,16 @@ func main() {
 	if !ok {
 		cmd = run
 	}
-	if err := cmd(ctx, logger, *configPath, env, flag.Args()[min(1, flag.NArg()):]); err != nil {
+	if err := cmd(ctx, logger, env, flag.Args()[min(1, flag.NArg()):]); err != nil {
 		logger.Error("cc exited", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, logger *slog.Logger, configPath string, env server.Env, _ []string) (err error) {
-	logger.Info("loading config", "path", configPath)
-
+func run(ctx context.Context, logger *slog.Logger, env server.Env, _ []string) (err error) {
 	seams := appSeams()
 	seams.Assets = assets()
-	instance, err := server.New(logger, configPath, env, seams)
+	instance, err := server.New(logger, env, seams)
 	if err != nil {
 		return fmt.Errorf("start app: %w", err)
 	}

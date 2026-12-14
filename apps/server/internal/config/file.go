@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -12,7 +13,6 @@ import (
 )
 
 type fileConfig struct {
-	DataDir           string   `toml:"data_dir"`
 	DatabaseURL       string   `toml:"database_url"`
 	ClaudeProjectsDir string   `toml:"claude_projects_dir"`
 	MaxAgents         int      `toml:"max_agents"`
@@ -30,14 +30,20 @@ func decodeFile(path string) (fileConfig, error) {
 		BoardPollSeconds: DefaultBoardPollSeconds,
 		AgentCommand:     slices.Clone(defaultAgentCommand),
 	}
-	if _, err := toml.DecodeFile(path, &f); err != nil {
+	md, err := toml.DecodeFile(path, &f)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return f, nil
+	case err != nil:
 		return fileConfig{}, fmt.Errorf("read config %s: %w", path, err)
+	case md.IsDefined("data_dir"):
+		return fileConfig{}, fmt.Errorf("read config %s: data_dir is not a config key; set CC_DATA_DIR", path)
 	}
 	return f, nil
 }
 
 func resolve(f fileConfig, env Env) (Config, error) {
-	dataDir, err := ResolveDataDir(f.DataDir, env)
+	dataDir, err := ResolveDataDir(env)
 	if err != nil {
 		return Config{}, fmt.Errorf("resolve data dir: %w", err)
 	}

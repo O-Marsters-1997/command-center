@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -29,13 +30,14 @@ var defaultAgentCommand = []string{
 	"{session}",
 }
 
-func writeConfig(t *testing.T, body string) string {
+func writeConfig(t *testing.T, body string, env config.Env) config.Env {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "command-centre.toml")
+	env.DataDir = t.TempDir()
+	path := filepath.Join(env.DataDir, "config.toml")
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatalf("WriteFile(%s): %v", path, err)
 	}
-	return path
+	return env
 }
 
 func withRequiredParts(head ...string) []string {
@@ -142,7 +144,7 @@ func TestLoad(t *testing.T) {
 				env = testEnv
 			}
 
-			cfg, err := config.Load(writeConfig(t, tt.body), env)
+			cfg, err := config.Load(writeConfig(t, tt.body, env))
 			if err != nil {
 				t.Fatalf("Load(%q) error = %v", tt.body, err)
 			}
@@ -159,7 +161,7 @@ func TestLoad(t *testing.T) {
 	t.Run("max_verifies defaults to 1 and loads", func(t *testing.T) {
 		t.Parallel()
 		for body, want := range map[string]int{"": 1, "max_verifies = 3\n": 3} {
-			cfg, err := config.Load(writeConfig(t, body), testEnv)
+			cfg, err := config.Load(writeConfig(t, body, testEnv))
 			if err != nil {
 				t.Fatalf("Load(%q) error = %v", body, err)
 			}
@@ -178,14 +180,14 @@ func TestLoad(t *testing.T) {
 		for _, missing := range []string{"--permission-mode", "{system_prompt}", "{model}"} {
 			t.Run(missing+" in agent_command", func(t *testing.T) {
 				t.Parallel()
-				_, err := config.Load(writeConfig(t, agentCommandLine(t, without(missing))), testEnv)
+				_, err := config.Load(writeConfig(t, agentCommandLine(t, without(missing)), testEnv))
 				if !errors.Is(err, &config.MissingKeyError{Key: missing}) {
 					t.Errorf("Load(agent_command without %s) error = %v, want missing key %s", missing, err, missing)
 				}
 			})
 			t.Run(missing+" in CC_AGENT_COMMAND", func(t *testing.T) {
 				t.Parallel()
-				_, err := config.Load(writeConfig(t, agentCommandLine(t, complete)), envWithAgentCommand(t, without(missing)))
+				_, err := config.Load(writeConfig(t, agentCommandLine(t, complete), envWithAgentCommand(t, without(missing))))
 				if !errors.Is(err, &config.MissingKeyError{Key: missing}) {
 					t.Errorf("Load(CC_AGENT_COMMAND without %s) error = %v, want missing key %s", missing, err, missing)
 				}
@@ -193,13 +195,33 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
+	t.Run("a missing file means every default", func(t *testing.T) {
+		t.Parallel()
+		env := testEnv
+		env.DataDir = t.TempDir()
+		cfg, err := config.Load(env)
+		if err != nil {
+			t.Fatalf("Load(no file) error = %v", err)
+		}
+		if cfg.Port != 7777 || !slices.Equal(cfg.AgentCommand, defaultAgentCommand) {
+			t.Errorf("Load(no file) = port %d, agent %v, want the defaults", cfg.Port, cfg.AgentCommand)
+		}
+	})
+
+	t.Run("a data_dir key is refused", func(t *testing.T) {
+		t.Parallel()
+		_, err := config.Load(writeConfig(t, "data_dir = \"/x\"\n", testEnv))
+		if err == nil || !strings.Contains(err.Error(), "data_dir") {
+			t.Errorf("Load(data_dir key) error = %v, want one naming data_dir", err)
+		}
+	})
+
 	t.Run("a malformed CC_AGENT_COMMAND", func(t *testing.T) {
 		t.Parallel()
-		path := writeConfig(t, agentCommandLine(t, withRequiredParts("claude", "-p", "{prompt}")))
+		env := writeConfig(t, agentCommandLine(t, withRequiredParts("claude", "-p", "{prompt}")), testEnv)
 		for _, bad := range []string{"caffeinate -i claude", "[]", `{"a":1}`} {
-			env := testEnv
 			env.AgentCommand = bad
-			if _, err := config.Load(path, env); err == nil {
+			if _, err := config.Load(env); err == nil {
 				t.Errorf("Load(CC_AGENT_COMMAND=%q) error = nil, want one", bad)
 			}
 		}
@@ -233,7 +255,7 @@ func TestLoad(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				_, err := config.Load(writeConfig(t, tt.body), testEnv)
+				_, err := config.Load(writeConfig(t, tt.body, testEnv))
 				if err == nil {
 					t.Fatalf("Load(%q) error = nil, want one", tt.body)
 				}

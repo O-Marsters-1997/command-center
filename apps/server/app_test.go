@@ -40,12 +40,12 @@ type manualClock struct{ at time.Time }
 func (c manualClock) Now() time.Time                     { return c.at }
 func (manualClock) After(time.Duration) <-chan time.Time { return nil }
 
-func newApp(t *testing.T, configPath string, env config.Env, seams server.Seams) *server.App {
+func newApp(t *testing.T, env config.Env, seams server.Seams) *server.App {
 	t.Helper()
 	seams.Forge, seams.Runner = &ghtest.Forge{}, &runnertest.Runner{}
-	inst, err := server.New(slog.New(slog.DiscardHandler), configPath, env, seams)
+	inst, err := server.New(slog.New(slog.DiscardHandler), env, seams)
 	if err != nil {
-		t.Fatalf("New(%s) error = %v", configPath, err)
+		t.Fatalf("New(%s) error = %v", env.DataDir, err)
 	}
 	t.Cleanup(func() {
 		if err := inst.Close(); err != nil {
@@ -55,12 +55,11 @@ func newApp(t *testing.T, configPath string, env config.Env, seams server.Seams)
 	return inst
 }
 
-func appConfig(t *testing.T) string {
+func appConfig(t *testing.T) config.Env {
 	t.Helper()
 	dataDir := t.TempDir()
 
 	repoPath, origin := gittest.WithOrigin(t)
-	root := filepath.Dir(origin)
 	checkout := config.CheckoutPath(dataDir, sandboxRepo)
 	if err := os.MkdirAll(filepath.Dir(checkout), 0o700); err != nil {
 		t.Fatalf("MkdirAll(%s): %v", filepath.Dir(checkout), err)
@@ -68,9 +67,9 @@ func appConfig(t *testing.T) string {
 	if err := os.Rename(repoPath, checkout); err != nil {
 		t.Fatalf("Rename(%s, %s): %v", repoPath, checkout, err)
 	}
-	configPath := filepath.Join(root, "command-centre.toml")
+	configPath := filepath.Join(dataDir, "config.toml")
 	dsn := cctest.DSN(t)
-	body := fmt.Sprintf("port = %d\ndata_dir = %q\ndatabase_url = %q\n", freePort(t), dataDir, dsn)
+	body := fmt.Sprintf("port = %d\ndatabase_url = %q\n", freePort(t), dsn)
 	if err := os.WriteFile(configPath, []byte(body), 0o600); err != nil {
 		t.Fatalf("WriteFile(%s): %v", configPath, err)
 	}
@@ -92,7 +91,9 @@ func appConfig(t *testing.T) string {
 			{URL: "sandbox://CC-2", Repo: sandboxRepo, Branch: "cc-2-second", BlockedBy: []string{"sandbox://CC-1"}},
 		})
 	})
-	return configPath
+	env := testEnv
+	env.DataDir = dataDir
+	return env
 }
 
 func seed(t *testing.T, dsn string, write func(*store.Store) error) {
@@ -146,7 +147,7 @@ func TestNew(t *testing.T) {
 			PRs: map[derive.BranchRef]derive.PR{{Repo: sandboxRepo, Branch: "cc-1-first"}: {Number: 41, State: derive.Open}},
 		}
 		stub := func(context.Context, derive.Input) (derive.Observation, error) { return observed, nil }
-		inst := newApp(t, appConfig(t), testEnv, server.Seams{Clock: manualClock{at}, Observe: stub})
+		inst := newApp(t, appConfig(t), server.Seams{Clock: manualClock{at}, Observe: stub})
 
 		if err := inst.RunOnce(t.Context()); err != nil {
 			t.Fatalf("RunOnce() error = %v", err)
@@ -178,11 +179,11 @@ func TestNew(t *testing.T) {
 
 	t.Run("refuses a second instance", func(t *testing.T) {
 		t.Parallel()
-		configPath := appConfig(t)
-		newApp(t, configPath, testEnv, server.Seams{})
+		env := appConfig(t)
+		newApp(t, env, server.Seams{})
 
 		logger := slog.New(slog.DiscardHandler)
-		if _, err := server.New(logger, configPath, testEnv, server.Seams{}); !errors.Is(err, server.ErrLocked) {
+		if _, err := server.New(logger, env, server.Seams{}); !errors.Is(err, server.ErrLocked) {
 			t.Errorf("New(second instance) error = %v, want %v", err, server.ErrLocked)
 		}
 	})
@@ -192,26 +193,13 @@ func TestNew(t *testing.T) {
 		env := testEnv
 		env.DataDir = t.TempDir()
 		env.DatabaseURL = cctest.DSN(t)
-		configPath := filepath.Join(t.TempDir(), "config.toml")
-		if err := os.WriteFile(configPath, nil, 0o600); err != nil {
-			t.Fatalf("WriteFile(%s): %v", configPath, err)
-		}
-		inst := newApp(t, configPath, env, server.Seams{})
+		inst := newApp(t, env, server.Seams{})
 
 		if err := inst.RunOnce(t.Context()); err != nil {
 			t.Errorf("RunOnce() with no repos = %v, want nil", err)
 		}
 	})
 
-	t.Run("a missing config wraps ErrNotExist", func(t *testing.T) {
-		t.Parallel()
-		missing := filepath.Join(t.TempDir(), "absent.toml")
-
-		_, err := server.New(slog.New(slog.DiscardHandler), missing, config.Env{}, server.Seams{})
-		if !errors.Is(err, os.ErrNotExist) {
-			t.Errorf("New(%s) error = %v, want %v", missing, err, os.ErrNotExist)
-		}
-	})
 }
 
 func TestApp_Run(t *testing.T) {
@@ -220,7 +208,7 @@ func TestApp_Run(t *testing.T) {
 
 	t.Run("returns nil on a clean shutdown", func(t *testing.T) {
 		t.Parallel()
-		inst := newApp(t, appConfig(t), testEnv, server.Seams{Observe: idle})
+		inst := newApp(t, appConfig(t), server.Seams{Observe: idle})
 		ctx, cancel := context.WithCancel(t.Context())
 		done := make(chan error, 1)
 		go func() { done <- inst.Run(ctx) }()
@@ -233,7 +221,8 @@ func TestApp_Run(t *testing.T) {
 
 	t.Run("returns the bind error without cancellation", func(t *testing.T) {
 		t.Parallel()
-		configPath := appConfig(t)
+		env := appConfig(t)
+		configPath := filepath.Join(env.DataDir, "config.toml")
 		held, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatalf("hold a port: %v", err)
@@ -252,7 +241,7 @@ func TestApp_Run(t *testing.T) {
 		if err := os.WriteFile(configPath, body, 0o600); err != nil {
 			t.Fatalf("WriteFile(%s): %v", configPath, err)
 		}
-		inst := newApp(t, configPath, testEnv, server.Seams{Observe: idle})
+		inst := newApp(t, env, server.Seams{Observe: idle})
 
 		if err := inst.Run(t.Context()); !errors.Is(err, syscall.EADDRINUSE) {
 			t.Errorf("Run() = %v, want %v", err, syscall.EADDRINUSE)

@@ -14,10 +14,10 @@ import (
 )
 
 func WithReconcile(
-	ctx context.Context, configPath string, env config.Env, logger *slog.Logger,
+	ctx context.Context, env config.Env, logger *slog.Logger,
 	fn func(config.Config, *reconcile.Module, *usage.Module) error,
 ) (err error) {
-	cfg, err := config.Load(configPath, env)
+	cfg, err := config.Load(env)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
