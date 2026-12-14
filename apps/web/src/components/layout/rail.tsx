@@ -83,7 +83,7 @@ function Group(props: { group: RailGroup; state: RailState }) {
   return (
     <Collapsible
       keepMounted
-      class="group/rg not-first:mt-3.5 min-phone:group-data-[collapsed]/app:not-first:mt-0 min-phone:group-data-[collapsed]/app:not-open:hidden"
+      class="group/rg not-first:mt-3.5 min-phone:group-data-[collapsed]/app:not-open:hidden"
       data-rail-key={props.group.key}
       aria-label={props.group.title}
       open={open()}
@@ -296,7 +296,7 @@ function Sidebar(props: { state: RailState }) {
         <Kbd class={railHidden}>⌘K</Kbd>
       </button>
       <nav
-        class="flex flex-none flex-col gap-px border-b border-border-soft px-1.5 pb-2.5 max-phone:order-4 max-phone:border-t max-phone:border-b-0 max-phone:pt-2"
+        class="flex flex-none flex-col gap-px border-b border-border-soft px-1.5 pb-2.5 min-phone:group-data-[collapsed]/app:pb-2 max-phone:order-4 max-phone:border-t max-phone:border-b-0 max-phone:pt-2"
         id="sidebar-nav"
         aria-label="pages"
       >
