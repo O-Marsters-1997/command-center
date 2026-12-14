@@ -64,13 +64,15 @@ function Row(props: { row: RailRow }) {
         {props.row.title !== "" ? props.row.title : props.row.ref}
       </span>
       <span class={railTrail} data-rail="trail">
-        <span data-rail="time">{props.row.trail}</span>
-      </span>
-      <Show when={props.row.unread}>
-        <span data-rail="unread" class="size-1.5 flex-none rounded-full bg-accent">
-          <span class="sr-only">New output</span>
+        <span data-rail="time" class={railHidden}>
+          {props.row.trail}
         </span>
-      </Show>
+        <Show when={props.row.unread}>
+          <span data-rail="unread" class="size-1.5 flex-none rounded-full bg-s-attention">
+            <span class="sr-only">New output</span>
+          </span>
+        </Show>
+      </span>
       <span class={railFeature}>{props.row.feature}</span>
     </a>
   );
@@ -294,7 +296,7 @@ function Sidebar(props: { state: RailState }) {
         <Kbd class={railHidden}>⌘K</Kbd>
       </button>
       <nav
-        class="flex flex-none flex-col gap-px border-b border-border-soft px-1.5 pb-2.5 max-phone:order-4 max-phone:border-t max-phone:border-b-0 max-phone:pt-2"
+        class="flex flex-none flex-col gap-px border-b border-border-soft px-1.5 pb-2.5 min-phone:group-data-[collapsed]/app:pb-2 max-phone:order-4 max-phone:border-t max-phone:border-b-0 max-phone:pt-2"
         id="sidebar-nav"
         aria-label="pages"
       >
