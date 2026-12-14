@@ -4,6 +4,7 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -109,14 +110,15 @@ func (c *Client) Verb(ctx context.Context, ticket string, verb derive.Verb, note
 		return &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := noRedirect.Do(req)
-	if err != nil {
-		return c.down(err)
+	noRedirect := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= http.StatusBadRequest {
-		return refused(resp)
+	status, body, err := c.send(noRedirect, req)
+	if err != nil {
+		return err
+	}
+	if status >= http.StatusBadRequest {
+		return refused(status, body)
 	}
 	return nil
 }
@@ -132,30 +134,37 @@ func (c *Client) get(ctx context.Context, path string, query url.Values) (json.R
 	if err != nil {
 		return nil, &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
 	}
-	resp, err := http.DefaultClient.Do(req)
+	status, body, err := c.send(http.DefaultClient, req)
 	if err != nil {
-		return nil, c.down(err)
+		return nil, err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, refused(resp)
-	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, &Error{Code: ExitDown, Message: fmt.Sprintf("read response: %v", err)}
+	if status != http.StatusOK {
+		return nil, refused(status, body)
 	}
 	return body, nil
+}
+
+func (c *Client) send(hc *http.Client, req *http.Request) (status int, body []byte, err error) {
+	resp, err := hc.Do(req)
+	if err != nil {
+		return 0, nil, c.down(err)
+	}
+	defer func() { err = errors.Join(err, resp.Body.Close()) }()
+	body, err = io.ReadAll(resp.Body)
+	if err != nil {
+		return 0, nil, &Error{Code: ExitDown, Message: fmt.Sprintf("read response: %v", err)}
+	}
+	return resp.StatusCode, body, nil
 }
 
 func (c *Client) down(err error) *Error {
 	return &Error{Code: ExitDown, Message: fmt.Sprintf("cc unreachable at %s: %v", c.Base, err)}
 }
 
-func refused(resp *http.Response) *Error {
-	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-	text := strings.Join(strings.Fields(string(msg)), " ")
-	if resp.StatusCode == http.StatusServiceUnavailable {
+func refused(status int, body []byte) *Error {
+	text := strings.Join(strings.Fields(string(body[:min(len(body), 512)])), " ")
+	if status == http.StatusServiceUnavailable {
 		return &Error{Code: ExitWaiting, Message: "cc is starting: " + text}
 	}
-	return &Error{Code: ExitRefused, Message: fmt.Sprintf("cc answered %s: %s", resp.Status, text)}
+	return &Error{Code: ExitRefused, Message: fmt.Sprintf("cc answered %d %s: %s", status, http.StatusText(status), text)}
 }

@@ -63,7 +63,7 @@ func runScripts(m *testing.M) (code int) {
 	defer func() { _ = os.RemoveAll(bin) }()
 
 	if err := errors.Join(
-		build(bin, "cc", "./cmd/cc", "-tags=e2e"),
+		build(bin, "cc", "./cmd/ccx", "-tags=e2e"),
 		build(bin, "gh", "./e2e/fakegh"),
 	); err != nil {
 		fmt.Fprintf(os.Stderr, "e2e: %v\n", err)
@@ -326,7 +326,7 @@ func ccDaemon(ts *testscript.TestScript, neg bool, args []string) {
 	logFile, err := os.Create(logPath)
 	ts.Check(err)
 
-	daemon := exec.Command("cc")
+	daemon := exec.Command("cc", "serve")
 	daemon.Dir = work
 	daemon.Env = append(scriptEnv(work, ts.Getenv("CC_DATABASE_URL")),
 		"PATH="+ts.Getenv("PATH"), "TMPDIR="+ts.Getenv("TMPDIR"))

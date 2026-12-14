@@ -20,8 +20,8 @@ node_modules/
 .playwright-cli/
 
 apps/web/dist/
-cmd/cc/dist/*
-!cmd/cc/dist/.gitkeep
+cmd/ccx/dist/*
+!cmd/ccx/dist/.gitkeep
 
 docs/plans/
 docs/prds/

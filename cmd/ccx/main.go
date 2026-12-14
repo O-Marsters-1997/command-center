@@ -49,7 +49,8 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 	jsonFlag := &cli.BoolFlag{Name: "json", Usage: "print JSON"}
 
 	root := &cli.Command{
-		Name: "ccx",
+		Name:  "ccx",
+		Usage: "run Command Centre and talk to it",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "config", Value: defaultConfigPath, Usage: "path to config file"},
 			&cli.StringFlag{Name: "url", Usage: "cc base url, overriding the config's port"},

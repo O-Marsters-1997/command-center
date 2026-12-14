@@ -29,6 +29,8 @@ linters:
     wrapcheck:
       ignore-package-globs:
         - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/command
+        - github.com/O-Marsters-1997/command-center/apps/server/client
+        - github.com/O-Marsters-1997/command-center/apps/server
         - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh
         - github.com/O-Marsters-1997/command-center/apps/server/internal/apperr
     usetesting:
@@ -42,7 +44,7 @@ linters:
         - pattern: ^time\.Sleep$
           msg: poll a condition with a deadline, or wait on a channel
         - pattern: ^log\.(Print|Fatal|Panic)
-          msg: use the injected *slog.Logger, or return the error (log.* is allowed only in cmd/cc/main.go)
+          msg: use the injected *slog.Logger, or return the error (log.* is allowed only in cmd/ccx/main.go)
         - pattern: ^time\.Now$
           msg: take a loop.Clock and call Now on it (time.Now is allowed only in loop.RealClock)
         - pattern: ^(\*?errors\.errorString|\*?fmt\.wrapError|error)\.Error$
@@ -334,6 +336,8 @@ linters:
             - github.com/O-Marsters-1997/command-center/apps/server$
             - github.com/O-Marsters-1997/command-center/apps/server/demo
             - github.com/O-Marsters-1997/command-center/apps/server/e2e/register
+            - github.com/O-Marsters-1997/command-center/apps/server/client
+            - github.com/urfave/cli/v3
         no-testify:
           files: ["**/*_test.go"]
           deny:
@@ -358,7 +362,7 @@ linters:
       - path: ^apps/server/internal/loop/clock\.go$
         linters:
           - forbidigo
-      - path: ^(cmd/cc/|apps/server/(e2e|demo)/|apps/server/[^/]+\.go$|apps/server/internal/(loop|adapter/runner)/|apps/server/internal/db/cctest/cctest\.go$)
+      - path: ^(cmd/ccx/|apps/server/(e2e|demo)/|apps/server/[^/]+\.go$|apps/server/internal/(loop|adapter/runner)/|apps/server/internal/db/cctest/cctest\.go$)
         text: time\.Now
         linters:
           - forbidigo

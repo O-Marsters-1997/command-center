@@ -21,13 +21,15 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	return app.Run(ctx, append([]string{"ccx"}, args...))
 }
 
-func exitCode(err error) client.ExitCode {
+func failure(err error) client.Error {
 	var cerr *client.Error
 	if errors.As(err, &cerr) {
-		return cerr.Code
+		return *cerr
 	}
-	return client.ExitUsage
+	return client.Error{Code: client.ExitUsage}
 }
+
+func exitCode(err error) client.ExitCode { return failure(err).Code }
 
 func TestRun_JSONFailure(t *testing.T) {
 	t.Parallel()
@@ -36,12 +38,9 @@ func TestRun_JSONFailure(t *testing.T) {
 	srv.Close()
 
 	var out bytes.Buffer
-	err := run(context.Background(), []string{"-url", base, "inbox", "--json"}, &out)
-	var got struct {
-		Error string `json:"error"`
-		Code  int    `json:"code"`
-	}
-	if jsonErr := json.Unmarshal(out.Bytes(), &got); jsonErr != nil || got.Code != int(client.ExitDown) || got.Error == "" {
+	err := run(t.Context(), []string{"-url", base, "inbox", "--json"}, &out)
+	var got client.Error
+	if jsonErr := json.Unmarshal(out.Bytes(), &got); jsonErr != nil || got.Code != client.ExitDown || got.Message == "" {
 		t.Errorf("stdout = %q (%v), want {error, code:2}", out.String(), jsonErr)
 	}
 	if exitCode(err) != client.ExitDown {
@@ -75,7 +74,8 @@ func TestRun_Verb(t *testing.T) {
 		t.Parallel()
 		var got url.Values
 		base := serve(t, http.StatusSeeOther, "", &got)
-		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "follow-up", "--note", "go on"}, &bytes.Buffer{})
+		args := []string{"-url", base, "verb", "o/r#1", "follow-up", "--note", "go on"}
+		err := run(t.Context(), args, &bytes.Buffer{})
 		if err != nil {
 			t.Fatalf("run: %v", err)
 		}
@@ -88,8 +88,8 @@ func TestRun_Verb(t *testing.T) {
 		t.Parallel()
 		var got url.Values
 		base := serve(t, http.StatusConflict, "not offered while Running", &got)
-		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
-		if err == nil || !strings.Contains(err.Error(), "not offered while Running") || exitCode(err) != client.ExitRefused {
+		err := run(t.Context(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
+		if !strings.Contains(failure(err).Message, "not offered while Running") || exitCode(err) != client.ExitRefused {
 			t.Errorf("run error = %v, want cc's reason and exit code %d", err, client.ExitRefused)
 		}
 	})
@@ -99,7 +99,7 @@ func TestRun_Verb(t *testing.T) {
 		srv := httptest.NewServer(http.NotFoundHandler())
 		base := srv.URL
 		srv.Close()
-		err := run(context.Background(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
+		err := run(t.Context(), []string{"-url", base, "verb", "o/r#1", "raise"}, &bytes.Buffer{})
 		if exitCode(err) != client.ExitDown {
 			t.Errorf("run error = %v, want exit code %d", err, client.ExitDown)
 		}
@@ -121,7 +121,7 @@ func TestRun(t *testing.T) {
 		defer srv.Close()
 
 		var out bytes.Buffer
-		if err := run(context.Background(), []string{"-url", srv.URL, "inbox", "--json", "--after", "3"}, &out); err != nil {
+		if err := run(t.Context(), []string{"-url", srv.URL, "inbox", "--json", "--after", "3"}, &out); err != nil {
 			t.Fatalf("run: %v", err)
 		}
 		if out.String() != `{"seq":4}` || gotQuery != "after=3" {
@@ -166,8 +166,8 @@ func TestRun(t *testing.T) {
 		url := srv.URL
 		srv.Close()
 
-		err := run(context.Background(), []string{"-url", url, "inbox", "--json"}, &bytes.Buffer{})
-		if err == nil || strings.Contains(err.Error(), "\n") {
+		err := run(t.Context(), []string{"-url", url, "inbox", "--json"}, &bytes.Buffer{})
+		if msg := failure(err).Message; msg == "" || strings.Contains(msg, "\n") {
 			t.Errorf("run error = %v, want a one-line error", err)
 		}
 	})
@@ -179,9 +179,9 @@ func TestRun(t *testing.T) {
 		}))
 		defer srv.Close()
 
-		err := run(context.Background(), []string{"-url", srv.URL, "inbox", "--json"}, &bytes.Buffer{})
-		if err == nil || !strings.Contains(err.Error(), "cc is starting") {
-			t.Errorf("run error = %v, want it to say cc is starting", err)
+		err := run(t.Context(), []string{"-url", srv.URL, "inbox", "--json"}, &bytes.Buffer{})
+		if exitCode(err) != client.ExitWaiting || !strings.Contains(failure(err).Message, "cc is starting") {
+			t.Errorf("run error = %v, want exit code %d saying cc is starting", err, client.ExitWaiting)
 		}
 	})
 }
