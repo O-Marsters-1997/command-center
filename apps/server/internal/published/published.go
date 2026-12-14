@@ -64,7 +64,7 @@ func (b *Board) Wait(ctx context.Context, after uint64) *Frame {
 		b.mu.Lock()
 		changed := b.changed
 		b.mu.Unlock()
-		if f := b.latest.Load(); f != nil && f.Seq > after {
+		if f := b.latest.Load(); f != nil && f.Seq != after {
 			return f
 		}
 		select {

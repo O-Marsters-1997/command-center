@@ -24,6 +24,36 @@ func TestBoard_Wait(t *testing.T) {
 		}
 	})
 
+	t.Run("returns the latest frame when after is beyond the current seq", func(t *testing.T) {
+		t.Parallel()
+		b := published.New(stream.Discard{})
+		if err := b.Publish(t.Context(), reconcile.Frame{}); err != nil {
+			t.Fatalf("Publish: %v", err)
+		}
+		if f := b.Wait(t.Context(), 9); f == nil || f.Seq != 1 {
+			t.Errorf("Wait(9) = %+v, want seq 1", f)
+		}
+	})
+
+	t.Run("blocks while after equals the current seq", func(t *testing.T) {
+		t.Parallel()
+		synctest.Test(t, func(t *testing.T) {
+			b := published.New(stream.Discard{})
+			if err := b.Publish(t.Context(), reconcile.Frame{}); err != nil {
+				t.Fatalf("Publish: %v", err)
+			}
+			got := make(chan *published.Frame)
+			go func() { got <- b.Wait(context.Background(), 1) }()
+			synctest.Wait()
+			if err := b.Publish(t.Context(), reconcile.Frame{}); err != nil {
+				t.Fatalf("Publish: %v", err)
+			}
+			if f := <-got; f == nil || f.Seq != 2 {
+				t.Errorf("Wait(1) = %+v, want seq 2", f)
+			}
+		})
+	})
+
 	t.Run("blocks until the next publish", func(t *testing.T) {
 		t.Parallel()
 		synctest.Test(t, func(t *testing.T) {
