@@ -4,6 +4,7 @@ import { Button } from "@cc/ui/button.tsx";
 import { Card } from "@cc/ui/card.tsx";
 import { ListRow } from "@cc/ui/list-row.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
 import { LedgerRow } from "@cc/ui/ledger-row.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
@@ -24,7 +25,7 @@ const VISIT_MS = 5000;
 
 const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
 const listBox = `m-0 list-none divide-y divide-border-soft overflow-hidden p-0 ${box}`;
-const sectionLink = "text-meta hover:text-fg";
+const sectionLink = "inline-flex items-center gap-1 text-meta hover:text-fg";
 
 type RowKey = { ref?: string; name?: string; label?: string; title?: string };
 const rowKey = (item: RowKey) => item.ref ?? item.name ?? item.label ?? item.title;
@@ -88,9 +89,9 @@ function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => 
       data-ref={props.item.ref}
       data-entering={props.entering ? "" : undefined}
     >
-      <div class="flex items-center gap-2 text-sm">
+      <div class="flex items-center gap-2 text-sm font-semibold">
         <StatusDot word={props.item.glyph}>{props.item.word}</StatusDot>
-        <span class="text-xs text-meta tabular-nums">{props.item.ref}</span>
+        <span class="text-xs font-normal text-meta tabular-nums">{props.item.ref}</span>
       </div>
       <h3 class="m-0 text-md font-semibold tracking-[-0.008em]">
         <a class="text-fg hover:underline" href={props.item.path}>
@@ -196,7 +197,7 @@ function Next(props: { home: HomeView; onQueued: () => void }) {
       count={props.home.counts.next}
       aside={
         <a class={sectionLink} href="/factory">
-          Factory ›
+          Factory <Icon name="right" />
         </a>
       }
     >
@@ -243,9 +244,9 @@ function Usage(props: { home: HomeView }) {
                 </div>
                 <Show
                   when={limit.warn}
-                  fallback={<Progress percent={limit.pct} label={limit.label} />}
+                  fallback={<Progress class="w-full" percent={limit.pct} label={limit.label} />}
                 >
-                  <Progress percent={limit.pct} word="failed" label={limit.label} />
+                  <Progress class="w-full" percent={limit.pct} word="failed" label={limit.label} />
                 </Show>
                 <span class="text-sm text-meta">{limit.reset}</span>
               </li>
@@ -279,7 +280,7 @@ function Features(props: { home: HomeView }) {
                     <b class="min-w-0 truncate font-medium">{f.name}</b>
                     <span class="text-sm whitespace-nowrap text-meta">{f.running}</span>
                   </span>
-                  <Progress percent={f.pct} word="done" label={f.name} />
+                  <Progress class="w-full" percent={f.pct} word="done" label={f.name} />
                   <span class="text-sm whitespace-nowrap text-meta">{f.line}</span>
                 </a>
               </li>
@@ -299,7 +300,7 @@ function Merged(props: { home: HomeView }) {
         label="merged"
         aside={
           <a class={sectionLink} href="/activity">
-            Activity ›
+            Activity <Icon name="right" />
           </a>
         }
       >
