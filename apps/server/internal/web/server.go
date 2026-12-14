@@ -118,6 +118,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/status", s.handle(s.handleStatus))
 	mux.Handle("GET /api/inbox", s.handle(s.handleInbox))
 	mux.Handle("GET /api/ticket", s.handle(s.handleClientTicket))
+	mux.Handle("GET /api/intents/{id}", s.handle(s.handleIntentWait))
 	mux.Handle("GET /api/palette", s.handle(s.handlePalette))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
@@ -143,7 +144,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/launch/open", s.handle(s.handleLaunchOpen))
 	mux.Handle("POST /api/launch", s.handle(s.handleLaunch))
 	mux.Handle("POST /api/launch/preview", formRoute(s, s.launchPreview))
-	mux.Handle("POST /api/verb", s.handle(handlers.ServeFunc(handlers.DecodeForm[verbForm], s.verb, respondVerb)))
+	mux.Handle("POST /api/verb", s.handle(handlers.ServeFunc(handlers.DecodeForm[verbForm], s.verb, s.respondVerb)))
 	mux.Handle("POST /api/verb/undo", formRoute(s, s.verbUndo))
 	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
 	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
@@ -304,6 +305,32 @@ func (s *Server) handleClientTicket(w http.ResponseWriter, r *http.Request) erro
 	return writeJSON(w, ticket)
 }
 
+func wantsJSON(r *http.Request) bool {
+	return strings.Contains(r.Header.Get("Accept"), "application/json")
+}
+
+func (s *Server) writeQueued(w http.ResponseWriter, intent int64) error {
+	return writeJSON(w, view.Queued{Intent: intent, Seq: s.view.FrameSeq()})
+}
+
+func (s *Server) handleIntentWait(w http.ResponseWriter, r *http.Request) error {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		return handlers.Errorf(http.StatusBadRequest, "intent id must be a number: %q", r.PathValue("id"))
+	}
+	var after uint64
+	if raw := r.URL.Query().Get("after"); raw != "" {
+		if after, err = strconv.ParseUint(raw, 10, 64); err != nil {
+			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
+		}
+	}
+	wait, err := s.view.IntentWait(r.Context(), s.clock.Now(), id, after)
+	if err != nil {
+		return fmt.Errorf("load intent: %w", err)
+	}
+	return writeJSON(w, wait)
+}
+
 func (s *Server) handleTranscript(w http.ResponseWriter, r *http.Request) error {
 	transcript, err := s.view.Transcript(r.Context(), s.clock.Now(), sessionRef(r))
 	if err != nil {
@@ -441,6 +468,9 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("queue launch intent: %w", err)
 		}
 	}
+	if wantsJSON(r) {
+		return s.writeQueued(w, 0)
+	}
 	http.Redirect(w, r, returnPath(r.FormValue("return"), "/", "/"), http.StatusSeeOther)
 	return nil
 }
@@ -476,6 +506,7 @@ type verbForm struct {
 }
 
 type verbDone struct {
+	intent      int64
 	fromSession bool
 	undoID      int64
 	returnTo    string
@@ -512,14 +543,18 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 	if err != nil {
 		return verbDone{}, fmt.Errorf("load snapshot: %w", err)
 	}
-	if err := requireOffer(snap, derive.TicketURL(in.Ticket), verb); err != nil {
+	ticket, err := view.ResolveTicketRef(snap, in.Ticket)
+	if err != nil {
+		return verbDone{}, err
+	}
+	if err := requireOffer(snap, ticket, verb); err != nil {
 		return verbDone{}, err
 	}
 
 	fromSession := in.From == "session"
-	undoable := fromSession && snap.Undoable(derive.TicketURL(in.Ticket))
+	undoable := fromSession && snap.Undoable(ticket)
 	now := s.clock.Now()
-	request := reconcile.VerbRequest{Ticket: in.Ticket, Verb: verb, Payload: payload, At: now}
+	request := reconcile.VerbRequest{Ticket: string(ticket), Verb: verb, Payload: payload, At: now}
 	if undoable {
 		request.HoldUntil = now.Add(undoHold)
 	}
@@ -528,16 +563,19 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 		return verbDone{}, fmt.Errorf("queue verb intent: %w", err)
 	}
 	s.nudge()
-	done := verbDone{fromSession: fromSession, returnTo: returnPath(in.Return, "/", "/")}
+	done := verbDone{intent: id, fromSession: fromSession, returnTo: returnPath(in.Return, "/", "/")}
 	if undoable {
 		done.undoID = id
 	}
 	return done, nil
 }
 
-func respondVerb(w http.ResponseWriter, r *http.Request, done verbDone) error {
+func (s *Server) respondVerb(w http.ResponseWriter, r *http.Request, done verbDone) error {
 	if done.fromSession {
 		return writeVerbResult(w, done.undoID)
+	}
+	if wantsJSON(r) {
+		return s.writeQueued(w, done.intent)
 	}
 	seeOther(w, r, done.returnTo)
 	return nil
@@ -647,6 +685,9 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) error {
 	if queued {
 		s.nudge()
 	}
+	if wantsJSON(r) {
+		return s.writeQueued(w, 0)
+	}
 	seeOther(w, r, view.RepoPath(repo))
 	return nil
 }
@@ -715,6 +756,9 @@ func (s *Server) handleImportFeature(w http.ResponseWriter, r *http.Request) err
 		return fmt.Errorf("queue verb intent: %w", err)
 	}
 	s.nudge()
+	if wantsJSON(r) {
+		return s.writeQueued(w, 0)
+	}
 	if repo != "" {
 		seeOther(w, r, returnPath(r.PostForm.Get("return"), "/repos", "/repos"))
 		return nil

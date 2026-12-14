@@ -159,13 +159,27 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Name:      "verb",
 				Usage:     "apply a verb to a ticket",
 				ArgsUsage: "<owner/repo#n> <verb>",
-				Flags:     []cli.Flag{&cli.StringFlag{Name: "note", Usage: "message for a note-taking verb"}},
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "note", Usage: "message for a note-taking verb"},
+					&cli.BoolFlag{Name: "wait", Usage: "wait until the verb has finished"},
+				},
 				Action: func(ctx context.Context, c *cli.Command) error {
-					return withClient(c, stdout, stderr, false, func(cl *client.Client) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() < 2 {
-							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx verb <owner/repo#n> <verb> [--note <text>]"}
+							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx verb <owner/repo#n> <verb> [--note <text>] [--wait]"}
 						}
-						return cl.Verb(ctx, c.Args().Get(0), client.Verb(c.Args().Get(1)), c.String("note"))
+						queued, err := cl.Verb(ctx, c.Args().Get(0), client.Verb(c.Args().Get(1)), c.String("note"))
+						if err != nil {
+							return err
+						}
+						if !c.Bool("wait") {
+							return json.NewEncoder(stdout).Encode(queued)
+						}
+						wait, err := cl.Wait(ctx, queued.Intent)
+						if err != nil {
+							return err
+						}
+						return json.NewEncoder(stdout).Encode(wait)
 					})
 				},
 			},
