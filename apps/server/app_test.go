@@ -29,6 +29,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
 const sandboxRepo = "sandbox-org/cc-sandbox"
@@ -213,6 +214,40 @@ func TestApp_Run(t *testing.T) {
 		done := make(chan error, 1)
 		go func() { done <- inst.Run(ctx) }()
 
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("Run() after cancellation = %v, want nil", err)
+		}
+	})
+
+	t.Run("serves waiting and 503 while the store is down", func(t *testing.T) {
+		t.Parallel()
+		env := appConfig(t)
+		configPath := filepath.Join(env.DataDir, "config.toml")
+		body, err := os.ReadFile(configPath)
+		if err != nil {
+			t.Fatalf("ReadFile(%s): %v", configPath, err)
+		}
+		dead := `database_url = "postgres://cc:cc@127.0.0.1:1/cc?sslmode=disable&connect_timeout=1"` + "\n"
+		body = regexp.MustCompile(`database_url = .*\n`).ReplaceAll(body, []byte(dead))
+		if err := os.WriteFile(configPath, body, 0o600); err != nil {
+			t.Fatalf("WriteFile(%s): %v", configPath, err)
+		}
+		inst := newApp(t, env, server.Seams{Observe: idle})
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan error, 1)
+		go func() { done <- inst.Run(ctx) }()
+
+		for path, want := range map[string]int{"/api/status": http.StatusOK, "/api/inbox": http.StatusServiceUnavailable, "/": http.StatusOK} {
+			rec := httptest.NewRecorder()
+			inst.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if rec.Code != want {
+				t.Errorf("GET %s = %d, want %d", path, rec.Code, want)
+			}
+		}
+		if got := inst.State(); got != view.DaemonWaiting {
+			t.Errorf("State() = %q, want %q", got, view.DaemonWaiting)
+		}
 		cancel()
 		if err := <-done; err != nil {
 			t.Errorf("Run() after cancellation = %v, want nil", err)
