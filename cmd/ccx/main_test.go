@@ -108,8 +108,8 @@ func TestRun_Verb(t *testing.T) {
 	serve := func(t *testing.T, status int, reason string, got *url.Values) string {
 		t.Helper()
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/api/inbox" {
-				if _, err := w.Write([]byte(`{"rows":[{"ticket":"o/r#1","url":"sandbox://CC-1"}]}`)); err != nil {
+			if r.URL.Path == "/api/intents/7" {
+				if _, err := w.Write([]byte(`{"seq":9,"phase":"finished","outcome":"done","detail":""}`)); err != nil {
 					t.Error(err)
 				}
 				return
@@ -118,6 +118,12 @@ func TestRun_Verb(t *testing.T) {
 				t.Error(err)
 			}
 			*got = r.PostForm
+			if status == http.StatusOK {
+				if _, err := w.Write([]byte(`{"intent":7,"seq":8}`)); err != nil {
+					t.Error(err)
+				}
+				return
+			}
 			http.Error(w, reason, status)
 		}))
 		t.Cleanup(srv.Close)
@@ -127,14 +133,32 @@ func TestRun_Verb(t *testing.T) {
 	t.Run("accepted posts the ticket url, verb and note", func(t *testing.T) {
 		t.Parallel()
 		var got url.Values
-		base := serve(t, http.StatusSeeOther, "", &got)
+		base := serve(t, http.StatusOK, "", &got)
 		args := []string{"-url", base, "verb", "o/r#1", "follow-up", "--note", "go on"}
-		err := run(t.Context(), args, &bytes.Buffer{})
+		var out bytes.Buffer
+		err := run(t.Context(), args, &out)
 		if err != nil {
 			t.Fatalf("run: %v", err)
 		}
-		if got.Get("ticket") != "sandbox://CC-1" || got.Get("verb") != "follow-up" || got.Get("prompt") != "go on" {
-			t.Errorf("posted %v, want ticket sandbox://CC-1, verb follow-up, prompt go on", got)
+		if got.Get("ticket") != "o/r#1" || got.Get("verb") != "follow-up" || got.Get("prompt") != "go on" {
+			t.Errorf("posted %v, want ticket o/r#1, verb follow-up, prompt go on", got)
+		}
+		if !strings.Contains(out.String(), `"intent":7`) {
+			t.Errorf("stdout = %q, want the queued intent", out.String())
+		}
+	})
+
+	t.Run("wait prints the finished intent", func(t *testing.T) {
+		t.Parallel()
+		var got url.Values
+		base := serve(t, http.StatusOK, "", &got)
+		var out bytes.Buffer
+		err := run(t.Context(), []string{"-url", base, "verb", "o/r#1", "kill", "--wait"}, &out)
+		if err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if !strings.Contains(out.String(), `"phase":"finished"`) {
+			t.Errorf("stdout = %q, want the finished intent", out.String())
 		}
 	})
 

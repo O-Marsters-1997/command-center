@@ -398,6 +398,16 @@ export interface ClientTicket {
   seq: number /* uint64 */;
   InboxRow: InboxRow;
 }
+export interface Queued {
+  intent: number /* int64 */;
+  seq: number /* uint64 */;
+}
+export interface IntentWait {
+  seq: number /* uint64 */;
+  phase: plan.IntentPhase;
+  outcome: plan.IntentOutcome;
+  detail: string;
+}
 
 //////////
 // source: copy.go

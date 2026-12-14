@@ -116,47 +116,50 @@ func (c *Client) Transcript(ctx context.Context, ref string, after option.Option
 	return c.get(ctx, "/api/transcript", query)
 }
 
-func (c *Client) Verb(ctx context.Context, ticket string, verb derive.Verb, note string) error {
-	raw, err := c.get(ctx, "/api/inbox", nil)
-	if err != nil {
-		return err
-	}
-	var inbox struct {
-		Rows []struct{ Ticket, URL string } `json:"rows"`
-	}
-	if err := json.Unmarshal(raw, &inbox); err != nil {
-		return &Error{Code: ExitUsage, Message: fmt.Sprintf("decode inbox: %v", err)}
-	}
-	var ticketURL string
-	for _, r := range inbox.Rows {
-		if r.Ticket == ticket {
-			ticketURL = r.URL
-			break
-		}
-	}
-	if ticketURL == "" {
-		return &Error{Code: ExitUsage, Message: ticket + " is not in the inbox"}
-	}
-
-	form := url.Values{"verb": {string(verb)}, "ticket": {ticketURL}, "prompt": {note}}
+func (c *Client) Verb(ctx context.Context, ref string, verb derive.Verb, note string) (view.Queued, error) {
+	form := url.Values{"verb": {string(verb)}, "ticket": {ref}, "prompt": {note}}
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+"/api/verb", strings.NewReader(form.Encode()))
 	if err != nil {
-		return &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
+		return view.Queued{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	noRedirect := &http.Client{
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
-	status, body, err := c.send(noRedirect, req)
+	req.Header.Set("Accept", "application/json")
+	status, body, err := c.send(http.DefaultClient, req)
 	if err != nil {
-		return err
+		return view.Queued{}, err
 	}
-	if status >= http.StatusBadRequest {
-		return refused(status, body)
+	if status != http.StatusOK {
+		return view.Queued{}, refused(status, body)
 	}
-	return nil
+	var queued view.Queued
+	if err := json.Unmarshal(body, &queued); err != nil {
+		return view.Queued{}, &Error{Code: ExitRefused, Message: fmt.Sprintf("decode queued verb: %v", err)}
+	}
+	return queued, nil
+}
+
+func (c *Client) Wait(ctx context.Context, intent int64) (view.IntentWait, error) {
+	var after uint64
+	for {
+		body, err := c.get(ctx, "/api/intents/"+strconv.FormatInt(intent, 10), url.Values{"after": {strconv.FormatUint(after, 10)}})
+		if err != nil {
+			return view.IntentWait{}, err
+		}
+		var wait view.IntentWait
+		if err := json.Unmarshal(body, &wait); err != nil {
+			return view.IntentWait{}, &Error{Code: ExitRefused, Message: fmt.Sprintf("decode intent: %v", err)}
+		}
+		switch {
+		case wait.Phase != derive.PhaseFinished:
+		case wait.Outcome == derive.IntentFailed:
+			return wait, &Error{Code: ExitRefused, Message: wait.Detail}
+		default:
+			return wait, nil
+		}
+		after = wait.Seq
+	}
 }
 
 func (c *Client) RecordUsage(ctx context.Context, statusline io.Reader) {
