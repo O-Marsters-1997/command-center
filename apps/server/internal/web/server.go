@@ -112,6 +112,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/launch/candidates", s.handle(s.handleCandidates))
 	mux.Handle("GET /api/rail", s.handle(s.handleRail))
 	mux.Handle("GET /api/inbox", s.handle(s.handleInbox))
+	mux.Handle("GET /api/ticket", s.handle(s.handleClientTicket))
 	mux.Handle("GET /api/palette", s.handle(s.handlePalette))
 	mux.Handle("GET /api/keymap", s.handle(s.handleKeymap))
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
@@ -266,6 +267,22 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("load inbox: %w", err)
 	}
 	return writeJSON(w, inbox)
+}
+
+func (s *Server) handleClientTicket(w http.ResponseWriter, r *http.Request) error {
+	var after uint64
+	if raw := r.URL.Query().Get("after"); raw != "" {
+		n, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil {
+			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
+		}
+		after = n
+	}
+	ticket, err := s.view.ClientTicket(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"), after)
+	if err != nil {
+		return fmt.Errorf("load ticket: %w", err)
+	}
+	return writeJSON(w, ticket)
 }
 
 func (s *Server) handleTranscript(w http.ResponseWriter, r *http.Request) error {

@@ -81,15 +81,9 @@ var attentionOrder = []derive.Attention{
 }
 
 func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox, error) {
-	wait := InboxWait
-	if after == 0 {
-		wait = 0
-	}
-	waitCtx, cancel := context.WithTimeout(ctx, wait)
-	defer cancel()
-	latest := r.board.Wait(waitCtx, after)
-	if latest == nil {
-		return Inbox{}, ErrStarting
+	seq, err := r.awaitFrame(ctx, after)
+	if err != nil {
+		return Inbox{}, err
 	}
 	f, err := r.loadFrame(ctx, now, Params{})
 	if err != nil {
@@ -100,7 +94,7 @@ func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox,
 		return Inbox{}, err
 	}
 	machine, _ := os.Hostname()
-	inbox := Inbox{Seq: latest.Seq, Rows: []InboxRow{}}
+	inbox := Inbox{Seq: seq, Rows: []InboxRow{}}
 	inbox.Counts.Running = f.chrome.Running
 	if reading, ok := f.spent.Readings[agentlog.SevenDay]; ok {
 		inbox.WeekUsedPct = reading.Utilization * 100
@@ -110,20 +104,7 @@ func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox,
 		if !ok || entry.Attention == derive.AttentionNone {
 			continue
 		}
-		session, _ := f.snap.Session(entry.Ticket.URL)
-		var question *derive.Question
-		if run, ok := entry.Run.Get(); ok && entry.Attention == derive.AttentionAsked {
-			q := derive.ParseQuestion(run.Question)
-			question = &q
-		}
-		verbs, primary := inboxVerbs(f.snap, entry)
-		inbox.Rows = append(inbox.Rows, InboxRow{
-			Verbs: verbs, Primary: primary,
-			Ticket: row.Repo + row.Ref, Title: row.Title, URL: row.URL, PRURL: row.PRURL,
-			Worktree: row.Worktree, Machine: machine, State: row.State, Attention: entry.Attention,
-			Reason: row.Reason, Session: session, SpendPct: row.SpendPctWeek, CtxPct: contextPct(row.LogPath),
-			Question: question,
-		})
+		inbox.Rows = append(inbox.Rows, inboxRow(f, row, entry, machine))
 	}
 	slices.SortStableFunc(inbox.Rows, func(a, b InboxRow) int {
 		return cmp.Compare(slices.Index(attentionOrder, a.Attention), slices.Index(attentionOrder, b.Attention))
@@ -140,6 +121,37 @@ func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox,
 		}
 	}
 	return inbox, nil
+}
+
+func (r *Reader) awaitFrame(ctx context.Context, after uint64) (uint64, error) {
+	wait := InboxWait
+	if after == 0 {
+		wait = 0
+	}
+	waitCtx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	latest := r.board.Wait(waitCtx, after)
+	if latest == nil {
+		return 0, ErrStarting
+	}
+	return latest.Seq, nil
+}
+
+func inboxRow(f frame, row Row, entry derive.Entry, machine string) InboxRow {
+	session, _ := f.snap.Session(entry.Ticket.URL)
+	var question *derive.Question
+	if run, ok := entry.Run.Get(); ok && entry.Attention == derive.AttentionAsked {
+		q := derive.ParseQuestion(run.Question)
+		question = &q
+	}
+	verbs, primary := inboxVerbs(f.snap, entry)
+	return InboxRow{
+		Verbs: verbs, Primary: primary,
+		Ticket: row.Repo + row.Ref, Title: row.Title, URL: row.URL, PRURL: row.PRURL,
+		Worktree: row.Worktree, Machine: machine, State: row.State, Attention: entry.Attention,
+		Reason: row.Reason, Session: session, SpendPct: row.SpendPctWeek, CtxPct: contextPct(row.LogPath),
+		Question: question,
+	}
 }
 
 func contextPct(logPath string) *int {

@@ -71,6 +71,14 @@ func (c *Client) Inbox(ctx context.Context, after option.Option[uint64]) (json.R
 	return c.get(ctx, "/api/inbox", query)
 }
 
+func (c *Client) Ticket(ctx context.Context, ref string, after option.Option[uint64]) (json.RawMessage, error) {
+	query := url.Values{"ref": {ref}}
+	if n, ok := after.Get(); ok {
+		query.Set("after", strconv.FormatUint(n, 10))
+	}
+	return c.get(ctx, "/api/ticket", query)
+}
+
 func (c *Client) Transcript(ctx context.Context, ticket string) (json.RawMessage, error) {
 	repo, n, ok := strings.Cut(ticket, "#")
 	owner, name, slash := strings.Cut(repo, "/")

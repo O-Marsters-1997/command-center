@@ -392,6 +392,14 @@ export interface SpendPaused {
 }
 
 //////////
+// source: clientticket.go
+
+export interface ClientTicket {
+  seq: number /* uint64 */;
+  InboxRow: InboxRow;
+}
+
+//////////
 // source: copy.go
 
 export interface BoardCopy {

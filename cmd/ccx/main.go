@@ -73,6 +73,28 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				},
 			},
 			{
+				Name:      "ticket",
+				Usage:     "print one ticket's row",
+				ArgsUsage: "<url|owner/repo#n>",
+				Flags:     []cli.Flag{jsonFlag, &cli.StringFlag{Name: "after", Usage: "wait until the frame seq exceeds this"}},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+						if !c.Bool("json") {
+							return &client.Error{Code: client.ExitUsage, Message: "ticket needs --json"}
+						}
+						if c.NArg() != 1 {
+							return &client.Error{Code: client.ExitUsage, Message: "ticket needs one <url|owner/repo#n>"}
+						}
+						after, err := client.AfterFlag(c.String("after"))
+						if err != nil {
+							return err
+						}
+						body, err := cl.Ticket(ctx, c.Args().First(), after)
+						return printBody(stdout, body, err)
+					})
+				},
+			},
+			{
 				Name:      "transcript",
 				Usage:     "print a ticket's transcript",
 				ArgsUsage: "<owner/repo#n>",
