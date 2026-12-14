@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/O-Marsters-1997/command-center/apps/server"
 	"github.com/O-Marsters-1997/command-center/apps/server/client"
 )
 
@@ -61,6 +62,26 @@ func TestRun_Status(t *testing.T) {
 	err := run(t.Context(), []string{"-url", srv.URL, "status", "--json"}, &out)
 	if exitCode(err) != client.ExitDown || !strings.Contains(out.String(), `"state":"down"`) {
 		t.Errorf("down: code %d stdout %q", exitCode(err), out.String())
+	}
+}
+
+func TestRun_StatusEqualBuilds(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("CC-Build", server.Build())
+		if _, err := w.Write([]byte(`{"state":"up","build":"` + server.Build() + `","seq":3}`)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer srv.Close()
+
+	var out, warn bytes.Buffer
+	app := newApp(slog.New(slog.DiscardHandler), &out, &warn)
+	if err := app.Run(t.Context(), []string{"ccx", "-url", srv.URL, "status", "--json"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"state":"up"`) || warn.Len() != 0 {
+		t.Errorf("stdout = %q, stderr = %q, want state up and no warning", out.String(), warn.String())
 	}
 }
 
