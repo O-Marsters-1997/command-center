@@ -1,4 +1,5 @@
-import { Errored, For, Loading, Show } from "solid-js";
+import { For, Show } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useParams } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
@@ -7,7 +8,6 @@ import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Kpi } from "@cc/ui/kpi.tsx";
 import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Table } from "@cc/ui/table.tsx";
 import { useView } from "../../api/views.ts";
@@ -223,11 +223,9 @@ export default function RepoDetail() {
   const page = useView<RepoPage>(() => `/repos/${params.owner}/${params.name}`, "title");
   return (
     <section data-route="repo">
-      <Errored fallback={<Alert word="failed">This repo could not be loaded.</Alert>}>
-        <Loading fallback={<Skeleton label="Loading repo" />}>
-          <Body page={page} />
-        </Loading>
-      </Errored>
+      <ViewBoundary label="This repo">
+        <Body page={page} />
+      </ViewBoundary>
     </section>
   );
 }

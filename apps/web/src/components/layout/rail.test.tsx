@@ -191,7 +191,7 @@ test("the rail recovers on the next stream tick after a failed load", async () =
   body = railWith({ groups: [group({ key: "needs_you", rows: [row({ glyph: "failed" })] })] });
   fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }));
   const { container } = await mount();
-  expect(container.querySelector("#rail [role=alert]")?.textContent).toBe("The rail failed to load.");
+  expect(container.querySelector("#rail [role=alert]")?.textContent).toContain("The rail failed to load: ");
 
   version += 1;
   invalidate();

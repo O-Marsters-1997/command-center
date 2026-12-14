@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useLocation } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
 import { LaunchLink } from "../../components/layout/launch-link.tsx";
@@ -11,7 +12,6 @@ import { PageBar } from "@cc/ui/page-header.tsx";
 import { PRChip } from "@cc/ui/pr-chip.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { TabLinks } from "@cc/ui/tabs.tsx";
 import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
@@ -357,11 +357,9 @@ export default function Tickets() {
 
   return (
     <section data-route="tickets">
-      <Errored fallback={<Alert word="failed">Tickets failed to load.</Alert>}>
-        <Loading fallback={<Skeleton label="Loading tickets" />}>
-          <Content board={board} />
-        </Loading>
-      </Errored>
+      <ViewBoundary label="Tickets">
+        <Content board={board} />
+      </ViewBoundary>
     </section>
   );
 }

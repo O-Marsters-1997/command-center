@@ -131,7 +131,7 @@ test("a failed fetch shows an alert instead of the chart", async () => {
   );
   const { container } = await mount();
 
-  expect(container.querySelector("#mem [role=alert]")?.textContent).toContain("Could not load memory");
+  expect(container.querySelector("#mem [role=alert]")?.textContent).toContain("Memory failed to load: ");
   expect(container.querySelector("a[data-bar]")).toBeNull();
 });
 

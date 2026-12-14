@@ -1,4 +1,5 @@
-import { createEffect, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import type { JSX } from "@solidjs/web";
 import { Button } from "@cc/ui/button.tsx";
 import { Card } from "@cc/ui/card.tsx";
@@ -8,7 +9,6 @@ import { LedgerRow } from "@cc/ui/ledger-row.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
 import type { Action, Home as HomeView, InboxItem, Recap as RecapView } from "@cc/wire/view.ts";
@@ -382,8 +382,7 @@ export function HomePage() {
   };
   return (
     <section data-route="home">
-      <Errored fallback={<p role="alert">Home failed to load.</p>}>
-        <Loading fallback={<Skeleton label="Loading home" />}>
+      <ViewBoundary label="Home">
           <PageBar
             title="Home"
             sub={home.sub}
@@ -429,8 +428,7 @@ export function HomePage() {
           >
             {(state) => <LaunchConsole state={state()} />}
           </Show>
-        </Loading>
-      </Errored>
+      </ViewBoundary>
       <Show when={queued()}>
         <Toast>The loop acts on its next tick.</Toast>
       </Show>

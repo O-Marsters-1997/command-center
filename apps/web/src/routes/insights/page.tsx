@@ -1,4 +1,5 @@
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Kpi } from "@cc/ui/kpi.tsx";
@@ -96,7 +97,7 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework" | "spend"; onO
     <div class="min-w-0" data-part="chart-box">
       <Errored
         fallback={(err) => (
-          <Alert word="failed">Chart out of date: {err instanceof Error ? err.message : String(err)}</Alert>
+          <Alert word="failed">Chart out of date: {String(err())}</Alert>
         )}
       >
         <Loading fallback={<Skeleton label="Loading chart" class="h-40" />}>
@@ -613,8 +614,7 @@ export function Insights() {
 
   return (
     <section data-route="insights">
-      <Errored fallback={<Alert word="failed">Insights failed to load.</Alert>}>
-        <Loading fallback={<Skeleton label="Loading insights" />}>
+      <ViewBoundary label="Insights">
           <PageBar
             title="Insights"
             sub={page.scope}
@@ -733,8 +733,7 @@ export function Insights() {
               </div>
             </div>
           </Show>
-        </Loading>
-      </Errored>
+      </ViewBoundary>
     </section>
   );
 }

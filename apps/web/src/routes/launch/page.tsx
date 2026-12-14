@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, Errored, flush, For, Loading, Match, onSettled, Show, Switch } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { fetchLaunchPreview } from "../../api/actions.ts";
 import type { JSX } from "@solidjs/web";
 import { type Candidate, cancelHref, inFlight, initialTicked, inSection, REFUSED, toggleResult } from "./logic.ts";
@@ -27,7 +28,6 @@ import {
   picker,
 } from "../../lib/launch-styles.ts";
 import { Separator } from "@cc/ui/separator.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { postLaunch } from "../../api/actions.ts";
 import type { LaunchMeter, LaunchModal, LaunchPicker, LaunchPreviewView, LaunchSection } from "@cc/wire/view.ts";
 import { useView } from "../../api/views.ts";
@@ -131,11 +131,9 @@ function Picker() {
         </a>
       </header>
       <div class={slots.body()}>
-        <Errored fallback={<Alert word="failed">could not load features.</Alert>}>
-          <Loading fallback={<Skeleton label="Loading features" />}>
-            <Picks picker={picker} />
-          </Loading>
-        </Errored>
+        <ViewBoundary label="Features">
+          <Picks picker={picker} />
+        </ViewBoundary>
       </div>
     </dialog>
   );

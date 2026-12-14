@@ -1,4 +1,5 @@
-import { Errored, For, Loading, onCleanup, Show } from "solid-js";
+import { For, onCleanup, Show } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { activitySearch, clockTime } from "../../lib/activity-query.ts";
 import { Memory } from "./memory/memory.tsx";
@@ -17,7 +18,6 @@ import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
 import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
 
@@ -259,14 +259,12 @@ export default function Activity() {
 
   return (
     <section data-route="activity">
-      <Errored fallback={<Alert word="failed">Activity failed to load.</Alert>}>
-        <Loading fallback={<Skeleton label="Loading activity" />}>
+      <ViewBoundary label="Activity">
           <Show when={view.read_error}>
             <Alert word="failed">{view.read_error}</Alert>
           </Show>
           <Filters page={view} />
-        </Loading>
-      </Errored>
+      </ViewBoundary>
     </section>
   );
 }

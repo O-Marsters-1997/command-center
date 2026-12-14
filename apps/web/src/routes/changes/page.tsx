@@ -55,7 +55,7 @@ import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
-import { useView } from "../../api/views.ts";
+import { useView, ViewError } from "../../api/views.ts";
 import type { DiffLine } from "@cc/wire/git.ts";
 import type {
   ChangedFile,
@@ -117,7 +117,7 @@ export function ChangesPage() {
     <section data-route="changes" class="h-full">
       <Errored
         fallback={(err) =>
-          String(err()).endsWith(": 404") ? (
+          err() instanceof ViewError && (err() as ViewError).status === 404 ? (
             <p class="text-muted">This ticket has no diff to review.</p>
           ) : (
             <p role="alert">The changes failed to load.</p>

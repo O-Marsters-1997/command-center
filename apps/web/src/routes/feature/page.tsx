@@ -1,8 +1,8 @@
-import { Errored, For, Loading, Match, Show, Switch } from "solid-js";
+import { For, Match, Show, Switch } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useNavigate, useParams } from "@solidjs/router";
 import { DropdownMenu } from "@cc/ui/dropdown-menu.tsx";
 import { shortAge } from "../../primitives/clock.ts";
-import { Alert } from "@cc/ui/alert.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { Kbd } from "@cc/ui/kbd.tsx";
@@ -146,8 +146,7 @@ export function FeaturePage(props: { mode: Mode }) {
 
   return (
     <section data-route="feature">
-      <Errored fallback={(err) => <Alert word="failed">Feature failed to load: {String(err())}</Alert>}>
-        <Loading fallback={<Alert word="pending">Loading feature</Alert>}>
+      <ViewBoundary label="Feature">
           <PageBar
             title={
               <DropdownMenu
@@ -238,8 +237,7 @@ export function FeaturePage(props: { mode: Mode }) {
             </Switch>
             <Recent events={board.recent} />
           </div>
-        </Loading>
-      </Errored>
+      </ViewBoundary>
     </section>
   );
 }

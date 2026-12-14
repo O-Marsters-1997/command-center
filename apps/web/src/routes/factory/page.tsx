@@ -1,4 +1,5 @@
-import { createSignal, Errored, For, Loading, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useLocation } from "@solidjs/router";
 import { shortAge } from "../../primitives/clock.ts";
 import { pendingMark } from "../../lib/launch-styles.ts";
@@ -15,7 +16,6 @@ import { useView } from "../../api/views.ts";
 import { sectionCount } from "../../lib/page-styles.ts";
 import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
-import { Skeleton } from "@cc/ui/skeleton.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
 import { postLaunch, postPause, postVerb } from "../../api/actions.ts";
 import { TabLinks } from "@cc/ui/tabs.tsx";
@@ -261,8 +261,7 @@ export function FactoryPage() {
 
   return (
     <section data-route="factory" class="factory">
-      <Errored fallback={<Alert word="failed">The factory failed to load.</Alert>}>
-        <Loading fallback={<Skeleton label="Loading the factory" />}>
+      <ViewBoundary label="The factory">
           <PageBar
             class="mb-6!"
             title="Factory"
@@ -453,8 +452,7 @@ export function FactoryPage() {
               )}
             </For>
           </Show>
-        </Loading>
-      </Errored>
+      </ViewBoundary>
       <Dialog
         open={ask() !== undefined}
         title={`Confirm ${ask()?.verb ?? ""}`}
