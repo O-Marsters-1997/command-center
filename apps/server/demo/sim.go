@@ -167,6 +167,9 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario, assets fs.FS)
 			err = errors.Join(err, instance.Close())
 		}
 	}()
+	if err := instance.Connect(ctx); err != nil {
+		return nil, fmt.Errorf("connect app: %w", err)
+	}
 	reposModule := instance.Repos()
 	reconcileModule := instance.Reconcile()
 

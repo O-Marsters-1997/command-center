@@ -16,14 +16,16 @@ type ClientTicket struct {
 	InboxRow
 }
 
-func (r *Reader) ClientTicket(ctx context.Context, now time.Time, ref string, after uint64) (ClientTicket, error) {
+func (r *Reader) awaitTicket(
+	ctx context.Context, now time.Time, ref string, after uint64,
+) (uint64, frame, derive.TicketURL, error) {
 	seq, err := r.awaitFrame(ctx, after)
 	if err != nil {
-		return ClientTicket{}, err
+		return 0, frame{}, "", err
 	}
 	f, err := r.loadFrame(ctx, now, Params{})
 	if err != nil {
-		return ClientTicket{}, fmt.Errorf("load frame: %w", err)
+		return 0, frame{}, "", fmt.Errorf("load frame: %w", err)
 	}
 	tickets := make([]derive.Ticket, len(f.snap.Entries))
 	for i, e := range f.snap.Entries {
@@ -32,10 +34,18 @@ func (r *Reader) ClientTicket(ctx context.Context, now time.Time, ref string, af
 	url, err := ResolveTicket(tickets, ref)
 	switch {
 	case errors.Is(err, ErrNoTicket):
-		return ClientTicket{}, apperr.NotFound(err.Error())
+		return 0, frame{}, "", apperr.NotFound(err.Error())
 	case errors.Is(err, ErrAmbiguousTicket):
-		return ClientTicket{}, apperr.Conflict(err.Error())
+		return 0, frame{}, "", apperr.Conflict(err.Error())
 	case err != nil:
+		return 0, frame{}, "", err
+	}
+	return seq, f, url, nil
+}
+
+func (r *Reader) ClientTicket(ctx context.Context, now time.Time, ref string, after uint64) (ClientTicket, error) {
+	seq, f, url, err := r.awaitTicket(ctx, now, ref, after)
+	if err != nil {
 		return ClientTicket{}, err
 	}
 	rows, err := r.spentRows(ctx, f)

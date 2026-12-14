@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
@@ -36,6 +37,7 @@ const (
 )
 
 type Transcript struct {
+	Seq      uint64               `json:"seq"`
 	SpendPct float64              `json:"spend_pct"`
 	Ctx      *agentlog.ContextUse `json:"ctx"`
 	Runs     []TranscriptRun      `json:"runs"`
@@ -53,6 +55,23 @@ type TranscriptRun struct {
 type Turn struct {
 	Who  TurnWho `json:"who"`
 	Body string  `json:"body"`
+}
+
+func (r *Reader) ClientTranscript(ctx context.Context, now time.Time, ref string, after uint64) (Transcript, error) {
+	seq, _, url, err := r.awaitTicket(ctx, now, ref, after)
+	if err != nil {
+		return Transcript{}, err
+	}
+	session, err := ParseSessionRef(url)
+	if err != nil {
+		return Transcript{}, apperr.NotFound(err.Error())
+	}
+	out, err := r.Transcript(ctx, now, session)
+	if err != nil {
+		return Transcript{}, err
+	}
+	out.Seq = seq
+	return out, nil
 }
 
 func (r *Reader) Transcript(ctx context.Context, now time.Time, ref SessionRef) (Transcript, error) {

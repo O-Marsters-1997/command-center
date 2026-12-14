@@ -128,6 +128,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/repos/match", s.handle(s.handleRepoMatch))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	mux.Handle("GET /api/transcript", s.handle(s.handleClientTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/transcript", s.handle(s.handleTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
 	if d.Assets != nil {
@@ -329,6 +330,22 @@ func (s *Server) handleIntentWait(w http.ResponseWriter, r *http.Request) error 
 		return fmt.Errorf("load intent: %w", err)
 	}
 	return writeJSON(w, wait)
+}
+
+func (s *Server) handleClientTranscript(w http.ResponseWriter, r *http.Request) error {
+	var after uint64
+	if raw := r.URL.Query().Get("after"); raw != "" {
+		n, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil {
+			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
+		}
+		after = n
+	}
+	transcript, err := s.view.ClientTranscript(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"), after)
+	if err != nil {
+		return fmt.Errorf("load transcript: %w", err)
+	}
+	return writeJSON(w, transcript)
 }
 
 func (s *Server) handleTranscript(w http.ResponseWriter, r *http.Request) error {

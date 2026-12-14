@@ -1396,6 +1396,7 @@ export const TurnAgent: TurnWho = "agent";
 export const TurnTool: TurnWho = "tool";
 export const TurnFail: TurnWho = "fail";
 export interface Transcript {
+  seq: number /* uint64 */;
   spend_pct: number /* float64 */;
   ctx?: agentlog.ContextUse;
   runs: TranscriptRun[];
