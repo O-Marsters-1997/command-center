@@ -88,6 +88,18 @@ func (c *Client) Inbox(ctx context.Context, after option.Option[uint64]) (json.R
 	return c.get(ctx, "/api/inbox", query)
 }
 
+func (c *Client) Open(ctx context.Context, dir string) (view.RepoMatch, error) {
+	var match view.RepoMatch
+	body, err := c.get(ctx, "/api/repos/match", url.Values{"dir": {dir}})
+	if err != nil {
+		return match, err
+	}
+	if err := json.Unmarshal(body, &match); err != nil {
+		return match, &Error{Code: ExitRefused, Message: fmt.Sprintf("decode repo match: %v", err)}
+	}
+	return match, nil
+}
+
 func (c *Client) Transcript(ctx context.Context, ticket string) (json.RawMessage, error) {
 	repo, n, ok := strings.Cut(ticket, "#")
 	owner, name, slash := strings.Cut(repo, "/")

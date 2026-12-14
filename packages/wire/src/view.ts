@@ -987,6 +987,14 @@ export interface ReaderSettings {
 
 
 //////////
+// source: repomatch.go
+
+export interface RepoMatch {
+  repo: string; // owner/name; "" when no tracked repo holds dir
+  url: string; // the page to open: the repo's, else home
+}
+
+//////////
 // source: repos.go
 
 export interface ImportOffer {

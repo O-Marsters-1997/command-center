@@ -9,7 +9,9 @@ import (
 	"log/slog"
 	"maps"
 	"os"
+	"os/exec"
 	"os/signal"
+	"runtime"
 	"slices"
 	"strings"
 	"syscall"
@@ -123,6 +125,15 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				},
 			},
 			{
+				Name:  "open",
+				Usage: "open the page for the repo in this directory",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, false, func(cl *client.Client) error {
+						return openPage(ctx, cl, stdout, stderr)
+					})
+				},
+			},
+			{
 				Name:      "verb",
 				Usage:     "apply a verb to a ticket",
 				ArgsUsage: "<owner/repo#n> <verb>",
@@ -139,11 +150,7 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 		},
 	}
 
-	legacy := map[string]command{
-		"open": func(ctx context.Context, _ *slog.Logger, env server.Env, _ []string) error {
-			return server.Open(ctx, env, os.Stdout, os.Stderr)
-		},
-	}
+	legacy := map[string]command{}
 	maps.Copy(legacy, e2eCommands())
 	maps.Copy(legacy, demoCommands())
 	for _, name := range slices.Sorted(maps.Keys(legacy)) {
@@ -221,6 +228,35 @@ func newClient(c *cli.Command, warn io.Writer) (*client.Client, error) {
 		return nil, err
 	}
 	return client.New(cfg, warn), nil
+}
+
+func openPage(ctx context.Context, cl *client.Client, stdout, stderr io.Writer) error {
+	dir, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("get working directory: %w", err)
+	}
+	match, err := cl.Open(ctx, dir)
+	if err != nil {
+		if asClientError(err).Code == client.ExitDown {
+			if _, perr := fmt.Fprintln(stdout, cl.Base+"/"); perr != nil {
+				return errors.Join(err, perr)
+			}
+		}
+		return err
+	}
+	if match.Repo == "" {
+		if _, err := fmt.Fprintln(stderr, "ccx open: no tracked repo matches this directory; opening the home page"); err != nil {
+			return fmt.Errorf("print warning: %w", err)
+		}
+	}
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "open"
+	}
+	if err := exec.CommandContext(ctx, opener, match.URL).Run(); err != nil {
+		return fmt.Errorf("run %s %s: %w", opener, match.URL, err)
+	}
+	return nil
 }
 
 func printBody(stdout io.Writer, body []byte, err error) error {
