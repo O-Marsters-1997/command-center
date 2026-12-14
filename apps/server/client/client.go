@@ -117,10 +117,50 @@ func (c *Client) Transcript(ctx context.Context, ref string, after option.Option
 }
 
 func (c *Client) Verb(ctx context.Context, ref string, verb derive.Verb, note string) (view.Queued, error) {
-	form := url.Values{"verb": {string(verb)}, "ticket": {ref}, "prompt": {note}}
+	return c.postQueued(ctx, "/api/verb", url.Values{"verb": {string(verb)}, "ticket": {ref}, "prompt": {note}})
+}
+
+func (c *Client) Track(ctx context.Context, repo string) (view.Queued, error) {
+	return c.postQueued(ctx, "/api/repos/track", url.Values{"repo": {repo}})
+}
+
+func (c *Client) Import(ctx context.Context, feature, repo string) (view.Queued, error) {
+	return c.postQueued(ctx, "/api/features/"+url.PathEscape(feature)+"/import", url.Values{"repo": {repo}})
+}
+
+func (c *Client) Launch(ctx context.Context, ref string) (view.Queued, error) {
+	return c.postQueued(ctx, "/api/launch", url.Values{"ticket": {ref}})
+}
+
+func (c *Client) WaitStarted(ctx context.Context, ref string) error {
+	var after option.Option[uint64]
+	for {
+		body, err := c.Ticket(ctx, ref, after)
+		if err != nil {
+			return err
+		}
+		var row struct {
+			Seq   uint64 `json:"seq"`
+			State string `json:"state"`
+		}
+		if err := json.Unmarshal(body, &row); err != nil {
+			return &Error{Code: ExitRefused, Message: fmt.Sprintf("decode ticket: %v", err)}
+		}
+		switch row.State {
+		case derive.Blocked.String(), derive.Ready.String(), derive.Queued.String(), derive.StateUnknown.String():
+			after = option.Some(row.Seq)
+		case derive.Failed.String():
+			return &Error{Code: ExitRefused, Message: ref + " failed to start"}
+		default:
+			return nil
+		}
+	}
+}
+
+func (c *Client) postQueued(ctx context.Context, path string, form url.Values) (view.Queued, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+"/api/verb", strings.NewReader(form.Encode()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+path, strings.NewReader(form.Encode()))
 	if err != nil {
 		return view.Queued{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
 	}
@@ -135,7 +175,7 @@ func (c *Client) Verb(ctx context.Context, ref string, verb derive.Verb, note st
 	}
 	var queued view.Queued
 	if err := json.Unmarshal(body, &queued); err != nil {
-		return view.Queued{}, &Error{Code: ExitRefused, Message: fmt.Sprintf("decode queued verb: %v", err)}
+		return view.Queued{}, &Error{Code: ExitRefused, Message: fmt.Sprintf("decode queued response: %v", err)}
 	}
 	return queued, nil
 }

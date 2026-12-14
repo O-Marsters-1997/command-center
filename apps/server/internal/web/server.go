@@ -438,6 +438,16 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("load snapshot: %w", err)
 	}
+	if wantsJSON(r) {
+		requested = slices.Clone(requested)
+		for i, ref := range requested {
+			ticket, err := view.ResolveTicketRef(snap, ref)
+			if err != nil {
+				return err
+			}
+			requested[i] = string(ticket)
+		}
+	}
 	choice, err := parseAgentChoice(r.FormValue("model"), r.FormValue("effort"))
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "%w", err)
@@ -767,14 +777,15 @@ func (s *Server) handleImportFeature(w http.ResponseWriter, r *http.Request) err
 			return err
 		}
 	}
-	if _, err := s.reconcile.Queue(r.Context(), reconcile.VerbRequest{
+	id, err := s.reconcile.Queue(r.Context(), reconcile.VerbRequest{
 		Ticket: feature, Verb: derive.VerbImport, Payload: repo, At: s.clock.Now(),
-	}); err != nil {
+	})
+	if err != nil {
 		return fmt.Errorf("queue verb intent: %w", err)
 	}
 	s.nudge()
 	if wantsJSON(r) {
-		return s.writeQueued(w, 0)
+		return s.writeQueued(w, id)
 	}
 	if repo != "" {
 		seeOther(w, r, returnPath(r.PostForm.Get("return"), "/repos", "/repos"))
