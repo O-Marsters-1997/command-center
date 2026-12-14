@@ -27,7 +27,7 @@ function FeatureStrip(props: { board: Board }) {
     <div data-part="fh-strip" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       <span class="hidden basis-full flex-col gap-1.5 text-fg-2 max-phone:flex">
         <span>{props.board.sub}</span>
-        <Progress class="w-full" percent={props.board.pct} label={`${props.board.pct}% merged`} />
+        <Progress word="done" class="w-full"percent={props.board.pct} label={`${props.board.pct}% merged`} />
       </span>
       <span data-part="fh-sum" class="flex flex-wrap gap-x-4 gap-y-1">
         <For each={props.board.columns.filter((c) => c.rows.length > 0)} keyed={(column) => column.key}>
@@ -60,7 +60,7 @@ function Recent(props: { events: Board["recent"] }) {
         title={<span id="h-recent">Recent</span>}
         aside={
           <a class="inline-flex items-center gap-1" href="/activity">
-            Activity ›
+            Activity <Icon name="right" class="size-3" />
           </a>
         }
       />
@@ -161,21 +161,20 @@ export function FeaturePage(props: { mode: Mode }) {
                 }))}
               />
             }
-            crumb={
-              <Show when={board.project_scope}>
-                <a href={`/tickets?project=${encodeURIComponent(board.project_scope)}`}>
-                  {board.project_scope}
-                </a>{" "}
-                ›
-              </Show>
+            sub={
+              <>
+                {board.sub}
+                <Show when={board.wave_line}> · {board.wave_line}</Show>
+                <Progress
+                  word="done"
+                  class="ml-3 inline-block align-middle max-phone:hidden"
+                  percent={board.pct}
+                  label={`${board.pct}% merged`}
+                />
+              </>
             }
-            sub={board.sub}
             actions={
               <>
-                <Show when={board.wave_line}>
-                  <span class="text-sm whitespace-nowrap text-meta max-phone:hidden">{board.wave_line}</span>
-                </Show>
-                <Progress class="max-phone:hidden" percent={board.pct} label={`${board.pct}% merged`} />
                 <a
                   class={button({ variant: "primary" })}
                   data-component="button"
