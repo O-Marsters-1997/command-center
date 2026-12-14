@@ -61,11 +61,18 @@ func TestVerb(t *testing.T) {
 		})
 	}
 
+	t.Run("an unknown ticket is not found", func(t *testing.T) {
+		t.Parallel()
+		server := openServer(seededStore(t, testNow), fixedClock(testNow), "")
+		if got := do(t, server, http.MethodPost, "/api/verb?verb=kill&ticket=sandbox://GHOST", req{}); got.Code != http.StatusNotFound {
+			t.Errorf("POST /api/verb for an unknown ticket status = %d, want 404", got.Code)
+		}
+	})
+
 	t.Run("rejects a bad request", func(t *testing.T) {
 		t.Parallel()
 		server := openServer(seededStore(t, testNow), fixedClock(testNow), "")
 		for _, tt := range []struct{ name, query string }{
-			{name: "unknown ticket", query: "verb=kill&ticket=sandbox://GHOST"},
 			{name: "unsupported verb", query: "verb=bogus-verb&ticket=sandbox://CC-1"},
 			{name: "missing verb", query: "ticket=sandbox://CC-1"},
 			{name: "missing ticket", query: "verb=kill"},

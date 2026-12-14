@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -237,6 +238,25 @@ func TestRail(t *testing.T) {
 		rows := railRows(railJSON(t, server, "/api/rail"), view.RailDone)
 		if len(rows) != 1 || rows[0].Trail != "Settle queued" {
 			t.Errorf("done rows after POST /verb = %+v, want one with the queued removal as its trail", rows)
+		}
+	})
+
+	t.Run("a verb by handle asking for JSON answers the queued intent and is waitable", func(t *testing.T) {
+		t.Parallel()
+		server := newServer(railStore(t, true), testNow)
+
+		form := removeWorktreeForm()
+		form.Set("ticket", "repo#CC-1")
+		rec := do(t, server, http.MethodPost, "/api/verb", req{Form: form, Header: http.Header{"Accept": {"application/json"}}})
+		var queued view.Queued
+		if err := json.Unmarshal([]byte(rec.Body), &queued); err != nil || rec.Code != http.StatusOK || queued.Intent == 0 {
+			t.Fatalf("POST /api/verb by handle = %d %q, want 200 with an intent", rec.Code, rec.Body)
+		}
+
+		wait := do(t, server, http.MethodGet, "/api/intents/"+strconv.FormatInt(queued.Intent, 10), req{})
+		var got view.IntentWait
+		if err := json.Unmarshal([]byte(wait.Body), &got); err != nil || got.Phase != derive.PhaseQueued {
+			t.Errorf("GET /api/intents = %d %q, want phase queued", wait.Code, wait.Body)
 		}
 	})
 
