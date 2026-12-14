@@ -529,7 +529,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     const commentCount = () => props.view.comments[file().Path]?.length ?? 0;
     return (
       <details
-        class="diff-file group/file mb-3.5scroll-mt-3 rounded-lg bg-raised shadow-raised max-phone:rounded-none max-phone:border-y max-phone:border-border-soft max-phone:shadow-none"
+        class="diff-file group/file mb-3.5 scroll-mt-3 rounded-lg bg-raised shadow-raised max-phone:rounded-none max-phone:border-y max-phone:border-border-soft max-phone:shadow-none"
         id={file().id}
         data-part="rf"
         data-file={file().Path}
@@ -563,7 +563,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </span>
           </span>
           <button
-            class={button({ variant: "ghost", small: true, class: "w-6 px-0 opacity-0 focus-visible:opacity-100 group-hover/file:opacity-100" })}
+            class={button({ variant: "ghost", small: true, class: "w-6 px-0 opacity-0 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 group-hover/file:opacity-100" })}
             type="button"
             aria-label="Copy file path"
             title="Copy path"
