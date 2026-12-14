@@ -181,7 +181,7 @@ export function activityViews(p: Prototype): Record<string, unknown> {
     search_placeholder: V.search.placeholder,
     ranges: V.ranges.map((r: { id: string; label: string }) => ({ value: r.id, label: r.label })),
     older_note: V.older,
-    progress: { title: V.progress.title, count: inProgress.length, empty: V.progress.empty },
+    progress: { title: V.progress.title, count: inProgress.length, aside: "The loop acts on its next tick", empty: V.progress.empty },
   } satisfies ActivityPage;
   return { "/activity": page, "/activity/tray": page.tray, "/memory": memory(p) };
 }
