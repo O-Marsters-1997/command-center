@@ -39,7 +39,7 @@ const (
 type Transcript struct {
 	Seq      uint64               `json:"seq"`
 	SpendPct float64              `json:"spend_pct"`
-	Ctx      *agentlog.ContextUse `json:"ctx"`
+	Ctx      *agentlog.ContextUse `json:"ctx" jsonschema:"nullable"`
 	Runs     []TranscriptRun      `json:"runs"`
 }
 

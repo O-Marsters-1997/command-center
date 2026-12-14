@@ -35,15 +35,15 @@ type InboxRow struct {
 	PRURL     string           `json:"pr_url"`
 	Worktree  string           `json:"worktree"`
 	Machine   string           `json:"machine"`
-	State     derive.State     `json:"state"`
+	State     derive.State     `json:"state" jsonschema:"type=string"`
 	Attention derive.Attention `json:"attention"`
 	Reason    string           `json:"reason"`
 	Session   string           `json:"session"` // "" when not resumable (ADR 17)
 	SpendPct  float64          `json:"spend_pct"`
-	CtxPct    *int             `json:"ctx_pct"`
-	Question  *derive.Question `json:"question"`
+	CtxPct    *int             `json:"ctx_pct" jsonschema:"nullable"`
+	Question  *derive.Question `json:"question" jsonschema:"nullable"`
 	Verbs     []InboxVerb      `json:"verbs"`
-	Primary   derive.Verb      `json:"primary"`
+	Primary   derive.Verb      `json:"primary" jsonschema:"nullable"`
 }
 
 var ReservedKeys = []string{"j", "k", "o", "escape", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"}

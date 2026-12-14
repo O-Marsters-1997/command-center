@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -62,6 +63,30 @@ func TestRun_Status(t *testing.T) {
 	err := run(t.Context(), []string{"-url", srv.URL, "status", "--json"}, &out)
 	if exitCode(err) != client.ExitDown || !strings.Contains(out.String(), `"state":"down"`) {
 		t.Errorf("down: code %d stdout %q", exitCode(err), out.String())
+	}
+}
+
+func TestRun_Schema(t *testing.T) {
+	t.Parallel()
+	var list bytes.Buffer
+	if err := run(t.Context(), []string{"schema"}, &list); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Fields(list.String()), client.Commands(); !slices.Equal(got, want) {
+		t.Errorf("ccx schema = %v, want %v", got, want)
+	}
+
+	var out bytes.Buffer
+	if err := run(t.Context(), []string{"schema", "transcript"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !json.Valid(out.Bytes()) {
+		t.Errorf("ccx schema transcript = %q, want JSON", out.String())
+	}
+
+	err := run(t.Context(), []string{"schema", "nope"}, io.Discard)
+	if got := exitCode(err); got != client.ExitUsage {
+		t.Errorf("ccx schema nope exit = %v, want %v", got, client.ExitUsage)
 	}
 }
 
