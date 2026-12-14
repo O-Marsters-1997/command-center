@@ -6,7 +6,18 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 )
 
-type Env = config.Env
+type (
+	Env    = config.Env
+	Config = config.Config
+)
+
+func LoadConfig(env Env) (Config, error) {
+	cfg, err := config.Load(env)
+	if err != nil {
+		return Config{}, fmt.Errorf("load config: %w", err)
+	}
+	return cfg, nil
+}
 
 func EnvFrom(lookup func(string) string) (Env, error) {
 	env, err := config.EnvFrom(lookup)

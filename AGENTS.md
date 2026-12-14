@@ -22,7 +22,7 @@ Glossary: `CONTEXT.md`. Mechanism: `docs/designs/command-centre-design.md`. Deci
 
 ## Layout
 
-One binary. `cmd/cc` is the entrypoint: it embeds `cmd/cc/dist` and sees only the exported API of
+One binary. `cmd/ccx` is the entrypoint: it embeds `cmd/ccx/dist` and sees only the exported API of
 `apps/server`. `apps/server` is the Go backend, wired together in its root package. `apps/web` is the
 Solid app, and `packages/ui` and `packages/wire` are the shared TS
 ([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)). Paths below are under
@@ -82,7 +82,7 @@ The stack is unusual and the wrong assumption is expensive.
   `just storybook-test` in Chromium with axe. `design/manifest.toml` maps each design prototype screen
   or component to a story or route.
 - Never hand-edit `packages/ui/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
-- **Per-worktree dev loop.** `just web-dev` starts `cc demo` and Vite on free ports and prints the Vite URL.
+- **Per-worktree dev loop.** `just web-dev` starts `ccx demo` and Vite on free ports and prints the Vite URL.
   `just route-check /route` drives it with `@playwright/test`, a second approved
   `apps/web` package; run `bunx playwright install chromium` once. `just parity-check` runs the
   `parity` binary, which must be on PATH.
@@ -92,7 +92,7 @@ The stack is unusual and the wrong assumption is expensive.
 - **Go never depends on Node.** `test`, `e2e` and `lint` are Go-only; the tests that read the built
   assets skip when they are absent. Everything in `dist` is generated and gitignored
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md)).
-- **Dev loop:** `just web-dev` starts `cc demo` and Vite behind a proxy and prints the Vite URL.
+- **Dev loop:** `just web-dev` starts `ccx demo` and Vite behind a proxy and prints the Vite URL.
 
 **Package allowlist for the bun workspace:** Solid and its tooling, `@kobalte/core` (the only headless
 primitive library), `tailwind-variants`, Storybook 10 (`storybook`, `storybook-solidjs-vite`,
@@ -185,7 +185,7 @@ Tooling:
 - `go-idiomatic`'s Testing section is the authority on how a Go test is written.
 - Pure logic in `apps/web/src/*.ts` runs under `bun test`. Components run under Vitest with the
   `@solidjs/diagnostics/vitest` matchers. Browser journeys live in `e2e/browser/`, a Bun package of
-  Playwright page objects and specs run against `cc demo --seed 3`
+  Playwright page objects and specs run against `ccx demo --seed 3`
   ([ADR 33](docs/adr/0033-browser-e2e-tests-live-in-e2e-browser.md)); run them with
   `just test-e2e-browser`.
 - `apps/server/internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
@@ -193,13 +193,13 @@ Tooling:
   older than five minutes and its container stops after five idle minutes. Set `CC_TEST_DATABASE_URL`
   to use an existing Postgres server instead of Docker; run `just test-db-down` to remove the
   container explicitly.
-- `e2e/` drives the real `cc` binary against a fake `gh` and `tp`, under the `e2e` build tag.
+- `e2e/` drives the real `ccx` binary against a fake `gh` and `tp`, under the `e2e` build tag.
 
 ## Boundaries: never hand-edit
 
 - `apps/server/internal/services/*/store/sqlc/**` → `just sqlc`, committed with the query or migration change
 - `packages/wire/src/**` → `just wire`, committed with the `apps/server/internal/web/view` change
-- `cmd/cc/dist/**` → `just assets` (builds `apps/web/dist`, copies it), gitignored; a binary built without it is unstyled
+- `cmd/ccx/dist/**` → `just assets` (builds `apps/web/dist`, copies it), gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`
   ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md))
 - `apps/web/src/api/preview/fixtures.json` → `just preview-capture`, never committed from a ticket PR.

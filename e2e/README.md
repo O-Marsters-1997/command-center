@@ -22,7 +22,7 @@ the fake agent scripts directly.
 
 | Built from | Installed as |
 |---|---|
-| `./cmd/cc` with `-tags=e2e` | `cc` |
+| `./cmd/ccx` with `-tags=e2e` | `cc` |
 | `./e2e/fakegh` | `gh` |
 
 That is the whole mechanism. Production code never learns it is under test, and
@@ -44,7 +44,7 @@ register/                 the e2e-only cc subcommands
 ## The e2e-only subcommands
 
 `cc tick` and `cc request` exist only in a build tagged `e2e`. The release
-binary's surface is the loop plus the page, and `cmd/cc/subcmd_prod.go` is what
+binary's surface is the loop plus the page, and `cmd/ccx/subcmd_prod.go` is what
 keeps it that way.
 
 `cc tick --count N` takes the flock and runs the loop exactly N times with no

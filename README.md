@@ -23,7 +23,7 @@ rebase merges.
 ```sh
 git clone https://github.com/O-Marsters-1997/command-center.git
 cd command-center
-just build    # builds the web assets, then bin/cc
+just build    # builds the web assets, then bin/ccx
 ```
 
 `go install` won't give you a working binary, because `just assets` generates the CSS and JS and

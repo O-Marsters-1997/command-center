@@ -1,163 +1,206 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
-	"net/http"
-	"net/url"
+	"log/slog"
+	"maps"
 	"os"
+	"os/signal"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
+
+	"github.com/urfave/cli/v3"
+
+	"github.com/O-Marsters-1997/command-center/apps/server"
+	"github.com/O-Marsters-1997/command-center/apps/server/client"
 )
 
-const requestTimeout = 40 * time.Second
-
-var errUnreachable = errors.New("cc unreachable")
+type command func(ctx context.Context, logger *slog.Logger, env server.Env, args []string) error
 
 func main() {
-	if err := run(context.Background(), os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "ccx:", strings.ReplaceAll(err.Error(), "\n", " "))
-		if errors.Is(err, errUnreachable) {
-			os.Exit(2)
-		}
-		os.Exit(1)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	err := newApp(logger, os.Stdout, os.Stderr).Run(ctx, os.Args)
+	stop()
+	if err == nil {
+		return
 	}
+	cerr := asClientError(err)
+	fmt.Fprintln(os.Stderr, "ccx:", strings.Join(strings.Fields(cerr.Message), " "))
+	os.Exit(int(cerr.Code))
 }
 
-func run(ctx context.Context, args []string, stdout io.Writer) error {
-	fs := flag.NewFlagSet("ccx", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	base := fs.String("url", "http://127.0.0.1:7777", "cc base url")
-	if err := fs.Parse(args); err != nil {
-		return fmt.Errorf("parse flags: %w", err)
+func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
+	jsonFlag := &cli.BoolFlag{Name: "json", Usage: "print JSON"}
+
+	root := &cli.Command{
+		Name:  "ccx",
+		Usage: "run Command Centre and talk to it",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "url", Usage: "cc base url, overriding the config's port"},
+		},
+		Writer:         stdout,
+		ErrWriter:      stderr,
+		ExitErrHandler: func(context.Context, *cli.Command, error) {},
+		Commands: []*cli.Command{
+			{
+				Name:   "serve",
+				Usage:  "run the Command Centre daemon",
+				Action: func(ctx context.Context, c *cli.Command) error { return serve(ctx, logger) },
+			},
+			{
+				Name:  "inbox",
+				Usage: "print the inbox",
+				Flags: []cli.Flag{jsonFlag, &cli.StringFlag{Name: "after", Usage: "wait until the frame seq exceeds this"}},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+						if !c.Bool("json") {
+							return &client.Error{Code: client.ExitUsage, Message: "inbox needs --json"}
+						}
+						after, err := client.AfterFlag(c.String("after"))
+						if err != nil {
+							return err
+						}
+						body, err := cl.Inbox(ctx, after)
+						return printBody(stdout, body, err)
+					})
+				},
+			},
+			{
+				Name:      "transcript",
+				Usage:     "print a ticket's transcript",
+				ArgsUsage: "<owner/repo#n>",
+				Flags:     []cli.Flag{jsonFlag},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+						if c.NArg() == 0 {
+							return &client.Error{Code: client.ExitUsage, Message: "transcript needs <owner/repo#n>"}
+						}
+						if !c.Bool("json") {
+							return &client.Error{Code: client.ExitUsage, Message: "transcript needs --json"}
+						}
+						body, err := cl.Transcript(ctx, c.Args().First())
+						return printBody(stdout, body, err)
+					})
+				},
+			},
+			{
+				Name:      "verb",
+				Usage:     "apply a verb to a ticket",
+				ArgsUsage: "<owner/repo#n> <verb>",
+				Flags:     []cli.Flag{&cli.StringFlag{Name: "note", Usage: "message for a note-taking verb"}},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, false, func(cl *client.Client) error {
+						if c.NArg() < 2 {
+							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx verb <owner/repo#n> <verb> [--note <text>]"}
+						}
+						return cl.Verb(ctx, c.Args().Get(0), client.Verb(c.Args().Get(1)), c.String("note"))
+					})
+				},
+			},
+		},
 	}
-	switch fs.Arg(0) {
-	case "inbox":
-		return runInbox(ctx, *base, fs.Args()[1:], stdout)
-	case "transcript":
-		return runTranscript(ctx, *base, fs.Args()[1:], stdout)
-	case "verb":
-		return runVerb(ctx, *base, fs.Args()[1:])
-	default:
-		return errors.New("usage: ccx [-url <cc base url>] inbox --json [--after <seq>] | transcript <owner/repo#n> --json | verb <owner/repo#n> <verb> [--note <text>]")
+
+	legacy := map[string]command{
+		"open": func(ctx context.Context, _ *slog.Logger, env server.Env, _ []string) error {
+			return server.Open(ctx, env, os.Stdout, os.Stderr)
+		},
+		"record-usage": func(ctx context.Context, logger *slog.Logger, env server.Env, _ []string) error {
+			server.RecordUsage(ctx, logger, env, os.Stdin, time.Now())
+			return nil
+		},
 	}
+	maps.Copy(legacy, e2eCommands())
+	maps.Copy(legacy, demoCommands())
+	for _, name := range slices.Sorted(maps.Keys(legacy)) {
+		run := legacy[name]
+		root.Commands = append(root.Commands, &cli.Command{
+			Name:            name,
+			SkipFlagParsing: true,
+			Action: func(ctx context.Context, c *cli.Command) error {
+				env, err := server.EnvFrom(os.Getenv)
+				if err != nil {
+					return err
+				}
+				return run(ctx, logger, env, c.Args().Slice())
+			},
+		})
+	}
+	return root
 }
 
-func runInbox(ctx context.Context, base string, args []string, stdout io.Writer) error {
-	inbox := flag.NewFlagSet("inbox", flag.ContinueOnError)
-	inbox.SetOutput(io.Discard)
-	asJSON := inbox.Bool("json", false, "print JSON")
-	after := inbox.String("after", "", "wait until the frame seq exceeds this")
-	if err := inbox.Parse(args); err != nil {
-		return fmt.Errorf("parse inbox flags: %w", err)
-	}
-	if !*asJSON {
-		return errors.New("inbox needs --json")
-	}
-	var query url.Values
-	if *after != "" {
-		query = url.Values{"after": {*after}}
-	}
-	return fetch(ctx, base, "/api/inbox", query, stdout)
-}
-
-func runTranscript(ctx context.Context, base string, args []string, stdout io.Writer) error {
-	if len(args) == 0 {
-		return errors.New("transcript needs <owner/repo#n>")
-	}
-	repo, n, ok := strings.Cut(args[0], "#")
-	owner, name, slash := strings.Cut(repo, "/")
-	if !ok || !slash || owner == "" || name == "" || n == "" {
-		return fmt.Errorf("ticket %q is not owner/repo#n", args[0])
-	}
-	transcript := flag.NewFlagSet("transcript", flag.ContinueOnError)
-	transcript.SetOutput(io.Discard)
-	asJSON := transcript.Bool("json", false, "print JSON")
-	if err := transcript.Parse(args[1:]); err != nil {
-		return fmt.Errorf("parse transcript flags: %w", err)
-	}
-	if !*asJSON {
-		return errors.New("transcript needs --json")
-	}
-	path := "/api/s/" + url.PathEscape(owner) + "/" + url.PathEscape(name) + "/" + url.PathEscape(n) + "/transcript"
-	return fetch(ctx, base, path, nil, stdout)
-}
-
-func fetch(ctx context.Context, base, path string, query url.Values, stdout io.Writer) error {
-	u, err := url.Parse(strings.TrimRight(base, "/") + path)
+func serve(ctx context.Context, logger *slog.Logger) (err error) {
+	env, err := server.EnvFrom(os.Getenv)
 	if err != nil {
-		return fmt.Errorf("parse url: %w", err)
+		return err
 	}
-	u.RawQuery = query.Encode()
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+
+	seams := appSeams()
+	seams.Assets = assets()
+	instance, err := server.New(logger, env, seams)
 	if err != nil {
-		return fmt.Errorf("build request: %w", err)
+		return fmt.Errorf("start app: %w", err)
 	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("%w at %s: %w", errUnreachable, base, err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("cc answered %s: %s", resp.Status, strings.TrimSpace(string(msg)))
-	}
-	if _, err := io.Copy(stdout, resp.Body); err != nil {
-		return fmt.Errorf("print response: %w", err)
+	defer func() { err = errors.Join(err, instance.Close()) }()
+
+	if err := instance.Run(ctx); err != nil {
+		return fmt.Errorf("run app: %w", err)
 	}
 	return nil
 }
 
-func runVerb(ctx context.Context, base string, args []string) error {
-	fs := flag.NewFlagSet("verb", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	note := fs.String("note", "", "message for a note-taking verb")
-	if len(args) < 2 {
-		return errors.New("usage: ccx verb <owner/repo#n> <verb> [--note <text>]")
+func withClient(c *cli.Command, stdout, stderr io.Writer, asJSON bool, do func(*client.Client) error) error {
+	cl, err := newClient(c, stderr)
+	if err == nil {
+		err = do(cl)
 	}
-	if err := fs.Parse(args[2:]); err != nil {
-		return fmt.Errorf("parse verb flags: %w", err)
+	if err == nil {
+		return nil
 	}
-	var inbox bytes.Buffer
-	if err := fetch(ctx, base, "/api/inbox", nil, &inbox); err != nil {
+	cerr := asClientError(err)
+	if asJSON {
+		if encErr := json.NewEncoder(stdout).Encode(cerr); encErr != nil {
+			return errors.Join(cerr, encErr)
+		}
+	}
+	return cerr
+}
+
+func asClientError(err error) *client.Error {
+	var cerr *client.Error
+	if errors.As(err, &cerr) {
+		return cerr
+	}
+	return &client.Error{Code: client.ExitUsage, Message: err.Error()}
+}
+
+func newClient(c *cli.Command, warn io.Writer) (*client.Client, error) {
+	if base := c.Root().String("url"); base != "" {
+		return &client.Client{Base: strings.TrimRight(base, "/"), Warn: warn}, nil
+	}
+	env, err := server.EnvFrom(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := server.LoadConfig(env)
+	if err != nil {
+		return nil, err
+	}
+	return client.New(cfg, warn), nil
+}
+
+func printBody(stdout io.Writer, body []byte, err error) error {
+	if err != nil {
 		return err
 	}
-	var rows struct {
-		Rows []struct{ Ticket, URL string } `json:"rows"`
-	}
-	if err := json.Unmarshal(inbox.Bytes(), &rows); err != nil {
-		return fmt.Errorf("decode inbox: %w", err)
-	}
-	i := slices.IndexFunc(rows.Rows, func(r struct{ Ticket, URL string }) bool { return r.Ticket == args[0] })
-	if i < 0 {
-		return fmt.Errorf("%s is not in the inbox", args[0])
-	}
-
-	form := url.Values{"verb": {args[1]}, "ticket": {rows.Rows[i].URL}, "prompt": {*note}}
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/api/verb", strings.NewReader(form.Encode()))
-	if err != nil {
-		return fmt.Errorf("build request: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("%w at %s: %w", errUnreachable, base, err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= http.StatusBadRequest {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("%s", strings.TrimSpace(string(msg)))
+	if _, err := stdout.Write(body); err != nil {
+		return fmt.Errorf("print response: %w", err)
 	}
 	return nil
 }
