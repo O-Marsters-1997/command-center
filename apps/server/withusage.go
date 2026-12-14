@@ -12,9 +12,9 @@ import (
 )
 
 func WithUsage(
-	ctx context.Context, configPath string, env config.Env, logger *slog.Logger, fn func(*usage.Module) error,
+	ctx context.Context, env config.Env, logger *slog.Logger, fn func(*usage.Module) error,
 ) error {
-	cfg, err := config.Load(configPath, env)
+	cfg, err := config.Load(env)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}

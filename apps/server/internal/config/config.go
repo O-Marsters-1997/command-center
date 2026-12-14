@@ -41,7 +41,11 @@ var defaultAgentCommand = []string{
 	"{session}",
 }
 
-func Load(path string, env Env) (Config, error) {
+func Load(env Env) (Config, error) {
+	path, err := Path(env)
+	if err != nil {
+		return Config{}, err
+	}
 	f, err := decodeFile(path)
 	if err != nil {
 		return Config{}, err
@@ -51,6 +55,14 @@ func Load(path string, env Env) (Config, error) {
 		return Config{}, fmt.Errorf("config %s: %w", path, err)
 	}
 	return cfg, nil
+}
+
+func Path(env Env) (string, error) {
+	dir, err := ResolveDataDir(env)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "config.toml"), nil
 }
 
 func CheckoutPath(dataDir, fullName string) string {

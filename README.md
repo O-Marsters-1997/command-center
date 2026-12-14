@@ -31,21 +31,20 @@ they are not committed.
 
 ## Usage
 
-Start Postgres, then run the read-only sample. It renders the page but spawns nothing:
+Start Postgres, then run. With no `config.toml` in the data directory every key takes its default,
+and agents spawn `claude`:
 
 ```sh
 just up
-just run --config docs/command-centre.sample.toml
+just run
 ```
 
 Open http://127.0.0.1:7777 and track a repo at `/repos`. Its features and tickets appear on the
 board.
 
-To run agents, drop `--config`. The default, `cc/config.toml`, spawns `claude`:
-
-```sh
-just run
-```
+The daemon reads `<data dir>/config.toml`, where the data dir is `CC_DATA_DIR`, else
+`os.UserConfigDir()/command-centre`. `cc/config.toml` is a sample to copy there. To render the page
+without spawning anything, copy `docs/command-centre.sample.toml` instead.
 
 Pick a feature, select its tickets and launch. Each ticket moves to running, then to a PR waiting
 for review.

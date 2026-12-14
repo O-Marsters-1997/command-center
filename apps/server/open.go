@@ -19,8 +19,8 @@ import (
 	reposvc "github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 )
 
-func Open(ctx context.Context, configPath string, env Env, stdout, stderr io.Writer) error {
-	cfg, err := config.Load(configPath, env)
+func Open(ctx context.Context, env Env, stdout, stderr io.Writer) error {
+	cfg, err := config.Load(env)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}

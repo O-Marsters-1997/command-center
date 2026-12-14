@@ -18,7 +18,7 @@ import (
 
 func demoCommands() map[string]command {
 	return map[string]command{
-		"demo": func(ctx context.Context, logger *slog.Logger, _ string, _ server.Env, args []string) error {
+		"demo": func(ctx context.Context, logger *slog.Logger, _ server.Env, args []string) error {
 			return runDemo(ctx, logger, args)
 		},
 	}

@@ -259,7 +259,9 @@ func ccConfig(ts *testscript.TestScript, neg bool, args []string) {
 
 	var out bytes.Buffer
 	ts.Check(toml.NewEncoder(&out).Encode(doc))
-	ts.Check(os.WriteFile(filepath.Join(ts.Getenv("WORK"), "cc", "config.toml"), out.Bytes(), 0o600))
+	dataDir := ts.Getenv("CC_DATA_DIR")
+	ts.Check(os.MkdirAll(dataDir, 0o700))
+	ts.Check(os.WriteFile(filepath.Join(dataDir, "config.toml"), out.Bytes(), 0o600))
 	for _, name := range names {
 		publishRepoSettings(ts, name)
 	}

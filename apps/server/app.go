@@ -66,7 +66,7 @@ type Seams struct {
 	Assets   fs.FS
 }
 
-func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (app *App, err error) {
+func New(logger *slog.Logger, env config.Env, seams Seams) (app *App, err error) {
 	if seams.Clock == nil {
 		seams.Clock = loop.RealClock{}
 	}
@@ -83,7 +83,7 @@ func New(logger *slog.Logger, configPath string, env config.Env, seams Seams) (a
 		seams.RemoteOf = gh.CLI{}.RepoRemote
 	}
 
-	cfg, err := config.Load(configPath, env)
+	cfg, err := config.Load(env)
 	if err != nil {
 		return nil, fmt.Errorf("load config: %w", err)
 	}
