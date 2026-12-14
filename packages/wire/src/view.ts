@@ -57,6 +57,7 @@ export interface ActivityRangeOption {
 export interface ActivityProgress {
   title: string;
   count: number /* int */;
+  aside: string;
   empty: string;
 }
 export interface ActivityTab {
