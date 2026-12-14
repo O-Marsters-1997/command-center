@@ -131,17 +131,21 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 			{
 				Name:      "transcript",
 				Usage:     "print a ticket's transcript",
-				ArgsUsage: "<owner/repo#n>",
-				Flags:     []cli.Flag{jsonFlag},
+				ArgsUsage: "<url|owner/repo#n>",
+				Flags:     []cli.Flag{jsonFlag, &cli.StringFlag{Name: "after", Usage: "wait until the frame seq exceeds this"}},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
 						if c.NArg() == 0 {
-							return &client.Error{Code: client.ExitUsage, Message: "transcript needs <owner/repo#n>"}
+							return &client.Error{Code: client.ExitUsage, Message: "transcript needs <url|owner/repo#n>"}
 						}
 						if !c.Bool("json") {
 							return &client.Error{Code: client.ExitUsage, Message: "transcript needs --json"}
 						}
-						body, err := cl.Transcript(ctx, c.Args().First())
+						after, err := client.AfterFlag(c.String("after"))
+						if err != nil {
+							return err
+						}
+						body, err := cl.Transcript(ctx, c.Args().First(), after)
 						return printBody(stdout, body, err)
 					})
 				},
