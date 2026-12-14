@@ -149,7 +149,7 @@ func (c *Client) WaitStarted(ctx context.Context, ref string) error {
 		switch row.State {
 		case derive.Blocked.String(), derive.Ready.String(), derive.Queued.String(), derive.StateUnknown.String():
 			after = option.Some(row.Seq)
-		case derive.Failed.String():
+		case derive.Failed.String(), derive.Withdrawn.String(), derive.Cancelled.String(), derive.IssueClosed.String():
 			return &Error{Code: ExitRefused, Message: ref + " failed to start"}
 		default:
 			return nil
