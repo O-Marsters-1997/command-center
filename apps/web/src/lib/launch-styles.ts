@@ -7,7 +7,7 @@ export const composer = [
 
 export const composerBar = "flex flex-none flex-wrap items-center gap-2";
 
-export const composerChip = "rounded-sm bg-border-soft px-2 py-1 font-mono text-xs text-muted";
+export const composerChip = "inline-flex items-center gap-1 rounded-xs px-1.5 py-0.5 font-mono text-xs text-muted ring-1 ring-inset ring-border [&_svg]:size-3";
 
 export const picker = [
   "relative inline-flex h-[26px] flex-none items-center gap-[5px] rounded-sm px-2 text-sm font-medium whitespace-nowrap text-muted",
