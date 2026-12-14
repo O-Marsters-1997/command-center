@@ -185,9 +185,9 @@ func TestRun(t *testing.T) {
 
 	t.Run("prints a ticket's transcript", func(t *testing.T) {
 		t.Parallel()
-		var gotPath string
+		var gotURL string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			gotPath = r.URL.Path
+			gotURL = r.URL.RequestURI()
 			if _, err := w.Write([]byte(`{"runs":[]}`)); err != nil {
 				t.Error(err)
 			}
@@ -195,11 +195,11 @@ func TestRun(t *testing.T) {
 		defer srv.Close()
 
 		var out bytes.Buffer
-		if err := run(t.Context(), []string{"-url", srv.URL, "transcript", "o/r#76", "--json"}, &out); err != nil {
+		if err := run(t.Context(), []string{"-url", srv.URL, "transcript", "o/r#76", "--json", "--after", "4"}, &out); err != nil {
 			t.Fatalf("run: %v", err)
 		}
-		if out.String() != `{"runs":[]}` || gotPath != "/api/s/o/r/76/transcript" {
-			t.Errorf("run printed %q from %q, want the runs from /api/s/o/r/76/transcript", out.String(), gotPath)
+		if out.String() != `{"runs":[]}` || gotURL != "/api/transcript?after=4&ref=o%2Fr%2376" {
+			t.Errorf("run printed %q from %q, want the runs from /api/transcript?after=4&ref=o%%2Fr%%2376", out.String(), gotURL)
 		}
 	})
 

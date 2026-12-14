@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
@@ -36,6 +37,7 @@ const (
 )
 
 type Transcript struct {
+	Seq      uint64               `json:"seq"`
 	SpendPct float64              `json:"spend_pct"`
 	Ctx      *agentlog.ContextUse `json:"ctx"`
 	Runs     []TranscriptRun      `json:"runs"`
@@ -53,6 +55,40 @@ type TranscriptRun struct {
 type Turn struct {
 	Who  TurnWho `json:"who"`
 	Body string  `json:"body"`
+}
+
+func (r *Reader) ClientTranscript(ctx context.Context, now time.Time, ref string, after uint64) (Transcript, error) {
+	seq, err := r.awaitFrame(ctx, after)
+	if err != nil {
+		return Transcript{}, err
+	}
+	f, err := r.loadFrame(ctx, now, Params{})
+	if err != nil {
+		return Transcript{}, fmt.Errorf("load frame: %w", err)
+	}
+	tickets := make([]derive.Ticket, len(f.snap.Entries))
+	for i, e := range f.snap.Entries {
+		tickets[i] = e.Ticket
+	}
+	url, err := ResolveTicket(tickets, ref)
+	switch {
+	case errors.Is(err, ErrNoTicket):
+		return Transcript{}, apperr.NotFound(err.Error())
+	case errors.Is(err, ErrAmbiguousTicket):
+		return Transcript{}, apperr.Conflict(err.Error())
+	case err != nil:
+		return Transcript{}, err
+	}
+	session, err := ParseSessionRef(url)
+	if err != nil {
+		return Transcript{}, apperr.NotFound(err.Error())
+	}
+	out, err := r.Transcript(ctx, now, session)
+	if err != nil {
+		return Transcript{}, err
+	}
+	out.Seq = seq
+	return out, nil
 }
 
 func (r *Reader) Transcript(ctx context.Context, now time.Time, ref SessionRef) (Transcript, error) {

@@ -108,14 +108,12 @@ func (c *Client) Open(ctx context.Context, dir string) (view.RepoMatch, error) {
 	return match, nil
 }
 
-func (c *Client) Transcript(ctx context.Context, ticket string) (json.RawMessage, error) {
-	repo, n, ok := strings.Cut(ticket, "#")
-	owner, name, slash := strings.Cut(repo, "/")
-	if !ok || !slash || owner == "" || name == "" || n == "" {
-		return nil, &Error{Code: ExitUsage, Message: fmt.Sprintf("ticket %q is not owner/repo#n", ticket)}
+func (c *Client) Transcript(ctx context.Context, ref string, after option.Option[uint64]) (json.RawMessage, error) {
+	query := url.Values{"ref": {ref}}
+	if n, ok := after.Get(); ok {
+		query.Set("after", strconv.FormatUint(n, 10))
 	}
-	path := "/api/s/" + url.PathEscape(owner) + "/" + url.PathEscape(name) + "/" + url.PathEscape(n) + "/transcript"
-	return c.get(ctx, path, nil)
+	return c.get(ctx, "/api/transcript", query)
 }
 
 func (c *Client) Verb(ctx context.Context, ticket string, verb derive.Verb, note string) error {
