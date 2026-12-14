@@ -44,6 +44,8 @@ export const iconNames = [
   "changes",
   "folder",
   "branch",
+  "mic",
+  "machine",
 ] as const;
 
 export type IconName = (typeof iconNames)[number];
@@ -200,6 +202,14 @@ export function Icon(props: { name: IconName; class?: string }) {
           <circle cx="5" cy="12" r="1.5" />
           <circle cx="11" cy="6" r="1.5" />
           <path d="M5 5.5v5M11 7.5c0 2-2 2.5-6 3" />
+        </Match>
+        <Match when={props.name === "mic"}>
+          <rect x="6" y="2" width="4" height="7" rx="2" />
+          <path d="M3.5 7.5a4.5 4.5 0 009 0M8 12v2" />
+        </Match>
+        <Match when={props.name === "machine"}>
+          <rect x="2" y="3" width="12" height="7.5" rx="1.5" />
+          <path d="M5.5 13.5h5M8 10.5v3" />
         </Match>
       </Switch>
     </svg>

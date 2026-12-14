@@ -3,12 +3,13 @@ import { ViewBoundary } from "../../../components/layout/view-boundary.tsx";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Alert } from "@cc/ui/alert.tsx";
+import { Icon } from "@cc/ui/icon.tsx";
 import { brushSpan, move, settleMs, spanPath, unix } from "./memory-chart-logic.ts";
 import { isField } from "../../../primitives/keys.ts";
 import { useView } from "../../../api/views.ts";
 import type { MemoryChart } from "@cc/wire/view.ts";
 
-const stepClass = "rounded-sm px-1.5 py-0.5 text-muted no-underline hover:text-fg";
+const stepClass = "inline-grid size-7 place-items-center rounded-sm text-icon no-underline hover:bg-hover hover:text-fg";
 const barSelector = "#mem a[data-bar]";
 
 function Step(props: { path: string | null; label: string; children: JSX.Element }) {
@@ -16,7 +17,7 @@ function Step(props: { path: string | null; label: string; children: JSX.Element
     <Show
       when={props.path}
       fallback={
-        <span class="px-1.5 py-0.5 text-muted opacity-40" aria-disabled="true" aria-label={props.label}>
+        <span class={`${stepClass} opacity-40 hover:bg-transparent`} aria-disabled="true" aria-label={props.label}>
           {props.children}
         </span>
       }
@@ -27,6 +28,31 @@ function Step(props: { path: string | null; label: string; children: JSX.Element
         </a>
       )}
     </Show>
+  );
+}
+
+const captionClass = "m-0 mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-fg-2";
+
+type Caption = NonNullable<MemoryChart["caption"]>;
+
+function CaptionLine(props: { caption: Caption }) {
+  return (
+    <>
+      <span class="text-sm tabular-nums text-muted">{props.caption.label}</span>
+      <Show when={props.caption.gb} fallback="No samples.">
+        <b class={["font-semibold tabular-nums", { "text-[var(--color-s-failed)]": props.caption.spike }]}>
+          {props.caption.gb}
+        </b>
+        <Show when={props.caption.culprit} fallback="No agents running.">
+          {(culprit) => (
+            <span>
+              Mostly <code class="font-mono text-[0.9em]">{culprit().Name}</code> across {culprit().Runs} run
+              {culprit().Runs === 1 ? "" : "s"}.
+            </span>
+          )}
+        </Show>
+      </Show>
+    </>
   );
 }
 
@@ -109,42 +135,22 @@ function Chart(props: { chart: MemoryChart }) {
 
   return (
     <>
-      <div class="mb-2 flex items-baseline gap-3">
+      <div class="mb-2.5 flex flex-wrap items-baseline gap-2">
         <h3 id="mem-h" class="m-0 text-ui font-semibold text-fg">
           {props.chart.title}
         </h3>
-        <span class="text-sm text-meta">{props.chart.note}</span>
+        <span class="ml-auto text-sm text-meta">{props.chart.note}</span>
       </div>
-      <div class="flex items-center gap-3">
-        <Show when={props.chart.bars.length > 0}>
-          <nav class="ml-auto flex items-center gap-0.5 font-mono text-xs" aria-label="Zoom and step">
-            <Step path={props.chart.prev_path} label="Previous bucket">
-              ‹
-            </Step>
-            <Step path={props.chart.next_path} label="Next bucket">
-              ›
-            </Step>
-            <Step path={props.chart.zoom_out_path} label="Zoom out">
-              −
-            </Step>
-            <Step path={props.chart.zoom_in_path} label="Zoom in">
-              +
-            </Step>
-          </nav>
-        </Show>
-        <nav
-          class={[
-            "flex items-center gap-0.5 font-mono text-xs",
-            { "ml-auto": props.chart.bars.length === 0 },
-          ]}
-          aria-label="Time range"
-        >
+      <div class="mb-3 flex items-center gap-2">
+        <nav class="inline-flex gap-0.5 rounded-sm bg-hover p-0.5" aria-label="Time range">
           <For each={props.chart.presets}>
             {(preset) => (
               <a
                 class={[
-                  "rounded-sm px-1.5 py-0.5 no-underline",
-                  preset.current ? "bg-surface-3 font-medium text-fg" : "text-muted hover:text-fg",
+                  "inline-flex h-[26px] items-center rounded-xs px-2.5 font-[510] no-underline",
+                  preset.current
+                    ? "bg-raised text-fg shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)]"
+                    : "text-muted hover:text-fg",
                 ]}
                 href={preset.path}
                 aria-current={preset.current ? "true" : undefined}
@@ -154,6 +160,22 @@ function Chart(props: { chart: MemoryChart }) {
             )}
           </For>
         </nav>
+        <Show when={props.chart.bars.length > 0}>
+          <nav class="ml-auto flex items-center gap-0.5" aria-label="Zoom and step">
+            <Step path={props.chart.prev_path} label="Previous bucket">
+              <Icon name="back" />
+            </Step>
+            <Step path={props.chart.next_path} label="Next bucket">
+              <Icon name="chev" />
+            </Step>
+            <Step path={props.chart.zoom_out_path} label="Zoom out">
+              −
+            </Step>
+            <Step path={props.chart.zoom_in_path} label="Zoom in">
+              +
+            </Step>
+          </nav>
+        </Show>
       </div>
       <Show when={props.chart.read_error}>
         {(message) => (
@@ -164,7 +186,7 @@ function Chart(props: { chart: MemoryChart }) {
       </Show>
       <Show when={props.chart.bars.length > 0}>
         <div
-          class="relative mt-3 flex h-24 items-end gap-px"
+          class="relative flex h-24 items-end"
           role="group"
           aria-label="Peak memory over time"
           data-part="ac-chart"
@@ -174,7 +196,7 @@ function Chart(props: { chart: MemoryChart }) {
             style={{ bottom: `${props.chart.threshold}%` }}
           />
           <span
-            class="pointer-events-none absolute right-0 font-mono text-[11px] text-meta"
+            class="pointer-events-none absolute right-0 -translate-y-0.5 bg-raised pl-1 text-xs text-meta"
             style={{ bottom: `${props.chart.threshold}%` }}
           >
             {props.chart.limit_label}
@@ -192,8 +214,8 @@ function Chart(props: { chart: MemoryChart }) {
               >
                 <span
                   class={[
-                    "block rounded-t-[1px] group-aria-[current]:bg-fg",
-                    bar.spike ? "bg-[var(--color-s-failed)]" : "bg-surface-3 group-hover:bg-muted",
+                    "mx-[15%] block group-aria-[current]:bg-chart-1",
+                    bar.spike ? "bg-[var(--color-s-failed)]" : "bg-chart-2 group-hover:opacity-50",
                   ]}
                   style={{ height: `${bar.pct}%` }}
                 />
@@ -202,14 +224,14 @@ function Chart(props: { chart: MemoryChart }) {
           </For>
         </div>
         <div
-          class="relative h-5 border-t border-border-soft font-mono text-[11px] text-meta"
+          class="relative h-5 border-t border-border-soft text-xs tabular-nums text-meta"
           aria-hidden="true"
           data-part="ac-ticks"
         >
           <For each={props.chart.ticks}>
             {(tick) => (
               <span
-                class="absolute top-0 h-full border-l border-border pl-1 pt-1 leading-none whitespace-nowrap"
+                class="absolute top-1 border-l border-border-soft pl-1 leading-none whitespace-nowrap"
                 style={{ left: `${tick.left.toFixed(2)}%` }}
               >
                 {tick.label}
@@ -221,33 +243,26 @@ function Chart(props: { chart: MemoryChart }) {
       <Show when={props.chart.caption}>
         {(caption) => (
           <>
-            <p class="m-0 mt-3 text-sm text-fg" aria-live="polite">
-              <span class="mr-2 whitespace-nowrap font-mono text-xs text-fg-2">{caption().label}</span>
-              <Show when={caption().gb} fallback="No samples.">
-                <span
-                  class={[
-                    "mr-2 whitespace-nowrap font-mono text-xs tabular-nums",
-                    caption().spike ? "text-[var(--color-s-failed)]" : "text-fg-2",
-                  ]}
-                >
-                  {caption().gb}
-                </span>
-                <Show when={caption().culprit} fallback="No agents running.">
-                  {(culprit) => (
-                    <>
-                      Mostly <code class="font-mono text-[0.9em]">{culprit().Name}</code> across{" "}
-                      {culprit().Runs} run
-                      {culprit().Runs === 1 ? "" : "s"}.
-                    </>
-                  )}
-                </Show>
-              </Show>
-            </p>
-            <Show when={caption().breakdown}>
+            <Show
+              when={caption().breakdown}
+              fallback={
+                <p class={captionClass} aria-live="polite">
+                  <CaptionLine caption={caption()} />
+                </p>
+              }
+            >
               {(breakdown) => (
-                <details class="mt-2 text-sm">
-                  <summary class="cursor-pointer text-muted hover:text-fg">Breakdown</summary>
-                  <ul class="m-0 mt-2 list-none space-y-1 p-0">
+                <details class="group mt-2.5 text-sm">
+                  <summary
+                    class={`${captionClass} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                    aria-live="polite"
+                  >
+                    <CaptionLine caption={caption()} />
+                    <span class="ml-auto inline-flex items-center gap-1 text-sm text-muted">
+                      Breakdown <Icon name="down" class="size-3 text-meta group-open:rotate-180" />
+                    </span>
+                  </summary>
+                  <ul class="m-0 mt-2.5 flex list-none flex-col border-t border-border-soft p-0">
                     <For each={breakdown().runs}>
                       {(run) => (
                         <li>
@@ -292,7 +307,7 @@ export function Memory() {
   return (
     <section
       id="mem"
-      class="rounded-[var(--radius-lg)] border border-border-soft bg-surface p-3.5"
+      class="rounded-lg bg-raised px-4 py-3.5 shadow-[0_0_0_1px_var(--color-border)]"
       aria-labelledby="mem-h"
       data-part="ac-mem"
     >

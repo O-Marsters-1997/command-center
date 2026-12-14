@@ -2,7 +2,6 @@ import { createSignal, For, Loading, Match, onCleanup, Show, Switch } from "soli
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { post } from "../../api/client.ts";
 import { shortAge } from "../../primitives/clock.ts";
-import { Avatar } from "@cc/ui/avatar.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
@@ -176,14 +175,7 @@ function GroupSection(props: { group: RepoGroup; page: ReposView; submit: Submit
   return (
     <section data-scope={props.group.scope.kind} id={props.group.anchor}>
       <SectionHead
-        title={
-          <>
-            <Show when={isProject()}>
-              <Avatar initial={props.group.scope.label.charAt(0).toUpperCase()} />
-            </Show>
-            {props.group.scope.label}
-          </>
-        }
+        title={props.group.scope.label}
         count={`${plural(props.group.count, "repo")} · ${plural(props.group.tickets, "ticket")} · ${props.group.running} running`}
         aside={
           <Show when={isProject()}>
@@ -388,7 +380,7 @@ function RepoSearchBox(props: { submit: Submit; busy: boolean }) {
             name="q"
             placeholder="Track a repo: search owner/name"
             aria-label="search repos"
-            class="min-h-0 flex-1 border-0 bg-transparent px-0 text-ui focus-visible:shadow-none"
+            class="min-h-0 flex-1 border-0 bg-transparent px-0 text-ui shadow-none focus-visible:shadow-none"
             onInput={onInput}
           />
         </label>

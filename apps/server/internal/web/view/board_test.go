@@ -222,3 +222,53 @@ func TestDetailOf(t *testing.T) {
 		})
 	}
 }
+
+func TestSortedChecks_wordAndAttempt(t *testing.T) {
+	t.Parallel()
+	got := view.SortedChecks(map[string]derive.CheckState{
+		"lint": {Status: "COMPLETED", Conclusion: "SUCCESS", Attempt: 2},
+		"test": {Status: "COMPLETED", Conclusion: "FAILURE", Attempt: 1},
+		"web":  {Status: "IN_PROGRESS"},
+	})
+	want := []string{"lint Passed Rerun", "test Failed Run 1", "web Running "}
+	var lines []string
+	for _, c := range got {
+		lines = append(lines, c.Name+" "+c.Word+" "+c.AttemptLabel)
+	}
+	if diff := cmp.Diff(want, lines); diff != "" {
+		t.Errorf("SortedChecks word and attempt (-want +got):\n%s", diff)
+	}
+}
+
+func TestPRStateLabel(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		pr   derive.PR
+		want string
+	}{
+		{"no PR", derive.PR{}, ""},
+		{"draft", derive.PR{State: derive.Open, IsDraft: true}, "Open · draft"},
+		{"open", derive.PR{State: derive.Open}, "Open"},
+		{"merged", derive.PR{State: derive.Merged}, "Merged"},
+		{"closed", derive.PR{State: derive.Closed}, "Closed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := view.PRStateLabel(tt.pr); got != tt.want {
+				t.Errorf("PRStateLabel(%s) = %q, want %q", tt.name, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWeekShare(t *testing.T) {
+	t.Parallel()
+	if got := view.WeekShare(0); got != "" {
+		t.Errorf("WeekShare(0) = %q, want empty", got)
+	}
+	if got := view.WeekShare(6); got == "" {
+		t.Error("WeekShare(6) is empty, want a share")
+	}
+}

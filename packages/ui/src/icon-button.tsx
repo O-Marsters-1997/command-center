@@ -14,6 +14,7 @@ export function IconButton(props: {
   title?: string;
   class?: string;
   popovertarget?: string;
+  disabled?: boolean;
   onClick?: JSX.EventHandler<HTMLButtonElement, MouseEvent>;
 }) {
   return (
@@ -24,6 +25,7 @@ export function IconButton(props: {
       aria-label={props.label}
       title={props.title}
       popovertarget={props.popovertarget}
+      disabled={props.disabled}
       onClick={(e) => props.onClick?.(e)}
     >
       <Icon name={props.icon} />

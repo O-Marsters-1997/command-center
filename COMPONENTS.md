@@ -566,7 +566,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -645,11 +645,12 @@ Primitive: `IconButton`
 | `title` | `string` | no |  |
 | `class` | `string` | no |  |
 | `popovertarget` | `string` | no |  |
+| `disabled` | `boolean` | no |  |
 | `onClick` | `JSX.EventHandler<HTMLButtonElement, MouseEvent>` | no |  |
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -669,7 +670,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `name`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -933,6 +934,7 @@ Primitive: `ResultCard`
 | `worked` | `string` | yes |  |
 | `label` | `string \| undefined` | no |  |
 | `foot` | `JSX.Element` | no |  |
+| `diffstat` | `{ added: number; deleted: number } \| null \| undefined` | no |  |
 | `run` | `JSX.Element` | no |  |
 | `expired` | `boolean \| undefined` | no |  |
 | `children` | `JSX.Element` | no |  |
@@ -941,6 +943,7 @@ Stories:
 
 - `result-card--default` (Default): a finished run reduced to what it said last, so the transcript reads as a conversation.
 - `result-card--with-run` (With Run): a finished run whose work can be unfolded in place from its Worked-for line.
+- `result-card--with-diffstat` (With Diffstat): a finished run that changed code shows how much, before the PR link.
 - `result-card--log-expired` (Log Expired): a settled run whose log was pruned says so instead of offering a transcript that is gone.
 
 ## RunMark

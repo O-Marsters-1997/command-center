@@ -152,6 +152,7 @@ type ActivityRangeOption struct {
 type ActivityProgress struct {
 	Title string `json:"title"`
 	Count int    `json:"count"`
+	Aside string `json:"aside"`
 	Empty string `json:"empty"`
 }
 
@@ -322,6 +323,7 @@ func NewActivityPage(
 	page.Ranges = activityRanges
 	page.OlderNote = fmt.Sprintf("Showing %d of %d. Older activity loads %d at a time.", page.Last, page.Total, activityPageSize)
 	page.Progress = ActivityProgress{Title: "In progress", Count: len(chrome.Tray.InProgress),
+		Aside: "The loop acts on its next tick",
 		Empty: "Nothing in progress. Verbs you queue show here until the loop acts on them."}
 	return page
 }

@@ -257,22 +257,18 @@ export function parseDailySpendWire(raw: unknown): DailySpendWire {
   return raw as DailySpendWire;
 }
 
-export function dailySpendChart(wire: DailySpendWire, color: string) {
-  const rows = wire.days.map((d) => ({ day: new Date(d.start), value: d.usd }));
+export function dailySpendChart(wire: DailySpendWire) {
+  const rows = wire.days.map((d) => ({ label: formatDay(new Date(d.start)), value: d.usd }));
   return defineChart({
-    marks: [
-      areaY(rows, { x: "day", y1: 0, y2: "value", fill: `url(#${AREA_ID})` }),
-      lineY(rows, { x: "day", y: "value", stroke: token("chart-1"), strokeWidth: 2.25 }),
-    ],
-    gradients: [{ id: AREA_ID, x1: 0, y1: 1, x2: 0, y2: 0, stops: gradientStops(color, 0.3) }],
-    scales: scales(wire.unit),
+    marks: [barY(rows, { x: "label", y1: 0, y2: "value", fill: token("chart-1"), inset: 26 })],
+    scales: { x: { scale: scaleBand, axis: axisText }, y: scales(wire.unit).y },
     focus: "nearest-x",
     tooltip: {
       use: tooltip,
       sticky: false,
       format: (p) => {
         const d = p.datum as (typeof rows)[number];
-        return `${formatDay(d.day)}\n${formatValue(wire.unit, d.value)} spent`;
+        return `${d.label}\n${formatValue(wire.unit, d.value)} spent`;
       },
     },
   });

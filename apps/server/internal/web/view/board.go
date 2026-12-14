@@ -56,6 +56,7 @@ type Row struct {
 	Worktree       string                             `json:"worktree"`
 	PRNumber       int                                `json:"pr_number"`
 	PRURL          string                             `json:"pr_url"`
+	PRState        string                             `json:"pr_state"`
 	Pgid           string                             `json:"pgid"`
 	Elapsed        string                             `json:"elapsed"`
 	ElapsedSeconds int                                `json:"-"`
@@ -216,6 +217,7 @@ func deriveRows(
 			Worktree:       in.Obs.Worktrees[t.Ref()],
 			PRNumber:       pr.Number,
 			PRURL:          pr.URL,
+			PRState:        prStateLabel(pr),
 			Pgid:           pgid,
 			Elapsed:        elapsed,
 			Started:        started,
@@ -262,9 +264,45 @@ func sortedChecks(checks map[string]derive.CheckState) []transcripts.Check {
 	for _, name := range slices.Sorted(maps.Keys(checks)) {
 		cs := checks[name]
 		cs.Name = name
-		out = append(out, transcripts.Check{CheckState: cs, Elapsed: checkElapsed(cs), Glyph: cs.Glyph()})
+		out = append(out, transcripts.Check{
+			CheckState: cs, Elapsed: checkElapsed(cs), Glyph: cs.Glyph(),
+			Word: checkWord(cs.Glyph()), AttemptLabel: attemptLabel(cs.Attempt),
+		})
 	}
 	return out
+}
+
+func prStateLabel(pr derive.PR) string {
+	switch {
+	case pr.State == derive.Merged:
+		return "Merged"
+	case pr.State == derive.Closed:
+		return "Closed"
+	case pr.State == derive.Open && pr.IsDraft:
+		return "Open · draft"
+	case pr.State == derive.Open:
+		return "Open"
+	}
+	return ""
+}
+
+var checkWords = map[derive.GlyphWord]string{
+	derive.GlyphDone:    "Passed",
+	derive.GlyphFailed:  "Failed",
+	derive.GlyphRunning: "Running",
+}
+
+func checkWord(g derive.GlyphWord) string { return cmp.Or(checkWords[g], "Running") }
+
+func attemptLabel(attempt int) string {
+	switch {
+	case attempt <= 0:
+		return ""
+	case attempt == 1:
+		return "Run 1"
+	default:
+		return "Rerun"
+	}
 }
 
 func checkElapsed(cs derive.CheckState) string {

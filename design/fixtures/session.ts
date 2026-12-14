@@ -140,6 +140,13 @@ function treeDir(d: ProtoDir, parent: string, order: number[]): TreeDir {
   };
 }
 
+const checkWords = ["Passed", "Failed", "Running"];
+
+function checkWord(word: string): string {
+  if (!checkWords.includes(word)) throw new Error(`prototype check word ${word} is not one the server sends`);
+  return word;
+}
+
 export function sessionViews(p: Prototype): Record<string, unknown> {
   const F = p.FIXTURE;
   const s = F.session;
@@ -149,7 +156,9 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
   const prurl = url.replace("/issues/", "/pull/");
   const efforts = (s.efforts as string[]).map((e) => e.toLowerCase()).filter((e): e is Effort => ["low", "medium", "high", "max"].includes(e));
 
-  const checks = (F.checks.base as { glyph: string; name: string; attempt: string; time: string }[]).map((c) => ({
+  const checks = (F.checks.base as { glyph: string; word: string; name: string; attempt: string; time: string }[]).map((c) => ({
+    word: checkWord(c.word),
+    attempt_label: c.attempt,
     name: c.name,
     status: "completed",
     conclusion: c.glyph,
@@ -217,6 +226,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     worktree: s.worktree,
     pr_number: s.pr.number,
     pr_url: prurl,
+    pr_state: s.pr.state,
     pgid: "",
     elapsed: "",
     started: "",
@@ -257,6 +267,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
     {
       run: r1.label,
       you: "",
+      you_at: "",
       log: log(r1.items, r1.final, r1.duration),
       ask: "",
       result: {
@@ -267,9 +278,10 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
         stats: [r1.toolCalls, r1.cost],
         prurl,
         pr_label: `#${s.pr.number}`,
+        diffstat: { added: files.reduce((n, f) => n + f.a, 0), deleted: files.reduce((n, f) => n + f.d, 0) },
       },
     },
-    { run: r2.label, you: F.followUp.text, log: log(r2.items, null, r2.card.duration), ask: r2.endings.needs[0].text, result: null },
+    { run: r2.label, you: F.followUp.text, you_at: launched, log: log(r2.items, null, r2.card.duration), ask: r2.endings.needs[0].text, result: null },
   ];
 
   const c = F.cards.needs;
@@ -291,7 +303,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       row,
       stack,
       ref,
-      prompt: { text: F.prompt.text, lead: "", kept: true },
+      prompt: { text: F.prompt.text, lead: "", kept: true, at: launched },
       turns,
       raw: false,
       raw_log: { filter: { type: "", query: "" }, types: [], lines: [], total: 0 },
@@ -310,7 +322,9 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
           calls: Number(t.count),
           pct: t.pct,
         })),
+        tool_calls: (F.tools as { count: string }[]).reduce((n, t) => n + Number(t.count), 0),
         stages: [],
+        stage_times: (F.stages as { name: string; time: string }[]).map((t) => ({ name: t.name, time: t.time })),
         runs: (
           F.runs as { run: string; glyph: string; step: string; start: string; duration: string; tokens: string; calls: string; outcome: string }[]
         ).map(
@@ -334,6 +348,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       card,
       review,
       prurl,
+      week_share: (s.stats as { label: string; sub?: string }[]).find((x) => x.label === "Cost")?.sub ?? "",
       settled: null,
       pending_messages: [],
       model: choiceOf(s.model).value,
@@ -360,6 +375,7 @@ export function sessionViews(p: Prototype): Record<string, unknown> {
       fix_ci_prompt: "",
       has_log: true,
       worked: { label: "", stats: "" },
+      machine: p.ORCA.machine,
       protected_links: (F.protected as { path: string; rule: string }[]).map((x) => {
         const f = files.find((file) => file.path === x.path);
         return { path: x.path, rule: x.rule, tier: "protected", added: f?.a ?? 0, deleted: f?.d ?? 0, href: "" };

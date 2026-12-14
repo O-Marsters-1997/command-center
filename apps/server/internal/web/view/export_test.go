@@ -7,6 +7,7 @@ func HideShipped(rows []Row, groups []RepoGroup) ([]RepoGroup, int) {
 }
 
 var (
+	AttachDiffstat  = attachDiffstat
 	DetailOf        = detailOf
 	ApplyActivities = applyActivities
 	BuildTray       = buildTray
@@ -25,4 +26,7 @@ var (
 	DiffHashOf      = ChangedFile.diffHash
 	ShortAge        = shortAge
 	ReposSummary    = reposSummary
+	SortedChecks    = sortedChecks
+	PRStateLabel    = prStateLabel
+	WeekShare       = weekShare
 )

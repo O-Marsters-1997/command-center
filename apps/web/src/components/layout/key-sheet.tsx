@@ -35,7 +35,7 @@ export function KeySheet() {
         aria-labelledby="key-sheet-title"
       >
         <form method="dialog" class="flex items-center gap-2 pt-4 pr-4 pl-5">
-          <h2 id="key-sheet-title" class="m-0 mr-auto text-md font-semibold tracking-display">
+          <h2 id="key-sheet-title" class="m-0 mr-auto text-[15px] font-semibold tracking-[-0.01em]">
             Keyboard shortcuts
           </h2>
           <button type="submit" class={button({ variant: "ghost", small: true })}>

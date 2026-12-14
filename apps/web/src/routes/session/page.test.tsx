@@ -177,3 +177,69 @@ test("the verbs live behind the actions menu with their reasons", async () => {
   );
   expect(items).toMatchObject({ Kill: null, "Retry pushnot offered while Blocked": "true" });
 });
+
+test("the details panel shows the check word and attempt, PR state, week share, tool calls total and stage times", async () => {
+  const shown = {
+    ...page,
+    prurl: "https://github.com/acme/api/pull/9",
+    week_share: "6% of the week",
+    row: {
+      ...page.row,
+      pr_state: "Open · draft",
+      checks: [{ ...page.row.checks[0], name: "lint", glyph: "done", word: "Passed", attempt_label: "Rerun", elapsed: "12s" }],
+      checks_total: 1,
+      checks_passed: 1,
+    },
+    insights: {
+      ...page.insights,
+      tools: [{ name: "Read", calls: 7, pct: 100 }],
+      tool_calls: 7,
+      stage_times: [{ name: "Implement", time: "31m" }],
+    },
+  } as unknown as SessionPage;
+  const { container } = await mount(shown);
+  const panel = container.querySelector("#details-panel");
+
+  expect(panel?.textContent).toContain("Open · draft");
+  expect(panel?.textContent).toContain("6% of the week");
+  expect(panel?.querySelector("section[aria-label='Checks'] tbody")?.textContent).toContain("PassedlintRerun");
+  expect(panel?.querySelector("section[aria-label='Tool calls by kind'] h3")?.textContent).toContain("7");
+  expect(panel?.querySelector("ul[aria-label='Stage times']")?.textContent).toBe("Implement31m");
+});
+
+test("the session shows the composer's inert buttons, the machine, message times and the diffstat", async () => {
+  const ago = new Date(Date.now() - 125 * 60_000).toISOString();
+  const [first, ...rest] = page.turns;
+  const shown: SessionPage = {
+    ...page,
+    machine: "studio-1",
+    prompt: { text: "Do the thing", lead: "", kept: true, at: ago },
+    turns: [{ ...first!, result: { ...first!.result!, diffstat: { added: 12, deleted: 3 } } }, ...rest],
+  };
+  const changes = {
+    ticket: "t",
+    files: [{ id: "f0", Path: "src/a.ts", Added: 1, Deleted: 0 }],
+    added: 1,
+    deleted: 0,
+    tree: { name: "", path: "", dirs: [{ name: "src", path: "src", dirs: [], files: [0] }], files: [] },
+  };
+  vi.stubGlobal(
+    "fetch",
+    stubApi({
+      "/api/keymap": [],
+      "/api/rail": emptyRail,
+      "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
+      "/api/s/acme/api/5": shown,
+      "/api/s/acme/api/5/changes": changes,
+    }),
+  );
+  const App = createApp(memoryHistory("/s/acme/api/5"));
+  const { container, getByRole } = render(() => <App />);
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+
+  expect(getByRole("button", { name: "Attach" }).hasAttribute("disabled")).toBe(true);
+  expect(container.querySelector("[data-part=where]")?.textContent).toContain("studio-1");
+  expect(container.querySelector("[data-component=bubble]")?.textContent).toContain("You · 2h");
+  expect(container.querySelector("[data-part=diffstat]")?.textContent).toBe("+12 −3");
+});

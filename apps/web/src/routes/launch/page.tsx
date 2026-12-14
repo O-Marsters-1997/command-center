@@ -190,7 +190,10 @@ function Composer(props: { modal: LaunchModal }) {
           </span>
           <Separator />
         </Show>
-        <span class={composerChip}>base {props.modal.candidates[0]?.base ?? "origin/main"}</span>
+        <span class={composerChip}>
+          <Icon name="branch" />
+          base {props.modal.candidates[0]?.base ?? "origin/main"}
+        </span>
       </div>
     </div>
   );
@@ -203,7 +206,7 @@ function Cap(props: { meter: LaunchMeter }) {
       data-part="ld-cap"
     >
       <span class="text-muted">{props.meter.label}</span>
-      <Progress word={props.meter.warn ? "attention" : "running"} percent={props.meter.pct} label={props.meter.label} />
+      <Progress class="w-full" word={props.meter.warn ? "attention" : "queued"} percent={props.meter.pct} label={props.meter.label} />
       <b class="font-semibold whitespace-nowrap text-fg tabular-nums">{props.meter.value}</b>
       <span class="text-meta max-phone:col-span-full">{props.meter.note}</span>
     </div>

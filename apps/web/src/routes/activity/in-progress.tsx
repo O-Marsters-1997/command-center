@@ -34,19 +34,23 @@ export function InProgress(props: { items: TrayItem[]; progress: ActivityProgres
   return (
     <>
       <section id="in-progress" data-part="ac-progress">
-        <SectionHead title={props.progress.title} count={props.progress.count} />
-        <ul class="m-0 flex list-none flex-col rounded-md border border-border-soft bg-surface p-0">
+        <SectionHead
+          title={props.progress.title}
+          count={props.progress.count}
+          aside={props.progress.aside}
+        />
+        <ul class="m-0 flex list-none flex-col overflow-hidden rounded-lg bg-raised p-0 shadow-[0_0_0_1px_var(--color-border)]">
           <For
             each={props.items}
             keyed={(item) => item.id}
-            fallback={<li class="p-4 text-sm text-muted">{props.progress.empty}</li>}
+            fallback={<li class="px-3.5 py-4 text-sm text-muted">{props.progress.empty}</li>}
           >
             {(item) => (
-              <li class="flex items-start gap-3 border-b border-border-soft px-3 py-2.5 last:border-b-0">
+              <li class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-border-soft px-3.5 py-3 last:border-b-0">
                 <StatusDot word={item().glyph} />
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-baseline gap-2">
-                    <span class="min-w-0 flex-1 truncate">
+                <div class="flex min-w-0 flex-col gap-0.5">
+                  <div class="flex min-w-0 items-baseline gap-2 font-[510] text-fg">
+                    <span class="min-w-0 truncate">
                       <b class="font-semibold">{item().action}</b>{" "}
                       <Show when={item().path} fallback={item().title}>
                         <a href={item().path}>{item().title}</a>
@@ -56,23 +60,25 @@ export function InProgress(props: { items: TrayItem[]; progress: ActivityProgres
                         <Badge variant="flag">auto</Badge>
                       </Show>
                     </span>
-                    <span class="font-mono text-xs text-muted">{item().ref}</span>
+                    <span class="flex-none text-sm font-normal tabular-nums text-meta">{item().ref}</span>
                   </div>
-                  <p class="m-0 text-sm text-muted">
-                    <b class="font-medium text-fg-2">{item().phase}</b> {item().detail}
+                  <p class="m-0 flex flex-wrap gap-x-1.5 text-sm text-muted">
+                    <b class="font-[510] text-fg-2">{item().phase}</b>
+                    <span>{item().detail}</span>
                   </p>
-                  <ol class="m-0 mt-1 flex list-none flex-wrap gap-x-3 p-0 text-xs text-muted" aria-label="Steps">
+                  <ol class="m-0 mt-1 flex list-none flex-wrap gap-x-3.5 gap-y-1 p-0 text-sm text-meta" aria-label="Steps">
                     <For each={item().trail}>
                       {(step) => (
-                        <li>
-                          <span class="font-mono">{step.offset}</span> {step.phase}
+                        <li class="inline-flex gap-1.5">
+                          <span class="text-xs text-muted">{step.offset}</span>
+                          {step.phase}
                         </li>
                       )}
                     </For>
                   </ol>
                 </div>
                 <Show when={item().undo_until}>
-                  <Button small onClick={() => setAsked(item())}>
+                  <Button small class="self-center" onClick={() => setAsked(item())}>
                     Withdraw
                   </Button>
                 </Show>

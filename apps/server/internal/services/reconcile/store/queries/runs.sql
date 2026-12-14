@@ -134,7 +134,8 @@ SELECT runs.id,
   COALESCE(runs.model, '')::text AS model,
   COALESCE(runs.outcome, '')::text AS outcome,
   runs.cost_usd,
-  COALESCE(runs.metrics, 'null'::jsonb) AS metrics
+  COALESCE(runs.metrics, 'null'::jsonb) AS metrics,
+  runs.proc_started_at
 FROM runs
 WHERE runs.ticket_id = sqlc.arg(ticket_id) AND runs.kind IN ('agent', 'follow_up') AND runs.session_id = (
   SELECT latest.session_id FROM runs latest

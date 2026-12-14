@@ -5,7 +5,7 @@ export const railText = "min-phone:group-data-[collapsed]/app:sr-only";
 const railFocus = "focus-visible:shadow-focus focus-visible:outline-none";
 
 export const railRow = [
-  "grid grid-cols-[14px_minmax(0,1fr)_auto] grid-rows-[18px_16px] items-center gap-x-2 rounded-sm px-2 py-[5px] text-fg-2 no-underline",
+  "relative grid grid-cols-[14px_minmax(0,1fr)_auto] grid-rows-[18px_16px] items-center gap-x-2 rounded-sm px-2 py-[5px] text-fg-2 no-underline",
   "hover:bg-hover aria-[current=page]:bg-selected aria-[current=page]:text-fg",
   "max-phone:grid-rows-[20px_18px] max-phone:px-2.5 max-phone:py-2 max-phone:text-md",
   "min-phone:group-data-[collapsed]/app:flex min-phone:group-data-[collapsed]/app:h-(--row-h) min-phone:group-data-[collapsed]/app:justify-center min-phone:group-data-[collapsed]/app:p-0",
@@ -14,7 +14,8 @@ export const railRow = [
 
 export const railTitle = "min-w-0 truncate";
 
-export const railTrail = `flex items-center gap-1.5 text-sm tabular-nums text-meta ${railHidden}`;
+export const railTrail =
+  "flex items-center gap-1.5 text-sm tabular-nums text-meta min-phone:group-data-[collapsed]/app:absolute min-phone:group-data-[collapsed]/app:top-1.5 min-phone:group-data-[collapsed]/app:right-2.5";
 
 export const railFeature = `col-[2/-1] row-2 truncate text-sm text-meta ${railHidden}`;
 
@@ -27,7 +28,8 @@ export const railSeeAll = [
 export const railGroupHead = [
   "flex h-(--row-h) cursor-pointer list-none items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-muted",
   "hover:text-fg max-phone:h-11 [&::-webkit-details-marker]:hidden",
-  railHidden,
+  "min-phone:group-data-[collapsed]/app:pointer-events-none min-phone:group-data-[collapsed]/app:mx-3 min-phone:group-data-[collapsed]/app:h-[9px] min-phone:group-data-[collapsed]/app:rounded-none min-phone:group-data-[collapsed]/app:border-t min-phone:group-data-[collapsed]/app:border-border-soft min-phone:group-data-[collapsed]/app:p-0 min-phone:group-data-[collapsed]/app:[&>*]:hidden",
+  "min-phone:group-data-[collapsed]/app:group-first/rg:border-t-0",
 ].join(" ");
 
 const link = [

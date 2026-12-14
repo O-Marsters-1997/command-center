@@ -101,8 +101,8 @@ test("the chart reads the memory view model and models its caption, breakdown an
   const bars = [...container.querySelectorAll<HTMLAnchorElement>("a[data-bar]")];
   expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["bar 10", "bar 11", "bar 12"]);
   expect(bars.map((b) => b.getAttribute("aria-current"))).toEqual([null, null, "true"]);
-  expect(container.querySelector("p[aria-live]")?.textContent).toContain("15.0 GB");
-  expect(container.querySelector("p[aria-live]")?.textContent).toContain("Mostly gopls across 3 runs.");
+  expect(container.querySelector("[aria-live]")?.textContent).toContain("15.0 GB");
+  expect(container.querySelector("[aria-live]")?.textContent).toContain("Mostly gopls across 3 runs.");
   expect(container.querySelector("#mem details")?.hasAttribute("open")).toBe(false);
   expect(container.querySelector("#mem details")?.textContent).toContain("Everything else on the machine");
   expect(container.querySelector('span[aria-disabled="true"][aria-label="Zoom out"]')).not.toBeNull();

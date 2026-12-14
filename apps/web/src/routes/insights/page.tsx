@@ -55,9 +55,7 @@ const chartBox = `${panelBox} flex flex-col gap-2.5`;
 const tableBox = `${box} px-4 pt-1.5 pb-2`;
 const emptyBox = `${box} m-0 flex flex-col items-start gap-1.5 px-4 py-5`;
 const flatTable = "rounded-none border-0";
-const pulseChip =
-  "inline-flex items-center whitespace-nowrap rounded-sm bg-surface-2 px-1.5 py-px font-mono text-[11.5px] tabular-nums text-muted data-[tone=good]:bg-s-done-soft data-[tone=good]:text-[color-mix(in_oklab,var(--color-s-done),var(--color-ink)_28%)] data-[tone=bad]:bg-s-failed-soft data-[tone=bad]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_20%)]";
-const meterRow = "flex flex-col gap-1.5 text-sm";
+const meterRow = "flex flex-col gap-1 text-sm";
 const meterLine = "flex items-baseline justify-between gap-2";
 const ledgerBar = "h-1.5 w-16 overflow-hidden rounded-sm bg-surface-2";
 const ledgerFill = "block h-full bg-chart-1";
@@ -83,7 +81,7 @@ function ChartPanel(props: { src: string; mode: "cost" | "rework" | "spend"; onO
       const mode = props.mode;
       const body = await get<unknown>(props.src);
       if (mode === "rework") return reworkChart(parseReworkWire(body));
-      if (mode === "spend") return dailySpendChart(parseDailySpendWire(body), accent());
+      if (mode === "spend") return dailySpendChart(parseDailySpendWire(body));
       const wire = parseWire(body);
       return wire.view === "week" ? weekChart(wire, accent()) : ticketChart(wire);
     },
@@ -134,7 +132,7 @@ function TabToggle(props: { label: string; tabs: Tab[]; onPick: (path: string) =
   );
 }
 
-function Figure(props: { tile: TileView | undefined; line: string; days: number }) {
+function Figure(props: { tile: TileView | undefined; line: string }) {
   return (
     <Show when={props.tile}>
       {(tile) => (
@@ -144,12 +142,7 @@ function Figure(props: { tile: TileView | undefined; line: string; days: number 
           </b>
           <span>{props.line}</span>
           <Show when={tile().chip}>
-            <span class="text-sm text-meta">
-              <span class={pulseChip} data-tone={tile().Change?.Tone}>
-                {tile().chip}
-              </span>{" "}
-              vs the prior {props.days} days
-            </span>
+            <span class="text-sm">{tile().chip}</span>
           </Show>
         </p>
       )}
@@ -181,7 +174,7 @@ function Limit(props: { gauge: Gauge }) {
         <b class="tabular-nums">{props.gauge.no_reading ? "—" : `${props.gauge.pct}%`}</b>
       </span>
       <span
-        class="meter"
+        class="meter w-full"
         role="meter"
         data-stale={props.gauge.stale ? "" : undefined}
         aria-valuenow={props.gauge.no_reading ? undefined : props.gauge.pct}
@@ -194,7 +187,7 @@ function Limit(props: { gauge: Gauge }) {
       <span class="text-meta">
         <Show when={!props.gauge.no_reading} fallback="No reading · reset unknown">
           <Show when={props.gauge.resets_in} fallback="no reset time yet">
-            resets <time datetime={props.gauge.resets_at}>{props.gauge.resets_in}</time>
+            Resets <time datetime={props.gauge.resets_at}>{props.gauge.resets_in}</time>
             {props.gauge.stale ? ` · ${props.gauge.read_ago}` : ""}
           </Show>
         </Show>
@@ -217,7 +210,7 @@ function StageList(props: { rows: StageRow[] }) {
                 {row.pct} <span class="text-muted font-normal">{row.tokens}</span>
               </b>
             </span>
-            <span class="meter" aria-hidden="true">
+            <span class="meter w-full" aria-hidden="true">
               <span
                 class="meter-fill"
                 data-top={row.top ? "" : undefined}
@@ -655,7 +648,7 @@ export function Insights() {
                       />
                     </Controls>
                     <Card class={chartBox}>
-                      <Figure tile={selected()} line={`median ${selected()?.label ?? ""} per ticket`} days={days()} />
+                      <Figure tile={selected()} line={`median ${selected()?.label ?? ""} per ticket`} />
                       <Show
                         when={page.cost.Dots.length > 0}
                         fallback={<EmptyState class="m-0">{page.copy.per_ticket.empty}</EmptyState>}
@@ -669,7 +662,7 @@ export function Insights() {
                       <TabToggle label="Rework metric" tabs={page.rework_view} onPick={navigate} />
                     </Controls>
                     <Card class={chartBox}>
-                      <Figure tile={reworkSelected()} line={reworkSelected()?.label ?? ""} days={days()} />
+                      <Figure tile={reworkSelected()} line={reworkSelected()?.label ?? ""} />
                       <Show
                         when={page.rework.Weeks.length > 0}
                         fallback={<EmptyState class="m-0">{page.copy.rework.empty}</EmptyState>}

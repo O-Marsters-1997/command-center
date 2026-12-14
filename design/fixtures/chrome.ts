@@ -87,7 +87,7 @@ const groupKeys: Record<string, string> = { needs: "needs_you", running: "runnin
 function rail(p: Prototype, current: string): Rail {
   const shell = p.SHELL;
   const groups: RailGroup[] = shell.rail.groups.map(
-    (g: { key: string; word: string; glyph: GlyphWord; collapsed?: boolean; rows: { id: string; project: string; title: string; feature: string; glyph?: GlyphWord; trail: { text?: string } }[] }) => {
+    (g: { key: string; word: string; glyph: GlyphWord; collapsed?: boolean; rows: { id: string; project: string; title: string; feature: string; glyph?: GlyphWord; trail: { text?: string; unread?: boolean } }[] }) => {
       const lead = g.key === "needs" ? [{ ...shell.rail.current, glyph: "attention", trail: shell.rail.current.trail.needs }] : [];
       const rows = [...lead, ...g.rows]
         .filter((r) => r.project === scope)
@@ -101,6 +101,7 @@ function rail(p: Prototype, current: string): Rail {
             feature: r.feature,
             glyph: r.glyph ?? g.glyph,
             trail: r.trail.text ?? "",
+            unread: r.trail.unread === true,
             current: sessionPath(ref) === current,
           };
         });

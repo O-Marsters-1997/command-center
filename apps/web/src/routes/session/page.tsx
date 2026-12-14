@@ -467,10 +467,12 @@ function ChecksTable(props: { page: SessionPage }) {
             {(c) => (
               <tr>
                 <td class="text-sm">
-                  <StatusDot word={c.glyph} title={c.conclusion} />
+                  <StatusDot word={c.glyph} title={c.conclusion}>
+                    {c.word}
+                  </StatusDot>
                 </td>
                 <td>{c.name}</td>
-                <td class="text-muted">{c.attempt}</td>
+                <td class="text-muted">{c.attempt_label}</td>
                 <td class={tblNum}>{c.elapsed}</td>
               </tr>
             )}
@@ -514,6 +516,7 @@ function SessionFacts(props: { page: SessionPage }) {
             <span class="min-w-0 flex-1 truncate font-normal text-fg-2 underline-offset-[3px] group-hover:text-fg group-hover:underline">
               {page().row.title}
             </span>
+            <span class="flex-none text-sm font-normal text-muted">{page().row.pr_state}</span>
           </a>
         </div>
       </Show>
@@ -531,6 +534,9 @@ function SessionFacts(props: { page: SessionPage }) {
             )}
           </For>
         </dl>
+        <Show when={page().week_share}>
+          <p class="m-0 mt-2 text-sm text-meta">{page().week_share}</p>
+        </Show>
       </div>
       <Show when={page().protected_links.length}>
         <section aria-label="Protected changes" class={pnSection}>
@@ -607,7 +613,10 @@ function SessionFacts(props: { page: SessionPage }) {
       </Show>
       <Show when={page().insights.tools.length}>
         <section aria-label="Tool calls by kind" class={pnSection}>
-          <h3 class={stackHeading}>Tool calls</h3>
+          <h3 class={stackHeading}>
+            Tool calls
+            <span class={`${stackCount} ml-auto`}>{page().insights.tool_calls}</span>
+          </h3>
           <ul class="m-0 grid list-none p-0 [&_.meter]:h-1 [&_.meter]:w-auto">
             <For each={page().insights.tools}>
               {(t) => (
@@ -619,6 +628,19 @@ function SessionFacts(props: { page: SessionPage }) {
               )}
             </For>
           </ul>
+          <Show when={page().insights.stage_times.length}>
+            <h4 class={stackSubhead}>Stages</h4>
+            <ul aria-label="Stage times" class="m-0 grid list-none gap-1.5 p-0 text-sm">
+              <For each={page().insights.stage_times}>
+                {(s) => (
+                  <li class="flex justify-between">
+                    <span class="truncate">{s.name}</span>
+                    <span class="text-muted tabular-nums">{s.time}</span>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
           <a
             class="mt-2.5 inline-flex items-center gap-1 self-start text-sm text-muted no-underline hover:text-fg"
             href={page().insights_path}

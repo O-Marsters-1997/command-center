@@ -10,6 +10,7 @@ export function ResultCard(props: {
   worked: string;
   label?: string | undefined;
   foot?: JSX.Element;
+  diffstat?: { added: number; deleted: number } | null | undefined;
   run?: JSX.Element;
   expired?: boolean | undefined;
   children?: JSX.Element;
@@ -49,8 +50,15 @@ export function ResultCard(props: {
           {props.children}
         </div>
       </Show>
-      <Show when={props.foot}>
+      <Show when={props.foot || props.diffstat}>
         <div data-part="foot" class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-meta tabular-nums">
+          <Show when={props.diffstat}>
+            {(d) => (
+              <span data-part="diffstat" class="font-mono">
+                <span class="text-add">+{d().added}</span> <span class="text-del">−{d().deleted}</span>
+              </span>
+            )}
+          </Show>
           {props.foot}
         </div>
       </Show>
