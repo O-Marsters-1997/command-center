@@ -15,7 +15,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -25,6 +24,7 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func noOpObserve(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
@@ -339,8 +339,8 @@ func TestLaunch(t *testing.T) {
 		f.AuthoriseAll(t)
 		var got []int
 		for i, utilization := range []float64{0.85, 0.50} {
-			reading := agentlog.Reading{
-				Window: agentlog.FiveHour, Utilization: utilization,
+			reading := spend.Reading{
+				Window: spend.FiveHour, Utilization: utilization,
 				ResetsAt: testAt.Add(time.Duration(i+1) * time.Hour), At: testAt.Add(time.Duration(i) * time.Second),
 			}
 			usagetest.Readings(t, cctest.Pool(f.Store), reading)
@@ -390,7 +390,7 @@ func TestLaunch(t *testing.T) {
 		t.Parallel()
 		f := newRunFixture(t)
 		f.spawn(t, 4242, f.baseline, "/state/runs/1.jsonl")
-		reading := agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.95, ResetsAt: testAt.Add(time.Hour), At: testAt}
+		reading := spend.Reading{Window: spend.FiveHour, Utilization: 0.95, ResetsAt: testAt.Add(time.Hour), At: testAt}
 		usagetest.Readings(t, cctest.Pool(f.store), reading)
 		f.cfg.SpendLimit5h = 80
 		fake := &runnertest.Runner{}

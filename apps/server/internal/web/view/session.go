@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -368,7 +367,7 @@ func (r *Reader) Session(
 		turns = buildTurns(row, runs)
 	}
 	steps, selected := buildSteps(runs, stepInputs{
-		live: worked, alive: row.Alive, factor: board.spent.Fits[agentlog.SevenDay].Factor, pick: ref.Run,
+		live: worked, alive: row.Alive, factor: board.spent.Fits[spend.SevenDay].Factor, pick: ref.Run,
 	})
 	picked := slices.IndexFunc(runs, func(run reconcile.SessionRun) bool { return rderive.RunID(run.ID) == ref.Run })
 	if picked >= 0 && raw.IsNone() {
@@ -506,7 +505,7 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	if err != nil {
 		return SessionInsights{}, err
 	}
-	report, err := r.insights.Ticket(ctx, row.URL, board.spent.Fits[agentlog.SevenDay])
+	report, err := r.insights.Ticket(ctx, row.URL, board.spent.Fits[spend.SevenDay])
 	if err != nil {
 		return SessionInsights{}, fmt.Errorf("load ticket insights: %w", err)
 	}

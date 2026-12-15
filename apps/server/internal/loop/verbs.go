@@ -106,9 +106,9 @@ func (l *Loop) followUpOne(
 		spec.choice.Effort = option.Some(picked.Effort)
 	}
 	session, _ := snap.Session(url)
-	sessionID, err := l.resumableSession(session)
-	if err != nil {
-		return handled{}, fmt.Errorf("find resumable session: %w", err)
+	sessionID := ""
+	if l.harness.Resumable(session) {
+		sessionID = session
 	}
 	if sessionID != "" {
 		outcome := derive.OutcomeFailed
@@ -153,26 +153,6 @@ func (l *Loop) failedLogs(
 		b.WriteString(reconcile.ComposeCILog(c.Name, log))
 	}
 	return b.String(), nil
-}
-
-func (l *Loop) resumableSession(sessionID string) (string, error) {
-	if sessionID == "" {
-		return "", nil
-	}
-	projects, err := os.ReadDir(l.cfg.ClaudeProjectsDir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("read claude projects dir: %w", err)
-	}
-	for _, project := range projects {
-		transcript := filepath.Join(l.cfg.ClaudeProjectsDir, project.Name(), sessionID+".jsonl")
-		if _, err := os.Stat(transcript); err == nil {
-			return sessionID, nil
-		}
-	}
-	return "", nil
 }
 
 func (l *Loop) applyCancelIntents(ctx context.Context, in derive.Input) error {

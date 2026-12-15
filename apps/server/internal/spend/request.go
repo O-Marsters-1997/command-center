@@ -1,6 +1,9 @@
 package spend
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type Window string
 
@@ -37,6 +40,23 @@ func (r Rates) Scale(input float64) Rates {
 		Input: r.Input * input, CacheWrite5m: r.CacheWrite5m * input, CacheWrite1h: r.CacheWrite1h * input,
 		CacheRead: r.CacheRead * input, Output: r.Output * input,
 	}
+}
+
+var modelPrices = map[string]float64{
+	"sonnet": 6.40e-6,
+	"opus":   19.20e-6,
+	"haiku":  1.28e-6,
+}
+
+func WeightOf(r Request) float64 {
+	price := modelPrices["sonnet"]
+	for tier, p := range modelPrices {
+		if strings.Contains(r.Model, tier) {
+			price = p
+			break
+		}
+	}
+	return Weight(r, Multipliers.Scale(price))
 }
 
 func Weight(r Request, rates Rates) float64 {

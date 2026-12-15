@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 // Agent simulates a run's stream-json log and commits scenario files with real Git.
@@ -149,8 +149,8 @@ func (r *agentRun) rateLimitEvent(now time.Time) map[string]any {
 	return map[string]any{
 		"type": "rate_limit_event",
 		"rate_limit_info": map[string]any{"unifiedWindows": map[string]any{
-			string(agentlog.FiveHour): window(5*time.Hour, 0.3, 0.5),
-			string(agentlog.SevenDay): window(7*24*time.Hour, 0.25, 0.4),
+			string(spend.FiveHour): window(5*time.Hour, 0.3, 0.5),
+			string(spend.SevenDay): window(7*24*time.Hour, 0.25, 0.4),
 		}},
 	}
 }

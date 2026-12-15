@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
@@ -80,7 +80,7 @@ type notifier interface {
 }
 
 type Usage interface {
-	RecordRun(ctx context.Context, readings []agentlog.Reading, projectsDir string) error
+	RecordRun(ctx context.Context, readings []spend.Reading, requests []spend.Request) error
 	Prune(ctx context.Context, now time.Time) error
 }
 
@@ -121,7 +121,8 @@ func New(d Deps) *Loop {
 	return &Loop{
 		logger: d.Logger, usage: d.Usage, memory: d.Memory, repos: d.Repos,
 		reconcile: d.Reconcile, insights: d.Insights, observe: d.Observe, clock: d.Clock, runner: d.Runner,
-		forge: d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
+		harness: claude.Harness{Runner: d.Runner, ProjectsDir: d.Config.ClaudeProjectsDir, Now: d.Clock.Now},
+		forge:   d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
 		validate: d.Validate, remoteOf: d.RemoteOf, board: d.Board,
 		cfg: d.Config, ws: d.Workspace,
 		nudgeCh: make(chan struct{}, 1),

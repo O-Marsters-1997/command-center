@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -38,6 +40,7 @@ type Server struct {
 	factory    *factory.Module
 	review     *review.Module
 	statusline StatuslineRecorder
+	harness    harness.Harness
 	transcript *transcripts.Module
 	clock      Clock
 	view       *view.Reader
@@ -87,6 +90,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		build:      d.Build,
 		review:     d.Review,
 		statusline: d.Statusline,
+		harness:    d.Harness,
 		transcript: d.Transcripts,
 		repos:      d.Repos,
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
@@ -95,6 +99,9 @@ func NewServer(d Deps, opts ...Option) *Server {
 	}
 	for _, opt := range opts {
 		opt(s)
+	}
+	if s.harness == nil {
+		s.harness = claude.Harness{Now: d.Clock.Now}
 	}
 	board := cmp.Or(d.Board, published.New(s.hub))
 	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}

@@ -8,11 +8,11 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 const (
@@ -116,22 +116,19 @@ func TestDispose(t *testing.T) {
 		if len(runs) != 1 {
 			t.Fatalf("usage.RecordRun calls = %d, want 1", len(runs))
 		}
-		got := map[agentlog.Window]float64{}
+		got := map[spend.Window]float64{}
 		for _, reading := range runs[0].Readings {
 			got[reading.Window] = reading.Utilization
 		}
-		want := map[agentlog.Window]float64{agentlog.FiveHour: 0.05, agentlog.SevenDay: 0.19}
+		want := map[spend.Window]float64{spend.FiveHour: 0.05, spend.SevenDay: 0.19}
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("usage.RecordRun readings utilization mismatch (-want +got):\n%s", diff)
-		}
-		if runs[0].ProjectsDir != f.cfg.ClaudeProjectsDir {
-			t.Errorf("usage.RecordRun projectsDir = %q, want %q", runs[0].ProjectsDir, f.cfg.ClaudeProjectsDir)
 		}
 	})
 
 	disposeKilledRun := func(
 		t *testing.T, log string,
-	) (cost map[agentlog.Window]float64, readings []agentlog.Reading) {
+	) (cost map[spend.Window]float64, readings []spend.Reading) {
 		t.Helper()
 		f := newRunFixture(t)
 		f.spawn(t, 999, f.baseline, writeLog(t, log))
@@ -159,10 +156,10 @@ func TestDispose(t *testing.T) {
 			`{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{`+
 			`"five_hour":{"utilization":0.05,"resetsAt":1787665200}}}}`+"\n"+`{"type":"result","total_cost_usd":`)
 
-		if cost[agentlog.FiveHour] != 0 {
-			t.Errorf("CCCostUSD()[five_hour] = %v, want 0", cost[agentlog.FiveHour])
+		if cost[spend.FiveHour] != 0 {
+			t.Errorf("CCCostUSD()[five_hour] = %v, want 0", cost[spend.FiveHour])
 		}
-		if len(readings) != 1 || readings[0].Window != agentlog.FiveHour || readings[0].Utilization != 0.05 {
+		if len(readings) != 1 || readings[0].Window != spend.FiveHour || readings[0].Utilization != 0.05 {
 			t.Errorf("usage.RecordRun readings = %+v, want one five_hour reading at 0.05", readings)
 		}
 	})
@@ -171,8 +168,8 @@ func TestDispose(t *testing.T) {
 		t.Parallel()
 		cost, _ := disposeKilledRun(t, killedRunAssistantLine+killedRunResultLine)
 
-		if cost[agentlog.FiveHour] != 0.42 {
-			t.Errorf("CCCostUSD()[five_hour] = %v, want 0.42", cost[agentlog.FiveHour])
+		if cost[spend.FiveHour] != 0.42 {
+			t.Errorf("CCCostUSD()[five_hour] = %v, want 0.42", cost[spend.FiveHour])
 		}
 	})
 }

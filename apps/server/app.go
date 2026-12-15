@@ -20,6 +20,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/notify"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
@@ -186,7 +187,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Build: Build(), Nudger: lp.Nudger(), Disk: diskReadings,
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
-		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Reconcile: reconcileModule,
+		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Harness: claude.Harness{Runner: seams.Runner, ProjectsDir: cfg.ClaudeProjectsDir, Now: seams.Clock.Now}, Reconcile: reconcileModule,
 		Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 

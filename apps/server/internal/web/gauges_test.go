@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
@@ -20,12 +20,12 @@ func testRailLatestReading(t *testing.T) {
 	observedAt := testNow
 	store := seededStore(t, observedAt)
 
-	older := agentlog.Reading{
-		Window: agentlog.FiveHour, Utilization: 0.10,
+	older := spend.Reading{
+		Window: spend.FiveHour, Utilization: 0.10,
 		ResetsAt: observedAt.Add(time.Hour), At: observedAt.Add(-time.Hour),
 	}
-	newer := agentlog.Reading{
-		Window: agentlog.FiveHour, Utilization: 0.42,
+	newer := spend.Reading{
+		Window: spend.FiveHour, Utilization: 0.42,
 		ResetsAt: observedAt.Add(2 * time.Hour), At: observedAt,
 	}
 	usagetest.Readings(t, cctest.Pool(store), older, newer)
@@ -45,8 +45,8 @@ func testRailStaleReading(t *testing.T) {
 	t.Parallel()
 
 	store := seededStore(t, testNow)
-	reading := agentlog.Reading{
-		Window: agentlog.FiveHour, Utilization: 0.42,
+	reading := spend.Reading{
+		Window: spend.FiveHour, Utilization: 0.42,
 		ResetsAt: testNow.Add(time.Hour), At: testNow.Add(-3 * time.Hour),
 	}
 	usagetest.Readings(t, cctest.Pool(store), reading)
@@ -83,8 +83,8 @@ func testRailGaugesStable(t *testing.T) {
 
 	observedAt := testNow
 	store := seededStore(t, observedAt)
-	reading := agentlog.Reading{
-		Window: agentlog.SevenDay, Utilization: 0.19,
+	reading := spend.Reading{
+		Window: spend.SevenDay, Utilization: 0.19,
 		ResetsAt: observedAt.Add(24 * time.Hour), At: observedAt,
 	}
 	usagetest.Readings(t, cctest.Pool(store), reading)
