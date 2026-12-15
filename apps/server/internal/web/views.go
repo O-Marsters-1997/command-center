@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
@@ -132,7 +133,7 @@ func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, er
 		s.logger.Warn("read gh login for settings", "err", err)
 	}
 	return view.NewSettingsPage(map[settings.Key]string{
-		settings.AgentCommand: view.AgentCommandText(s.agentCmd),
+		settings.AgentCommand: strings.Join(s.agentCmd, " "),
 		settings.GitHubLogin:  login,
 	}), nil
 }

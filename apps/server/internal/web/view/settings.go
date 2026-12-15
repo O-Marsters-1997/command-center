@@ -1,8 +1,6 @@
 package view
 
 import (
-	"strings"
-
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 )
@@ -131,6 +129,3 @@ func settingsCopy() SettingsCopy {
 		Reset:       "Reset",
 	}
 }
-
-// AgentCommandText joins argv for display.
-func AgentCommandText(argv []string) string { return strings.Join(argv, " ") }
