@@ -13,9 +13,11 @@ is load-bearing: a ticket's spend and Insights join every run to its ticket's me
 - Delete consumed `intents` 30 days after `consumed_at`, and `tick_error` events after 30 days.
 - Delete `utilization_readings` after 90 days, and `utilization_intervals` once `end_at` is 14 days
   old, twice the factor fit's trailing window.
-- Keep `runs`, `pushes`, `settled_tickets` and every other event kind forever. They are the audit
-  trail that spend, Insights and the settled views read
+- Keep `runs`, `pushes`, `settled_tickets`, `workflow_revisions`, `plans` and every other event kind
+  forever. They are the audit trail that spend, Insights, workflow traces and the settled views read
   ([ADR 16](0016-a-merged-ticket-settles.md)).
+- Delete a workflow revision's `workflow_steps` once no launch, run or plan has referenced the
+  revision for 90 days. The revision row stays, so a trace can still name it.
 - Delete a run's files under the runs directory (transcript, prompt, handoff, system prompt and
   attachments) 90 days after its ticket settles, and mark the run pruned. The loop's pruning is the
   only thing that deletes run files.

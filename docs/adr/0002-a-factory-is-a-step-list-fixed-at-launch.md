@@ -34,29 +34,32 @@ could otherwise change a ticket's factory while it is in flight.
   a path Command Centre names outside the git tree, and a handoff's shape is part of the factory.
 - A factory whose `Next` holds arbitrary logic is ruled out, because a stored copy could not carry it.
 
-**Factories are YAML, applied into a registry.** A factory is a YAML document whose prompts are
-Markdown files referenced by path. The user keeps the source wherever they like: their own repo with
-its own CI, a dotfiles repo, or no file at all when a builder writes it. `ccx workflow apply`
-validates a bundle (the YAML plus every prompt it references) against `ccx schema workflow` and stores
-it in Postgres, content-addressed by hash. `ccx workflow preview` stores a draft and renders it in the
-browser beside a diff against the published version, and `publish` moves the workflow name's pointer
-to it. The built-in factories ship as YAML embedded in the binary and are seeded as published
-versions. Reading a config repo directly and storing bundles in object storage were rejected: the
-first forces every user to keep one, and a bundle is kilobytes that a launch must pin in the same
-transaction.
+**Factories are YAML, applied into revisioned tables.** A factory is a YAML document whose prompts
+are Markdown files referenced by path. The user keeps the source and its history wherever they like:
+their own repo with its own CI, a dotfiles repo, or no file at all when a builder writes it.
+`ccx workflow apply` validates the document and its prompts against `ccx schema workflow` and stores
+the rules and steps as rows in Postgres under a new revision, and only when the content hash
+changed. `ccx workflow preview` stores nothing: it renders the validated result in the browser beside
+a diff against the current revision. The built-in factories ship as YAML embedded in the binary and
+are applied at startup. Rejected: reading a config repo directly, because it forces every user to
+keep one; object storage, because a workflow is kilobytes that a launch must pin in one transaction;
+and content-addressed bundles with drafts and a publish step, because they are more machinery than
+pinning needs when history already lives in the user's git.
 
-**A launch fixes each ticket's factory, and nothing re-resolves it.** At launch confirm each ticket
-resolves its binding ([ADR 11](0011-launches-fill-slots-oldest-first.md)) to a published version, and
-the ticket's membership stores that bundle's hash. The launch modal shows it, as it shows model and
-effort. Follow-ups, feedback rounds and resumes use the pinned bundle, so a publish or a rebinding
-affects only later launches. Re-run re-resolves, because it is a new authorisation. Every
-authorisation binds a hash: the launch binds its prompt and its factory, and a raise binds its SHA.
+**A launch fixes its factory, and nothing re-resolves it.** A launch runs one workflow and pins its
+revision ([ADR 11](0011-launches-fill-slots-oldest-first.md)). The launch modal shows it, as it shows
+model and effort. Every run records the revision it ran under, and a pass's later steps, follow-ups,
+feedback rounds and resumes use the revision of the pass's first run, so a new revision or a
+rebinding affects only later launches. Re-run starts a pass on the current revision, because it is a
+new authorisation. Every authorisation binds something: the launch binds its prompt hash and its
+revision, and a raise binds its SHA. A revision's row is kept for good, so a trace can always name
+it ([ADR 17](0017-history-is-kept-only-where-something-reads-it.md)).
 
 ## Consequences
 
 Each extra step costs about one startup and buys a context that does not carry the steps before it.
-One feature can hold two factories when its tickets live in repos bound differently. Changing a
-factory's prompt, steps or handoff shape changes its hash, so runs always say which factory they ran
-under. Spend is captured per run, and so per step
+One feature can hold two factories when its tickets live in repos bound differently, as two
+launches. Changing a factory's prompt, steps or handoff shape makes a new revision, so runs always
+say which factory they ran under, and Insights can compare revisions step by step. Spend is captured per run, and so per step
 ([ADR 19](0019-spend-is-a-share-of-the-subscription-windows.md)). A visual builder later writes
 through the same apply path.

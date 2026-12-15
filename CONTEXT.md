@@ -27,10 +27,21 @@ What `Next(history, input?)` returns for a ticket: `Run(step)`, `Done(title, bod
 _Avoid_: Result, decision
 
 **Registry**:
-Command Centre's store of workflow bundles in Postgres: the YAML plus the prompts it references,
-content-addressed by hash, with each name pointing at its latest published version. Users keep the
-source wherever they like and apply it with `ccx workflow apply` (ADR 2).
-_Avoid_: Repository (that is a git repo), library, catalogue
+Command Centre's workflow tables in Postgres: each workflow's revisions, rules and steps as rows.
+Users keep the source and its history wherever they like and apply it with `ccx workflow apply`
+(ADR 2).
+_Avoid_: Repository (that is a git repo), library, catalogue, bundle
+
+**Revision**:
+One numbered state of a workflow, added when an apply changes its content. A launch pins one, and
+every run records the one it ran under (ADR 2).
+_Avoid_: Version (a plan has versions), hash
+
+**Trace**:
+A ticket's domain records in time order: its launch and revision, each step queued and run with its
+trigger and verdict, the factory's Done or Park, delivery and settling. Read on the session page and
+with `ccx trace`. Infrastructure telemetry in Grafana is not part of it (ADR 24).
+_Avoid_: Log, span (that is Grafana's), history
 
 **Planner**:
 The optional half of a workflow that turns a spec into a ticket DAG, which a human approves before
@@ -39,7 +50,7 @@ _Avoid_: Breakdown, decomposer
 
 **Plan**:
 A planner's output for one feature: tickets with their repos, bodies and `blocked_by` edges, stored
-with its spec and the planner's hash. Nothing reaches the tracker until the owner approves it
+with its spec and the planner's revision. Nothing reaches the tracker until the owner approves it
 (ADR 3, planned).
 _Avoid_: Breakdown, draft tickets
 
@@ -53,7 +64,7 @@ _Avoid_: Factory (only the per-ticket half), pipeline
 
 **Binding**:
 The link from a repo, project or feature to a workflow. A launch resolves it per ticket, feature
-then project then repo then the default, and stores the factory it picked.
+then project then repo then the default, and pins the revision it picked.
 _Avoid_: Scope (that is a view filter), assignment
 
 **Harness**:

@@ -14,9 +14,12 @@ already reads. A launch is also where a ticket's factory is chosen
 - **A launch is the Ready to Building arrow**
   ([ADR 1](0001-command-centre-dispatches-factories-implement.md)). It authorises a slice closed
   under blockers, with its context, model, effort and prompt hash.
-- **A launch resolves each ticket's binding at confirm**: feature, then project, then repo, then the
-  default ([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)). The modal shows the
-  factory each ticket will run.
+- **A launch runs one workflow and pins its revision**
+  ([ADR 2](0002-a-factory-is-a-step-list-fixed-at-launch.md)). At confirm each ticket resolves its
+  binding: feature, then project, then repo, then the default
+  ([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)). A slice whose tickets resolve
+  to different workflows confirms as one launch per workflow. The modal shows the workflow and
+  revision each ticket will run. `launch_tickets` records which tickets a launch covers.
 - **In-flight tickets take slots first, then fresh tickets from the oldest launch not exhausted.**
   A ticket already Building whose factory wants another step holds a worktree and its handoffs, so
   finishing it comes first. Fresh tickets then fill by `launches.id`. `max_agents` caps live steps

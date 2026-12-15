@@ -16,7 +16,7 @@ Command Centre would be an opinion about the SDLC, which
 ## Decision
 
 - **A workflow is an optional planner plus a factory.** A user may define several workflows and
-  choose between them. Workflows are YAML applied into the registry, as factories are
+  choose between them. A workflow document holds the factory and, optionally, the planner, applied as one revision
   ([ADR 2](0002-a-factory-is-a-step-list-fixed-at-launch.md)).
 - **A planner turns a spec into a ticket DAG.** A planner is a list of steps like a factory's, run
   through the harness in a scratch worktree of the spec's repo. Its last step writes a plan file
@@ -39,7 +39,7 @@ Command Centre would be an opinion about the SDLC, which
   repo, then the default, per ticket, at launch
   ([ADR 2](0002-a-factory-is-a-step-list-fixed-at-launch.md)). A project is a named set of repos, so
   a polyrepo setup binds once.
-- **A planner is fixed when it runs**, and the plan records its hash.
+- **A planner is fixed when it runs**, and the plan pins its workflow revision.
 - The owner's `to-plan` and `to-tickets` skills become the default planner.
 
 ## Consequences
