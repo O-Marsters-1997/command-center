@@ -87,6 +87,14 @@ func RevParse(ctx context.Context, repoPath, ref string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+func UnpushedCommits(ctx context.Context, repoPath, branch string) ([]string, error) {
+	out, err := git(ctx, repoPath, "rev-list", "refs/heads/"+branch, "--not", "--remotes")
+	if err != nil {
+		return nil, fmt.Errorf("list unpushed commits on %s: %w", branch, err)
+	}
+	return strings.Fields(string(out)), nil
+}
+
 func MergeBase(ctx context.Context, repoPath, a, b string) (string, error) {
 	out, err := git(ctx, repoPath, "merge-base", a, b)
 	if err != nil {
