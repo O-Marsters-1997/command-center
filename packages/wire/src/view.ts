@@ -935,6 +935,7 @@ export interface RailRow {
   trail: string;
   current: boolean;
   unread: boolean;
+  protected: boolean;
 }
 export interface Rail {
   nav: RailNav;

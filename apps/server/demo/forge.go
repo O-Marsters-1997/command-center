@@ -241,6 +241,8 @@ func (f *Forge) Ready(ctx context.Context, repoPath, branch string) error {
 
 func (f *Forge) Comment(_ context.Context, _, _, _ string) error { return nil }
 
+func (f *Forge) EditPR(_ context.Context, _ string, _ int, _ string, _ []string) error { return nil }
+
 func (f *Forge) Edit(ctx context.Context, repoPath, branch, base string) error {
 	return f.update(ctx, repoPath, branch, func(pr *pullRequest) { pr.baseRef = base })
 }

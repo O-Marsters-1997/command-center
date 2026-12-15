@@ -316,3 +316,24 @@ func TestBuildRailGroups_unread(t *testing.T) {
 		t.Errorf("rail Unread by row (-want +got):\n%s", diff)
 	}
 }
+
+func TestBuildRailGroups_protected(t *testing.T) {
+	t.Parallel()
+	rows := []view.Row{
+		{
+			URL: "https://github.com/acme/api/issues/1", Repo: "acme/api", Glyph: derive.GlyphRunning,
+			Protected: []reconcile.PathMatch{{Path: ".github/ci.yaml"}},
+		},
+		{URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Glyph: derive.GlyphRunning},
+	}
+	groups := view.BuildRailGroups(rows, nil, testNow, view.RailParams{})
+	var got []bool
+	for _, g := range groups {
+		for _, r := range g.Rows {
+			got = append(got, r.Protected)
+		}
+	}
+	if diff := cmp.Diff([]bool{true, false}, got); diff != "" {
+		t.Errorf("rail Protected by row (-want +got):\n%s", diff)
+	}
+}

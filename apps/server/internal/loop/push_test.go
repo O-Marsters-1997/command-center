@@ -1,6 +1,7 @@
 package loop_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -169,7 +170,7 @@ func TestPush(t *testing.T) {
 		}
 	})
 
-	t.Run("comments the section once when an open PR gains a protected path", func(t *testing.T) {
+	t.Run("rewrites the body and labels once when an open PR gains a protected path", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		f.Obs.PRs[branchRef("repo", "cc-1")] = derive.PR{Number: 7, HeadRef: "cc-1", State: derive.Open}
@@ -177,16 +178,20 @@ func TestPush(t *testing.T) {
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.tick(t)
 
-		comments := f.Forge.Calls("Comment")
-		if len(comments) != 1 || !strings.Contains(comments[0].Body, "## Protected paths") {
-			t.Fatalf("Comment calls = %+v, want one protected-paths section", comments)
+		edits := f.Forge.Calls("EditPR")
+		if len(edits) != 1 || edits[0].Number != 7 || !strings.Contains(edits[0].Body, "## Protected paths") ||
+			!slices.Equal(edits[0].Labels, []string{delivery.ProtectedLabel}) {
+			t.Fatalf("EditPR calls = %+v, want one on #7 with the section and label", edits)
+		}
+		if got := len(f.Forge.Calls("Comment")); got != 0 {
+			t.Errorf("Comment calls = %d, want 0", got)
 		}
 
 		gittest.Commit(t, f.Worktree, "agent.txt", "more\n")
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt.Add(time.Minute))
 		f.tick(t)
-		if got := len(f.Forge.Calls("Comment")); got != 1 {
-			t.Errorf("Comment calls after a push with the same set = %d, want 1", got)
+		if got := len(f.Forge.Calls("EditPR")); got != 1 {
+			t.Errorf("EditPR calls after a push with the same set = %d, want 1", got)
 		}
 	})
 
