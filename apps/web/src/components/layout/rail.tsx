@@ -233,7 +233,7 @@ function Limits(props: { view: Rail; at: number }) {
       <For each={props.view.limits}>
         {(limit) => (
           <span
-            class="grid grid-cols-[5.5em_minmax(0,1fr)_minmax(3em,auto)] items-center gap-2.5 text-sm text-muted [&_.meter]:w-auto"
+            class="grid grid-cols-[5.5em_minmax(0,1fr)_minmax(3em,auto)] items-center gap-2.5 text-sm text-muted [--meter-w:auto]"
             title={limit.reset}
           >
             <span>{limit.label}</span>

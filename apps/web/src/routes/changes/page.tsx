@@ -459,7 +459,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     <tr class="review-thread" id={`c-${t.comment.id}`}>
       <td colspan="3" class={threadCell}>
         <div class={`review-comment ${reviewBox} border-l-s-running`}>
-          <div class="flex items-center gap-2 [&_.flag]:ml-0 [&_.flag]:border-s-running [&_.flag]:text-[color-mix(in_oklab,var(--color-s-running),var(--color-ink)_50%)] [&_.flag]:cursor-default">
+          <div class="flex items-center gap-2 [--flag-ink:color-mix(in_oklab,var(--color-s-running),var(--color-ink)_50%)] [--flag-cursor:default]">
             <Badge variant="flag">Pending</Badge>
             <span>{sideLabel(t.comment.side, t.comment.line)}</span>
             <span class="flex-1" />
@@ -782,7 +782,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             {props.view.branch} → {props.view.base} · {props.view.tip.slice(0, 7)}
           </span>
         </div>
-        <span class="changes-progress flex items-center gap-2 whitespace-nowrap text-muted tabular-nums [&_.meter]:w-[72px] max-phone:[&_.meter]:hidden">
+        <span class="changes-progress flex items-center gap-2 whitespace-nowrap text-muted tabular-nums [--meter-w:72px] max-phone:[--meter-display:none]">
           <StatusDot word={allDone() ? "done" : "queued"} title={allDone() ? "Reviewed" : "In review"} />
           <span aria-live="polite">{viewedLabel(doneCount(), total())}</span>
           <Progress word="done" percent={viewedPercent(doneCount(), total())} label="Files viewed" />

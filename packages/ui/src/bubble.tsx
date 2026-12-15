@@ -20,7 +20,7 @@ export function Bubble(props: { meta: JSX.Element; queued?: boolean; children: J
           {props.children}
         </p>
       </div>
-      <span class="flex items-center gap-2 text-sm text-meta [&_.glyph::before]:size-3">
+      <span class="flex items-center gap-2 text-sm text-meta [--glyph-size:12px]">
         <Show when={props.queued}>
           <StatusDot word="pending" title="Queued" />
         </Show>

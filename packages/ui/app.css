@@ -130,7 +130,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--color-fg-2);
+    color: var(--glyph-fg, var(--color-fg-2));
+    font-weight: var(--glyph-weight, inherit);
     white-space: nowrap;
   }
 
@@ -194,9 +195,10 @@
     content: "";
     flex: none;
     box-sizing: border-box;
-    width: 14px;
-    height: 14px;
-    padding: 2px;
+    width: var(--glyph-size, 14px);
+    height: var(--glyph-size, 14px);
+    padding: var(--glyph-pad, 2px);
+    animation: var(--glyph-anim, none);
     border: 1.5px solid var(--glyph);
     border-radius: 50%;
     background: conic-gradient(var(--glyph) var(--fill, 0%), transparent 0) content-box;
@@ -219,7 +221,7 @@
   .glyph[data-glyph="done"]::after {
     content: "";
     position: absolute;
-    left: 4.7px;
+    left: var(--glyph-check-x, 4.7px);
     top: 50%;
     width: 3.4px;
     height: 6px;
@@ -233,9 +235,9 @@
   .glyph[data-glyph="failed"]::after {
     content: "";
     position: absolute;
-    left: 7px;
+    left: var(--glyph-dash-x, 7px);
     top: 50%;
-    width: 6px;
+    width: var(--glyph-dash-w, 6px);
     height: 1.6px;
     translate: -50% -50%;
     border-radius: 1px;
@@ -271,22 +273,22 @@
     padding: 0 6px;
     border-radius: 4px;
     box-shadow: inset 0 0 0 1px var(--color-border);
-    color: var(--color-fg-2);
+    color: var(--flag-ink, var(--color-fg-2));
     font-size: 11.5px;
     white-space: nowrap;
-    cursor: help;
+    cursor: var(--flag-cursor, help);
   }
 
   .flag-warning {
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-s-failed) 45%, transparent);
-    color: var(--color-s-failed);
+    color: var(--flag-ink, var(--color-s-failed));
   }
 
   .meter {
-    display: block;
+    display: var(--meter-display, block);
     overflow: hidden;
-    width: 6rem;
-    height: 4px;
+    width: var(--meter-w, 6rem);
+    height: var(--meter-h, 4px);
     border-radius: 2px;
     background: var(--color-hover);
   }

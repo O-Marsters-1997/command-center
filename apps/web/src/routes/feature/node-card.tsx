@@ -3,8 +3,8 @@ import type { Row } from "@cc/wire/view.ts";
 import { subline } from "./graph-card.ts";
 
 const tone: Partial<Record<Row["glyph"], string>> = {
-  attention: "border-accent-line bg-s-attention-soft [&_.glyph]:font-semibold [&_.glyph]:text-accent-ink",
-  failed: "border-s-failed-line bg-s-failed-soft [&_.glyph]:font-semibold [&_.glyph]:text-s-failed-ink",
+  attention: "border-accent-line bg-s-attention-soft [--glyph-weight:var(--font-weight-semibold)] [--glyph-fg:var(--color-accent-ink)]",
+  failed: "border-s-failed-line bg-s-failed-soft [--glyph-weight:var(--font-weight-semibold)] [--glyph-fg:var(--color-s-failed-ink)]",
 };
 
 export const nodeCard = (glyph: Row["glyph"]) =>
@@ -18,7 +18,7 @@ export const nodeCard = (glyph: Row["glyph"]) =>
 export function NodeBody(props: { node: Row }) {
   return (
     <>
-      <span data-part="gn-top" class="flex min-w-0 items-center gap-2 text-sm">
+      <span data-part="gn-top" class="flex min-w-0 items-center gap-2 pr-(--node-top-pr,0) text-sm">
         <StatusDot word={props.node.glyph} pulse={props.node.alive}>
           {props.node.label}
         </StatusDot>

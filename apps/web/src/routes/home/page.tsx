@@ -85,7 +85,7 @@ function Actions(props: { actions: Action[]; onQueued: () => void }) {
 function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => void }) {
   return (
     <li
-      class="flex flex-col gap-1 px-4 py-3.5 max-phone:px-3 motion-safe:data-[entering]:[&_.glyph]:before:animate-[glyph-pulse_1.2s_ease-in-out_1]"
+      class="flex flex-col gap-1 px-4 py-3.5 max-phone:px-3 motion-safe:data-[entering]:[--glyph-anim:glyph-pulse_1.2s_ease-in-out_1]"
       data-ref={props.item.ref}
       data-entering={props.entering ? "" : undefined}
     >
