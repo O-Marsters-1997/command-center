@@ -22,11 +22,13 @@ What is worth making cheaper is getting a ticket to a merged PR, not any one run
   and the daemon drops a statusline reading equal to the latest stored one. `record-usage` swallows
   its errors, gives up after three seconds and drops the reading if the daemon is down.
 - **A run's share is its weight times a fitted factor.** Each request is weighted by tokens at API
-  rates (input 1×, cache write 1.25×, cache read 0.1×, output 5×). The factor is fitted from the
+  rates (input 1×, five-minute cache write 1.25×, one-hour cache write 2×, cache read 0.1×,
+  output 5×). The factor is fitted from the
   intervals between readings, weighting every local session transcript in each interval. Readings with
   a large residual are dropped as usage from elsewhere.
-- **A run's weight is captured once, at disposition**, stored as `cost_usd` in the transaction that
-  records the outcome, and frozen, since run files expire.
+- **A run's weight is captured once, at disposition**, for every run including killed ones, stored as
+  `cost_usd` in the transaction that records the outcome, and frozen, since run files expire. The
+  stream's `total_cost_usd` is never stored.
 - **A ticket's spend is every run it needed until its PR merged**, cut off at the merge event. Tickets
   withdrawn without merging are not counted.
 - Below a minimum number of samples every value reads Calibrating.

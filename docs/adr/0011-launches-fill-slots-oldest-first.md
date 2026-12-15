@@ -17,8 +17,11 @@ already reads. A launch is also where a ticket's factory is chosen
 - **A launch resolves each ticket's binding at confirm**: feature, then project, then repo, then the
   default ([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)). The modal shows the
   factory each ticket will run.
-- **Slots fill from the oldest launch not exhausted.** Order is `launches.id`. `max_agents` caps live
-  steps across every launch, and launching pauses when the five-hour spend limit is reached.
+- **In-flight tickets take slots first, then fresh tickets from the oldest launch not exhausted.**
+  A ticket already Building whose factory wants another step holds a worktree and its handoffs, so
+  finishing it comes first. Fresh tickets then fill by `launches.id`. `max_agents` caps live steps
+  across every launch, and launching pauses when the five-hour spend limit is reached or the owner
+  pauses it.
 - **A slice is exhausted once every ticket it covers has a pull request**, derived fresh each tick.
   `launches.state` is `active` or `cancelled`: cancelling is a human decision nothing else records, so
   it is stored, and exhaustion is a fact about PRs, so it is derived.

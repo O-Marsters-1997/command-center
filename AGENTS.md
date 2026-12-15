@@ -2,7 +2,7 @@
 
 The control plane and orchestration layer for software factories. Command Centre dispatches a DAG
 of tickets in order, one worktree per ticket, and delivers each as a pull request a human merges. A
-factory, a list of steps defined in code, decides how each ticket is implemented. Command Centre has
+factory, a list of steps written as YAML, decides how each ticket is implemented. Command Centre has
 opinions about dispatch and none about implementation
 ([ADR 1](docs/adr/0001-command-centre-dispatches-factories-implement.md)). Judge whether new work
 belongs here against ADR 1's "What Command Centre is not".

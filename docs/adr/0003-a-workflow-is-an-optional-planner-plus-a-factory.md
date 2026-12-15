@@ -16,14 +16,27 @@ Command Centre would be an opinion about the SDLC, which
 ## Decision
 
 - **A workflow is an optional planner plus a factory.** A user may define several workflows and
-  choose between them.
-- **A planner turns a spec into a ticket DAG.** Its output passes the same closure check as an
-  import, and then waits for a human to approve the plan before any ticket launches. A bad breakdown
-  is copied into every later wave, so the plan gate is the cheapest place to catch it.
+  choose between them. Workflows are YAML applied into the registry, as factories are
+  ([ADR 2](0002-a-factory-is-a-step-list-fixed-at-launch.md)).
+- **A planner turns a spec into a ticket DAG.** A planner is a list of steps like a factory's, run
+  through the harness in a scratch worktree of the spec's repo. Its last step writes a plan file
+  against `ccx schema plan`: tickets with their repos, bodies and `blocked_by` edges.
+- **The spec travels with the plan.** `ccx plan <feature> --spec <path or URL>` uploads the spec's
+  text, and the plan stores it beside the planner's hash.
+- **A plan waits for a human.** It passes the same closure check as an import, then shows under
+  attention as a feature graph with each ticket's body. Its verbs are approve, request changes and
+  discard, in the app and in `ccx`. Request changes reaches the planner as input, as a message reaches
+  a factory ([ADR 18](0018-a-conversation-continues-by-resume.md)). A bad breakdown is copied into
+  every later wave, so the plan gate is the cheapest place to catch it.
+- **Only an approved plan reaches the tracker.** On approval Command Centre files the issues with
+  their feature label and `blocked_by` links, then imports them through the usual intent. A planner
+  that filed issues itself was rejected, because a discarded plan would leave them behind.
 - **Hand-written tickets skip the planner.** They are imported as today. Dispatch only ever sees a
   validated ticket DAG and does not know which path produced it.
-- **A workflow is bound to a repo, a project or a feature.** Resolution runs feature, then project,
-  then repo, then the default, per ticket, at launch
+- **A workflow is bound to a repo, a project or a feature.** A binding is applied as a
+  `kind: Binding` document or with `ccx bind`, and stored as configuration
+  ([ADR 8](0008-the-loop-owns-reconciled-state.md)). Resolution runs feature, then project, then
+  repo, then the default, per ticket, at launch
   ([ADR 2](0002-a-factory-is-a-step-list-fixed-at-launch.md)). A project is a named set of repos, so
   a polyrepo setup binds once.
 - **A planner is fixed when it runs**, and the plan records its hash.
@@ -34,4 +47,5 @@ Command Centre would be an opinion about the SDLC, which
 A team that writes tickets by hand loses nothing, and a spec-first user gains a planner without
 dispatch changing. A spec-first feature has two human gates when its repo raises manually: the plan
 and each raise. Bindings are configuration, read at launch and never by the loop's reconciling, so
-"scope" keeps its view-filter meaning ([ADR 7](0007-scope-is-a-view-concern.md)).
+"scope" keeps its view-filter meaning ([ADR 7](0007-scope-is-a-view-concern.md)). Filing issues is
+the one write Command Centre makes to the tracker, and only on the owner's approval.
