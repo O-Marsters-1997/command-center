@@ -16,7 +16,7 @@ type Availability struct {
 type RiskItem struct{ Label, Value string }
 
 var menuVerbs = []Verb{
-	VerbReRun, VerbRetryPush, VerbRefresh, VerbResolve, VerbAbort, VerbCancel,
+	VerbReRun, VerbRetryPush, VerbRefresh, VerbAbort, VerbCancel,
 	VerbRaise, VerbAdoptHead, VerbKill, VerbRemoveWorktree, VerbTakeOver, VerbHandBack,
 }
 

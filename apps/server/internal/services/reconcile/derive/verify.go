@@ -82,7 +82,7 @@ func (r Rules) verifyPhase(t Ticket, in Input, lastPush option.Option[PushRow]) 
 		return VerifyFailed
 	case lastPush.IsSome() && lastPush.Unwrap().PushedTip == tip:
 		return VerifyNone
-	case in.Refreshes[t.URL].Advanced || summary.Kind == RunKindResolve:
+	case in.Refreshes[t.URL].Advanced:
 		return VerifyWaiting
 	}
 	return VerifyNone

@@ -69,7 +69,6 @@ func TestRunKind_Predicates(t *testing.T) {
 	}{
 		{kind: derive.RunKindAgent, steerable: true, startsSession: true, takesSystem: true},
 		{kind: derive.RunKindFollowUp, steerable: true, startsSession: true},
-		{kind: derive.RunKindResolve, startsSession: true, takesSystem: true},
 		{kind: derive.RunKindCommand, isCommand: true},
 		{kind: derive.RunKindVerify, isCommand: true},
 		{kind: derive.RunKindUnknown},

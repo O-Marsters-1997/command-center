@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -128,7 +129,14 @@ func (r Row) FixCI() bool {
 	return r.State.FailingChecks() && r.FollowUpAvailable() && len(r.RedChecks) > 0
 }
 
-func (r Row) FixCIPrompt() string { return reconcile.ComposeFixCI(r.RedChecks) }
+func (r Row) FixCIPrompt() string {
+	var b strings.Builder
+	b.WriteString("CI is failing on this branch. Fix the failing checks:\n")
+	for _, c := range r.RedChecks {
+		b.WriteString("\n- " + c.Name)
+	}
+	return b.String()
+}
 
 func (r Row) AwaitingInput() bool { return r.State == derive.AwaitingInput }
 
