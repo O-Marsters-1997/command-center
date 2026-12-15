@@ -111,7 +111,7 @@ var stateInfo = map[State]stateSpec{
 		name: "waiting_to_verify", label: "Waiting to verify", glyph: GlyphPending, lifecycle: LifecycleBuilding, stage: StageWorking,
 	},
 	Built: {
-		name: "built", label: "Built", glyph: GlyphPending, stage: StageWorking, lifecycle: LifecycleBuilt,
+		name: "built", label: "Built", glyph: GlyphPending, lifecycle: LifecycleBuilt, stage: StageWorking,
 	},
 	Parked: {
 		name: "parked", label: "Parked", glyph: GlyphAttention, lifecycle: LifecycleParked, stage: StagePR,
