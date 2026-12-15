@@ -235,6 +235,7 @@ export interface Candidate {
   prompt_hash: string;
   meta: string;
   blocked_by: string[];
+  workflow: WorkflowRef;
 }
 export interface LaunchSection {
   label: string;
@@ -258,6 +259,10 @@ export interface LaunchModal {
   workflows: string[];
   workflow: string;
   candidates: Candidate[];
+}
+export interface WorkflowRef {
+  name: string;
+  revision: number /* int */;
 }
 export interface LaunchPicker {
   features: viewkit.LaunchFeature[];
@@ -1513,8 +1518,4 @@ export interface WorkflowStepView {
 export interface WorkflowRulesView {
   max_fix_rounds: number /* int */;
   on_failure: string;
-}
-export interface WorkflowRef {
-  name: string;
-  revision: number /* int */;
 }
