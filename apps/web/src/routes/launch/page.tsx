@@ -190,6 +190,16 @@ function Composer(props: { modal: LaunchModal }) {
           </span>
           <Separator />
         </Show>
+        <Show when={props.modal.candidates[0]?.workflow}>
+          {(pin) => (
+            <>
+              <span class={composerChip} data-launch-pin>
+                {pin().name} r{pin().revision}
+              </span>
+              <Separator />
+            </>
+          )}
+        </Show>
         <span class={composerChip}>
           <Icon name="branch" />
           base {props.modal.candidates[0]?.base ?? "origin/main"}
