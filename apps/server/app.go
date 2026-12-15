@@ -27,8 +27,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -191,7 +191,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
 		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Reconcile: reconcileModule,
-		Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
+		Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
 	})
 
 	a.pool = pool

@@ -11,7 +11,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
-
 func TestSettings(t *testing.T) {
 	t.Parallel()
 

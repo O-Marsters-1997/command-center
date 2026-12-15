@@ -157,7 +157,7 @@ func TestLaunch(t *testing.T) {
 			t.Errorf("run = pgid %v, baseline %q, outcome %v, want pgid 1, a baseline and no outcome",
 				summary.Pgid, summary.BaselineSHA, summary.Outcome)
 		}
-		wantHash := config.Workflows()[config.DefaultWorkflow].Hash
+		wantHash := reconciletest.Workflows(t)[config.DefaultWorkflow].Hash
 		if summary.Step != "implement" || summary.WorkflowHash != wantHash {
 			t.Errorf("run step %q hash %q, want implement and %q", summary.Step, summary.WorkflowHash, wantHash)
 		}

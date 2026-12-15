@@ -225,6 +225,57 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				}},
 			},
 			{
+				Name:  "workflow",
+				Usage: "manage workflows",
+				Commands: []*cli.Command{{
+					Name:  "apply",
+					Usage: "apply the workflow documents in a directory",
+					Flags: []cli.Flag{&cli.StringFlag{Name: "f", Usage: "directory holding workflow YAML and its prompt files"}},
+					Action: func(ctx context.Context, c *cli.Command) error {
+						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+							if c.String("f") == "" {
+								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx workflow apply -f <dir>"}
+							}
+							inputs, err := client.ReadWorkflowDir(c.String("f"))
+							if err != nil {
+								return err
+							}
+							for _, in := range inputs {
+								out, err := cl.ApplyWorkflow(ctx, in)
+								if err != nil {
+									return err
+								}
+								if err := json.NewEncoder(stdout).Encode(out); err != nil {
+									return fmt.Errorf("print workflow: %w", err)
+								}
+							}
+							return nil
+						})
+					},
+				}, {
+					Name:  "list",
+					Usage: "list each workflow's current revision",
+					Flags: []cli.Flag{jsonFlag},
+					Action: func(ctx context.Context, c *cli.Command) error {
+						return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+							list, err := cl.Workflows(ctx)
+							if err != nil {
+								return err
+							}
+							if c.Bool("json") {
+								return json.NewEncoder(stdout).Encode(list)
+							}
+							for _, w := range list.Workflows {
+								if _, err := fmt.Fprintf(stdout, "%s\trevision %d\t%s\n", w.Name, w.Revision, w.Hash); err != nil {
+									return fmt.Errorf("print workflows: %w", err)
+								}
+							}
+							return nil
+						})
+					},
+				}},
+			},
+			{
 				Name:  "feature",
 				Usage: "manage features",
 				Commands: []*cli.Command{{

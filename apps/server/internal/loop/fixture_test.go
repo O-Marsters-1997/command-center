@@ -20,6 +20,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -152,7 +153,11 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	}
 	deps.Board.Record(deps.Reconcile, deps.Notifier, deps.Logger)
 	if deps.Workflows == nil {
-		deps.Workflows = reconcile.Workflows(config.Workflows())
+		builtin, err := factory.Builtin()
+		if err != nil {
+			panic(err)
+		}
+		deps.Workflows = builtin
 	}
 	deps.Observe = completeObserve
 	return loop.New(deps)

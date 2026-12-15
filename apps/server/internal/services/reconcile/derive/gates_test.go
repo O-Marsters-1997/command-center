@@ -162,7 +162,7 @@ func TestSnapshot_Session(t *testing.T) {
 	t.Parallel()
 	first := ticket("1", "cc-1-first")
 	second := ticket("2", "cc-2-second")
-	v1 := workflow.Workflow{Name: "v1", Hash: "h1", Steps: []workflow.Step{
+	v1 := workflow.Workflow{Ref: workflow.Ref{Name: "v1"}, Hash: "h1", Steps: []workflow.Step{
 		{Name: "implement", Tools: []string{"Edit"}}, {Name: "pr", Tools: []string{"Read"}},
 	}}
 	rules := derive.Rules{Workflows: map[string]workflow.Workflow{"v1": v1}}
@@ -183,7 +183,7 @@ func TestSnapshot_Session(t *testing.T) {
 
 	t.Run("a v0 ticket resumes its single implement session", func(t *testing.T) {
 		t.Parallel()
-		v0 := workflow.Workflow{Name: "v0", Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
+		v0 := workflow.Workflow{Ref: workflow.Ref{Name: "v0"}, Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
 		snap := deriveSnap(derive.Rules{Workflows: map[string]workflow.Workflow{"v0": v0}}, derive.Input{
 			Tickets: []derive.Ticket{first},
 			Runs:    map[derive.TicketURL]derive.RunSummary{first.URL: {WorkflowHash: "h0"}},

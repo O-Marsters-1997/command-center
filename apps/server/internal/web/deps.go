@@ -9,6 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -43,6 +44,7 @@ type Deps struct {
 	Usage            view.Spender
 	Statusline       StatuslineRecorder
 	Reconcile        *reconcile.Module
+	Factory          *factory.Module
 	Review           *review.Module
 	Memory           *memory.Module
 	Repos            *repos.Module

@@ -6,6 +6,7 @@ import (
 
 	"github.com/invopop/jsonschema"
 
+	factoryderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -16,6 +17,7 @@ var schemas = map[string]any{
 	"transcript": view.Transcript{},
 	"verb":       view.Queued{},
 	"wait":       view.IntentWait{},
+	"workflow":   factoryderive.Document{},
 }
 
 // Commands lists the commands Schema answers for, sorted.

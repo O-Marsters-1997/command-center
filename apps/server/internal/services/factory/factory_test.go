@@ -1,0 +1,94 @@
+package factory_test
+
+import (
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
+)
+
+const doc = "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps:\n    - name: implement\n"
+
+func open(t *testing.T) *factory.Module {
+	t.Helper()
+	return factory.New(cctest.Pool(cctest.Store(t)))
+}
+
+func TestModule_Apply(t *testing.T) {
+	t.Parallel()
+	m := open(t)
+
+	first, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(doc)})
+	if err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	if want := (factory.Applied{Name: "w", Revision: 1, Changed: true}); first != want {
+		t.Errorf("first Apply = %+v, want %+v", first, want)
+	}
+
+	same, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(doc)})
+	if err != nil {
+		t.Fatalf("Apply again: %v", err)
+	}
+	if want := (factory.Applied{Name: "w", Revision: 1}); same != want {
+		t.Errorf("unchanged Apply = %+v, want %+v and no new revision", same, want)
+	}
+
+	edited := "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  maxFixRounds: 1\n  steps:\n    - name: implement\n    - name: pr\n"
+	next, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(edited)})
+	if err != nil {
+		t.Fatalf("Apply edited: %v", err)
+	}
+	if want := (factory.Applied{Name: "w", Revision: 2, Changed: true}); next != want {
+		t.Errorf("edited Apply = %+v, want %+v", next, want)
+	}
+
+	got, err := m.Workflows(t.Context())
+	if err != nil {
+		t.Fatalf("Workflows: %v", err)
+	}
+	w := got["w"]
+	if w.Ref.Revision != 2 || w.MaxFixRounds != 1 || len(w.Steps) != 2 {
+		t.Errorf("Workflows()[w] = %+v, want revision 2, one fix round and two steps", w)
+	}
+}
+
+func TestModule_Apply_invalid(t *testing.T) {
+	t.Parallel()
+	m := open(t)
+
+	if _, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte("kind: Nope")}); err == nil {
+		t.Error("Apply of an invalid document succeeded, want an error")
+	}
+	got, err := m.Workflows(t.Context())
+	if err != nil || len(got) != 0 {
+		t.Errorf("Workflows after a refused apply = %v, %v, want none", got, err)
+	}
+}
+
+func TestModule_ApplyBuiltins(t *testing.T) {
+	t.Parallel()
+	m := open(t)
+
+	for range 2 {
+		if err := m.ApplyBuiltins(t.Context()); err != nil {
+			t.Fatalf("ApplyBuiltins: %v", err)
+		}
+	}
+	stored, err := m.Workflows(t.Context())
+	if err != nil {
+		t.Fatalf("Workflows: %v", err)
+	}
+	builtin, err := factory.Builtin()
+	if err != nil {
+		t.Fatalf("Builtin: %v", err)
+	}
+	if diff := cmp.Diff(builtin, stored); diff != "" {
+		t.Errorf("stored builtins differ from the embedded YAML (-want +got):\n%s", diff)
+	}
+	if v1 := stored["v1"]; len(v1.Steps) != 7 || v1.MaxFixRounds != 2 || v1.Steps[0].Command != "setup" {
+		t.Errorf("stored v1 = %+v, want seven steps, two fix rounds and a setup command", v1)
+	}
+}
