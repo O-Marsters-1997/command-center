@@ -168,7 +168,7 @@ function FootItem(props: { item: NavItem }) {
 function Head(props: { state: RailState; nav: RailNav }) {
   return (
     <div
-      class="flex h-(--bar-h) flex-none items-center gap-1 pr-2.5 pl-2 min-phone:group-data-[collapsed]/app:h-auto min-phone:group-data-[collapsed]/app:flex-col min-phone:group-data-[collapsed]/app:px-0 min-phone:group-data-[collapsed]/app:pt-3 min-phone:group-data-[collapsed]/app:pb-2"
+      class="flex h-bar flex-none items-center gap-1 pr-2.5 pl-2 min-phone:group-data-[collapsed]/app:h-auto min-phone:group-data-[collapsed]/app:flex-col min-phone:group-data-[collapsed]/app:px-0 min-phone:group-data-[collapsed]/app:pt-3 min-phone:group-data-[collapsed]/app:pb-2"
       id="sidebar-head"
     >
       <details class="group/scope relative mr-auto min-w-0 min-phone:group-data-[collapsed]/app:mr-0" data-scope-menu>
@@ -276,7 +276,7 @@ function Sidebar(props: { state: RailState }) {
   const view = useView<Rail>(() => railPath(`${location.pathname}${location.search}`), railKey);
   return (
     <aside
-      class="sticky top-0 flex h-screen w-(--rail-w) flex-none flex-col overflow-hidden border-r border-r-border-soft bg-rail-bg max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:overflow-y-auto max-phone:border-r-0 max-phone:group-data-[menu]/app:flex min-phone:group-data-[collapsed]/app:w-(--rail-w-collapsed)"
+      class="sticky top-0 flex h-screen w-rail flex-none flex-col overflow-hidden border-r border-r-border-soft bg-rail-bg max-phone:hidden max-phone:h-auto max-phone:min-h-screen max-phone:w-full max-phone:overflow-y-auto max-phone:border-r-0 max-phone:group-data-[menu]/app:flex min-phone:group-data-[collapsed]/app:w-rail-collapsed"
       id="sidebar"
       aria-label="sections"
     >
@@ -353,7 +353,7 @@ export function Shell(props: { children?: JSX.Element }) {
   );
   return (
     <div
-      class="group/app grid min-h-screen grid-cols-[var(--rail-w)_minmax(0,1fr)] data-[collapsed]:grid-cols-[var(--rail-w-collapsed)_minmax(0,1fr)] max-phone:grid-cols-[minmax(0,1fr)]"
+      class="group/app grid min-h-screen grid-cols-[var(--spacing-rail)_minmax(0,1fr)] data-[collapsed]:grid-cols-[var(--spacing-rail-collapsed)_minmax(0,1fr)] max-phone:grid-cols-[minmax(0,1fr)]"
       data-collapsed={state.collapsed() ? "" : undefined}
       data-menu={state.menu() ? "" : undefined}
     >
