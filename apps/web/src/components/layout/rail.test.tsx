@@ -89,6 +89,17 @@ test("the rail renders each group, its rows, the limits and the health alert fro
   expect(requested[0]).toBe("/api/rail?current=%2Ftickets");
 });
 
+test("a row whose latest push has protected paths shows the protected flag", async () => {
+  body = railWith({
+    groups: [group({ rows: [row({ title: "Touches CI", protected: true }), row({ url: "sandbox://CC-9", title: "Plain" })] })],
+  });
+
+  const { container } = await mount();
+
+  const flags = [...container.querySelectorAll('[data-rail="protected"]')];
+  expect(flags.map((el) => el.closest("a")?.querySelector('[data-rail="title"]')?.textContent)).toEqual(["Touches CI"]);
+});
+
 test("a group's fold and the collapse persist in localStorage and not in cookies", async () => {
   body = railWith({ groups: [group({})] });
   const first = await mount();

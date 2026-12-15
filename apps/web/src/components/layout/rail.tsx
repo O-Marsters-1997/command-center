@@ -67,6 +67,11 @@ function Row(props: { row: RailRow }) {
         <span data-rail="time" class={railHidden}>
           {props.row.trail}
         </span>
+        <Show when={props.row.protected}>
+          <span data-rail="protected" class="flag" title="Protected paths">
+            protected
+          </span>
+        </Show>
         <Show when={props.row.unread}>
           <span data-rail="unread" class="size-1.5 flex-none rounded-full bg-s-attention">
             <span class="sr-only">New output</span>

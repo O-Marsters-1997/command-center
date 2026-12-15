@@ -33,6 +33,7 @@ export function row(over: Partial<RailRow>): RailRow {
     trail: "12m",
     current: false,
     unread: false,
+    protected: false,
     ...over,
   };
 }

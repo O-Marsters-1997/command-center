@@ -181,7 +181,8 @@ func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.P
 	}
 	section := reconcile.ProtectedSection(protected)
 
-	if obs.PRs[t.Ref()].State != derive.Open {
+	pr := obs.PRs[t.Ref()]
+	if pr.State != derive.Open {
 		body := l.prBody(tk, t.URL, p.Body)
 		var labels []string
 		if section != "" {
@@ -194,8 +195,7 @@ func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.P
 		}
 	} else if section != "" && !sameProtectedPaths(protected, e.LastPush) {
 		body := strings.TrimSpace(l.prBody(tk, t.URL, p.Body) + "\n\n" + section)
-		number := obs.PRs[t.Ref()].Number
-		if err := l.forge.EditPR(ctx, repoPath, number, body, []string{reconcile.ProtectedLabel}); err != nil {
+		if err := l.forge.EditPR(ctx, repoPath, pr.Number, body, []string{reconcile.ProtectedLabel}); err != nil {
 			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	}
