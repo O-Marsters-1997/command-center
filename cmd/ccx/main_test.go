@@ -252,6 +252,19 @@ func TestRun_QueueCommands(t *testing.T) {
 		}
 	})
 
+	t.Run("launch pause and resume print the requested state", func(t *testing.T) {
+		t.Parallel()
+		for sub, want := range map[string]string{"pause": `{"paused":true}`, "resume": `{"paused":false}`} {
+			var out bytes.Buffer
+			if err := run(t.Context(), []string{"-url", srv.URL, "launch", sub, "--json"}, &out); err != nil {
+				t.Fatalf("run launch %s: %v", sub, err)
+			}
+			if got := strings.TrimSpace(out.String()); got != want {
+				t.Errorf("launch %s --json = %q, want %q", sub, got, want)
+			}
+		}
+	})
+
 	t.Run("launch wait returns once the ticket is running", func(t *testing.T) {
 		t.Parallel()
 		if err := run(t.Context(), []string{"-url", srv.URL, "launch", "o/r#1", "--wait"}, &bytes.Buffer{}); err != nil {

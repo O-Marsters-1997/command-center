@@ -23,6 +23,8 @@ var schemas = map[string]any{
 	"comments":        CommentOutput{},
 	"request-changes": view.SentRequest{},
 	"launch-preview":  LaunchPreviewOutput{},
+	"launch-pause":    LaunchPauseOutput{},
+	"launch-resume":   LaunchPauseOutput{},
 }
 
 // Commands lists the commands Schema answers for, sorted.

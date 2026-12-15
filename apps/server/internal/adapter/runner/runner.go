@@ -114,6 +114,8 @@ func buildArgv(cfg SpawnConfig) []string {
 	return argv
 }
 
+const SpawnedRunEnv = "CCX_SPAWNED_RUN"
+
 func stripAPIKey(environ []string) []string {
 	out := make([]string, 0, len(environ))
 	for _, kv := range environ {
