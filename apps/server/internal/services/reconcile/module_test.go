@@ -46,6 +46,10 @@ func TestModule_Load(t *testing.T) {
 		t.Fatalf("PlanInput: %v", err)
 	}
 	want.FiveHour = 0.42
+	want.Workflows = map[reconcile.WorkflowRef]reconcile.Workflow{}
+	for _, w := range reconciletest.Workflows(t) {
+		want.Workflows[w.Ref] = w
+	}
 	got, err := m.Load(t.Context())
 	if err != nil {
 		t.Fatalf("Load: %v", err)

@@ -261,7 +261,7 @@ func deriveWorkflowPass(t *testing.T) {
 		},
 		{
 			name:     "a launch with no run starts on the launch's pinned revision",
-			launched: v1r2.Ref, state: derive.Queued, reason: "next step: scout", wantFlown: true,
+			launched: v1r2.Ref, state: derive.Queued, reason: "waiting for a slot", wantFlown: true,
 		},
 		{
 			name: "a failed single-step workflow keeps its own reason", ran: v0.Ref, launched: v1.Ref, last: run("implement", failed),

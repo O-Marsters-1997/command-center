@@ -2,5 +2,7 @@ apiVersion: ccx/v1
 kind: Workflow
 name: v0
 factory:
+  messages: implement
   steps:
     - name: implement
+      resumes: true

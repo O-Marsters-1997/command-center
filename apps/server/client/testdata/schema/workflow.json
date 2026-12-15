@@ -35,6 +35,9 @@
         "onFailure": {
           "type": "string"
         },
+        "messages": {
+          "type": "string"
+        },
         "steps": {
           "items": {
             "$ref": "#/$defs/StepDoc"
@@ -70,6 +73,9 @@
           "type": "string"
         },
         "writes": {
+          "type": "boolean"
+        },
+        "resumes": {
           "type": "boolean"
         }
       },
