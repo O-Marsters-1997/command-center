@@ -6,8 +6,8 @@ import { Icon, type IconName } from "./icon.tsx";
 const pill = tv({
   slots: {
     bar: "contents",
-    tabs: "inline-flex self-end gap-0.5 mb-4 p-0.5 border border-border rounded-full bg-surface-2 max-phone:max-w-full max-phone:overflow-x-auto",
-    tab: "inline-flex items-center gap-1 min-h-7 px-3 border-0 rounded-full bg-transparent text-fg-2 font-medium font-[inherit] no-underline cursor-pointer focus-visible:shadow-focus aria-[current=page]:bg-surface aria-[current=page]:text-fg aria-[current=page]:shadow-[0_0_0_1px_var(--color-border),0_1px_0_var(--color-shadow-hairline)] aria-selected:bg-surface aria-selected:text-fg aria-selected:shadow-[0_0_0_1px_var(--color-border),0_1px_0_var(--color-shadow-hairline)] max-phone:h-auto max-phone:min-h-(--hit-min) max-phone:whitespace-nowrap",
+    tabs: "inline-flex self-end gap-0.5 mb-4 p-0.5 rounded-sm bg-hover max-phone:max-w-full max-phone:overflow-x-auto",
+    tab: "inline-flex items-center gap-1 h-[26px] px-2.5 border-0 rounded-xs bg-transparent text-muted font-medium whitespace-nowrap transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:text-fg font-[inherit] no-underline cursor-pointer focus-visible:shadow-focus aria-[current=page]:bg-raised aria-[current=page]:text-fg aria-[current=page]:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)] aria-selected:bg-raised aria-selected:text-fg aria-selected:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)] max-phone:h-auto max-phone:min-h-(--hit-min)",
   },
 });
 

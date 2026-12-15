@@ -1,19 +1,20 @@
 import { createSignal, For, Show } from "solid-js";
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
-import { useLocation } from "@solidjs/router";
+import { useLocation, useNavigate } from "@solidjs/router";
 import { shortAge } from "../../primitives/clock.ts";
 import { pendingMark } from "../../lib/launch-styles.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button as buttonClass } from "@cc/ui/button.tsx";
-import { pillTab, pillTabs } from "@cc/ui/tabs.tsx";
-import { Badge, badge } from "@cc/ui/badge.tsx";
+import { FilterChip } from "@cc/ui/filter-chip.tsx";
+import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
+import { Badge } from "@cc/ui/badge.tsx";
+import { sectionCount } from "../../lib/page-styles.ts";
 import { Dialog } from "@cc/ui/dialog.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
 import { useView } from "../../api/views.ts";
-import { sectionCount } from "../../lib/page-styles.ts";
 import { LaunchConsole } from "../../primitives/launch-console.tsx";
 import { PageBar } from "@cc/ui/page-header.tsx";
 import { Tooltip } from "@cc/ui/tooltip.tsx";
@@ -38,7 +39,6 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 const cardLine = "m-0 line-clamp-2 text-xs leading-[1.45] text-muted";
 const ghostLink = buttonClass({ variant: "ghost", small: true, class: "w-full" });
-const scopeTabs = pillTabs({ class: "max-w-full overflow-x-auto [scrollbar-width:none]" });
 
 function Mark(props: { mark: ProjectMark }) {
   return (
@@ -56,37 +56,20 @@ function Age(props: { age: AgeValue }) {
   );
 }
 
-function Tab(props: { tab: ScopeTab }) {
-  return (
-    <a class={pillTab()} href={props.tab.path} aria-current={props.tab.current ? "page" : undefined}>
-      <Mark mark={props.tab.mark} />
-      {props.tab.label}
-      <Show when={props.tab.count}>
-        {" "}
-        <span class={sectionCount}>{props.tab.count}</span>
-      </Show>
-    </a>
-  );
-}
-
 function Chip(props: { tab: ScopeTab }) {
+  const navigate = useNavigate();
   return (
-    <a
-      class={badge({
-        variant: "outline",
-        class:
-          "max-w-64 no-underline transition-[background,border-color] duration-(--motion-fast) ease-out hover:bg-surface-2 hover:no-underline aria-[current=true]:border-accent-line aria-[current=true]:bg-accent-soft aria-[current=true]:text-fg [&_svg]:size-3 [&_svg]:stroke-2",
-      })}
-      href={props.tab.path}
-      aria-current={props.tab.current ? "true" : undefined}
-      title={props.tab.current ? "Remove this filter" : undefined}
+    <FilterChip
+      pressed={props.tab.current}
+      count={props.tab.current ? "" : String(props.tab.count)}
+      class="max-w-64"
+      onClick={() => navigate(props.tab.path)}
     >
-      <Mark mark={props.tab.mark} />
       <span class="truncate">{props.tab.label}</span>
-      <Show when={props.tab.current} fallback={<span class="text-meta">{props.tab.count}</span>}>
+      <Show when={props.tab.current}>
         <Icon name="x" />
       </Show>
-    </a>
+    </FilterChip>
   );
 }
 
@@ -232,6 +215,7 @@ function Card(props: {
 
 export function FactoryPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const view = useView<Factory>(() => `/factory${location.search}`, "url");
   const [ask, setAsk] = createSignal<Ask>();
   const [failure, setFailure] = createSignal("");
@@ -312,16 +296,15 @@ export function FactoryPage() {
 
           <Show when={!view.empty && view.tab === TabPipeline}>
             <nav class="mb-4" aria-label="Factory scope">
-              <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div class={scopeTabs} aria-label="Project">
-                  <Tab tab={view.scope.all_projects} />
-                  <For each={view.scope.projects}>{(tab) => <Tab tab={tab} />}</For>
-                </div>
+              <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
                 <div class="flex items-center gap-2">
                   <span class="text-xs font-medium text-muted">Group by</span>
-                  <div class={scopeTabs} aria-label="Group by">
-                    <For each={view.lane_tabs}>{(tab) => <Tab tab={tab} />}</For>
-                  </div>
+                  <ToggleGroup
+                    label="Group by"
+                    options={view.lane_tabs.map((tab) => ({ value: tab.path, label: tab.label }))}
+                    value={view.lane_tabs.find((tab) => tab.current)?.path ?? ""}
+                    onChange={navigate}
+                  />
                 </div>
               </div>
               <Show when={items(view.scope.features).length > 1 || items(view.scope.repos).length > 1}>

@@ -35,6 +35,21 @@ test("a keypress activates the visible data-key control", async () => {
   expect(showModal).toHaveBeenCalledOnce();
 });
 
+test("a click on the shortcuts backdrop closes the sheet, a click inside does not", async () => {
+  vi.stubGlobal("fetch", api);
+  const App = createApp(memoryHistory("/tickets"));
+  const { container } = render(() => <App />);
+  const dialog = container.querySelector<HTMLDialogElement>("#key-sheet");
+  if (!dialog) throw new Error("shell is missing the shortcuts dialog");
+  const close = vi.fn();
+  dialog.close = close;
+
+  dialog.querySelector("h2")?.click();
+  expect(close).not.toHaveBeenCalled();
+  dialog.click();
+  expect(close).toHaveBeenCalledOnce();
+});
+
 test("the help sheet lists the keymap groups from JSON", async () => {
   vi.stubGlobal("fetch", api);
   const App = createApp(memoryHistory("/tickets"));

@@ -458,6 +458,9 @@ function Modal(props: { path: string; feature: string }) {
       data-component="dialog"
       class={slots.panel({ class: `${nativePanel} ${widePanel}` })}
       aria-labelledby="launch-dialog-title"
+      onClick={(e) => {
+        if (e.target === dialog) dialog.close();
+      }}
       onClose={() => navigate(cancelHref(props.feature))}
     >
       <Errored

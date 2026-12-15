@@ -58,45 +58,45 @@ colors:
   sheen-strong: "oklch(1 0 0 / 0.14)"
 typography:
   display:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontFamily: "\"Inter\", system-ui, sans-serif"
     fontSize: "22px"
     fontWeight: 590
     lineHeight: 1.25
     letterSpacing: "-0.016em"
     fontFeature: "\"cv01\", \"ss03\""
   title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontFamily: "\"Inter\", system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 590
     lineHeight: 1.45
     letterSpacing: "-0.016em"
   read:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontFamily: "\"Inter\", system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.7
     letterSpacing: "0"
   md:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontFamily: "\"Inter\", system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: "0"
   ui:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontFamily: "\"Inter\", system-ui, sans-serif"
     fontSize: "13.5px"
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: "0"
     fontFeature: "\"cv01\", \"ss03\""
   sm:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontFamily: "\"Inter\", system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: "0"
   xs:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif"
+    fontFamily: "\"Inter\", system-ui, sans-serif"
     fontSize: "11.5px"
     fontWeight: 400
     lineHeight: 1.45
