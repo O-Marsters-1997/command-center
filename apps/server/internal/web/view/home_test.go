@@ -26,7 +26,7 @@ func TestReader_HomeRecap(t *testing.T) {
 		if want := testNow.AddDate(0, 0, -7).Format("Mon 15:04"); recap.Since != want {
 			t.Errorf("Recap.Since = %q, want %q", recap.Since, want)
 		}
-		if want := "1 merged, 1 closed · $2.00 · since " + recap.Since; recap.Meta != want {
+		if want := "1 merged, 1 closed · $1.50 · since " + recap.Since; recap.Meta != want {
 			t.Errorf("Recap.Meta = %q, want %q", recap.Meta, want)
 		}
 		if len(recap.Rows) != 2 || recap.DoneLine != "See all 2 done tickets" || recap.DonePath != "/tickets?filter=done" {

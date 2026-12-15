@@ -18,7 +18,6 @@ import (
 const (
 	killedRunAssistantLine = `{"type":"assistant","request_id":"r1","message":{"model":"claude-sonnet-5",` +
 		`"usage":{"input_tokens":12,"output_tokens":8},"content":[]}}` + "\n"
-	killedRunResultLine = `{"type":"result","total_cost_usd":0.42}` + "\n"
 )
 
 func TestDispose(t *testing.T) {
@@ -153,26 +152,18 @@ func TestDispose(t *testing.T) {
 		return spent.CCUSD, runs[0].Readings
 	}
 
-	t.Run("a killed run with an unsettled log records no cost", func(t *testing.T) {
+	t.Run("a killed run with an unsettled log records its token weight", func(t *testing.T) {
 		t.Parallel()
 		cost, readings := disposeKilledRun(t, killedRunAssistantLine+
 			`{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{`+
 			`"five_hour":{"utilization":0.05,"resetsAt":1787665200}}}}`+"\n"+`{"type":"result","total_cost_usd":`)
 
-		if cost[agentlog.FiveHour] != 0 {
-			t.Errorf("CCCostUSD()[five_hour] = %v, want 0", cost[agentlog.FiveHour])
+		want := agentlog.Weight(agentlog.RequestUsage{Model: "claude-sonnet-5", Input: 12, Output: 8})
+		if cost[agentlog.FiveHour] != want {
+			t.Errorf("CCCostUSD()[five_hour] = %v, want %v", cost[agentlog.FiveHour], want)
 		}
 		if len(readings) != 1 || readings[0].Window != agentlog.FiveHour || readings[0].Utilization != 0.05 {
 			t.Errorf("usage.RecordRun readings = %+v, want one five_hour reading at 0.05", readings)
-		}
-	})
-
-	t.Run("a killed run whose log settled records its cost", func(t *testing.T) {
-		t.Parallel()
-		cost, _ := disposeKilledRun(t, killedRunAssistantLine+killedRunResultLine)
-
-		if cost[agentlog.FiveHour] != 0.42 {
-			t.Errorf("CCCostUSD()[five_hour] = %v, want 0.42", cost[agentlog.FiveHour])
 		}
 	})
 }

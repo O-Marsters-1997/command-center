@@ -23,7 +23,7 @@ func TestParseMetrics(t *testing.T) {
 		want    agentlog.RunMetrics
 	}{
 		{
-			name:    "a settled run reads cost off the result line",
+			name:    "a settled run reads usage off the result line",
 			fixture: "run27.jsonl",
 			want: agentlog.RunMetrics{
 				Wall: option.Some(561464 * time.Millisecond),

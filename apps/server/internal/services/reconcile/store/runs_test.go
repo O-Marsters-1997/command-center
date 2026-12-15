@@ -171,7 +171,7 @@ func TestStore_RecordDisposition(t *testing.T) {
 			{
 				name: "written alongside the outcome without cost or requests",
 				metrics: option.Some(agentlog.RunMetrics{
-					CostUSD: option.Some(1.5), Requests: []agentlog.RequestUsage{{Output: 9}},
+					Weight: 1.5, Requests: []agentlog.RequestUsage{{Output: 9}},
 					Wall: option.Some(2 * time.Second), Turns: 3, Input: 1, CacheWrite: 2, CacheRead: 3, Output: 4,
 					Tools: map[string]int{"Bash": 2},
 				}),

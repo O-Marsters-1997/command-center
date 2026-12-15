@@ -24,6 +24,18 @@ func TestWeight(t *testing.T) {
 		}
 	})
 
+	t.Run("a run's metrics weight is its token weight, not the stream's cost", func(t *testing.T) {
+		t.Parallel()
+		const run27TotalCostUSD = 8.2887992
+		metrics, err := agentlog.ParseMetrics("testdata/run27.jsonl")
+		if err != nil {
+			t.Fatalf("ParseMetrics(run27.jsonl) error = %v", err)
+		}
+		if off := math.Abs(metrics.Weight-run27TotalCostUSD) / run27TotalCostUSD; off > 0.01 {
+			t.Errorf("ParseMetrics(run27).Weight = %v, want within 1%% of %v", metrics.Weight, run27TotalCostUSD)
+		}
+	})
+
 	t.Run("prices by model tier, unknown as sonnet", func(t *testing.T) {
 		t.Parallel()
 		weigh := func(model string) float64 {
