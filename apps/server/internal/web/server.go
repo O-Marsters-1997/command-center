@@ -108,6 +108,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	s.view = view.NewReader(d.Reconcile, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
 	s.view.UseDisk(d.Disk)
+	s.view.UseFactory(d.Factory)
 	mux := http.NewServeMux()
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", viewRoute(s, s.expand))
@@ -138,6 +139,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/workflows", s.handle(s.handleWorkflowList))
 	mux.Handle("POST /api/workflows", s.handle(s.handleWorkflowApply))
 	mux.Handle("POST /api/workflows/preview", s.handle(s.handleWorkflowPreview))
+	mux.Handle("POST /api/bindings", s.handle(s.handleBind))
+	mux.Handle("POST /api/bindings/delete", s.handle(s.handleUnbind))
 	mux.Handle("GET /api/workflows/preview/{token}", s.handle(s.handleWorkflowPreviewPage))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/match", s.handle(s.handleRepoMatch))
@@ -472,16 +475,31 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "%w", err)
 	}
-	workflow := cmp.Or(r.FormValue("workflow"), config.DefaultWorkflow)
 	heads, err := s.reconcile.CurrentWorkflows(r.Context())
 	if err != nil {
 		return fmt.Errorf("list workflows: %w", err)
 	}
-	if !slices.ContainsFunc(heads, func(ref reconcile.WorkflowRef) bool { return ref.Name == workflow }) {
-		return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
+	workflows := map[string]string{}
+	if override := r.FormValue("workflow"); override != "" {
+		for _, u := range requested {
+			workflows[u] = override
+		}
+	} else {
+		resolved, err := s.view.ResolveTickets(ctx, requested)
+		if err != nil {
+			return err
+		}
+		for u, res := range resolved {
+			workflows[u] = res.Workflow.Name
+		}
 	}
-	if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {
-		return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
+	for _, workflow := range workflows {
+		if !slices.ContainsFunc(heads, func(ref reconcile.WorkflowRef) bool { return ref.Name == workflow }) {
+			return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
+		}
+		if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {
+			return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
+		}
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
 	base, err := snap.Preview(derive.TicketURLs(requested), "")
@@ -504,16 +522,20 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		hashes[string(row.Ticket.URL)] = row.PromptHash
 	}
 
-	group, err := randomGroup()
-	if err != nil {
-		return fmt.Errorf("pick launch group: %w", err)
-	}
-
+	groups := map[string]string{}
 	now := s.clock.Now()
 	for _, ticketURL := range requested {
+		name := workflows[ticketURL]
+		group, ok := groups[name]
+		if !ok {
+			if group, err = randomGroup(); err != nil {
+				return fmt.Errorf("pick launch group: %w", err)
+			}
+			groups[name] = group
+		}
 		launch := reconcile.LaunchRequest{
 			Ticket: ticketURL, PromptHash: hashes[ticketURL], Group: group,
-			Context: launchContext, Choice: choice, Workflow: workflow, At: now,
+			Context: launchContext, Choice: choice, Workflow: name, At: now,
 		}
 		if err := s.reconcile.QueueLaunch(ctx, launch); err != nil {
 			return fmt.Errorf("queue launch intent: %w", err)

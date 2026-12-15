@@ -18,7 +18,7 @@ export async function launchWithDefaults(feature: string) {
   const body = new URLSearchParams([
     ["model", modal.default_model],
     ["effort", ""],
-    ["workflow", modal.workflow],
+    ["workflow", ""],
   ]);
   for (const c of launchable) {
     body.append("ticket", c.url);

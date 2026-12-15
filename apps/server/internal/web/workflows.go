@@ -54,3 +54,32 @@ func (s *Server) handleWorkflowList(w http.ResponseWriter, r *http.Request) erro
 	}
 	return writeJSON(w, out)
 }
+
+type bindingRequest struct {
+	Level    string `json:"level"`
+	Target   string `json:"target"`
+	Workflow string `json:"workflow"`
+}
+
+func (s *Server) handleBind(w http.ResponseWriter, r *http.Request) error {
+	var in bindingRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxWorkflowBytes)).Decode(&in); err != nil {
+		return handlers.Errorf(http.StatusBadRequest, "decode binding: %v", err)
+	}
+	b := factory.Binding{Level: factory.Level(in.Level), Target: in.Target, Workflow: in.Workflow}
+	if err := s.factory.Bind(r.Context(), b); err != nil {
+		return handlers.Errorf(http.StatusBadRequest, "%v", err)
+	}
+	return writeJSON(w, in)
+}
+
+func (s *Server) handleUnbind(w http.ResponseWriter, r *http.Request) error {
+	var in bindingRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxWorkflowBytes)).Decode(&in); err != nil {
+		return handlers.Errorf(http.StatusBadRequest, "decode binding: %v", err)
+	}
+	if err := s.factory.Unbind(r.Context(), factory.Level(in.Level), in.Target); err != nil {
+		return handlers.Errorf(http.StatusBadRequest, "%v", err)
+	}
+	return writeJSON(w, in)
+}

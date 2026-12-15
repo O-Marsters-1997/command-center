@@ -177,29 +177,29 @@ function Composer(props: { modal: LaunchModal }) {
         <Separator />
         <Show
           when={props.modal.workflows.length > 1}
-          fallback={<input type="hidden" name="workflow" value={props.modal.workflow} />}
+          fallback={<input type="hidden" name="workflow" value="" />}
         >
           <span class={picker}>
             <Select
               variant="bare"
               name="workflow"
               label="Workflow"
-              value={props.modal.workflow}
-              options={props.modal.workflows.map((w) => ({ value: w, label: w }))}
+              value=""
+              options={[{ value: "", label: "Bound" }, ...props.modal.workflows.map((w) => ({ value: w, label: w }))]}
             />
           </span>
           <Separator />
         </Show>
-        <Show when={props.modal.candidates[0]?.workflow}>
+        <For each={props.modal.launches}>
           {(pin) => (
             <>
               <span class={composerChip} data-launch-pin>
-                {pin().name} r{pin().revision}
+                {pin.name} r{pin.revision} ({pin.bound_by})
               </span>
               <Separator />
             </>
           )}
-        </Show>
+        </For>
         <span class={composerChip}>
           <Icon name="branch" />
           base {props.modal.candidates[0]?.base ?? "origin/main"}

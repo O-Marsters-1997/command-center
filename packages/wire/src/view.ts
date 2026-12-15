@@ -258,11 +258,13 @@ export interface LaunchModal {
   efforts: Choice[];
   workflows: string[];
   workflow: string;
+  launches: WorkflowRef[];
   candidates: Candidate[];
 }
 export interface WorkflowRef {
   name: string;
   revision: number /* int */;
+  bound_by: string;
 }
 export interface LaunchPicker {
   features: viewkit.LaunchFeature[];

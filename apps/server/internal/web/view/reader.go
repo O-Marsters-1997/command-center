@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	memorysvc "github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -211,7 +212,10 @@ type Reader struct {
 	memory           *memorysvc.Module
 	repos            *repos.Module
 	disk             *published.DiskReadings
+	factory          *factory.Module
 }
+
+func (r *Reader) UseFactory(f *factory.Module) { r.factory = f }
 
 func (r *Reader) UseDisk(d *published.DiskReadings) { r.disk = d }
 

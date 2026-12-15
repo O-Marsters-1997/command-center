@@ -340,6 +340,8 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 					},
 				}},
 			},
+			bindingCommand("bind", "bind a workflow to a feature, project, repo or the default", stdout, stderr),
+			bindingCommand("unbind", "remove a feature, project or repo binding", stdout, stderr),
 			{
 				Name:  "feature",
 				Usage: "manage features",

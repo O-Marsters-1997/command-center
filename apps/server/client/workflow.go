@@ -119,6 +119,46 @@ func (c *Client) PreviewWorkflow(ctx context.Context, in factory.ApplyInput) (Wo
 	return WorkflowPreviewOutput{URL: c.Base + out.Path}, nil
 }
 
+type BindingOutput struct {
+	Level    string `json:"level"`
+	Target   string `json:"target"`
+	Workflow string `json:"workflow"`
+}
+
+func (c *Client) Bind(ctx context.Context, in BindingOutput) (BindingOutput, error) {
+	return c.postBinding(ctx, "/api/bindings", in)
+}
+
+func (c *Client) Unbind(ctx context.Context, in BindingOutput) (BindingOutput, error) {
+	return c.postBinding(ctx, "/api/bindings/delete", in)
+}
+
+func (c *Client) postBinding(ctx context.Context, path string, in BindingOutput) (BindingOutput, error) {
+	payload, err := json.Marshal(in)
+	if err != nil {
+		return BindingOutput{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("encode binding: %v", err)}
+	}
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+path, bytes.NewReader(payload))
+	if err != nil {
+		return BindingOutput{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
+	}
+	req.Header.Set("Content-Type", "application/json")
+	status, body, err := c.send(http.DefaultClient, req)
+	if err != nil {
+		return BindingOutput{}, err
+	}
+	if status != http.StatusOK {
+		return BindingOutput{}, refused(status, body)
+	}
+	var out BindingOutput
+	if err := json.Unmarshal(body, &out); err != nil {
+		return BindingOutput{}, &Error{Code: ExitRefused, Message: fmt.Sprintf("decode binding: %v", err)}
+	}
+	return out, nil
+}
+
 func (c *Client) Workflows(ctx context.Context) (WorkflowListOutput, error) {
 	body, err := c.get(ctx, "/api/workflows", nil)
 	if err != nil {
