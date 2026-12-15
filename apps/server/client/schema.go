@@ -10,12 +10,19 @@ import (
 )
 
 var schemas = map[string]any{
-	"status":     view.Status{},
-	"inbox":      view.Inbox{},
-	"ticket":     view.ClientTicket{},
-	"transcript": view.Transcript{},
-	"verb":       view.Queued{},
-	"wait":       view.IntentWait{},
+	"status":          view.Status{},
+	"inbox":           view.Inbox{},
+	"ticket":          view.ClientTicket{},
+	"transcript":      view.Transcript{},
+	"verb":            view.Queued{},
+	"wait":            view.IntentWait{},
+	"launch":          view.Queued{},
+	"repo-track":      view.Queued{},
+	"feature-import":  view.Queued{},
+	"undo":            view.Queued{},
+	"comments":        CommentOutput{},
+	"request-changes": view.SentRequest{},
+	"launch-preview":  LaunchPreviewOutput{},
 }
 
 // Commands lists the commands Schema answers for, sorted.
