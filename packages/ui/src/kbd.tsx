@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 
 export const kbd = tv({
   base: "rounded-[4px] border border-b-[1.5px] border-border bg-raised px-[5px] py-0.5 font-sans font-[500] tracking-normal whitespace-nowrap text-meta",

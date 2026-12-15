@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 
 export const badge = tv({

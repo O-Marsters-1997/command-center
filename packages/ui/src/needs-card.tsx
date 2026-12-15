@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 import { StatusDot } from "./status-dot.tsx";
 

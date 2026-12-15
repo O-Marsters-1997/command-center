@@ -1,6 +1,6 @@
 import { omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 
 export const textarea = tv({
   base: "min-h-20 w-full resize-y rounded-sm border border-border-strong bg-canvas p-2 text-sm text-fg caret-accent placeholder:text-muted focus-visible:border-accent",

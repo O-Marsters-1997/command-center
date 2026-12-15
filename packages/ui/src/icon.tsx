@@ -1,5 +1,5 @@
 import { Match, Switch } from "solid-js";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 
 export const icon = tv({
   base: "flex-none fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.2] [:where(&)]:size-4",
