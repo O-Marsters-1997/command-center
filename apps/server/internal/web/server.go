@@ -46,6 +46,7 @@ type Server struct {
 	nudger     Nudger
 	build      string
 	pushable   pushableCache
+	previews   workflowPreviews
 	agentCmd   []string
 	hub        *stream.Hub
 	heartbeat  time.Duration
@@ -129,6 +130,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
 	mux.Handle("GET /api/workflows", s.handle(s.handleWorkflowList))
 	mux.Handle("POST /api/workflows", s.handle(s.handleWorkflowApply))
+	mux.Handle("POST /api/workflows/preview", s.handle(s.handleWorkflowPreview))
+	mux.Handle("GET /api/workflows/preview/{token}", s.handle(s.handleWorkflowPreviewPage))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/match", s.handle(s.handleRepoMatch))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))

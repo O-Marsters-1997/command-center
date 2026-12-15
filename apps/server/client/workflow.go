@@ -87,6 +87,38 @@ func (c *Client) ApplyWorkflow(ctx context.Context, in factory.ApplyInput) (Work
 	return out, nil
 }
 
+type WorkflowPreviewOutput struct {
+	URL string `json:"url"`
+}
+
+func (c *Client) PreviewWorkflow(ctx context.Context, in factory.ApplyInput) (WorkflowPreviewOutput, error) {
+	payload, err := json.Marshal(in)
+	if err != nil {
+		return WorkflowPreviewOutput{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("encode workflow: %v", err)}
+	}
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+"/api/workflows/preview", bytes.NewReader(payload))
+	if err != nil {
+		return WorkflowPreviewOutput{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
+	}
+	req.Header.Set("Content-Type", "application/json")
+	status, body, err := c.send(http.DefaultClient, req)
+	if err != nil {
+		return WorkflowPreviewOutput{}, err
+	}
+	if status != http.StatusOK {
+		return WorkflowPreviewOutput{}, refused(status, body)
+	}
+	var out struct {
+		Path string `json:"path"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		return WorkflowPreviewOutput{}, &Error{Code: ExitRefused, Message: fmt.Sprintf("decode workflow preview: %v", err)}
+	}
+	return WorkflowPreviewOutput{URL: c.Base + out.Path}, nil
+}
+
 func (c *Client) Workflows(ctx context.Context) (WorkflowListOutput, error) {
 	body, err := c.get(ctx, "/api/workflows", nil)
 	if err != nil {
