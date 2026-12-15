@@ -26,6 +26,7 @@ const candidate = (over: Partial<Candidate> & { url: string }): Candidate => ({
   prompt_hash: `hash-${over.url}`,
   meta: "acme/alpha",
   blocked_by: [],
+  workflow: { name: "v1", revision: 3 },
   ...over,
 });
 
@@ -91,6 +92,7 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   expect(container.querySelector("[data-launch-summary]")?.textContent).toBe("Launches 1 now, arms 1 for later");
   expect(container.querySelector("details summary")?.textContent).toContain("Already in flight or armed");
   expect(container.querySelector("#launch-dialog-title")?.textContent).toBe("Launch The x feature");
+  expect(container.querySelector("[data-launch-pin]")?.textContent).toBe("v1 r3");
   const panel = container.querySelector("[data-launch-preview]")?.textContent ?? "";
   expect(panel).toContain("1 of 4 slots in use");
   expect(panel).toContain("Resets in 1h 48m");
