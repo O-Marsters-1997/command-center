@@ -1,4 +1,4 @@
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 
 export const skeleton = tv({
   base: "block h-4 w-full rounded-sm bg-surface-2 motion-safe:animate-pulse",

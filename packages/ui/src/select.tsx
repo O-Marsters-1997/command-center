@@ -1,6 +1,6 @@
 import { Select as Primitive } from "@kobalte/core/select";
 import { createSignal, Show } from "solid-js";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 import { Icon } from "./icon.tsx";
 
 export type SelectOption = { value: string; label: string };

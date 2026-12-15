@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 
 export const toast = tv({
   base: "fixed bottom-18 left-1/2 z-60 m-0 flex min-h-[38px] max-w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg bg-fg px-3.5 py-2 text-sm text-surface shadow-overlay animate-[toast-out_4s_forwards] has-[button]:pr-1.5",

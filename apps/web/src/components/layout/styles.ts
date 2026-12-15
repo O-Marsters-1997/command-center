@@ -8,7 +8,7 @@ export const railRow = [
   "relative grid grid-cols-[14px_minmax(0,1fr)_auto] grid-rows-[18px_16px] items-center gap-x-2 rounded-sm px-2 py-[5px] text-fg-2 no-underline",
   "hover:bg-hover aria-[current=page]:bg-selected aria-[current=page]:text-fg",
   "max-phone:grid-rows-[20px_18px] max-phone:px-2.5 max-phone:py-2 max-phone:text-md",
-  "min-phone:group-data-[collapsed]/app:flex min-phone:group-data-[collapsed]/app:h-(--row-h) min-phone:group-data-[collapsed]/app:justify-center min-phone:group-data-[collapsed]/app:p-0",
+  "min-phone:group-data-[collapsed]/app:flex min-phone:group-data-[collapsed]/app:h-row min-phone:group-data-[collapsed]/app:justify-center min-phone:group-data-[collapsed]/app:p-0",
   railFocus,
 ].join(" ");
 
@@ -20,13 +20,13 @@ export const railTrail =
 export const railFeature = `col-[2/-1] row-2 truncate text-sm text-meta ${railHidden}`;
 
 export const railSeeAll = [
-  "flex h-(--row-h) items-center rounded-sm px-2 text-sm text-muted no-underline hover:bg-hover hover:text-fg",
+  "flex h-row items-center rounded-sm px-2 text-sm text-muted no-underline hover:bg-hover hover:text-fg",
   "max-phone:h-11 focus-visible:shadow-focus focus-visible:outline-none",
   railHidden,
 ].join(" ");
 
 export const railGroupHead = [
-  "flex h-(--row-h) cursor-pointer list-none items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-muted",
+  "flex h-row cursor-pointer list-none items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-muted",
   "hover:text-fg max-phone:h-11 [&::-webkit-details-marker]:hidden",
   "min-phone:group-data-[collapsed]/app:pointer-events-none min-phone:group-data-[collapsed]/app:mx-3 min-phone:group-data-[collapsed]/app:h-[9px] min-phone:group-data-[collapsed]/app:rounded-none min-phone:group-data-[collapsed]/app:border-t min-phone:group-data-[collapsed]/app:border-border-soft min-phone:group-data-[collapsed]/app:p-0 min-phone:group-data-[collapsed]/app:[&>*]:hidden",
   "min-phone:group-data-[collapsed]/app:group-first/rg:border-t-0",
@@ -64,11 +64,11 @@ export const railSearch = [
 ].join(" ");
 
 export const scopeList =
-  "absolute top-[calc(var(--row-h)+2px)] left-0 z-20 w-max min-w-[200px] max-w-[360px] rounded-sm bg-overlay p-1 shadow-overlay";
+  "absolute top-[calc(var(--spacing-row)+2px)] left-0 z-20 w-max min-w-[200px] max-w-[360px] rounded-sm bg-overlay p-1 shadow-overlay";
 
 export const scopeTitle = "px-2 pt-1.5 pb-1 text-xs leading-[1.55] text-meta";
 
 export const scopeSeparator = "mx-1.5 my-1 h-px bg-border-soft";
 
 export const scopeLink =
-  "flex h-(--row-h) items-center gap-2.5 rounded-xs px-2 whitespace-nowrap text-fg no-underline hover:bg-hover aria-[current=true]:bg-selected max-phone:min-h-(--hit-min)";
+  "flex h-row items-center gap-2.5 rounded-xs px-2 whitespace-nowrap text-fg no-underline hover:bg-hover aria-[current=true]:bg-selected max-phone:min-h-hit";
