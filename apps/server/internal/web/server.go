@@ -47,7 +47,7 @@ type Server struct {
 	build      string
 	pushable   pushableCache
 	previews   workflowPreviews
-	agentCmd  []string
+	agentCmd   []string
 	hub        *stream.Hub
 	heartbeat  time.Duration
 }
