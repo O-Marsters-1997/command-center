@@ -76,7 +76,7 @@ func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start,
 		}
 	}
 	verify := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.First(len(verify) > 0).UnwrapOr(w.Steps[0]), verify: verify}, nil
+	return start{workflow: w, step: w.Steps[0], verify: verify}, nil
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
@@ -105,9 +105,11 @@ func (l *Loop) advancePass(
 		return l.event(ctx, ticket.URL, reconcile.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
 	verify := t.obs.Settings[ticket.Repo].VerifyCommand
-	pass := slices.Clone(w.Pass(t.input.Passes[url], len(verify) > 0))
+	pass := slices.Clone(w.Pass(t.input.Passes[url]))
 	for i := range pass {
-		pass[i].Handoff = l.readHandoff(pass[i].ID)
+		if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
+			pass[i].Evidence.Handoff = handoff
+		}
 	}
 	baseline, err := l.baseline(ctx, ticket)
 	if err != nil {
@@ -118,8 +120,8 @@ func (l *Loop) advancePass(
 	return err
 }
 
-func passBaseline(in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, hasVerify bool) string {
-	pass := w.Pass(in.Passes[derive.TicketURL(run.TicketID)], hasVerify)
+func passBaseline(in derive.Input, w reconcile.Workflow, run reconcile.PendingRun) string {
+	pass := w.Pass(in.Passes[derive.TicketURL(run.TicketID)])
 	if len(pass) == 0 {
 		return run.BaselineSHA
 	}

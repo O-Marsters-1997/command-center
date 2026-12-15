@@ -61,6 +61,8 @@ func (s *Store) InsertSessionRunSkeleton(
 		SessionID:        nullIfEmpty(r.Session.JoinID),
 		Message:          nullIfEmpty(r.Session.Message),
 		Cause:            nullIfEmpty(string(r.Cause)),
+		InputKind:        string(r.Input.Kind),
+		InputKey:         r.Input.Key,
 	})
 	if err != nil {
 		return 0, "", fmt.Errorf("insert run skeleton for %s: %w", r.Ticket, err)
@@ -101,6 +103,8 @@ func (s *Store) RecordDisposition(ctx context.Context, d Disposition) error {
 		LastMessage:   nullString(d.LastMessage),
 		ID:            int64(d.RunID),
 		IntentOutcome: notNull(string(derive.OutcomeIntent(d.Outcome))),
+		Commits:       int32(d.Commits),
+		Skipped:       d.Skipped,
 	})
 	return matchedRow(n, err, fmt.Sprintf("record disposition for run %d", d.RunID))
 }
@@ -136,12 +140,15 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 	}
 	passes := map[derive.TicketURL][]workflow.StepRun{}
 	for _, row := range rows {
-		outcome, err := parseOutcome(row.Outcome)
-		if err != nil {
-			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
+		run := workflow.StepRun{
+			ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step),
+			Evidence: workflow.StepEvidence{
+				ExitCode: optInt(row.ExitCode), Commits: int(row.Commits), Handoff: optString(row.LastMessage),
+				Asked: row.Asked, Skipped: row.Skipped,
+			},
+			Input: workflow.InputKind(row.InputKind), InputKey: row.InputKey,
+			Session: row.SessionID, Baseline: row.BaselineSHA,
 		}
-		run := workflow.StepRun{ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step), Alive: !row.Outcome.Valid,
-			Session: row.SessionID, Outcome: outcome, Baseline: row.BaselineSHA}
 		url := derive.TicketURL(row.TicketID)
 		passes[url] = append(passes[url], run)
 	}

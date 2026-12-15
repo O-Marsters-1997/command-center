@@ -151,6 +151,10 @@ type Run struct {
 	Prompt           pgtype.Text
 	Cause            pgtype.Text
 	WorkflowRevision int32
+	InputKind        string
+	InputKey         string
+	Skipped          bool
+	Commits          int32
 }
 
 type SettledTicket struct {
@@ -211,6 +215,7 @@ type WorkflowRevision struct {
 	OnFailure    pgtype.Text
 	Source       string
 	CreatedAt    pgtype.Timestamptz
+	Messages     pgtype.Text
 }
 
 type WorkflowStep struct {
@@ -223,4 +228,5 @@ type WorkflowStep struct {
 	Tools    []string
 	Prompt   pgtype.Text
 	Writes   bool
+	Resumes  bool
 }

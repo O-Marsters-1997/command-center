@@ -32,7 +32,7 @@ func (q *Queries) CurrentWorkflowRevision(ctx context.Context, name string) (Cur
 }
 
 const currentWorkflowSteps = `-- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.name, s.command, s.model, s.tools, s.prompt, s.writes
+SELECT s.workflow, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.position
@@ -47,6 +47,7 @@ type CurrentWorkflowStepsRow struct {
 	Tools    []string
 	Prompt   pgtype.Text
 	Writes   bool
+	Resumes  bool
 }
 
 func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowStepsRow, error) {
@@ -66,6 +67,7 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 			&i.Tools,
 			&i.Prompt,
 			&i.Writes,
+			&i.Resumes,
 		); err != nil {
 			return nil, err
 		}
@@ -78,7 +80,7 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 }
 
 const currentWorkflows = `-- name: CurrentWorkflows :many
-SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure
+SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
 ORDER BY w.name
@@ -91,6 +93,7 @@ type CurrentWorkflowsRow struct {
 	Hash         string
 	MaxFixRounds int32
 	OnFailure    pgtype.Text
+	Messages     pgtype.Text
 }
 
 func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, error) {
@@ -108,6 +111,7 @@ func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, 
 			&i.Hash,
 			&i.MaxFixRounds,
 			&i.OnFailure,
+			&i.Messages,
 		); err != nil {
 			return nil, err
 		}
@@ -120,9 +124,9 @@ func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, 
 }
 
 const insertWorkflowRevision = `-- name: InsertWorkflowRevision :exec
-INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, source, created_at)
+INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, source, created_at)
 VALUES ($1, $2, $3, $4,
-    $5, $6, $7)
+    $5, $6, $7, $8)
 `
 
 type InsertWorkflowRevisionParams struct {
@@ -131,6 +135,7 @@ type InsertWorkflowRevisionParams struct {
 	Hash         string
 	MaxFixRounds int32
 	OnFailure    pgtype.Text
+	Messages     pgtype.Text
 	Source       string
 	CreatedAt    pgtype.Timestamptz
 }
@@ -142,6 +147,7 @@ func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflow
 		arg.Hash,
 		arg.MaxFixRounds,
 		arg.OnFailure,
+		arg.Messages,
 		arg.Source,
 		arg.CreatedAt,
 	)
@@ -149,9 +155,9 @@ func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflow
 }
 
 const insertWorkflowStep = `-- name: InsertWorkflowStep :exec
-INSERT INTO workflow_steps (workflow, revision, position, name, command, model, tools, prompt, writes)
+INSERT INTO workflow_steps (workflow, revision, position, name, command, model, tools, prompt, writes, resumes)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7::text[], $8, $9)
+    $6, $7::text[], $8, $9, $10)
 `
 
 type InsertWorkflowStepParams struct {
@@ -164,6 +170,7 @@ type InsertWorkflowStepParams struct {
 	Tools    []string
 	Prompt   pgtype.Text
 	Writes   bool
+	Resumes  bool
 }
 
 func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStepParams) error {
@@ -177,6 +184,7 @@ func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStep
 		arg.Tools,
 		arg.Prompt,
 		arg.Writes,
+		arg.Resumes,
 	)
 	return err
 }
@@ -197,7 +205,7 @@ func (q *Queries) UpsertWorkflow(ctx context.Context, arg UpsertWorkflowParams) 
 }
 
 const workflowRevisionSteps = `-- name: WorkflowRevisionSteps :many
-SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes
+SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
@@ -214,6 +222,7 @@ type WorkflowRevisionStepsRow struct {
 	Tools    []string
 	Prompt   pgtype.Text
 	Writes   bool
+	Resumes  bool
 }
 
 func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]WorkflowRevisionStepsRow, error) {
@@ -234,6 +243,7 @@ func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]Wor
 			&i.Tools,
 			&i.Prompt,
 			&i.Writes,
+			&i.Resumes,
 		); err != nil {
 			return nil, err
 		}
@@ -246,7 +256,7 @@ func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]Wor
 }
 
 const workflowRevisions = `-- name: WorkflowRevisions :many
-SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure
+SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages
 FROM workflow_revisions r
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON r.workflow = q.name AND r.revision = q.revision
@@ -259,6 +269,7 @@ type WorkflowRevisionsRow struct {
 	Hash         string
 	MaxFixRounds int32
 	OnFailure    pgtype.Text
+	Messages     pgtype.Text
 }
 
 func (q *Queries) WorkflowRevisions(ctx context.Context, refs []byte) ([]WorkflowRevisionsRow, error) {
@@ -276,6 +287,7 @@ func (q *Queries) WorkflowRevisions(ctx context.Context, refs []byte) ([]Workflo
 			&i.Hash,
 			&i.MaxFixRounds,
 			&i.OnFailure,
+			&i.Messages,
 		); err != nil {
 			return nil, err
 		}

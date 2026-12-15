@@ -117,12 +117,13 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 }
 
 const insertRunSkeleton = `-- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key)
 VALUES (
   $1, $2, $3, $4,
   $5, $6, $7,
   CASE WHEN $8::boolean THEN gen_random_uuid() ELSE $9::text::uuid END,
-  $10, $11, $12, $13
+  $10, $11, $12, $13,
+  $14, $15
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id
 `
 
@@ -140,6 +141,8 @@ type InsertRunSkeletonParams struct {
 	Model            sql.NullString
 	Effort           sql.NullString
 	Cause            sql.NullString
+	InputKind        string
+	InputKey         string
 }
 
 type InsertRunSkeletonRow struct {
@@ -162,6 +165,8 @@ func (q *Queries) InsertRunSkeleton(ctx context.Context, arg InsertRunSkeletonPa
 		arg.Model,
 		arg.Effort,
 		arg.Cause,
+		arg.InputKind,
+		arg.InputKey,
 	)
 	var i InsertRunSkeletonRow
 	err := row.Scan(&i.ID, &i.SessionID)
@@ -504,18 +509,25 @@ func (q *Queries) ListLatestVerifyRuns(ctx context.Context) ([]ListLatestVerifyR
 }
 
 const listPassRuns = `-- name: ListPassRuns :many
-SELECT id, ticket_id::text AS ticket_id, step, outcome,
+SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last_message,
+  (question IS NOT NULL)::boolean AS asked, input_kind, input_key,
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
   COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
-WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id
+WHERE ticket_id IS NOT NULL AND kind <> 'verify' AND outcome IS NOT NULL ORDER BY id
 `
 
 type ListPassRunsRow struct {
 	ID          int64
 	TicketID    string
 	Step        string
-	Outcome     sql.NullString
+	ExitCode    sql.NullInt64
+	Commits     int32
+	Skipped     bool
+	LastMessage sql.NullString
+	Asked       bool
+	InputKind   string
+	InputKey    string
 	SessionID   string
 	BaselineSHA string
 }
@@ -533,7 +545,13 @@ func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
 			&i.ID,
 			&i.TicketID,
 			&i.Step,
-			&i.Outcome,
+			&i.ExitCode,
+			&i.Commits,
+			&i.Skipped,
+			&i.LastMessage,
+			&i.Asked,
+			&i.InputKind,
+			&i.InputKey,
 			&i.SessionID,
 			&i.BaselineSHA,
 		); err != nil {
@@ -717,13 +735,13 @@ func (q *Queries) QueueVerbIntent(ctx context.Context, arg QueueVerbIntentParams
 
 const recordDisposition = `-- name: RecordDisposition :execrows
 WITH closed AS (
-  UPDATE intents SET outcome = $8, finished_at = $3
-  WHERE run_id = $7 AND finished_at IS NULL
+  UPDATE intents SET outcome = $10, finished_at = $3
+  WHERE run_id = $9 AND finished_at IS NULL
 )
 UPDATE runs SET outcome = $1, exit_code = $2, ended_at = $3,
     cost_usd = $4, last_message = $5,
-    metrics = $6
-WHERE runs.id = $7 AND runs.outcome IS NULL
+    metrics = $6, commits = $7, skipped = $8
+WHERE runs.id = $9 AND runs.outcome IS NULL
 `
 
 type RecordDispositionParams struct {
@@ -733,6 +751,8 @@ type RecordDispositionParams struct {
 	CostUsd       sql.NullFloat64
 	LastMessage   sql.NullString
 	Metrics       json.RawMessage
+	Commits       int32
+	Skipped       bool
 	ID            int64
 	IntentOutcome sql.NullString
 }
@@ -745,6 +765,8 @@ func (q *Queries) RecordDisposition(ctx context.Context, arg RecordDispositionPa
 		arg.CostUsd,
 		arg.LastMessage,
 		arg.Metrics,
+		arg.Commits,
+		arg.Skipped,
 		arg.ID,
 		arg.IntentOutcome,
 	)
