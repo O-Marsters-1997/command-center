@@ -1,8 +1,7 @@
 # The cross-repo slice, end to end (issue #60): authorise both tickets, the producer runs and
 # opens its own pull request, the consumer runs and opens a draft one, its compat check goes red
 # (waiting_on_producer_deploy), the producer merges, the compat check flips green, and
-# only then does the consumer un-draft and read review_me (docs/prds/prd-command-centre.md §
-# Phase 3). Two repos are needed for the same reason draft_gate.txtar needs them: a gating edge
+# only then does the consumer un-draft and read review_me. Two repos are needed for the same reason draft_gate.txtar needs them: a gating edge
 # is a cross-repo blocker one repo cannot express. DraftGate's two conditions -- the gating
 # blocker unresolved, and the consumer's own checks not green -- are exercised independently, not
 # only in the lockstep they happen to move in at the end of the real sequence.
