@@ -75,18 +75,25 @@ func ParseBinding(doc []byte) (Binding, error) {
 	return NewBinding(Level(d.Level), d.Target, d.Workflow)
 }
 
-func NewBinding(level Level, target, workflowName string) (Binding, error) {
+func checkScope(level Level, target string) error {
 	switch level {
 	case LevelFeature, LevelProject, LevelRepo:
 		if target == "" {
-			return Binding{}, apperr.Invalid(fmt.Sprintf("binding at level %s needs a target", level))
+			return apperr.Invalid(fmt.Sprintf("binding at level %s needs a target", level))
 		}
 	case LevelDefault:
 		if target != "" {
-			return Binding{}, apperr.Invalid("the default binding takes no target")
+			return apperr.Invalid("the default binding takes no target")
 		}
 	default:
-		return Binding{}, apperr.Invalid(fmt.Sprintf("unknown binding level %q, want feature, project, repo or default", level))
+		return apperr.Invalid(fmt.Sprintf("unknown binding level %q, want feature, project, repo or default", level))
+	}
+	return nil
+}
+
+func NewBinding(level Level, target, workflowName string) (Binding, error) {
+	if err := checkScope(level, target); err != nil {
+		return Binding{}, err
 	}
 	if strings.TrimSpace(workflowName) == "" {
 		return Binding{}, apperr.Invalid("binding needs a workflow")
@@ -140,6 +147,9 @@ func (m *Module) Bind(ctx context.Context, b Binding) error {
 func (m *Module) Unbind(ctx context.Context, level Level, target string) error {
 	if level == LevelDefault {
 		return apperr.Invalid("the default binding cannot be unbound, bind another workflow instead")
+	}
+	if err := checkScope(level, target); err != nil {
+		return err
 	}
 	removed, err := m.store.Unbind(ctx, string(level), target)
 	if err != nil {

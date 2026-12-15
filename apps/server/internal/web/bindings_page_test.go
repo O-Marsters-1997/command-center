@@ -47,6 +47,7 @@ func TestBindEndpoints_status(t *testing.T) {
 		{"unknown level", "/api/bindings", `{"level":"galaxy","target":"x","workflow":"v0"}`, http.StatusBadRequest},
 		{"malformed body", "/api/bindings", `{`, http.StatusBadRequest},
 		{"unbind", "/api/bindings/delete", `{"level":"repo","target":"o/r"}`, http.StatusOK},
+		{"unbind unknown level", "/api/bindings/delete", `{"level":"galaxy","target":"x"}`, http.StatusBadRequest},
 		{"unbind missing", "/api/bindings/delete", `{"level":"repo","target":"o/r"}`, http.StatusNotFound},
 	}
 	for _, tt := range tests {
