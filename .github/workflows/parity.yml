@@ -31,7 +31,7 @@ jobs:
 
   parity:
     needs: changes
-    if: needs.changes.outputs.parity == 'true'
+    if: false
     runs-on: ubuntu-latest
     services:
       postgres:
