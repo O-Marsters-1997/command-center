@@ -78,6 +78,27 @@ test("an owner row saves on change, offers Undo and posts the undo it was handed
   expect(c.textContent).toContain("Put back");
 });
 
+test("a usage window shows a meter and the pause slider reads Off at 0", async () => {
+  search = "";
+  const meter = { ...row("spend.five_hour", "Five-hour window", "42", []), control: "meter", pct: 42 };
+  const slider = {
+    ...row("spend_limit_5h", "Pause launching at", "0", []),
+    control: "number", source: "owner", slider: true, number: 0, max: 100, unit: "%", off: "Off",
+  };
+  const usage = {
+    copy: page.copy,
+    nav: [{ group: "Agents and AI", sections: [{ id: "usage", label: "Usage limits", icon: "chart", groups: [{ title: "Usage", rows: [meter, slider] }] }] }],
+  };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(usage), { headers: { ETag: '"3"' } })));
+  const view = render(() => <Settings />);
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+  const c = view.container;
+  expect(c.querySelector("[role=meter]")!.getAttribute("aria-valuenow")).toBe("42");
+  expect(c.querySelector("input[type=range]")).not.toBeNull();
+  expect(c.textContent).toContain("Off");
+});
+
 test("search matches keywords and says so when nothing matches", async () => {
   search = "?q=gh";
   expect((await show()).textContent).toContain("1 setting for");

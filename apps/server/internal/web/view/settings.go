@@ -120,10 +120,10 @@ func (s *SettingsSection) addRow(group string, row SettingRow) {
 func NewSettingRow(d settings.Def, text, dflt string) SettingRow {
 	number, pct := option.None[int](), option.None[int]()
 	if n, err := strconv.Atoi(text); err == nil {
-		switch d.Control {
-		case settings.ControlNumber:
+		if d.Control == settings.ControlNumber {
 			number = option.Some(n)
-		case settings.ControlMeter:
+		}
+		if d.Control == settings.ControlMeter {
 			pct = option.Some(n)
 		}
 	}
