@@ -153,7 +153,7 @@ func TestBuildRailGroups(t *testing.T) {
 
 	t.Run("a row's intent replaces its glyph and trail", func(t *testing.T) {
 		t.Parallel()
-		queued := derive.IntentRecord{ID: 1, Verb: derive.VerbResolve, At: testNow}
+		queued := derive.IntentRecord{ID: 1, Verb: derive.VerbRefresh, At: testNow}
 		running := queued
 		running.ConsumedAt, running.Run = option.Some(testNow), option.Some(derive.RunID(3))
 		failed := queued

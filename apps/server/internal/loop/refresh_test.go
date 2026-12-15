@@ -766,14 +766,17 @@ func TestRefresh(t *testing.T) {
 			Ticket: c.f.child.URL, Verb: rderive.VerbRefresh, At: testAt.Add(time.Hour),
 		})
 		c.tick(t)
-		c.queueResolve(t)
 		c.tick(t)
 
 		if hasEvent(reconciletest.Events(t, c.store, ""), storepkg.EventRefreshRefused, "") {
 			t.Error("Events() has refresh_refused, want none: it would hide the recorded conflict")
 		}
-		if got := len(fake.Spawns()); got != 1 {
-			t.Errorf("spawns after refresh then resolve = %d, want 1", got)
+		spawns := fake.Spawns()
+		if len(spawns) != 1 {
+			t.Fatalf("spawns across the conflict ticks = %d, want 1: one run per tip pair", len(spawns))
+		}
+		if !strings.Contains(spawns[0].Prompt, "shared.txt") {
+			t.Errorf("conflict run prompt = %q, want it to name the conflicted path", spawns[0].Prompt)
 		}
 	})
 }
