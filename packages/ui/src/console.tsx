@@ -57,7 +57,7 @@ export function Console(props: ConsoleProps) {
       aria-labelledby="console-title"
     >
       <Mark kind={props.state.kind} />
-      <h2 id="console-title" class="m-0 text-lg font-semibold text-fg">
+      <h2 id="console-title" class="m-0 text-stat font-semibold text-fg">
         {props.state.title}
       </h2>
       <p class="mt-1.5 max-w-[46ch] text-muted">{props.state.body}</p>

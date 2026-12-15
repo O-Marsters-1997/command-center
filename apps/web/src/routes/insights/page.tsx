@@ -137,7 +137,7 @@ function Figure(props: { tile: TileView | undefined; line: string }) {
     <Show when={props.tile}>
       {(tile) => (
         <p class="m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-muted">
-          <b class="text-display font-medium tracking-[-0.02em] text-fg tabular-nums max-phone:text-lg">
+          <b class="text-display font-medium tracking-[-0.02em] text-fg tabular-nums max-phone:text-stat">
             {tile().figure}
           </b>
           <span>{props.line}</span>

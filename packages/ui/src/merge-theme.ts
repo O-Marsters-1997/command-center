@@ -28,7 +28,6 @@ export const mergeTheme = {
     "overlay",
     "focus",
     "hairline-outer",
-    "hairline-outer-strong",
     "hairline-inset",
     "hairline-inset-strong",
     "hairline-inset-soft",

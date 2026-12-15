@@ -66,7 +66,8 @@ export const themeCss = (source: TokenSource) => {
   const lines = body(source).split("\n");
   const plain = lines.filter((line) => !line.startsWith("  --motion-"));
   const derived = plain.filter((line) => line.includes("var("));
-  const literal = plain.filter((line) => !line.includes("var("));
+  const owned = ["color", "text", "radius", "shadow"].map((ns) => `  --${ns}-*: initial;`);
+  const literal = [...owned, ...plain.filter((line) => !line.includes("var("))];
   const motion = lines.filter((line) => line.startsWith("  --motion-"));
   const parts = [
     block("@theme static", literal),

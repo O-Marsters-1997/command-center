@@ -15,7 +15,6 @@ colors:
   code-bg: "oklch(0.965 0 0)"
   hover: "oklch(0.955 0 0)"
   selected: "oklch(0.925 0 0)"
-  segment-on: "oklch(0.905 0 0)"
   fg: "oklch(0.185 0 0)"
   fg-2: "oklch(0.33 0 0)"
   muted: "oklch(0.48 0 0)"
@@ -51,14 +50,10 @@ colors:
   del-soft: "color-mix(in oklab, {colors.s-failed}, {colors.raised} 92%)"
   chart-1: "{colors.fg-2}"
   chart-2: "oklch(0.72 0 0)"
-  chart-3: "{colors.accent}"
-  chart-grid: "{colors.border-soft}"
   ink: "oklch(0 0 0)"
   shadow-hairline: "oklch(0.2 0.01 90 / 0.03)"
   scrim: "oklch(0.2 0.01 90 / 0.18)"
   scrim-soft: "oklch(0.2 0.01 90 / 0.06)"
-  sheen: "oklch(1 0 0 / 0.12)"
-  sheen-strong: "oklch(1 0 0 / 0.14)"
 typography:
   display:
     fontFamily: "\"Inter\", system-ui, sans-serif"
@@ -153,7 +148,6 @@ shadows:
   overlay: "0 0 0 1px oklch(0.2 0.01 90 / 0.06), 0 2px 4px oklch(0.2 0.01 90 / 0.04), 0 24px 56px -16px oklch(0.2 0.01 90 / 0.26)"
   focus: "0 0 0 2px {colors.raised}, 0 0 0 4px {colors.accent-line}"
   hairline-outer: "0 0 0 1px {colors.border}"
-  hairline-outer-strong: "0 0 0 1px {colors.border-strong}"
   hairline-inset: "inset 0 0 0 1px {colors.border}"
   hairline-inset-strong: "inset 0 0 0 1px {colors.border-strong}"
   hairline-inset-soft: "inset 0 0 0 1px {colors.border-soft}"
@@ -301,8 +295,7 @@ generous reading type, and one blue for the place the owner is needed.
   to needs-you and failed only.
 - **Projects have no colour.** A project is a name and an initial on a neutral mark. There are no hue
   slots.
-- **Charts are grey first.** `chart-1` is the main series, `chart-2` the comparison, and `chart-3`
-  (the accent) is only the series the owner is acting on. Gridlines use `chart-grid`. There is no
+- **Charts are grey first.** `chart-1` is the main series, `chart-2` the comparison. There is no
   violet data hue.
 - **Diffs** use `add` and `del`, with `add-soft` and `del-soft` for line grounds.
 - **Surfaces.** `canvas` is the page ground, `rail-bg` the rail and review tree, `panel` the details
