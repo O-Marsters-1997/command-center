@@ -93,6 +93,25 @@ func TestModule_Apply(t *testing.T) {
 	}
 }
 
+func TestModule_Apply_messagesAndResumes(t *testing.T) {
+	t.Parallel()
+	m := open(t)
+	document := "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  messages: implement\n  steps:\n" +
+		"    - name: implement\n      resumes: true\n    - name: pr\n"
+	if _, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(document)}); err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+
+	got, err := m.Workflows(t.Context())
+	if err != nil {
+		t.Fatalf("Workflows: %v", err)
+	}
+	w := got["w"]
+	if w.Messages != "implement" || !w.Steps[0].Resumes || w.Steps[1].Resumes {
+		t.Errorf("Workflows()[w] = messages %q, steps %+v, want messages implement and only implement resuming", w.Messages, w.Steps)
+	}
+}
+
 func TestModule_Apply_invalid(t *testing.T) {
 	t.Parallel()
 	m := open(t)
