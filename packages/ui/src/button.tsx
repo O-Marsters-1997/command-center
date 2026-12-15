@@ -8,7 +8,7 @@ export const button = tv({
   variants: {
     variant: {
       default:
-        "bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)]",
+        "bg-raised text-fg shadow-hairline-inset hover:shadow-hairline-inset-strong",
       primary: "bg-accent text-accent-on hover:bg-accent-hover disabled:bg-hover disabled:text-meta",
       ghost: "bg-transparent text-muted hover:bg-hover hover:text-fg",
       danger:

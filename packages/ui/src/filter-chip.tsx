@@ -19,7 +19,7 @@ export function FilterChip(props: FilterChipProps) {
       type="button"
       data-component="filter-chip"
       class={[
-        "inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-raised px-2 text-sm whitespace-nowrap text-fg-2 shadow-[inset_0_0_0_1px_var(--color-border)] transition-[box-shadow,background-color] duration-(--motion-fast) ease-(--ease-out) hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus-visible:shadow-focus focus-visible:outline-none aria-pressed:bg-selected aria-pressed:text-fg aria-pressed:shadow-[inset_0_0_0_1px_var(--color-border-strong)] [&_svg]:size-3",
+        "inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-raised px-2 text-sm whitespace-nowrap text-fg-2 shadow-hairline-inset transition-[box-shadow,background-color] duration-(--motion-fast) ease-(--ease-out) hover:shadow-hairline-inset-strong focus-visible:shadow-focus focus-visible:outline-none aria-pressed:bg-selected aria-pressed:text-fg aria-pressed:shadow-hairline-inset-strong [&_svg]:size-3",
         props.class,
       ]}
       aria-pressed={props.pressed ? "true" : "false"}

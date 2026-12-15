@@ -170,7 +170,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
                 </span>
               }
             />
-            <div class="overflow-x-auto rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]" data-graph-panel>
+            <div class="overflow-x-auto rounded-lg bg-raised shadow-hairline-outer" data-graph-panel>
               <div
                 data-part="graph"
                 class="relative mx-auto"

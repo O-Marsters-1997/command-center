@@ -23,7 +23,7 @@ import { LaunchConsole } from "../../primitives/launch-console.tsx";
 const TOAST_MS = 4000;
 const VISIT_MS = 5000;
 
-const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
+const box = "rounded-lg bg-raised shadow-hairline-outer";
 const listBox = `m-0 list-none divide-y divide-border-soft overflow-hidden p-0 ${box}`;
 const sectionLink = "inline-flex items-center gap-1 text-meta hover:text-fg";
 

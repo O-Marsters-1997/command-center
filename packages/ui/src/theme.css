@@ -135,6 +135,16 @@
   --color-chart-3: var(--color-accent);
   --color-chart-grid: var(--color-border-soft);
   --shadow-focus: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-accent-line);
+  --shadow-hairline-outer: 0 0 0 1px var(--color-border);
+  --shadow-hairline-outer-strong: 0 0 0 1px var(--color-border-strong);
+  --shadow-hairline-inset: inset 0 0 0 1px var(--color-border);
+  --shadow-hairline-inset-strong: inset 0 0 0 1px var(--color-border-strong);
+  --shadow-hairline-inset-soft: inset 0 0 0 1px var(--color-border-soft);
+  --shadow-hairline-inset-heavy: inset 0 0 0 1.5px var(--color-border-strong);
+  --shadow-hairline-raised: 0 0 0 1px var(--color-border), 0 1px 2px oklch(0.2 0.01 90 / 0.05);
+  --shadow-hairline-glyph: 0 0 0 1px color-mix(in oklab, var(--glyph, var(--color-border-strong)), var(--color-raised) 60%);
+  --shadow-hairline-composer: 0 0 0 1px var(--color-border), 0 1px 3px var(--color-shadow-hairline);
+  --shadow-hairline-composer-strong: 0 0 0 1px var(--color-border-strong), 0 1px 3px var(--color-shadow-hairline);
 }
 
 :root {

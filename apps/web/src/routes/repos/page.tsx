@@ -373,7 +373,7 @@ function RepoSearchBox(props: { submit: Submit; busy: boolean }) {
       <form role="search" onSubmit={(e) => e.preventDefault()}>
         <label
           data-part="search"
-          class="flex h-[30px] items-center gap-1.5 rounded-sm bg-raised px-2 text-ui text-meta shadow-[inset_0_0_0_1px_var(--color-border-soft)] focus-within:shadow-[inset_0_0_0_1px_var(--color-border-strong)]"
+          class="flex h-[30px] items-center gap-1.5 rounded-sm bg-raised px-2 text-ui text-meta shadow-hairline-inset-soft focus-within:shadow-hairline-inset-strong"
         >
           <Icon name="search" />
           <SearchInput

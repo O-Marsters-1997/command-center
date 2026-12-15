@@ -10,7 +10,7 @@ import { SectionHead } from "@cc/ui/section-head.tsx";
 import type { Factory, FeatureWaves as FeatureWavesView, Row } from "@cc/wire/view.ts";
 
 const list =
-  "m-0 list-none overflow-hidden rounded-lg bg-raised p-0 shadow-[0_0_0_1px_var(--color-border)] [&>li+li]:border-t [&>li+li]:border-border-soft";
+  "m-0 list-none overflow-hidden rounded-lg bg-raised p-0 shadow-hairline-outer [&>li+li]:border-t [&>li+li]:border-border-soft";
 const note = "-mt-1 mb-2 max-w-[70ch] text-sm text-muted";
 const column = "flex min-w-0 flex-col gap-8";
 const empty = "px-3.5 py-3 text-sm text-muted";
@@ -107,7 +107,7 @@ export function QueueTab(props: { view: Factory }) {
           </section>
         </div>
         <aside aria-label="Concurrency" class={`${column} sticky top-0 max-phone:static`}>
-          <Card class="rounded-lg bg-raised px-4 py-3.5 shadow-[0_0_0_1px_var(--color-border)]">
+          <Card class="rounded-lg bg-raised px-4 py-3.5 shadow-hairline-outer">
             <div class="mb-2.5 flex items-baseline gap-2">
               <h2 class="m-0 text-ui font-semibold">Slots</h2>
               <span class="ml-auto text-sm text-meta">{props.view.slots.aside}</span>
