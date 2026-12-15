@@ -62,20 +62,28 @@ export type Outcome = typeof OutcomeUnknown | typeof OutcomePush | typeof Outcom
 // source: workflow.go
 
 export type StepName = string;
+export type CommandKind = string;
+export const CommandNone: CommandKind = "";
+export const CommandSetup: CommandKind = "setup";
+export const CommandVerify: CommandKind = "verify";
+export interface Ref {
+  Name: string;
+  Revision: number /* int */;
+}
 export interface Step {
   Name: StepName;
-  Command?: boolean;
+  Command?: CommandKind;
   Model?: string;
   Tools?: string[];
   Prompt?: string;
   Writes?: boolean;
-  OnFail?: boolean;
 }
 export interface Workflow {
-  Name: string;
+  Ref: Ref;
   Hash: string;
   Steps: Step[];
   MaxFixRounds?: number /* int */;
+  OnFailure: Option<StepName>;
 }
 export interface StepRun {
   ID: number;

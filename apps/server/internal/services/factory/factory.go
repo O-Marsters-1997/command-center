@@ -25,6 +25,12 @@ type Applied struct {
 	Changed  bool
 }
 
+type Previewed struct {
+	Next       workflow.Workflow
+	Current    workflow.Workflow
+	HasCurrent bool
+}
+
 type Store interface {
 	Apply(ctx context.Context, w workflow.Workflow, source string, now time.Time) (revision int, changed bool, err error)
 	Current(ctx context.Context) (map[string]workflow.Workflow, error)
@@ -49,6 +55,19 @@ func (m *Module) Apply(ctx context.Context, in ApplyInput) (Applied, error) {
 		return Applied{}, fmt.Errorf("apply workflow %s: %w", w.Ref.Name, err)
 	}
 	return Applied{Name: w.Ref.Name, Revision: rev, Changed: changed}, nil
+}
+
+func (m *Module) Preview(ctx context.Context, in ApplyInput) (Previewed, error) {
+	next, err := derive.Parse(in.Document, in.Prompts)
+	if err != nil {
+		return Previewed{}, fmt.Errorf("parse workflow: %w", err)
+	}
+	all, err := m.Workflows(ctx)
+	if err != nil {
+		return Previewed{}, err
+	}
+	current, ok := all[next.Ref.Name]
+	return Previewed{Next: next, Current: current, HasCurrent: ok}, nil
 }
 
 func (m *Module) ApplyBuiltins(ctx context.Context) error {

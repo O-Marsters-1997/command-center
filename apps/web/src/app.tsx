@@ -16,6 +16,7 @@ import { PreviewToggle } from "./components/layout/preview-toggle.tsx";
 import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";
 import RepoDetail from "./routes/repos/detail.tsx";
+import WorkflowPreviewPage from "./routes/workflows/preview.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 
 const routes = defineRoutes([
@@ -42,6 +43,7 @@ const routes = defineRoutes([
   { path: "/insights", component: Insights },
   { path: "/repos", component: ReposPage },
   { path: "/repos/:owner/:name", component: RepoDetail },
+  { path: "/workflows/preview/:token", component: WorkflowPreviewPage },
 ]);
 
 export function createApp(history?: RouterHistory) {

@@ -19,6 +19,41 @@ func open(t *testing.T) *factory.Module {
 	return factory.New(cctest.Pool(cctest.Store(t)))
 }
 
+func TestModule_Preview(t *testing.T) {
+	t.Parallel()
+	m := open(t)
+
+	got, err := m.Preview(t.Context(), factory.ApplyInput{Document: []byte(doc)})
+	if err != nil {
+		t.Fatalf("Preview: %v", err)
+	}
+	if got.HasCurrent || got.Next.Ref.Name != "w" {
+		t.Errorf("Preview = %+v, want a new workflow w", got)
+	}
+	all, err := m.Workflows(t.Context())
+	if err != nil {
+		t.Fatalf("Workflows: %v", err)
+	}
+	if _, stored := all["w"]; stored {
+		t.Error("Preview stored workflow w, want nothing written")
+	}
+
+	if _, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(doc)}); err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	got, err = m.Preview(t.Context(), factory.ApplyInput{Document: []byte(doc)})
+	if err != nil {
+		t.Fatalf("Preview applied: %v", err)
+	}
+	if !got.HasCurrent || got.Current.Ref.Revision != 1 {
+		t.Errorf("Preview of applied = %+v, want current revision 1", got)
+	}
+
+	if _, err := m.Preview(t.Context(), factory.ApplyInput{Document: []byte("kind: Nope")}); err == nil {
+		t.Error("Preview(invalid) = nil error, want validation error")
+	}
+}
+
 func TestModule_Apply(t *testing.T) {
 	t.Parallel()
 	m := open(t)

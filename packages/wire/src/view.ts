@@ -396,6 +396,32 @@ export interface SpendPaused {
 }
 
 //////////
+// source: clientcommands.go
+
+export interface ClientComment {
+  id: number /* int64 */;
+  ticket: string;
+  tip: plan.SHA;
+  path: string;
+  line: number /* int */;
+  side: plan.Side;
+  body: string;
+  deleted: boolean;
+}
+export interface FeaturePreviewTicket {
+  url: string;
+  title: string;
+}
+export interface FeaturePreview {
+  feature: string;
+  workflow: string;
+  revision: number /* int */;
+  ready_now: FeaturePreviewTicket[];
+  on_unlock: FeaturePreviewTicket[];
+  refusal?: string;
+}
+
+//////////
 // source: clientticket.go
 
 export interface ClientTicket {
@@ -1465,3 +1491,30 @@ export const BannerUntracked: BannerState = "untracked";
 export const BannerCloning: BannerState = "cloning";
 export const BannerReady: BannerState = "ready";
 export const BannerRefused: BannerState = "refused";
+
+//////////
+// source: workflow.go
+
+export interface WorkflowPreview {
+  name: string;
+  revision: number /* int */;
+  steps: WorkflowStepView[];
+  rules: WorkflowRulesView;
+  diff: string;
+}
+export interface WorkflowStepView {
+  name: string;
+  command: string;
+  model: string;
+  tools: string[];
+  prompt: string;
+  writes: boolean;
+}
+export interface WorkflowRulesView {
+  max_fix_rounds: number /* int */;
+  on_failure: string;
+}
+export interface WorkflowRef {
+  name: string;
+  revision: number /* int */;
+}

@@ -42,6 +42,14 @@ export const EventCILogUnavailable: EventKind = "ci_log_unavailable";
 export const EventParked: EventKind = "parked";
 export const EventStageEntered: EventKind = "stage_entered";
 export const EventStateEntered: EventKind = "state_entered";
+export interface WorktreeRemovedPayload {
+  proof: string;
+  tip: string;
+}
+export interface RemoveWorktreeRefusedPayload {
+  reason: string;
+  unpushed?: string[];
+}
 export interface ConflictPath {
   Path: string;
   Generated: boolean;
