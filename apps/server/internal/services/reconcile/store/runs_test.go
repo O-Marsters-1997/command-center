@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 var defaultRef = reconciletest.DefaultRef
@@ -245,6 +246,29 @@ func TestStore_InsertCutFailedRun(t *testing.T) {
 	if summary := latestRun(t, store, "sandbox://CC-1"); summary.Outcome != option.Some(derive.OutcomeCutFailed) ||
 		summary.Pgid.IsSome() {
 		t.Errorf("LatestRunsByTicket()[CC-1] = %+v, want cut_failed with no pgid", summary)
+	}
+}
+
+func TestStore_PassRuns_Input(t *testing.T) {
+	t.Parallel()
+	store := openStore(t)
+	seedOneTicket(t, store)
+	skeleton := storepkg.RunSkeleton{
+		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, PromptHash: "hash-1", Workflow: defaultRef, Step: "implement",
+		Session: storepkg.RunSession{StartNew: true},
+		Input: workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
+	}
+	if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
+		t.Fatalf("InsertSessionRunSkeleton: %v", err)
+	}
+
+	passes, err := store.PassRuns(t.Context())
+	if err != nil {
+		t.Fatalf("PassRuns: %v", err)
+	}
+	got := passes["sandbox://CC-1"]
+	if len(got) != 1 || got[0].Input != workflow.InputReviewComments || got[0].InputKey != "review-1" {
+		t.Errorf("PassRuns()[CC-1] = %+v, want one run with input review_comments keyed review-1", got)
 	}
 }
 

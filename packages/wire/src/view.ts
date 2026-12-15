@@ -1514,8 +1514,10 @@ export interface WorkflowStepView {
   tools: string[];
   prompt: string;
   writes: boolean;
+  resumes: boolean;
 }
 export interface WorkflowRulesView {
   max_fix_rounds: number /* int */;
   on_failure: string;
+  messages: string;
 }

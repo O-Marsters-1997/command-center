@@ -20,7 +20,11 @@ func TestNewWorkflowPreview(t *testing.T) {
 		Ref:          workflow.Ref{Name: "w"},
 		MaxFixRounds: 1,
 		OnFailure:    option.Some(workflow.StepName("fix")),
-		Steps:        []workflow.Step{{Name: "implement"}, {Name: "fix", Model: "haiku", Tools: []string{"Read"}, Writes: true}},
+		Messages:     "implement",
+		Steps: []workflow.Step{
+			{Name: "implement", Resumes: true},
+			{Name: "fix", Model: "haiku", Tools: []string{"Read"}, Writes: true},
+		},
 	}
 
 	t.Run("diffs against the current revision", func(t *testing.T) {
@@ -29,15 +33,21 @@ func TestNewWorkflowPreview(t *testing.T) {
 		if got.Revision != 3 {
 			t.Errorf("Revision = %d, want 3", got.Revision)
 		}
-		if want := (WorkflowRulesView{MaxFixRounds: 1, OnFailure: "fix"}); got.Rules != want {
+		if want := (WorkflowRulesView{MaxFixRounds: 1, OnFailure: "fix", Messages: "implement"}); got.Rules != want {
 			t.Errorf("Rules = %+v, want %+v", got.Rules, want)
+		}
+		if !got.Steps[0].Resumes {
+			t.Errorf("Steps[0].Resumes = false, want true")
 		}
 		want := "- maxFixRounds: 0\n" +
 			"- onFailure: \n" +
+			"- messages: \n" +
+			"- step implement command= model= tools= writes=false resumes=false\n" +
 			"+ maxFixRounds: 1\n" +
 			"+ onFailure: fix\n" +
-			"  step implement command= model= tools= writes=false\n" +
-			"+ step fix command= model=haiku tools=Read writes=true"
+			"+ messages: implement\n" +
+			"+ step implement command= model= tools= writes=false resumes=true\n" +
+			"+ step fix command= model=haiku tools=Read writes=true resumes=false"
 		if diff := cmp.Diff(want, got.Diff); diff != "" {
 			t.Errorf("Diff mismatch (-want +got):\n%s", diff)
 		}

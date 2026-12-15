@@ -212,12 +212,17 @@ func deriveWorkflowPass(t *testing.T) {
 		}
 		return option.Some(derive.OutcomeFailed)
 	}
-	derived := func(ran, launched workflow.Ref, last workflow.StepRun, pass ...workflow.StepRun) derive.Entry {
+	derived := func(
+		ran, launched workflow.Ref, last workflow.StepRun, outcome option.Option[derive.Outcome], pass ...workflow.StepRun,
+	) derive.Entry {
+		if outcome.IsNone() {
+			outcome = outcomeOf(last)
+		}
 		in := derive.Input{
 			Tickets:     []derive.Ticket{tk},
 			Memberships: map[derive.TicketURL]derive.LaunchTicket{tk.URL: {LaunchID: 1, Workflow: launched}},
 			Runs: map[derive.TicketURL]derive.RunSummary{
-				tk.URL: {Outcome: outcomeOf(last), Step: last.Step, Workflow: ran},
+				tk.URL: {Outcome: outcome, Step: last.Step, Workflow: ran},
 			},
 			Passes:    map[derive.TicketURL][]workflow.StepRun{tk.URL: pass},
 			Workflows: workflows,
@@ -233,6 +238,7 @@ func deriveWorkflowPass(t *testing.T) {
 		ran       workflow.Ref
 		launched  workflow.Ref
 		last      workflow.StepRun
+		outcome   option.Option[derive.Outcome]
 		pass      []workflow.StepRun
 		state     derive.State
 		reason    string
@@ -260,6 +266,18 @@ func deriveWorkflowPass(t *testing.T) {
 			pass: []workflow.StepRun{run("read", passed)}, state: derive.Queued, reason: "next step: check", wantFlown: true,
 		},
 		{
+			name: "a failed cut parks instead of queueing fix", ran: v1.Ref, launched: v1.Ref, last: run("check", failed),
+			outcome: option.Some(derive.OutcomeCutFailed),
+			pass:    []workflow.StepRun{run("read", passed), run("check", failed)},
+			state:   derive.Failed, reason: "cutting the worktree failed",
+		},
+		{
+			name: "a continued run waits for its resume instead of queueing fix", ran: v1.Ref, launched: v1.Ref,
+			last: run("check", failed), outcome: option.Some(derive.OutcomeContinued),
+			pass:  []workflow.StepRun{run("read", passed), run("check", failed)},
+			state: derive.Queued, reason: "resuming with your message",
+		},
+		{
 			name:     "a launch with no run starts on the launch's pinned revision",
 			launched: v1r2.Ref, state: derive.Queued, reason: "waiting for a slot", wantFlown: true,
 		},
@@ -271,7 +289,7 @@ func deriveWorkflowPass(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got := derived(tt.ran, tt.launched, tt.last, tt.pass...)
+			got := derived(tt.ran, tt.launched, tt.last, tt.outcome, tt.pass...)
 			if got.State != tt.state || !strings.Contains(string(got.Reason), tt.reason) {
 				t.Errorf("state, reason = %v, %q; want %v containing %q", got.State, got.Reason, tt.state, tt.reason)
 			}

@@ -24,23 +24,28 @@ type WorkflowStepView struct {
 	Tools   []string `json:"tools"`
 	Prompt  string   `json:"prompt"`
 	Writes  bool     `json:"writes"`
+	Resumes bool     `json:"resumes"`
 }
 
 type WorkflowRulesView struct {
 	MaxFixRounds int    `json:"max_fix_rounds"`
 	OnFailure    string `json:"on_failure"`
+	Messages     string `json:"messages"`
 }
 
 func NewWorkflowPreview(p factory.Previewed) WorkflowPreview {
 	out := WorkflowPreview{
 		Name:  p.Next.Ref.Name,
 		Steps: make([]WorkflowStepView, len(p.Next.Steps)),
-		Rules: WorkflowRulesView{MaxFixRounds: p.Next.MaxFixRounds, OnFailure: string(p.Next.OnFailure.UnwrapOr(""))},
+		Rules: WorkflowRulesView{
+			MaxFixRounds: p.Next.MaxFixRounds, OnFailure: string(p.Next.OnFailure.UnwrapOr("")),
+			Messages: string(p.Next.Messages),
+		},
 	}
 	for i, s := range p.Next.Steps {
 		out.Steps[i] = WorkflowStepView{
 			Name: string(s.Name), Command: string(s.Command), Model: s.Model,
-			Tools: slices.Clone(s.Tools), Prompt: s.Prompt, Writes: s.Writes,
+			Tools: slices.Clone(s.Tools), Prompt: s.Prompt, Writes: s.Writes, Resumes: s.Resumes,
 		}
 		if out.Steps[i].Tools == nil {
 			out.Steps[i].Tools = []string{}
@@ -59,10 +64,11 @@ func workflowLines(w workflow.Workflow) []string {
 	lines := []string{
 		fmt.Sprintf("maxFixRounds: %d", w.MaxFixRounds),
 		"onFailure: " + string(w.OnFailure.UnwrapOr("")),
+		"messages: " + string(w.Messages),
 	}
 	for _, s := range w.Steps {
-		lines = append(lines,
-			fmt.Sprintf("step %s command=%s model=%s tools=%s writes=%t", s.Name, s.Command, s.Model, strings.Join(s.Tools, ","), s.Writes))
+		lines = append(lines, fmt.Sprintf("step %s command=%s model=%s tools=%s writes=%t resumes=%t",
+			s.Name, s.Command, s.Model, strings.Join(s.Tools, ","), s.Writes, s.Resumes))
 		if s.Prompt != "" {
 			for l := range strings.SplitSeq(strings.TrimRight(s.Prompt, "\n"), "\n") {
 				lines = append(lines, "  "+l)

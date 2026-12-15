@@ -501,8 +501,14 @@ func (r Rules) nextFor(t Ticket, in Input, launched workflow.Ref) (workflow.Work
 	if !found {
 		return workflow.Workflow{}, workflow.Next{}
 	}
-	if hasRun && summary.Outcome.IsNone() {
-		return w, workflow.Next{}
+	if hasRun {
+		switch summary.Outcome {
+		case option.None[Outcome](), option.Some(OutcomeContinued):
+			return w, workflow.Next{}
+		case option.Some(OutcomeCutFailed):
+			return w, workflow.Next{Kind: workflow.NextPark, Reason: Reason(fmt.Sprintf(
+				"step %s never started: cutting the worktree failed", summary.Step))}
+		}
 	}
 	return w, w.Next(in.Passes[t.URL], workflow.Input{})
 }

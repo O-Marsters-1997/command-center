@@ -23,6 +23,7 @@ type start struct {
 	workflow reconcile.Workflow
 	step     reconcile.Step
 	verify   []string
+	input    reconcile.Input
 }
 
 func (l *Loop) handoffPath(id derive.RunID) string {
@@ -115,7 +116,7 @@ func (l *Loop) advancePass(
 	if err != nil {
 		return err
 	}
-	begin := start{workflow: w, step: entry.Next.Step.Unwrap(), verify: verify}
+	begin := start{workflow: w, step: entry.Next.Step.Unwrap(), verify: verify, input: entry.Next.Input}
 	_, err = l.spawnRun(ctx, t, begin.spec(ticket, entry.Ticket, worktree, baseline, summary.PromptHash, pass))
 	return err
 }
