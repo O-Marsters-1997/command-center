@@ -25,7 +25,7 @@ export const select = tv({
       },
       bare: { trigger: "h-full gap-1.5 border-0 bg-transparent p-0 text-[inherit] [font:inherit]", item: "text-xs" },
       chip: {
-        content: "min-w-[200px] max-w-[360px] border-0 border-fg bg-overlay",
+        content: "min-w-[200px] max-w-panel border-0 border-fg bg-overlay",
         item: "min-h-8 gap-2.5 rounded-[4px] px-2 text-ui text-fg data-selected:font-normal",
         trigger:
           "flex h-8 gap-[3px] rounded-sm border-0 bg-transparent pr-1.5 pl-2 text-title font-normal text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",

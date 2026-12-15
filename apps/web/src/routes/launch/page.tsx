@@ -150,7 +150,7 @@ function Composer(props: { modal: LaunchModal }) {
       </label>
       <Textarea
         id="launch-context"
-        class="block min-h-[52px] rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-ui leading-normal focus-visible:shadow-none"
+        class="block min-h-bar rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-ui leading-normal focus-visible:shadow-none"
         name="context"
         rows="2"
         placeholder="Extra context for every agent in this launch (optional)"

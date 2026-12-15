@@ -47,7 +47,7 @@ function TicketRow(props: {
   const verbs = () => props.row.buttons.filter((b) => b.available && !b.pending);
   return (
     <div
-      class="grid min-h-[52px] grid-cols-[16px_14px_minmax(0,1fr)_176px_64px_40px_224px] items-center gap-x-3 py-2 pr-3.5 pl-2.5 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover data-[cursor]:shadow-[inset_2px_0_0_var(--color-accent)] data-[selected]:bg-accent-soft max-[1100px]:grid-cols-[16px_14px_minmax(0,1fr)_148px_40px_auto] max-phone:grid-cols-[14px_minmax(0,1fr)_auto] max-phone:items-start max-phone:gap-y-1.5 max-phone:p-3 max-phone:[grid-template-areas:'g_main_age''g_where_pr''verbs_verbs_verbs']"
+      class="grid min-h-bar grid-cols-[16px_14px_minmax(0,1fr)_176px_64px_40px_224px] items-center gap-x-3 py-2 pr-3.5 pl-2.5 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover data-[cursor]:shadow-[inset_2px_0_0_var(--color-accent)] data-[selected]:bg-accent-soft max-[1100px]:grid-cols-[16px_14px_minmax(0,1fr)_148px_40px_auto] max-phone:grid-cols-[14px_minmax(0,1fr)_auto] max-phone:items-start max-phone:gap-y-1.5 max-phone:p-3 max-phone:[grid-template-areas:'g_main_age''g_where_pr''verbs_verbs_verbs']"
       data-row=""
       data-url={props.row.url}
       data-selectable={props.row.selectable ? "" : undefined}

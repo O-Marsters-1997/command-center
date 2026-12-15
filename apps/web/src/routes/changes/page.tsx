@@ -551,7 +551,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             detailsMarker,
           ]}
         >
-          <span class="flex h-[30px] min-w-0 flex-1 items-center gap-1.5 px-1">
+          <span class="flex h-tree-row min-w-0 flex-1 items-center gap-1.5 px-1">
             <Icon class={`${chevron} [details[open]>summary_&]:rotate-90`} d="m9 6 6 6-6 6" />
             <span
               class="min-w-0 overflow-hidden font-mono text-xs text-ellipsis whitespace-nowrap max-phone:text-left max-phone:[direction:rtl]"
