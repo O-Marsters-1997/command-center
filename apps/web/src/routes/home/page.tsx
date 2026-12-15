@@ -93,7 +93,7 @@ function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => 
         <StatusDot word={props.item.glyph}>{props.item.word}</StatusDot>
         <span class="text-xs font-normal text-meta tabular-nums">{props.item.ref}</span>
       </div>
-      <h3 class="m-0 text-md font-semibold tracking-[-0.008em]">
+      <h3 class="m-0 text-md font-medium tracking-[-0.008em]">
         <a class="text-fg hover:underline" href={props.item.path}>
           {props.item.title}
         </a>
