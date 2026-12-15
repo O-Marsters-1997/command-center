@@ -135,7 +135,7 @@ func TestCLI(t *testing.T) {
 					}
 				}
 				prs = append(prs, pr)
-				return nil, nil
+				return fmt.Appendf(nil, "https://github.com/o/r/pull/%d\n", pr.Number), nil
 			case args[0] == "pr" && args[1] == "ready":
 				for j := range prs {
 					if prs[j].HeadRef == args[2] {
@@ -388,10 +388,10 @@ func TestCLI_CreatePR(t *testing.T) {
 		var calls [][]string
 		cli := fakeGH(func(args []string) ([]byte, error) {
 			calls = append(calls, args)
-			return nil, nil
+			return []byte("warning: x\nhttps://github.com/o/r/pull/7\n"), nil
 		})
 
-		if _, err := cli.CreatePR(t.Context(), "/wt", req); err != nil {
+		if pr, err := cli.CreatePR(t.Context(), "/wt", req); err != nil || pr.Number != 7 {
 			t.Fatalf("CreatePR() error = %v", err)
 		}
 		want := [][]string{
@@ -408,7 +408,7 @@ func TestCLI_CreatePR(t *testing.T) {
 		var calls [][]string
 		cli := fakeGH(func(args []string) ([]byte, error) {
 			calls = append(calls, args)
-			return nil, nil
+			return []byte("https://github.com/o/r/pull/7\n"), nil
 		})
 
 		if _, err := cli.CreatePR(t.Context(), "/wt", protectedReq); err != nil {

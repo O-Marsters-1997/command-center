@@ -78,7 +78,7 @@ type Next struct {
 	Input  Input
 	Round  int
 	Reason Reason
-	PR     option.Option[delivery.PullRequest] // on NextDone, when the PR step left one
+	PR     option.Option[delivery.PullRequest]
 }
 
 const FindingsMarker = "FINDINGS"

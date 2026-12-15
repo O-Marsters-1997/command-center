@@ -186,7 +186,7 @@ func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.P
 	if obs.PRs[t.Ref()].State != derive.Open {
 		pr, err := l.pullRequest(ctx, tk, t, repoPath, base)
 		if err != nil {
-			return handled{}, err
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 		body := joinBody(p.Body, pr.Body)
 		var labels []string
@@ -204,7 +204,7 @@ func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.P
 	} else if section != "" && !sameProtectedPaths(protected, e.LastPush) {
 		pr, err := l.pullRequest(ctx, tk, t, repoPath, base)
 		if err != nil {
-			return handled{}, err
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 		body := strings.TrimSpace(joinBody(p.Body, pr.Body) + "\n\n" + section)
 		number := obs.PRs[t.Ref()].Number

@@ -203,7 +203,11 @@ func (c CLI) CreatePR(ctx context.Context, repoPath string, pr CreatePR) (PR, er
 		return PR{}, fmt.Errorf("create pull request: %w", err)
 	}
 	url := strings.TrimSpace(string(out))
-	number, _ := strconv.Atoi(url[strings.LastIndex(url, "/")+1:])
+	url = url[strings.LastIndex(url, "\n")+1:]
+	number, err := strconv.Atoi(url[strings.LastIndex(url, "/")+1:])
+	if err != nil {
+		return PR{}, fmt.Errorf("parse pull request number from %q: %w", url, err)
+	}
 	return PR{
 		Number: number, HeadRef: pr.Head, BaseRef: pr.Base, IsDraft: pr.Draft, State: Open,
 		Labels: labels, Title: pr.Title, URL: url,
