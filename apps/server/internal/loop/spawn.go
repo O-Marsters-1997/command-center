@@ -129,7 +129,7 @@ func (l *Loop) recordCutFailure(
 ) (derive.RunID, error) {
 	failed := reconcile.RunSkeleton{
 		Ticket: ticket.URL, PromptHash: promptHash,
-		Step: begin.step.Name, Workflow: begin.workflow.Name, WorkflowHash: begin.workflow.Hash,
+		Step: begin.step.Name, Workflow: begin.workflow.Ref.Name, WorkflowHash: begin.workflow.Hash,
 	}
 	failedID, insertErr := l.reconcile.InsertCutFailedRun(ctx, failed, l.clock.Now())
 	if insertErr != nil {
@@ -147,7 +147,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, reconcile.RunSkeleton{
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
 		Choice: spec.choice, Session: spec.session(), Cause: spec.cause,
-		Step: spec.step.Name, Workflow: spec.workflow.Name, WorkflowHash: spec.workflow.Hash,
+		Step: spec.step.Name, Workflow: spec.workflow.Ref.Name, WorkflowHash: spec.workflow.Hash,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("insert run skeleton for %s: %w", ticket.URL, err)
@@ -192,14 +192,14 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 }
 
 func (l *Loop) withDefaults(spec spawnSpec) spawnSpec {
-	if spec.workflow.Name == "" {
+	if spec.workflow.Ref.Name == "" {
 		spec.workflow = l.workflows[config.DefaultWorkflow]
 		if spec.step.Name == "" {
 			spec.step = spec.workflow.Steps[0]
 		}
 	}
 	switch {
-	case spec.step.Command:
+	case spec.step.Command != reconcile.CommandNone:
 		if spec.kind != derive.RunKindVerify {
 			spec.kind = derive.RunKindCommand
 		}
@@ -216,7 +216,7 @@ func (l *Loop) spawnConfig(
 	ctx context.Context, spec spawnSpec, runID int64, sessionID string,
 ) (runner.SpawnConfig, error) {
 	step := spec.step
-	if step.Command {
+	if step.Command != reconcile.CommandNone {
 		return runner.SpawnConfig{AgentCommand: spec.verify, WorktreePath: spec.worktree}, nil
 	}
 

@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"net/url"
 	"slices"
 	"strings"
@@ -58,7 +57,7 @@ type LaunchModal struct {
 	Candidates   []Candidate         `json:"candidates"`
 }
 
-func newLaunchModal() LaunchModal {
+func newLaunchModal(workflows []string) LaunchModal {
 	return LaunchModal{
 		Sections: []LaunchSection{
 			{Label: derive.Now.String(), Title: "Launch now", Hint: "No blockers. Each starts in a fresh worktree."},
@@ -68,7 +67,7 @@ func newLaunchModal() LaunchModal {
 		Models:       modelChoices(config.AgentModels()),
 		DefaultModel: config.AgentModel,
 		Efforts:      effortChoices(),
-		Workflows:    slices.Sorted(maps.Keys(config.Workflows())),
+		Workflows:    workflows,
 		Workflow:     config.DefaultWorkflow,
 	}
 }
@@ -231,7 +230,7 @@ func candidateSelection(q url.Values, tickets []reconcile.Ticket) ([]string, err
 }
 
 func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string) (LaunchModal, error) {
-	modal := newLaunchModal()
+	modal := newLaunchModal(r.reconcile.WorkflowNames())
 	modal.Feature, modal.FeatureQuery = feature, url.QueryEscape(feature)
 
 	intents, err := r.reconcile.PendingIntents(ctx, derive.VerbImport)
@@ -284,7 +283,7 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
-	modal := newLaunchModal()
+	modal := newLaunchModal(r.reconcile.WorkflowNames())
 	modal.Candidates = candidates
 	modal.TicketQuery = candidateQuery(requested)
 	return modal, nil

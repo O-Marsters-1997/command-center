@@ -41,7 +41,7 @@ func (l *Loop) readHandoff(id derive.RunID) option.Option[string] {
 }
 
 func (l *Loop) systemPromptFor(runID int64, spec spawnSpec) (string, error) {
-	if spec.step.Prompt == "" || spec.step.Command {
+	if spec.step.Prompt == "" || spec.step.Command != reconcile.CommandNone {
 		return l.ws.SystemPromptPath, nil
 	}
 	path := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.system.md", runID))
@@ -142,7 +142,7 @@ func (l *Loop) writeHandoff(
 	switch {
 	case step.Writes:
 		body = lastMessage.UnwrapOr("")
-	case step.Command && failed:
+	case step.Command != reconcile.CommandNone && failed:
 		body = "The " + string(step.Name) + " command failed. Its output ended:\n\n" + l.tailOf(run.LogPath)
 	}
 	if strings.TrimSpace(body) == "" {

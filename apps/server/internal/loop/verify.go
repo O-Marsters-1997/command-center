@@ -20,7 +20,7 @@ func (l *Loop) spawnVerifies(
 		}
 		_, err := l.spawnRun(ctx, t, spawnSpec{
 			ticket: ticket, worktree: worktree, baseline: string(v.Tip), kind: derive.RunKindVerify,
-			step: reconcile.Step{Name: "verify", Command: true}, verify: argv,
+			step: reconcile.Step{Name: "verify", Command: reconcile.CommandVerify}, verify: argv,
 		})
 		if err != nil {
 			return fmt.Errorf("spawn verify in %s: %w", worktree, err)

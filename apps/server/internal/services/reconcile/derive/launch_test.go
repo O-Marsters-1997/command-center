@@ -118,7 +118,11 @@ func TestWaves(t *testing.T) {
 }
 
 func runStep(command bool) workflow.Next {
-	return workflow.Next{Kind: workflow.NextRun, Step: option.Some(workflow.Step{Name: "s", Command: command})}
+	step := workflow.Step{Name: "s"}
+	if command {
+		step.Command = workflow.CommandVerify
+	}
+	return workflow.Next{Kind: workflow.NextRun, Step: option.Some(step)}
 }
 
 func TestLaunchPlan(t *testing.T) {

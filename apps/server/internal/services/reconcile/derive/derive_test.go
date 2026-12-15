@@ -191,9 +191,11 @@ func deriveIntent(t *testing.T) {
 func deriveWorkflowPass(t *testing.T) {
 	t.Parallel()
 
-	steps := []workflow.Step{{Name: "read"}, {Name: "check"}, {Name: "fix", OnFail: true}, {Name: "pr"}}
-	v1 := workflow.Workflow{Name: "v1", Hash: "h1", MaxFixRounds: 1, Steps: steps}
-	v0 := workflow.Workflow{Name: "v0", Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
+	steps := []workflow.Step{{Name: "read"}, {Name: "check"}, {Name: "fix"}, {Name: "pr"}}
+	v1 := workflow.Workflow{
+		Ref: workflow.Ref{Name: "v1"}, Hash: "h1", MaxFixRounds: 1, Steps: steps, OnFailure: option.Some(workflow.StepName("fix")),
+	}
+	v0 := workflow.Workflow{Ref: workflow.Ref{Name: "v0"}, Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
 	rules := derive.Rules{Workflows: map[string]workflow.Workflow{"v0": v0, "v1": v1}}
 	tk := ticket("1", "cc-1-first")
 	passed, failed := option.Some(derive.OutcomePassed), option.Some(derive.OutcomeFailed)

@@ -198,3 +198,30 @@ type UtilizationReading struct {
 	Utilization float64
 	ResetsAt    time.Time
 }
+
+type Workflow struct {
+	Name     string
+	Revision int32
+}
+
+type WorkflowRevision struct {
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    sql.NullString
+	Source       string
+	CreatedAt    time.Time
+}
+
+type WorkflowStep struct {
+	Workflow string
+	Revision int32
+	Position int32
+	Name     string
+	Command  sql.NullString
+	Model    sql.NullString
+	Tools    []string
+	Prompt   sql.NullString
+	Writes   bool
+}

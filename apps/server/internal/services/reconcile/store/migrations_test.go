@@ -17,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
@@ -141,15 +142,19 @@ func TestMigrations(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LatestRunsByTicket: %v", err)
 		}
-		v0 := config.Workflows()[config.DefaultWorkflow]
+		builtin, err := factory.Builtin()
+		if err != nil {
+			t.Fatalf("Builtin: %v", err)
+		}
+		v0 := builtin[config.DefaultWorkflow]
 		got := latest["https://x/1"]
 		if got.Step != "implement" || got.WorkflowHash != v0.Hash {
 			t.Errorf("backfilled run = step %q hash %q, want implement and %q", got.Step, got.WorkflowHash, v0.Hash)
 		}
 		var workflow string
 		row := openRawDB(t, dsn).QueryRowContext(ctx, `SELECT workflow FROM runs`)
-		if err := row.Scan(&workflow); err != nil || workflow != v0.Name {
-			t.Errorf("backfilled workflow = %q, %v, want %q", workflow, err, v0.Name)
+		if err := row.Scan(&workflow); err != nil || workflow != v0.Ref.Name {
+			t.Errorf("backfilled workflow = %q, %v, want %q", workflow, err, v0.Ref.Name)
 		}
 	})
 

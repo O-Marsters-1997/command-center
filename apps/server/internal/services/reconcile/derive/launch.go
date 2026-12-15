@@ -204,7 +204,7 @@ func (c LaunchCandidate) eligible() bool {
 
 func (c LaunchCandidate) command() bool {
 	step, ok := c.Next.Step.Get()
-	return c.Next.Kind == workflow.NextRun && ok && step.Command
+	return c.Next.Kind == workflow.NextRun && ok && step.Command != workflow.CommandNone
 }
 
 func (s Snapshot) LaunchQueue() []TicketURL {

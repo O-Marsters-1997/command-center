@@ -14,11 +14,12 @@ func TestWorkflow_Next(t *testing.T) {
 
 	w := workflow.Workflow{
 		MaxFixRounds: 2,
+		OnFailure:    option.Some(workflow.StepName("fix")),
 		Steps: []workflow.Step{
-			{Name: "setup", Command: true},
+			{Name: "setup", Command: workflow.CommandSetup},
 			{Name: "implement"},
-			{Name: "check", Command: true},
-			{Name: "fix", OnFail: true},
+			{Name: "check", Command: workflow.CommandVerify},
+			{Name: "fix"},
 			{Name: "pr"},
 		},
 	}
@@ -144,8 +145,8 @@ func TestResumable(t *testing.T) {
 	w := workflow.Workflow{Steps: []workflow.Step{
 		{Name: "read", Tools: []string{"Read"}},
 		{Name: "implement", Tools: []string{"Read", "Edit"}},
-		{Name: "check", Command: true},
-		{Name: "fix", Tools: []string{"Bash", "Write"}, OnFail: true},
+		{Name: "check", Command: workflow.CommandVerify},
+		{Name: "fix", Tools: []string{"Bash", "Write"}},
 		{Name: "pr", Tools: []string{"Read"}},
 		{Name: "open"},
 	}}
@@ -194,11 +195,11 @@ func TestStep_StepOutcome(t *testing.T) {
 		ev   workflow.StepEvidence
 		want workflow.Outcome
 	}{
-		{"command exit zero", workflow.Step{Command: true}, workflow.StepEvidence{ExitCode: option.Some(0)},
+		{"command exit zero", workflow.Step{Command: workflow.CommandVerify}, workflow.StepEvidence{ExitCode: option.Some(0)},
 			derive.OutcomePassed},
-		{"command exit one", workflow.Step{Command: true}, workflow.StepEvidence{ExitCode: option.Some(1)},
+		{"command exit one", workflow.Step{Command: workflow.CommandVerify}, workflow.StepEvidence{ExitCode: option.Some(1)},
 			derive.OutcomeFailed},
-		{"command never exited", workflow.Step{Command: true}, workflow.StepEvidence{}, derive.OutcomeFailed},
+		{"command never exited", workflow.Step{Command: workflow.CommandVerify}, workflow.StepEvidence{}, derive.OutcomeFailed},
 		{
 			"writer with handoff", workflow.Step{Writes: true},
 			workflow.StepEvidence{Handoff: option.Some("notes")}, derive.OutcomePassed,

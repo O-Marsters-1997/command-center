@@ -22,6 +22,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -34,6 +35,7 @@ import (
 type Server struct {
 	logger     *slog.Logger
 	reconcile  *reconcile.Module
+	factory    *factory.Module
 	review     *review.Module
 	statusline StatuslineRecorder
 	transcript *transcripts.Module
@@ -80,6 +82,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	s := &Server{
 		logger: d.Logger, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
+		factory:    d.Factory,
 		build:      d.Build,
 		review:     d.Review,
 		statusline: d.Statusline,
@@ -124,6 +127,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
 	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
+	mux.Handle("GET /api/workflows", s.handle(s.handleWorkflowList))
+	mux.Handle("POST /api/workflows", s.handle(s.handleWorkflowApply))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/match", s.handle(s.handleRepoMatch))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
@@ -458,7 +463,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		return handlers.Errorf(http.StatusBadRequest, "%w", err)
 	}
 	workflow := cmp.Or(r.FormValue("workflow"), config.DefaultWorkflow)
-	if _, ok := config.Workflows()[workflow]; !ok {
+	if !s.reconcile.HasWorkflow(workflow) {
 		return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
 	}
 	if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
@@ -138,4 +139,13 @@ func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 		}
 	}
 	return runID
+}
+
+func Workflows(tb testing.TB) map[string]workflow.Workflow {
+	tb.Helper()
+	ws, err := factory.Builtin()
+	if err != nil {
+		tb.Fatalf("factory.Builtin: %v", err)
+	}
+	return ws
 }
