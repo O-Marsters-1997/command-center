@@ -202,16 +202,22 @@ func deriveWorkflowPass(t *testing.T) {
 	v0 := workflow.Workflow{Ref: workflow.Ref{Name: "v0", Revision: 1}, Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
 	workflows := map[workflow.Ref]workflow.Workflow{v0.Ref: v0, v1.Ref: v1, v1r2.Ref: v1r2}
 	tk := ticket("1", "cc-1-first")
-	passed, failed := option.Some(derive.OutcomePassed), option.Some(derive.OutcomeFailed)
-	run := func(step workflow.StepName, o option.Option[derive.Outcome]) workflow.StepRun {
-		return workflow.StepRun{ID: 1, Step: step, Outcome: o}
+	passed, failed := 1, 0
+	run := func(step workflow.StepName, commits int) workflow.StepRun {
+		return workflow.StepRun{ID: 1, Step: step, Evidence: workflow.StepEvidence{Commits: commits}}
+	}
+	outcomeOf := func(r workflow.StepRun) option.Option[derive.Outcome] {
+		if r.Evidence.Commits > 0 {
+			return option.Some(derive.OutcomePassed)
+		}
+		return option.Some(derive.OutcomeFailed)
 	}
 	derived := func(ran, launched workflow.Ref, last workflow.StepRun, pass ...workflow.StepRun) derive.Entry {
 		in := derive.Input{
 			Tickets:     []derive.Ticket{tk},
 			Memberships: map[derive.TicketURL]derive.LaunchTicket{tk.URL: {LaunchID: 1, Workflow: launched}},
 			Runs: map[derive.TicketURL]derive.RunSummary{
-				tk.URL: {Outcome: last.Outcome, Step: last.Step, Workflow: ran},
+				tk.URL: {Outcome: outcomeOf(last), Step: last.Step, Workflow: ran},
 			},
 			Passes:    map[derive.TicketURL][]workflow.StepRun{tk.URL: pass},
 			Workflows: workflows,

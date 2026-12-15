@@ -26,7 +26,7 @@ var at = time.Date(2026, 9, 28, 12, 0, 0, 0, time.UTC)
 func open(t *testing.T) (*reconcile.Module, *store.Store) {
 	t.Helper()
 	st := cctest.Store(t)
-	return reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{}, reconciletest.Workflows(t)), st
+	return reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{}, reconcile.StaticWorkflows(reconciletest.Workflows(t))), st
 }
 
 func TestModule_Load(t *testing.T) {
@@ -85,14 +85,15 @@ func TestModule_Frame(t *testing.T) {
 		t.Parallel()
 		limitedStore := cctest.Store(t)
 		limited := reconcile.New(
-			limitedStore, usage.New(cctest.Pool(limitedStore), nil), config.Config{MaxAgents: 1, MaxVerifies: 1}, reconciletest.Workflows(t),
+			limitedStore, usage.New(cctest.Pool(limitedStore), nil), config.Config{MaxAgents: 1, MaxVerifies: 1},
+			reconcile.StaticWorkflows(reconciletest.Workflows(t)),
 		)
 		f, err := limited.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
 		if err != nil {
 			t.Fatalf("Frame: %v", err)
 		}
 		want := reconcile.FrameOf(f.Input, derive.Daemon{
-			MaxAgents: 1, MaxVerifies: 1, Workflows: reconciletest.Workflows(t),
+			MaxAgents: 1, MaxVerifies: 1,
 		})
 		want.Settled = []store.SettledTicket{}
 		if diff := cmp.Diff(want, f, exportAll); diff != "" {

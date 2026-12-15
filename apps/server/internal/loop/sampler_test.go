@@ -44,7 +44,7 @@ func (f *sampleFixture) liveRun(t *testing.T, pgid int) int64 {
 		t.Fatalf("UpsertTickets: %v", err)
 	}
 	id, _, err := f.store.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
-		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, Step: "implement", Workflow: "v0", WorkflowHash: "h",
+		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, Step: "implement", Workflow: reconcile.WorkflowRef{Name: "v0", Revision: 1},
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)

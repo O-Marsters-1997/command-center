@@ -160,6 +160,10 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	}
 	runID := int64(id)
 
+	if spec.step.Command != reconcile.CommandNone && len(spec.verify) == 0 {
+		return id, l.recordSkipped(ctx, ticket.URL, id)
+	}
+
 	spawnCfg, err := l.spawnConfig(ctx, spec, runID, sessionID)
 	if err != nil {
 		return id, err
@@ -300,6 +304,17 @@ func (l *Loop) writeReviewAttachment(runID int64, comments []derive.ReviewCommen
 		return "", fmt.Errorf("write review comments for run %d: %w", runID, err)
 	}
 	return path, nil
+}
+
+func (l *Loop) recordSkipped(ctx context.Context, ticketURL string, id derive.RunID) error {
+	skipped := reconcile.Disposition{
+		RunID: id, Outcome: derive.OutcomePassed, ExitCode: option.Some(0), Cost: option.None[float64](),
+		EndedAt: l.clock.Now(), Skipped: true,
+	}
+	if err := l.reconcile.RecordDisposition(ctx, skipped); err != nil {
+		return fmt.Errorf("record skipped run %d: %w", id, err)
+	}
+	return l.event(ctx, ticketURL, reconcile.EventRunDisposed, derive.OutcomePassed.String())
 }
 
 func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID int64, spawnErr error) error {
