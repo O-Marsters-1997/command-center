@@ -88,10 +88,45 @@ func (q *Queries) EditReviewComment(ctx context.Context, arg EditReviewCommentPa
 	return result.RowsAffected(), nil
 }
 
+const getReviewComment = `-- name: GetReviewComment :one
+SELECT id, ticket_id, tip, path, line, side, hunk, body, (deleted_at IS NOT NULL)::boolean AS deleted
+FROM review_comments
+WHERE id = $1
+`
+
+type GetReviewCommentRow struct {
+	ID       int64
+	TicketID string
+	Tip      string
+	Path     string
+	Line     int32
+	Side     string
+	Hunk     string
+	Body     string
+	Deleted  bool
+}
+
+func (q *Queries) GetReviewComment(ctx context.Context, id int64) (GetReviewCommentRow, error) {
+	row := q.db.QueryRow(ctx, getReviewComment, id)
+	var i GetReviewCommentRow
+	err := row.Scan(
+		&i.ID,
+		&i.TicketID,
+		&i.Tip,
+		&i.Path,
+		&i.Line,
+		&i.Side,
+		&i.Hunk,
+		&i.Body,
+		&i.Deleted,
+	)
+	return i, err
+}
+
 const listReviewComments = `-- name: ListReviewComments :many
 SELECT id, tip, path, line, side, hunk, body
 FROM review_comments
-WHERE ticket_id = $1
+WHERE ticket_id = $1 AND deleted_at IS NULL
 ORDER BY id
 LIMIT 1000
 `
@@ -132,4 +167,23 @@ func (q *Queries) ListReviewComments(ctx context.Context, ticketID string) ([]Li
 		return nil, err
 	}
 	return items, nil
+}
+
+const setReviewCommentDeleted = `-- name: SetReviewCommentDeleted :execrows
+UPDATE review_comments
+SET deleted_at = $1
+WHERE id = $2
+`
+
+type SetReviewCommentDeletedParams struct {
+	DeletedAt pgtype.Timestamptz
+	ID        int64
+}
+
+func (q *Queries) SetReviewCommentDeleted(ctx context.Context, arg SetReviewCommentDeletedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setReviewCommentDeleted, arg.DeletedAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

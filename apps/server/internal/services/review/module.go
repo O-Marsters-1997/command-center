@@ -51,6 +51,21 @@ func (m *Module) Delete(ctx context.Context, ticket string, id int64) error {
 	return nil
 }
 
+func (m *Module) Get(ctx context.Context, id int64) (string, Comment, bool, error) {
+	ticket, c, deleted, err := m.deps.Store.Get(ctx, id)
+	if err != nil {
+		return "", Comment{}, false, fmt.Errorf("get comment: %w", err)
+	}
+	return ticket, c, deleted, nil
+}
+
+func (m *Module) SetDeleted(ctx context.Context, id int64, deleted bool, at time.Time) error {
+	if err := m.deps.Store.SetDeleted(ctx, id, deleted, at); err != nil {
+		return fmt.Errorf("set comment deleted: %w", err)
+	}
+	return nil
+}
+
 func (m *Module) ClearTicket(ctx context.Context, ticket string) error {
 	if err := m.deps.Store.ClearTicket(ctx, ticket); err != nil {
 		return fmt.Errorf("clear comments: %w", err)
