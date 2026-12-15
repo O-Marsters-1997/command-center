@@ -101,6 +101,8 @@ func RailNavKey(currentURL string) string {
 		return keyRepos
 	case "activity":
 		return keyActivity
+	case "settings":
+		return keySettings
 	case "launch", "build", "dev":
 		return ""
 	default:
@@ -161,6 +163,7 @@ func railNav(f frame, key string) RailNav {
 	c.setCurrent(key)
 	foot := []NavItem{
 		{Label: "Activity", Path: "/activity", Key: keyActivity, Icon: "activity", Current: key == keyActivity},
+		{Label: "Settings", Path: "/settings", Key: keySettings, Icon: "settings", Current: key == keySettings},
 		{Label: "Shortcuts", Key: keyKeys, Icon: "keys"},
 	}
 	return RailNav{
