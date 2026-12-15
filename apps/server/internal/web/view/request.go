@@ -108,8 +108,9 @@ func (r RequestChanges) preview() PreviewParts {
 		return PreviewParts{Before: in.Section()}
 	}
 	const slot = "\x00note\x00"
-	in.Message = slot
-	before, after, found := strings.Cut(in.Section(), slot)
+	marked := in
+	marked.Message = slot
+	before, after, found := strings.Cut(marked.Section(), slot)
 	if !found {
 		return PreviewParts{Before: in.Section()}
 	}

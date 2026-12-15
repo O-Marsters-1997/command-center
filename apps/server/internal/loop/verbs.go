@@ -1,6 +1,7 @@
 package loop
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -95,7 +96,8 @@ func (l *Loop) followUpOne(
 	}
 	next := begin.workflow.Next(t.input.Passes[url], in)
 	if next.Kind != reconcile.NextRun {
-		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused, string(next.Reason))
+		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused,
+			cmp.Or(string(next.Reason), "the factory has no step to take this input"))
 	}
 	var logs string
 	if launched.State.FailingChecks() {
