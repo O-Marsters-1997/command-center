@@ -15,11 +15,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
 type subcommand = func(ctx context.Context, logger *slog.Logger, env config.Env, args []string) error
@@ -84,7 +82,7 @@ func importFeature(ctx context.Context, logger *slog.Logger, env config.Env, arg
 
 func request(
 	ctx context.Context, logger *slog.Logger, env config.Env, args []string,
-) error {
+) (err error) {
 	flags := flag.NewFlagSet("request", flag.ContinueOnError)
 	origin := flags.String("origin", "", "Origin header to send (default: the server's own URL)")
 	form := flags.String("form", "", "url-encoded body to post as application/x-www-form-urlencoded")
@@ -98,13 +96,35 @@ func request(
 	method, path := rest[0], rest[1]
 
 	spec := requestSpec{method: method, path: path, form: *form, origin: *origin}
-	err := server.WithReconcile(ctx, env, logger, func(
-		cfg config.Config, rec *reconcile.Module, spender *usage.Module,
-	) error {
-		return send(ctx, logger, cfg, rec, spender, spec)
-	})
+	app, err := server.Attach(logger, env, Seams())
 	if err != nil {
+		return fmt.Errorf("attach app: %w", err)
+	}
+	defer func() { err = errors.Join(err, app.Close()) }()
+	if err := app.Connect(ctx); err != nil {
+		return fmt.Errorf("connect app: %w", err)
+	}
+	if err := publishCurrent(ctx, app); err != nil {
+		return err
+	}
+	if err := send(ctx, app.Handler(), spec); err != nil {
 		return fmt.Errorf("send request: %w", err)
+	}
+	return nil
+}
+
+func publishCurrent(ctx context.Context, app *server.App) error {
+	rec := app.Reconcile()
+	in, err := rec.Load(ctx)
+	if err != nil {
+		return fmt.Errorf("load plan input: %w", err)
+	}
+	frame, err := rec.Frame(ctx, time.Now(), in.Obs, in.Obs)
+	if err != nil {
+		return fmt.Errorf("derive frame: %w", err)
+	}
+	if err := app.Board().Publish(ctx, frame); err != nil {
+		return fmt.Errorf("publish frame: %w", err)
 	}
 	return nil
 }
@@ -114,18 +134,10 @@ type requestSpec struct {
 }
 
 func send(
-	ctx context.Context, logger *slog.Logger, cfg config.Config, rec *reconcile.Module, spender *usage.Module,
-	spec requestSpec,
+	ctx context.Context, handler http.Handler, spec requestSpec,
 ) (err error) {
 	method, path, form, origin := spec.method, spec.path, spec.form, spec.origin
-	ws, err := config.ResolveWorkspace(cfg.DataDir)
-	if err != nil {
-		return fmt.Errorf("resolve workspace: %w", err)
-	}
-
-	server := httptest.NewServer(web.NewServer(web.Deps{
-		Logger: logger, Usage: spender, Reconcile: rec, Clock: loop.RealClock{}, DataDir: ws.DataDir,
-	}))
+	server := httptest.NewServer(handler)
 	defer server.Close()
 
 	var body io.Reader

@@ -5,6 +5,12 @@ tasks:
   test:
     command: 'go test -tags=e2e ./apps/server/e2e/...'
     deps: ['cc:build']
+    inputs:
+      - '/apps/server/**/*'
+      - '/cmd/**/*'
+      - '/go.mod'
+      - '/go.sum'
+      - '/e2e/**/*'
     options:
       runFromWorkspaceRoot: true
       cache: false

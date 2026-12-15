@@ -74,7 +74,15 @@ type Seams struct {
 	Assets   fs.FS
 }
 
-func New(logger *slog.Logger, env config.Env, seams Seams) (app *App, err error) {
+func New(logger *slog.Logger, env config.Env, seams Seams) (*App, error) {
+	return open(logger, env, seams, true)
+}
+
+func Attach(logger *slog.Logger, env config.Env, seams Seams) (*App, error) {
+	return open(logger, env, seams, false)
+}
+
+func open(logger *slog.Logger, env config.Env, seams Seams, locked bool) (app *App, err error) {
 	if seams.Clock == nil {
 		seams.Clock = loop.RealClock{}
 	}
@@ -99,9 +107,11 @@ func New(logger *slog.Logger, env config.Env, seams Seams) (app *App, err error)
 	if err != nil {
 		return nil, fmt.Errorf("resolve workspace: %w", err)
 	}
-	lock, err := Lock(ws.LockPath)
-	if err != nil {
-		return nil, fmt.Errorf("lock workspace: %w", err)
+	var lock *Flock
+	if locked {
+		if lock, err = Lock(ws.LockPath); err != nil {
+			return nil, fmt.Errorf("lock workspace: %w", err)
+		}
 	}
 	defer func() {
 		if err != nil {
