@@ -21,6 +21,8 @@ type Disposition struct {
 	LastMessage option.Option[string]
 	Metrics     option.Option[agentlog.RunMetrics]
 	EndedAt     time.Time
+	Commits     int
+	Skipped     bool
 }
 
 type Push struct {
@@ -43,6 +45,7 @@ type RunSkeleton struct {
 
 	Step     workflow.StepName
 	Workflow workflow.Ref
+	Input    workflow.Input
 }
 
 type Spawn struct {

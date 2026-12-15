@@ -31,11 +31,6 @@ type WorkflowRulesView struct {
 	OnFailure    string `json:"on_failure"`
 }
 
-type WorkflowRef struct {
-	Name     string `json:"name"`
-	Revision int    `json:"revision"`
-}
-
 func NewWorkflowPreview(p factory.Previewed) WorkflowPreview {
 	out := WorkflowPreview{
 		Name:  p.Next.Ref.Name,

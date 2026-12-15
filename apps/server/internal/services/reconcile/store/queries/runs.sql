@@ -1,10 +1,11 @@
 -- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key)
 VALUES (
   sqlc.arg(ticket_id), sqlc.arg(kind), sqlc.arg(baseline_sha), sqlc.arg(prompt_hash),
   sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_revision),
   CASE WHEN sqlc.arg(new_session)::boolean THEN gen_random_uuid() ELSE sqlc.narg(session_id)::text::uuid END,
-  sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort), sqlc.narg(cause)
+  sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort), sqlc.narg(cause),
+  sqlc.arg(input_kind), sqlc.arg(input_key)
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id;
 
 -- name: RecordSpawn :execrows
@@ -21,7 +22,7 @@ WITH closed AS (
 )
 UPDATE runs SET outcome = sqlc.arg(outcome), exit_code = sqlc.arg(exit_code), ended_at = sqlc.arg(ended_at),
     cost_usd = sqlc.arg(cost_usd), last_message = sqlc.narg(last_message),
-    metrics = sqlc.narg(metrics)
+    metrics = sqlc.narg(metrics), commits = sqlc.arg(commits), skipped = sqlc.arg(skipped)
 WHERE runs.id = sqlc.arg(id) AND runs.outcome IS NULL;
 
 -- name: TicketActivities :many
@@ -47,11 +48,12 @@ SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step,
 WHERE pgid IS NOT NULL AND outcome IS NULL;
 
 -- name: ListPassRuns :many
-SELECT id, ticket_id::text AS ticket_id, step, outcome,
+SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last_message,
+  (question IS NOT NULL)::boolean AS asked, input_kind, input_key,
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
   COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
-WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id;
+WHERE ticket_id IS NOT NULL AND kind <> 'verify' AND outcome IS NOT NULL ORDER BY id;
 
 -- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,

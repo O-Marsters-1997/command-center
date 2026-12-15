@@ -161,7 +161,7 @@ func (l *Loop) disposeRun(
 		exitCode = option.Some(code)
 	}
 	lastMessage, _ := parseLog(l.logger, run.LogPath, "last message", agentlog.ParseLastMessage)
-	outcome, err := l.outcomeFor(ctx, in, run, ticket, obs, exitCode, lastMessage)
+	outcome, commits, err := l.outcomeFor(ctx, in, run, ticket, obs, exitCode, lastMessage)
 	if err != nil {
 		return fmt.Errorf("outcome: %w", err)
 	}
@@ -176,7 +176,7 @@ func (l *Loop) disposeRun(
 	}
 	disposition := reconcile.Disposition{
 		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
-		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(),
+		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(), Commits: commits,
 	}
 	if err := l.reconcile.RecordDisposition(ctx, disposition); err != nil {
 		return fmt.Errorf("record disposition for run %d: %w", run.ID, err)
@@ -194,15 +194,15 @@ func (l *Loop) disposeRun(
 func (l *Loop) outcomeFor(
 	ctx context.Context, in derive.Input, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 	exitCode option.Option[int], lastMessage option.Option[string],
-) (derive.Outcome, error) {
+) (outcome derive.Outcome, commits int, err error) {
 	if run.Kind == derive.RunKindVerify {
 		if exitCode == option.Some(0) {
-			return derive.OutcomePassed, nil
+			return derive.OutcomePassed, 0, nil
 		}
-		return derive.OutcomeFailed, nil
+		return derive.OutcomeFailed, 0, nil
 	}
 	if run.Kind.Steerable() && l.followUpQueued(in, run.TicketID) {
-		return derive.OutcomeContinued, nil
+		return derive.OutcomeContinued, 0, nil
 	}
 	questionFile := option.None[string]()
 	if raw, ok := obs.Questions[derive.RunID(run.ID)]; ok {
@@ -210,34 +210,30 @@ func (l *Loop) outcomeFor(
 	}
 	if question := derive.Asked(run.Kind, questionFile); question.IsSome() {
 		if err := l.reconcile.RecordQuestion(ctx, derive.RunID(run.ID), question.Unwrap()); err != nil {
-			return 0, fmt.Errorf("record question for run %d: %w", run.ID, err)
+			return 0, 0, fmt.Errorf("record question for run %d: %w", run.ID, err)
 		}
-		return derive.OutcomeAsked, nil
+		return derive.OutcomeAsked, 0, nil
 	}
 	baseline := run.BaselineSHA
 	w, step, known := stepOf(in, run)
-	if known && len(w.Steps) > 1 {
-		if !finalStep(w, step) {
-			evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}
-			if step.Command == reconcile.CommandNone && !step.Writes && baseline != "" {
-				var err error
-				if evidence.Commits, err = l.runCommits(ctx, run, ticket, obs, baseline); err != nil {
-					return 0, err
-				}
-			}
-			return step.StepOutcome(evidence), nil
-		}
-		hasVerify := len(obs.Settings[ticket.Repo].VerifyCommand) > 0
-		baseline = passBaseline(in, w, run, hasVerify)
+	staged := known && len(w.Steps) > 1
+	final := !staged || finalStep(w, step)
+	if staged && final {
+		baseline = passBaseline(in, w, run)
 	}
-	commits := 0
-	if baseline != "" {
-		var err error
+	if baseline != "" && (final || step.Command == reconcile.CommandNone && !step.Writes) {
 		if commits, err = l.runCommits(ctx, run, ticket, obs, baseline); err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 	}
-	return derive.Disposition(commits), nil
+	if staged && !final {
+		evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage, Commits: commits}
+		if step.Passed(evidence) {
+			return derive.OutcomePassed, commits, nil
+		}
+		return derive.OutcomeFailed, commits, nil
+	}
+	return derive.Disposition(commits), commits, nil
 }
 
 func (l *Loop) followUpQueued(in derive.Input, ticketURL string) bool {

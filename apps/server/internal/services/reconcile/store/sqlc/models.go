@@ -153,6 +153,10 @@ type Run struct {
 	Prompt           sql.NullString
 	Cause            sql.NullString
 	WorkflowRevision int32
+	InputKind        string
+	InputKey         string
+	Skipped          bool
+	Commits          int32
 }
 
 type SettledTicket struct {
@@ -213,6 +217,7 @@ type WorkflowRevision struct {
 	OnFailure    sql.NullString
 	Source       string
 	CreatedAt    time.Time
+	Messages     sql.NullString
 }
 
 type WorkflowStep struct {
@@ -225,4 +230,5 @@ type WorkflowStep struct {
 	Tools    []string
 	Prompt   sql.NullString
 	Writes   bool
+	Resumes  bool
 }

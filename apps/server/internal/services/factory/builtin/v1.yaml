@@ -4,6 +4,7 @@ name: v1
 factory:
   maxFixRounds: 2
   onFailure: fix
+  messages: implement
   steps:
     - name: setup
       command: setup
@@ -16,6 +17,7 @@ factory:
       model: sonnet
       tools: [Read, Edit, Write, Bash]
       prompt: v1/implement.md
+      resumes: true
     - name: check
       command: verify
     - name: review

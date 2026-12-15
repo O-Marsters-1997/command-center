@@ -493,7 +493,8 @@ func sessionOf(w workflow.Workflow, runs []workflow.StepRun) string {
 
 func (r Rules) nextFor(t Ticket, in Input, launched workflow.Ref) (workflow.Workflow, workflow.Next) {
 	ref := launched
-	if summary, hasRun := in.Runs[t.URL]; hasRun {
+	summary, hasRun := in.Runs[t.URL]
+	if hasRun {
 		ref = summary.Workflow
 	}
 	w, found := in.Workflows[ref]

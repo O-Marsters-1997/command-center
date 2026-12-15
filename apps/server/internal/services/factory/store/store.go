@@ -60,7 +60,7 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 	}
 	err = q.InsertWorkflowRevision(ctx, sqlc.InsertWorkflowRevisionParams{
 		Workflow: w.Ref.Name, Revision: revision, Hash: w.Hash, MaxFixRounds: int32(w.MaxFixRounds),
-		OnFailure: text(string(w.OnFailure.UnwrapOr(""))), Source: source,
+		OnFailure: text(string(w.OnFailure.UnwrapOr(""))), Messages: text(string(w.Messages)), Source: source,
 		CreatedAt: pgtype.Timestamptz{Time: now.UTC(), Valid: true},
 	})
 	if err != nil {
@@ -74,7 +74,7 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 		err := q.InsertWorkflowStep(ctx, sqlc.InsertWorkflowStepParams{
 			Workflow: w.Ref.Name, Revision: revision, Position: int32(i), Name: string(st.Name),
 			Command: text(string(st.Command)), Model: text(st.Model), Tools: tools, Prompt: text(st.Prompt),
-			Writes: st.Writes,
+			Writes: st.Writes, Resumes: st.Resumes,
 		})
 		if err != nil {
 			return 0, false, fmt.Errorf("insert step %s: %w", st.Name, err)
@@ -97,6 +97,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 		w := workflow.Workflow{
 			Ref: workflow.Ref{Name: h.Name, Revision: int(h.Revision)}, Hash: h.Hash,
 			MaxFixRounds: int(h.MaxFixRounds), OnFailure: option.None[workflow.StepName](),
+			Messages: workflow.StepName(h.Messages.String),
 		}
 		if h.OnFailure.Valid {
 			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
@@ -108,6 +109,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 		step := workflow.Step{
 			Name: workflow.StepName(st.Name), Command: workflow.CommandKind(st.Command.String),
 			Model: st.Model.String, Prompt: st.Prompt.String, Writes: st.Writes,
+			Resumes: st.Resumes,
 		}
 		if len(st.Tools) > 0 {
 			step.Tools = st.Tools
@@ -147,6 +149,7 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 		ref := workflow.Ref{Name: h.Workflow, Revision: int(h.Revision)}
 		w := workflow.Workflow{
 			Ref: ref, Hash: h.Hash, MaxFixRounds: int(h.MaxFixRounds), OnFailure: option.None[workflow.StepName](),
+			Messages: workflow.StepName(h.Messages.String),
 		}
 		if h.OnFailure.Valid {
 			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
@@ -159,6 +162,7 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 		step := workflow.Step{
 			Name: workflow.StepName(st.Name), Command: workflow.CommandKind(st.Command.String),
 			Model: st.Model.String, Prompt: st.Prompt.String, Writes: st.Writes,
+			Resumes: st.Resumes,
 		}
 		if len(st.Tools) > 0 {
 			step.Tools = st.Tools

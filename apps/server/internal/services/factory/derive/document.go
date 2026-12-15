@@ -31,6 +31,7 @@ type Document struct {
 type FactoryDoc struct {
 	MaxFixRounds int       `yaml:"maxFixRounds" json:"maxFixRounds"`
 	OnFailure    string    `yaml:"onFailure,omitempty" json:"onFailure,omitempty"`
+	Messages     string    `yaml:"messages,omitempty" json:"messages,omitempty"`
 	Steps        []StepDoc `yaml:"steps" json:"steps"`
 }
 
@@ -41,6 +42,7 @@ type StepDoc struct {
 	Tools   []string `yaml:"tools,omitempty" json:"tools,omitempty"`
 	Prompt  string   `yaml:"prompt,omitempty" json:"prompt,omitempty"`
 	Writes  bool     `yaml:"writes,omitempty" json:"writes,omitempty"`
+	Resumes bool     `yaml:"resumes,omitempty" json:"resumes,omitempty"`
 }
 
 func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
@@ -58,6 +60,7 @@ func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
 		MaxFixRounds: d.Factory.MaxFixRounds,
 		OnFailure:    option.None[workflow.StepName](),
 		Steps:        make([]workflow.Step, len(d.Factory.Steps)),
+		Messages:     workflow.StepName(d.Factory.Messages),
 	}
 	if d.Factory.OnFailure != "" {
 		w.OnFailure = option.Some(workflow.StepName(d.Factory.OnFailure))
@@ -65,7 +68,7 @@ func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
 	for i, s := range d.Factory.Steps {
 		step := workflow.Step{
 			Name: workflow.StepName(s.Name), Command: workflow.CommandKind(s.Command),
-			Model: s.Model, Tools: s.Tools, Writes: s.Writes,
+			Model: s.Model, Tools: s.Tools, Writes: s.Writes, Resumes: s.Resumes,
 		}
 		if s.Prompt != "" {
 			body, ok := prompts[s.Prompt]
@@ -109,6 +112,9 @@ func (d Document) validate() error {
 	}
 	if f := d.Factory.OnFailure; f != "" && !seen[f] {
 		return fmt.Errorf("factory.onFailure names %q, which is not a step", f)
+	}
+	if m := d.Factory.Messages; m != "" && !seen[m] {
+		return fmt.Errorf("factory.messages names %q, which is not a step", m)
 	}
 	return nil
 }

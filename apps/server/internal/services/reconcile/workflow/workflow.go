@@ -105,7 +105,7 @@ func (w Workflow) Command(name StepName) bool {
 	return s.IsSome() && s.Unwrap().Command != CommandNone
 }
 
-func (w Workflow) fix()option.Option[Step] {
+func (w Workflow) fix() option.Option[Step] {
 	if w.OnFailure.IsNone() {
 		return option.None[Step]()
 	}

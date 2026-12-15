@@ -10,38 +10,38 @@ INSERT INTO workflows (name, revision) VALUES (sqlc.arg(name), sqlc.arg(revision
 ON CONFLICT (name) DO UPDATE SET revision = EXCLUDED.revision;
 
 -- name: InsertWorkflowRevision :exec
-INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, source, created_at)
+INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, source, created_at)
 VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(hash), sqlc.arg(max_fix_rounds),
-    sqlc.narg(on_failure), sqlc.arg(source), sqlc.arg(created_at));
+    sqlc.narg(on_failure), sqlc.narg(messages), sqlc.arg(source), sqlc.arg(created_at));
 
 -- name: InsertWorkflowStep :exec
-INSERT INTO workflow_steps (workflow, revision, position, name, command, model, tools, prompt, writes)
+INSERT INTO workflow_steps (workflow, revision, position, name, command, model, tools, prompt, writes, resumes)
 VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(position), sqlc.arg(name), sqlc.narg(command),
-    sqlc.narg(model), sqlc.arg(tools)::text[], sqlc.narg(prompt), sqlc.arg(writes));
+    sqlc.narg(model), sqlc.arg(tools)::text[], sqlc.narg(prompt), sqlc.arg(writes), sqlc.arg(resumes));
 
 -- name: CurrentWorkflows :many
-SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure
+SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
 ORDER BY w.name
 LIMIT 1000;
 
 -- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.name, s.command, s.model, s.tools, s.prompt, s.writes
+SELECT s.workflow, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.position
 LIMIT 10000;
 
 -- name: WorkflowRevisions :many
-SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure
+SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages
 FROM workflow_revisions r
 JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
   ON r.workflow = q.name AND r.revision = q.revision
 LIMIT 1000;
 
 -- name: WorkflowRevisionSteps :many
-SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes
+SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
