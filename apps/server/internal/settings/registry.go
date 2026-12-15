@@ -7,6 +7,8 @@ type Key string
 
 const (
 	AgentCommand Key = "agent_command"
+	MaxAgents    Key = "max_agents"
+	MaxVerifies  Key = "max_verifies"
 	GitHubLogin  Key = "github.login"
 )
 
@@ -66,6 +68,18 @@ var (
 		{ID: SectionAccount, Label: "Account", Icon: "home", NavGroup: "Set up"},
 	}
 	Registry = []Def{
+		{
+			Key: MaxAgents, Section: SectionAgents, Group: "Running at once", Label: "Agents",
+			Help:    "How many agents work tickets at the same time.",
+			Control: ControlNumber, Source: SourceOwner, Slider: true, Min: 1, Max: 12,
+			Keywords: []string{"concurrency", "parallel", "slots", "agents"},
+		},
+		{
+			Key: MaxVerifies, Section: SectionAgents, Group: "Running at once", Label: "Verify runs",
+			Help:    "How many verify runs go at the same time.",
+			Control: ControlNumber, Source: SourceOwner, Slider: true, Min: 1, Max: 6,
+			Keywords: []string{"concurrency", "parallel", "verify", "checks"},
+		},
 		{
 			Key: AgentCommand, Section: SectionAgents, Group: "Harness", Label: "Claude Code",
 			Help:    "Set by agent_command in config.toml. Changes apply on restart.",

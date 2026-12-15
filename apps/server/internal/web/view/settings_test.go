@@ -17,7 +17,7 @@ func TestSettingsPageGroupsRowsAndOmitsEmptySections(t *testing.T) {
 		{Key: "k2", Section: "a", Group: "One", Label: "L2", Control: settings.ControlReadonly},
 		{Key: "new.key", Section: "b", Group: "Two", Label: "New", Control: settings.ControlReadonly},
 	}
-	page := buildSettingsPage(secs, defs, map[settings.Key]string{"new.key": "v"})
+	page := buildSettingsPage(secs, defs, map[settings.Key]string{"new.key": "v"}, nil)
 
 	if len(page.Nav) != 1 || len(page.Nav[0].Sections) != 2 {
 		t.Fatalf("nav = %+v, want one group of two sections", page.Nav)
@@ -32,7 +32,7 @@ func TestSettingsPageGroupsRowsAndOmitsEmptySections(t *testing.T) {
 }
 
 func TestSettingsPageRealRegistry(t *testing.T) {
-	page := NewSettingsPage(map[settings.Key]string{settings.AgentCommand: "claude -p", settings.GitHubLogin: "me"})
+	page := NewSettingsPage(map[settings.Key]string{settings.AgentCommand: "claude -p", settings.GitHubLogin: "me"}, nil)
 	var n int
 	for _, g := range page.Nav {
 		for _, s := range g.Sections {

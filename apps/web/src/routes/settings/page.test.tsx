@@ -43,6 +43,41 @@ test("renders the rows it was sent", async () => {
   expect(c.textContent).toContain("me");
 });
 
+test("an owner row saves on change, offers Undo and posts the undo it was handed", async () => {
+  search = "";
+  const owner = { ...row("max_agents", "Agents", "4", []), control: "number", source: "owner", default: "1", can_reset: true };
+  const ownerPage = {
+    copy: { ...page.copy, undo: "Undo", undone: "Put back", reset: "Reset", gives: "config.toml gives" },
+    nav: [{ group: "Agents", sections: [{ id: "agents", label: "Agents", icon: "machine", groups: [{ title: "Running at once", rows: [owner] }] }] }],
+  };
+  const saved = { toast: "Saved.", row: owner, undo: { key: "max_agents", value: "1", reset: false } };
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+    init?.method === "POST"
+      ? new Response(JSON.stringify(saved), { headers: { "Content-Type": "application/json" } })
+      : new Response(JSON.stringify(ownerPage), { headers: { ETag: '"2"' } }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  const view = render(() => <Settings />);
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+  const c = view.container;
+  expect(c.textContent).toContain("config.toml gives 1");
+
+  const input = c.querySelector<HTMLInputElement>("input[aria-label=Agents]")!;
+  input.value = "5";
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+  expect(c.textContent).toContain("Saved.");
+
+  c.querySelector<HTMLButtonElement>("[data-component=toast] button")!.click();
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+  const bodies = fetchMock.mock.calls.filter(([, i]) => i?.method === "POST").map(([, i]) => String(i!.body));
+  expect(bodies).toEqual(["key=max_agents&value=5", "key=max_agents&value=1"]);
+  expect(c.textContent).toContain("Put back");
+});
+
 test("search matches keywords and says so when nothing matches", async () => {
   search = "?q=gh";
   expect((await show()).textContent).toContain("1 setting for");

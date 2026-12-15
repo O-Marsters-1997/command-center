@@ -1,6 +1,7 @@
 package view
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -22,6 +23,8 @@ type SettingsCopy struct {
 	EmptyHint   string    `json:"empty_hint"`
 	Clear       string    `json:"clear"`
 	Undo        string    `json:"undo"`
+	Undone      string    `json:"undone"`
+	Gives       string    `json:"gives"`
 	Reset       string    `json:"reset"`
 }
 
@@ -64,12 +67,25 @@ type SettingRow struct {
 	Keywords []string            `json:"keywords"`
 }
 
-// NewSettingsPage renders the registry; values holds each key's current text.
-func NewSettingsPage(values map[settings.Key]string) SettingsPage {
-	return buildSettingsPage(settings.Sections, settings.Registry, values)
+type SettingWrite struct {
+	Key   settings.Key `form:"key" json:"key"`
+	Value string       `form:"value" json:"value"`
+	Reset bool         `form:"reset" json:"reset"`
 }
 
-func buildSettingsPage(sections []settings.Section, defs []settings.Def, values map[settings.Key]string) SettingsPage {
+type SettingSaved struct {
+	Toast string       `json:"toast"`
+	Row   SettingRow   `json:"row"`
+	Undo  SettingWrite `json:"undo"`
+}
+
+func NewSettingsPage(values, defaults map[settings.Key]string) SettingsPage {
+	return buildSettingsPage(settings.Sections, settings.Registry, values, defaults)
+}
+
+func buildSettingsPage(
+	sections []settings.Section, defs []settings.Def, values, defaults map[settings.Key]string,
+) SettingsPage {
 	page := SettingsPage{Copy: settingsCopy(), Nav: []SettingsNavGroup{}}
 	for _, sec := range sections {
 		out := SettingsSection{ID: sec.ID, Label: sec.Label, Icon: sec.Icon, Groups: []SettingsGroup{}}
@@ -77,7 +93,7 @@ func buildSettingsPage(sections []settings.Section, defs []settings.Def, values 
 			if d.Section != sec.ID {
 				continue
 			}
-			out.addRow(d.Group, settingRow(d, values[d.Key]))
+			out.addRow(d.Group, NewSettingRow(d, values[d.Key], defaults[d.Key]))
 		}
 		if len(out.Groups) == 0 {
 			continue
@@ -101,12 +117,17 @@ func (s *SettingsSection) addRow(group string, row SettingRow) {
 	s.Groups = append(s.Groups, SettingsGroup{Title: group, Rows: []SettingRow{row}})
 }
 
-func settingRow(d settings.Def, text string) SettingRow {
+func NewSettingRow(d settings.Def, text, dflt string) SettingRow {
+	number := option.None[int]()
+	if n, err := strconv.Atoi(text); err == nil && d.Control == settings.ControlNumber {
+		number = option.Some(n)
+	}
 	return SettingRow{
 		Key: d.Key, Control: d.Control, Source: d.Source, Label: d.Label, Help: d.Help, Text: text,
-		Number: option.None[int](), On: option.None[bool](), Pct: option.None[int](),
+		Number: number, On: option.None[bool](), Pct: option.None[int](),
 		Slider: d.Slider, Min: d.Min, Max: d.Max, Unit: d.Unit, Off: d.Off,
 		Options: nilToEmpty(d.Options), Mono: d.Mono, Keywords: nilToEmpty(d.Keywords),
+		Default: dflt, CanReset: dflt != "",
 	}
 }
 
@@ -128,6 +149,8 @@ func settingsCopy() SettingsCopy {
 		EmptyHint:   "Try a word from a setting’s name, like “model”, “agents” or “pause”.",
 		Clear:       "Clear the search",
 		Undo:        "Undo",
+		Undone:      "Put back",
+		Gives:       "config.toml gives",
 		Reset:       "Reset",
 	}
 }

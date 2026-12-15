@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
@@ -131,10 +132,64 @@ func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, er
 	if err != nil {
 		s.logger.Warn("read gh login for settings", "err", err)
 	}
-	return view.NewSettingsPage(map[settings.Key]string{
-		settings.AgentCommand: view.AgentCommandText(s.agentCmd),
-		settings.GitHubLogin:  login,
-	}), nil
+	owner, err := s.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return view.SettingsPage{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	values, defaults := s.ownerValues(owner)
+	values[settings.AgentCommand] = view.AgentCommandText(s.agentCmd)
+	values[settings.GitHubLogin] = login
+	return view.NewSettingsPage(values, defaults), nil
+}
+
+func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[settings.Key]string) {
+	cfg := s.reconcile.ConfigDaemon()
+	effective := settings.Apply(cfg, owner)
+	values = map[settings.Key]string{
+		settings.MaxAgents:   strconv.Itoa(effective.MaxAgents),
+		settings.MaxVerifies: strconv.Itoa(effective.MaxVerifies),
+	}
+	defaults = map[settings.Key]string{}
+	if owner.MaxAgents.IsSome() {
+		defaults[settings.MaxAgents] = strconv.Itoa(cfg.MaxAgents)
+	}
+	if owner.MaxVerifies.IsSome() {
+		defaults[settings.MaxVerifies] = strconv.Itoa(cfg.MaxVerifies)
+	}
+	return values, defaults
+}
+
+func (s *Server) saveSetting(ctx context.Context, in view.SettingWrite) (view.SettingSaved, error) {
+	def, ok := settings.Lookup(in.Key)
+	if !ok || def.Source != settings.SourceOwner {
+		return view.SettingSaved{}, apperr.Invalid(fmt.Sprintf("%s cannot be changed here", in.Key))
+	}
+	before, err := s.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return view.SettingSaved{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	after := before.Without(in.Key)
+	if !in.Reset {
+		if after, err = before.With(in.Key, in.Value); err != nil {
+			return view.SettingSaved{}, err
+		}
+	}
+	if err := s.reconcile.SaveOwnerSettings(ctx, after, s.clock.Now()); err != nil {
+		return view.SettingSaved{}, fmt.Errorf("save owner settings: %w", err)
+	}
+	s.nudge()
+	undo := view.SettingWrite{Key: in.Key, Reset: true}
+	if prev, ok := before.Get(in.Key).Get(); ok {
+		undo = view.SettingWrite{Key: in.Key, Value: strconv.Itoa(prev)}
+	}
+	values, defaults := s.ownerValues(after)
+	toast := "Saved. The loop uses it from the next tick."
+	if in.Reset {
+		toast = "Put back to config.toml."
+	}
+	return view.SettingSaved{
+		Toast: toast, Row: view.NewSettingRow(def, values[in.Key], defaults[in.Key]), Undo: undo,
+	}, nil
 }
 
 func (s *Server) memory(ctx context.Context, q url.Values) (view.MemoryChart, error) {
