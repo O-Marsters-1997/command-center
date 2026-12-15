@@ -9,8 +9,8 @@ vi.mock("@solidjs/router", () => ({ useParams: () => ({ token: "abc" }) }));
 const page: WorkflowPreview = {
   name: "v1",
   revision: 2,
-  steps: [{ name: "read", command: "", model: "haiku", tools: ["Read", "Grep"], prompt: "", writes: true }],
-  rules: { max_fix_rounds: 2, on_failure: "fix" },
+  steps: [{ name: "read", command: "", model: "haiku", tools: ["Read", "Grep"], prompt: "", writes: true, resumes: false }],
+  rules: { max_fix_rounds: 2, on_failure: "fix", messages: "read" },
   diff: "  maxFixRounds: 2\n- onFailure: \n+ onFailure: fix",
 };
 

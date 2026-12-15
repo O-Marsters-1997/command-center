@@ -37,6 +37,29 @@ export interface ResolveBrief {
 export const ResolveCommitPrefix = "resolve:";
 
 //////////
+// source: input.go
+
+export type InputKind = string;
+export const InputNone: InputKind = "";
+export const InputMessage: InputKind = "message";
+export const InputReviewComments: InputKind = "review_comments";
+export const InputCILog: InputKind = "ci_log";
+export const InputConflict: InputKind = "conflict";
+export interface Input {
+  Kind: InputKind;
+  Key: string;
+  Message: string;
+  Attachment: Option<string>;
+  CILog: Option<string>;
+  Conflict: Option<Conflict>;
+}
+export interface Conflict {
+  Paths: string[];
+  BranchTip: string;
+  BaseTip: string;
+}
+
+//////////
 // source: vocab.go
 
 export type GlyphWord = string;
