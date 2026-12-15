@@ -32,3 +32,18 @@ FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.position
 LIMIT 10000;
+
+-- name: WorkflowRevisions :many
+SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure
+FROM workflow_revisions r
+JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
+  ON r.workflow = q.name AND r.revision = q.revision
+LIMIT 1000;
+
+-- name: WorkflowRevisionSteps :many
+SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes
+FROM workflow_steps s
+JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
+  ON s.workflow = q.name AND s.revision = q.revision
+ORDER BY s.workflow, s.revision, s.position
+LIMIT 10000;

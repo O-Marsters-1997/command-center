@@ -142,19 +142,10 @@ func TestMigrations(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LatestRunsByTicket: %v", err)
 		}
-		builtin, err := factory.Builtin()
-		if err != nil {
-			t.Fatalf("Builtin: %v", err)
-		}
-		v0 := builtin[config.DefaultWorkflow]
+		want := workflow.Ref{Name: config.DefaultWorkflow, Revision: 1}
 		got := latest["https://x/1"]
-		if got.Step != "implement" || got.WorkflowHash != v0.Hash {
-			t.Errorf("backfilled run = step %q hash %q, want implement and %q", got.Step, got.WorkflowHash, v0.Hash)
-		}
-		var workflow string
-		row := openRawDB(t, dsn).QueryRowContext(ctx, `SELECT workflow FROM runs`)
-		if err := row.Scan(&workflow); err != nil || workflow != v0.Ref.Name {
-			t.Errorf("backfilled workflow = %q, %v, want %q", workflow, err, v0.Ref.Name)
+		if got.Step != "implement" || got.Workflow != want {
+			t.Errorf("backfilled run = step %q workflow %+v, want implement and %+v", got.Step, got.Workflow, want)
 		}
 	})
 
@@ -222,7 +213,7 @@ func TestMigrations(t *testing.T) {
 			"events_ticket_id_id_idx",
 			"events_kind_ticket_id_id_idx",
 			"events_tick_error_at_idx",
-			"launch_members_ticket_id_idx",
+			"launch_tickets_ticket_id_idx",
 			"repos_project_id_idx",
 			"intents_pending_idx",
 			"intents_consumed_at_idx",

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -113,6 +114,57 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 		}
 		w.Steps = append(w.Steps, step)
 		out[st.Workflow] = w
+	}
+	return out, nil
+}
+
+func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error) {
+	if len(refs) == 0 {
+		return map[workflow.Ref]workflow.Workflow{}, nil
+	}
+	type refRow struct {
+		Name     string `json:"name"`
+		Revision int    `json:"revision"`
+	}
+	rows := make([]refRow, len(refs))
+	for i, r := range refs {
+		rows[i] = refRow{Name: r.Name, Revision: r.Revision}
+	}
+	encoded, err := json.Marshal(rows)
+	if err != nil {
+		return nil, fmt.Errorf("encode workflow refs: %w", err)
+	}
+	heads, err := s.q.WorkflowRevisions(ctx, encoded)
+	if err != nil {
+		return nil, fmt.Errorf("select workflow revisions: %w", err)
+	}
+	steps, err := s.q.WorkflowRevisionSteps(ctx, encoded)
+	if err != nil {
+		return nil, fmt.Errorf("select workflow revision steps: %w", err)
+	}
+	out := make(map[workflow.Ref]workflow.Workflow, len(heads))
+	for _, h := range heads {
+		ref := workflow.Ref{Name: h.Workflow, Revision: int(h.Revision)}
+		w := workflow.Workflow{
+			Ref: ref, Hash: h.Hash, MaxFixRounds: int(h.MaxFixRounds), OnFailure: option.None[workflow.StepName](),
+		}
+		if h.OnFailure.Valid {
+			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
+		}
+		out[ref] = w
+	}
+	for _, st := range steps {
+		ref := workflow.Ref{Name: st.Workflow, Revision: int(st.Revision)}
+		w := out[ref]
+		step := workflow.Step{
+			Name: workflow.StepName(st.Name), Command: workflow.CommandKind(st.Command.String),
+			Model: st.Model.String, Prompt: st.Prompt.String, Writes: st.Writes,
+		}
+		if len(st.Tools) > 0 {
+			step.Tools = st.Tools
+		}
+		w.Steps = append(w.Steps, step)
+		out[ref] = w
 	}
 	return out, nil
 }

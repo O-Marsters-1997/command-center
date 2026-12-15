@@ -41,9 +41,8 @@ type RunSkeleton struct {
 	Session     RunSession
 	Cause       derive.FollowUpCause
 
-	Step         workflow.StepName
-	Workflow     string
-	WorkflowHash string
+	Step     workflow.StepName
+	Workflow workflow.Ref
 }
 
 type Spawn struct {

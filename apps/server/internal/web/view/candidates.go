@@ -17,19 +17,20 @@ import (
 )
 
 type Candidate struct {
-	URL         string   `json:"url"`
-	Ref         string   `json:"ref"`
-	Title       string   `json:"title"`
-	Repo        string   `json:"repo"`
-	Feature     string   `json:"feature"`
-	Label       string   `json:"label"`
-	Reason      string   `json:"reason"`
-	Base        string   `json:"base"`
-	BaseVerdict string   `json:"base_verdict"`
-	PromptHash  string   `json:"prompt_hash"`
-	Meta        string   `json:"meta"`
-	BlockedBy   []string `json:"blocked_by"`
-	Prompt      string   `json:"-"`
+	URL         string      `json:"url"`
+	Ref         string      `json:"ref"`
+	Title       string      `json:"title"`
+	Repo        string      `json:"repo"`
+	Feature     string      `json:"feature"`
+	Label       string      `json:"label"`
+	Reason      string      `json:"reason"`
+	Base        string      `json:"base"`
+	BaseVerdict string      `json:"base_verdict"`
+	PromptHash  string      `json:"prompt_hash"`
+	Meta        string      `json:"meta"`
+	BlockedBy   []string    `json:"blocked_by"`
+	Prompt      string      `json:"-"`
+	Workflow    WorkflowRef `json:"workflow"`
 }
 
 type LaunchSection struct {
@@ -57,7 +58,37 @@ type LaunchModal struct {
 	Candidates   []Candidate         `json:"candidates"`
 }
 
-func newLaunchModal(workflows []string) LaunchModal {
+type WorkflowRef struct {
+	Name     string `json:"name"`
+	Revision int    `json:"revision"`
+}
+
+func (r *Reader) newModal(ctx context.Context) (LaunchModal, WorkflowRef, error) {
+	heads, err := r.reconcile.CurrentWorkflows(ctx)
+	if err != nil {
+		return LaunchModal{}, WorkflowRef{}, fmt.Errorf("list workflows: %w", err)
+	}
+	var def WorkflowRef
+	for _, h := range heads {
+		if h.Name == config.DefaultWorkflow {
+			def = WorkflowRef{Name: h.Name, Revision: h.Revision}
+		}
+	}
+	return newLaunchModal(heads), def, nil
+}
+
+func pinned(candidates []Candidate, ref WorkflowRef) []Candidate {
+	for i := range candidates {
+		candidates[i].Workflow = ref
+	}
+	return candidates
+}
+
+func newLaunchModal(heads []reconcile.WorkflowRef) LaunchModal {
+	names := make([]string, len(heads))
+	for i, h := range heads {
+		names[i] = h.Name
+	}
 	return LaunchModal{
 		Sections: []LaunchSection{
 			{Label: derive.Now.String(), Title: "Launch now", Hint: "No blockers. Each starts in a fresh worktree."},
@@ -67,7 +98,7 @@ func newLaunchModal(workflows []string) LaunchModal {
 		Models:       modelChoices(config.AgentModels()),
 		DefaultModel: config.AgentModel,
 		Efforts:      effortChoices(),
-		Workflows:    workflows,
+		Workflows:    names,
 		Workflow:     config.DefaultWorkflow,
 	}
 }
@@ -230,7 +261,10 @@ func candidateSelection(q url.Values, tickets []reconcile.Ticket) ([]string, err
 }
 
 func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string) (LaunchModal, error) {
-	modal := newLaunchModal(r.reconcile.WorkflowNames())
+	modal, ref, err := r.newModal(ctx)
+	if err != nil {
+		return LaunchModal{}, err
+	}
 	modal.Feature, modal.FeatureQuery = feature, url.QueryEscape(feature)
 
 	intents, err := r.reconcile.PendingIntents(ctx, derive.VerbImport)
@@ -258,7 +292,7 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
-	modal.Candidates = candidates
+	modal.Candidates = pinned(candidates, ref)
 
 	if len(candidates) == 0 {
 		lastErr, failed, err := r.reconcile.LastImportError(ctx)
@@ -283,8 +317,11 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
-	modal := newLaunchModal(r.reconcile.WorkflowNames())
-	modal.Candidates = candidates
+	modal, ref, err := r.newModal(ctx)
+	if err != nil {
+		return LaunchModal{}, err
+	}
+	modal.Candidates = pinned(candidates, ref)
 	modal.TicketQuery = candidateQuery(requested)
 	return modal, nil
 }

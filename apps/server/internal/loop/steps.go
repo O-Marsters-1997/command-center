@@ -51,20 +51,8 @@ func (l *Loop) systemPromptFor(runID int64, spec spawnSpec) (string, error) {
 	return path, nil
 }
 
-func (l *Loop) workflowByHash(hash string) (reconcile.Workflow, bool) {
-	if hash == "" {
-		return reconcile.Workflow{}, false
-	}
-	for _, w := range l.workflows {
-		if w.Hash == hash {
-			return w, true
-		}
-	}
-	return reconcile.Workflow{}, false
-}
-
-func (l *Loop) stepOf(run reconcile.PendingRun) (reconcile.Workflow, reconcile.Step, bool) {
-	w, ok := l.workflowByHash(run.WorkflowHash)
+func stepOf(in derive.Input, run reconcile.PendingRun) (reconcile.Workflow, reconcile.Step, bool) {
+	w, ok := in.Workflows[run.Workflow]
 	if !ok {
 		return reconcile.Workflow{}, reconcile.Step{}, false
 	}
@@ -79,13 +67,16 @@ func finalStep(w reconcile.Workflow, s reconcile.Step) bool {
 	return w.Steps[len(w.Steps)-1].Name == s.Name
 }
 
-func (l *Loop) startOf(entry derive.Entry, obs derive.Observation) start {
-	w, ok := l.workflows[entry.Workflow]
+func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start, error) {
+	w, ok := t.input.Workflows[entry.Workflow]
 	if !ok {
-		w = l.workflows[config.DefaultWorkflow]
+		var err error
+		if w, err = l.reconcile.CurrentWorkflow(ctx, config.DefaultWorkflow); err != nil {
+			return start{}, fmt.Errorf("resolve default workflow: %w", err)
+		}
 	}
-	verify := obs.Settings[entry.Ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.First(len(verify) > 0).UnwrapOr(w.Steps[0]), verify: verify}
+	verify := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
+	return start{workflow: w, step: w.First(len(verify) > 0).UnwrapOr(w.Steps[0]), verify: verify}, nil
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
@@ -105,7 +96,7 @@ func (l *Loop) advancePass(
 ) error {
 	url := derive.TicketURL(ticket.URL)
 	summary := t.input.Runs[url]
-	w, ok := l.workflowByHash(summary.WorkflowHash)
+	w, ok := t.input.Workflows[summary.Workflow]
 	if !ok {
 		return nil
 	}

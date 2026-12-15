@@ -165,7 +165,7 @@ func (l *Loop) disposeRun(
 	if err != nil {
 		return fmt.Errorf("outcome: %w", err)
 	}
-	if _, step, known := l.stepOf(run); known {
+	if _, step, known := stepOf(in, run); known {
 		l.writeHandoff(run, step, lastMessage, outcome == derive.OutcomeFailed)
 	}
 	cost := option.Some(0.0)
@@ -215,7 +215,7 @@ func (l *Loop) outcomeFor(
 		return derive.OutcomeAsked, nil
 	}
 	baseline := run.BaselineSHA
-	w, step, known := l.stepOf(run)
+	w, step, known := stepOf(in, run)
 	if known && len(w.Steps) > 1 {
 		if !finalStep(w, step) {
 			evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}

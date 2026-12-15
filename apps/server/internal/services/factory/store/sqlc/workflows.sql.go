@@ -195,3 +195,94 @@ func (q *Queries) UpsertWorkflow(ctx context.Context, arg UpsertWorkflowParams) 
 	_, err := q.db.Exec(ctx, upsertWorkflow, arg.Name, arg.Revision)
 	return err
 }
+
+const workflowRevisionSteps = `-- name: WorkflowRevisionSteps :many
+SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes
+FROM workflow_steps s
+JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
+  ON s.workflow = q.name AND s.revision = q.revision
+ORDER BY s.workflow, s.revision, s.position
+LIMIT 10000
+`
+
+type WorkflowRevisionStepsRow struct {
+	Workflow string
+	Revision int32
+	Name     string
+	Command  pgtype.Text
+	Model    pgtype.Text
+	Tools    []string
+	Prompt   pgtype.Text
+	Writes   bool
+}
+
+func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]WorkflowRevisionStepsRow, error) {
+	rows, err := q.db.Query(ctx, workflowRevisionSteps, refs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkflowRevisionStepsRow
+	for rows.Next() {
+		var i WorkflowRevisionStepsRow
+		if err := rows.Scan(
+			&i.Workflow,
+			&i.Revision,
+			&i.Name,
+			&i.Command,
+			&i.Model,
+			&i.Tools,
+			&i.Prompt,
+			&i.Writes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workflowRevisions = `-- name: WorkflowRevisions :many
+SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure
+FROM workflow_revisions r
+JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
+  ON r.workflow = q.name AND r.revision = q.revision
+LIMIT 1000
+`
+
+type WorkflowRevisionsRow struct {
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    pgtype.Text
+}
+
+func (q *Queries) WorkflowRevisions(ctx context.Context, refs []byte) ([]WorkflowRevisionsRow, error) {
+	rows, err := q.db.Query(ctx, workflowRevisions, refs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkflowRevisionsRow
+	for rows.Next() {
+		var i WorkflowRevisionsRow
+		if err := rows.Scan(
+			&i.Workflow,
+			&i.Revision,
+			&i.Hash,
+			&i.MaxFixRounds,
+			&i.OnFailure,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

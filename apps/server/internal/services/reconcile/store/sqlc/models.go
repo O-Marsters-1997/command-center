@@ -41,24 +41,25 @@ type Intent struct {
 }
 
 type Launch struct {
-	ID        int64
-	CreatedAt time.Time
-	State     string
-	Context   string
-	Model     sql.NullString
-	Effort    sql.NullString
-	Workflow  string
-}
-
-type LaunchMember struct {
-	LaunchID   int64
-	TicketID   string
-	PromptHash string
+	ID               int64
+	CreatedAt        time.Time
+	State            string
+	Context          string
+	Model            sql.NullString
+	Effort           sql.NullString
+	Workflow         string
+	WorkflowRevision int32
 }
 
 type LaunchPause struct {
 	ID       bool
 	PausedAt time.Time
+}
+
+type LaunchTicket struct {
+	LaunchID   int64
+	TicketID   string
+	PromptHash string
 }
 
 type MemoryProcess struct {
@@ -127,31 +128,31 @@ type ReviewComment struct {
 }
 
 type Run struct {
-	ID            int64
-	TicketID      sql.NullString
-	Kind          string
-	Pgid          sql.NullInt64
-	ProcStartedAt sql.NullTime
-	BaselineSHA   sql.NullString
-	PromptHash    sql.NullString
-	LogPath       sql.NullString
-	Outcome       sql.NullString
-	ExitCode      sql.NullInt64
-	EndedAt       sql.NullTime
-	CostUsd       sql.NullFloat64
-	LaunchID      sql.NullInt64
-	SessionID     sql.NullString
-	Message       sql.NullString
-	Question      sql.NullString
-	LastMessage   sql.NullString
-	Model         sql.NullString
-	Effort        sql.NullString
-	Metrics       json.RawMessage
-	Step          string
-	Workflow      string
-	WorkflowHash  string
-	Prompt        sql.NullString
-	Cause         sql.NullString
+	ID               int64
+	TicketID         sql.NullString
+	Kind             string
+	Pgid             sql.NullInt64
+	ProcStartedAt    sql.NullTime
+	BaselineSHA      sql.NullString
+	PromptHash       sql.NullString
+	LogPath          sql.NullString
+	Outcome          sql.NullString
+	ExitCode         sql.NullInt64
+	EndedAt          sql.NullTime
+	CostUsd          sql.NullFloat64
+	LaunchID         sql.NullInt64
+	SessionID        sql.NullString
+	Message          sql.NullString
+	Question         sql.NullString
+	LastMessage      sql.NullString
+	Model            sql.NullString
+	Effort           sql.NullString
+	Metrics          json.RawMessage
+	Step             string
+	Workflow         string
+	Prompt           sql.NullString
+	Cause            sql.NullString
+	WorkflowRevision int32
 }
 
 type SettledTicket struct {

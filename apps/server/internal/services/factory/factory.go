@@ -28,6 +28,7 @@ type Applied struct {
 type Store interface {
 	Apply(ctx context.Context, w workflow.Workflow, source string, now time.Time) (revision int, changed bool, err error)
 	Current(ctx context.Context) (map[string]workflow.Workflow, error)
+	Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error)
 }
 
 type Module struct {
@@ -68,6 +69,14 @@ func (m *Module) Workflows(ctx context.Context) (map[string]workflow.Workflow, e
 	ws, err := m.store.Current(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read workflows: %w", err)
+	}
+	return ws, nil
+}
+
+func (m *Module) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error) {
+	ws, err := m.store.Revisions(ctx, refs)
+	if err != nil {
+		return nil, fmt.Errorf("read workflow revisions: %w", err)
 	}
 	return ws, nil
 }

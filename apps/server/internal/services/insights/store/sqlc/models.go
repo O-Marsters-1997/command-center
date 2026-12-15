@@ -41,24 +41,25 @@ type Intent struct {
 }
 
 type Launch struct {
-	ID        int64
-	CreatedAt pgtype.Timestamptz
-	State     string
-	Context   string
-	Model     pgtype.Text
-	Effort    pgtype.Text
-	Workflow  string
-}
-
-type LaunchMember struct {
-	LaunchID   int64
-	TicketID   string
-	PromptHash string
+	ID               int64
+	CreatedAt        pgtype.Timestamptz
+	State            string
+	Context          string
+	Model            pgtype.Text
+	Effort           pgtype.Text
+	Workflow         string
+	WorkflowRevision int32
 }
 
 type LaunchPause struct {
 	ID       bool
 	PausedAt pgtype.Timestamptz
+}
+
+type LaunchTicket struct {
+	LaunchID   int64
+	TicketID   string
+	PromptHash string
 }
 
 type MemoryProcess struct {
@@ -127,31 +128,31 @@ type ReviewComment struct {
 }
 
 type Run struct {
-	ID            int64
-	TicketID      pgtype.Text
-	Kind          string
-	Pgid          pgtype.Int8
-	ProcStartedAt pgtype.Timestamptz
-	BaselineSha   pgtype.Text
-	PromptHash    pgtype.Text
-	LogPath       pgtype.Text
-	Outcome       pgtype.Text
-	ExitCode      pgtype.Int8
-	EndedAt       pgtype.Timestamptz
-	CostUsd       pgtype.Float8
-	LaunchID      pgtype.Int8
-	SessionID     pgtype.UUID
-	Message       pgtype.Text
-	Question      pgtype.Text
-	LastMessage   pgtype.Text
-	Model         pgtype.Text
-	Effort        pgtype.Text
-	Metrics       json.RawMessage
-	Step          string
-	Workflow      string
-	WorkflowHash  string
-	Prompt        pgtype.Text
-	Cause         pgtype.Text
+	ID               int64
+	TicketID         pgtype.Text
+	Kind             string
+	Pgid             pgtype.Int8
+	ProcStartedAt    pgtype.Timestamptz
+	BaselineSha      pgtype.Text
+	PromptHash       pgtype.Text
+	LogPath          pgtype.Text
+	Outcome          pgtype.Text
+	ExitCode         pgtype.Int8
+	EndedAt          pgtype.Timestamptz
+	CostUsd          pgtype.Float8
+	LaunchID         pgtype.Int8
+	SessionID        pgtype.UUID
+	Message          pgtype.Text
+	Question         pgtype.Text
+	LastMessage      pgtype.Text
+	Model            pgtype.Text
+	Effort           pgtype.Text
+	Metrics          json.RawMessage
+	Step             string
+	Workflow         string
+	Prompt           pgtype.Text
+	Cause            pgtype.Text
+	WorkflowRevision int32
 }
 
 type SettledTicket struct {

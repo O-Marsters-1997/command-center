@@ -165,11 +165,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 	if err = factoryModule.ApplyBuiltins(ctx); err != nil {
 		return fmt.Errorf("apply builtin workflows: %w", err)
 	}
-	workflows, err := factoryModule.Workflows(ctx)
-	if err != nil {
-		return fmt.Errorf("load workflows: %w", err)
-	}
-	reconcileModule := reconcile.New(reconcileStore, usageModule, cfg, workflows)
+	reconcileModule := reconcile.New(reconcileStore, usageModule, cfg, factoryModule)
 	notifier := notify.Log{Logger: logger}
 	board := published.New(hub).Record(reconcileModule, notifier, logger)
 	if seams.Observe == nil {
@@ -183,7 +179,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		Insights: insightsModule, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
 		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notifier,
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Board: board,
-		Workflows: workflows, Config: cfg, Workspace: ws,
+		Config: cfg, Workspace: ws,
 	})
 	diskReadings := published.NewDiskReadings()
 	server := web.NewServer(web.Deps{

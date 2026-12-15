@@ -15,14 +15,14 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
-type LaunchMembership struct {
+type LaunchTicket struct {
 	LaunchID   int64
-	Members    int
+	Tickets    int
 	Cancelled  bool
 	PromptHash string
 	Context    string
 	Choice     workflow.AgentChoice
-	Workflow   string
+	Workflow   workflow.Ref
 }
 
 type RunSummary struct {
@@ -38,7 +38,7 @@ type RunSummary struct {
 	Kind          RunKind
 	Question      string
 	Step          workflow.StepName
-	WorkflowHash  string
+	Workflow      workflow.Ref
 	Cause         FollowUpCause
 	InFlight      []string
 }
@@ -89,7 +89,7 @@ type Input struct {
 	Obs          Observation
 	Prev         Observation
 	Repos        []RepoStatus
-	Memberships  map[TicketURL]LaunchMembership
+	Memberships  map[TicketURL]LaunchTicket
 	Runs         map[TicketURL]RunSummary
 	Pushes       map[TicketURL]PushFact
 	Refreshes    map[TicketURL]RefreshFact
@@ -109,6 +109,7 @@ type Input struct {
 	Pending      []PendingRun
 	Edits        []EditIntent
 	Taken        map[TicketURL]time.Time
+	Workflows    map[workflow.Ref]workflow.Workflow
 }
 
 type PendingRun struct {
@@ -120,7 +121,7 @@ type PendingRun struct {
 	BaselineSHA   string
 	LogPath       string
 	Step          workflow.StepName
-	WorkflowHash  string
+	Workflow      workflow.Ref
 }
 
 type EditIntent struct {
@@ -155,7 +156,7 @@ type Entry struct {
 	LastPush       option.Option[PushRow]
 	Restacked      bool
 	Next           workflow.Next
-	Workflow       string
+	Workflow       workflow.Ref
 	Raise          RaiseMode
 	LockedBehind   int
 	RedBlocker     TicketURL
@@ -495,26 +496,12 @@ func sessionOf(w workflow.Workflow, runs []workflow.StepRun, hasVerify bool) str
 	return ""
 }
 
-func (r Rules) nextFor(t Ticket, in Input, launchWorkflow string) (workflow.Workflow, workflow.Next) {
-	summary, hasRun := in.Runs[t.URL]
-	var w workflow.Workflow
-	var found bool
-	switch {
-	case !hasRun:
-		w, found = r.Workflows[launchWorkflow]
-	case summary.WorkflowHash == "":
-		return workflow.Workflow{}, workflow.Next{}
-	default:
-		for _, candidate := range r.Workflows {
-			if candidate.Hash == summary.WorkflowHash {
-				w, found = candidate, true
-			}
-		}
-		if !found {
-			return workflow.Workflow{}, workflow.Next{Kind: workflow.NextPark, Reason: Reason(fmt.Sprintf(
-				"workflow %s is not in this build", summary.WorkflowHash))}
-		}
+func (r Rules) nextFor(t Ticket, in Input, launched workflow.Ref) (workflow.Workflow, workflow.Next) {
+	ref := launched
+	if summary, hasRun := in.Runs[t.URL]; hasRun {
+		ref = summary.Workflow
 	}
+	w, found := in.Workflows[ref]
 	if !found {
 		return workflow.Workflow{}, workflow.Next{}
 	}

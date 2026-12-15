@@ -75,8 +75,11 @@ func (l *Loop) launchEligible(
 		if entry.Run.IsSome() {
 			err = l.advancePass(ctx, t, byTicket[ticketURL], entry)
 		} else {
-			_, err = l.cutAndSpawn(ctx, t, byTicket[ticketURL], entry.Ticket,
-				entry.Unlock.BaseBranch, entry.Unlock.BlockersMerged, entry.PromptHash, l.startOf(entry, t.obs))
+			var begin start
+			if begin, err = l.startOf(ctx, t, entry); err == nil {
+				_, err = l.cutAndSpawn(ctx, t, byTicket[ticketURL], entry.Ticket,
+					entry.Unlock.BaseBranch, entry.Unlock.BlockersMerged, entry.PromptHash, begin)
+			}
 		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", ticketURL, err)
@@ -129,7 +132,7 @@ func (l *Loop) recordCutFailure(
 ) (derive.RunID, error) {
 	failed := reconcile.RunSkeleton{
 		Ticket: ticket.URL, PromptHash: promptHash,
-		Step: begin.step.Name, Workflow: begin.workflow.Ref.Name, WorkflowHash: begin.workflow.Hash,
+		Step: begin.step.Name, Workflow: begin.workflow.Ref,
 	}
 	failedID, insertErr := l.reconcile.InsertCutFailedRun(ctx, failed, l.clock.Now())
 	if insertErr != nil {
@@ -142,12 +145,15 @@ func (l *Loop) recordCutFailure(
 }
 
 func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive.RunID, err error) {
-	spec = l.withDefaults(spec)
+	spec, err = l.withDefaults(ctx, t, spec)
+	if err != nil {
+		return 0, err
+	}
 	ticket := spec.ticket
 	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, reconcile.RunSkeleton{
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
 		Choice: spec.choice, Session: spec.session(), Cause: spec.cause,
-		Step: spec.step.Name, Workflow: spec.workflow.Ref.Name, WorkflowHash: spec.workflow.Hash,
+		Step: spec.step.Name, Workflow: spec.workflow.Ref,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("insert run skeleton for %s: %w", ticket.URL, err)
@@ -191,11 +197,23 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	return id, l.event(ctx, ticket.URL, reconcile.EventRunLaunched, detail)
 }
 
-func (l *Loop) withDefaults(spec spawnSpec) spawnSpec {
+func (l *Loop) withDefaults(ctx context.Context, t *tick, spec spawnSpec) (spawnSpec, error) {
 	if spec.workflow.Ref.Name == "" {
-		spec.workflow = l.workflows[config.DefaultWorkflow]
+		url := derive.TicketURL(spec.ticket.URL)
+		ref := t.input.Runs[url].Workflow
+		if ref == (reconcile.WorkflowRef{}) {
+			ref = t.input.Memberships[url].Workflow
+		}
+		w, ok := t.input.Workflows[ref]
+		if !ok {
+			var err error
+			if w, err = l.reconcile.CurrentWorkflow(ctx, config.DefaultWorkflow); err != nil {
+				return spec, fmt.Errorf("resolve default workflow: %w", err)
+			}
+		}
+		spec.workflow = w
 		if spec.step.Name == "" {
-			spec.step = spec.workflow.Steps[0]
+			spec.step = w.Steps[0]
 		}
 	}
 	switch {
@@ -209,7 +227,7 @@ func (l *Loop) withDefaults(spec spawnSpec) spawnSpec {
 	case spec.choice.Model == "":
 		spec.choice.Model = config.AgentModel
 	}
-	return spec
+	return spec, nil
 }
 
 func (l *Loop) spawnConfig(

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
@@ -51,30 +52,85 @@ type Spender interface {
 
 type Module struct {
 	*store.Store
-	usage  Spender
-	daemon derive.Daemon
+	usage     Spender
+	daemon    derive.Daemon
+	workflows WorkflowSource
 }
 
-func New(st *store.Store, spender Spender, cfg config.Config, workflows map[string]workflow.Workflow) *Module {
+type WorkflowSource interface {
+	Workflows(ctx context.Context) (map[string]workflow.Workflow, error)
+	Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error)
+}
+
+type staticWorkflows map[string]workflow.Workflow
+
+func StaticWorkflows(ws map[string]workflow.Workflow) WorkflowSource { return staticWorkflows(ws) }
+
+func (s staticWorkflows) Workflows(context.Context) (map[string]workflow.Workflow, error) {
+	return s, nil
+}
+
+func (s staticWorkflows) Revisions(_ context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error) {
+	out := make(map[workflow.Ref]workflow.Workflow, len(refs))
+	for _, w := range s {
+		out[w.Ref] = w
+	}
+	return out, nil
+}
+
+func New(st *store.Store, spender Spender, cfg config.Config, workflows WorkflowSource) *Module {
 	if workflows == nil {
-		workflows, _ = factory.Builtin()
+		builtins, _ := factory.Builtin()
+		workflows = StaticWorkflows(builtins)
 	}
 	return &Module{
-		Store: st,
-		usage: spender,
+		Store:     st,
+		usage:     spender,
+		workflows: workflows,
 		daemon: derive.Daemon{
-			MaxAgents: cfg.MaxAgents, MaxVerifies: cfg.MaxVerifies, SpendLimit5h: cfg.SpendLimit5h, Workflows: workflows,
+			MaxAgents: cfg.MaxAgents, MaxVerifies: cfg.MaxVerifies, SpendLimit5h: cfg.SpendLimit5h,
 		},
 	}
 }
 
-func (m *Module) HasWorkflow(name string) bool {
-	_, ok := m.daemon.Workflows[name]
-	return ok
+func (m *Module) CurrentWorkflows(ctx context.Context) ([]workflow.Ref, error) {
+	ws, err := m.workflows.Workflows(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read current workflows: %w", err)
+	}
+	refs := make([]workflow.Ref, 0, len(ws))
+	for _, w := range ws {
+		refs = append(refs, w.Ref)
+	}
+	slices.SortFunc(refs, func(a, b workflow.Ref) int { return strings.Compare(a.Name, b.Name) })
+	return refs, nil
 }
 
-func (m *Module) WorkflowNames() []string {
-	return slices.Sorted(maps.Keys(m.daemon.Workflows))
+func (m *Module) CurrentWorkflow(ctx context.Context, name string) (workflow.Workflow, error) {
+	ws, err := m.workflows.Workflows(ctx)
+	if err != nil {
+		return workflow.Workflow{}, fmt.Errorf("read current workflows: %w", err)
+	}
+	w, ok := ws[name]
+	if !ok {
+		return workflow.Workflow{}, fmt.Errorf("workflow %q is not registered", name)
+	}
+	return w, nil
+}
+
+func pinnedRefs(in derive.Input) []workflow.Ref {
+	seen := map[workflow.Ref]bool{}
+	for _, t := range in.Memberships {
+		seen[t.Workflow] = true
+	}
+	for _, r := range in.Runs {
+		seen[r.Workflow] = true
+	}
+	for _, p := range in.Pending {
+		seen[p.Workflow] = true
+	}
+	delete(seen, workflow.Ref{})
+	return slices.Collect(maps.Keys(seen))
 }
 
 func (m *Module) Load(ctx context.Context) (derive.Input, error) {
@@ -85,6 +141,9 @@ func (m *Module) Load(ctx context.Context) (derive.Input, error) {
 	spent, err := m.usage.Spend(ctx, in.Obs.ObservedAt)
 	if err != nil {
 		return derive.Input{}, fmt.Errorf("load five-hour spend: %w", err)
+	}
+	if in.Workflows, err = m.workflows.Revisions(ctx, pinnedRefs(in)); err != nil {
+		return derive.Input{}, fmt.Errorf("load pinned workflows: %w", err)
 	}
 	in.FiveHour = spent.Readings[agentlog.FiveHour].Utilization
 	if in.LaunchPaused, err = m.LaunchPause(ctx); err != nil {

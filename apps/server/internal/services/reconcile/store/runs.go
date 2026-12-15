@@ -48,19 +48,19 @@ func (s *Store) InsertSessionRunSkeleton(
 ) (runID derive.RunID, sessionID string, err error) {
 	model, effort := choiceColumns(r.Choice)
 	row, err := s.q.InsertRunSkeleton(ctx, sqlc.InsertRunSkeletonParams{
-		Model:        model,
-		Effort:       effort,
-		TicketID:     notNull(r.Ticket),
-		Kind:         string(r.Kind),
-		BaselineSHA:  notNull(r.BaselineSHA),
-		PromptHash:   notNull(r.PromptHash),
-		Step:         string(r.Step),
-		Workflow:     r.Workflow,
-		WorkflowHash: r.WorkflowHash,
-		NewSession:   r.Session.StartNew,
-		SessionID:    nullIfEmpty(r.Session.JoinID),
-		Message:      nullIfEmpty(r.Session.Message),
-		Cause:        nullIfEmpty(string(r.Cause)),
+		Model:            model,
+		Effort:           effort,
+		TicketID:         notNull(r.Ticket),
+		Kind:             string(r.Kind),
+		BaselineSHA:      notNull(r.BaselineSHA),
+		PromptHash:       notNull(r.PromptHash),
+		Step:             string(r.Step),
+		Workflow:         r.Workflow.Name,
+		WorkflowRevision: int32(r.Workflow.Revision),
+		NewSession:       r.Session.StartNew,
+		SessionID:        nullIfEmpty(r.Session.JoinID),
+		Message:          nullIfEmpty(r.Session.Message),
+		Cause:            nullIfEmpty(string(r.Cause)),
 	})
 	if err != nil {
 		return 0, "", fmt.Errorf("insert run skeleton for %s: %w", r.Ticket, err)
@@ -113,13 +113,13 @@ func (s *Store) RecordQuestion(ctx context.Context, runID derive.RunID, question
 // InsertCutFailedRun records a run that never got a worktree, baseline or process.
 func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.Time) (derive.RunID, error) {
 	id, err := s.q.InsertCutFailedRun(ctx, sqlc.InsertCutFailedRunParams{
-		TicketID:     notNull(r.Ticket),
-		PromptHash:   notNull(r.PromptHash),
-		Step:         string(r.Step),
-		Workflow:     r.Workflow,
-		WorkflowHash: r.WorkflowHash,
-		Outcome:      notNull(derive.OutcomeCutFailed.String()),
-		EndedAt:      notNullTime(at.UTC()),
+		TicketID:         notNull(r.Ticket),
+		PromptHash:       notNull(r.PromptHash),
+		Step:             string(r.Step),
+		Workflow:         r.Workflow.Name,
+		WorkflowRevision: int32(r.Workflow.Revision),
+		Outcome:          notNull(derive.OutcomeCutFailed.String()),
+		EndedAt:          notNullTime(at.UTC()),
 	})
 	if err != nil {
 		return 0, fmt.Errorf("insert cut-failed run for %s: %w", r.Ticket, err)
@@ -166,7 +166,8 @@ func (s *Store) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRu
 			ProcStartedAt: row.ProcStartedAt.Time,
 		}
 		p.BaselineSHA, p.LogPath = row.BaselineSHA.String, row.LogPath.String
-		p.Step, p.WorkflowHash = workflow.StepName(row.Step), row.WorkflowHash
+		p.Step = workflow.StepName(row.Step)
+		p.Workflow = workflow.Ref{Name: row.Workflow, Revision: int(row.WorkflowRevision)}
 		pending = append(pending, p)
 	}
 	return pending, nil
@@ -197,7 +198,8 @@ func (s *Store) LatestRunsByTicket(ctx context.Context) (map[derive.TicketURL]de
 		summary.BaselineSHA, summary.LogPath = derive.SHA(row.BaselineSHA.String), row.LogPath.String
 		summary.PromptHash = row.PromptHash.String
 		summary.Question = row.Question.String
-		summary.Step, summary.WorkflowHash = workflow.StepName(row.Step), row.WorkflowHash
+		summary.Step = workflow.StepName(row.Step)
+		summary.Workflow = workflow.Ref{Name: row.Workflow, Revision: int(row.WorkflowRevision)}
 		summary.Cause = derive.FollowUpCause(row.Cause.String)
 		if err := json.Unmarshal([]byte(row.InFlight), &summary.InFlight); err != nil {
 			return nil, fmt.Errorf("decode in-flight tasks of run %d: %w", row.ID, err)
