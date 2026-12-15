@@ -4,7 +4,7 @@
 allow, and watch each one land as a pull request a human merges.*
 
 Command Centre takes a feature's tickets as a dependency graph and dispatches each one, in its own
-git worktree, to a factory: a list of steps, defined in code, that implements the ticket. Command
+git worktree, to a factory: a list of steps, written as YAML, that implements the ticket. Command
 Centre decides when each ticket starts, pushes what the factory produced, opens the pull request,
 reads CI and restacks children when a parent merges. It has opinions about dispatch and none about
 implementation ([ADR 1](docs/adr/0001-command-centre-dispatches-factories-implement.md)). Every PR

@@ -37,6 +37,10 @@ In review is delivery ([ADR 13](0013-cc-owns-delivery.md)), the manual branch is
 ([ADR 15](0015-a-pr-opens-on-raise-in-a-manual-repo.md)) and the arrow into Settled is settling
 ([ADR 16](0016-a-merged-ticket-settles.md)).
 
+Derive keeps finer states, such as Verifying, Awaiting input or CI failed, and each one refines
+exactly one lifecycle state, mapped in derive's state table beside its glyph. Views and `ccx` show
+the lifecycle state, with the finer state as its reason.
+
 ### The factory interface
 
 ```
@@ -46,17 +50,21 @@ Next(history, input?) → Run(step) | Done(title, body) | Park(reason)
 - `history` is the ticket's step runs with the raw evidence Command Centre recorded: exit code,
   commits and handoff text. Command Centre records evidence and never interprets it.
 - `input` is none, an owner message, review comments, a red CI log or a conflict. Dispatch decides
-  when to call with input, and the factory decides what to do with it.
+  when to call with input, and the factory decides what to do with it. A message to a live step
+  cancels the run first ([ADR 18](0018-a-conversation-continues-by-resume.md)).
 - `Run(step)` is a command step or an agent step, with its harness, model, tools, prompt and whether
   it resumes a session.
-- `Done(title, body)` hands the ticket to delivery and moves it to Built. An empty body is legal.
+- `Done(title, body)` hands the ticket to delivery and moves it to Built. The title and body come
+  from the step the factory declares as its pull request step. A factory with none, or an empty
+  body, gets delivery's default ([ADR 13](0013-cc-owns-delivery.md)).
 - `Park(reason)` shows the ticket under attention, with the re-run and message verbs.
 
 Rules that hold for every factory:
 
 - `Next` is pure and deterministic over its arguments, so derive calls it each tick and no current
   step is stored ([ADR 10](0010-only-derive-derives.md)).
-- The factory, not Command Centre, decides whether a step passed.
+- The factory decides whether a step passed, command and verify steps included. Command Centre
+  never reruns CI, composes a fix or resolve prompt, or picks the step that takes a message.
 - Command Centre guarantees the factory one worktree per ticket on its base branch, at most one live
   step per ticket, runs that survive a restart, and handoffs passed forward.
 - A factory never pushes, opens a pull request or calls the forge. That is delivery.

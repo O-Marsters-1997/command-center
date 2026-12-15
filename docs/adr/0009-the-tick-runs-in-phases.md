@@ -11,9 +11,12 @@ whenever it likes cannot say which version of the truth it acts on.
 ## Decision
 
 A pass runs in named phases. Each phase reads one load of the store or one Frame made at its start,
-never the store itself.
+never the store itself. Building a Frame loads the store once, with the recent settled snapshots.
 
-1. **Intake** reads a plain load: track, import and edit-ticket intents.
+0. **Prune** runs first and deletes expired history, run files and samples
+   ([ADR 17](0017-history-is-kept-only-where-something-reads-it.md)). It reads nothing the later
+   phases derive from.
+1. **Intake** reads a plain load: track, import, edit-ticket and launch pause intents.
 2. **Observe and absorb** read a second plain load. Observe reads GitHub, git and process liveness.
    Absorb records what already happened: cancels, kills, follow-up interrupts, run disposition with
    its spend reads, verdict transitions, merge and first-CI events. It spawns and pushes nothing, so a
@@ -43,4 +46,4 @@ one further pass.
 
 A run disposed in absorb is pushed in the same pass. A verdict transition and the first-CI event for a
 push made in the automatic phase are recorded by the next pass. A pass makes two plain loads and three
-Frames.
+Frames, and each Frame makes its own load.

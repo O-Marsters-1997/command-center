@@ -28,8 +28,11 @@ one owner on a network that already limits who can connect.
   which derive nothing ([ADR 10](0010-only-derive-derives.md)). `ccx schema <command>` prints each
   output's JSON Schema, and a golden test per command pins it.
 - **Anything the UI can do, `ccx` can do**, addressed by a ticket's URL or Handle. Verbs only queue
-  intents ([ADR 8](0008-the-loop-owns-reconciled-state.md)).
-- **Only operator agents drive `ccx`.** Agents the daemon spawns for a factory step are denied it.
+  intents ([ADR 8](0008-the-loop-owns-reconciled-state.md)). State that exists only for the browser,
+  such as the last-visit stamp, is exempt.
+- **Only operator agents drive `ccx`.** Agents the daemon spawns for a factory step are denied it:
+  the harness's permissions refuse the command, and `ccx` itself refuses when it finds the marker
+  the daemon sets in a spawned run's environment.
 - **Clients follow changes by long-poll on the Frame's seq.** `ccx verb --wait` blocks until a Frame
   reflects the intent or the daemon refuses it.
 - **States are explicit.** Exit codes: 0 ok, 1 usage, 2 daemon down, 3 waiting for Postgres, 4

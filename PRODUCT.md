@@ -19,7 +19,7 @@ board belong to other humans; the "yours" split exists for that, not for a team.
 Command Centre is the control plane and orchestration layer for software factories. It takes a
 feature's tickets as a dependency graph, dispatches each one in order to a factory, delivers what the
 factory built as a pull request, and shows the owner where they are needed. A factory is the SDLC for
-one ticket, written in code as a list of steps. Command Centre has firm opinions about dispatch and
+one ticket, a list of steps written as YAML. Command Centre has firm opinions about dispatch and
 none about implementation, so the owner can keep several factories and choose between them by repo,
 project or feature. Success is the owner keeping several features moving across projects at once
 without losing track of which one needs them.

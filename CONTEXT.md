@@ -11,8 +11,8 @@ the language of the app and its operator surface. It is a glossary only. Decisio
 ### Dispatch and factories
 
 **Factory**:
-The SDLC for one ticket: a list of steps plus declarative rules, defined in code in this repo and
-interpreted by one generic `Next`. It owns how a ticket is implemented, checked and reviewed, and
+The SDLC for one ticket: a list of steps plus declarative rules, written as YAML, applied into the
+**registry** and interpreted by one generic `Next`. It owns how a ticket is implemented, checked and reviewed, and
 never pushes or calls the forge (ADR 1, ADR 2).
 _Avoid_: Pipeline, workflow (a workflow also holds a planner), agent
 
@@ -26,10 +26,22 @@ What `Next(history, input?)` returns for a ticket: `Run(step)`, `Done(title, bod
 `Park(reason)`. Derive calls `Next` each tick; no current step is stored.
 _Avoid_: Result, decision
 
+**Registry**:
+Command Centre's store of workflow bundles in Postgres: the YAML plus the prompts it references,
+content-addressed by hash, with each name pointing at its latest published version. Users keep the
+source wherever they like and apply it with `ccx workflow apply` (ADR 2).
+_Avoid_: Repository (that is a git repo), library, catalogue
+
 **Planner**:
 The optional half of a workflow that turns a spec into a ticket DAG, which a human approves before
 anything launches (ADR 3, planned).
 _Avoid_: Breakdown, decomposer
+
+**Plan**:
+A planner's output for one feature: tickets with their repos, bodies and `blocked_by` edges, stored
+with its spec and the planner's hash. Nothing reaches the tracker until the owner approves it
+(ADR 3, planned).
+_Avoid_: Breakdown, draft tickets
 
 **Spec**:
 The document a planner starts from, such as a PRD.
@@ -53,7 +65,8 @@ _Avoid_: Runner (the adapter that spawns processes), model, agent
 The states dispatch moves a ticket through: Blocked, Ready, **Building** (the factory is working),
 **Built** (the factory returned `Done`), **Awaiting raise** (a manual repo waits for the owner),
 **In review** (the PR is open) and Settled, with **Parked** when the factory returns `Park`.
-Dispatch owns every arrow; the factory owns what happens inside Building (ADR 1).
+Dispatch owns every arrow; the factory owns what happens inside Building (ADR 1). Each finer
+**state** refines exactly one lifecycle state.
 _Avoid_: Status, workflow state
 
 ### The work
