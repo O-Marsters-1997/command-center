@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
@@ -106,7 +107,10 @@ func (l *Loop) recordFactoryOutcome(
 	switch next := w.Next(history, reconcile.Input{}); next.Kind {
 	case reconcile.NextDone:
 		kind = reconcile.EventFactoryDone
-		detail, err = reconcile.FactoryDonePayload{Workflow: w.Ref.Name, Revision: w.Ref.Revision}.Encode()
+		_, fromStep := delivery.ParsePR(evidence.Handoff.UnwrapOr(""))
+		detail, err = reconcile.FactoryDonePayload{
+			Workflow: w.Ref.Name, Revision: w.Ref.Revision, PRFromStep: fromStep,
+		}.Encode()
 	case reconcile.NextPark:
 		kind = reconcile.EventFactoryParked
 		detail, err = reconcile.FactoryParkedPayload{

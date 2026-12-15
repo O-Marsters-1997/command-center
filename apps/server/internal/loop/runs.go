@@ -65,7 +65,8 @@ func (l *Loop) killOverdue(ctx context.Context, f reconcile.Frame, t *tick) erro
 	overdue := f.Snapshot.Overdue()
 	for _, run := range f.Input.Pending {
 		if slices.Contains(overdue, derive.RunID(run.ID)) && !t.cancelled[run.Pgid] {
-			l.logger.WarnContext(ctx, "killing command run past its deadline", "run", run.ID, "ticket", run.TicketID)
+			l.ticketLogger(run.TicketID, run.ID, f.Input.Memberships[derive.TicketURL(run.TicketID)].LaunchID).
+				WarnContext(ctx, "killing command run past its deadline")
 			if err := l.cancelRun(t, run.TicketID, run.Pgid); err != nil {
 				return err
 			}
@@ -155,6 +156,17 @@ func (l *Loop) observeRun(run reconcile.PendingRun, obs *derive.Observation, now
 	return false, nil
 }
 
+func (l *Loop) ticketLogger(ticket string, runID, launchID int64) *slog.Logger {
+	logger := l.logger.With("ticket", ticket)
+	if runID != 0 {
+		logger = logger.With("run_id", runID)
+	}
+	if launchID != 0 {
+		logger = logger.With("launch_id", launchID)
+	}
+	return logger
+}
+
 func (l *Loop) disposeRun(
 	ctx context.Context, in derive.Input, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 ) error {
@@ -162,8 +174,7 @@ func (l *Loop) disposeRun(
 	if code, ok := l.harness.Reap(run.Pgid); ok {
 		exitCode = option.Some(code)
 	}
-	logger := l.logger.With(
-		"ticket", run.TicketID, "run_id", run.ID, "launch_id", in.Memberships[derive.TicketURL(run.TicketID)].LaunchID)
+	logger := l.ticketLogger(run.TicketID, run.ID, in.Memberships[derive.TicketURL(run.TicketID)].LaunchID)
 	agent, _ := parseLog(logger, run.LogPath, "run outcome", func(logPath string) (harness.Outcome, error) {
 		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
 	})

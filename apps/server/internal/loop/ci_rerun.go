@@ -49,7 +49,7 @@ func (l *Loop) rerunFailedChecks(
 		}
 		reran[id] = true
 		if err := l.forge.Rerun(ctx, l.checkout(byURL[r.Ticket].Repo), r.DetailsURL); err != nil {
-			l.logger.Warn("rerun failed check", "ticket", r.Ticket, "err", err)
+			l.ticketLogger(string(r.Ticket), 0, r.LaunchID).Warn("rerun failed check", "err", err)
 		}
 	}
 }

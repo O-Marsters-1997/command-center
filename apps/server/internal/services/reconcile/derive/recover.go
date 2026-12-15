@@ -95,6 +95,7 @@ func (s Snapshot) Undoable(url TicketURL) bool {
 
 type Rerun struct {
 	Ticket     TicketURL
+	LaunchID   int64
 	DetailsURL string
 }
 
@@ -108,7 +109,7 @@ func (s Snapshot) Reruns() []Rerun {
 		for _, name := range slices.Sorted(maps.Keys(pr.Checks)) {
 			c := pr.Checks[name]
 			if c.Attempt == 1 && ToVerdictCheckState(c) == verdict.Failure {
-				out = append(out, Rerun{Ticket: e.Ticket.URL, DetailsURL: c.DetailsURL})
+				out = append(out, Rerun{Ticket: e.Ticket.URL, LaunchID: e.LaunchID, DetailsURL: c.DetailsURL})
 			}
 		}
 	}
