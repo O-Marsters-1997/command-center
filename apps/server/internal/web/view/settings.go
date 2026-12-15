@@ -1,6 +1,8 @@
 package view
 
 import (
+	"slices"
+
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 )
@@ -80,8 +82,8 @@ func buildSettingsPage(sections []settings.Section, defs []settings.Def, values 
 		if len(out.Groups) == 0 {
 			continue
 		}
-		if n := len(page.Nav); n > 0 && page.Nav[n-1].Group == sec.NavGroup {
-			page.Nav[n-1].Sections = append(page.Nav[n-1].Sections, out)
+		if i := slices.IndexFunc(page.Nav, func(g SettingsNavGroup) bool { return g.Group == sec.NavGroup }); i >= 0 {
+			page.Nav[i].Sections = append(page.Nav[i].Sections, out)
 			continue
 		}
 		page.Nav = append(page.Nav, SettingsNavGroup{Group: sec.NavGroup, Sections: []SettingsSection{out}})

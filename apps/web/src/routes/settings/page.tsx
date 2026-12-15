@@ -9,8 +9,10 @@ import type { SettingRow as Row, SettingsGroup as Group, SettingsPage, SettingsS
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useView } from "../../api/views.ts";
 
-const matches = (row: Row, q: string) =>
-  [row.label, row.help, ...row.keywords].some((s) => s.toLowerCase().includes(q.toLowerCase()));
+const matches = (row: Row, q: string) => {
+  const needle = q.toLowerCase();
+  return [row.label, row.help, ...row.keywords].some((s) => s.toLowerCase().includes(needle));
+};
 
 function SettingRow(props: { row: Row }) {
   const id = () => `st-${props.row.key.replace(/[^a-z0-9]+/gi, "-")}`;

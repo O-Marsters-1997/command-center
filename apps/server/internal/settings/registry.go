@@ -78,3 +78,12 @@ var (
 		},
 	}
 )
+
+func Lookup(k Key) (Def, bool) {
+	for _, d := range Registry {
+		if d.Key == k {
+			return d, true
+		}
+	}
+	return Def{}, false
+}
