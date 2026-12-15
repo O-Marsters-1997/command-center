@@ -1,7 +1,9 @@
 package register
 
 import (
+	"bytes"
 	"context"
+	"encoding/gob"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -52,7 +55,7 @@ func tick(ctx context.Context, logger *slog.Logger, env config.Env, args []strin
 			return fmt.Errorf("run tick: %w", err)
 		}
 	}
-	return nil
+	return saveLastObservation(instance, env)
 }
 
 func importFeature(ctx context.Context, logger *slog.Logger, env config.Env, args []string) error {
@@ -86,16 +89,17 @@ func request(
 	flags := flag.NewFlagSet("request", flag.ContinueOnError)
 	origin := flags.String("origin", "", "Origin header to send (default: the server's own URL)")
 	form := flags.String("form", "", "url-encoded body to post as application/x-www-form-urlencoded")
+	jsonBody := flags.String("json", "", "body to post as application/json")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("parse request flags: %w", err)
 	}
 	rest := flags.Args()
-	if len(rest) != 2 {
-		return errors.New("usage: cc request [-origin url] [-form body] <method> <path>")
+	if len(rest) != 2 || (*form != "" && *jsonBody != "") {
+		return errors.New("usage: cc request [-origin url] [-form body | -json body] <method> <path>")
 	}
 	method, path := rest[0], rest[1]
 
-	spec := requestSpec{method: method, path: path, form: *form, origin: *origin}
+	spec := requestSpec{method: method, path: path, form: *form, json: *jsonBody, origin: *origin}
 	app, err := server.Attach(logger, env, Seams())
 	if err != nil {
 		return fmt.Errorf("attach app: %w", err)
@@ -104,7 +108,7 @@ func request(
 	if err := app.Connect(ctx); err != nil {
 		return fmt.Errorf("connect app: %w", err)
 	}
-	if err := publishCurrent(ctx, app); err != nil {
+	if err := publishLastObservation(ctx, app, env); err != nil {
 		return err
 	}
 	if err := send(ctx, app.Handler(), spec); err != nil {
@@ -113,13 +117,51 @@ func request(
 	return nil
 }
 
-func publishCurrent(ctx context.Context, app *server.App) error {
-	rec := app.Reconcile()
-	in, err := rec.Load(ctx)
+func observationPath(env config.Env) (string, error) {
+	dir, err := config.ResolveDataDir(env)
 	if err != nil {
-		return fmt.Errorf("load plan input: %w", err)
+		return "", fmt.Errorf("resolve data dir: %w", err)
 	}
-	frame, err := rec.Frame(ctx, time.Now(), in.Obs, in.Obs)
+	return filepath.Join(dir, "e2e-observation.gob"), nil
+}
+
+func saveLastObservation(app *server.App, env config.Env) error {
+	latest, ok := app.Board().Latest()
+	if !ok {
+		return nil
+	}
+	path, err := observationPath(env)
+	if err != nil {
+		return err
+	}
+	var buf bytes.Buffer
+	if err := gob.NewEncoder(&buf).Encode(latest.Frame.Input.Obs); err != nil {
+		return fmt.Errorf("encode observation: %w", err)
+	}
+	if err := os.WriteFile(path, buf.Bytes(), 0o600); err != nil {
+		return fmt.Errorf("write observation: %w", err)
+	}
+	return nil
+}
+
+func publishLastObservation(ctx context.Context, app *server.App, env config.Env) error {
+	path, err := observationPath(env)
+	if err != nil {
+		return err
+	}
+	var obs derive.Observation
+	raw, err := os.ReadFile(path)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return fmt.Errorf("read observation: %w", err)
+	default:
+		if err := gob.NewDecoder(bytes.NewReader(raw)).Decode(&obs); err != nil {
+			return fmt.Errorf("decode observation: %w", err)
+		}
+	}
+	rec := app.Reconcile()
+	frame, err := rec.Frame(ctx, time.Now(), obs, obs)
 	if err != nil {
 		return fmt.Errorf("derive frame: %w", err)
 	}
@@ -130,7 +172,7 @@ func publishCurrent(ctx context.Context, app *server.App) error {
 }
 
 type requestSpec struct {
-	method, path, form, origin string
+	method, path, form, json, origin string
 }
 
 func send(
@@ -141,15 +183,19 @@ func send(
 	defer server.Close()
 
 	var body io.Reader
-	if form != "" {
+	contentType := "application/x-www-form-urlencoded"
+	switch {
+	case spec.json != "":
+		body, contentType = strings.NewReader(spec.json), "application/json"
+	case form != "":
 		body = strings.NewReader(form)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, server.URL+path, body)
 	if err != nil {
 		return fmt.Errorf("build %s %s request: %w", method, path, err)
 	}
-	if form != "" {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if body != nil {
+		req.Header.Set("Content-Type", contentType)
 	}
 	// No default: http.CrossOriginProtection allows a request carrying neither Origin nor
 	// Sec-Fetch-Site, which is what a real non-browser client sends.

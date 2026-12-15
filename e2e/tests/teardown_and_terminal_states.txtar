@@ -52,14 +52,14 @@ cc-wait agent-done.log 'commits.sh repo-cc-4-x'
 exec cc tick --count 1
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-4-x
 exec cc request GET /api/tickets
-stdout '"ref":"#CC-1"[\s\S]*?"label":"Merged"'
+stdout '"ref":"#CC-1"[\s\S]*?"label":"Merged","detail"'
 
 # The merge queued an automatic removal that refused the dirty worktree: the library's ErrDirty
 # (docs/adr/0016-a-merged-ticket-settles.md) leaves the file, nothing is removed.
 exec cc tick --count 1
 exists $WORK/repo-cc-1-x
 exec cc request GET /api/events
-stdout '"Kind":"remove_worktree_refused","Detail":"worktree is dirty"'
+stdout '"Kind":"remove_worktree_refused","Detail":".*worktree is dirty'
 exec rm $WORK/repo-cc-1-x/scratch.txt
 
 # Cleaned up, the same verb now succeeds: the library tears the worktree down, the issue

@@ -1,5 +1,7 @@
 cc-init-repo
 cc-config two-tasks
+cc-daemon
+cc-wait cc-daemon.log 'tick timing'
 
 stdin statusline.json
 exec cc record-usage

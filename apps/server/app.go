@@ -178,7 +178,10 @@ func (a *App) Connect(ctx context.Context) (err error) {
 	}
 	reconcileModule := reconcile.New(reconcileStore, usageModule, cfg, factoryModule)
 	notifier := notify.Log{Logger: logger}
-	board := published.New(hub).Record(reconcileModule, notifier, logger)
+	board := published.New(hub)
+	if a.lock != nil {
+		board.Record(reconcileModule, notifier, logger)
+	}
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg, logger)
 	}

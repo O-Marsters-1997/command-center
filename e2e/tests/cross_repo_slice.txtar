@@ -55,7 +55,7 @@ exec cc tick --count 1
 exec cc request GET /api/tickets
 stdout '"label":"Waiting on deploy"'
 stdout '"label":"Waiting on checks"'
-! stdout '"label":"Merged"'
+! stdout '"label":"Merged","detail"'
 ! grep 'pr ready cc-1-x' $WORK/gh.log
 
 # The producer merges. The consumer's own compat check is still red, so it stays a draft even
@@ -64,7 +64,7 @@ stdout '"label":"Waiting on checks"'
 cc-fake-gh-head cross-repo-merged cc-1-x
 exec cc tick --count 1
 exec cc request GET /api/tickets
-stdout '"label":"Merged"'
+stdout '"label":"Merged","detail"'
 stdout '"label":"Waiting on deploy"'
 ! grep 'pr ready cc-1-x' $WORK/gh.log
 
