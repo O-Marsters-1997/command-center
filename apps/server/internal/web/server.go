@@ -124,6 +124,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
 	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
+	mux.Handle("GET /api/settings", viewRoute(s, s.settings))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/match", s.handle(s.handleRepoMatch))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
