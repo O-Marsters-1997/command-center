@@ -246,6 +246,9 @@ type usage struct {
 	CacheCreate int `json:"cache_creation_input_tokens"`
 	CacheRead   int `json:"cache_read_input_tokens"`
 	Output      int `json:"output_tokens"`
+	CacheSplit  struct {
+		OneHour int `json:"ephemeral_1h_input_tokens"`
+	} `json:"cache_creation"`
 }
 
 type contentBlock struct {

@@ -119,7 +119,7 @@ func TestParse(t *testing.T) {
 				End:   4 * time.Second,
 				Phases: []agentlog.Phase{
 					{
-						Turns: 1, Spend: 0.0004992,
+						Turns: 1, Spend: 0.0004032,
 						Events: []agentlog.Event{
 							{Kind: agentlog.Cmd, Tool: "Bash", Detail: "go test ./...",
 								Output: "FAIL\tinternal/agentlog\nno such package", OutputLines: 2,
@@ -128,7 +128,7 @@ func TestParse(t *testing.T) {
 					},
 					{
 						Skill: "tdd", Note: "internal/agentlog", At: 2 * time.Second,
-						Turns: 2, Spend: 0.00038592,
+						Turns: 2, Spend: 0.00037632,
 						Events: []agentlog.Event{
 							{At: 3 * time.Second, Kind: agentlog.File, Tool: "Edit",
 								Detail: "internal/agentlog/parse.go"},

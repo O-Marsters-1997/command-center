@@ -251,6 +251,7 @@ SELECT (r.proc_started_at AT TIME ZONE $1::text)::date AS day,
 FROM runs r
 JOIN tickets t ON t.url = r.ticket_id
 WHERE r.proc_started_at IS NOT NULL
+  AND (t.withdrawn_at IS NULL OR EXISTS (SELECT 1 FROM events e WHERE e.ticket_id = t.url AND e.kind = 'pr_merged'))
   AND ($2::text IS NULL OR t.repo = $2)
   AND ($3::text IS NULL OR t.feature = $3)
   AND (r.proc_started_at AT TIME ZONE $1::text)::date BETWEEN $4::date AND $5::date

@@ -7,7 +7,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/derive"
 )
 
@@ -19,7 +18,7 @@ func TestIntervals(t *testing.T) {
 		return agentlog.Reading{Window: w, Utilization: utilization, At: at}
 	}
 	requests := []agentlog.RequestUsage{
-		{At: at.Add(30 * time.Minute), Model: "claude-sonnet-5", Input: 1, CostUSD: option.Some(8.0)},
+		{At: at.Add(30 * time.Minute), Model: "claude-sonnet-5", Input: 1},
 	}
 	tests := []struct {
 		name          string
@@ -33,7 +32,7 @@ func TestIntervals(t *testing.T) {
 			previous: map[agentlog.Window]agentlog.Reading{agentlog.FiveHour: reading(agentlog.FiveHour, 0.10, at)},
 			wantIntervals: []derive.Interval{{
 				Window: agentlog.FiveHour, Start: at, End: at.Add(time.Hour),
-				UtilizationStart: 0.10, UtilizationEnd: 0.30, WeightUSD: 8,
+				UtilizationStart: 0.10, UtilizationEnd: 0.30, WeightUSD: agentlog.Weight(requests[0]),
 			}},
 		},
 		{

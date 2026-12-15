@@ -21,7 +21,8 @@ FROM tickets t
 LEFT JOIN merges m ON m.ticket_id = t.url
 LEFT JOIN runs r ON r.ticket_id = t.url AND r.ended_at IS NOT NULL
     AND (m.merged_at IS NULL OR r.ended_at < m.merged_at)
-WHERE ($1::text IS NULL OR t.repo = $1)
+WHERE (m.merged_at IS NOT NULL OR t.withdrawn_at IS NULL)
+  AND ($1::text IS NULL OR t.repo = $1)
   AND ($2::text IS NULL OR t.feature = $2)
 GROUP BY t.url, m.merged_at
 `

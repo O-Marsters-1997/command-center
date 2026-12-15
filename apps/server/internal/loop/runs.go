@@ -168,10 +168,10 @@ func (l *Loop) disposeRun(
 	if _, step, known := l.stepOf(run); known {
 		l.writeHandoff(run, step, lastMessage, outcome == derive.OutcomeFailed)
 	}
-	cost := option.None[float64]()
+	cost := option.Some(0.0)
 	metrics := option.None[agentlog.RunMetrics]()
 	if m, ok := parseLog(l.logger, run.LogPath, "run metrics", agentlog.ParseMetrics); ok {
-		cost = m.CostUSD
+		cost = option.Some(m.Weight)
 		metrics = option.Some(m)
 	}
 	disposition := reconcile.Disposition{
