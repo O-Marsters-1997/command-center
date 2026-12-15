@@ -7,7 +7,7 @@ export const descriptionList = tv({
     layout: {
       stack:
         "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-[6px] border-t border-border-soft pt-3 [&_dd]:min-w-0 [&_dd]:truncate [&_dd]:text-fg-2 [&_dt]:text-muted",
-      rows: "m-0 flex flex-col text-[12.5px] [&_dd]:m-0 [&_dd]:text-fg-2 [&_dt]:flex [&_dt]:flex-none [&_dt]:items-center [&_dt]:gap-1 [&_div]:flex [&_div]:flex-row-reverse [&_div]:items-baseline [&_div]:justify-between [&_div]:gap-3 [&_div]:border-t [&_div]:border-border-soft [&_div]:py-1",
+      rows: "m-0 flex flex-col text-compact [&_dd]:m-0 [&_dd]:text-fg-2 [&_dt]:flex [&_dt]:flex-none [&_dt]:items-center [&_dt]:gap-1 [&_div]:flex [&_div]:flex-row-reverse [&_div]:items-baseline [&_div]:justify-between [&_div]:gap-3 [&_div]:border-t [&_div]:border-border-soft [&_div]:py-1",
     },
   },
   defaultVariants: { layout: "stack" },

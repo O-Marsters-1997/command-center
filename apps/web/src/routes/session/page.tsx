@@ -160,7 +160,7 @@ function RawLogTable(props: { page: SessionPage }) {
                   <td class="font-mono">{l.Tool}</td>
                   <td>
                     <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
-                      <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-read whitespace-pre-wrap [overflow-wrap:anywhere]">
                         {l.JSON}
                       </pre>
                     </Collapsible>
@@ -204,7 +204,7 @@ function Insights(props: { page: SessionPage }) {
           {(f) => (
             <div class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2">
               <span class="text-sm text-muted">{f.label}</span>
-              <b class="text-[24px] font-[600] tracking-[-0.02em] tabular-nums max-[560px]:text-[20px]">
+              <b class="text-figure tracking-[-0.02em] tabular-nums max-[560px]:text-stat">
                 {f.value}
               </b>
             </div>
@@ -703,14 +703,14 @@ function DiffTab(props: { page: SessionPage }) {
                 <li class="grid min-h-11 grid-cols-[14px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-sm px-2 py-1 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover">
                   <span
                     class={[
-                      "text-[11.5px] leading-none font-[600]",
+                      "text-xs leading-none font-semibold",
                       f.Kind === "added" ? "text-add" : f.Kind === "deleted" ? "text-del" : "text-modified",
                     ]}
                   >
                     {fileKind[f.Kind] ?? "M"}
                   </span>
                   <span class="flex min-w-0 flex-col">
-                    <b class="truncate text-md font-[500] text-fg">{f.Path.slice(f.Path.lastIndexOf("/") + 1)}</b>
+                    <b class="truncate text-md font-medium text-fg">{f.Path.slice(f.Path.lastIndexOf("/") + 1)}</b>
                     <span class="truncate text-sm text-meta">{f.Path.slice(0, f.Path.lastIndexOf("/") + 1)}</span>
                   </span>
                   <span>

@@ -40,7 +40,7 @@ const link = [
   railFocus,
 ].join(" ");
 
-export const navLink = `${link} h-[30px] font-medium text-fg-2 [&_svg]:text-icon`;
+export const navLink = `${link} h-tree-row font-medium text-fg-2 [&_svg]:text-icon`;
 
 export const footLink = `${link} h-7 cursor-pointer border-0 bg-transparent text-left font-normal text-muted [&_svg]:text-icon`;
 
@@ -57,16 +57,16 @@ export const scopeSummary = [
 ].join(" ");
 
 export const railSearch = [
-  "mx-2 mb-2 flex h-[30px] w-[calc(100%-16px)] cursor-pointer items-center gap-2 rounded-sm border-0 bg-raised px-2 text-left text-meta",
+  "mx-2 mb-2 flex h-tree-row w-[calc(100%-16px)] cursor-pointer items-center gap-2 rounded-sm border-0 bg-raised px-2 text-left text-meta",
   "shadow-hairline-inset-soft hover:shadow-hairline-inset-strong",
   "min-phone:group-data-[collapsed]/app:mx-auto min-phone:group-data-[collapsed]/app:w-8 min-phone:group-data-[collapsed]/app:justify-center min-phone:group-data-[collapsed]/app:p-0",
   railFocus,
 ].join(" ");
 
 export const scopeList =
-  "absolute top-[calc(var(--spacing-row)+2px)] left-0 z-20 w-max min-w-[200px] max-w-[360px] rounded-sm bg-overlay p-1 shadow-overlay";
+  "absolute top-[calc(var(--spacing-row)+2px)] left-0 z-20 w-max min-w-[200px] max-w-panel rounded-sm bg-overlay p-1 shadow-overlay";
 
-export const scopeTitle = "px-2 pt-1.5 pb-1 text-xs leading-[1.55] text-meta";
+export const scopeTitle = "px-2 pt-1.5 pb-1 text-xs leading-body text-meta";
 
 export const scopeSeparator = "mx-1.5 my-1 h-px bg-border-soft";
 

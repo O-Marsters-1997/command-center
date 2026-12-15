@@ -116,7 +116,7 @@ export function Tabs(props: { label: string; tabs: Tab[]; variant?: "pill" | "pa
                       <Icon name={name()} />
                       <span class="sr-only">{tab.label}</span>
                       <Show when={tab.count !== undefined}>
-                        <span class="absolute top-px right-0 min-w-3.5 rounded-[7px] bg-panel px-[3px] text-[10px] leading-[14px] text-meta tabular-nums">
+                        <span class="absolute top-px right-0 min-w-3.5 rounded-[7px] bg-panel px-[3px] text-nano leading-snug text-meta tabular-nums">
                           {tab.count}
                         </span>
                       </Show>

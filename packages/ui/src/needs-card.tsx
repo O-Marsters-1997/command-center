@@ -33,12 +33,12 @@ export function NeedsCard(props: {
 }) {
   return (
     <section data-component="needs-card" class={card({ tone: toneOf(props.tone) })} aria-label={props.word}>
-      <span class="text-[12px] [--glyph-fg:var(--tone-ink)] [--glyph-weight:var(--font-weight-semibold)]">
+      <span class="text-sm [--glyph-fg:var(--tone-ink)] [--glyph-weight:var(--font-weight-semibold)]">
         <StatusDot word={props.glyph}>{props.word}</StatusDot>
       </span>
       <h2 data-part="title" class="m-0 text-title font-semibold tracking-[-0.01em] text-balance text-fg">{props.title}</h2>
       <Show when={props.why}>
-        <p data-part="why" class="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-pretty text-fg-2">{props.why}</p>
+        <p data-part="why" class="m-0 max-w-[62ch] text-ui leading-body text-pretty text-fg-2">{props.why}</p>
       </Show>
       <Show when={props.children}>
         <div data-part="actions" class="mt-2 flex flex-wrap gap-2 max-phone:flex-col max-phone:items-stretch max-phone:[&>*]:h-11 max-phone:[&>*]:text-md">

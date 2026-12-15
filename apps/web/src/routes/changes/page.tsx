@@ -78,9 +78,9 @@ const folderPath = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
 const sideLabel = (side: string, line: number) => (side === "old" ? `Removed line ${line}` : `Line ${line}`);
 
 const lineNoCell =
-  "h-auto relative w-10 min-w-10 py-0 px-1 border-b-0 align-top text-meta text-[11px] text-right select-none";
+  "h-auto relative w-10 min-w-10 py-0 px-1 border-b-0 align-top text-meta text-micro text-right select-none";
 const treeName = "flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-inherit no-underline";
-const diffstat = "font-mono text-[11.5px] tabular-nums whitespace-nowrap";
+const diffstat = "font-mono text-xs tabular-nums whitespace-nowrap";
 const lineRow: Record<string, string> = { added: "bg-add-soft", deleted: "bg-del-soft" };
 const lineNo: Record<string, string> = { added: "text-add", deleted: "text-del" };
 const lineNoFill: Record<string, string> = { added: "bg-add-soft", deleted: "bg-del-soft" };
@@ -551,7 +551,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             detailsMarker,
           ]}
         >
-          <span class="flex h-[30px] min-w-0 flex-1 items-center gap-1.5 px-1">
+          <span class="flex h-tree-row min-w-0 flex-1 items-center gap-1.5 px-1">
             <Icon class={`${chevron} [details[open]>summary_&]:rotate-90`} d="m9 6 6 6-6 6" />
             <span
               class="min-w-0 overflow-hidden font-mono text-xs text-ellipsis whitespace-nowrap max-phone:text-left max-phone:[direction:rtl]"
@@ -643,7 +643,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                               {(l) => <DiffRow file={file()} line={l} segs={segments(l.Text, langOf(file().Path))} />}
                             </For>
                             <tr>
-                              <td colspan="3" class="h-auto bg-hover py-1 pr-3 pl-23 align-top text-[11.5px] whitespace-pre text-meta max-phone:pl-2.5">
+                              <td colspan="3" class="h-auto bg-hover py-1 pr-3 pl-23 align-top text-xs whitespace-pre text-meta max-phone:pl-2.5">
                                 {hunk.Header}
                               </td>
                             </tr>
@@ -725,7 +725,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                   <span
                     class={[
                       treeName,
-                      "font-mono text-[11.5px] max-phone:text-[12.5px]",
+                      "font-mono text-xs max-phone:text-compact",
                       { "text-meta": f().Path in viewedFiles() },
                     ]}
                   >

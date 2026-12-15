@@ -144,9 +144,9 @@ export function LogLineView(props: { line: LogLine }) {
                 <ul class={`${toolRule} m-0 list-none p-0`}>
                   <For each={props.line.checks}>
                     {(c) => (
-                      <li class="flex h-[22px] items-center gap-2 text-[12.5px] text-muted" data-glyph={c.conclusion}>
+                      <li class="flex h-[22px] items-center gap-2 text-compact text-muted" data-glyph={c.conclusion}>
                         <span class="min-w-0 flex-1 truncate">{c.name}</span>
-                        <span class="font-mono text-[11px] text-meta tabular-nums">{c.elapsed}</span>
+                        <span class="font-mono text-micro text-meta tabular-nums">{c.elapsed}</span>
                         <Show when={c.details_url}>
                           <a href={c.details_url} target="_blank" rel="noopener">
                             output
@@ -168,7 +168,7 @@ export function LogLineView(props: { line: LogLine }) {
               <Show when={props.line.output}>
                 <pre
                   class={[
-                    "m-0 max-h-[228px] overflow-auto rounded-lg bg-code-bg px-[18px] py-3.5 font-mono text-[13px] leading-[1.75] whitespace-pre-wrap shadow-hairline-inset-soft [overflow-wrap:anywhere]",
+                    "m-0 max-h-[228px] overflow-auto rounded-lg bg-code-bg px-[18px] py-3.5 font-mono text-compact leading-read whitespace-pre-wrap shadow-hairline-inset-soft [overflow-wrap:anywhere]",
                     props.line.failed ? "text-s-failed-ink" : "text-fg",
                   ]}
                 >
@@ -176,7 +176,7 @@ export function LogLineView(props: { line: LogLine }) {
                 </pre>
               </Show>
               <Show when={props.line.diff.length}>
-                <div class="mt-1.5 overflow-hidden rounded-sm bg-raised font-mono text-xs leading-[1.7] shadow-hairline-inset">
+                <div class="mt-1.5 overflow-hidden rounded-sm bg-raised font-mono text-xs leading-read shadow-hairline-inset">
                   <For each={props.line.diff}>
                     {(d) => <div class={["px-3 whitespace-pre-wrap [overflow-wrap:anywhere]", diffRow[d.op]]}>{d.text}</div>}
                   </For>
@@ -440,7 +440,7 @@ function Composer(props: { page: SessionPage }) {
       }}
     >
       <textarea
-        class="block min-h-[68px] w-full resize-none border-0 bg-transparent px-5 pt-[18px] pb-1 text-read leading-[1.55] text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
+        class="block min-h-[68px] w-full resize-none border-0 bg-transparent px-5 pt-[18px] pb-1 text-read leading-body text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
         rows={2}
         data-key="enter"
         value={text()}
@@ -457,7 +457,7 @@ function Composer(props: { page: SessionPage }) {
         <span class="flex-1" />
         <Select
           variant="chip"
-          class="font-[500] text-fg"
+          class="font-medium text-fg"
           label="Model"
           title="Model for the next run"
           value={model()}

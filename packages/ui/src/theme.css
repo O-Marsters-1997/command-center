@@ -72,6 +72,21 @@
   --text-xs--font-weight: 400;
   --text-xs--line-height: 1.45;
   --text-xs--letter-spacing: 0;
+  --text-compact: 12.5px;
+  --text-compact--font-weight: 400;
+  --text-compact--letter-spacing: 0;
+  --text-micro: 11px;
+  --text-micro--font-weight: 400;
+  --text-micro--letter-spacing: 0;
+  --text-nano: 10px;
+  --text-nano--font-weight: 400;
+  --text-nano--letter-spacing: 0;
+  --text-stat: 20px;
+  --text-stat--font-weight: 600;
+  --text-stat--letter-spacing: 0;
+  --text-figure: 24px;
+  --text-figure--font-weight: 600;
+  --text-figure--letter-spacing: 0;
   --text-mono: 0.92em;
   --text-mono--font-weight: 400;
   --text-mono--letter-spacing: 0;
@@ -102,6 +117,7 @@
   --container-col: 860px;
   --spacing-tree-row: 30px;
   --container-page: 1120px;
+  --spacing-gutter: 56px;
   --spacing-tree: 264px;
   --spacing-row: 32px;
   --spacing-bar: 52px;
@@ -110,6 +126,7 @@
   --breakpoint-phone: 640px;
   --leading-ui: 1.45;
   --leading-read: 1.7;
+  --leading-body: 1.55;
   --tracking-tight: 0;
   --tracking-display: -0.016em;
   --font-weight-medium: 510;

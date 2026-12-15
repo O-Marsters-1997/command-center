@@ -2,8 +2,8 @@ import type { JSX } from "@solidjs/web";
 import { tv } from "./tv";
 
 export const kbd = tv({
-  base: "rounded-[4px] border border-b-[1.5px] border-border bg-raised px-[5px] py-0.5 font-sans font-[500] tracking-normal whitespace-nowrap text-meta",
-  variants: { small: { true: "text-[10.5px] leading-none", false: "text-[11px] leading-none" } },
+  base: "rounded-[4px] border border-b-[1.5px] border-border bg-raised px-[5px] py-0.5 font-sans font-medium tracking-normal whitespace-nowrap text-meta",
+  variants: { small: { true: "text-nano leading-none", false: "text-micro leading-none" } },
   defaultVariants: { small: false },
 });
 

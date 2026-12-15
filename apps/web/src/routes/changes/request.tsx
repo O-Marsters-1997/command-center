@@ -187,7 +187,7 @@ export function RequestDialog(props: {
                                 </Button>
                               </div>
                               <pre
-                                class="overflow-auto border border-border-soft rounded-xs font-mono text-xs leading-[1.55]"
+                                class="overflow-auto border border-border-soft rounded-xs font-mono text-xs leading-body"
                                 tabindex="0"
                                 aria-label="Diff context"
                               >

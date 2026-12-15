@@ -8,6 +8,11 @@ export const mergeTheme = {
     "ui",
     "sm",
     "xs",
+    "compact",
+    "micro",
+    "nano",
+    "stat",
+    "figure",
     "mono"
   ],
   "radius": [
@@ -35,7 +40,8 @@ export const mergeTheme = {
   ],
   "leading": [
     "ui",
-    "read"
+    "read",
+    "body"
   ],
   "tracking": [
     "tight",

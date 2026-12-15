@@ -99,7 +99,7 @@ function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => 
         </a>
       </h3>
       <Show when={props.item.reason}>
-        <p class="m-0 max-w-[68ch] leading-[1.55] text-pretty text-fg-2">{props.item.reason}</p>
+        <p class="m-0 max-w-[68ch] leading-body text-pretty text-fg-2">{props.item.reason}</p>
       </Show>
       <div class="mt-1.5 flex min-w-0 items-center gap-3 max-phone:flex-col max-phone:items-stretch max-phone:gap-2.5">
         <span class="min-w-0 flex-1 truncate text-xs text-meta">{props.item.meta.join(" · ")}</span>

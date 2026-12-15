@@ -270,7 +270,7 @@ function Bands(props: { bands: BandView[] }) {
             data-band={b.glyph}
           >
             <span class={sub}>{b.label}</span>
-            <b class="text-[20px] tabular-nums tracking-[-0.02em]">
+            <b class="text-stat tabular-nums tracking-[-0.02em]">
               {b.count} <span class="text-muted font-normal">{b.share}</span>
             </b>
             <span class="text-muted text-sm">

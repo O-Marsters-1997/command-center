@@ -67,7 +67,7 @@ export function CommandPalette(props: CommandPaletteProps) {
               </KCombobox.Item>
             )}
           >
-            <KCombobox.Control aria-label="Search" class="flex h-[52px] items-center gap-2.5 border-b border-border-soft px-4 text-meta">
+            <KCombobox.Control aria-label="Search" class="flex h-bar items-center gap-2.5 border-b border-border-soft px-4 text-meta">
               <Icon name="search" />
               <KCombobox.Input
                 class="min-w-0 flex-1 border-0 bg-transparent text-md text-fg outline-none placeholder:text-meta"

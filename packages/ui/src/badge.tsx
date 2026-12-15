@@ -26,7 +26,7 @@ export const badge = tv({
     { variant: "outline", tone: "default", class: "border-border text-fg-2" },
     { variant: "outline", tone: "soft", class: "border-border-soft text-muted" },
     { variant: "outline", size: "default", class: "h-[22px] px-2 text-xs" },
-    { variant: "outline", size: "compact", class: "h-[18px] px-1.5 font-mono text-[11px]" },
+    { variant: "outline", size: "compact", class: "h-[18px] px-1.5 font-mono text-micro" },
   ],
   defaultVariants: { variant: "status", tone: "default", size: "default" },
 });
