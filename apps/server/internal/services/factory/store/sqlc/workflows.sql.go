@@ -11,6 +11,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const bindings = `-- name: Bindings :many
+SELECT level, target, workflow FROM bindings ORDER BY level, target LIMIT 1000
+`
+
+func (q *Queries) Bindings(ctx context.Context) ([]Binding, error) {
+	rows, err := q.db.Query(ctx, bindings)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Binding
+	for rows.Next() {
+		var i Binding
+		if err := rows.Scan(&i.Level, &i.Target, &i.Workflow); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const currentWorkflowRevision = `-- name: CurrentWorkflowRevision :one
 SELECT w.revision, r.hash
 FROM workflows w
@@ -123,6 +147,23 @@ func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, 
 	return items, nil
 }
 
+const deleteBinding = `-- name: DeleteBinding :execrows
+DELETE FROM bindings WHERE level = $1 AND target = $2
+`
+
+type DeleteBindingParams struct {
+	Level  string
+	Target string
+}
+
+func (q *Queries) DeleteBinding(ctx context.Context, arg DeleteBindingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteBinding, arg.Level, arg.Target)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertWorkflowRevision = `-- name: InsertWorkflowRevision :exec
 INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, source, created_at)
 VALUES ($1, $2, $3, $4,
@@ -186,6 +227,22 @@ func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStep
 		arg.Writes,
 		arg.Resumes,
 	)
+	return err
+}
+
+const upsertBinding = `-- name: UpsertBinding :exec
+INSERT INTO bindings (level, target, workflow) VALUES ($1, $2, $3)
+ON CONFLICT (level, target) DO UPDATE SET workflow = EXCLUDED.workflow
+`
+
+type UpsertBindingParams struct {
+	Level    string
+	Target   string
+	Workflow string
+}
+
+func (q *Queries) UpsertBinding(ctx context.Context, arg UpsertBindingParams) error {
+	_, err := q.db.Exec(ctx, upsertBinding, arg.Level, arg.Target, arg.Workflow)
 	return err
 }
 

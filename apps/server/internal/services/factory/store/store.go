@@ -83,6 +83,39 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 	return int(revision), true, nil
 }
 
+type Binding struct {
+	Level    string
+	Target   string
+	Workflow string
+}
+
+func (s *Store) Bind(ctx context.Context, level, target, workflow string) error {
+	if err := s.q.UpsertBinding(ctx, sqlc.UpsertBindingParams{Level: level, Target: target, Workflow: workflow}); err != nil {
+		return fmt.Errorf("upsert binding: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) Unbind(ctx context.Context, level, target string) (bool, error) {
+	n, err := s.q.DeleteBinding(ctx, sqlc.DeleteBindingParams{Level: level, Target: target})
+	if err != nil {
+		return false, fmt.Errorf("delete binding: %w", err)
+	}
+	return n > 0, nil
+}
+
+func (s *Store) Bindings(ctx context.Context) ([]Binding, error) {
+	rows, err := s.q.Bindings(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("select bindings: %w", err)
+	}
+	out := make([]Binding, len(rows))
+	for i, r := range rows {
+		out[i] = Binding{Level: r.Level, Target: r.Target, Workflow: r.Workflow}
+	}
+	return out, nil
+}
+
 func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, error) {
 	heads, err := s.q.CurrentWorkflows(ctx)
 	if err != nil {

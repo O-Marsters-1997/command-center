@@ -10,6 +10,12 @@ import (
 	"time"
 )
 
+type Binding struct {
+	Level    string
+	Target   string
+	Workflow string
+}
+
 type ConflictPath struct {
 	EventID   int64
 	Path      string
