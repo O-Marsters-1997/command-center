@@ -165,7 +165,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	}
 	runID := int64(id)
 	if err := l.recordStepQueued(ctx, spec); err != nil {
-		return id, err
+		return id, fmt.Errorf("trace run %d: %w", runID, err)
 	}
 
 	if spec.step.Command != reconcile.CommandNone && len(spec.verify) == 0 {

@@ -87,7 +87,10 @@ func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
 	if err != nil {
 		return err
 	}
-	return l.event(ctx, url, reconcile.EventStepQueued, detail)
+	if err := l.event(ctx, url, reconcile.EventStepQueued, detail); err != nil {
+		return fmt.Errorf("record step queued for %s: %w", url, err)
+	}
+	return nil
 }
 
 func (l *Loop) recordFactoryOutcome(
@@ -115,7 +118,10 @@ func (l *Loop) recordFactoryOutcome(
 	if err != nil {
 		return err
 	}
-	return l.event(ctx, run.TicketID, kind, detail)
+	if err := l.event(ctx, run.TicketID, kind, detail); err != nil {
+		return fmt.Errorf("record %s for run %d: %w", kind, run.ID, err)
+	}
+	return nil
 }
 
 func finalStep(w reconcile.Workflow, s reconcile.Step) bool {
