@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -104,7 +105,10 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 	}
 	subjects := make([]factory.Subject, len(urls))
 	for i, u := range urls {
-		t := byURL[u]
+		t, ok := byURL[u]
+		if !ok {
+			return nil, apperr.NotFound(fmt.Sprintf("unknown ticket %q", u))
+		}
 		subjects[i] = factory.Subject{Feature: t.Feature, Project: marks[t.Repo].Name, Repo: t.Repo}
 	}
 	resolved, err := r.factory.Resolve(ctx, subjects)

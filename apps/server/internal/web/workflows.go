@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 )
@@ -55,31 +56,35 @@ func (s *Server) handleWorkflowList(w http.ResponseWriter, r *http.Request) erro
 	return writeJSON(w, out)
 }
 
-type bindingRequest struct {
-	Level    string `json:"level"`
-	Target   string `json:"target"`
-	Workflow string `json:"workflow"`
-}
-
 func (s *Server) handleBind(w http.ResponseWriter, r *http.Request) error {
-	var in bindingRequest
-	if err := json.NewDecoder(io.LimitReader(r.Body, maxWorkflowBytes)).Decode(&in); err != nil {
-		return handlers.Errorf(http.StatusBadRequest, "decode binding: %v", err)
+	in, err := s.decodeBinding(r)
+	if err != nil {
+		return err
 	}
-	b := factory.Binding{Level: factory.Level(in.Level), Target: in.Target, Workflow: in.Workflow}
-	if err := s.factory.Bind(r.Context(), b); err != nil {
-		return handlers.Errorf(http.StatusBadRequest, "%v", err)
+	if err := s.factory.Bind(r.Context(), in); err != nil {
+		return fmt.Errorf("bind: %w", err)
 	}
 	return writeJSON(w, in)
 }
 
 func (s *Server) handleUnbind(w http.ResponseWriter, r *http.Request) error {
-	var in bindingRequest
-	if err := json.NewDecoder(io.LimitReader(r.Body, maxWorkflowBytes)).Decode(&in); err != nil {
-		return handlers.Errorf(http.StatusBadRequest, "decode binding: %v", err)
+	in, err := s.decodeBinding(r)
+	if err != nil {
+		return err
 	}
-	if err := s.factory.Unbind(r.Context(), factory.Level(in.Level), in.Target); err != nil {
-		return handlers.Errorf(http.StatusBadRequest, "%v", err)
+	if err := s.factory.Unbind(r.Context(), in.Level, in.Target); err != nil {
+		return fmt.Errorf("unbind: %w", err)
 	}
 	return writeJSON(w, in)
+}
+
+func (s *Server) decodeBinding(r *http.Request) (factory.Binding, error) {
+	var in factory.Binding
+	if s.factory == nil {
+		return in, apperr.Unavailable("workflow factory is not configured")
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxWorkflowBytes)).Decode(&in); err != nil {
+		return in, handlers.Errorf(http.StatusBadRequest, "decode binding: %w", err)
+	}
+	return in, nil
 }

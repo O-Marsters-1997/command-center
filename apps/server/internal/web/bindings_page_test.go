@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -20,6 +22,44 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
+
+func TestBindEndpoints_status(t *testing.T) {
+	t.Parallel()
+	st := openStore(t)
+	pool := cctest.Pool(st)
+	fac := factory.New(pool)
+	if err := fac.ApplyBuiltins(t.Context()); err != nil {
+		t.Fatalf("ApplyBuiltins: %v", err)
+	}
+	hub := stream.NewHub()
+	module := usage.New(pool, nil)
+	server := serve(web.Deps{
+		Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow), Hub: hub, Factory: fac,
+		Reconcile: reconcile.New(st, module, config.Config{}, fac), Usage: module,
+		Repos: repos.New(pool, nil, fixedClock(testNow), hub, nil),
+	})
+	tests := []struct {
+		name, path, body string
+		want             int
+	}{
+		{"bind", "/api/bindings", `{"level":"repo","target":"o/r","workflow":"v0"}`, http.StatusOK},
+		{"unknown workflow", "/api/bindings", `{"level":"repo","target":"o/r","workflow":"nope"}`, http.StatusBadRequest},
+		{"unknown level", "/api/bindings", `{"level":"galaxy","target":"x","workflow":"v0"}`, http.StatusBadRequest},
+		{"malformed body", "/api/bindings", `{`, http.StatusBadRequest},
+		{"unbind", "/api/bindings/delete", `{"level":"repo","target":"o/r"}`, http.StatusOK},
+		{"unbind missing", "/api/bindings/delete", `{"level":"repo","target":"o/r"}`, http.StatusNotFound},
+	}
+	for _, tt := range tests {
+		request := httptest.NewRequest(http.MethodPost, tt.path, strings.NewReader(tt.body))
+		request.Header.Set("Origin", "http://"+request.Host)
+		request.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		server.ServeHTTP(rec, request)
+		if rec.Code != tt.want {
+			t.Errorf("%s: POST %s status = %d, want %d: %s", tt.name, tt.path, rec.Code, tt.want, rec.Body)
+		}
+	}
+}
 
 func TestLaunchModal_bindings(t *testing.T) {
 	t.Parallel()

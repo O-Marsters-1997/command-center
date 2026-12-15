@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -493,7 +494,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 			workflows[u] = res.Workflow.Name
 		}
 	}
-	for _, workflow := range workflows {
+	for _, workflow := range slices.Compact(slices.Sorted(maps.Values(workflows))) {
 		if !slices.ContainsFunc(heads, func(ref reconcile.WorkflowRef) bool { return ref.Name == workflow }) {
 			return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
 		}

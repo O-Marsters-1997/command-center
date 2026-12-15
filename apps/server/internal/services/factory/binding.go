@@ -10,6 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
@@ -25,9 +26,9 @@ const (
 )
 
 type Binding struct {
-	Level    Level
-	Target   string
-	Workflow string
+	Level    Level  `json:"level"`
+	Target   string `json:"target"`
+	Workflow string `json:"workflow"`
 }
 
 type Resolution struct {
@@ -78,32 +79,31 @@ func NewBinding(level Level, target, workflowName string) (Binding, error) {
 	switch level {
 	case LevelFeature, LevelProject, LevelRepo:
 		if target == "" {
-			return Binding{}, fmt.Errorf("binding at level %s needs a target", level)
+			return Binding{}, apperr.Invalid(fmt.Sprintf("binding at level %s needs a target", level))
 		}
 	case LevelDefault:
 		if target != "" {
-			return Binding{}, errors.New("the default binding takes no target")
+			return Binding{}, apperr.Invalid("the default binding takes no target")
 		}
 	default:
-		return Binding{}, fmt.Errorf("unknown binding level %q, want feature, project, repo or default", level)
+		return Binding{}, apperr.Invalid(fmt.Sprintf("unknown binding level %q, want feature, project, repo or default", level))
 	}
 	if strings.TrimSpace(workflowName) == "" {
-		return Binding{}, errors.New("binding needs a workflow")
+		return Binding{}, apperr.Invalid("binding needs a workflow")
 	}
 	return Binding{Level: level, Target: target, Workflow: workflowName}, nil
 }
 
 func Resolve(bindings []Binding, heads map[string]workflow.Workflow, s Subject) (Resolution, error) {
-	order := []Binding{
+	for _, want := range []Binding{
 		{Level: LevelFeature, Target: s.Feature}, {Level: LevelProject, Target: s.Project},
 		{Level: LevelRepo, Target: s.Repo}, {Level: LevelDefault},
-	}
-	for _, o := range order {
-		if o.Level != LevelDefault && o.Target == "" {
+	} {
+		if want.Level != LevelDefault && want.Target == "" {
 			continue
 		}
 		for _, b := range bindings {
-			if b.Level == o.Level && b.Target == o.Target {
+			if b.Level == want.Level && b.Target == want.Target {
 				return resolution(heads, b.Workflow, b.Level)
 			}
 		}
@@ -124,6 +124,13 @@ func (m *Module) Bind(ctx context.Context, b Binding) error {
 	if err != nil {
 		return err
 	}
+	heads, err := m.Workflows(ctx)
+	if err != nil {
+		return err
+	}
+	if _, ok := heads[b.Workflow]; !ok {
+		return apperr.Invalid(fmt.Sprintf("workflow %q is not registered", b.Workflow))
+	}
 	if err := m.store.Bind(ctx, string(b.Level), b.Target, b.Workflow); err != nil {
 		return fmt.Errorf("bind %s %q to %s: %w", b.Level, b.Target, b.Workflow, err)
 	}
@@ -132,14 +139,14 @@ func (m *Module) Bind(ctx context.Context, b Binding) error {
 
 func (m *Module) Unbind(ctx context.Context, level Level, target string) error {
 	if level == LevelDefault {
-		return errors.New("the default binding cannot be unbound, bind another workflow instead")
+		return apperr.Invalid("the default binding cannot be unbound, bind another workflow instead")
 	}
 	removed, err := m.store.Unbind(ctx, string(level), target)
 	if err != nil {
 		return fmt.Errorf("unbind %s %q: %w", level, target, err)
 	}
 	if !removed {
-		return fmt.Errorf("no %s binding for %q", level, target)
+		return apperr.NotFound(fmt.Sprintf("no %s binding for %q", level, target))
 	}
 	return nil
 }
