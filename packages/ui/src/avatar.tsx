@@ -1,4 +1,4 @@
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 
 export const avatar = tv({
   base: "inline-grid flex-none place-items-center size-4 rounded-xs bg-surface-3 text-fg-2 text-xs font-semibold leading-none",
