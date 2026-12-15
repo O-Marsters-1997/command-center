@@ -9,6 +9,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 )
 
@@ -20,16 +21,28 @@ func (s *Store) OwnerSettings(ctx context.Context) (settings.Owner, error) {
 	case err != nil:
 		return settings.Owner{}, fmt.Errorf("select owner settings: %w", err)
 	}
-	return settings.Owner{
+	owner := settings.Owner{
 		MaxAgents: optInt16(row.MaxAgents), MaxVerifies: optInt16(row.MaxVerifies),
-		SpendLimit5h: optInt16(row.SpendLimit5h),
-	}, nil
+		SpendLimit5h:   optInt16(row.SpendLimit5h),
+		FollowUpModel:  option.None[string](),
+		FollowUpEffort: option.None[workflow.Effort](),
+	}
+	if row.FollowupModel.Valid {
+		owner.FollowUpModel = option.Some(row.FollowupModel.String)
+	}
+	if row.FollowupEffort.Valid {
+		owner.FollowUpEffort = option.Some(workflow.Effort(row.FollowupEffort.String))
+	}
+	return owner, nil
 }
 
 func (s *Store) SaveOwnerSettings(ctx context.Context, o settings.Owner, now time.Time) error {
 	err := s.q.PutOwnerSettings(ctx, sqlc.PutOwnerSettingsParams{
 		MaxAgents: nullInt16(o.MaxAgents), MaxVerifies: nullInt16(o.MaxVerifies),
-		SpendLimit5h: nullInt16(o.SpendLimit5h), UpdatedAt: now.UTC(),
+		SpendLimit5h:   nullInt16(o.SpendLimit5h),
+		FollowupModel:  nullString(o.FollowUpModel),
+		FollowupEffort: sql.NullString{String: string(o.FollowUpEffort.UnwrapOr("")), Valid: o.FollowUpEffort.IsSome()},
+		UpdatedAt:      now.UTC(),
 	})
 	if err != nil {
 		return fmt.Errorf("upsert owner settings: %w", err)

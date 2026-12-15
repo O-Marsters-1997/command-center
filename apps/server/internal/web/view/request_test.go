@@ -6,22 +6,34 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
 func TestNewRequestChanges(t *testing.T) {
 	t.Parallel()
+	defaults := settings.FollowUp{Model: config.AgentModel}
 	comments := []derive.ReviewComment{
 		{Path: "b.go", Line: 2, Body: "b2"},
 		{Path: "a.go", Line: 9, Body: "a9"},
 		{Path: "a.go", Line: 3, Body: "a3"},
 	}
 
+	t.Run("the composer starts on the owner's defaults", func(t *testing.T) {
+		t.Parallel()
+		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "", comments,
+			settings.FollowUp{Model: "opus", Effort: workflow.EffortMedium})
+		if got.Model != "opus" || got.Effort != workflow.EffortMedium {
+			t.Errorf("Model, Effort = %q, %q, want opus, medium", got.Model, got.Effort)
+		}
+	})
+
 	t.Run("sorts comments by path then line", func(t *testing.T) {
 		t.Parallel()
-		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "", comments)
+		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "", comments, defaults)
 		var order []string
 		for _, c := range got.Comments {
 			order = append(order, c.Body)
@@ -33,7 +45,7 @@ func TestNewRequestChanges(t *testing.T) {
 
 	t.Run("the preview is the composed follow-up with the owner's text marked", func(t *testing.T) {
 		t.Parallel()
-		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "  mind the API ", comments)
+		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "  mind the API ", comments, defaults)
 		want := workflow.FollowUpPrompt{
 			Message: "mind the API", Comments: 3,
 			Attachment: workflow.RunIDPlaceholder + "." + derive.ReviewAttachmentName,
@@ -49,7 +61,7 @@ func TestNewRequestChanges(t *testing.T) {
 
 	t.Run("a note that repeats the boilerplate is marked in its own slot", func(t *testing.T) {
 		t.Parallel()
-		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "branch", comments).Preview
+		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "branch", comments, defaults).Preview
 		inSlot := strings.HasSuffix(got.Before, "on this branch.\n\n") &&
 			strings.HasPrefix(got.After, "\n\nAddress every review")
 		if !inSlot {
@@ -75,7 +87,7 @@ func TestNewRequestChanges(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				got := view.NewRequestChanges("/s/o/n/1", "0123456789", tt.offered, "merged", tt.note, tt.comments)
+				got := view.NewRequestChanges("/s/o/n/1", "0123456789", tt.offered, "merged", tt.note, tt.comments, defaults)
 				if got.CanSend != tt.want || got.Why != tt.why {
 					t.Errorf("CanSend, Why = %v, %q, want %v, %q", got.CanSend, got.Why, tt.want, tt.why)
 				}

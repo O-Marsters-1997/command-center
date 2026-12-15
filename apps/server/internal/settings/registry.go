@@ -1,7 +1,11 @@
 // Package settings is the registry of every setting the Settings page can show.
 package settings
 
-import "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+import (
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+)
 
 type Key string
 
@@ -87,6 +91,18 @@ var (
 			Keywords: []string{"concurrency", "parallel", "verify", "checks"},
 		},
 		{
+			Key: FollowUpModel, Section: SectionAgents, Group: "Follow-up defaults", Label: "Model",
+			Help:    "The model a follow-up starts on. A ticket's own choice still wins.",
+			Control: ControlSelect, Source: SourceOwner, Options: config.AgentModels(),
+			Keywords: []string{"follow-up", "model", "composer", "default"},
+		},
+		{
+			Key: FollowUpEffort, Section: SectionAgents, Group: "Follow-up defaults", Label: "Effort",
+			Help:    "The effort a follow-up starts on. A ticket's own choice still wins.",
+			Control: ControlSelect, Source: SourceOwner, Options: effortOptions(),
+			Keywords: []string{"follow-up", "effort", "composer", "default"},
+		},
+		{
 			Key: AgentCommand, Section: SectionAgents, Group: "Harness", Label: "Claude Code",
 			Help:    "Set by agent_command in config.toml. Changes apply on restart.",
 			Control: ControlReadonly, Source: SourceConfig, Mono: true,
@@ -118,6 +134,14 @@ var (
 		},
 	}
 )
+
+func effortOptions() []string {
+	var out []string
+	for _, e := range workflow.AllEfforts() {
+		out = append(out, string(e))
+	}
+	return out
+}
 
 func Lookup(k Key) (Def, bool) {
 	for _, d := range Registry {

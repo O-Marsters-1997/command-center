@@ -10,6 +10,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -151,10 +152,13 @@ func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, er
 func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[settings.Key]string) {
 	cfg := s.reconcile.ConfigDaemon()
 	effective := settings.Apply(cfg, owner)
+	followUp := owner.FollowUp()
 	values = map[settings.Key]string{
-		settings.MaxAgents:    strconv.Itoa(effective.MaxAgents),
-		settings.MaxVerifies:  strconv.Itoa(effective.MaxVerifies),
-		settings.SpendLimit5h: strconv.Itoa(effective.SpendLimit5h),
+		settings.MaxAgents:      strconv.Itoa(effective.MaxAgents),
+		settings.MaxVerifies:    strconv.Itoa(effective.MaxVerifies),
+		settings.SpendLimit5h:   strconv.Itoa(effective.SpendLimit5h),
+		settings.FollowUpModel:  followUp.Model,
+		settings.FollowUpEffort: string(followUp.Effort),
 	}
 	defaults = map[settings.Key]string{}
 	if owner.MaxAgents.IsSome() {
@@ -165,6 +169,12 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 	}
 	if owner.SpendLimit5h.IsSome() {
 		defaults[settings.SpendLimit5h] = strconv.Itoa(cfg.SpendLimit5h)
+	}
+	if owner.FollowUpModel.IsSome() {
+		defaults[settings.FollowUpModel] = config.AgentModel
+	}
+	if owner.FollowUpEffort.IsSome() {
+		defaults[settings.FollowUpEffort] = "default"
 	}
 	return values, defaults
 }
@@ -190,7 +200,7 @@ func (s *Server) saveSetting(ctx context.Context, in view.SettingWrite) (view.Se
 	s.nudge()
 	undo := view.SettingWrite{Key: in.Key, Reset: true}
 	if prev, ok := before.Get(in.Key).Get(); ok {
-		undo = view.SettingWrite{Key: in.Key, Value: strconv.Itoa(prev)}
+		undo = view.SettingWrite{Key: in.Key, Value: prev}
 	}
 	values, defaults := s.ownerValues(after)
 	toast := "Saved. The loop uses it from the next tick."

@@ -7,6 +7,7 @@ import { SearchInput } from "@cc/ui/search-input.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
 import { Input } from "@cc/ui/input.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
+import { Select } from "@cc/ui/select.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
 import type {
   SettingRow as Row,
@@ -77,12 +78,24 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
           <Show
             when={props.row.slider}
             fallback={
-              <Input
-                class="w-16"
-                aria-label={props.row.label}
-                value={props.row.text}
-                onChange={(e) => props.onWrite({ key: props.row.key, value: e.currentTarget.value, reset: false })}
-              />
+              <Show
+                when={props.row.control === "select"}
+                fallback={
+                  <Input
+                    class="w-16"
+                    aria-label={props.row.label}
+                    value={props.row.text}
+                    onChange={(e) => props.onWrite({ key: props.row.key, value: e.currentTarget.value, reset: false })}
+                  />
+                }
+              >
+                <Select
+                  label={props.row.label}
+                  options={props.row.options.map((o) => ({ value: o, label: o }))}
+                  value={props.row.text}
+                  onChange={(value) => props.onWrite({ key: props.row.key, value, reset: false })}
+                />
+              </Show>
             }
           >
             <Input
