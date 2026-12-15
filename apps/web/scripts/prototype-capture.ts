@@ -78,7 +78,7 @@ if (storybookUrl) {
   const doc = (title: string, css: Iterable<string>, body: string) =>
     `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${escape(title)}</title>\n` +
     [...css].map((text) => `<style>${text}</style>`).join("\n") +
-    `\n<style>body{margin:0;padding:var(--space-8);background:var(--color-canvas)}section{margin-bottom:var(--space-10)}section>p{color:var(--color-muted);margin:0 0 var(--space-3)}</style>` +
+    `\n<style>body{margin:0;padding:var(--spacing-8);background:var(--color-canvas)}section{margin-bottom:var(--spacing-10)}section>p{color:var(--color-muted);margin:0 0 var(--spacing-3)}</style>` +
     `</head><body>\n${body}\n</body></html>\n`;
 
   for (const story of stories) {
