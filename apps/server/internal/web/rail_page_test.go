@@ -154,8 +154,8 @@ func TestRail(t *testing.T) {
 		for _, item := range nav.Foot {
 			foot = append(foot, item.Label)
 		}
-		if !slices.Equal(foot, []string{"Activity", "Shortcuts"}) {
-			t.Errorf("nav foot = %q, want Activity and Shortcuts", foot)
+		if !slices.Equal(foot, []string{"Activity", "Settings", "Shortcuts"}) {
+			t.Errorf("nav foot = %q, want Activity, Settings and Shortcuts", foot)
 		}
 	})
 

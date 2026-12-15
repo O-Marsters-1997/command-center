@@ -56,6 +56,7 @@ const (
 	keyInsights = "g i"
 	keyRepos    = "g r"
 	keyActivity = "g a"
+	keySettings = "g s"
 	keyKeys     = "?"
 
 	appTitle    = "Command Centre"
