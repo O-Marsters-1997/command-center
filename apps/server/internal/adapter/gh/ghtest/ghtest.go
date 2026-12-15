@@ -12,9 +12,9 @@ import (
 
 type Call struct {
 	Method, Repo, Branch, Base, Title, Body, Issue, URL string
-	Draft                                        bool
-	Number                                       int
-	Labels                                       []string
+	Draft                                               bool
+	Number                                              int
+	Labels                                              []string
 }
 
 type Forge struct {
