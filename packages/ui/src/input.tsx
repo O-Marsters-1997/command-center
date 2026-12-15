@@ -19,6 +19,7 @@ export type InputProps = {
   "aria-label"?: string;
   "data-key"?: string;
   onInput?: JSX.EventHandlerUnion<HTMLInputElement, InputEvent>;
+  onChange?: JSX.EventHandlerUnion<HTMLInputElement, Event>;
   onFocus?: JSX.EventHandlerUnion<HTMLInputElement, FocusEvent>;
   onKeyDown?: JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent>;
 };

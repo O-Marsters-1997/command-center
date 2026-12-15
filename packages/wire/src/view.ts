@@ -1367,6 +1367,7 @@ export interface SettingsCopy {
   clear: string;
   undo: string;
   undone: string;
+  gives: string;
   reset: string;
 }
 export interface SettingsNavGroup {

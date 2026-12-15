@@ -24,6 +24,7 @@ type SettingsCopy struct {
 	Clear       string    `json:"clear"`
 	Undo        string    `json:"undo"`
 	Undone      string    `json:"undone"`
+	Gives       string    `json:"gives"`
 	Reset       string    `json:"reset"`
 }
 
@@ -149,6 +150,7 @@ func settingsCopy() SettingsCopy {
 		Clear:       "Clear the search",
 		Undo:        "Undo",
 		Undone:      "Put back",
+		Gives:       "config.toml gives",
 		Reset:       "Reset",
 	}
 }

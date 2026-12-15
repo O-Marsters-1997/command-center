@@ -1,18 +1,30 @@
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Button } from "@cc/ui/button.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
-import type { SettingRow as Row, SettingsGroup as Group, SettingsPage, SettingsSection } from "@cc/wire/view.ts";
+import { Input } from "@cc/ui/input.tsx";
+import { Toast } from "@cc/ui/toast.tsx";
+import type {
+  SettingRow as Row,
+  SettingsCopy,
+  SettingsGroup as Group,
+  SettingsPage,
+  SettingsSection,
+  SettingWrite,
+} from "@cc/wire/view.ts";
+import { saveSetting } from "../../api/actions.ts";
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useView } from "../../api/views.ts";
 
 const matches = (row: Row, q: string) =>
   [row.label, row.help, ...row.keywords].some((s) => s.toLowerCase().includes(q.toLowerCase()));
 
-function SettingRow(props: { row: Row }) {
+type Write = (w: SettingWrite) => void;
+
+function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
   const id = () => `st-${props.row.key.replace(/[^a-z0-9]+/gi, "-")}`;
   return (
     <div
@@ -28,20 +40,50 @@ function SettingRow(props: { row: Row }) {
         <Show when={props.row.help}>
           <span class="text-sm text-muted">{props.row.help}</span>
         </Show>
+        <Show when={props.row.can_reset}>
+          <span class="text-sm text-muted">
+            {props.copy.gives} {props.row.default}
+          </span>
+        </Show>
       </span>
-      <span class={["text-ui text-fg-2 break-all", { "font-mono": props.row.mono }]} aria-labelledby={`${id()}-l`}>
-        {props.row.text}
-      </span>
+      <Show
+        when={props.row.source === "owner"}
+        fallback={
+          <span
+            class={["text-ui text-fg-2 break-all", { "font-mono": props.row.mono }]}
+            aria-labelledby={`${id()}-l`}
+          >
+            {props.row.text}
+          </span>
+        }
+      >
+        <span class="flex items-center gap-2">
+          <Input
+            class="w-16"
+            aria-label={props.row.label}
+            value={props.row.text}
+            onChange={(e) => props.onWrite({ key: props.row.key, value: e.currentTarget.value, reset: false })}
+          />
+          <Show when={props.row.can_reset}>
+            <Button
+              type="button"
+              onClick={() => props.onWrite({ key: props.row.key, value: "", reset: true })}
+            >
+              {props.copy.reset}
+            </Button>
+          </Show>
+        </span>
+      </Show>
     </div>
   );
 }
 
-function SettingsGroup(props: { group: Group; rows: Row[] }) {
+function SettingsGroup(props: { group: Group; rows: Row[]; copy: SettingsCopy; onWrite: Write }) {
   return (
     <section data-component="SettingsGroup">
       <SectionHead title={props.group.title} />
       <div class="overflow-hidden rounded-lg bg-surface shadow-raised">
-        <For each={props.rows}>{(row) => <SettingRow row={row} />}</For>
+        <For each={props.rows}>{(row) => <SettingRow row={row} copy={props.copy} onWrite={props.onWrite} />}</For>
       </div>
     </section>
   );
@@ -71,6 +113,16 @@ export default function Settings() {
           .filter((x) => x.rows.length),
       }))
       .filter((x) => x.groups.length);
+  const [toast, setToast] = createSignal<{ text: string; undo?: SettingWrite } | undefined>(undefined, { name: "setting-toast" });
+  const run = async (w: SettingWrite, undone: boolean) => {
+    try {
+      const saved = await saveSetting(w);
+      setToast(undone ? { text: page.copy.undone } : { text: saved.toast, undo: saved.undo });
+    } catch (err) {
+      setToast({ text: err instanceof Error ? err.message : String(err) });
+    }
+  };
+  const write: Write = (w) => void run(w, false);
   const count = () => hits().reduce((n, x) => n + x.groups.reduce((m, g) => m + g.rows.length, 0), 0);
 
   return (
@@ -109,7 +161,7 @@ export default function Settings() {
             <Show
               when={q()}
               fallback={
-                <For each={current()?.groups ?? []}>{(g) => <SettingsGroup group={g} rows={g.rows} />}</For>
+                <For each={current()?.groups ?? []}>{(g) => <SettingsGroup group={g} rows={g.rows} copy={page.copy} onWrite={write} />}</For>
               }
             >
               <Show
@@ -139,7 +191,7 @@ export default function Settings() {
                         <Icon name={x.s.icon as IconName} />
                         {x.s.label}
                       </a>
-                      <For each={x.groups}>{(g) => <SettingsGroup group={g.g} rows={g.rows} />}</For>
+                      <For each={x.groups}>{(g) => <SettingsGroup group={g.g} rows={g.rows} copy={page.copy} onWrite={write} />}</For>
                     </div>
                   )}
                 </For>
@@ -148,6 +200,13 @@ export default function Settings() {
           </div>
         </div>
       </ViewBoundary>
+      <Show when={toast()}>
+        {(t) => (
+          <Toast action={t().undo ? page.copy.undo : ""} onAction={() => void run(t().undo!, true)}>
+            {t().text}
+          </Toast>
+        )}
+      </Show>
     </section>
   );
 }
