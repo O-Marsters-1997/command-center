@@ -60,7 +60,7 @@ func TestReader_Session(t *testing.T) {
 		var runIDs []derive.RunID
 		for i, step := range []workflow.StepName{"implement", "fix"} {
 			id, sessionID, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session, Step: step,
+				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session, Step: step, Workflow: reconciletest.DefaultRef,
 			})
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", step, err)
@@ -153,6 +153,7 @@ func TestReader_Session(t *testing.T) {
 
 			runID, sessionID, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
 				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session,
+				Workflow: reconciletest.DefaultRef,
 			})
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticketURL, err)
@@ -219,6 +220,7 @@ func TestReader_Session(t *testing.T) {
 		}
 		runID, _, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
 			Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: store.RunSession{StartNew: true},
+			Workflow: reconciletest.DefaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticketURL, err)

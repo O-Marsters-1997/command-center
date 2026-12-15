@@ -55,7 +55,7 @@ func newRemoveWorktreeFixture(t *testing.T, branch string) removeWorktreeFixture
 
 	at := testAt
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1",
+		Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", ticket.URL, err)

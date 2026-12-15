@@ -15,7 +15,7 @@ import (
 func queueReRunOfFailedRun(t *testing.T, f *pushFixture) {
 	t.Helper()
 	runID, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: f.Ticket.URL, Kind: "agent", PromptHash: "hash-1",
+		Ticket: f.Ticket.URL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)

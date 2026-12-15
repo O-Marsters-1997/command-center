@@ -18,6 +18,7 @@ name: w
 factory:
   maxFixRounds: 2
   onFailure: fix
+  messages: read
   steps:
     - name: setup
       command: setup
@@ -26,6 +27,7 @@ factory:
       tools: [Read]
       prompt: prompts/read.md
       writes: true
+      resumes: true
     - name: fix
       prompt: prompts/read.md
 `
@@ -40,10 +42,10 @@ func TestParse(t *testing.T) {
 	}
 	want := workflow.Workflow{
 		Ref: workflow.Ref{Name: "w"}, Hash: got.Hash, MaxFixRounds: 2,
-		OnFailure: option.Some(workflow.StepName("fix")),
+		OnFailure: option.Some(workflow.StepName("fix")), Messages: "read",
 		Steps: []workflow.Step{
 			{Name: "setup", Command: workflow.CommandSetup},
-			{Name: "read", Model: "haiku", Tools: []string{"Read"}, Prompt: "read it", Writes: true},
+			{Name: "read", Model: "haiku", Tools: []string{"Read"}, Prompt: "read it", Writes: true, Resumes: true},
 			{Name: "fix", Prompt: "read it"},
 		},
 	}
@@ -78,6 +80,7 @@ func TestParse_invalid(t *testing.T) {
 		{"repeated step", "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps: [{name: a}, {name: a}]\n", "repeated"},
 		{"bad command", "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps: [{name: a, command: ship}]\n", "command"},
 		{"onFailure names no step", "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  onFailure: x\n  steps: [{name: a}]\n", "onFailure"},
+		{"messages names no step", "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  messages: x\n  steps: [{name: a}]\n", "messages"},
 		{"prompt not supplied", "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps: [{name: a, prompt: p.md}]\n", "p.md"},
 	}
 	for _, tt := range tests {
