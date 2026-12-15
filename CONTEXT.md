@@ -169,7 +169,8 @@ each read one Frame.
 **Rules**:
 Everything configured that a decision reads: stacking per repo, check predicates, mergify SHA,
 compat check, deny lists, `max_agents`, `spend_limit_5h`. Built by
-`derive.RulesFor` from Config into a `derive.Rules`; Config stays the only source.
+`derive.RulesFor` from Config and the owner's `owner_settings` row into a `derive.Rules`; those two
+are the only sources.
 _Avoid_: Policy (reserved for `delivery.Policy`, push refusal), settings
 
 **Protected path**:
