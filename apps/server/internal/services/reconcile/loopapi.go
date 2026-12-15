@@ -36,6 +36,12 @@ const (
 )
 
 const (
+	InputNone = workflow.InputNone
+	NextDone  = workflow.NextDone
+	NextPark  = workflow.NextPark
+)
+
+const (
 	CommandNone   = workflow.CommandNone
 	CommandVerify = workflow.CommandVerify
 )

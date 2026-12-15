@@ -1251,7 +1251,20 @@ export interface Confirm {
   risk: viewkit.Figure[];
   action: string;
 }
+export interface TimelineEntry {
+  at: string;
+  kind: string;
+  run_id: number /* int64 */;
+  step: string;
+  round: number /* int */;
+  input: string;
+  verdict: string;
+  duration: string;
+  spend: string;
+  detail: string;
+}
 export interface SessionPage {
+  timeline: TimelineEntry[];
   row: Row;
   stack: Stack;
   ref: string;

@@ -162,7 +162,9 @@ func (l *Loop) disposeRun(
 	if code, ok := l.harness.Reap(run.Pgid); ok {
 		exitCode = option.Some(code)
 	}
-	agent, _ := parseLog(l.logger, run.LogPath, "run outcome", func(logPath string) (harness.Outcome, error) {
+	logger := l.logger.With(
+		"ticket", run.TicketID, "run_id", run.ID, "launch_id", in.Memberships[derive.TicketURL(run.TicketID)].LaunchID)
+	agent, _ := parseLog(logger, run.LogPath, "run outcome", func(logPath string) (harness.Outcome, error) {
 		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
 	})
 	lastMessage := agent.Handoff
@@ -170,18 +172,25 @@ func (l *Loop) disposeRun(
 	if err != nil {
 		return fmt.Errorf("outcome: %w", err)
 	}
-	if _, step, known := stepOf(in, run); known {
+	w, step, known := stepOf(in, run)
+	evidence := reconcile.StepEvidence{
+		ExitCode: exitCode, Commits: commits, Handoff: lastMessage, Asked: outcome == derive.OutcomeAsked,
+	}
+	verdict := option.None[reconcile.Verdict]()
+	if known {
 		l.writeHandoff(run, step, lastMessage, outcome == derive.OutcomeFailed)
+		verdict = option.Some(step.Verdict(evidence))
 	}
 	cost := option.Some(0.0)
 	metrics := option.None[agentlog.RunMetrics]()
-	if m, ok := parseLog(l.logger, run.LogPath, "run metrics", agentlog.ParseMetrics); ok {
+	if m, ok := parseLog(logger, run.LogPath, "run metrics", agentlog.ParseMetrics); ok {
 		cost = option.Some(m.Weight)
 		metrics = option.Some(m)
 	}
 	disposition := reconcile.Disposition{
 		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
 		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(), Commits: commits,
+		Verdict: verdict,
 	}
 	if err := l.reconcile.RecordDisposition(ctx, disposition); err != nil {
 		return fmt.Errorf("record disposition for run %d: %w", run.ID, err)
@@ -198,6 +207,11 @@ func (l *Loop) disposeRun(
 	}
 	if err := l.event(ctx, ticket.URL, reconcile.EventRunDisposed, outcome.String()); err != nil {
 		return fmt.Errorf("append run disposed event: %w", err)
+	}
+	if known && in.Memberships[derive.TicketURL(run.TicketID)].LaunchID != 0 {
+		if err := l.recordFactoryOutcome(ctx, in, w, run, evidence); err != nil {
+			return fmt.Errorf("record factory outcome for run %d: %w", run.ID, err)
+		}
 	}
 	return nil
 }

@@ -33,6 +33,8 @@ type spawnSpec struct {
 	cause                            derive.FollowUpCause
 	review                           []derive.ReviewComment
 	input                            reconcile.Input
+	launchID                         int64
+	round                            int
 }
 
 func (spec spawnSpec) session() reconcile.RunSession {
@@ -53,6 +55,7 @@ func (s start) spec(
 		ticket: ticket, worktree: worktree, baseline: baseline, hash: hash,
 		kind: derive.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass), choice: launched.Choice,
 		workflow: s.workflow, step: s.step, verify: s.verify, input: s.input,
+		launchID: s.launchID, round: s.round,
 	}
 }
 
@@ -155,11 +158,15 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
 		Choice: spec.choice, Session: spec.session(), Cause: spec.cause,
 		Step: spec.step.Name, Workflow: spec.workflow.Ref, Input: spec.input,
+		LaunchID: spec.launchID, Round: spec.round,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("insert run skeleton for %s: %w", ticket.URL, err)
 	}
 	runID := int64(id)
+	if err := l.recordStepQueued(ctx, spec); err != nil {
+		return id, err
+	}
 
 	if spec.step.Command != reconcile.CommandNone && len(spec.verify) == 0 {
 		return id, l.recordSkipped(ctx, ticket.URL, id)
@@ -310,7 +317,7 @@ func (l *Loop) writeReviewAttachment(runID int64, comments []derive.ReviewCommen
 func (l *Loop) recordSkipped(ctx context.Context, ticketURL string, id derive.RunID) error {
 	skipped := reconcile.Disposition{
 		RunID: id, Outcome: derive.OutcomePassed, ExitCode: option.Some(0), Cost: option.None[float64](),
-		EndedAt: l.clock.Now(), Skipped: true,
+		EndedAt: l.clock.Now(), Skipped: true, Verdict: option.Some(reconcile.VerdictSkipped),
 	}
 	if err := l.reconcile.RecordDisposition(ctx, skipped); err != nil {
 		return fmt.Errorf("record skipped run %d: %w", id, err)
