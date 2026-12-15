@@ -6,6 +6,7 @@ import type * as viewkit from "./viewkit";
 import type * as insights from "./insights";
 import type * as transcripts from "./transcripts";
 import type * as agentlog from "./agentlog";
+import type * as settings from "./settings";
 import type { Option } from "./option";
 
 //////////
@@ -1346,6 +1347,73 @@ export interface ToolBar {
   name: string;
   calls: number /* int */;
   pct: number /* int */;
+}
+
+//////////
+// source: settings.go
+
+export interface SettingsPage {
+  copy: SettingsCopy;
+  nav: SettingsNavGroup[];
+}
+export interface SettingsCopy {
+  title: string;
+  back: string;
+  search: string;
+  search_crumb: string;
+  result: string[];
+  empty_title: string;
+  empty_hint: string;
+  clear: string;
+  undo: string;
+  undone: string;
+  gives: string;
+  reset: string;
+}
+export interface SettingsNavGroup {
+  group: string;
+  sections: SettingsSection[];
+}
+export interface SettingsSection {
+  id: settings.SectionID;
+  label: string;
+  icon: string;
+  groups: SettingsGroup[];
+}
+export interface SettingsGroup {
+  title: string;
+  rows: SettingRow[];
+}
+export interface SettingRow {
+  key: settings.Key;
+  control: settings.Control;
+  source: settings.Source;
+  label: string;
+  help: string;
+  text: string;
+  number: Option<number /* int */>;
+  on: Option<boolean>;
+  pct: Option<number /* int */>;
+  slider: boolean;
+  min: number /* int */;
+  max: number /* int */;
+  unit: string;
+  off: string;
+  options: string[];
+  mono: boolean;
+  default: string;
+  can_reset: boolean;
+  keywords: string[];
+}
+export interface SettingWrite {
+  key: settings.Key;
+  value: string;
+  reset: boolean;
+}
+export interface SettingSaved {
+  toast: string;
+  row: SettingRow;
+  undo: SettingWrite;
 }
 
 //////////

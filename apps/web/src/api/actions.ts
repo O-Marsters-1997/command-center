@@ -1,11 +1,14 @@
-import type { LaunchModal, LaunchPreviewView } from "@cc/wire/view.ts";
+import type { LaunchModal, LaunchPreviewView, SettingSaved, SettingWrite } from "@cc/wire/view.ts";
 import { createSignal } from "solid-js";
 import { verbFailure } from "../lib/failure.ts";
-import { get, post, request } from "./client.ts";
+import { get, post, postJson, request } from "./client.ts";
 
 export const postVerb = async (fields: Record<string, string>) => void (await post("/api/verb", fields));
 
 export const postPause = async (path: string) => void (await post(path, {}));
+
+export const saveSetting = (w: SettingWrite) =>
+  postJson<SettingSaved>("/api/settings", w.reset ? { key: w.key, reset: "true" } : { key: w.key, value: w.value });
 
 export const postUndo = async (fields: Record<string, string>) => void (await post("/api/verb/undo", fields));
 

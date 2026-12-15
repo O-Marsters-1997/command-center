@@ -82,6 +82,16 @@ type Meta struct {
 	Value json.RawMessage
 }
 
+type OwnerSetting struct {
+	ID             bool
+	MaxAgents      sql.NullInt16
+	MaxVerifies    sql.NullInt16
+	UpdatedAt      time.Time
+	SpendLimit5h   sql.NullInt16
+	FollowupModel  sql.NullString
+	FollowupEffort sql.NullString
+}
+
 type Project struct {
 	ID        int64
 	Name      string

@@ -81,6 +81,10 @@ type_mappings:
   reconcile.RedCheck: "plan.RedCheck"
   reconcile.PathMatch: "plan.PathMatch"
   reconcile.FollowUpPrompt: "plan.FollowUpPrompt"
+  settings.Key: "settings.Key"
+  settings.Control: "settings.Control"
+  settings.Source: "settings.Source"
+  settings.SectionID: "settings.SectionID"
 
 packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/web/view
@@ -95,6 +99,7 @@ packages:
       import type * as insights from "./insights";
       import type * as transcripts from "./transcripts";
       import type * as agentlog from "./agentlog";
+      import type * as settings from "./settings";
       import type { Option } from "./option";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit
     output_path: packages/wire/src/viewkit.ts
@@ -172,3 +177,7 @@ packages:
     exclude_files: [option.go]
     frontmatter: |
       export type Option<T> = T | null;
+  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/settings
+    output_path: packages/wire/src/settings.ts
+    enum_style: union
+    exclude_files: [owner.go, followup.go]

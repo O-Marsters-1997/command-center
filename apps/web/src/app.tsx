@@ -16,6 +16,7 @@ import { PreviewToggle } from "./components/layout/preview-toggle.tsx";
 import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";
 import RepoDetail from "./routes/repos/detail.tsx";
+import Settings from "./routes/settings/page.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 
 const routes = defineRoutes([
@@ -40,6 +41,7 @@ const routes = defineRoutes([
   { path: "/s/:owner/:name/:n/changes", component: () => <Session review /> },
   { path: "/activity", component: Activity },
   { path: "/insights", component: Insights },
+  { path: "/settings", component: Settings },
   { path: "/repos", component: ReposPage },
   { path: "/repos/:owner/:name", component: RepoDetail },
 ]);

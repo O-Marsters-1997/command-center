@@ -6,11 +6,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -122,6 +126,90 @@ func (s *Server) activity(ctx context.Context, q url.Values) (view.ActivityPage,
 		return view.ActivityPage{}, fmt.Errorf("load activity page: %w", err)
 	}
 	return page, nil
+}
+
+func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, error) {
+	login, err := gh.Viewer(ctx)
+	if err != nil {
+		s.logger.Warn("read gh login for settings", "err", err)
+	}
+	owner, err := s.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return view.SettingsPage{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	values, defaults := s.ownerValues(owner)
+	limits, err := s.view.Limits(ctx, s.now())
+	if err != nil {
+		return view.SettingsPage{}, err
+	}
+	values[settings.SpendFiveHour] = strconv.Itoa(limits[0].Pct)
+	values[settings.SpendWeekly] = strconv.Itoa(limits[1].Pct)
+	values[settings.AgentCommand] = view.AgentCommandText(s.agentCmd)
+	values[settings.GitHubLogin] = login
+	return view.NewSettingsPage(values, defaults), nil
+}
+
+func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[settings.Key]string) {
+	cfg := s.reconcile.ConfigDaemon()
+	effective := settings.Apply(cfg, owner)
+	followUp := owner.FollowUp()
+	values = map[settings.Key]string{
+		settings.MaxAgents:      strconv.Itoa(effective.MaxAgents),
+		settings.MaxVerifies:    strconv.Itoa(effective.MaxVerifies),
+		settings.SpendLimit5h:   strconv.Itoa(effective.SpendLimit5h),
+		settings.FollowUpModel:  followUp.Model,
+		settings.FollowUpEffort: string(followUp.Effort),
+	}
+	defaults = map[settings.Key]string{}
+	if owner.MaxAgents.IsSome() {
+		defaults[settings.MaxAgents] = strconv.Itoa(cfg.MaxAgents)
+	}
+	if owner.MaxVerifies.IsSome() {
+		defaults[settings.MaxVerifies] = strconv.Itoa(cfg.MaxVerifies)
+	}
+	if owner.SpendLimit5h.IsSome() {
+		defaults[settings.SpendLimit5h] = strconv.Itoa(cfg.SpendLimit5h)
+	}
+	if owner.FollowUpModel.IsSome() {
+		defaults[settings.FollowUpModel] = config.AgentModel
+	}
+	if owner.FollowUpEffort.IsSome() {
+		defaults[settings.FollowUpEffort] = "default"
+	}
+	return values, defaults
+}
+
+func (s *Server) saveSetting(ctx context.Context, in view.SettingWrite) (view.SettingSaved, error) {
+	def, ok := settings.Lookup(in.Key)
+	if !ok || def.Source != settings.SourceOwner {
+		return view.SettingSaved{}, apperr.Invalid(fmt.Sprintf("%s cannot be changed here", in.Key))
+	}
+	before, err := s.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return view.SettingSaved{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	after := before.Without(in.Key)
+	if !in.Reset {
+		if after, err = before.With(in.Key, in.Value); err != nil {
+			return view.SettingSaved{}, err
+		}
+	}
+	if err := s.reconcile.SaveOwnerSettings(ctx, after, s.clock.Now()); err != nil {
+		return view.SettingSaved{}, fmt.Errorf("save owner settings: %w", err)
+	}
+	s.nudge()
+	undo := view.SettingWrite{Key: in.Key, Reset: true}
+	if prev, ok := before.Get(in.Key).Get(); ok {
+		undo = view.SettingWrite{Key: in.Key, Value: prev}
+	}
+	values, defaults := s.ownerValues(after)
+	toast := "Saved. The loop uses it from the next tick."
+	if in.Reset {
+		toast = "Put back to config.toml."
+	}
+	return view.SettingSaved{
+		Toast: toast, Row: view.NewSettingRow(def, values[in.Key], defaults[in.Key]), Undo: undo,
+	}, nil
 }
 
 func (s *Server) memory(ctx context.Context, q url.Values) (view.MemoryChart, error) {
