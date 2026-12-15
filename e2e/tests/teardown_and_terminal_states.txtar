@@ -1,4 +1,4 @@
-# Terminal states and teardown (docs/prds/prd-command-centre.md § Phase 6): a merged fixture derives
+# Terminal states and teardown: a merged fixture derives
 # merged and remove-worktree tears down its worktree through the treepad library, closes the
 # ticket's issue, and drops its row from the board; a closed-unmerged fixture on a row that has
 # run derives withdrawn, not blocked; remove-worktree refuses a dirty worktree and removes nothing;
