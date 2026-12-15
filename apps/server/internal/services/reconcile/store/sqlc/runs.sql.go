@@ -514,7 +514,7 @@ SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
   COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
-WHERE ticket_id IS NOT NULL AND kind <> 'verify' AND outcome IS NOT NULL ORDER BY id
+WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id
 `
 
 type ListPassRunsRow struct {
