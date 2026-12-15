@@ -445,7 +445,7 @@ func TestStore_IntentHistory(t *testing.T) {
 	t.Run("a refusal and a success end with their outcome and detail", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		refused := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbResolve})
+		refused := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbRefresh})
 		aborted := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbAbort})
 		consume := func(id int64, c storepkg.Consumption) {
 			t.Helper()
@@ -547,7 +547,7 @@ func TestStore_LatestRowIntents(t *testing.T) {
 		return id
 	}
 	queue("sandbox://CC-1", derive.VerbAbort)
-	latest := queue("sandbox://CC-1", derive.VerbResolve)
+	latest := queue("sandbox://CC-1", derive.VerbRefresh)
 	queue("sandbox://CC-1", derive.VerbTrack)
 	other := queue("sandbox://CC-2", derive.VerbKill)
 

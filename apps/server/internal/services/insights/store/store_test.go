@@ -81,7 +81,7 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	runKind(rderive.RunKindFollowUp, "sandbox://CC-1", first, mergedAt.Add(-time.Hour), 0, agentlog.RunMetrics{
 		Input: 5, Phases: []agentlog.PhaseTokens{{Tokens: 5}},
 	})
-	runKind(rderive.RunKindResolve, "sandbox://CC-1", first, mergedAt.Add(-30*time.Minute), 0, agentlog.RunMetrics{
+	runKind(rderive.RunKindFollowUp, "sandbox://CC-1", first, mergedAt.Add(-30*time.Minute), 0, agentlog.RunMetrics{
 		Input: 3, Phases: []agentlog.PhaseTokens{{Tokens: 3}},
 	})
 	run("sandbox://CC-1", first, mergedAt.Add(time.Hour), 9, agentlog.RunMetrics{Input: 999})
