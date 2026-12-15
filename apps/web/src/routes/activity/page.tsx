@@ -29,7 +29,7 @@ function Row(props: { row: ActivityRow }) {
       id={`act-${props.row.id}`}
       class="group border-b border-border-soft last:border-b-0"
       data-row
-      summaryClass="grid min-h-[52px] list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2 hover:bg-hover md:grid-cols-[40px_14px_120px_minmax(0,1fr)_160px_72px_56px_14px] [&::-webkit-details-marker]:hidden"
+      summaryClass="grid min-h-bar list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2 hover:bg-hover md:grid-cols-[40px_14px_120px_minmax(0,1fr)_160px_72px_56px_14px] [&::-webkit-details-marker]:hidden"
       summary={
         <>
           <time class="hidden text-sm text-meta tabular-nums md:block" datetime={props.row.queued}>

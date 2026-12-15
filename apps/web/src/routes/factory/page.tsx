@@ -387,7 +387,7 @@ export function FactoryPage() {
                             data-pressure={col.pressure ? "" : undefined}
                             aria-label={`${col.title}, ${col.total}`}
                           >
-                            <h3 class="flex h-[30px] items-center gap-2 px-1 text-sm font-medium text-fg-2 group-data-pressure/col:rounded-sm group-data-pressure/col:bg-accent-soft group-data-pressure/col:text-accent">
+                            <h3 class="flex h-tree-row items-center gap-2 px-1 text-sm font-medium text-fg-2 group-data-pressure/col:rounded-sm group-data-pressure/col:bg-accent-soft group-data-pressure/col:text-accent">
                               <StatusDot word={col.glyph} />
                               {col.title} <span class={sectionCount}>{col.total}</span>
                               <Show when={col.oldest}>

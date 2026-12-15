@@ -141,6 +141,7 @@ layout:
   container-col: "860px"
   spacing-tree-row: "30px"
   container-page: "1120px"
+  spacing-gutter: "56px"
   spacing-tree: "264px"
   spacing-row: "32px"
   spacing-bar: "52px"
