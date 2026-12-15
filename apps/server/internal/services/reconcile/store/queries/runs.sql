@@ -1,11 +1,11 @@
 -- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key, launch_id, round)
 VALUES (
   sqlc.arg(ticket_id), sqlc.arg(kind), sqlc.arg(baseline_sha), sqlc.arg(prompt_hash),
   sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_revision),
   CASE WHEN sqlc.arg(new_session)::boolean THEN gen_random_uuid() ELSE sqlc.narg(session_id)::text::uuid END,
   sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort), sqlc.narg(cause),
-  sqlc.arg(input_kind), sqlc.arg(input_key)
+  sqlc.arg(input_kind), sqlc.arg(input_key), sqlc.narg(launch_id), sqlc.arg(round)
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id;
 
 -- name: RecordSpawn :execrows
@@ -22,7 +22,7 @@ WITH closed AS (
 )
 UPDATE runs SET outcome = sqlc.arg(outcome), exit_code = sqlc.arg(exit_code), ended_at = sqlc.arg(ended_at),
     cost_usd = sqlc.arg(cost_usd), last_message = sqlc.narg(last_message),
-    metrics = sqlc.narg(metrics), commits = sqlc.arg(commits), skipped = sqlc.arg(skipped)
+    metrics = sqlc.narg(metrics), commits = sqlc.arg(commits), skipped = sqlc.arg(skipped), verdict = sqlc.narg(verdict)
 WHERE runs.id = sqlc.arg(id) AND runs.outcome IS NULL;
 
 -- name: TicketActivities :many

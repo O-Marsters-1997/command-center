@@ -23,6 +23,7 @@ type Disposition struct {
 	EndedAt     time.Time
 	Commits     int
 	Skipped     bool
+	Verdict     option.Option[workflow.Verdict]
 }
 
 type Push struct {
@@ -46,6 +47,8 @@ type RunSkeleton struct {
 	Step     workflow.StepName
 	Workflow workflow.Ref
 	Input    workflow.Input
+	LaunchID int64
+	Round    int
 }
 
 type Spawn struct {

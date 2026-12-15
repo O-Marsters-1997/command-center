@@ -63,6 +63,8 @@ func (s *Store) InsertSessionRunSkeleton(
 		Cause:            nullIfEmpty(string(r.Cause)),
 		InputKind:        string(r.Input.Kind),
 		InputKey:         r.Input.Key,
+		LaunchID:         sql.NullInt64{Int64: r.LaunchID, Valid: r.LaunchID != 0},
+		Round:            int32(r.Round),
 	})
 	if err != nil {
 		return 0, "", fmt.Errorf("insert run skeleton for %s: %w", r.Ticket, err)
@@ -105,6 +107,7 @@ func (s *Store) RecordDisposition(ctx context.Context, d Disposition) error {
 		IntentOutcome: notNull(string(derive.OutcomeIntent(d.Outcome))),
 		Commits:       int32(d.Commits),
 		Skipped:       d.Skipped,
+		Verdict:       nullIfEmpty(string(d.Verdict.UnwrapOr(""))),
 	})
 	return matchedRow(n, err, fmt.Sprintf("record disposition for run %d", d.RunID))
 }

@@ -157,6 +157,8 @@ type Run struct {
 	InputKey         string
 	Skipped          bool
 	Commits          int32
+	Round            int32
+	Verdict          pgtype.Text
 }
 
 type SettledTicket struct {
