@@ -31,6 +31,7 @@ export function KeySheet() {
       <dialog
         ref={dialog}
         id="key-sheet"
+        data-component="key-sheet"
         class="m-auto w-[min(760px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-lg shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
         aria-labelledby="key-sheet-title"
         onClick={(e) => {

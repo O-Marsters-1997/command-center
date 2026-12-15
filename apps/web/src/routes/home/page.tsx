@@ -382,7 +382,7 @@ export function HomePage() {
     setTimeout(() => setQueued(false), TOAST_MS);
   };
   return (
-    <section data-route="home">
+    <section data-route="home" data-component="home-page">
       <ViewBoundary label="Home">
           <PageBar
             title="Home"

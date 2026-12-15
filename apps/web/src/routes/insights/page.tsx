@@ -606,7 +606,7 @@ export function Insights() {
   };
 
   return (
-    <section data-route="insights">
+    <section data-route="insights" data-component="insights-page">
       <ViewBoundary label="Insights">
           <PageBar
             title="Insights"

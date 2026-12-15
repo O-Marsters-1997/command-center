@@ -765,6 +765,7 @@ function SessionBody(props: { page: SessionPage }) {
           ? "flex flex-col"
           : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
       ]}
+      data-component="session-page"
       data-session={props.page.row.url}
     >
       <Show when={!props.page.review}>

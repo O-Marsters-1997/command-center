@@ -23,7 +23,7 @@ function Failed(props: { label: string; error: unknown; reset: () => void; compa
     <Show
       when={!props.compact}
       fallback={
-        <p class="flex items-center gap-2 px-2 text-sm text-meta" role="alert">
+        <p class="flex items-center gap-2 px-2 text-sm text-meta" data-component="view-boundary" role="alert">
           {props.label} failed to load: {text()}
           <Button small variant="ghost" onClick={props.reset}>
             Retry
