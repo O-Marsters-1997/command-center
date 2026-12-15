@@ -73,7 +73,7 @@ jobs:
           want=$(cat .golangci-version)
           curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b "$HOME/.local/bin" "$want"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: moon ci cc:lint cc:arch cc:codegen-check
+      - run: moon ci cc:lint cc:arch cc:codegen-check cc:tokens-check
 
   build:
     runs-on: ubuntu-latest

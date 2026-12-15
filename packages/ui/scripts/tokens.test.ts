@@ -1,5 +1,38 @@
 import { expect, test } from "bun:test";
-import { parseFrontMatter, rootCss, themeCss } from "./tokens";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseFrontMatter, parseTokensCss, renderFrontMatter, rootCss, themeCss } from "./tokens";
+
+const repoRoot = join(import.meta.dir, "../../..");
+const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+
+test("tokens.css parses back to the front matter's TokenSource", () => {
+  const fromCss = parseTokensCss(read("packages/ui/tokens.css"));
+  expect(parseFrontMatter(read("DESIGN.md"))).toMatchObject(fromCss);
+});
+
+test("round trip keeps colour references and color-mix values", () => {
+  const source = parseFrontMatter(doc);
+  source.colors["accent-soft"] = "color-mix(in oklab, {colors.surface}, {colors.surface-2} 92%)";
+  const back = parseTokensCss(rootCss(source));
+  expect(back).toEqual(source);
+  expect(back.colors["accent-soft"]).toContain("{colors.surface-2}");
+});
+
+test("renderFrontMatter replaces only the token groups", () => {
+  const markdown = `---\nname: X\nprototype: p\ncolors:\n  a: "oklch(1 0 0)"\nrounded:\n  sm: "1px"\ncomponents:\n  b: 1\n---\n\n# body\n`;
+  const source = parseFrontMatter(doc);
+  const out = renderFrontMatter(markdown, source);
+  expect(out.startsWith("---\nname: X\nprototype: p\ncolors:\n")).toBe(true);
+  expect(out).toContain("components:\n  b: 1\n---\n\n# body\n");
+  expect(parseFrontMatter(out)).toMatchObject(source);
+  expect(out).not.toContain("1px");
+});
+
+test("renderFrontMatter regenerates the current DESIGN.md unchanged", () => {
+  const markdown = read("DESIGN.md");
+  expect(renderFrontMatter(markdown, parseFrontMatter(markdown))).toBe(markdown);
+});
 
 const doc = `---
 colors:

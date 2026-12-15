@@ -197,6 +197,9 @@ _prototype-clean:
 tokens:
     cd packages/ui && bun scripts/tokens.ts
 
+tokens-check:
+    cd packages/ui && bun scripts/tokens.ts --check
+
 components:
     cd packages/ui && bun scripts/components.ts
 
