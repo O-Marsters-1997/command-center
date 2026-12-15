@@ -282,49 +282,29 @@ func TestFactoryPage(t *testing.T) {
 	})
 }
 
-func TestLaunchPause(t *testing.T) {
+func TestLaunchPause_queuesIntentsWithoutWriting(t *testing.T) {
 	t.Parallel()
 	st := seededStore(t, testNow)
 	server := newServer(st, testNow)
 
-	pause := func() (cause, line, label string) {
-		rec := do(t, server, http.MethodGet, "/api/factory", req{})
-		var page struct {
-			Pause struct {
-				Cause  string `json:"cause"`
-				Line   string `json:"line"`
-				Action struct {
-					Label string `json:"label"`
-				} `json:"action"`
-			} `json:"pause"`
+	for _, tc := range []struct {
+		path  string
+		verb  derive.Verb
+		toast string
+	}{
+		{"/api/launch/pause", derive.VerbPauseLaunch, "Launching paused"},
+		{"/api/launch/resume", derive.VerbResumeLaunch, "Launching resumed"},
+	} {
+		rec := do(t, server, http.MethodPost, tc.path, req{Form: url.Values{}})
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body, tc.toast) {
+			t.Fatalf("POST %s = %d %s, want a %q toast", tc.path, rec.Code, rec.Body, tc.toast)
 		}
-		if err := json.Unmarshal([]byte(rec.Body), &page); err != nil {
-			t.Fatalf("decode /api/factory: %v", err)
+		intents, err := st.PendingIntents(t.Context(), tc.verb)
+		if err != nil || len(intents) != 1 {
+			t.Errorf("PendingIntents(%s) = %v, %v, want one queued intent", tc.verb, intents, err)
 		}
-		return page.Pause.Cause, page.Pause.Line, page.Pause.Action.Label
 	}
-
-	if cause, _, label := pause(); cause != "" || label != "Pause launching" {
-		t.Fatalf("running factory pause = %q %q, want no cause and Pause launching", cause, label)
-	}
-
-	rec := do(t, server, http.MethodPost, "/api/launch/pause", req{Form: url.Values{}})
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body, "Launching paused") {
-		t.Fatalf("POST /api/launch/pause = %d %s, want a paused toast", rec.Code, rec.Body)
-	}
-	since, err := st.LaunchPause(t.Context())
-	if err != nil || !since.UnwrapOr(time.Time{}).Equal(testNow) {
-		t.Errorf("LaunchPause() = %v, %v, want paused at %v", since, err, testNow)
-	}
-	if cause, line, label := pause(); cause != "owner" || label != "Resume" || !strings.Contains(line, "paused by you since") {
-		t.Errorf("paused factory pause = %q %q %q, want owner, Resume and the since line", cause, line, label)
-	}
-
-	rec = do(t, server, http.MethodPost, "/api/launch/resume", req{Form: url.Values{}})
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body, "Launching resumed") {
-		t.Fatalf("POST /api/launch/resume = %d %s, want a resumed toast", rec.Code, rec.Body)
-	}
-	if cause, _, _ := pause(); cause != "" {
-		t.Errorf("resumed factory pause cause = %q, want none", cause)
+	if since, err := st.LaunchPause(t.Context()); err != nil || since.IsSome() {
+		t.Errorf("LaunchPause() = %v, %v, want unset: handlers must not write it", since, err)
 	}
 }

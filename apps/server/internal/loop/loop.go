@@ -222,6 +222,9 @@ func (l *Loop) intake(ctx context.Context, in derive.Input, timing *tickTiming) 
 	if err := l.applyEditTicketIntents(ctx, in); err != nil {
 		return fmt.Errorf("edit ticket: %w", err)
 	}
+	if err := l.applyLaunchPauseIntents(ctx, in); err != nil {
+		return fmt.Errorf("launch pause: %w", err)
+	}
 	return nil
 }
 

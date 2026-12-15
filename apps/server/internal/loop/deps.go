@@ -27,6 +27,7 @@ type reconciler interface {
 	Absorb(ctx context.Context, a reconcile.Absorption) error
 	AppendEvent(ctx context.Context, e reconcile.Event) error
 	Consume(ctx context.Context, id int64, c reconcile.Consumption) error
+	SetLaunchPause(ctx context.Context, paused bool, at time.Time) error
 	SetTaken(ctx context.Context, ticket derive.TicketURL, at time.Time) error
 	ClearTaken(ctx context.Context, ticket derive.TicketURL) error
 	RecordPush(ctx context.Context, p reconcile.Push) error

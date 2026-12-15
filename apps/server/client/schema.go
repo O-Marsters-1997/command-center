@@ -16,6 +16,9 @@ var schemas = map[string]any{
 	"transcript": view.Transcript{},
 	"verb":       view.Queued{},
 	"wait":       view.IntentWait{},
+
+	"launch-pause":  LaunchPauseOutput{},
+	"launch-resume": LaunchPauseOutput{},
 }
 
 // Commands lists the commands Schema answers for, sorted.

@@ -132,6 +132,17 @@ func (c *Client) Launch(ctx context.Context, ref string) (view.Queued, error) {
 	return c.postQueued(ctx, "/api/launch", url.Values{"ticket": {ref}})
 }
 
+func (c *Client) SetLaunchPause(ctx context.Context, paused bool) (LaunchPauseOutput, error) {
+	path := "/api/launch/resume"
+	if paused {
+		path = "/api/launch/pause"
+	}
+	if _, err := c.postQueued(ctx, path, url.Values{}); err != nil {
+		return LaunchPauseOutput{}, err
+	}
+	return LaunchPauseOutput{Paused: paused}, nil
+}
+
 func (c *Client) WaitStarted(ctx context.Context, ref string) error {
 	var after option.Option[uint64]
 	for {

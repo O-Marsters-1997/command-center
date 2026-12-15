@@ -27,7 +27,10 @@ type command func(ctx context.Context, logger *slog.Logger, env server.Env, args
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	err := newApp(logger, os.Stdout, os.Stderr).Run(ctx, os.Args)
+	err := client.RefuseSpawned(os.Getenv)
+	if err == nil {
+		err = newApp(logger, os.Stdout, os.Stderr).Run(ctx, os.Args)
+	}
 	stop()
 	if err == nil {
 		return
@@ -261,6 +264,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Usage:     "launch a ticket",
 				ArgsUsage: "<url|owner/repo#n>",
 				Flags:     []cli.Flag{&cli.BoolFlag{Name: "wait", Usage: "wait until the ticket is running"}},
+				Commands: []*cli.Command{
+					launchPauseCommand("pause", "stop launching tickets", true, stdout, stderr),
+					launchPauseCommand("resume", "start launching tickets again", false, stdout, stderr),
+				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() != 1 {
@@ -300,6 +307,27 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 		})
 	}
 	return root
+}
+
+func launchPauseCommand(name, usage string, paused bool, stdout, stderr io.Writer) *cli.Command {
+	return &cli.Command{
+		Name:  name,
+		Usage: usage,
+		Flags: []cli.Flag{&cli.BoolFlag{Name: "json", Usage: "print JSON"}},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+				out, err := cl.SetLaunchPause(ctx, paused)
+				if err != nil {
+					return err
+				}
+				if c.Bool("json") {
+					return json.NewEncoder(stdout).Encode(out)
+				}
+				_, err = fmt.Fprintf(stdout, "launching %s\n", map[bool]string{true: "paused", false: "resumed"}[paused])
+				return err
+			})
+		},
+	}
 }
 
 func serve(ctx context.Context, logger *slog.Logger) (err error) {
