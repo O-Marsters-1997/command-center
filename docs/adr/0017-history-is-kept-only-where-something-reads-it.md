@@ -15,7 +15,9 @@ is load-bearing: a ticket's spend and Insights join every run to its ticket's me
   old, twice the factor fit's trailing window.
 - Keep `runs`, `pushes`, `settled_tickets` and every other event kind forever. They are the audit
   trail that spend, Insights and the settled views read
-  ([ADR 16](0016-a-merged-ticket-settles.md)).
+  ([ADR 16](0016-a-merged-ticket-settles.md)). That includes a run's `round` and `verdict` and the
+  `step_queued`, `factory_done`, `factory_parked` and `input_received` events, which traces and
+  Insights read.
 - Delete a run's files under the runs directory (transcript, prompt, handoff, system prompt and
   attachments) 90 days after its ticket settles, and mark the run pruned. The loop's pruning is the
   only thing that deletes run files.

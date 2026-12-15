@@ -102,7 +102,8 @@ func (l *Loop) refreshOne(
 		baseTip := obs.BranchTips[derive.BranchRef{Repo: ticket.Repo, Branch: unlock.BaseBranch}]
 		conflicts, pathsErr := conflictPaths(ctx, worktreePath)
 		if pathsErr != nil {
-			l.logger.WarnContext(ctx, "read conflicted paths", "ticket", url, "err", pathsErr)
+			launched, _ := snap.Entry(ticket.URL)
+			l.ticketLogger(url, 0, launched.LaunchID).WarnContext(ctx, "read conflicted paths", "err", pathsErr)
 		}
 		conflict := reconcile.RefreshConflict{
 			Ticket: derive.TicketURL(url), Detail: conflictDetail(obs.BranchTips[ticket.Ref()], baseTip, err),
@@ -169,7 +170,7 @@ func (l *Loop) refreshForReRun(
 	url := string(ticket.URL)
 	conflicts, pathsErr := conflictPaths(ctx, worktreePath)
 	if pathsErr != nil {
-		l.logger.WarnContext(ctx, "read conflicted paths", "ticket", url, "err", pathsErr)
+		l.ticketLogger(url, 0, entry.LaunchID).WarnContext(ctx, "read conflicted paths", "err", pathsErr)
 	}
 	baseTip := t.obs.BranchTips[derive.BranchRef{Repo: ticket.Repo, Branch: base}]
 	record := reconcile.RefreshConflict{
