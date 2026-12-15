@@ -12,37 +12,45 @@ import (
 )
 
 const getOwnerSettings = `-- name: GetOwnerSettings :one
-SELECT max_agents, max_verifies FROM owner_settings
+SELECT max_agents, max_verifies, spend_limit_5h FROM owner_settings
 `
 
 type GetOwnerSettingsRow struct {
-	MaxAgents   sql.NullInt16
-	MaxVerifies sql.NullInt16
+	MaxAgents    sql.NullInt16
+	MaxVerifies  sql.NullInt16
+	SpendLimit5h sql.NullInt16
 }
 
 func (q *Queries) GetOwnerSettings(ctx context.Context) (GetOwnerSettingsRow, error) {
 	row := q.db.QueryRowContext(ctx, getOwnerSettings)
 	var i GetOwnerSettingsRow
-	err := row.Scan(&i.MaxAgents, &i.MaxVerifies)
+	err := row.Scan(&i.MaxAgents, &i.MaxVerifies, &i.SpendLimit5h)
 	return i, err
 }
 
 const putOwnerSettings = `-- name: PutOwnerSettings :exec
-INSERT INTO owner_settings (id, max_agents, max_verifies, updated_at)
-VALUES (true, $1, $2, $3)
+INSERT INTO owner_settings (id, max_agents, max_verifies, spend_limit_5h, updated_at)
+VALUES (true, $1, $2, $3, $4)
 ON CONFLICT (id) DO UPDATE SET
     max_agents = EXCLUDED.max_agents,
     max_verifies = EXCLUDED.max_verifies,
+    spend_limit_5h = EXCLUDED.spend_limit_5h,
     updated_at = EXCLUDED.updated_at
 `
 
 type PutOwnerSettingsParams struct {
-	MaxAgents   sql.NullInt16
-	MaxVerifies sql.NullInt16
-	UpdatedAt   time.Time
+	MaxAgents    sql.NullInt16
+	MaxVerifies  sql.NullInt16
+	SpendLimit5h sql.NullInt16
+	UpdatedAt    time.Time
 }
 
 func (q *Queries) PutOwnerSettings(ctx context.Context, arg PutOwnerSettingsParams) error {
-	_, err := q.db.ExecContext(ctx, putOwnerSettings, arg.MaxAgents, arg.MaxVerifies, arg.UpdatedAt)
+	_, err := q.db.ExecContext(ctx, putOwnerSettings,
+		arg.MaxAgents,
+		arg.MaxVerifies,
+		arg.SpendLimit5h,
+		arg.UpdatedAt,
+	)
 	return err
 }

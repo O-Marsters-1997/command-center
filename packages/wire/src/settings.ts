@@ -11,6 +11,9 @@ export const AgentCommand: Key = "agent_command";
 export const MaxAgents: Key = "max_agents";
 export const MaxVerifies: Key = "max_verifies";
 export const GitHubLogin: Key = "github.login";
+export const SpendLimit5h: Key = "spend_limit_5h";
+export const SpendFiveHour: Key = "spend.five_hour";
+export const SpendWeekly: Key = "spend.weekly";
 export const ControlToggle = "toggle";
 export const ControlSelect = "select";
 export const ControlNumber = "number";
@@ -24,6 +27,7 @@ export const SourceLive = "live";
 export type Source = typeof SourceOwner | typeof SourceConfig | typeof SourceLive;
 export type SectionID = string;
 export const SectionAgents: SectionID = "agents";
+export const SectionUsage: SectionID = "usage";
 export const SectionAccount: SectionID = "account";
 export interface Section {
   ID: SectionID;

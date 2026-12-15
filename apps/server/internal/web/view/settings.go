@@ -118,13 +118,18 @@ func (s *SettingsSection) addRow(group string, row SettingRow) {
 }
 
 func NewSettingRow(d settings.Def, text, dflt string) SettingRow {
-	number := option.None[int]()
-	if n, err := strconv.Atoi(text); err == nil && d.Control == settings.ControlNumber {
-		number = option.Some(n)
+	number, pct := option.None[int](), option.None[int]()
+	if n, err := strconv.Atoi(text); err == nil {
+		switch d.Control {
+		case settings.ControlNumber:
+			number = option.Some(n)
+		case settings.ControlMeter:
+			pct = option.Some(n)
+		}
 	}
 	return SettingRow{
 		Key: d.Key, Control: d.Control, Source: d.Source, Label: d.Label, Help: d.Help, Text: text,
-		Number: number, On: option.None[bool](), Pct: option.None[int](),
+		Number: number, On: option.None[bool](), Pct: pct,
 		Slider: d.Slider, Min: d.Min, Max: d.Max, Unit: d.Unit, Off: d.Off,
 		Options: nilToEmpty(d.Options), Mono: d.Mono, Keywords: nilToEmpty(d.Keywords),
 		Default: dflt, CanReset: dflt != "",

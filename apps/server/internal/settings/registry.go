@@ -10,6 +10,10 @@ const (
 	MaxAgents    Key = "max_agents"
 	MaxVerifies  Key = "max_verifies"
 	GitHubLogin  Key = "github.login"
+
+	SpendLimit5h  Key = "spend_limit_5h"
+	SpendFiveHour Key = "spend.five_hour"
+	SpendWeekly   Key = "spend.weekly"
 )
 
 type Control string
@@ -35,6 +39,7 @@ type SectionID string
 
 const (
 	SectionAgents  SectionID = "agents"
+	SectionUsage   SectionID = "usage"
 	SectionAccount SectionID = "account"
 )
 
@@ -65,6 +70,7 @@ type Def struct {
 var (
 	Sections = []Section{
 		{ID: SectionAgents, Label: "Agents", Icon: "machine", NavGroup: "Agents and AI"},
+		{ID: SectionUsage, Label: "Usage limits", Icon: "chart", NavGroup: "Agents and AI"},
 		{ID: SectionAccount, Label: "Account", Icon: "home", NavGroup: "Set up"},
 	}
 	Registry = []Def{
@@ -85,6 +91,24 @@ var (
 			Help:    "Set by agent_command in config.toml. Changes apply on restart.",
 			Control: ControlReadonly, Source: SourceConfig, Mono: true,
 			Keywords: []string{"harness", "command", "argv", "claude"},
+		},
+		{
+			Key: SpendFiveHour, Section: SectionUsage, Group: "Usage windows", Label: "Five-hour window",
+			Help:    "How much of the five-hour window is used.",
+			Control: ControlMeter, Source: SourceLive, Unit: "%",
+			Keywords: []string{"usage", "window", "five-hour", "limit"},
+		},
+		{
+			Key: SpendWeekly, Section: SectionUsage, Group: "Usage windows", Label: "Weekly window",
+			Help:    "How much of the weekly window is used.",
+			Control: ControlMeter, Source: SourceLive, Unit: "%",
+			Keywords: []string{"usage", "window", "weekly", "limit"},
+		},
+		{
+			Key: SpendLimit5h, Section: SectionUsage, Group: "Pause launching", Label: "Pause launching at",
+			Help:    "Stop launching when the five-hour window reaches this. Running agents finish their turn.",
+			Control: ControlNumber, Source: SourceOwner, Slider: true, Min: 0, Max: 100, Unit: "%", Off: "Off",
+			Keywords: []string{"pause", "usage", "spend", "limit", "five-hour"},
 		},
 		{
 			Key: GitHubLogin, Section: SectionAccount, Group: "GitHub", Label: "Signed in as",
@@ -108,5 +132,6 @@ func Lookup(k Key) (Def, bool) {
 func Apply(base derive.Daemon, owner Owner) derive.Daemon {
 	base.MaxAgents = owner.MaxAgents.UnwrapOr(base.MaxAgents)
 	base.MaxVerifies = owner.MaxVerifies.UnwrapOr(base.MaxVerifies)
+	base.SpendLimit5h = owner.SpendLimit5h.UnwrapOr(base.SpendLimit5h)
 	return base
 }

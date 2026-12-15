@@ -10,8 +10,9 @@ import (
 
 // Owner holds the owner's overrides; None means config.toml applies.
 type Owner struct {
-	MaxAgents   option.Option[int]
-	MaxVerifies option.Option[int]
+	MaxAgents    option.Option[int]
+	MaxVerifies  option.Option[int]
+	SpendLimit5h option.Option[int]
 }
 
 func (o Owner) With(k Key, raw string) (Owner, error) {
@@ -37,6 +38,8 @@ func (o Owner) Get(k Key) option.Option[int] {
 		return o.MaxAgents
 	case MaxVerifies:
 		return o.MaxVerifies
+	case SpendLimit5h:
+		return o.SpendLimit5h
 	}
 	return option.None[int]()
 }
@@ -47,6 +50,8 @@ func (o Owner) set(k Key, v option.Option[int]) Owner {
 		o.MaxAgents = v
 	case MaxVerifies:
 		o.MaxVerifies = v
+	case SpendLimit5h:
+		o.SpendLimit5h = v
 	}
 	return o
 }
