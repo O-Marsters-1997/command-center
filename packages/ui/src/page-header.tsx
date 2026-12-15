@@ -23,7 +23,7 @@ export function PageBar(props: {
         props.class,
       ]}
     >
-      <div data-part="bar" class="flex min-h-(--bar-h) items-center gap-2 py-2 pr-8 pl-8 min-[900px]:pr-14 min-[900px]:pl-14 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1">
+      <div data-part="bar" class="flex min-h-bar items-center gap-2 py-2 pr-8 pl-8 min-[900px]:pr-14 min-[900px]:pl-14 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1">
         <div class="flex min-w-0 flex-1 items-baseline gap-3 max-phone:pl-10">
           <Show when={props.crumb}>
             <span class="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-muted">{props.crumb}</span>

@@ -95,7 +95,7 @@ const tokenColor: Record<TokenKind, string> = {
 };
 const threadCell = "h-auto px-3 pt-2 pb-3 border-y border-border-soft bg-canvas align-top whitespace-normal";
 const reviewBox =
-  "grid gap-2 max-w-184 ml-20 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-phone:[&_:is(button,a)]:min-h-(--hit-min)";
+  "grid gap-2 max-w-184 ml-20 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-phone:[&_:is(button,a)]:min-h-hit";
 const gapBtn =
   "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg";
 const chevron = "size-3.5 flex-none text-meta [transition:rotate_var(--motion-base)] motion-reduce:transition-none";
@@ -760,7 +760,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     >
       <header
         data-part="rv-head"
-        class="flex min-h-(--bar-h) items-center gap-2.5 border-b border-b-border-soft py-2 pr-3 pl-3.5 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1"
+        class="flex min-h-bar items-center gap-2.5 border-b border-b-border-soft py-2 pr-3 pl-3.5 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1"
       >
         <a class="sr-only" tabindex="-1" data-key="d" href={props.view.session_path}>
           Back to the session
@@ -792,7 +792,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
 
       <div
         data-part="rv-body"
-        class="grid min-h-0 grid-cols-[var(--tree-w)_minmax(0,1fr)] max-[960px]:grid-cols-[minmax(0,1fr)]"
+        class="grid min-h-0 grid-cols-[var(--spacing-tree)_minmax(0,1fr)] max-[960px]:grid-cols-[minmax(0,1fr)]"
       >
         <Show
           when={total() > 0}
@@ -897,7 +897,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
 
       <div
         data-part="rv-bar"
-        class="pr-5 pb-4 pl-[calc(var(--tree-w)+1.25rem)] max-[960px]:pl-5 max-phone:px-2.5 max-phone:pb-2.5"
+        class="pr-5 pb-4 pl-[calc(var(--spacing-tree)+1.25rem)] max-[960px]:pl-5 max-phone:px-2.5 max-phone:pb-2.5"
       >
         <div class="flex items-center gap-1 rounded-lg bg-raised py-2 pr-2 pl-3 shadow-raised max-phone:flex-wrap">
           <button

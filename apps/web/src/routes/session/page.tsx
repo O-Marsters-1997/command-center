@@ -38,7 +38,7 @@ const stackRowBase =
   "flex min-h-7 items-center gap-2 -mx-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
 const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
 const stackFoldRow = `${stackRowBase} text-muted`;
-const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
+const stackLink = "max-phone:inline-flex max-phone:min-h-hit";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
 const stackHeading = "mb-2 flex items-baseline gap-2 text-sm font-semibold text-fg-2";
 const stackSubhead = "mt-2.5 mb-0.5 text-sm font-normal text-muted";
@@ -437,7 +437,7 @@ function StackDetails(props: { page: SessionPage }) {
           <form
             method="post"
             action="/api/ticket"
-            class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
+            class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-hit max-phone:[&_input]:min-h-hit max-phone:[&_input]:w-full"
           >
             <input type="hidden" name="ticket" value={props.page.row.url} />
             <input type="hidden" name="branch" value={props.page.row.branch} />
@@ -760,7 +760,7 @@ function SessionBody(props: { page: SessionPage }) {
   return (
     <article
       class={[
-        "session h-dvh bg-canvas min-phone:has-[#details-panel:popover-open]:pr-(--panel-w)",
+        "session h-dvh bg-canvas min-phone:has-[#details-panel:popover-open]:pr-(--container-panel)",
         props.page.review
           ? "flex flex-col"
           : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
@@ -785,7 +785,7 @@ function SessionBody(props: { page: SessionPage }) {
         >
           <div
             data-part="scroll-inner"
-            class="mx-auto w-full max-w-(--col-w) min-w-0 px-14 [&>*+*]:mt-5 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
+            class="mx-auto w-full max-w-col min-w-0 px-14 [&>*+*]:mt-5 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
           >
             <Show when={props.page.settled}>
               {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}

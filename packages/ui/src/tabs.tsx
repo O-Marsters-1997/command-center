@@ -7,7 +7,7 @@ const pill = tv({
   slots: {
     bar: "contents",
     tabs: "inline-flex self-end gap-0.5 mb-4 p-0.5 rounded-sm bg-hover max-phone:max-w-full max-phone:overflow-x-auto",
-    tab: "inline-flex items-center gap-1 h-[26px] px-2.5 border-0 rounded-xs bg-transparent text-muted font-medium whitespace-nowrap transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:text-fg font-[inherit] no-underline cursor-pointer focus-visible:shadow-focus aria-[current=page]:bg-raised aria-[current=page]:text-fg aria-[current=page]:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)] aria-selected:bg-raised aria-selected:text-fg aria-selected:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)] max-phone:h-auto max-phone:min-h-(--hit-min)",
+    tab: "inline-flex items-center gap-1 h-[26px] px-2.5 border-0 rounded-xs bg-transparent text-muted font-medium whitespace-nowrap transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:text-fg font-[inherit] no-underline cursor-pointer focus-visible:shadow-focus aria-[current=page]:bg-raised aria-[current=page]:text-fg aria-[current=page]:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)] aria-selected:bg-raised aria-selected:text-fg aria-selected:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)] max-phone:h-auto max-phone:min-h-hit",
   },
 });
 
@@ -16,7 +16,7 @@ export const { tabs: pillTabs, tab: pillTab } = pill();
 const underline = tv({
   slots: {
     tabs: "flex w-fit items-center gap-1 max-phone:w-max",
-    tab: "relative inline-flex h-9 items-center gap-1.5 border-0 bg-transparent px-2 text-muted font-medium font-[inherit] no-underline whitespace-nowrap cursor-pointer hover:text-fg focus-visible:shadow-focus aria-[current=page]:text-fg aria-selected:text-fg aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[1.5px] aria-[current=page]:after:rounded-[1px] aria-[current=page]:after:bg-fg aria-[current=page]:after:content-[''] aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-px aria-selected:after:h-[1.5px] aria-selected:after:rounded-[1px] aria-selected:after:bg-fg aria-selected:after:content-[''] max-phone:min-h-(--hit-min)",
+    tab: "relative inline-flex h-9 items-center gap-1.5 border-0 bg-transparent px-2 text-muted font-medium font-[inherit] no-underline whitespace-nowrap cursor-pointer hover:text-fg focus-visible:shadow-focus aria-[current=page]:text-fg aria-selected:text-fg aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[1.5px] aria-[current=page]:after:rounded-[1px] aria-[current=page]:after:bg-fg aria-[current=page]:after:content-[''] aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-px aria-selected:after:h-[1.5px] aria-selected:after:rounded-[1px] aria-selected:after:bg-fg aria-selected:after:content-[''] max-phone:min-h-hit",
   },
 });
 
@@ -24,7 +24,7 @@ export const { tabs: barTabs, tab: barTab } = underline();
 
 const panelBar = tv({
   slots: {
-    bar: "sticky top-0 z-10 flex h-(--bar-h) flex-none items-center bg-panel gap-1 border-0 border-b border-solid border-b-border py-0 px-2.5",
+    bar: "sticky top-0 z-10 flex h-bar flex-none items-center bg-panel gap-1 border-0 border-b border-solid border-b-border py-0 px-2.5",
     tabs: "flex items-center gap-1",
     tab: "relative inline-grid h-[30px] w-9 cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 text-icon transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg focus-visible:shadow-focus aria-selected:text-fg aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-[11px] aria-selected:after:h-0.5 aria-selected:after:rounded-[2px] aria-selected:after:bg-fg aria-selected:after:content-[''] [&_svg]:size-[18px]",
   },
