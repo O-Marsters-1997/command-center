@@ -16,7 +16,7 @@ export function ToolRow(props: { verb: string; target: JSX.Element; meta?: JSX.E
   return (
     <span
       data-component="tool-row"
-      class="flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[15px] text-muted transition-[background-color,box-shadow] duration-(--motion-fast) ease-(--ease-out) group-open/ot:bg-raised group-open/ot:shadow-[inset_0_0_0_1.5px_var(--color-border-strong)] [--glyph-size:12px]"
+      class="flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-[10px] px-2.5 text-title font-normal text-muted transition-[background-color,box-shadow] duration-(--motion-fast) ease-(--ease-out) group-open/ot:bg-raised group-open/ot:shadow-[inset_0_0_0_1.5px_var(--color-border-strong)] [--glyph-size:12px]"
       data-failed={props.failed ? "" : undefined}
     >
       <Icon name={verbIcons[props.verb] ?? "wrench"} class="text-icon" />

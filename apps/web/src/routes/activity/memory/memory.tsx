@@ -147,7 +147,7 @@ function Chart(props: { chart: MemoryChart }) {
             {(preset) => (
               <a
                 class={[
-                  "inline-flex h-[26px] items-center rounded-xs px-2.5 font-[510] no-underline",
+                  "inline-flex h-[26px] items-center rounded-xs px-2.5 font-medium no-underline",
                   preset.current
                     ? "bg-raised text-fg shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)]"
                     : "text-muted hover:text-fg",
