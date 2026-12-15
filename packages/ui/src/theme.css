@@ -16,7 +16,7 @@
   --color-fg: oklch(0.185 0 0);
   --color-fg-2: oklch(0.33 0 0);
   --color-muted: oklch(0.48 0 0);
-  --color-meta: oklch(0.56 0 0);
+  --color-meta: oklch(0.5 0 0);
   --color-icon: oklch(0.4 0 0);
   --color-border: oklch(0.915 0 0);
   --color-border-soft: oklch(0.94 0 0);
@@ -39,6 +39,9 @@
   --color-s-failed-soft: color-mix(in oklab, var(--color-s-failed), var(--color-raised) 92%);
   --color-s-failed-line: color-mix(in oklab, var(--color-s-failed), var(--color-raised) 62%);
   --color-s-failed-ink: color-mix(in oklab, var(--color-s-failed), var(--color-fg) 35%);
+  --color-s-attention-ink: color-mix(in oklab, var(--color-s-attention), var(--color-ink) 10%);
+  --color-s-done-ink: color-mix(in oklab, var(--color-s-done), var(--color-ink) 30%);
+  --color-s-running-ink: color-mix(in oklab, var(--color-s-running), var(--color-ink) 50%);
   --color-add: color-mix(in oklab, var(--color-s-done), var(--color-fg) 25%);
   --color-del: color-mix(in oklab, var(--color-s-failed), var(--color-fg) 20%);
   --color-add-soft: color-mix(in oklab, var(--color-s-done), var(--color-raised) 90%);

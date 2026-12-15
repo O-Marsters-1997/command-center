@@ -394,7 +394,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                 "max-phone:-top-0.5 max-phone:left-0 max-phone:size-7",
                 "group-hover/line:grid group-[.is-focus]/line:grid focus-visible:grid",
                 comments().length > 0
-                  ? "grid border-s-running bg-s-running-soft text-s-running"
+                  ? "grid border-s-running bg-s-running-soft text-s-running-ink"
                   : "hidden border-border text-accent",
               ]}
               aria-label={`${comments().length > 0 ? "Add another comment on" : "Comment on"} line ${at().line}`}
@@ -459,7 +459,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     <tr class="review-thread" id={`c-${t.comment.id}`}>
       <td colspan="3" class={threadCell}>
         <div class={`review-comment ${reviewBox} border-l-s-running`}>
-          <div class="flex items-center gap-2 [&_.flag]:ml-0 [&_.flag]:border-s-running [&_.flag]:text-[color-mix(in_oklab,var(--color-s-running),var(--color-ink)_50%)] [&_.flag]:cursor-default">
+          <div class="flex items-center gap-2 [&_.flag]:ml-0 [&_.flag]:border-s-running [&_.flag]:text-s-running-ink [&_.flag]:cursor-default">
             <Badge variant="flag">Pending</Badge>
             <span>{sideLabel(t.comment.side, t.comment.line)}</span>
             <span class="flex-1" />
