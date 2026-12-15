@@ -463,7 +463,11 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		return handlers.Errorf(http.StatusBadRequest, "%w", err)
 	}
 	workflow := cmp.Or(r.FormValue("workflow"), config.DefaultWorkflow)
-	if !s.reconcile.HasWorkflow(workflow) {
+	heads, err := s.reconcile.CurrentWorkflows(r.Context())
+	if err != nil {
+		return fmt.Errorf("list workflows: %w", err)
+	}
+	if !slices.ContainsFunc(heads, func(ref reconcile.WorkflowRef) bool { return ref.Name == workflow }) {
 		return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
 	}
 	if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {

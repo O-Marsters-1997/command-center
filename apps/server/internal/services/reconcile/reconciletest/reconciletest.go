@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -98,8 +99,7 @@ type RunOpts struct {
 	PromptHash   string
 	BaselineSHA  string
 	Step         workflow.StepName
-	Workflow     string
-	WorkflowHash string
+	Workflow     workflow.Ref
 
 	Alive      bool
 	ObservedAt time.Time
@@ -107,9 +107,13 @@ type RunOpts struct {
 
 func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 	tb.Helper()
+	ref := o.Workflow
+	if ref == (workflow.Ref{}) {
+		ref = workflow.Ref{Name: config.DefaultWorkflow, Revision: 1}
+	}
 	id, _, err := st.InsertSessionRunSkeleton(tb.Context(), store.RunSkeleton{
 		Ticket: o.TicketURL, Kind: o.Kind, Session: o.Session, PromptHash: o.PromptHash,
-		BaselineSHA: o.BaselineSHA, Step: o.Step, Workflow: o.Workflow, WorkflowHash: o.WorkflowHash,
+		BaselineSHA: o.BaselineSHA, Step: o.Step, Workflow: ref,
 	})
 	if err != nil {
 		tb.Fatalf("InsertSessionRunSkeleton: %v", err)

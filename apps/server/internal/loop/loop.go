@@ -39,7 +39,6 @@ type Loop struct {
 	ws        config.Workspace
 	repos     *repos.Module
 	nudgeCh   chan struct{}
-	workflows map[string]reconcile.Workflow
 	board     *published.Board
 
 	lastObserved time.Time

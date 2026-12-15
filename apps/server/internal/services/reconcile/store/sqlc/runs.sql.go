@@ -86,19 +86,19 @@ func (q *Queries) ConsumeVerbIntent(ctx context.Context, arg ConsumeVerbIntentPa
 }
 
 const insertCutFailedRun = `-- name: InsertCutFailedRun :one
-INSERT INTO runs (ticket_id, kind, prompt_hash, step, workflow, workflow_hash, outcome, ended_at)
+INSERT INTO runs (ticket_id, kind, prompt_hash, step, workflow, workflow_revision, outcome, ended_at)
 VALUES ($1, 'agent', $2, $3, $4, $5,
   $6, $7) RETURNING id
 `
 
 type InsertCutFailedRunParams struct {
-	TicketID     sql.NullString
-	PromptHash   sql.NullString
-	Step         string
-	Workflow     string
-	WorkflowHash string
-	Outcome      sql.NullString
-	EndedAt      sql.NullTime
+	TicketID         sql.NullString
+	PromptHash       sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	Outcome          sql.NullString
+	EndedAt          sql.NullTime
 }
 
 func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRunParams) (int64, error) {
@@ -107,7 +107,7 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 		arg.PromptHash,
 		arg.Step,
 		arg.Workflow,
-		arg.WorkflowHash,
+		arg.WorkflowRevision,
 		arg.Outcome,
 		arg.EndedAt,
 	)
@@ -117,7 +117,7 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 }
 
 const insertRunSkeleton = `-- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_hash, session_id, message, model, effort, cause)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause)
 VALUES (
   $1, $2, $3, $4,
   $5, $6, $7,
@@ -127,19 +127,19 @@ VALUES (
 `
 
 type InsertRunSkeletonParams struct {
-	TicketID     sql.NullString
-	Kind         string
-	BaselineSHA  sql.NullString
-	PromptHash   sql.NullString
-	Step         string
-	Workflow     string
-	WorkflowHash string
-	NewSession   bool
-	SessionID    sql.NullString
-	Message      sql.NullString
-	Model        sql.NullString
-	Effort       sql.NullString
-	Cause        sql.NullString
+	TicketID         sql.NullString
+	Kind             string
+	BaselineSHA      sql.NullString
+	PromptHash       sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	NewSession       bool
+	SessionID        sql.NullString
+	Message          sql.NullString
+	Model            sql.NullString
+	Effort           sql.NullString
+	Cause            sql.NullString
 }
 
 type InsertRunSkeletonRow struct {
@@ -155,7 +155,7 @@ func (q *Queries) InsertRunSkeleton(ctx context.Context, arg InsertRunSkeletonPa
 		arg.PromptHash,
 		arg.Step,
 		arg.Workflow,
-		arg.WorkflowHash,
+		arg.WorkflowRevision,
 		arg.NewSession,
 		arg.SessionID,
 		arg.Message,
@@ -387,7 +387,7 @@ func (q *Queries) LatestSessionRuns(ctx context.Context, ticketID sql.NullString
 
 const listLatestRunsByTicket = `-- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,
-       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow_hash, cause,
+       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision, cause,
        COALESCE(metrics->'in_flight', '[]'::jsonb)::text AS in_flight
 FROM runs
 WHERE ticket_id IS NOT NULL AND kind <> 'verify'
@@ -395,22 +395,23 @@ ORDER BY ticket_id, id DESC
 `
 
 type ListLatestRunsByTicketRow struct {
-	ID            int64
-	TicketID      string
-	Pgid          sql.NullInt64
-	ProcStartedAt sql.NullTime
-	BaselineSHA   sql.NullString
-	LogPath       sql.NullString
-	Outcome       sql.NullString
-	ExitCode      sql.NullInt64
-	EndedAt       sql.NullTime
-	PromptHash    sql.NullString
-	Kind          string
-	Question      sql.NullString
-	Step          string
-	WorkflowHash  string
-	Cause         sql.NullString
-	InFlight      string
+	ID               int64
+	TicketID         string
+	Pgid             sql.NullInt64
+	ProcStartedAt    sql.NullTime
+	BaselineSHA      sql.NullString
+	LogPath          sql.NullString
+	Outcome          sql.NullString
+	ExitCode         sql.NullInt64
+	EndedAt          sql.NullTime
+	PromptHash       sql.NullString
+	Kind             string
+	Question         sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	Cause            sql.NullString
+	InFlight         string
 }
 
 func (q *Queries) ListLatestRunsByTicket(ctx context.Context) ([]ListLatestRunsByTicketRow, error) {
@@ -436,7 +437,8 @@ func (q *Queries) ListLatestRunsByTicket(ctx context.Context) ([]ListLatestRunsB
 			&i.Kind,
 			&i.Question,
 			&i.Step,
-			&i.WorkflowHash,
+			&i.Workflow,
+			&i.WorkflowRevision,
 			&i.Cause,
 			&i.InFlight,
 		); err != nil {
@@ -591,20 +593,21 @@ func (q *Queries) PendingIntents(ctx context.Context) ([]PendingIntentsRow, erro
 }
 
 const pendingRunsAwaitingDisposition = `-- name: PendingRunsAwaitingDisposition :many
-SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow_hash FROM runs
+SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow, workflow_revision FROM runs
 WHERE pgid IS NOT NULL AND outcome IS NULL
 `
 
 type PendingRunsAwaitingDispositionRow struct {
-	ID            int64
-	TicketID      sql.NullString
-	Kind          string
-	Pgid          sql.NullInt64
-	ProcStartedAt sql.NullTime
-	BaselineSHA   sql.NullString
-	LogPath       sql.NullString
-	Step          string
-	WorkflowHash  string
+	ID               int64
+	TicketID         sql.NullString
+	Kind             string
+	Pgid             sql.NullInt64
+	ProcStartedAt    sql.NullTime
+	BaselineSHA      sql.NullString
+	LogPath          sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
 }
 
 func (q *Queries) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRunsAwaitingDispositionRow, error) {
@@ -625,7 +628,8 @@ func (q *Queries) PendingRunsAwaitingDisposition(ctx context.Context) ([]Pending
 			&i.BaselineSHA,
 			&i.LogPath,
 			&i.Step,
-			&i.WorkflowHash,
+			&i.Workflow,
+			&i.WorkflowRevision,
 		); err != nil {
 			return nil, err
 		}

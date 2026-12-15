@@ -214,7 +214,10 @@ func (l *Loop) reRunOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket, entry derive.Entry, baseBranch string,
 ) (handled, error) {
 	launched, promptHash := entry.Ticket, entry.PromptHash
-	begin := l.startOf(entry, t.obs)
+	begin, err := l.startOf(ctx, t, entry)
+	if err != nil {
+		return handled{}, err
+	}
 	if !snap.SlotFree(begin.step.Command != reconcile.CommandNone, t.started()) {
 		return handled{}, errIntentPending
 	}

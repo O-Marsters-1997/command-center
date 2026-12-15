@@ -22,6 +22,7 @@ import (
 
 type reconciler interface {
 	Load(ctx context.Context) (derive.Input, error)
+	CurrentWorkflow(ctx context.Context, name string) (reconcile.Workflow, error)
 	Frame(ctx context.Context, now time.Time, obs, prev derive.Observation) (reconcile.Frame, error)
 
 	Absorb(ctx context.Context, a reconcile.Absorption) error
@@ -104,7 +105,6 @@ type Deps struct {
 	Validate  ValidateFunc
 	RemoteOf  RemoteFunc
 	Board     *published.Board
-	Workflows map[string]reconcile.Workflow
 	Config    config.Config
 	Workspace config.Workspace
 }
@@ -123,7 +123,7 @@ func New(d Deps) *Loop {
 		reconcile: d.Reconcile, insights: d.Insights, observe: d.Observe, clock: d.Clock, runner: d.Runner,
 		forge: d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
 		validate: d.Validate, remoteOf: d.RemoteOf, board: d.Board,
-		workflows: d.Workflows, cfg: d.Config, ws: d.Workspace,
+		cfg: d.Config, ws: d.Workspace,
 		nudgeCh: make(chan struct{}, 1),
 	}
 }

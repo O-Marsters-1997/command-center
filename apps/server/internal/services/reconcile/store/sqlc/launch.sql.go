@@ -14,7 +14,7 @@ import (
 
 const armedDependent = `-- name: ArmedDependent :one
 SELECT lm.ticket_id
-FROM launch_members lm
+FROM launch_tickets lm
 JOIN launches l ON l.id = lm.launch_id
 JOIN tickets t ON t.url = lm.ticket_id
 WHERE l.state = 'active' AND t.blocked_by @> to_jsonb($1::text)
@@ -32,7 +32,7 @@ func (q *Queries) ArmedDependent(ctx context.Context, ticketID string) (string, 
 
 const cancelEmptyLaunches = `-- name: CancelEmptyLaunches :exec
 UPDATE launches SET state = 'cancelled'
-WHERE state = 'active' AND NOT EXISTS (SELECT 1 FROM launch_members WHERE launch_id = launches.id)
+WHERE state = 'active' AND NOT EXISTS (SELECT 1 FROM launch_tickets WHERE launch_id = launches.id)
 `
 
 func (q *Queries) CancelEmptyLaunches(ctx context.Context) error {
@@ -76,7 +76,7 @@ func (q *Queries) ClaimLaunchIntents(ctx context.Context, at sql.NullTime) ([]Cl
 }
 
 const disarmMember = `-- name: DisarmMember :exec
-DELETE FROM launch_members lm USING launches l
+DELETE FROM launch_tickets lm USING launches l
 WHERE l.id = lm.launch_id AND l.state = 'active' AND lm.ticket_id = $1
 `
 
@@ -88,7 +88,7 @@ func (q *Queries) DisarmMember(ctx context.Context, ticketID string) error {
 const featureFirstLaunch = `-- name: FeatureFirstLaunch :one
 SELECT l.created_at
 FROM launches l
-JOIN launch_members lm ON lm.launch_id = l.id
+JOIN launch_tickets lm ON lm.launch_id = l.id
 JOIN tickets t ON t.url = lm.ticket_id
 WHERE t.feature = $1 AND l.state <> 'cancelled'
 ORDER BY l.created_at
@@ -103,9 +103,11 @@ func (q *Queries) FeatureFirstLaunch(ctx context.Context, feature string) (time.
 }
 
 const insertLaunch = `-- name: InsertLaunch :one
-INSERT INTO launches (created_at, state, context, model, effort, workflow)
-VALUES ($1, 'active', $2, $3, $4,
-        COALESCE(NULLIF($5::text, ''), 'v0')) RETURNING id
+INSERT INTO launches (created_at, state, context, model, effort, workflow, workflow_revision)
+SELECT $1, 'active', $2, $3, $4, w.name, w.revision
+FROM workflows w
+WHERE w.name = COALESCE(NULLIF($5::text, ''), 'v0')
+RETURNING id
 `
 
 type InsertLaunchParams struct {
@@ -143,53 +145,54 @@ func (q *Queries) InsertLaunchEvent(ctx context.Context, arg InsertLaunchEventPa
 	return err
 }
 
-const insertLaunchMembers = `-- name: InsertLaunchMembers :exec
-INSERT INTO launch_members (launch_id, ticket_id, prompt_hash)
+const insertLaunchTickets = `-- name: InsertLaunchTickets :exec
+INSERT INTO launch_tickets (launch_id, ticket_id, prompt_hash)
 SELECT $1::bigint, m.ticket_id, m.prompt_hash
 FROM jsonb_to_recordset($2::jsonb) AS m(ticket_id text, prompt_hash text)
 `
 
-type InsertLaunchMembersParams struct {
+type InsertLaunchTicketsParams struct {
 	LaunchID int64
-	Members  json.RawMessage
+	Tickets  json.RawMessage
 }
 
-func (q *Queries) InsertLaunchMembers(ctx context.Context, arg InsertLaunchMembersParams) error {
-	_, err := q.db.ExecContext(ctx, insertLaunchMembers, arg.LaunchID, arg.Members)
+func (q *Queries) InsertLaunchTickets(ctx context.Context, arg InsertLaunchTicketsParams) error {
+	_, err := q.db.ExecContext(ctx, insertLaunchTickets, arg.LaunchID, arg.Tickets)
 	return err
 }
 
-const listLaunchMemberships = `-- name: ListLaunchMemberships :many
-SELECT lm.ticket_id, lm.launch_id, l.state, lm.prompt_hash, l.context, l.model, l.effort, l.workflow,
-       COUNT(*) OVER (PARTITION BY lm.launch_id) AS members
-FROM launch_members lm
+const listLaunchTickets = `-- name: ListLaunchTickets :many
+SELECT lm.ticket_id, lm.launch_id, l.state, lm.prompt_hash, l.context, l.model, l.effort, l.workflow, l.workflow_revision,
+       COUNT(*) OVER (PARTITION BY lm.launch_id) AS tickets
+FROM launch_tickets lm
 JOIN launches l ON l.id = lm.launch_id
 WHERE l.state IN ('active', 'cancelled')
 ORDER BY (l.state = 'active') DESC, lm.launch_id DESC, lm.ticket_id
 LIMIT $1
 `
 
-type ListLaunchMembershipsRow struct {
-	TicketID   string
-	LaunchID   int64
-	State      string
-	PromptHash string
-	Context    string
-	Model      sql.NullString
-	Effort     sql.NullString
-	Workflow   string
-	Members    int64
+type ListLaunchTicketsRow struct {
+	TicketID         string
+	LaunchID         int64
+	State            string
+	PromptHash       string
+	Context          string
+	Model            sql.NullString
+	Effort           sql.NullString
+	Workflow         string
+	WorkflowRevision int32
+	Tickets          int64
 }
 
-func (q *Queries) ListLaunchMemberships(ctx context.Context, maxRows int32) ([]ListLaunchMembershipsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLaunchMemberships, maxRows)
+func (q *Queries) ListLaunchTickets(ctx context.Context, maxRows int32) ([]ListLaunchTicketsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLaunchTickets, maxRows)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListLaunchMembershipsRow
+	var items []ListLaunchTicketsRow
 	for rows.Next() {
-		var i ListLaunchMembershipsRow
+		var i ListLaunchTicketsRow
 		if err := rows.Scan(
 			&i.TicketID,
 			&i.LaunchID,
@@ -199,7 +202,8 @@ func (q *Queries) ListLaunchMemberships(ctx context.Context, maxRows int32) ([]L
 			&i.Model,
 			&i.Effort,
 			&i.Workflow,
-			&i.Members,
+			&i.WorkflowRevision,
+			&i.Tickets,
 		); err != nil {
 			return nil, err
 		}

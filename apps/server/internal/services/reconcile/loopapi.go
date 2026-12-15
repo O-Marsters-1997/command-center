@@ -8,6 +8,7 @@ import (
 
 type (
 	Workflow     = workflow.Workflow
+	WorkflowRef  = workflow.Ref
 	Step         = workflow.Step
 	StepRun      = workflow.StepRun
 	StepEvidence = workflow.StepEvidence

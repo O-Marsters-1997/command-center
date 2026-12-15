@@ -121,14 +121,14 @@ func insertLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []
 	for i, m := range members {
 		rows[i] = memberRow{TicketID: m.ticketID, PromptHash: m.promptHash}
 	}
-	encodedMembers, err := encodeJSON("launch members", rows)
+	encodedTickets, err := encodeJSON("launch tickets", rows)
 	if err != nil {
 		return err
 	}
-	if err := q.InsertLaunchMembers(ctx, sqlc.InsertLaunchMembersParams{
-		LaunchID: launchID, Members: encodedMembers,
+	if err := q.InsertLaunchTickets(ctx, sqlc.InsertLaunchTicketsParams{
+		LaunchID: launchID, Tickets: encodedTickets,
 	}); err != nil {
-		return fmt.Errorf("insert %d launch members: %w", len(members), err)
+		return fmt.Errorf("insert %d launch tickets: %w", len(members), err)
 	}
 
 	detail := fmt.Sprintf("launch %d authorised with %d member(s)", launchID, len(members))
@@ -138,31 +138,31 @@ func insertLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []
 	return nil
 }
 
-func (s *Store) launchMemberships(ctx context.Context) (map[derive.TicketURL]derive.LaunchMembership, error) {
-	rows, err := s.q.ListLaunchMemberships(ctx, maxLaunchMemberships)
+func (s *Store) launchMemberships(ctx context.Context) (map[derive.TicketURL]derive.LaunchTicket, error) {
+	rows, err := s.q.ListLaunchTickets(ctx, maxLaunchMemberships)
 	if err != nil {
-		return nil, fmt.Errorf("select launch memberships: %w", err)
+		return nil, fmt.Errorf("select launch tickets: %w", err)
 	}
 
-	memberships := map[derive.TicketURL]derive.LaunchMembership{}
+	memberships := map[derive.TicketURL]derive.LaunchTicket{}
 	cancelled := map[derive.TicketURL]bool{}
 	for _, row := range rows {
 		if row.State == "cancelled" {
 			cancelled[derive.TicketURL(row.TicketID)] = true
 			continue
 		}
-		memberships[derive.TicketURL(row.TicketID)] = derive.LaunchMembership{
+		memberships[derive.TicketURL(row.TicketID)] = derive.LaunchTicket{
 			LaunchID:   row.LaunchID,
-			Members:    int(row.Members),
+			Tickets:    int(row.Tickets),
 			PromptHash: row.PromptHash,
 			Context:    row.Context,
 			Choice:     choiceFrom(row.Model, row.Effort),
-			Workflow:   row.Workflow,
+			Workflow:   workflow.Ref{Name: row.Workflow, Revision: int(row.WorkflowRevision)},
 		}
 	}
 	for ticketID := range cancelled {
 		if _, active := memberships[ticketID]; !active {
-			memberships[ticketID] = derive.LaunchMembership{Cancelled: true}
+			memberships[ticketID] = derive.LaunchTicket{Cancelled: true}
 		}
 	}
 	return memberships, nil
