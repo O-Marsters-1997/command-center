@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseFrontMatter, parseTokensCss, renderFrontMatter, rootCss, themeCss } from "./tokens";
+import { parseFrontMatter, parseTokensCss, renderFrontMatter, rootCss, runTokens, themeCss } from "./tokens";
 
 const repoRoot = join(import.meta.dir, "../../..");
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
@@ -103,6 +104,52 @@ test("rejects two sans families", () => {
   const source = parseFrontMatter(doc);
   source.typography.xs = { ...source.typography.sm!, fontFamily: "Other" };
   expect(() => themeCss(source)).toThrow("fontFamily differs");
+});
+
+const fixture = () => {
+  const root = mkdtempSync(join(tmpdir(), "tokens-sync-"));
+  for (const dir of ["packages/ui/src", "design/prototype"]) mkdirSync(join(root, dir), { recursive: true });
+  for (const path of ["packages/ui/tokens.css", "DESIGN.md", "packages/ui/src/theme.css", "packages/ui/src/merge-theme.ts"]) {
+    writeFileSync(join(root, path), read(path));
+  }
+  return root;
+};
+const at = (root: string, path: string) => readFileSync(join(root, path), "utf8");
+const setSize = (root: string, path: string, from: string, to: string) =>
+  writeFileSync(join(root, path), at(root, path).replace(`--text-sm: ${from};`, `--text-sm: ${to};`));
+
+test("runTokens ships an app edit, adopts a prototype edit and refuses both", () => {
+  const root = fixture();
+  expect(runTokens(root, false)).toBe(0);
+  expect(runTokens(root, true)).toBe(0);
+  expect(at(root, "design/prototype/tokens.css")).toBe(at(root, "packages/ui/tokens.css"));
+  expect(at(root, "design/prototype/DESIGN.md")).toBe(at(root, "DESIGN.md"));
+
+  setSize(root, "packages/ui/tokens.css", "12px", "14px");
+  expect(runTokens(root, true)).toBe(1);
+  expect(runTokens(root, false)).toBe(0);
+  expect(at(root, "design/prototype/tokens.css")).toContain("--text-sm: 14px;");
+
+  setSize(root, "design/prototype/tokens.css", "14px", "15px");
+  expect(runTokens(root, true)).toBe(1);
+  expect(runTokens(root, false)).toBe(0);
+  expect(at(root, "packages/ui/tokens.css")).toContain("--text-sm: 15px;");
+  expect(at(root, "packages/ui/src/theme.css")).toContain("--text-sm: 15px;");
+
+  setSize(root, "packages/ui/tokens.css", "15px", "16px");
+  setSize(root, "design/prototype/tokens.css", "15px", "17px");
+  const synced = at(root, "design/.tokens-synced");
+  expect(runTokens(root, false)).toBe(1);
+  expect(at(root, "design/.tokens-synced")).toBe(synced);
+  expect(at(root, "packages/ui/tokens.css")).toContain("--text-sm: 16px;");
+  expect(at(root, "design/prototype/tokens.css")).toContain("--text-sm: 17px;");
+});
+
+test("runTokens skips an absent prototype", () => {
+  const root = fixture();
+  rmSync(join(root, "design"), { recursive: true });
+  expect(runTokens(root, false)).toBe(0);
+  expect(existsSync(join(root, "design"))).toBe(false);
 });
 
 test("rejects an unresolved reference", () => {
