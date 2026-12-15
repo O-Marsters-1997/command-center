@@ -165,6 +165,7 @@ const (
 	Verifying
 	WaitingToVerify
 	IssueClosed
+	Built
 )
 
 type RunFact struct {

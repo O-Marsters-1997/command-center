@@ -370,6 +370,23 @@ func TestLaunch(t *testing.T) {
 		}
 	})
 
+	t.Run("a queued pause intent stops launching and a resume intent lifts it", func(t *testing.T) {
+		t.Parallel()
+		f := newLoopFixture(t)
+		f.AuthoriseAll(t)
+		var got []int
+		for _, verb := range []derive.Verb{derive.VerbPauseLaunch, derive.VerbResumeLaunch} {
+			if _, err := f.Store.Queue(t.Context(), storepkg.VerbRequest{Ticket: "launch", Verb: verb, At: testAt}); err != nil {
+				t.Fatalf("Queue(%s): %v", verb, err)
+			}
+			f.Tick(t)
+			got = append(got, len(f.Fake.Spawns()))
+		}
+		if diff := cmp.Diff([]int{0, 1}, got); diff != "" {
+			t.Errorf("spawns after pause then resume intents mismatch (-want +got):\n%s", diff)
+		}
+	})
+
 	t.Run("the spend pause leaves a live run running", func(t *testing.T) {
 		t.Parallel()
 		f := newRunFixture(t)

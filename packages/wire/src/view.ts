@@ -162,6 +162,8 @@ export interface Row {
   title: string;
   state: plan.State;
   stage: plan.Stage;
+  lifecycle: string;
+  lifecycle_label: string;
   step: plan.StepName;
   reason: string;
   label: string;
@@ -935,6 +937,7 @@ export interface RailRow {
   trail: string;
   current: boolean;
   unread: boolean;
+  protected: boolean;
 }
 export interface Rail {
   nav: RailNav;

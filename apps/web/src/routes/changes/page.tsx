@@ -114,7 +114,7 @@ export function ChangesPage() {
   const path = () => `/s/${params.owner}/${params.name}/${params.n}/changes`;
   const view = useView<ChangesView>(path, "id");
   return (
-    <section data-route="changes" class="h-full">
+    <section data-route="changes" data-component="changes-page" class="h-full">
       <Errored
         fallback={(err) =>
           err() instanceof ViewError && (err() as ViewError).status === 404 ? (

@@ -8,12 +8,11 @@ import (
 )
 
 // RequestUsage is a transcript's token spend by category and model.
-// CostUSD is present only when the CLI reports a settled run's exact spend.
 type RequestUsage struct {
 	At                                    time.Time
 	Model                                 string
 	Input, Output, CacheRead, CacheCreate int64
-	CostUSD                               option.Option[float64]
+	CacheCreate1h                         int64
 }
 
 type requestReader struct {
@@ -51,7 +50,6 @@ func readUsage(
 		var added bool
 		if parsed.Type == "result" {
 			request := requestUsage(model, last, parsed.Usage)
-			request.CostUSD = parsed.CostUSD
 			settled = option.Some(request)
 		} else {
 			_, added = reader.add(parsed)
@@ -80,5 +78,6 @@ func requestUsage(model string, at time.Time, u usage) RequestUsage {
 		At: at, Model: model,
 		Input: int64(u.Input), Output: int64(u.Output),
 		CacheRead: int64(u.CacheRead), CacheCreate: int64(u.CacheCreate),
+		CacheCreate1h: int64(u.CacheSplit.OneHour),
 	}
 }

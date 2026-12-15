@@ -123,6 +123,7 @@ type ReviewComment struct {
 	Hunk      string
 	Body      string
 	CreatedAt time.Time
+	DeletedAt sql.NullTime
 }
 
 type Run struct {

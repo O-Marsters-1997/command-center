@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/treepad"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -271,13 +272,23 @@ func (l *Loop) queueAutoRemovals(ctx context.Context, snap derive.Snapshot) erro
 	return nil
 }
 
+const (
+	proofAbsent = "absent"
+	proofMerged = "merged"
+	proofForced = "forced"
+)
+
 func (l *Loop) removeWorktreeOne(
 	ctx context.Context, e derive.Entry, removal derive.Removal, obs derive.Observation,
 ) (handled, error) {
 	ticket := e.Ticket
 	url := string(ticket.URL)
-	refuse := func(detail string) (handled, error) {
-		return l.refuse(ctx, url, reconcile.EventRemoveWorktreeRefused, detail)
+	refuse := func(reason string, unpushed ...kernel.SHA) (handled, error) {
+		detail, err := reconcile.RemoveWorktreeRefusedPayload{Reason: reason, Unpushed: unpushed}.Encode()
+		if err != nil {
+			return handled{}, err
+		}
+		return failedWith(reason), l.event(ctx, url, reconcile.EventRemoveWorktreeRefused, detail)
 	}
 
 	if removal.Refusal != "" {
@@ -301,15 +312,16 @@ func (l *Loop) removeWorktreeOne(
 	}
 	repoPath := l.checkout(ticket.Repo)
 
-	forced := false
+	removed := reconcile.WorktreeRemovedPayload{Proof: proofAbsent}
 	if _, present := obs.Worktrees[ticket.Ref()]; present {
 		var refusal string
+		var unpushed []kernel.SHA
 		var err error
-		if forced, refusal, err = l.removeWorktree(ctx, ticket, removal); err != nil {
+		if removed, refusal, unpushed, err = l.removeWorktree(ctx, ticket, removal); err != nil {
 			return handled{}, err
 		}
 		if refusal != "" {
-			return refuse(refusal)
+			return refuse(refusal, unpushed...)
 		}
 	}
 
@@ -319,9 +331,9 @@ func (l *Loop) removeWorktreeOne(
 		}
 	}
 
-	var detail string
-	if forced {
-		detail = "forced: origin ref pruned, branch at a proven tip"
+	detail, err := removed.Encode()
+	if err != nil {
+		return handled{}, err
 	}
 	if err := l.event(ctx, url, reconcile.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
@@ -334,7 +346,7 @@ func (l *Loop) removeWorktreeOne(
 
 func (l *Loop) removeWorktree(
 	ctx context.Context, ticket derive.Ticket, removal derive.Removal,
-) (forced bool, refusal string, err error) {
+) (removed reconcile.WorktreeRemovedPayload, refusal string, unpushed []kernel.SHA, err error) {
 	url := string(ticket.URL)
 	repoPath := l.checkout(ticket.Repo)
 	provenTips := make([]string, len(removal.ProvenTips))
@@ -343,33 +355,46 @@ func (l *Loop) removeWorktree(
 	}
 	state, err := git.RemovalStateFor(ctx, repoPath, ticket.Branch, provenTips...)
 	if err != nil {
-		return false, "", fmt.Errorf("check unpushed commits for %s: %w", url, err)
+		return removed, "", nil, fmt.Errorf("check unpushed commits for %s: %w", url, err)
 	}
 	switch state {
 	case git.RemovableByMerged:
+		removed.Proof = proofMerged
 	case git.RemovableByForce:
-		forced = true
+		removed.Proof = proofForced
 	case git.NotRemovable:
-		return false, "worktree holds unpushed commits", nil
+		commits, err := git.UnpushedCommits(ctx, repoPath, ticket.Branch)
+		if err != nil {
+			return removed, "", nil, fmt.Errorf("name unpushed commits for %s: %w", url, err)
+		}
+		for _, c := range commits {
+			unpushed = append(unpushed, kernel.SHA(c))
+		}
+		return removed, "worktree holds unpushed commits", unpushed, nil
 	case git.RemovalUnknown:
-		return false, "", fmt.Errorf("check unpushed commits for %s: removal state is unknown", url)
+		return removed, "", nil, fmt.Errorf("check unpushed commits for %s: removal state is unknown", url)
 	}
+	tip, err := git.RevParse(ctx, repoPath, "refs/heads/"+ticket.Branch)
+	if err != nil {
+		return removed, "", nil, fmt.Errorf("read tip of %s: %w", url, err)
+	}
+	removed.Tip = kernel.SHA(tip)
 
 	err = l.worktrees.Remove(ctx, repoPath, ticket.Branch)
 	switch {
 	case errors.Is(err, treepad.ErrPostHook):
 		l.logger.Warn("post hook failed after removing worktree", "ticket", url, "err", err)
 	case errors.Is(err, treepad.ErrDirty):
-		return false, "worktree is dirty", nil
+		return removed, "worktree is dirty", nil, nil
 	case err != nil:
-		return false, err.Error(), nil
+		return removed, err.Error(), nil, nil
 	}
-	return forced, "", nil
+	return removed, "", nil, nil
 }
 
 func (l *Loop) pruneRunLogs(ids []derive.RunID) {
 	for _, id := range ids {
-		for _, ext := range []string{"jsonl", "prompt", "handoff.md", "system.md"} {
+		for _, ext := range []string{"jsonl", "prompt", "handoff.md", "system.md", derive.ReviewAttachmentName} {
 			path := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.%s", id, ext))
 			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 				l.logger.Warn("remove run file", "path", path, "err", err)

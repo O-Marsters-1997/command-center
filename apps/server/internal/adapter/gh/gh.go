@@ -120,6 +120,7 @@ type Forge interface {
 	Ready(ctx context.Context, repoPath, branch string) error
 	Edit(ctx context.Context, repoPath, branch, base string) error
 	Comment(ctx context.Context, repoPath, branch, body string) error
+	EditPR(ctx context.Context, repoPath string, number int, body string, addLabels []string) error
 	CloseIssue(ctx context.Context, repoPath, issueURL string) error
 	FailedLog(ctx context.Context, repoPath, detailsURL string) (string, error)
 	Attempt(ctx context.Context, repoPath, detailsURL string) (int, error)
@@ -202,6 +203,20 @@ func (c CLI) Ready(ctx context.Context, repoPath, branch string) error {
 	_, err := c.Run(ctx, repoPath, "pr", "ready", branch)
 	if err != nil {
 		return fmt.Errorf("ready pull request %s: %w", branch, err)
+	}
+	return nil
+}
+
+func (c CLI) EditPR(ctx context.Context, repoPath string, number int, body string, addLabels []string) error {
+	args := []string{"pr", "edit", strconv.Itoa(number), "--body", body}
+	for _, label := range addLabels {
+		if _, err := c.Run(ctx, repoPath, "label", "create", label, "--force"); err != nil {
+			return fmt.Errorf("create label %s: %w", label, err)
+		}
+		args = append(args, "--add-label", label)
+	}
+	if _, err := c.Run(ctx, repoPath, args...); err != nil {
+		return fmt.Errorf("edit pull request #%d: %w", number, err)
 	}
 	return nil
 }

@@ -1,7 +1,7 @@
 # Command Centre as a modular monolith
 
 _Proposal, 2026-12-02, at `dd1a7f45`. The reference is job-scraper's
-[ADR 0011](../../../../job-hunting/job-scraper/docs/adr/0011-modular-monolith-by-context.md). This
+ADR 0011 in the job-scraper repo. This
 document uses the `codebase-design` vocabulary: module, interface, depth, seam, adapter, leverage,
 locality._
 

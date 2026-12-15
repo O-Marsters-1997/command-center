@@ -196,7 +196,7 @@ with nothing to do shows almost no indigo.
 
 **Key Characteristics:**
 
-- Light only. There is no dark theme and no toggle ([ADR 1](docs/adr/0001-one-global-stylesheet.md)).
+- Light only. There is no dark theme and no toggle ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)).
 - Lists, not cards. Rows run 30–46px. Cards appear only for the few sessions that need you.
 - Structure comes from surface steps and spacing, with few borders and soft ones.
 - One status grammar: eight glyph words, each a 14px ring that fills as work progresses.
@@ -286,7 +286,7 @@ The layout uses a 4px grid and a shell with two panes and an optional third.
 
 - **Shell.** A 300px session rail on `canvas`, then the main pane on `surface`. The rail is the
   scroll container that never swaps; `#main` is the swap target
-  ([ADR 15](docs/adr/0015-pages-are-routes-beside-a-polling-rail.md)).
+  ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)).
 - **Rail anatomy.** From the top: a 44px head with the mark and the launch button, a 30px search
   field with a `⌘K` key hint, then the nav. Below that are three sections: Needs you (cards),
   In flight (feature groups with 28px heads and 30px rows), and Settled (collapsed). A footer
@@ -319,11 +319,10 @@ The layout uses a 4px grid and a shell with two panes and an optional third.
   close the panel. That panel is the Details tab of one right sidebar, with Activity (the tray's
   body) as its second tab; feature boards and graphs carry the same sidebar, its Details tab
   listing project, ticket and wave counts and the status counts. A chevron collapses it to a strip.
-  Pages without it keep the Activity dropdown in the top bar
-  ([ADR 26](docs/adr/0026-feature-and-ticket-pages-share-one-tabbed-sidebar.md)). Below 1180px the
+  Pages without it keep the Activity dropdown in the top bar. Below 1180px the
   sidebar becomes an overlay that opens on demand.
 - **Lists.** Every list groups by attention: Needs you → In progress → Ready to launch → Blocked
-  → Done ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)). Group heads are 34px;
+  → Done ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)). Group heads are 34px;
   board rows are at least 46px.
 - **Feature page.** The top bar carries Graph/Board pill tabs and a secondary `Launch · N`. The
   head is the name, `project · launched age · N tickets in M waves · V switches view`, and a
@@ -343,7 +342,7 @@ The layout uses a 4px grid and a shell with two panes and an optional third.
   no selectable list `J`/`K` walk the rail. Once anything is selected a floating bar shows
   `N selected · <feature or "across F features">`, Clear, and `Launch n now · arm m`, which goes to
   `/launch?ticket=…`. Selected rows take the accent tint, meaning "your next move"; the glyph
-  stays the only status colour ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)).
+  stays the only status colour ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)).
 - **Meters.** With no usage reading a meter says `no reading`, never 0%. A stale reading (older
   than an hour) draws faded with `read Xh ago`. Insights Limits shows `No reading`, `—` and
   `reset unknown`, with a line saying readings come from the agents' own usage lines.
@@ -362,7 +361,7 @@ The layout uses a 4px grid and a shell with two panes and an optional third.
 | `/f/{feature}/launch`, `/launch` | Launch dialog, feature picker |
 | `/tickets` | All tickets, filter tabs |
 | `/insights` | Limits with reset times, spend per merged ticket, spend split, merged tickets |
-| `/repos` | Projects: a project list beside the detail pane. Each project heading has Edit (name and an avatar-swatch hue picker) and Delete; each repo is a card with a check glyph, mono name, status line, open-ticket count, a project `<select>` and its GitHub features. An unimported feature offers `Import N tickets`, which imports that repo only, then a shimmer `Importing from owner/name…`, then `Imported` with `Launch N ready`. "No project" comes last, and `New project` has a name, swatches and repo checkboxes ([ADR 22](docs/adr/0022-import-is-per-repo.md)) |
+| `/repos` | Projects: a project list beside the detail pane. Each project heading has Edit (name and an avatar-swatch hue picker) and Delete; each repo is a card with a check glyph, mono name, status line, open-ticket count, a project `<select>` and its GitHub features. An unimported feature offers `Import N tickets`, which imports that repo only, then a shimmer `Importing from owner/name…`, then `Imported` with `Launch N ready`. "No project" comes last, and `New project` has a name, swatches and repo checkboxes |
 | `/repos/{owner}/{name}` | State badge, mono name, project · open tickets · base, settings callout, Checks, Tickets, and a `Project and imports` link to `/repos` |
 
 ## Elevation & Depth
@@ -399,7 +398,7 @@ A blocked node or an empty state uses a dashed border.
 This is the signature component. It is a 14px ring with a 1.5px stroke whose fill shows
 progress, drawn by the named class family `glyph glyph-{word}` with `[data-glyph]`. Go returns the
 word through `plan.Glyph`, and the template composes the class
-([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)). The words are `plan.Glyph`'s.
+([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)). The words are `plan.Glyph`'s.
 
 | Word | Ring | Covers |
 |---|---|---|
@@ -432,7 +431,7 @@ state's soft colour.
 - **Badge:** see Status glyph.
 - **Project avatar:** a 16px lettered square on a project hue, drawn by the named class `avatar`
   with `[data-hue]`. A project is a named set of repos
-  ([ADR 6](docs/adr/0006-scope-is-a-view-concern.md)). The avatar marks the project beside
+  ([ADR 7](docs/adr/0007-scope-is-a-view-concern.md)). The avatar marks the project beside
   every ticket, feature and repo, and in the rail's scope menu (`⌘0`–`⌘9`, or `G 0`–`G 9`). A repo with no
   project gets the neutral `surface-3` square.
 

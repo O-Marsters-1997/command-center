@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/web/view/sent-request",
+  "$ref": "#/$defs/SentRequest",
+  "$defs": {
+    "PendingComment": {
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "tip": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "side": {
+          "type": "string"
+        },
+        "hunk": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "tip",
+        "path",
+        "line",
+        "side",
+        "hunk",
+        "body"
+      ]
+    },
+    "SentRequest": {
+      "properties": {
+        "session_path": {
+          "type": "string"
+        },
+        "comments": {
+          "items": {
+            "$ref": "#/$defs/PendingComment"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "session_path",
+        "comments",
+        "meta"
+      ]
+    }
+  }
+}

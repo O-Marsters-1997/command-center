@@ -27,6 +27,7 @@ type reconciler interface {
 	Absorb(ctx context.Context, a reconcile.Absorption) error
 	AppendEvent(ctx context.Context, e reconcile.Event) error
 	Consume(ctx context.Context, id int64, c reconcile.Consumption) error
+	SetLaunchPause(ctx context.Context, paused bool, at time.Time) error
 	SetTaken(ctx context.Context, ticket derive.TicketURL, at time.Time) error
 	ClearTaken(ctx context.Context, ticket derive.TicketURL) error
 	RecordPush(ctx context.Context, p reconcile.Push) error
@@ -61,6 +62,7 @@ type forge interface {
 	Ready(ctx context.Context, repoPath, branch string) error
 	Edit(ctx context.Context, repoPath, branch, base string) error
 	Comment(ctx context.Context, repoPath, branch, body string) error
+	EditPR(ctx context.Context, repoPath string, number int, body string, addLabels []string) error
 	CloseIssue(ctx context.Context, repoPath, issueURL string) error
 	FailedLog(ctx context.Context, repoPath, detailsURL string) (string, error)
 	Attempt(ctx context.Context, repoPath, detailsURL string) (int, error)

@@ -356,7 +356,7 @@ export default function Tickets() {
   const board = useView<Board>(() => `/tickets${location.search}`, "url");
 
   return (
-    <section data-route="tickets">
+    <section data-route="tickets" data-component="tickets-page">
       <ViewBoundary label="Tickets">
         <Content board={board} />
       </ViewBoundary>
