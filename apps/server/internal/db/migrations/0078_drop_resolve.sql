@@ -23,3 +23,5 @@ ALTER TABLE intents ADD CONSTRAINT intents_verb_check
 ALTER TABLE runs DROP CONSTRAINT runs_kind_check;
 ALTER TABLE runs ADD CONSTRAINT runs_kind_check
     CHECK (kind IN ('agent', 'follow_up', 'command', 'resolve', 'verify')) NOT VALID;
+ALTER TABLE runs VALIDATE CONSTRAINT runs_kind_check;
+ALTER TABLE intents VALIDATE CONSTRAINT intents_verb_check;

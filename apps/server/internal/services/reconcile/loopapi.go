@@ -37,9 +37,8 @@ const (
 )
 
 const (
-	InputNone = workflow.InputNone
-	NextDone  = workflow.NextDone
-	NextPark  = workflow.NextPark
+	NextDone = workflow.NextDone
+	NextPark = workflow.NextPark
 )
 
 const (
