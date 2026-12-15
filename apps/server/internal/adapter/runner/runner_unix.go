@@ -36,7 +36,7 @@ func (ProcessRunner) Spawn(_ context.Context, cfg SpawnConfig) (SpawnResult, err
 	cmd.Dir = cfg.WorktreePath
 	cmd.Stdout = cfg.LogFile
 	cmd.Stderr = cfg.LogFile
-	cmd.Env = append(stripAPIKey(os.Environ()), SpawnedRunEnv+"=1")
+	cmd.Env = append(append(stripAPIKey(os.Environ()), SpawnedRunEnv+"=1"), cfg.Env...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 
 	if err := cmd.Start(); err != nil {

@@ -35,6 +35,7 @@ type SpawnConfig struct {
 	SessionID        string
 	Resume           bool
 	LogFile          *os.File
+	Env              []string
 	OnExit           func()
 }
 
