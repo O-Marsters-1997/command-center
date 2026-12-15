@@ -168,7 +168,7 @@ func TestStore_ImportTickets(t *testing.T) {
 			t.Fatalf("ImportTickets: %v", err)
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(
-			ctx, storepkg.RunSkeleton{Ticket: withdrawn.URL, Kind: "agent", PromptHash: "hash-1"})
+			ctx, storepkg.RunSkeleton{Ticket: withdrawn.URL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}

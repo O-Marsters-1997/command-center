@@ -158,8 +158,11 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 		return runStep(again.Unwrap(), rounds)
 	}
 
-	i := slices.IndexFunc(w.Steps, func(s Step) bool { return s.Name == last.Step })
-	final := i == len(w.Steps)-1
+	forward := slices.DeleteFunc(slices.Clone(w.Steps), func(s Step) bool {
+		return fix.IsSome() && s.Name == fix.Unwrap().Name
+	})
+	i := slices.IndexFunc(forward, func(s Step) bool { return s.Name == last.Step })
+	final := i == len(forward)-1
 	switch {
 	case last.Evidence.Asked:
 		return park(last.Step, last.Evidence)
@@ -168,7 +171,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	case final:
 		return park(last.Step, last.Evidence)
 	case passed:
-		return runStep(w.Steps[i+1], rounds)
+		return runStep(forward[i+1], rounds)
 	case fix.IsSome() && rounds < w.MaxFixRounds:
 		return runStep(fix.Unwrap(), rounds+1)
 	case fix.IsSome():

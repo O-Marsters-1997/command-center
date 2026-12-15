@@ -122,3 +122,30 @@ func TestWorkflowPass(t *testing.T) {
 		t.Errorf("Create calls = %+v, want one opened with the pr handoff as its body", creates)
 	}
 }
+
+func TestWorkflowPass_skipsCommandStepsWithoutACommand(t *testing.T) {
+	t.Parallel()
+
+	f := newLoopFixture(t)
+	url := f.Tickets[0].URL
+	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: "v1"}
+	if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
+		t.Fatalf("QueueLaunch(%q): %v", url, err)
+	}
+	obs := derive.Observation{Worktrees: map[derive.BranchRef]string{}}
+	lp := newLoop(f.Store, observing(obs), fixedClock(testAt), f.Cfg, f.WS, f.Fake, loop.WithForge(f.Forge))
+
+	runOnce(t, lp)
+
+	if spawns := f.Fake.Spawns(); len(spawns) != 0 {
+		t.Fatalf("spawns = %d, want none for a setup step with no command", len(spawns))
+	}
+	passes, err := f.Store.PassRuns(t.Context())
+	if err != nil {
+		t.Fatalf("PassRuns: %v", err)
+	}
+	first := passes[derive.TicketURL(url)][0]
+	if first.Step != "setup" || !first.Evidence.Skipped || first.Evidence.ExitCode != option.Some(0) {
+		t.Errorf("first run = %+v, want a skipped setup with exit 0", first)
+	}
+}

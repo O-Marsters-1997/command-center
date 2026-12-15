@@ -206,6 +206,7 @@ func TestStore_ReworkFacts(t *testing.T) {
 		t.Helper()
 		id, _, err := seed.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
 			Ticket: url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + started.String(), Cause: cause,
+			Workflow: reconciletest.DefaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)
@@ -276,6 +277,7 @@ func TestStore_ConflictFacts(t *testing.T) {
 		t.Helper()
 		id, _, err := seed.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
 			Ticket: url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + url,
+			Workflow: reconciletest.DefaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)

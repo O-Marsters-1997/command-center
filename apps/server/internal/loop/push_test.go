@@ -30,7 +30,7 @@ func planInput(t *testing.T, store *storepkg.Store) derive.Input {
 func dispositionAsPushed(t *testing.T, store *storepkg.Store, ticketURL string, at time.Time) {
 	t.Helper()
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1",
+		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton: %v", err)

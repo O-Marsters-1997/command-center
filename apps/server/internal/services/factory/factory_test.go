@@ -96,13 +96,17 @@ func TestModule_Apply(t *testing.T) {
 func TestModule_Apply_invalid(t *testing.T) {
 	t.Parallel()
 	m := open(t)
+	before, err := m.Workflows(t.Context())
+	if err != nil {
+		t.Fatalf("Workflows: %v", err)
+	}
 
 	if _, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte("kind: Nope")}); err == nil {
 		t.Error("Apply of an invalid document succeeded, want an error")
 	}
 	got, err := m.Workflows(t.Context())
-	if err != nil || len(got) != 0 {
-		t.Errorf("Workflows after a refused apply = %v, %v, want none", got, err)
+	if err != nil || len(got) != len(before) {
+		t.Errorf("Workflows after a refused apply = %d, %v, want the %d seeded", len(got), err, len(before))
 	}
 }
 

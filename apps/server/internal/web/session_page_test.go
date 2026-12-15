@@ -79,7 +79,7 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 	}
 	runID, _, err := st.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 		Ticket: sessionTicket, Kind: opts.Kind, PromptHash: "hash", Step: "implement",
-		Session: storepkg.RunSession{StartNew: true},
+		Session: storepkg.RunSession{StartNew: true}, Workflow: reconciletest.DefaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", sessionTicket, err)

@@ -331,7 +331,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-			Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1",
+			Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
@@ -392,7 +392,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-			Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1",
+			Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)

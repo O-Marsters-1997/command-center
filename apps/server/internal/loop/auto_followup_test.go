@@ -25,7 +25,7 @@ func (f *pushFixture) seedAutoCIFailed(t *testing.T, autoRounds int) {
 	for range autoRounds {
 		if _, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: f.Ticket.URL, Kind: derive.RunKindFollowUp, BaselineSHA: "older-tip", PromptHash: "h",
-			Cause: derive.CauseCIFailed,
+			Cause: derive.CauseCIFailed, Workflow: defaultRef,
 		}); err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
