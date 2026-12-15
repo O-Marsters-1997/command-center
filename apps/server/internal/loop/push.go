@@ -193,7 +193,9 @@ func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.P
 			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	} else if section != "" && !sameProtectedPaths(protected, e.LastPush) {
-		if err := l.forge.Comment(ctx, repoPath, t.Branch, section); err != nil {
+		body := strings.TrimSpace(l.prBody(tk, t.URL, p.Body) + "\n\n" + section)
+		number := obs.PRs[t.Ref()].Number
+		if err := l.forge.EditPR(ctx, repoPath, number, body, []string{reconcile.ProtectedLabel}); err != nil {
 			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	}
