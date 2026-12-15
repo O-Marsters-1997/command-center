@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -158,8 +157,13 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 		return fmt.Errorf("clear comments after request: %w", err)
 	}
 	s.nudge()
-	sent := view.NewRequestChanges(ref.Path(), "", true, "", note, comments).
-		Sent(cmp.Or(choice.Model, config.AgentModel), payload.Effort)
+	owner, err := s.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return fmt.Errorf("load owner settings: %w", err)
+	}
+	defaults := owner.FollowUp()
+	sent := view.NewRequestChanges(ref.Path(), "", true, "", note, comments, defaults).
+		Sent(cmp.Or(choice.Model, defaults.Model), cmp.Or(payload.Effort, defaults.Effort))
 	return writeView(w, r, sent)
 }
 

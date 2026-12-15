@@ -180,4 +180,4 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/settings
     output_path: packages/wire/src/settings.ts
     enum_style: union
-    exclude_files: [owner.go]
+    exclude_files: [owner.go, followup.go]
