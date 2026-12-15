@@ -361,7 +361,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		}
 		redBlocker := r.redBlocker(t, byURL, in)
 		wf, next := r.nextFor(t, in, membership.Workflow)
-		if session := sessionOf(wf, in.Passes[t.URL], r.Verify[t.Repo]); session != "" {
+		if session := sessionOf(wf, in.Passes[t.URL]); session != "" {
 			snap.sessions[t.URL] = session
 		}
 		if run.IsSome() && len(wf.Steps) != 1 {
@@ -399,9 +399,7 @@ func (r Rules) Derive(in Input) Snapshot {
 			})
 		}
 		if in.Runs[t.URL].Pgid.IsSome() && run.IsSome() && run.Unwrap().Outcome.IsNone() {
-			snap.load = snap.load.charge(slices.ContainsFunc(in.Passes[t.URL], func(r workflow.StepRun) bool {
-				return r.Alive && r.Command
-			}))
+			snap.load = snap.load.charge(wf.Command(in.Runs[t.URL].Step))
 		}
 		if in.Verifies[t.URL].Alive {
 			snap.load = snap.load.charge(true)
@@ -480,12 +478,9 @@ func lockedBehind(
 	return locked
 }
 
-func sessionOf(w workflow.Workflow, runs []workflow.StepRun, hasVerify bool) string {
-	if pass := w.Pass(runs, hasVerify); len(pass) > 0 {
-		if r := w.Resumable(pass); r.IsSome() {
-			return r.Unwrap().Session
-		}
-		return ""
+func sessionOf(w workflow.Workflow, runs []workflow.StepRun) string {
+	if pass := w.Pass(runs); len(pass) > 0 {
+		return w.Session(pass).UnwrapOr("")
 	}
 	for i := len(runs) - 1; i >= 0; i-- {
 		if runs[i].Session != "" {
@@ -518,7 +513,10 @@ func (r Rules) nextFor(t Ticket, in Input, launchWorkflow string) (workflow.Work
 	if !found {
 		return workflow.Workflow{}, workflow.Next{}
 	}
-	return w, w.Next(in.Passes[t.URL], r.Verify[t.Repo])
+	if hasRun && summary.Outcome.IsNone() {
+		return w, workflow.Next{}
+	}
+	return w, w.Next(in.Passes[t.URL], workflow.Input{})
 }
 
 func (r Rules) redBlocker(t Ticket, byURL map[TicketURL]Ticket, in Input) TicketURL {
