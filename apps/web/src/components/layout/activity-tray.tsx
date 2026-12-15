@@ -108,7 +108,7 @@ function ActivityPopover(props: { tray?: Tray; failed?: boolean }) {
         </>
       }
     >
-      <div id="activity-tray-body" class="flex flex-col gap-3">
+      <div id="activity-tray-body" data-component="activity-tray" class="flex flex-col gap-3">
         <Show
           when={props.tray}
           fallback={

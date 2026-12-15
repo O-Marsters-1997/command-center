@@ -33,7 +33,7 @@ export function InProgress(props: { items: TrayItem[]; progress: ActivityProgres
 
   return (
     <>
-      <section id="in-progress" data-part="ac-progress">
+      <section id="in-progress" data-component="in-progress" data-part="ac-progress">
         <SectionHead
           title={props.progress.title}
           count={props.progress.count}

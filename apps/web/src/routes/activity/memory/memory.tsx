@@ -307,6 +307,7 @@ export function Memory() {
   return (
     <section
       id="mem"
+      data-component="memory"
       class="rounded-lg bg-raised px-4 py-3.5 shadow-hairline-outer"
       aria-labelledby="mem-h"
       data-part="ac-mem"

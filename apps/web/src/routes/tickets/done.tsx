@@ -18,7 +18,7 @@ export function DoneFilters(props: { done: DoneTab }) {
   const location = useLocation();
   const search = (q: string) => navigate(searchedPath(location.pathname, location.search, q));
   return (
-    <div class="mb-3 flex flex-wrap items-center gap-3">
+    <div class="mb-3 flex flex-wrap items-center gap-3" data-component="done-filters">
       <SearchInput
         aria-label="search done tickets"
         placeholder="Search tickets"
@@ -45,7 +45,7 @@ export function DoneFilters(props: { done: DoneTab }) {
 
 export function DoneList(props: { done: DoneTab }) {
   return (
-    <section aria-label="done tickets">
+    <section aria-label="done tickets" data-component="done-list">
       <p class="mb-2 text-sm text-fg-2" data-done-summary="">
         {props.done.summary}
       </p>
@@ -84,6 +84,7 @@ export function DoneLinkRow(props: { link: DoneLink }) {
       class="mt-4 flex items-center gap-3 rounded-sm border border-border-soft px-3 py-2 text-inherit no-underline hover:bg-surface-2"
       href={props.link.path}
       data-done-link=""
+      data-component="done-link-row"
     >
       <StatusDot word="done" />
       <span class="grid min-w-0 flex-1">

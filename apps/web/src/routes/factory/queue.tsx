@@ -70,7 +70,7 @@ function FeatureWaves(props: { feature: FeatureWavesView }) {
 
 export function QueueTab(props: { view: Factory }) {
   return (
-    <div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-6" data-component="queue-tab">
       <KpiStrip class="[--kpi-cols:5] max-phone:[--kpi-cols:2]">
         <For each={props.view.kpis}>{(kpi) => <Kpi label={kpi.label} value={kpi.value} sub={kpi.sub} />}</For>
       </KpiStrip>
