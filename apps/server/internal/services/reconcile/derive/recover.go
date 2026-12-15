@@ -2,8 +2,11 @@ package derive
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
 const MaxAutoRounds = 2
@@ -23,45 +26,44 @@ type AutoHistory struct {
 	LastTip SHA
 }
 
-type Feedback struct {
-	Ticket TicketURL
-	Kind   workflow.InputKind
-	Key    string
-	Cause  FollowUpCause
-	Red    []workflow.RedCheck
+type AutoFollowUp struct {
+	Ticket  TicketURL
+	Cause   FollowUpCause
+	Tip     SHA
+	LogPath string
 }
 
-func (s Snapshot) Feedback() []Feedback {
-	var out []Feedback
+func (s Snapshot) AutoFollowUps() []AutoFollowUp {
+	var out []AutoFollowUp
 	for _, e := range s.Entries {
-		if len(s.intents[e.Ticket.URL]) > 0 {
+		auto, ok := s.autoCandidate(e)
+		if !ok {
 			continue
 		}
-		if f, ok := s.feedbackFor(e); ok {
-			out = append(out, f)
+		history := s.auto[e.Ticket.URL]
+		if history.Rounds >= MaxAutoRounds || history.LastTip == auto.Tip || len(s.intents[e.Ticket.URL]) > 0 {
+			continue
 		}
+		out = append(out, auto)
 	}
 	return out
 }
 
-func (s Snapshot) feedbackFor(e Entry) (Feedback, bool) {
-	switch e.State {
-	case RefreshConflicted:
-		at, ok := s.Conflict(e.Ticket.URL).Get()
-		key := fmt.Sprintf("conflict %s %s", at.BranchTip, at.BaseTip)
-		return Feedback{Ticket: e.Ticket.URL, Kind: workflow.InputConflict, Key: key}, ok
-	case CIFailed:
-		push, ok := e.LastPush.Get()
-		red := e.RedChecks(s.obs.PRs[e.Ticket.Ref()].Checks)
-		if !ok || len(red) == 0 || s.auto[e.Ticket.URL].Rounds >= MaxAutoRounds {
-			return Feedback{}, false
-		}
-		return Feedback{
-			Ticket: e.Ticket.URL, Kind: workflow.InputCILog, Key: "ci " + string(push.PushedTip),
-			Cause: CauseCIFailed, Red: red,
-		}, true
+func (s Snapshot) autoCandidate(e Entry) (AutoFollowUp, bool) {
+	if e.State == VerificationFailed {
+		fact, ok := s.verifyFacts[e.Ticket.URL]
+		return AutoFollowUp{Ticket: e.Ticket.URL, Cause: CauseVerifyFailed, Tip: fact.Tip, LogPath: fact.LogPath}, ok
 	}
-	return Feedback{}, false
+	push, ok := e.LastPush.Get()
+	if e.State != CIFailed || !ok {
+		return AutoFollowUp{}, false
+	}
+	checks := s.obs.PRs[e.Ticket.Ref()].Checks
+	red := e.RedChecks(checks)
+	if len(red) == 0 || slices.ContainsFunc(red, func(c workflow.RedCheck) bool { return checks[c.Name].Attempt <= 1 }) {
+		return AutoFollowUp{}, false
+	}
+	return AutoFollowUp{Ticket: e.Ticket.URL, Cause: CauseCIFailed, Tip: push.PushedTip}, true
 }
 
 func parkExhausted(state State, reason Reason, history AutoHistory) (State, Reason) {
@@ -89,4 +91,27 @@ func (s Snapshot) AutoRemovals() []TicketURL {
 func (s Snapshot) Undoable(url TicketURL) bool {
 	e, ok := s.Entry(url)
 	return ok && e.State != PRMerged
+}
+
+type Rerun struct {
+	Ticket     TicketURL
+	LaunchID   int64
+	DetailsURL string
+}
+
+func (s Snapshot) Reruns() []Rerun {
+	var out []Rerun
+	for _, e := range s.Entries {
+		pr := s.obs.PRs[e.Ticket.Ref()]
+		if pr.State != Open {
+			continue
+		}
+		for _, name := range slices.Sorted(maps.Keys(pr.Checks)) {
+			c := pr.Checks[name]
+			if c.Attempt == 1 && ToVerdictCheckState(c) == verdict.Failure {
+				out = append(out, Rerun{Ticket: e.Ticket.URL, LaunchID: e.LaunchID, DetailsURL: c.DetailsURL})
+			}
+		}
+	}
+	return out
 }

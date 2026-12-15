@@ -166,9 +166,9 @@ func TestBuildRailGroups(t *testing.T) {
 			wantGlyph derive.GlyphWord
 			wantTrail string
 		}{
-			{"queued", queued, derive.GlyphPending, "Resolve conflict queued"},
-			{"running", running, derive.GlyphRunning, "Resolving…"},
-			{"failed", failed, derive.GlyphFailed, "Resolve conflict failed"},
+			{"queued", queued, derive.GlyphPending, "Refresh queued"},
+			{"running", running, derive.GlyphRunning, "Refreshing…"},
+			{"failed", failed, derive.GlyphFailed, "Refresh failed"},
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()

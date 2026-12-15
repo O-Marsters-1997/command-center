@@ -63,12 +63,13 @@ func (l *Loop) applyFollowUpIntents(
 			return failedWith(untrackedTicket), nil
 		}
 		picked := reconcile.DecodeFollowUpPayload(intent.Payload)
-		return l.followUpOne(ctx, snap, t, ticket, picked)
+		return l.followUpOne(ctx, snap, t, ticket, picked, derive.CauseNone)
 	})
 }
 
 func (l *Loop) followUpOne(
-	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket, picked reconcile.FollowUpPayload,
+	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
+	picked reconcile.FollowUpPayload, cause derive.FollowUpCause,
 ) (handled, error) {
 	url := derive.TicketURL(ticket.URL)
 	if t.obs.Runs[url].Alive {
@@ -92,12 +93,20 @@ func (l *Loop) followUpOne(
 		in.Kind = reconcile.InputReviewComments
 		in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
 	}
+	var logs string
+	if launched.State.FailingChecks() {
+		if logs, err = l.failedLogs(ctx, ticket, launched, t.obs); err != nil {
+			return handled{}, err
+		}
+	}
 	next := begin.workflow.Next(t.input.Passes[url], in)
 	if next.Kind != reconcile.NextRun {
 		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused, string(next.Reason))
 	}
 	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
 		spec.review = picked.Comments
+		spec.cause = cause
+		spec.prompt += logs
 		spec.choice = launched.Ticket.Choice
 		if picked.Model != "" {
 			spec.choice.Model = picked.Model

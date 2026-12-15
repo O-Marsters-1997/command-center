@@ -51,6 +51,7 @@ var (
 	ErrIntentTooLate = store.ErrIntentTooLate
 	ParseEffort      = workflow.ParseEffort
 	AllEfforts       = workflow.AllEfforts
+	ComposeFixCI     = workflow.ComposeFixCI
 	ClassifyPaths    = delivery.Classify
 
 	DecodeFollowUpPayload = store.DecodeFollowUpPayload

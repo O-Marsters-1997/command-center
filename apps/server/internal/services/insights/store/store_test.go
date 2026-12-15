@@ -127,7 +127,7 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 			Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Feature: "feat-a", FirstRunAt: first, MergedAt: mergedAt,
 			WeightUSD: 3, Tokens: 70, ToolCalls: 6, Recorded: true,
 			Loads:          []derive.SkillLoad{{Skill: "tdd", Order: 0, Tokens: 50}, {Skill: "review", Order: 1, Tokens: 2}},
-			FollowUpTokens: 5, ResolveTokens: 3,
+			FollowUpTokens: 8,
 			Pushes: []derive.PushFact{
 				{At: mergedAt.Add(-4 * time.Hour), Verdict: derive.PushRed},
 				{At: mergedAt.Add(-3 * time.Hour), Verdict: derive.PushGreen},
