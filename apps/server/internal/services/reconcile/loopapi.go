@@ -11,6 +11,7 @@ type (
 	WorkflowRef  = workflow.Ref
 	Step         = workflow.Step
 	StepRun      = workflow.StepRun
+	Input        = workflow.Input
 	StepEvidence = workflow.StepEvidence
 	ResolveBrief = workflow.ResolveBrief
 
