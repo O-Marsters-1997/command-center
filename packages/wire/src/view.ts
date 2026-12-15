@@ -1366,6 +1366,7 @@ export interface SettingsCopy {
   empty_hint: string;
   clear: string;
   undo: string;
+  undone: string;
   reset: string;
 }
 export interface SettingsNavGroup {
@@ -1402,6 +1403,16 @@ export interface SettingRow {
   default: string;
   can_reset: boolean;
   keywords: string[];
+}
+export interface SettingWrite {
+  key: settings.Key;
+  value: string;
+  reset: boolean;
+}
+export interface SettingSaved {
+  toast: string;
+  row: SettingRow;
+  undo: SettingWrite;
 }
 
 //////////

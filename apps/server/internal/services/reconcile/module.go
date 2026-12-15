@@ -66,6 +66,8 @@ func New(st *store.Store, spender Spender, cfg config.Config, workflows map[stri
 	}
 }
 
+func (m *Module) ConfigDaemon() derive.Daemon { return m.base }
+
 func (m *Module) Load(ctx context.Context) (derive.Input, error) {
 	in, err := m.PlanInput(ctx)
 	if err != nil {

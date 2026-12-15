@@ -148,6 +148,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/launch/preview", formRoute(s, s.launchPreview))
 	mux.Handle("POST /api/verb", s.handle(handlers.ServeFunc(handlers.DecodeForm[verbForm], s.verb, s.respondVerb)))
 	mux.Handle("POST /api/verb/undo", formRoute(s, s.verbUndo))
+	mux.Handle("POST /api/settings", formRoute(s, s.saveSetting))
 	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
 	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
 	mux.Handle("POST /api/ticket", s.handle(s.handleTicket))
