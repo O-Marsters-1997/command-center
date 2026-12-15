@@ -215,7 +215,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
         <Show when={!phone() && panelNode()}>
           {(node) => (
             <aside
-              class="grid w-[400px] flex-none content-start gap-2 rounded border border-border bg-surface p-4"
+              class="grid w-[400px] flex-none content-start gap-2 rounded-sm border border-border bg-surface p-4"
               aria-label="ticket"
             >
               <div class="flex items-center gap-2">

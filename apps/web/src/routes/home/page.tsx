@@ -349,7 +349,7 @@ function Recap(props: { home: HomeView }) {
         <Show
           when={props.home.console}
           fallback={
-            <details class="rounded-md border border-border" data-block="recap">
+            <details class="rounded-xs border border-border" data-block="recap">
               <summary class="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm">
                 <StatusDot word="done" />
                 <span class="grid min-w-0 gap-0.5">
