@@ -5,6 +5,7 @@ factory:
   maxFixRounds: 2
   onFailure: fix
   messages: implement
+  pullRequest: pr
   steps:
     - name: setup
       command: setup

@@ -27,6 +27,13 @@ func New(pool *pgxpool.Pool) *Store {
 
 func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
 
+func pullRequest(t pgtype.Text) option.Option[workflow.StepName] {
+	if !t.Valid {
+		return option.None[workflow.StepName]()
+	}
+	return option.Some(workflow.StepName(t.String))
+}
+
 func (s *Store) Apply(ctx context.Context, w workflow.Workflow, source string, now time.Time) (revision int, changed bool, err error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -60,7 +67,8 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 	}
 	err = q.InsertWorkflowRevision(ctx, sqlc.InsertWorkflowRevisionParams{
 		Workflow: w.Ref.Name, Revision: revision, Hash: w.Hash, MaxFixRounds: int32(w.MaxFixRounds),
-		OnFailure: text(string(w.OnFailure.UnwrapOr(""))), Messages: text(string(w.Messages)), Source: source,
+		OnFailure: text(string(w.OnFailure.UnwrapOr(""))), Messages: text(string(w.Messages)),
+		PullRequest: text(string(w.PullRequest.UnwrapOr(""))), Source: source,
 		CreatedAt: pgtype.Timestamptz{Time: now.UTC(), Valid: true},
 	})
 	if err != nil {
@@ -135,6 +143,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 		if h.OnFailure.Valid {
 			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
 		}
+		w.PullRequest = pullRequest(h.PullRequest)
 		out[h.Name] = w
 	}
 	for _, st := range steps {
@@ -187,6 +196,7 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 		if h.OnFailure.Valid {
 			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
 		}
+		w.PullRequest = pullRequest(h.PullRequest)
 		out[ref] = w
 	}
 	for _, st := range steps {

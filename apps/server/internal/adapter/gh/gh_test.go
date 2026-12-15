@@ -376,8 +376,12 @@ func TestCLI_IssueTitles(t *testing.T) {
 	})
 }
 
-func TestCLI_Create(t *testing.T) {
+func TestCLI_CreatePR(t *testing.T) {
 	t.Parallel()
+
+	req := gh.CreatePR{Base: "main", Head: "cc-1-x", Title: "T", Body: "B"}
+	protectedReq := req
+	protectedReq.Labels = []string{"cc-protected"}
 
 	t.Run("creates keep-open before passing it, so a repo without the label opens the PR", func(t *testing.T) {
 		t.Parallel()
@@ -387,12 +391,12 @@ func TestCLI_Create(t *testing.T) {
 			return nil, nil
 		})
 
-		if err := cli.Create(t.Context(), "/wt", "main", "", false, nil); err != nil {
-			t.Fatalf("Create() error = %v", err)
+		if _, err := cli.CreatePR(t.Context(), "/wt", req); err != nil {
+			t.Fatalf("CreatePR() error = %v", err)
 		}
 		want := [][]string{
 			{"label", "create", "keep-open", "--force"},
-			{"pr", "create", "--base", "main", "--fill", "--label", "keep-open"},
+			{"pr", "create", "--base", "main", "--head", "cc-1-x", "--label", "keep-open", "--title", "T", "--body", "B"},
 		}
 		if diff := cmp.Diff(want, calls); diff != "" {
 			t.Errorf("gh calls mismatch (-want +got):\n%s", diff)
@@ -407,13 +411,16 @@ func TestCLI_Create(t *testing.T) {
 			return nil, nil
 		})
 
-		if err := cli.Create(t.Context(), "/wt", "main", "", false, []string{"cc-protected"}); err != nil {
-			t.Fatalf("Create() error = %v", err)
+		if _, err := cli.CreatePR(t.Context(), "/wt", protectedReq); err != nil {
+			t.Fatalf("CreatePR() error = %v", err)
 		}
 		want := [][]string{
 			{"label", "create", "keep-open", "--force"},
 			{"label", "create", "cc-protected", "--force"},
-			{"pr", "create", "--base", "main", "--fill", "--label", "keep-open", "--label", "cc-protected"},
+			{
+				"pr", "create", "--base", "main", "--head", "cc-1-x", "--label", "keep-open", "--label", "cc-protected",
+				"--title", "T", "--body", "B",
+			},
 		}
 		if diff := cmp.Diff(want, calls); diff != "" {
 			t.Errorf("gh calls mismatch (-want +got):\n%s", diff)
@@ -429,8 +436,8 @@ func TestCLI_Create(t *testing.T) {
 			return nil, errGH
 		})
 
-		if err := cli.Create(t.Context(), "/wt", "main", "", false, []string{"cc-protected"}); !errors.Is(err, errGH) {
-			t.Errorf("Create() error = %v, want %v", err, errGH)
+		if _, err := cli.CreatePR(t.Context(), "/wt", protectedReq); !errors.Is(err, errGH) {
+			t.Errorf("CreatePR() error = %v, want %v", err, errGH)
 		}
 	})
 }

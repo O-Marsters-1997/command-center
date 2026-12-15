@@ -83,7 +83,7 @@ func TestPush(t *testing.T) {
 		}
 
 		f.tick(t)
-		if got := len(f.Forge.Calls("Create")); got != 1 {
+		if got := len(f.Forge.Calls("CreatePR")); got != 1 {
 			t.Errorf("Create calls after a second tick = %d, want 1", got)
 		}
 	})
@@ -146,7 +146,7 @@ func TestPush(t *testing.T) {
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.tick(t)
 
-		calls := f.Forge.Calls("Create")
+		calls := f.Forge.Calls("CreatePR")
 		if len(calls) != 1 {
 			t.Fatalf("Create calls = %d, want 1", len(calls))
 		}
@@ -164,7 +164,7 @@ func TestPush(t *testing.T) {
 		f.seedAgentPush(t)
 		f.tick(t)
 
-		calls := f.Forge.Calls("Create")
+		calls := f.Forge.Calls("CreatePR")
 		if len(calls) != 1 || len(calls[0].Labels) != 0 || strings.Contains(calls[0].Body, "Protected paths") {
 			t.Errorf("Create calls = %+v, want one with no labels and no protected section", calls)
 		}
@@ -244,7 +244,7 @@ func TestPush(t *testing.T) {
 				facts[derive.TicketURL(f.Ticket.URL)].Failed, f.pushedTip(t))
 		}
 		f.tick(t)
-		if got := len(f.Forge.Calls("Create")); got != 1 {
+		if got := len(f.Forge.Calls("CreatePR")); got != 1 {
 			t.Errorf("Create calls after an automatic tick = %d, want 1", got)
 		}
 
@@ -254,7 +254,7 @@ func TestPush(t *testing.T) {
 		})
 		f.tick(t)
 
-		if got := len(f.Forge.Calls("Create")); got != 2 {
+		if got := len(f.Forge.Calls("CreatePR")); got != 2 {
 			t.Fatalf("Create calls after retry-push = %d, want 2", got)
 		}
 		if f.pushedTip(t) == "" {

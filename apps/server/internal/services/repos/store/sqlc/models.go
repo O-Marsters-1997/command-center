@@ -226,6 +226,7 @@ type WorkflowRevision struct {
 	Source       string
 	CreatedAt    pgtype.Timestamptz
 	Messages     pgtype.Text
+	PullRequest  pgtype.Text
 }
 
 type WorkflowStep struct {

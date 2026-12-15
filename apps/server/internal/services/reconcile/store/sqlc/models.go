@@ -226,6 +226,7 @@ type WorkflowRevision struct {
 	Source       string
 	CreatedAt    time.Time
 	Messages     sql.NullString
+	PullRequest  sql.NullString
 }
 
 type WorkflowStep struct {

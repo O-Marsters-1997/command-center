@@ -65,6 +65,7 @@ func workflowLines(w workflow.Workflow) []string {
 		fmt.Sprintf("maxFixRounds: %d", w.MaxFixRounds),
 		"onFailure: " + string(w.OnFailure.UnwrapOr("")),
 		"messages: " + string(w.Messages),
+		"pullRequest: " + string(w.PullRequest.UnwrapOr("")),
 	}
 	for _, s := range w.Steps {
 		lines = append(lines, fmt.Sprintf("step %s command=%s model=%s tools=%s writes=%t resumes=%t",

@@ -11,7 +11,7 @@ import (
 )
 
 type Call struct {
-	Method, Repo, Branch, Base, Body, Issue, URL string
+	Method, Repo, Branch, Base, Title, Body, Issue, URL string
 	Draft                                        bool
 	Number                                       int
 	Labels                                       []string
@@ -123,13 +123,16 @@ func (f *Forge) Rerun(_ context.Context, repo, detailsURL string) error {
 	return nil
 }
 
-func (f *Forge) Create(_ context.Context, repo, base, body string, draft bool, labels []string) error {
-	f.Record(Call{Method: "Create", Repo: repo, Base: base, Body: body, Draft: draft, Labels: labels})
+func (f *Forge) CreatePR(_ context.Context, repo string, req gh.CreatePR) (gh.PR, error) {
+	f.Record(Call{
+		Method: "CreatePR", Repo: repo, Branch: req.Head, Base: req.Base, Title: req.Title, Body: req.Body,
+		Draft: req.Draft, Labels: req.Labels,
+	})
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	branch, ok := f.checkouts[repo]
 	if !ok {
-		return fmt.Errorf("create pull request: no seeded checkout at %s", repo)
+		return gh.PR{}, fmt.Errorf("create pull request: no seeded checkout at %s", repo)
 	}
 	number := 1
 	for _, pr := range f.prs {
@@ -138,11 +141,12 @@ func (f *Forge) Create(_ context.Context, repo, base, body string, draft bool, l
 	if f.prs == nil {
 		f.prs = map[string]gh.PR{}
 	}
-	f.prs[branch] = gh.PR{
-		Number: number, HeadRef: branch, BaseRef: base, IsDraft: draft, State: gh.Open,
-		Labels: append([]string{"keep-open"}, labels...),
+	created := gh.PR{
+		Number: number, HeadRef: branch, BaseRef: req.Base, IsDraft: req.Draft, State: gh.Open,
+		Labels: append([]string{"keep-open"}, req.Labels...), Title: req.Title,
 	}
-	return nil
+	f.prs[branch] = created
+	return created, nil
 }
 
 func (f *Forge) Ready(_ context.Context, repo, branch string) error {

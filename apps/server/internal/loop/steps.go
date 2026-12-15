@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -107,9 +108,8 @@ func (l *Loop) recordFactoryOutcome(
 	switch next := w.Next(history, reconcile.Input{}); next.Kind {
 	case reconcile.NextDone:
 		kind = reconcile.EventFactoryDone
-		_, fromStep := delivery.ParsePR(evidence.Handoff.UnwrapOr(""))
 		detail, err = reconcile.FactoryDonePayload{
-			Workflow: w.Ref.Name, Revision: w.Ref.Revision, PRFromStep: fromStep,
+			Workflow: w.Ref.Name, Revision: w.Ref.Revision, PRFromStep: next.PR.IsSome(),
 		}.Encode()
 	case reconcile.NextPark:
 		kind = reconcile.EventFactoryParked
@@ -234,14 +234,35 @@ func (l *Loop) tailOf(path string) string {
 	return strings.ToValidUTF8(string(buf[:n]), "")
 }
 
-func (l *Loop) prBody(t *tick, url derive.TicketURL, stacked string) string {
-	handoff := strings.TrimSpace(l.readHandoff(t.input.Runs[url].ID).UnwrapOr(""))
-	switch {
-	case handoff == "":
-		return stacked
-	case stacked == "":
-		return handoff
-	default:
-		return stacked + "\n\n" + handoff
+func (l *Loop) pullRequest(
+	ctx context.Context, tk *tick, t derive.Ticket, repoPath, base string,
+) (delivery.PullRequest, error) {
+	if w, ok := tk.input.Workflows[tk.input.Runs[t.URL].Workflow]; ok {
+		pass := slices.Clone(w.Pass(tk.input.Passes[t.URL]))
+		for i := range pass {
+			if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
+				pass[i].Evidence.Handoff = handoff
+			}
+		}
+		if pr := w.Next(pass, reconcile.Input{}).PR; pr.IsSome() {
+			return pr.Unwrap(), nil
+		}
 	}
+	subjects, err := git.CommitSubjects(ctx, repoPath, "origin/"+base, t.Branch)
+	if err != nil {
+		return delivery.PullRequest{}, err
+	}
+	commits := make([]delivery.Commit, len(subjects))
+	for i, s := range subjects {
+		commits[i] = delivery.Commit{Subject: s}
+	}
+	title := tk.obs.Titles[t.URL]
+	if title == "" {
+		title = t.Branch
+	}
+	return delivery.DefaultPR(title, commits), nil
+}
+
+func joinBody(stacked, body string) string {
+	return strings.TrimSpace(stacked + "\n\n" + body)
 }

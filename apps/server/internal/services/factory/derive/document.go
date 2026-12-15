@@ -32,6 +32,7 @@ type FactoryDoc struct {
 	MaxFixRounds int       `yaml:"maxFixRounds" json:"maxFixRounds"`
 	OnFailure    string    `yaml:"onFailure,omitempty" json:"onFailure,omitempty"`
 	Messages     string    `yaml:"messages,omitempty" json:"messages,omitempty"`
+	PullRequest  string    `yaml:"pullRequest,omitempty" json:"pullRequest,omitempty"`
 	Steps        []StepDoc `yaml:"steps" json:"steps"`
 }
 
@@ -61,6 +62,10 @@ func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
 		OnFailure:    option.None[workflow.StepName](),
 		Steps:        make([]workflow.Step, len(d.Factory.Steps)),
 		Messages:     workflow.StepName(d.Factory.Messages),
+		PullRequest:  option.None[workflow.StepName](),
+	}
+	if d.Factory.PullRequest != "" {
+		w.PullRequest = option.Some(workflow.StepName(d.Factory.PullRequest))
 	}
 	if d.Factory.OnFailure != "" {
 		w.OnFailure = option.Some(workflow.StepName(d.Factory.OnFailure))
@@ -115,6 +120,9 @@ func (d Document) validate() error {
 	}
 	if m := d.Factory.Messages; m != "" && !seen[m] {
 		return fmt.Errorf("factory.messages names %q, which is not a step", m)
+	}
+	if p := d.Factory.PullRequest; p != "" && !seen[p] {
+		return fmt.Errorf("factory.pullRequest names %q, which is not a step", p)
 	}
 	return nil
 }

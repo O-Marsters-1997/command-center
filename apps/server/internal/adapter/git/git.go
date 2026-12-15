@@ -203,6 +203,14 @@ func CommitsSince(ctx context.Context, repoPath, baselineSHA, ref string) (int, 
 	return n, nil
 }
 
+func CommitSubjects(ctx context.Context, repoPath, base, ref string) ([]string, error) {
+	out, err := git(ctx, repoPath, "log", "--reverse", "--format=%s", base+".."+ref)
+	if err != nil {
+		return nil, fmt.Errorf("list commit subjects %s..%s: %w", base, ref, err)
+	}
+	return lines(out), nil
+}
+
 // RemovalState identifies which worktree removal check can be made after GitHub's
 // delete-branch-on-merge may have pruned the remote ref.
 type RemovalState int
