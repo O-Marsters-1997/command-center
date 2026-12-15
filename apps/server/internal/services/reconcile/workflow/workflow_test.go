@@ -47,7 +47,7 @@ func TestWorkflow_Next(t *testing.T) {
 		{
 			name: "skipped command step passes",
 			pass: []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", skipped)},
-			kind: workflow.NextRun, step: "fix",
+			kind: workflow.NextRun, step: "pr",
 		},
 		{
 			name: "failed check runs fix",
