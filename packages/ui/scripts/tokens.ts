@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { hashTokens, planSync } from "./sync-tokens";
 
 type Typography = {
   fontFamily: string;
@@ -184,23 +185,46 @@ export const renderFrontMatter = (markdown: string, source: TokenSource) => {
   return `---\n${lines.join("\n")}\n---${markdown.slice(match[0].length)}`;
 };
 
-if (import.meta.main) {
-  const root = resolve(import.meta.dir, "../../..");
-  const source = parseTokensCss(readFileSync(join(root, "packages/ui/tokens.css"), "utf8"));
+const readIfPresent = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+
+export const runTokens = (root: string, check: boolean): number => {
+  const appPath = join(root, "packages/ui/tokens.css");
   const designPath = join(root, "DESIGN.md");
+  const protoDir = join(root, "design/prototype");
+  const syncedPath = join(root, "design/.tokens-synced");
+  const hasProto = existsSync(protoDir);
+  const appCurrent = readFileSync(appPath, "utf8");
+  const proto = hasProto ? readIfPresent(join(protoDir, "tokens.css")) : null;
+  const plan = hasProto ? planSync(appCurrent, proto, readIfPresent(syncedPath)) : { kind: "noop" as const };
+  if (plan.kind === "conflict") {
+    console.error(`tokens: tokens.css and the prototype copy both changed; reconcile by hand\n${plan.diff}`);
+    return 1;
+  }
+  const appCss = plan.kind === "adopt" ? proto! : appCurrent;
+  const source = parseTokensCss(appCss);
+  const design = renderFrontMatter(readFileSync(designPath, "utf8"), source);
   const outputs: [string, string][] = [
     [join(root, "packages/ui/src/theme.css"), themeCss(source)],
     [join(root, "packages/ui/src/merge-theme.ts"), mergeThemeTs(source)],
-    [designPath, renderFrontMatter(readFileSync(designPath, "utf8"), source)],
+    [designPath, design],
   ];
-  if (process.argv.includes("--check")) {
-    const stale = outputs.filter(([path, text]) => readFileSync(path, "utf8") !== text).map(([path]) => path);
+  if (hasProto) outputs.push([join(protoDir, "tokens.css"), appCss], [join(protoDir, "DESIGN.md"), design]);
+  if (check) {
+    const stale = outputs.filter(([path, text]) => readIfPresent(path) !== text).map(([path]) => path);
+    if (plan.kind === "adopt") stale.push(appPath);
     if (stale.length > 0) {
       console.error(`tokens: stale, run just tokens: ${stale.join(", ")}`);
-      process.exit(1);
+      return 1;
     }
-  } else {
-    for (const [path, text] of outputs) writeFileSync(path, text);
-    console.log("tokens: wrote theme.css, merge-theme.ts and the DESIGN.md front matter");
+    return 0;
   }
+  if (plan.kind === "adopt") writeFileSync(appPath, appCss);
+  for (const [path, text] of outputs) writeFileSync(path, text);
+  if (hasProto) writeFileSync(syncedPath, hashTokens(appCss));
+  console.log(`tokens: wrote theme.css, merge-theme.ts and the DESIGN.md front matter${hasProto ? ", and synced the prototype" : ""}`);
+  return 0;
+};
+
+if (import.meta.main) {
+  process.exit(runTokens(resolve(import.meta.dir, "../../.."), process.argv.includes("--check")));
 }
