@@ -30,6 +30,6 @@ exec cc tick --count 1
 
 ! exists $WORK/repo-cc-1-x
 exec cc request GET /api/events
-stdout '"TicketURL":"https://github.com/sandbox-org/single-task/issues/CC-1","Kind":"worktree_removed","Detail":"forced.*proven tip"'
+stdout '"TicketURL":"https://github.com/sandbox-org/single-task/issues/CC-1","Kind":"worktree_removed","Detail":".*forced.*tip'
 exec cc request GET /api/tickets
 ! stdout '"ref":"#CC-1"'

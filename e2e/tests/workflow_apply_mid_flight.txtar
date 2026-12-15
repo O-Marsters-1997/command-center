@@ -1,0 +1,23 @@
+# Applying a changed workflow while a ticket is running adds a revision but leaves the running
+# ticket's run on the revision it was launched under.
+
+cc-init-repo
+cc-config single-task-sleeps
+cc-fake-gh no-prs
+
+exec cc import project:single-task
+exec cc tick --count 1
+exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
+exec cc tick --count 1
+exec cc tick --count 1
+cc-wait agent.log 'sleeps.sh'
+
+cc-sql 'SELECT workflow || chr(64) || workflow_revision FROM runs' 'v0@1'
+
+exec cc request -json '{"document":"YXBpVmVyc2lvbjogY2N4L3YxCmtpbmQ6IFdvcmtmbG93Cm5hbWU6IHYwCmZhY3Rvcnk6CiAgbWVzc2FnZXM6IGltcGxlbWVudAogIHN0ZXBzOgogICAgLSBuYW1lOiBpbXBsZW1lbnQKICAgICAgbW9kZWw6IGhhaWt1CiAgICAgIHJlc3VtZXM6IHRydWUK"}' POST /api/workflows
+stdout '"revision":2'
+stdout '"changed":true'
+
+exec cc tick --count 1
+cc-sql 'SELECT (revision > 1)::text FROM workflows WHERE name = ''v0''' 'true'
+cc-sql 'SELECT workflow || chr(64) || workflow_revision FROM runs' 'v0@1'

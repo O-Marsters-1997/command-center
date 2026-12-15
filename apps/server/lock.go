@@ -36,6 +36,9 @@ func Lock(path string) (*Flock, error) {
 }
 
 func (l *Flock) Close() error {
+	if l == nil {
+		return nil
+	}
 	if err := syscall.Flock(int(l.f.Fd()), syscall.LOCK_UN); err != nil {
 		return errors.Join(fmt.Errorf("release flock: %w", err), l.f.Close())
 	}

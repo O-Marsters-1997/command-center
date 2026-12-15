@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rogpeppe/go-internal/testscript"
 
@@ -99,10 +100,28 @@ func TestScripts(t *testing.T) {
 			"cc-fake-gh-head": ccFakeGhHead,
 			"cc-daemon":       ccDaemon,
 			"cc-wait":         ccWait,
+			"cc-sql":          ccSQL,
 		},
 		RequireExplicitExec: true,
 		RequireUniqueNames:  true,
 	})
+}
+
+func ccSQL(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 2 {
+		ts.Fatalf("usage: cc-sql <query returning one text column> <expected rows, comma-joined>")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, ts.Getenv("CC_DATABASE_URL"))
+	ts.Check(err)
+	defer pool.Close()
+	rows, err := pool.Query(ctx, args[0])
+	ts.Check(err)
+	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	ts.Check(err)
+	if joined := strings.Join(got, ","); joined != args[1] {
+		ts.Fatalf("cc-sql %q = %q, want %q", args[0], joined, args[1])
+	}
 }
 
 func ccWait(ts *testscript.TestScript, neg bool, args []string) {
