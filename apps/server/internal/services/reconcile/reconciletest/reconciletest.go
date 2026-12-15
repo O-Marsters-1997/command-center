@@ -96,10 +96,10 @@ type RunOpts struct {
 	ExitCode  option.Option[int]
 	Cost      option.Option[float64]
 
-	PromptHash   string
-	BaselineSHA  string
-	Step         workflow.StepName
-	Workflow     workflow.Ref
+	PromptHash  string
+	BaselineSHA string
+	Step        workflow.StepName
+	Workflow    workflow.Ref
 
 	Alive      bool
 	ObservedAt time.Time

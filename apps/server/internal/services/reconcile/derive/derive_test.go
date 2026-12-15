@@ -260,7 +260,7 @@ func deriveWorkflowPass(t *testing.T) {
 			pass: []workflow.StepRun{run("read", passed)}, state: derive.Queued, reason: "next step: check", wantFlown: true,
 		},
 		{
-			name: "a launch with no run starts on the launch's pinned revision",
+			name:     "a launch with no run starts on the launch's pinned revision",
 			launched: v1r2.Ref, state: derive.Queued, reason: "next step: scout", wantFlown: true,
 		},
 		{
