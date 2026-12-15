@@ -16,6 +16,9 @@ type (
 	PathPolicy = delivery.Policy
 
 	RunSession = store.RunSession
+
+	WorktreeRemovedPayload       = store.WorktreeRemovedPayload
+	RemoveWorktreeRefusedPayload = store.RemoveWorktreeRefusedPayload
 )
 
 const (

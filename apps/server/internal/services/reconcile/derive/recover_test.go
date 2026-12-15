@@ -97,9 +97,8 @@ func TestSnapshot_AutoRemovals(t *testing.T) {
 			refusals: map[derive.TicketURL]derive.RemovalRefusal{first.URL: {Detail: "worktree is dirty", At: now}}},
 		{name: "removal refused long ago", pr: derive.Merged, worktrees: checkedOut,
 			refusals: map[derive.TicketURL]derive.RemovalRefusal{first.URL: {
-				Detail: "worktree is dirty", At: now.Add(-derive.RemovalRetryAfter),
-			}},
-			want: []derive.TicketURL{first.URL}},
+				Detail: "worktree is dirty", At: now.Add(-24 * time.Hour),
+			}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
