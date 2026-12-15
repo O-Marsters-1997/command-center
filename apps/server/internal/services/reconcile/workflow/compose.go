@@ -65,25 +65,6 @@ type RedCheck struct {
 	DetailsURL string
 }
 
-func ComposeFixCI(checks []RedCheck) string {
-	var b strings.Builder
-	b.WriteString("CI is failing on this branch. Fix the failing checks:\n\n")
-	for _, c := range checks {
-		fmt.Fprintf(&b, "- %s", c.Name)
-		if c.DetailsURL != "" {
-			fmt.Fprintf(&b, ": %s", c.DetailsURL)
-		}
-		b.WriteString("\n")
-	}
-	b.WriteString("\nReproduce each failure locally, fix its cause and commit.")
-	return b.String()
-}
-
-func ComposeFixVerify(tail string) string {
-	return fmt.Sprintf("The verify command failed on this branch's tip. Fix what it reports, "+
-		"re-run it locally and commit. Its output ended:\n\n```\n%s\n```", strings.TrimRight(tail, "\n"))
-}
-
 func ComposeFollowUp(text string) string {
 	return fmt.Sprintf(
 		"You were not given a fresh worktree. This one already carries a branch, a diff and a git history "+
@@ -176,28 +157,25 @@ func resumeFraming(text string, after Outcome) string {
 	return fmt.Sprintf("The owner's follow-up instruction:\n\n%s", text)
 }
 
-type ResolveBrief struct {
-	Title, BaseTitle, BaseBranch string
-	At                           ConflictAt
-	Paths                        []string
-}
-
-const ResolveCommitPrefix = "resolve:"
-
-func ComposeResolve(b ResolveBrief) string {
-	paths := "- " + strings.Join(b.Paths, "\n- ")
-	return fmt.Sprintf(
-		"A refresh merged `origin/%[3]s` into this branch and left the worktree mid-merge with conflicts. "+
-			"Finish that merge.\n\n"+
-			"This branch carries the ticket %[1]q at %[4]s. The base carries %[2]q at %[5]s.\n\n"+
-			"Conflicted paths:\n%[6]s\n\n"+
-			"Resolve each path so both sides' intent survives, run the checks the repo defines for what you "+
-			"touched, run `git add` and `git commit -m` as separate commands, so a failed commit leaves the merge staged. "+
-			"Start the commit subject with %[7]q. If a hook blocks the commit, stop and report it, "+
-			"leaving the merge staged and uncommitted. "+
-			"Do not abort the merge, rebase or force anything, and do not push: the daemon that spawned you "+
-			"verifies the commit and pushes it. Your settings deny `git push` and `gh`.",
-		b.Title, b.BaseTitle, b.BaseBranch, b.At.BranchTip, b.At.BaseTip, paths, ResolveCommitPrefix+" ")
+func (in Input) Section() string {
+	switch in.Kind {
+	case InputMessage:
+		return "## Message from the owner\n\n" + in.Message
+	case InputReviewComments:
+		s := "## Review comments\n\n"
+		if note := strings.TrimSpace(in.Message); note != "" {
+			s += note + "\n\n"
+		}
+		return s + "The comments are attached at `" + in.Attachment.UnwrapOr("") + "`."
+	case InputCILog:
+		return "## Failed CI\n\n" + in.CILog.UnwrapOr("")
+	case InputConflict:
+		c := in.Conflict.UnwrapOr(Conflict{})
+		return fmt.Sprintf("## Merge conflict\n\nThe worktree is mid-merge. Conflicted paths:\n\n- %s",
+			strings.Join(c.Paths, "\n- "))
+	case InputNone:
+	}
+	return ""
 }
 
 func Hash(composed string) string {
