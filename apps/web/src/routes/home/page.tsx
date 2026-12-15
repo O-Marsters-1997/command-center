@@ -398,7 +398,7 @@ export function HomePage() {
             fallback={
               <div
                 data-part="home-cols"
-                class="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_320px]"
+                class="grid max-w-none! items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_320px]"
               >
                 <div class="flex min-w-0 flex-col gap-8">
                   <Show
@@ -418,7 +418,7 @@ export function HomePage() {
                 <aside
                   data-part="home-side"
                   aria-label="Overview"
-                  class="flex min-w-0 flex-col gap-8"
+                  class="flex min-w-0 flex-col gap-8 min-[1100px]:pt-9"
                 >
                   <Usage home={home} />
                   <Features home={home} />
