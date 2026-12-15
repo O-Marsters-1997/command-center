@@ -1,30 +1,38 @@
 # Deployment
 
+## Running the daemon
+
+`just install` builds `ccx` from a clean `origin/main` with the web assets embedded, copies it into
+`~/.local/bin` and restarts the service. `ccx service install|start|stop|restart` manages the
+LaunchAgent that keeps `ccx serve` alive
+([ADR 20](adr/0020-one-ccx-binary-and-the-cli-is-the-contract.md)). `ccx status` reports whether the
+daemon is up, down or waiting for Postgres.
+
 ## What Caddy does
 
 The checked-in `Caddyfile` (repo root) terminates TLS on `$CC_DOMAIN` and reverse-proxies
-everything to `127.0.0.1:7777`, the port cc already binds by default (`apps/server/internal/config/config.go`,
-`defaultPort`). Caddy's automatic HTTPS is the whole TLS story: no certificate handling, no
-bind-address config, and no proxy-header code live in cc itself. `App.Run` keeps binding
-`127.0.0.1` exactly as it does today (`apps/server/app.go`) — Caddy is the only thing that ever
-listens on a public interface.
+everything to `127.0.0.1:7777`, the port the daemon binds by default
+(`apps/server/internal/config/config.go`, `defaultPort`). Caddy's automatic HTTPS is the whole TLS
+story: no certificate handling, no bind-address config and no proxy-header code live in the daemon.
+The daemon always binds `127.0.0.1`, so Caddy is the only thing that listens on a public interface.
 
-## cc never trusts the proxy
+## The daemon never trusts the proxy
 
-Nothing in cc reads `X-Forwarded-For` or `RemoteAddr`, and cc has no login: it trusts the network it
-is reached on ([ADR 18](adr/0018-cc-has-no-login.md)). The Caddyfile carries no `X-Forwarded-*`
-header configuration; nothing on the other end would look at it.
+Nothing in the daemon reads `X-Forwarded-For` or `RemoteAddr`, and there is no login: it trusts the
+network it is reached on ([ADR 20](adr/0020-one-ccx-binary-and-the-cli-is-the-contract.md)). The
+Caddyfile carries no `X-Forwarded-*` header configuration, because nothing on the other end would
+read it.
 
 ## Out of scope
 
-Caddy secures the transport between a browser and cc. It does not touch:
+Caddy secures the transport between a browser and the daemon. It does not touch:
 
 - **Postgres.** Still `cc:cc` with `sslmode=disable` (`apps/server/internal/config/statedir.go`,
-  `defaultDatabaseURL`). Fine on loopback/localhost-only Postgres; not fine if Postgres itself is
-  ever exposed off the box.
-- **`~/.config/command-centre/`.** Holds GitHub credentials and repo checkouts on disk, unencrypted,
-  same as today.
-- **The SSH surface.** Whatever SSH exposure the host already has is untouched by this work.
+  `defaultDatabaseURL`). Fine on loopback-only Postgres, and not fine if Postgres itself is ever
+  exposed off the box.
+- **The data dir.** It holds GitHub credentials and repo checkouts on disk, unencrypted.
+- **The SSH surface.** Whatever SSH exposure the host already has is untouched.
 
-Putting a Caddyfile in front of cc is not a claim that the box is hardened. Whoever can reach the
-Caddy port can drive cc, so expose it only on a network you trust, such as a tailnet.
+Putting a Caddyfile in front of the daemon is not a claim that the box is hardened. Whoever can
+reach the Caddy port can drive Command Centre, so expose it only on a network you trust, such as a
+tailnet.

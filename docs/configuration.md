@@ -31,8 +31,10 @@ sample to copy there; `docs/command-centre.sample.toml` is a read-only variant t
 | `CC_AGENT_COMMAND` | A JSON array that replaces `agent_command` wholesale, for a machine-local wrapper. |
 
 ```sh
-CC_AGENT_COMMAND='["caffeinate","-i","claude","-p","{prompt}","--permission-mode","auto","--append-system-prompt-file","{system_prompt}","--model","{model}"]' just run
+CC_AGENT_COMMAND='["caffeinate","-i","claude","-p","{prompt}","--permission-mode","auto","--append-system-prompt-file","{system_prompt}","--model","{model}"]' ccx serve
 ```
+
+Under launchd (`ccx service install`), set it in the LaunchAgent's environment instead.
 
 ### `agent_command`
 

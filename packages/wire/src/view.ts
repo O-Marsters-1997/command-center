@@ -704,7 +704,7 @@ export interface InboxRow {
   state: plan.State;
   attention: plan.Attention;
   reason: string;
-  session: string; // "" when not resumable (ADR 17)
+  session: string; // "" when not resumable (ADR 18)
   spend_pct: number /* float64 */;
   ctx_pct?: number /* int */;
   question?: plan.Question;

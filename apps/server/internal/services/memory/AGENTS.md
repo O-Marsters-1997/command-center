@@ -15,7 +15,7 @@ memory chart and run badges read.
 
 - `Module`, built with `New(pool, logger)` or `Build(Deps)`.
 - `RecordSample` writes a sample and its processes in one transaction. The loop is the only writer
-  of reconciled state ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
+  of reconciled state ([ADR 8](../../../../../docs/adr/0008-the-loop-owns-reconciled-state.md)).
 - `Prune` deletes at most one batch of samples past seven days of retention.
 - `Peaks` returns the highest-used sample per `window.Step()` bucket.
 - `RunPeaks` returns each run's peak summed RSS and the machine total at that sample.

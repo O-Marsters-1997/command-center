@@ -10,7 +10,7 @@ state; `Load` returns the `derive.Input` it reads.
 `New(st, spender, cfg, workflows)`. `Module` embeds `*store.Store`, so the methods below are the
 store's, promoted; the module's own are `Load`, `Frame`, `Absorb` and `EachTicketEvent`. **Caller**
 is who may call it: `anyone` or `loop` only
-([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
+([ADR 8](../../../../../docs/adr/0008-the-loop-owns-reconciled-state.md)).
 
 | Method | Caller |
 |---|---|

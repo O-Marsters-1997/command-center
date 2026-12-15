@@ -14,7 +14,7 @@ for gauges, the pause check and the weekly fit.
 - `Spend(ctx, now)` returns the latest reading per window, the seven-day fit (windows below
   `spend.MinSamples` omitted) and cc's own runs' cost per window span.
 - `web/view` reads `Spend` for the gauges and the insights scope; no writer is wired yet. The loop is the only writer of reconciled state
-  ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)), so later tickets wire the
+  ([ADR 8](../../../../../docs/adr/0008-the-loop-owns-reconciled-state.md)), so later tickets wire the
   writers through it.
 
 ## Owned tables
