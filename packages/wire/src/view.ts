@@ -394,6 +394,32 @@ export interface SpendPaused {
 }
 
 //////////
+// source: clientcommands.go
+
+export interface ClientComment {
+  id: number /* int64 */;
+  ticket: string;
+  tip: plan.SHA;
+  path: string;
+  line: number /* int */;
+  side: plan.Side;
+  body: string;
+  deleted: boolean;
+}
+export interface FeaturePreviewTicket {
+  url: string;
+  title: string;
+}
+export interface FeaturePreview {
+  feature: string;
+  workflow: string;
+  revision: number /* int */;
+  ready_now: FeaturePreviewTicket[];
+  on_unlock: FeaturePreviewTicket[];
+  refusal?: string;
+}
+
+//////////
 // source: clientticket.go
 
 export interface ClientTicket {

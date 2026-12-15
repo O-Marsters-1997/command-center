@@ -10,7 +10,11 @@ requesting changes.
   the table's CHECK.
 - `Edit(ctx, ticket, id, body)` and `Delete(ctx, ticket, id)` refuse a comment that belongs to
   another ticket with `ErrNotFound`.
-- `Comments(ctx, ticket)` lists a ticket's pending comments in creation order.
+- `Comments(ctx, ticket)` lists a ticket's pending comments in creation order, leaving out
+  soft-deleted ones.
+- `Get(ctx, id)` finds a comment by id alone and reports its ticket and whether it is deleted.
+  `SetDeleted(ctx, id, deleted, at)` soft-deletes or restores it, which is what `ccx comments
+  delete|restore` use so a restore keeps the id.
 - `Comment` is `reconcile.ReviewComment`, the shape the follow-up payload carries.
 - No caller outside `app` uses the module yet.
 
