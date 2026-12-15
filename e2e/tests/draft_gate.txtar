@@ -16,7 +16,7 @@ exec cc tick --count 1
 cc-wait agent-done.log 'commits.sh repo-cc-1-x'
 exec cc tick --count 1
 
-grep 'pr create --base main --fill --label keep-open --draft' $WORK/gh.log
+grep 'pr create --base main --head [^ ]+ --label keep-open --draft --title' $WORK/gh.log
 
 # The gating blocker's own PR is still open, and the consumer's own CI is red: stays drafted.
 cc-fake-gh-head draft-gate-open cc-1-x

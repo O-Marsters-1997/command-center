@@ -194,10 +194,10 @@ func (c CLI) CreatePR(ctx context.Context, repoPath string, pr CreatePR) (PR, er
 		}
 		args = append(args, "--label", label)
 	}
-	args = append(args, "--title", pr.Title, "--body", pr.Body)
 	if pr.Draft {
 		args = append(args, "--draft")
 	}
+	args = append(args, "--title", pr.Title, "--body", pr.Body)
 	out, err := c.Run(ctx, repoPath, args...)
 	if err != nil {
 		return PR{}, fmt.Errorf("create pull request: %w", err)

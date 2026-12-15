@@ -17,14 +17,14 @@ exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent-done.log 'commits.sh repo-cc-1-x'
 exec cc tick --count 1
-grep -count=1 'pr create --base main --fill --label keep-open' $WORK/gh.log
+grep -count=1 'pr create --base main --head [^ ]+ --label keep-open --title' $WORK/gh.log
 
 # The root's PR reads open, so all four descendants cut off origin/cc-1-x, run, and open stacked PRs.
 cc-fake-gh root-open-fanout
 exec cc tick --count 1
 cc-wait agent-done.log 'commits.sh repo-cc-[2-5]-x' 4
 exec cc tick --count 1
-grep -count=4 'pr create --base cc-1-x --fill --label keep-open --body Merge after #42' $WORK/gh.log
+grep -count=4 'pr create --base cc-1-x --head [^ ]+ --label keep-open --title .* --body Merge after #42' $WORK/gh.log
 
 # The human merges the root: main carries cc-1-x's commits and GitHub deletes the branch, so
 # origin/cc-1-x no longer resolves for anything downstream.
