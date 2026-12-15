@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -274,7 +274,7 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		Tab:         fp.Tab,
 		Empty:       empty,
 	}
-	page.fillQueue(f.snap, limitOf(deriveGauge("five-hour", agentlog.FiveHour, f.spent, f.now), f.now), rows, scoped)
+	page.fillQueue(f.snap, limitOf(deriveGauge("five-hour", spend.FiveHour, f.spent, f.now), f.now), rows, scoped)
 	if fp.By != LaneByNone {
 		page.ExpandAll = fp.path(fp.BlockedAll, nil)
 		keys := make([]string, len(lanes))

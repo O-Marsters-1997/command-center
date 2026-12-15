@@ -14,12 +14,12 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pressly/goose/v3"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 const lastIndexMigration = 32
@@ -240,7 +240,7 @@ func TestMigrations(t *testing.T) {
 
 	t.Run("each check lists exactly its Go set", func(t *testing.T) {
 		t.Parallel()
-		windows := toStrings([]agentlog.Window{agentlog.FiveHour, agentlog.SevenDay})
+		windows := toStrings([]spend.Window{spend.FiveHour, spend.SevenDay})
 		tests := []struct {
 			constraint string
 			want       []string

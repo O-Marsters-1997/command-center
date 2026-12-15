@@ -4,7 +4,6 @@ import (
 	"math"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
@@ -13,9 +12,9 @@ const (
 	outlierZ       = 2.5
 )
 
-func Fit(samples []Interval, now time.Time) map[agentlog.Window]spend.Result {
+func Fit(samples []Interval, now time.Time) map[spend.Window]spend.Result {
 	cutoff := now.Add(-trailingWindow)
-	byWindow := make(map[agentlog.Window][]Interval)
+	byWindow := make(map[spend.Window][]Interval)
 	for _, s := range samples {
 		if s.End.Before(cutoff) {
 			continue
@@ -23,7 +22,7 @@ func Fit(samples []Interval, now time.Time) map[agentlog.Window]spend.Result {
 		byWindow[s.Window] = append(byWindow[s.Window], s)
 	}
 
-	results := make(map[agentlog.Window]spend.Result, len(byWindow))
+	results := make(map[spend.Window]spend.Result, len(byWindow))
 	for window, group := range byWindow {
 		factor, ok := fitOne(group)
 		if !ok {

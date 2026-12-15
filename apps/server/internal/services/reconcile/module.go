@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
@@ -17,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 type (
@@ -145,7 +145,7 @@ func (m *Module) Load(ctx context.Context) (derive.Input, error) {
 	if in.Workflows, err = m.workflows.Revisions(ctx, pinnedRefs(in)); err != nil {
 		return derive.Input{}, fmt.Errorf("load pinned workflows: %w", err)
 	}
-	in.FiveHour = spent.Readings[agentlog.FiveHour].Utilization
+	in.FiveHour = spent.Readings[spend.FiveHour].Utilization
 	if in.LaunchPaused, err = m.LaunchPause(ctx); err != nil {
 		return derive.Input{}, fmt.Errorf("load launch pause: %w", err)
 	}

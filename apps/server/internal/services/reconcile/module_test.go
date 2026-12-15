@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -17,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 var exportAll = cmp.Exporter(func(reflect.Type) bool { return true })
@@ -36,9 +36,9 @@ func TestModule_Load(t *testing.T) {
 	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
 
 	usagetest.Readings(t, cctest.Pool(st),
-		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.10, ResetsAt: at.Add(time.Hour), At: at.Add(-time.Hour)},
-		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.42, ResetsAt: at.Add(2 * time.Hour), At: at},
-		agentlog.Reading{Window: agentlog.SevenDay, Utilization: 0.19, ResetsAt: at.Add(24 * time.Hour), At: at},
+		spend.Reading{Window: spend.FiveHour, Utilization: 0.10, ResetsAt: at.Add(time.Hour), At: at.Add(-time.Hour)},
+		spend.Reading{Window: spend.FiveHour, Utilization: 0.42, ResetsAt: at.Add(2 * time.Hour), At: at},
+		spend.Reading{Window: spend.SevenDay, Utilization: 0.19, ResetsAt: at.Add(24 * time.Hour), At: at},
 	)
 
 	want, err := st.PlanInput(t.Context())

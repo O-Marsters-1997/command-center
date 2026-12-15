@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -35,6 +36,7 @@ type Loop struct {
 	validate  ValidateFunc
 	remoteOf  RemoteFunc
 	runner    runner.Runner
+	harness   harness.Harness
 	cfg       config.Config
 	ws        config.Workspace
 	repos     *repos.Module

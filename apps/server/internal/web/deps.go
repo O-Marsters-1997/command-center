@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/review"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
@@ -23,7 +24,7 @@ import (
 type Nudger interface{ Nudge() }
 
 type StatuslineRecorder interface {
-	RecordStatusline(ctx context.Context, readings []agentlog.Reading) error
+	RecordStatusline(ctx context.Context, readings []spend.Reading) error
 }
 
 type Clock interface{ Now() time.Time }
@@ -43,6 +44,7 @@ type Deps struct {
 	Insights         *insights.Module
 	Usage            view.Spender
 	Statusline       StatuslineRecorder
+	Harness          harness.Harness
 	Reconcile        *reconcile.Module
 	Factory          *factory.Module
 	Review           *review.Module

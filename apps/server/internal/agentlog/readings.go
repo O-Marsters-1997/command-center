@@ -19,12 +19,7 @@ const (
 
 // Reading is one rate-limit window's utilization.
 // The CLI's rate_limit_event has no timestamp, so At uses the preceding line's time.
-type Reading struct {
-	Window      Window
-	Utilization float64
-	ResetsAt    time.Time
-	At          time.Time
-}
+type Reading = spend.Reading
 
 // ParseReadings returns one Reading per rate-limit window reported in a log.
 func ParseReadings(logPath string) ([]Reading, error) {

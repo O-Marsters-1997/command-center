@@ -80,12 +80,12 @@ func (h Harness) Outcome(run harness.RunFiles) (harness.Outcome, error) {
 	if err != nil {
 		return harness.Outcome{}, fmt.Errorf("read claude outcome: %w", err)
 	}
-	out := harness.Outcome{
-		Requests: requests(usage), Asked: option.None[string](), Handoff: option.None[string](),
+	last, err := agentlog.ParseLastMessage(run.LogPath)
+	if err != nil {
+		return harness.Outcome{}, fmt.Errorf("read claude outcome: %w", err)
 	}
-	for _, r := range readings {
-		out.Readings = append(out.Readings, reading(r))
-	}
+	out := harness.Outcome{Requests: requests(usage), Asked: option.None[string](), Handoff: last}
+	out.Readings = readings
 	return out, nil
 }
 
@@ -134,11 +134,7 @@ func (h Harness) Statusline(payload []byte) ([]spend.Reading, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse claude statusline: %w", err)
 	}
-	out := make([]spend.Reading, len(readings))
-	for i, r := range readings {
-		out[i] = reading(r)
-	}
-	return out, nil
+	return readings, nil
 }
 
 func requests(usage []agentlog.RequestUsage) []spend.Request {

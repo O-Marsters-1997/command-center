@@ -10,6 +10,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 const InboxWait = 25 * time.Second
@@ -96,7 +97,7 @@ func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox,
 	machine, _ := os.Hostname()
 	inbox := Inbox{Seq: seq, Rows: []InboxRow{}}
 	inbox.Counts.Running = f.chrome.Running
-	if reading, ok := f.spent.Readings[agentlog.SevenDay]; ok {
+	if reading, ok := f.spent.Readings[spend.SevenDay]; ok {
 		inbox.WeekUsedPct = reading.Utilization * 100
 	}
 	for _, row := range rows {

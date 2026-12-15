@@ -13,14 +13,16 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func (l *Loop) cancelRun(t *tick, ticketURL string, pgid int) error {
-	if err := l.runner.Cancel(pgid); err != nil {
+	if err := l.harness.Cancel(pgid); err != nil {
 		return fmt.Errorf("cancel %s (pgid %d): %w", ticketURL, pgid, err)
 	}
 	t.cancelled[pgid] = true
@@ -132,7 +134,7 @@ func (l *Loop) observeRuns(in derive.Input, obs *derive.Observation) error {
 }
 
 func (l *Loop) observeRun(run reconcile.PendingRun, obs *derive.Observation, now time.Time) (alive bool, err error) {
-	alive, err = l.runner.Liveness(run.Pgid, run.ProcStartedAt, now)
+	alive, err = l.harness.Liveness(run.Pgid, run.ProcStartedAt, now)
 	if err != nil {
 		return false, fmt.Errorf("liveness for run %d: %w", run.ID, err)
 	}
@@ -157,10 +159,13 @@ func (l *Loop) disposeRun(
 	ctx context.Context, in derive.Input, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 ) error {
 	exitCode := option.None[int]()
-	if code, ok := l.runner.Reap(run.Pgid); ok {
+	if code, ok := l.harness.Reap(run.Pgid); ok {
 		exitCode = option.Some(code)
 	}
-	lastMessage, _ := parseLog(l.logger, run.LogPath, "last message", agentlog.ParseLastMessage)
+	agent, _ := parseLog(l.logger, run.LogPath, "run outcome", func(logPath string) (harness.Outcome, error) {
+		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
+	})
+	lastMessage := agent.Handoff
 	outcome, commits, err := l.outcomeFor(ctx, in, run, ticket, obs, exitCode, lastMessage)
 	if err != nil {
 		return fmt.Errorf("outcome: %w", err)
@@ -181,8 +186,14 @@ func (l *Loop) disposeRun(
 	if err := l.reconcile.RecordDisposition(ctx, disposition); err != nil {
 		return fmt.Errorf("record disposition for run %d: %w", run.ID, err)
 	}
-	readings, _ := parseLog(l.logger, run.LogPath, "run readings", agentlog.ParseReadings)
-	if err := l.usage.RecordRun(ctx, readings, l.cfg.ClaudeProjectsDir); err != nil {
+	var requests []spend.Request
+	if len(agent.Readings) > 0 {
+		requests, err = l.harness.LocalRequests(time.Time{}, l.clock.Now().Add(24*time.Hour))
+		if err != nil {
+			return fmt.Errorf("load requests for run %d: %w", run.ID, err)
+		}
+	}
+	if err := l.usage.RecordRun(ctx, agent.Readings, requests); err != nil {
 		return fmt.Errorf("record readings for run %d: %w", run.ID, err)
 	}
 	if err := l.event(ctx, ticket.URL, reconcile.EventRunDisposed, outcome.String()); err != nil {

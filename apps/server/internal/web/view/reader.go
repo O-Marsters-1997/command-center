@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
@@ -235,7 +234,7 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 		Features: distinctFeatures(f.tickets),
 		Stages:   settings[f.params.Repo].Insights.Stages,
 		Rollups:  rollupChecks(f.repos, settings),
-		Fit:      f.spent.Fits[agentlog.SevenDay],
+		Fit:      f.spent.Fits[spend.SevenDay],
 		Limits:   deriveGauges(f.spent, f.now),
 	}, nil
 }
@@ -464,7 +463,7 @@ func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
 	if err := applySpend(rows, r.spend); err != nil {
 		return nil, fmt.Errorf("apply spend: %w", err)
 	}
-	ApplyTicketSpend(rows, ticketSpend, f.spent.Fits[agentlog.SevenDay].Factor)
+	ApplyTicketSpend(rows, ticketSpend, f.spent.Fits[spend.SevenDay].Factor)
 	applyViewState(rows, f.params)
 	return rows, nil
 }
@@ -527,7 +526,7 @@ func (r *Reader) buildChrome(f frame) Chrome {
 		},
 	}
 	c.setCurrent(keyTickets)
-	if fiveHour := f.spent.Readings[agentlog.FiveHour].Utilization; spend.Paused(fiveHour, r.spendLimit5h) {
+	if fiveHour := f.spent.Readings[spend.FiveHour].Utilization; spend.Paused(fiveHour, r.spendLimit5h) {
 		c.SpendPaused = option.Some(SpendPaused{Pct: spend.Pct(fiveHour), Limit: r.spendLimit5h})
 	}
 	if observed {
