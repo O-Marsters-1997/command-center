@@ -40,16 +40,16 @@ don't install `pgtest`.
 
 | Code | File | Size | Doubles | Asserts | Guards |
 |---|---|---|---|---|---|
-| `plan` derivations | `<derivation>_test.go` | small | none | returned `Snapshot`, `Status`, verbs, glyph, refusal and reason | every state, precedence and refusal case of the state machine ([ADR 13](../../../docs/adr/0013-only-plan-derives.md)) |
+| `plan` derivations | `<derivation>_test.go` | small | none | returned `Snapshot`, `Status`, verbs, glyph, refusal and reason | every state, precedence and refusal case of the state machine ([ADR 10](../../../docs/adr/0010-only-derive-derives.md)) |
 | `verdict`, `spend` | `<file>_test.go` | small | none | returned `Result`, red leaves, shares, fitted factors | verdict grammar; spend maths across resets and contamination |
 | `agentlog` parsing | `<file>_test.go` + `testdata/*.jsonl` | small | recorded transcripts | parsed commands, edits, usage, cost; the line parser is fuzzed | reading Claude's transcript format, which another tool owns |
 | `gh`, `tracker` adapters | `<file>_test.go` + `testdata/*.json` | small | injected executor returning recorded CLI output | decoded domain values; full-page and malformed-output errors; the decode is fuzzed | GitHub's output shape and our refusal to guess past a truncated page |
 | `git` | `<file>_test.go` | medium | real repos from `gittest` | repo state after the call; worktree, merge and rebase state read back | our reading of the user's real repos |
 | `tp`, `command`, `runner` | `<file>_test.go` | medium | fake `tp` on `PATH`; real subprocesses and process groups | argv sent to `tp`; output and errors; liveness, kill, reap, secret env stripped | the process edge: nothing orphaned, nothing leaked |
 | `store` | `<file>_test.go` | medium | real Postgres via `cctest` | only what the database proves (below) | constraints, idempotence, rollback, migrations |
-| `loop` tick | `<intent or file>_test.go` | medium | real Postgres and git; port fakes for forge, worktrees, runner, tracker; manual clock | store state after ticks; commands sent across an unmanaged edge; the three phase publishes fire, through the fake `Publisher` | the loop acts on each decision once, retries what failed, and survives I/O failure ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md), [ADR 12](../../../docs/adr/0012-the-two-phase-tick.md)) |
+| `loop` tick | `<intent or file>_test.go` | medium | real Postgres and git; port fakes for forge, worktrees, runner, tracker; manual clock | store state after ticks; commands sent across an unmanaged edge; the three phase publishes fire, through the fake `Publisher` | the loop acts on each decision once, retries what failed, and survives I/O failure ([ADR 8](../../../docs/adr/0008-the-loop-owns-reconciled-state.md), [ADR 9](../../../docs/adr/0009-the-tick-runs-in-phases.md)) |
 | `web` handlers | `<page>_page_test.go`, `<file>_test.go` | medium | real Postgres; port fakes | status, ETag and 304, decoded JSON key fields, intents queued in the store | each view-model endpoint and verb answers correctly; no JSON goldens, tygo keeps the types aligned |
-| `web` stream | `stream_test.go` | medium | real Postgres; the fake `Publisher` | connect, a published tick and reconnect | the pushed stream clients rely on ([ADR 29](../../../docs/adr/0029-the-ui-is-one-solid-app-over-a-pushed-stream.md)) |
+| `web` stream | `stream_test.go` | medium | real Postgres; the fake `Publisher` | connect, a published tick and reconnect | the pushed stream clients rely on ([ADR 22](../../../docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)) |
 | `web/view` builders | `<file>_test.go` | small | none | the returned view model | rail grouping, scopes, params round-trip, charts, log detail |
 | `shortAge` | `<file>_test.go` and `<file>.test.ts` | small | none | both read the shared `testdata/ages.json` case table | Go and TS format ages identically |
 | Schema invariants | `<invariant>_test.go` in `web` | medium | real Postgres | a promise held by the live schema | each SQL `CHECK` matches its Go set |
@@ -141,7 +141,7 @@ Decode the JSON the endpoint returns. Assert:
 - status, and `ETag` with a `304` on a repeat request;
 - the key fields of the decoded view model, not the whole struct;
 - the glyph word `plan` chose, which the client maps to `glyph glyph-{word}`
-  ([ADR 14](../../../docs/adr/0014-glyph-is-the-only-colour-key.md));
+  ([ADR 22](../../../docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md));
 - intents queued in the store.
 
 Never assert a JSON golden, a whole encoded string or exact prose. One test per endpoint proves it

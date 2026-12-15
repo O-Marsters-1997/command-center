@@ -2,7 +2,7 @@
 name: solid-app
 description: >
   How command-center's Solid 2 app is written: view models as the wire, useView and the pushed
-  stream, no derivation in TS (ADR 13), the `packages/ui/src` components and Storybook, the design manifest,
+  stream, no derivation in TS (ADR 10), the `packages/ui/src` components and Storybook, the design manifest,
   and the definition of done. TRIGGER — load BEFORE editing anything under web/src/, adding a
   route, component, story or wire type, or touching useView or the stream client. Plain requests
   count: "make the board show X", "add a button", "fix the rail". Load alongside
@@ -20,7 +20,7 @@ match the version in `node_modules`:
 - `node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md` to verify a reactive change
 
 This file holds what is specific to this repo. The rest is in AGENTS.md Frontend and
-`docs/adr/0029-the-ui-is-one-solid-app-over-a-pushed-stream.md`.
+`docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md`.
 
 ## Rules
 
@@ -29,7 +29,7 @@ This file holds what is specific to this repo. The rest is in AGENTS.md Frontend
    An `option.Option[T]` is `T | null`, and a `view` or `plan` string type is a TS union.
 2. **Exhaust every union.** A `switch` over a wire union ends in a `never` check, so a new Go word
    fails the build.
-3. **No derivation in TS** ([ADR 13](../../../docs/adr/0013-only-plan-derives.md)). Map a glyph word
+3. **No derivation in TS** ([ADR 10](../../../docs/adr/0010-only-derive-derives.md)). Map a glyph word
    to `glyph glyph-{word}`, and render the labels, keys and booleans `view` supplies. If you are
    comparing states, counting or deciding a verb is allowed, the value belongs in `plan` and `view`.
    Thresholds that carry meaning stay server-computed booleans.

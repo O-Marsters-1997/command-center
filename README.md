@@ -1,11 +1,13 @@
 # Command Centre
 
-*An orchestration harness: scope a feature, break it into tickets, launch it, and watch it land as
-atomic pull requests in the order their blockers allow.*
+*The control plane for software factories: launch a feature's tickets in the order their blockers
+allow, and watch each one land as a pull request a human merges.*
 
-Command Centre takes a feature's tickets as a dependency graph and runs a coding agent on each one,
-in its own git worktree. From one page it cuts the worktree, spawns the agent, pushes what the agent
-produced, opens the pull request, reads CI, and restacks children when a parent merges. Every PR
+Command Centre takes a feature's tickets as a dependency graph and dispatches each one, in its own
+git worktree, to a factory: a list of steps, defined in code, that implements the ticket. Command
+Centre decides when each ticket starts, pushes what the factory produced, opens the pull request,
+reads CI and restacks children when a parent merges. It has opinions about dispatch and none about
+implementation ([ADR 1](docs/adr/0001-command-centre-dispatches-factories-implement.md)). Every PR
 stops at reviewable and a human merges it. It runs on a laptop or an always-on host.
 
 ## Prerequisites
@@ -107,7 +109,7 @@ The Go tasks also run through [moon](https://moonrepo.dev) (`brew install moon` 
 
 | File | What |
 |---|---|
-| [docs/prds/prd-command-centre.md](docs/prds/prd-command-centre.md) | What is being built and why. |
+| [PRODUCT.md](PRODUCT.md) | What is being built, for whom, and why. |
 | [docs/designs/command-centre-design.md](docs/designs/command-centre-design.md) | The design. Normative for mechanism, states and invariants. |
 | [CONTEXT.md](CONTEXT.md) | The glossary. |
 | [docs/adr/](docs/adr/) | Architecture decisions. |

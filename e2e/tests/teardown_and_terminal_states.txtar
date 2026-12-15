@@ -55,7 +55,7 @@ exec cc request GET /api/tickets
 stdout '"ref":"#CC-1"[\s\S]*?"label":"Merged"'
 
 # The merge queued an automatic removal that refused the dirty worktree: the library's ErrDirty
-# (docs/adr/0007-cc-proves-what-tp-cannot.md) leaves the file, nothing is removed.
+# (docs/adr/0016-a-merged-ticket-settles.md) leaves the file, nothing is removed.
 exec cc tick --count 1
 exists $WORK/repo-cc-1-x
 exec cc request GET /api/events

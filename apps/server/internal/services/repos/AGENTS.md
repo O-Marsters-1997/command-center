@@ -27,7 +27,7 @@ and `git`, so the loop calls it on the tick. `ReadSettings` and `Refuse` are its
   `POST /repos/{owner}/{name}/project`. Each publishes `stream.Projects`, then answers 303 to the
   `return` form value under `/repos`, else `/repos`.
 - `UpsertRepo` and `SetRepoState` are reconciled state: the loop is the only writer
-  ([ADR 9](../../../docs/adr/0009-the-loop-owns-reconciled-state.md)).
+  ([ADR 8](../../../../../docs/adr/0008-the-loop-owns-reconciled-state.md)).
 - Project writes validate in `derive` and map unique violations to `ErrProjectExists`; a missing
   repo or project is `ErrNotFound`.
 - `kernel/repo` holds the vocabulary (`Phase`, `RefusalKind`, `Refusal`, `FullName`); `reconcile/derive`

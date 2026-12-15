@@ -1,11 +1,60 @@
 # Command Centre
 
-A local control plane that drives a DAG of tickets to reviewable pull requests using agents, one
-worktree per ticket. This glossary covers the language of the app and its operator surface. It is
-a glossary only — mechanism lives in `docs/designs/command-centre-design.md`, product framing in
-`docs/prds/`.
+The control plane and orchestration layer for software factories: it dispatches a DAG of tickets in
+order, one worktree per ticket, and delivers each as a reviewable pull request. This glossary covers
+the language of the app and its operator surface. It is a glossary only. Decisions live in
+`docs/adr/`, mechanism in `docs/designs/command-centre-design.md` and product framing in
+`PRODUCT.md`.
 
 ## Language
+
+### Dispatch and factories
+
+**Factory**:
+The SDLC for one ticket: a list of steps plus declarative rules, defined in code in this repo and
+interpreted by one generic `Next`. It owns how a ticket is implemented, checked and reviewed, and
+never pushes or calls the forge (ADR 1, ADR 2).
+_Avoid_: Pipeline, workflow (a workflow also holds a planner), agent
+
+**Step**:
+One unit of a factory: a command step or an agent step with its harness, model, tools and prompt.
+Each time it runs it is one **run**.
+_Avoid_: Stage, phase, task
+
+**Factory outcome**:
+What `Next(history, input?)` returns for a ticket: `Run(step)`, `Done(title, body)` or
+`Park(reason)`. Derive calls `Next` each tick; no current step is stored.
+_Avoid_: Result, decision
+
+**Planner**:
+The optional half of a workflow that turns a spec into a ticket DAG, which a human approves before
+anything launches (ADR 3, planned).
+_Avoid_: Breakdown, decomposer
+
+**Spec**:
+The document a planner starts from, such as a PRD.
+_Avoid_: Brief, ticket (a ticket is what a planner produces)
+
+**Workflow**:
+An optional planner plus a factory. A user may keep several.
+_Avoid_: Factory (only the per-ticket half), pipeline
+
+**Binding**:
+The link from a repo, project or feature to a workflow. A launch resolves it per ticket, feature
+then project then repo then the default, and stores the factory it picked.
+_Avoid_: Scope (that is a view filter), assignment
+
+**Harness**:
+The agent runtime an agent step runs through. Claude Code is the only one, behind one interface
+(ADR 4).
+_Avoid_: Runner (the adapter that spawns processes), model, agent
+
+**Lifecycle**:
+The states dispatch moves a ticket through: Blocked, Ready, **Building** (the factory is working),
+**Built** (the factory returned `Done`), **Awaiting raise** (a manual repo waits for the owner),
+**In review** (the PR is open) and Settled, with **Parked** when the factory returns `Park`.
+Dispatch owns every arrow; the factory owns what happens inside Building (ADR 1).
+_Avoid_: Status, workflow state
 
 ### The work
 
@@ -44,7 +93,7 @@ typically still waiting on your review.
 _Avoid_: Done, complete, finished (each reads as merged), drained
 
 **Run**:
-One agent process spawned against one ticket.
+One process spawned for one step of a ticket's factory.
 _Avoid_: Job, execution, attempt
 
 **Peer**:
@@ -56,7 +105,7 @@ _Avoid_: Sibling (implies shared blockers, which peership does not require), nei
 **Settled**:
 A ticket the loop has withdrawn: its worktree is gone, its issue is closed and it no longer takes
 part in reconciling. Its outcome is merged or closed without merging. Live views hide it by default
-([ADR 34](docs/adr/0034-settled-tickets-are-frozen-snapshots.md)).
+([ADR 16](docs/adr/0016-a-merged-ticket-settles.md)).
 _Avoid_: Archived, removed, deleted
 
 **Done**:
@@ -66,7 +115,7 @@ _Avoid_: Finished, completed, closed (closed is one outcome)
 
 **Settle**:
 The verb the loop queues on its own for merged work and the operator can still press
-([ADR 25](docs/adr/0025-merged-work-removes-its-worktree.md)). It withdraws the ticket and writes its
+([ADR 16](docs/adr/0016-a-merged-ticket-settles.md)). It withdraws the ticket and writes its
 settled snapshot. `derive.VerbRemoveWorktree` keeps its name.
 _Avoid_: Remove worktree (the worktree is a detail), archive, close
 
@@ -174,7 +223,7 @@ _Avoid_: Server (the HTTP part of it), backend, instance
 
 **Board**:
 The table of tickets sectioned by attention: Needs you, In progress, Ready, Blocked, Done. It
-renders on `/tickets`, `/f/{feature}` and a repo page, and is also `#board`, the element htmx swaps.
+renders on `/tickets`, `/f/{feature}` and a repo page.
 _Avoid_: Table, list, grid, dashboard
 
 **Scope**:
@@ -195,7 +244,7 @@ where a repo's working copy sits), configured repo (repos are no longer configur
 **Project**:
 A named set of repos. A repo belongs to at most one project. The third scope
 axis. Made only by grouping repos from a repo's page and never inferred. Not the tracker's `project:`
-label prefix, which marks a feature (ADR 6).
+label prefix, which marks a feature (ADR 7).
 _Avoid_: Workspace, folder, feature (that is the tracker's grouping of tickets)
 
 **Track**:
@@ -221,18 +270,13 @@ the configured model).
 _Avoid_: Dialog, popup, drawer, preview (that is the label a ticket carries inside it)
 
 **Grammar**:
-A reusable markup-and-style pattern with exactly one definition, rendered identically by Go and by
-Solid. The glyph, the board table, the segbar and the run-log line are each a grammar.
+A reusable markup-and-style pattern with exactly one definition, a named class or a shared
+component. The glyph, the board table, the segbar and the run-log line are each a grammar.
 _Avoid_: Component (that is any Solid function), widget, partial (that is how a grammar is stored)
-
-**Island**:
-A Solid component compiled to a custom element, mounted where direct manipulation needs client
-state. Never inside a swap target.
-_Avoid_: Widget, component (that is any Solid function), micro-frontend
 
 **Pair**:
 One app route and one prototype page, compared at 1440px and 390px and listed in
-`design/manifest.toml` with its selector map (ADR 34).
+`design/manifest.toml` with its selector map. Parity is optional and gates nothing (ADR 23).
 _Avoid_: Screen, mapping
 
 **Element**:
@@ -257,7 +301,7 @@ _Avoid_: Exception, ignore
 
 **Token**:
 A custom property in `tokens.css`, the one file on each side where a design value is written. The
-app's copy is `packages/ui/tokens.css`, and `theme.css` is generated from it (ADR 35).
+app's copy is `packages/ui/tokens.css`, and `theme.css` is generated from it (ADR 23).
 _Avoid_: Variable, theme value, literal (that is a value written outside the token file)
 
 **Run phase**:
@@ -267,7 +311,7 @@ _Avoid_: Section, stage, step
 
 **Spend**:
 What a run or ticket cost, as a percentage of the five-hour and weekly subscription windows. A
-ticket's spend sums its runs until its PR merges (ADR 10).
+ticket's spend sums its runs until its PR merges (ADR 19).
 _Avoid_: Usage, price. "Cost" is admitted only as the `cost_usd` figure, the API-equivalent weight in dollars that the settled ledger, Home's usage box and the session page show.
 
 **Utilization reading**:
@@ -277,19 +321,18 @@ _Avoid_: Quota, limit (the limit is what utilization is a fraction of)
 **Glyph**:
 The status mark drawn beside a ticket, one of eight words derived from its state by `State.Glyph`:
 blocked, ready, running, pending, checking, attention, done, failed. The surface colours by glyph,
-never by state, and the rail's group is a function of it (ADR 14).
+never by state, and the rail's group is a function of it (ADR 22).
 _Avoid_: Pill, tone, badge, icon, status
 
 **Sidebar**:
 The left column of every page: the app's destinations, All tickets, Insights and Repos, over the
-rail. Renders once per page load, outside every `hx-swap` target, so navigating never loses the
-rail's scroll or focus.
+rail. It sits outside the router's outlet, so navigating never loses the rail's scroll or focus.
 _Avoid_: Nav, menu, drawer
 
 **Rail**:
-The sidebar's session list: Needs you, Running, Queued and Done. It polls `GET /rail`
-inside a scroll container that never swaps, keeps its expanded features in a cookie and takes the
-selected session from the current URL (ADR 15). Below 760px it is the home screen.
+The sidebar's session list: Needs you, Running, Queued and Done. It never remounts,
+keeps its scroll and expanded features in client state, updates from the pushed stream and takes
+the selected session from the current URL (ADR 22). Below 760px it is the home screen.
 _Avoid_: Collapsed nav, mini sidebar, icon bar, session list
 
 **Last visit**:
@@ -306,7 +349,7 @@ _Avoid_: Blank slate, zero state, no results
 
 **Breadcrumb**:
 The top bar's path to the current page: project, feature and title on a session, project and
-feature on a feature, `Repos` and the repo on a repo, one crumb elsewhere. Sits beside the sidebar outside every `hx-swap` target.
+feature on a feature, `Repos` and the repo on a repo, one crumb elsewhere. Sits beside the sidebar, outside the router's outlet.
 _Avoid_: Header, nav
 
 ## Relationships
@@ -317,7 +360,10 @@ _Avoid_: Header, nav
 - A **ticket** has exactly one **state** per **tick**, and a **state** offers zero or more **verbs**
 - A **verb** becomes an **intent**, which a later **tick** consumes
 - A **state** has exactly one **glyph**; a **glyph** covers one or more **states**
-- A **grammar** has one definition and many use sites, in templates and **islands** alike
+- A **grammar** has one definition and many use sites
+- A **workflow** holds at most one **planner** and exactly one **factory**; a **binding** names one **workflow**
+- A **factory** holds one or more **steps**; each time a **step** runs it is one **run**
+- A launch fixes each **ticket**'s **factory**; only a re-run resolves it again
 - A **ticket** has zero or more **peers**; peership crosses **slice** and **feature** alike
 - A **ticket** has exactly one **ref**
 - A **project** contains zero or more **repos**; a **repo** belongs to at most one **project**
@@ -328,7 +374,6 @@ _Avoid_: Header, nav
 - A **ticket** has zero or more **runs**; only the latest one renders
 - A **run** produces a log of **run phases**, and one **spend** figure
 - The **board** contains **tickets** sectioned by attention; a **detail** belongs to exactly one **ticket**
-- An **island** is never a descendant of the **board**
 
 ## Example dialogue
 
@@ -367,14 +412,14 @@ _Avoid_: Header, nav
   `cost_usd` dollar figure.
 - **"group"** named three things at once: the board's layout of a blocker and the tickets waiting
   on it, the tracker's own grouping that the import page lists, and an internal key tying one
-  authorisation's intents together. Resolved: the board no longer lays out groups (ADR 14), so
+  authorisation's intents together. Resolved: the board no longer lays out groups (ADR 22), so
   **group** has no entry here. The tracker's grouping is a **feature**. The third is not a domain
   term.
 - **"status"** was used for both a ticket's derived label and the Linear project status in the
   prototype. Resolved: **state** is the derived label; the prototype's project status has no
   referent in this app, whose **project** is a set of repos and has no status.
 - **"project"** named the tracker's label prefix (`project:<slug>`) for a **feature** and now also
-  the app's set of repos. Resolved: **project** is the set of repos (ADR 6). The label prefix stays
+  the app's set of repos. Resolved: **project** is the set of repos (ADR 7). The label prefix stays
   an outside string, and what it marks is a **feature**.
 - **"scoped feature"** was used for "every feature the app knows about", while **scope** is
   reserved here for the board's narrowing by feature or repo, which made the phrase circular.

@@ -250,13 +250,13 @@ generous reading type, and one blue for the place the owner is needed.
 ## Decisions
 
 - **Neutral greys.** Every neutral is oklch at chroma 0. There is no dark theme
-  ([ADR 1](docs/adr/0001-one-global-stylesheet.md)).
+  ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)).
 - **Primary is ink.** The accent is near-black: primary buttons, the send button and the focus ring.
   `icon` is the stroke colour of icons, `modified` a changed file's name.
 - **Needs you is blue, and only that.** `s-attention` marks the needs-you glyph and the unread dot;
   `s-attention-soft` is its tint.
 - **State is a glyph.** Colour reaches state only through the glyph family
-  ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)): `s-queued`, `s-running`, `s-attention`,
+  ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)): `s-queued`, `s-running`, `s-attention`,
   `s-done` and `s-failed`, with `s-failed-soft`, `-line` and `-ink` for a failed card. Tints belong
   to needs-you and failed only.
 - **Projects have no colour.** A project is a name and an initial on a neutral mark. There are no hue

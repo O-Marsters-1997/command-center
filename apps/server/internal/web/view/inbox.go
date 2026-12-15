@@ -38,7 +38,7 @@ type InboxRow struct {
 	State     derive.State     `json:"state" jsonschema:"type=string"`
 	Attention derive.Attention `json:"attention"`
 	Reason    string           `json:"reason"`
-	Session   string           `json:"session"` // "" when not resumable (ADR 17)
+	Session   string           `json:"session"` // "" when not resumable (ADR 18)
 	SpendPct  float64          `json:"spend_pct"`
 	CtxPct    *int             `json:"ctx_pct" jsonschema:"nullable"`
 	Question  *derive.Question `json:"question" jsonschema:"nullable"`

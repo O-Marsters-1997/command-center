@@ -4,10 +4,13 @@
 
 This document describes the mechanism the code implements. It makes no claim to override the
 code: where the two disagree, read the code and fix whichever is wrong. A launch has no `done`
-state (`docs/adr/0005-exhaustion-is-derived.md`); exhaustion is derived every tick and never
-written.
+state (`docs/adr/0011-launches-fill-slots-oldest-first.md`); exhaustion is derived every tick
+and never written.
 
-Product framing lives in `docs/prds/prd-command-centre.md`; this document is the mechanism.
+Product framing lives in `PRODUCT.md`; this document is the mechanism. Where it disagrees with an
+ADR, the ADR is the decision. It does not yet describe the factory contract and ticket lifecycle of
+`docs/adr/0001-command-centre-dispatches-factories-implement.md` to
+`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`.
 
 A local app that takes a DAG of tickets across several repos and drives them to reviewable
 pull requests using agents, one worktree per ticket. **The user authorises a slice of work
@@ -220,7 +223,7 @@ launch preview's job to surface, not unlock's to forbid.)
 `deleteBranchOnMerge: true`, so a merged blocker's branch does not exist; its change is in
 `main`.
 
-**`stacking` is a per-repo flag** (`.command-centre.toml`, [ADR 2](../adr/0002-repos-are-tracked-not-configured.md)).
+**`stacking` is a per-repo flag** (`.command-centre.toml`, [ADR 5](../adr/0005-repos-are-tracked-and-carry-their-own-settings.md)).
 Off, unlock's *timing* is identical — a dependent still launches the moment its blocker's PR
 opens — but every base is `main`.
 
@@ -318,7 +321,7 @@ without the hash, the user's yes would attach to whatever the ticket says *later
 
 A launch is `active` until the user cancels it. It is never marked finished: a launch is
 **exhausted** once every ticket it covers has a pull request, and the tick derives that fresh
-each pass rather than writing it down (`docs/adr/0005-exhaustion-is-derived.md`). **Cancelling
+each pass rather than writing it down (`docs/adr/0011-launches-fill-slots-oldest-first.md`). **Cancelling
 stops the tick starting anything further from that slice and leaves running agents alone**;
 the tick still pushes and reads CI for work already in flight — cancel withdraws consent for
 *future* work, it does not orphan finished work. Killing is per-row and separate. A
@@ -479,7 +482,7 @@ every required check, with a live secret in env — install-time execution is th
 from an agent diff to a credential, which is why the config surface is listed, not just the
 workflow directory.
 
-**The policy has two tiers** ([ADR 23](../adr/0023-protected-paths-push-and-are-shown-loudly.md)).
+**The policy has two tiers** ([ADR 14](../adr/0014-protected-paths-push-and-are-shown-loudly.md)).
 A diff touching a **denied** path (`.command-centre.toml`, `.mergify.yml`, `.env*`, `.npmrc`) is
 never pushed: that row goes `push refused` with every offending path listed, and the refusal lands in
 `events`. A diff touching a **protected** path (`.github/**`, `CODEOWNERS`, `**/package.json`,
@@ -498,7 +501,7 @@ the base SHA.)
 
 Code layout is in `AGENTS.md`. The daemon config (`cc/config.toml`) holds `max_agents` and `port`; each
 repo's stacking flag, CI predicate and push-policy additions live in `.command-centre.toml`
-([ADR 2](../adr/0002-repos-are-tracked-not-configured.md)).
+([ADR 5](../adr/0005-repos-are-tracked-and-carry-their-own-settings.md)).
 
 ```
 ~/Library/Application Support/command-centre/plain/     mode 0700
@@ -549,7 +552,7 @@ folds in `#approved-reviews-by>=1`, `-draft`, `-label=WIP` — each false exactl
 wants to say `review me`.
 
 Tables and columns are defined by `internal/store/migrations`; the generated access layer is
-`internal/store/ccdb` ([ADR 4](../adr/0004-sql-is-generated-from-the-schema.md)). Status is
+`internal/store/ccdb` ([ADR 21](../adr/0021-services-around-a-reconcile-core.md)). Status is
 **derived** (§5); there is no status column to go stale. Truth is DB ∪ worktrees ∪ the PR
 snapshot, re-derived each tick.
 
@@ -728,7 +731,7 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
 | Generating the predicate from `.mergify.yml` (YAML-alias parser) | the hash detector (§7) fires more than twice; the boolean grammar is already the parse target |
 | Adaptive rate-limit governor | you hit rate limits often enough to notice. Until then `max_agents` is the knob |
 | `POST /tasks` | you want to add a ticket without re-running `to-tickets` |
-| Slack / OTel / Datadog egress | a localhost page is not enough. Tick-age and last-error are already page fields; `GET /insights` (docs/adr/0010-spend-is-a-share-of-the-subscription-windows.md) answers the same question for mechanical run spend without leaving the box, so this row is only the external-egress half — a ping or a trace leaving the process — not observability in general |
+| Slack / OTel / Datadog egress | a localhost page is not enough. Tick-age and last-error are already page fields; `GET /insights` (docs/adr/0019-spend-is-a-share-of-the-subscription-windows.md) answers the same question for mechanical run spend without leaving the box, so this row is only the external-egress half — a ping or a trace leaving the process — not observability in general |
 | An inbox — one channel for a decision the agent cannot make: a `waiting on you` state, the question and the reply as rows, answering resumes the run | an agent guesses wrong, or a `failed` run turns out to have been an unanswerable question, more than once. It is the app's **first tool grant**, so invariant 17 flips from a denylist to an explicit allowlist on the same change; it removes one *cause* of an apparently-wedged run (limit 2) without detecting one |
 | MCP permission-prompt loop | denied permissions become a common failure mode |
 | TUI | the HTTP page is demonstrably the wrong shape |
@@ -781,7 +784,7 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
     per-workspace; the subscription limit is per-account.
 13. **`GET /insights` plots one panel, static per load, with no drill-down.** One dot per merged
     ticket, not one bar per day: a ticket's weight is every run disposed before its own
-    `pr_merged` event, all kinds summed (`cost_usd`, nullable and provider-computed, docs/adr/0010-spend-is-a-share-of-the-subscription-windows.md),
+    `pr_merged` event, all kinds summed (`cost_usd`, nullable and provider-computed, docs/adr/0019-spend-is-a-share-of-the-subscription-windows.md),
     converted to a percentage of the week by the same trailing-fit `usage.Factor` the masthead
     gauge already applies to its own cost (CC-313), not a dollar axis — dollars alone
     say nothing about how much of the subscription a ticket actually spent. A withdrawn ticket that

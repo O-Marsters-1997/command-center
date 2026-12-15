@@ -1,10 +1,17 @@
 # AGENTS.md
 
-A local control plane that drives a DAG of tickets to reviewable pull requests using agents, one
-worktree per ticket.
+The control plane and orchestration layer for software factories. Command Centre dispatches a DAG
+of tickets in order, one worktree per ticket, and delivers each as a pull request a human merges. A
+factory, a list of steps defined in code, decides how each ticket is implemented. Command Centre has
+opinions about dispatch and none about implementation
+([ADR 1](docs/adr/0001-command-centre-dispatches-factories-implement.md)). Judge whether new work
+belongs here against ADR 1's "What Command Centre is not".
 
 Glossary: `CONTEXT.md`. Mechanism: `docs/designs/command-centre-design.md`. Decisions:
-`docs/adr/`. Check them before a structural decision; routine work does not need them.
+`docs/adr/`. Check them before a structural decision; routine work does not need them. An
+`accepted` ADR describes what the code should already do, and a `planned` one is decided but not
+built. A mismatch with an accepted ADR is a bug to fix, and a mismatch with a planned one is
+expected.
 
 ## Approach
 
@@ -25,22 +32,22 @@ Glossary: `CONTEXT.md`. Mechanism: `docs/designs/command-centre-design.md`. Deci
 One binary. `cmd/ccx` is the entrypoint: it embeds `cmd/ccx/dist` and sees only the exported API of
 `apps/server`. `apps/server` is the Go backend, wired together in its root package. `apps/web` is the
 Solid app, and `packages/ui` and `packages/wire` are the shared TS
-([ADR 30](docs/adr/0030-services-around-a-reconcile-core.md)). Paths below are under
+([ADR 21](docs/adr/0021-services-around-a-reconcile-core.md)). Paths below are under
 `apps/server/internal/` unless they say otherwise.
 
 - `services/<ctx>`: a service owns its tables, queries, pure `derive/`, routes and page
   builders; its interface is its root package. The rest of `internal/` is the kernel, the adapters
   and the `loop` and `web` shells.
 - `services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
-  ([ADR 13](docs/adr/0013-only-plan-derives.md)); it imports `delivery` and `workflow`, never the
+  ([ADR 10](docs/adr/0010-only-derive-derives.md)); it imports `delivery` and `workflow`, never the
   reverse, and otherwise only `spend`, `verdict` and `kernel`. `agentlog` parses agent transcripts.
   `services/insights/derive` is a leaf deriving the insights page from merged-ticket facts; `services/insights/store` reads those facts.
 - `loop`: the tick loop. **The loop is the only writer of reconciled state**
-  ([ADR 9](docs/adr/0009-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
+  ([ADR 8](docs/adr/0008-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
 - `db`: the embedded migrations, `Migrate`, and the `cctest` test database.
 - `services/reconcile/store`: Postgres for the reconciled state, and the only importer of
   its generated `sqlc`
-  ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Queries live in
+  ([ADR 21](docs/adr/0021-services-around-a-reconcile-core.md)). Queries live in
   `services/reconcile/store/queries`, migrations in `db/migrations`. Never edit an
   applied migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
@@ -56,25 +63,25 @@ Solid app, and `packages/ui` and `packages/wire` are the shared TS
 
 The stack is unusual and the wrong assumption is expensive.
 
-- **The visual target is `DESIGN.md` (Signal)**, and the component index is `COMPONENTS.md`. Read
-  both before UI work. `PRODUCT.md` is the product record `/impeccable` reads. Check a changed
-  route with `parity check --pair <id>` while `just web-dev` runs; `just parity-shots` writes both
-  sides to `design/shots`.
+- **The visual target is `DESIGN.md` (Paper)**, and the component index is `COMPONENTS.md`. Read
+  both before UI work. `PRODUCT.md` is the product record `/impeccable` reads. `/design-sync`
+  brings the app and the prototype back in line on request; `parity` is optional and gates nothing
+  ([ADR 23](docs/adr/0023-app-and-prototype-share-token-and-component-names.md)).
 - **One Solid 2 app** in `apps/web/src` renders every page. Go answers each page path with the shell and
   serves JSON. No React, no app framework.
 - **`apps/web/src` is routes over one api seam**
-  ([ADR 32](docs/adr/0032-web-src-is-routes-over-one-api-seam.md)): `api/` (the only place that calls
+  ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)): `api/` (the only place that calls
   `fetch` or opens an `EventSource`), `routes/<route>/`, `components/layout/`, `primitives/`
   (reactive), `lib/` (pure) and `test/`. Tests sit beside the code: `*.test.ts` under bun,
   `*.test.tsx` under Vitest.
 - **View models are the wire.** `apps/server/internal/web/view` structs are the JSON, and `just wire` generates
   `packages/wire/src/*.ts` from them, checked in CI as sqlc output is
-  ([ADR 4](docs/adr/0004-sql-is-generated-from-the-schema.md)). Never hand-edit it. Times travel as
+  ([ADR 21](docs/adr/0021-services-around-a-reconcile-core.md)). Never hand-edit it. Times travel as
   RFC3339 stamps.
 - **Data comes through `useView(path)`** and the pushed `/stream`
-  ([ADR 29](docs/adr/0029-the-ui-is-one-solid-app-over-a-pushed-stream.md)). The rail sits outside
+  ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)). The rail sits outside
   the router's outlet and never remounts.
-- **No derivation in TS** ([ADR 13](docs/adr/0013-only-plan-derives.md)). The client maps a glyph
+- **No derivation in TS** ([ADR 10](docs/adr/0010-only-derive-derives.md)). The client maps a glyph
   word to `glyph glyph-{word}` and renders the labels and keys `view` supplies. TS code that
   recomputes a `derive` value is a bug.
 - **Shared components live in `packages/ui/src`** (`@cc/ui`), each with a CSF 3 `*.stories.tsx` file shown in
@@ -84,14 +91,13 @@ The stack is unusual and the wrong assumption is expensive.
 - Never hand-edit `packages/ui/src/theme.css` (`just tokens`) or `COMPONENTS.md` (`just components`).
 - **Per-worktree dev loop.** `just web-dev` starts `ccx demo` and Vite on free ports and prints the Vite URL.
   `just route-check /route` drives it with `@playwright/test`, a second approved
-  `apps/web` package; run `bunx playwright install chromium` once. `just parity-check` runs the
-  `parity` binary, which must be on PATH.
-- **Tailwind v4, CSS-first.** `packages/ui/app.css` holds the `@theme` oklch tokens. The
-  theme is light only: no dark block, no toggle
-  ([ADR 1](docs/adr/0001-one-global-stylesheet.md)). There is no `tailwind.config.*` and will not be one.
+  `apps/web` package; run `bunx playwright install chromium` once.
+- **Tailwind v4, CSS-first.** `packages/ui/tokens.css` holds the oklch tokens, and `just tokens`
+  emits the `@theme`. The theme is light only: no dark block, no toggle
+  ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)). There is no `tailwind.config.*` and will not be one.
 - **Go never depends on Node.** `test`, `e2e` and `lint` are Go-only; the tests that read the built
   assets skip when they are absent. Everything in `dist` is generated and gitignored
-  ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md)).
+  ([ADR 21](docs/adr/0021-services-around-a-reconcile-core.md)).
 - **Dev loop:** `just web-dev` starts `ccx demo` and Vite behind a proxy and prints the Vite URL.
 
 **Package allowlist for the bun workspace:** Solid and its tooling, `@kobalte/core` (the only headless
@@ -100,13 +106,13 @@ primitive library), `tailwind-variants`, Storybook 10 (`storybook`, `storybook-s
 `@vitest/browser-playwright`), `@tanstack/charts` (the only chart package), `@playwright/test`,
 `@tailwindcss/vite` and `@types/bun`. Add no other component library, CLI scaffolding or package. Dialogs, popovers
 and menus use Kobalte
-([ADR 31](docs/adr/0031-kobalte-is-the-only-headless-primitive-library.md)).
+([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)).
 
 - Utilities go in the component, for layout and spacing.
 - The state grammar stays named classes, because `view` supplies the words: the `glyph` family
   (`glyph glyph-{word}`), `ribbon`, `meter`, `meter-fill`, `segbar-segment`, `banner`, `flag`,
   `flag-warning`, `avatar`, the `line-*` family, and the `[data-glyph]` mapping
-  ([ADR 14](docs/adr/0014-glyph-is-the-only-colour-key.md)).
+  ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)).
 - Colour is an oklch token in `@theme` with no dark counterpart, never a literal in a component.
 
 ### Working in Solid
@@ -129,7 +135,6 @@ Definition of done for a frontend change:
 - Vitest with the diagnostics matchers is green.
 - The changed route loads through Playwright on `just web-dev` with no bracketed diagnostic code in
   the console, and the `/__solid/diagnostics` costs for the touched component have been read.
-- `parity check --pair <id>` is clean for the changed route, with `just web-dev` running.
 - Every shared component it touches has a story, and `just storybook-test` passes.
 
 Solid's official rules block, from https://docs.solidjs.com/guides/ai-tools.md:
@@ -185,9 +190,8 @@ Tooling:
 - `go-idiomatic`'s Testing section is the authority on how a Go test is written.
 - Pure logic in `apps/web/src/*.ts` runs under `bun test`. Components run under Vitest with the
   `@solidjs/diagnostics/vitest` matchers. Browser journeys live in `e2e/browser/`, a Bun package of
-  Playwright page objects and specs run against `ccx demo --seed 3`
-  ([ADR 33](docs/adr/0033-browser-e2e-tests-live-in-e2e-browser.md)); run them with
-  `just test-e2e-browser`.
+  Playwright page objects and specs run against `ccx demo --seed 3`; run them with
+  `just test-e2e-browser`. A behaviour is tested once, at the cheapest layer that can fail for it.
 - `apps/server/internal/db/cctest` reuses one `cc-cctest-v1` container across test binaries and worktrees, with
   a database per test cloned from a migration-hashed template. It sweeps disconnected test databases
   older than five minutes and its container stops after five idle minutes. Set `CC_TEST_DATABASE_URL`
@@ -201,7 +205,7 @@ Tooling:
 - `packages/wire/src/**` → `just wire`, committed with the `apps/server/internal/web/view` change
 - `cmd/ccx/dist/**` → `just assets` (builds `apps/web/dist`, copies it), gitignored; a binary built without it is unstyled
   and has no app, so `just build` and `just run` depend on `assets`
-  ([ADR 16](docs/adr/0016-built-assets-are-generated-not-committed.md))
+  ([ADR 21](docs/adr/0021-services-around-a-reconcile-core.md))
 - `apps/web/src/api/preview/fixtures.json` → `just preview-capture`, never committed from a ticket PR.
   Each capture of the live demo rewrites the whole file, so parallel tickets conflict on it. A ticket
   may recapture locally to check its route, then `git restore` it before committing. It is
@@ -209,4 +213,4 @@ Tooling:
 - `go.mod` and `go.sum` are deny-listed for agent pushes (`.command-centre.toml`). Work that
   needs a Go dependency imports it, then stops and names the `go get` for a human to run on the
   branch. `.github/**` is protected, not denied: an agent may change CI, and the PR is labelled
-  `cc-protected` and lists the path ([ADR 23](docs/adr/0023-protected-paths-push-and-are-shown-loudly.md)).
+  `cc-protected` and lists the path ([ADR 14](docs/adr/0014-protected-paths-push-and-are-shown-loudly.md)).

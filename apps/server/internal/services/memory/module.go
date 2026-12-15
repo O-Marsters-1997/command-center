@@ -25,7 +25,7 @@ func New(pool *pgxpool.Pool, logger *slog.Logger) *Module {
 	return Build(Deps{Store: store.New(pool), Logger: logger})
 }
 
-// RecordSample writes one sample and its processes in one transaction. Caller: loop only (ADR 9).
+// RecordSample writes one sample and its processes in one transaction. Caller: loop only (ADR 8).
 func (m *Module) RecordSample(ctx context.Context, s mem.Sample) error {
 	if err := m.deps.Store.RecordSample(ctx, s); err != nil {
 		return fmt.Errorf("record memory sample: %w", err)
