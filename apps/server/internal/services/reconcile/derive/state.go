@@ -82,7 +82,7 @@ var stateInfo = map[State]stateSpec{
 	},
 	RefreshConflicted: {
 		name: "refresh_conflicted", label: "Refresh conflicted", glyph: GlyphFailed, lifecycle: LifecycleInReview, stage: StagePR,
-		verbs: []Verb{VerbResolve, VerbAbort},
+		verbs: []Verb{VerbAbort},
 	},
 	ConflictsWithMain: {
 		name: "conflicts_with_main", label: "Conflicts with main", glyph: GlyphFailed, lifecycle: LifecycleInReview, stage: StagePR,

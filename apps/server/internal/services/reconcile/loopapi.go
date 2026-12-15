@@ -12,8 +12,9 @@ type (
 	Step         = workflow.Step
 	StepRun      = workflow.StepRun
 	Input        = workflow.Input
+	Conflict     = workflow.Conflict
+	Next         = workflow.Next
 	StepEvidence = workflow.StepEvidence
-	ResolveBrief = workflow.ResolveBrief
 
 	PathPolicy = delivery.Policy
 
@@ -44,11 +45,18 @@ const (
 const (
 	CommandNone   = workflow.CommandNone
 	CommandVerify = workflow.CommandVerify
+
+	InputNone           = workflow.InputNone
+	InputMessage        = workflow.InputMessage
+	InputReviewComments = workflow.InputReviewComments
+	InputCILog          = workflow.InputCILog
+	InputConflict       = workflow.InputConflict
+
+	NextRun = workflow.NextRun
 )
 
 const (
-	EffortHigh          = workflow.EffortHigh
-	ResolveCommitPrefix = workflow.ResolveCommitPrefix
+	EffortHigh = workflow.EffortHigh
 
 	ProtectedLabel = delivery.ProtectedLabel
 
@@ -70,8 +78,6 @@ const (
 	EventFollowUpRefused       = store.EventFollowUpRefused
 	EventDraftReady            = store.EventDraftReady
 	EventDraftReadyFailed      = store.EventDraftReadyFailed
-	EventResolveStarted        = store.EventResolveStarted
-	EventResolveRefused        = store.EventResolveRefused
 	EventRaiseRefused          = store.EventRaiseRefused
 	EventCILogUnavailable      = store.EventCILogUnavailable
 	EventParked                = store.EventParked
@@ -89,8 +95,6 @@ var (
 	Compose                 = workflow.Compose
 	ComposeBase             = workflow.ComposeBase
 	ComposeStep             = workflow.ComposeStep
-	ComposeResolve          = workflow.ComposeResolve
-	ComposeFixVerify        = workflow.ComposeFixVerify
 	ComposeCILog            = workflow.ComposeCILog
 	ComposeCILogUnavailable = workflow.ComposeCILogUnavailable
 	ComposeAsking           = workflow.ComposeAsking

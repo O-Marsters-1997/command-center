@@ -33,7 +33,7 @@ var stateDecisions = []struct {
 	{state: derive.Cancelled, verbs: []derive.Verb{derive.VerbLaunch}},
 	{state: derive.BaseMoved, verbs: []derive.Verb{derive.VerbRefresh, derive.VerbReRun, derive.VerbFollowUp}},
 	{state: derive.CIFailed, verbs: []derive.Verb{derive.VerbReRun, derive.VerbFollowUp, derive.VerbAdoptHead}},
-	{state: derive.RefreshConflicted, verbs: []derive.Verb{derive.VerbResolve, derive.VerbAbort}},
+	{state: derive.RefreshConflicted, verbs: []derive.Verb{derive.VerbAbort}},
 	{state: derive.ConflictsWithMain, verbs: []derive.Verb{derive.VerbRefresh}},
 	{state: derive.VerificationFailed, verbs: []derive.Verb{derive.VerbRetryPush, derive.VerbReRun, derive.VerbFollowUp}},
 	{state: derive.WaitingOnProducerDeploy, verbs: []derive.Verb{derive.VerbReRun, derive.VerbFollowUp}},

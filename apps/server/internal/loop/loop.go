@@ -281,18 +281,14 @@ func (l *Loop) verbs(ctx context.Context, f reconcile.Frame, t *tick) error {
 	t.input = f.Input
 	snap := f.Snapshot.Skipping()
 	byURL := ticketsByURL(f.Input.Tickets)
-	l.rerunFailedChecks(ctx, snap, byURL)
 	if err := l.applyReRunIntents(ctx, snap, t, byURL); err != nil {
 		return fmt.Errorf("re-run: %w", err)
 	}
 	if err := l.applyFollowUpIntents(ctx, snap, t, byURL); err != nil {
 		return fmt.Errorf("follow-up: %w", err)
 	}
-	if err := l.applyAutoFollowUps(ctx, snap, t, byURL); err != nil {
-		return fmt.Errorf("auto follow-up: %w", err)
-	}
-	if err := l.applyResolveIntents(ctx, snap, t, byURL); err != nil {
-		return fmt.Errorf("resolve: %w", err)
+	if err := l.applyFeedback(ctx, snap, t, byURL); err != nil {
+		return fmt.Errorf("feedback: %w", err)
 	}
 	if err := l.applyAbortIntents(ctx, snap, t.obs); err != nil {
 		return fmt.Errorf("abort: %w", err)

@@ -63,15 +63,13 @@ func (l *Loop) applyFollowUpIntents(
 			return failedWith(untrackedTicket), nil
 		}
 		picked := reconcile.DecodeFollowUpPayload(intent.Payload)
-		return l.followUpOne(ctx, snap, t, ticket, picked, derive.CauseNone)
+		return l.followUpOne(ctx, snap, t, ticket, picked)
 	})
 }
 
 func (l *Loop) followUpOne(
-	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
-	picked reconcile.FollowUpPayload, cause derive.FollowUpCause,
+	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket, picked reconcile.FollowUpPayload,
 ) (handled, error) {
-	promptText := picked.Message
 	url := derive.TicketURL(ticket.URL)
 	if t.obs.Runs[url].Alive {
 		return handled{}, errIntentPending
@@ -84,49 +82,30 @@ func (l *Loop) followUpOne(
 		return handled{}, errIntentPending
 	}
 
-	baselineSHA, err := l.baseline(ctx, ticket)
+	launched, _ := snap.Entry(url)
+	begin, err := l.startOf(ctx, t, launched)
 	if err != nil {
 		return handled{}, err
 	}
-	spec := spawnSpec{
-		ticket: ticket, worktree: worktreePath, baseline: baselineSHA,
-		kind: derive.RunKindFollowUp, message: promptText, cause: cause, review: picked.Comments,
+	in := reconcile.Input{Kind: reconcile.InputMessage, Message: picked.Message}
+	if len(picked.Comments) > 0 {
+		in.Kind = reconcile.InputReviewComments
+		in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
 	}
-	followUp := reconcile.FollowUpPrompt{
-		Message: promptText, Comments: len(picked.Comments),
-		Attachment: l.reviewAttachmentPath(reconcile.RunIDPlaceholder),
+	next := begin.workflow.Next(t.input.Passes[url], in)
+	if next.Kind != reconcile.NextRun {
+		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused, string(next.Reason))
 	}
-
-	launched, _ := snap.Entry(url)
-	spec.choice = launched.Ticket.Choice
-	if picked.Model != "" {
-		spec.choice.Model = picked.Model
-	}
-	if picked.Effort != "" {
-		spec.choice.Effort = option.Some(picked.Effort)
-	}
-	session, _ := snap.Session(url)
-	sessionID := ""
-	if l.harness.Resumable(session) {
-		sessionID = session
-	}
-	if sessionID != "" {
-		outcome := derive.OutcomeFailed
-		if launched.Run.IsSome() {
-			outcome = launched.Run.Unwrap().Outcome.UnwrapOr(derive.OutcomeFailed)
+	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
+		spec.review = picked.Comments
+		spec.choice = launched.Ticket.Choice
+		if picked.Model != "" {
+			spec.choice.Model = picked.Model
 		}
-		followUp.Resume = option.Some(outcome)
-		spec.resumeSessionID = sessionID
-	}
-	spec.prompt = followUp.Compose()
-	if launched.State.FailingChecks() {
-		logs, err := l.failedLogs(ctx, ticket, launched, t.obs)
-		if err != nil {
-			return handled{}, err
+		if picked.Effort != "" {
+			spec.choice.Effort = option.Some(picked.Effort)
 		}
-		spec.prompt += logs
-	}
-	runID, err := l.spawnRun(ctx, t, spec)
+	})
 	if err != nil {
 		return handled{}, fmt.Errorf("spawn follow-up: %w", err)
 	}

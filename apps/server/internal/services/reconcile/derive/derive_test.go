@@ -53,55 +53,6 @@ func TestRules_Derive(t *testing.T) {
 	t.Run("workflow pass", deriveWorkflowPass)
 	t.Run("intent", deriveIntent)
 	t.Run("no-commit reason", deriveNoCommitReason)
-	t.Run("failed resolve", deriveFailedResolve)
-}
-
-func deriveFailedResolve(t *testing.T) {
-	t.Parallel()
-
-	tk := ticket("1", "cc-1-first")
-	tests := []struct {
-		name string
-		kind derive.RunKind
-		obs  derive.Observation
-		want derive.State
-	}{
-		{
-			name: "a merge still staged offers resolve again", kind: derive.RunKindResolve,
-			obs:  derive.Observation{MidMerge: map[derive.BranchRef]bool{key(tk.Branch): true}},
-			want: derive.RefreshConflicted,
-		},
-		{
-			name: "a branch that moved past the run leaves failed", kind: derive.RunKindResolve,
-			obs:  derive.Observation{LocalTips: map[derive.BranchRef]derive.SHA{key(tk.Branch): "human"}},
-			want: derive.PushPending,
-		},
-		{
-			name: "an untouched branch stays failed", kind: derive.RunKindResolve,
-			obs:  derive.Observation{LocalTips: map[derive.BranchRef]derive.SHA{key(tk.Branch): "base"}},
-			want: derive.Failed,
-		},
-		{
-			name: "only a resolve run recovers", kind: derive.RunKindAgent,
-			obs:  derive.Observation{MidMerge: map[derive.BranchRef]bool{key(tk.Branch): true}},
-			want: derive.Failed,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			in := derive.Input{
-				Tickets: []derive.Ticket{tk},
-				Obs:     tt.obs,
-				Runs: map[derive.TicketURL]derive.RunSummary{
-					tk.URL: {Kind: tt.kind, BaselineSHA: "base", Outcome: option.Some(derive.OutcomeFailed)},
-				},
-			}
-			if got := entry(t, deriveSnap(derive.Rules{}, in), tk.URL).State; got != tt.want {
-				t.Errorf("state = %v, want %v", got, tt.want)
-			}
-		})
-	}
 }
 
 func deriveNoCommitReason(t *testing.T) {
@@ -150,7 +101,7 @@ func deriveIntent(t *testing.T) {
 	}
 	state := derived(derive.IntentRecord{}).State
 	at := time.Date(2026, 8, 20, 11, 0, 0, 0, time.UTC)
-	queued := derive.IntentRecord{ID: 1, Verb: derive.VerbResolve, At: at}
+	queued := derive.IntentRecord{ID: 1, Verb: derive.VerbAbort, At: at}
 	failed := derive.IntentRecord{
 		ID: 1, Verb: derive.VerbRefresh, At: at, ConsumedAt: option.Some(at), FinishedAt: option.Some(at),
 		Outcome: derive.IntentFailed, Detail: "dirty", TicketState: state,
