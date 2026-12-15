@@ -160,6 +160,11 @@ func TestLaunch(t *testing.T) {
 		if summary.Step != "implement" || summary.Workflow.Name != config.DefaultWorkflow {
 			t.Errorf("run step %q workflow %q, want implement and %q", summary.Step, summary.Workflow.Name, config.DefaultWorkflow)
 		}
+		queued := reconciletest.Events(t, f.Store, storepkg.EventStepQueued)
+		if len(queued) != 1 || !strings.Contains(queued[0].Detail, `"step":"implement"`) ||
+			!strings.Contains(queued[0].Detail, `"round":0`) {
+			t.Errorf("step_queued events = %+v, want one for implement round 0", queued)
+		}
 	})
 
 	t.Run("a run's exit starts a pass that records its outcome with no timer", func(t *testing.T) {

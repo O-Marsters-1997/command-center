@@ -51,6 +51,10 @@ const (
 	EventParked                EventKind = "parked"
 	EventStageEntered          EventKind = "stage_entered"
 	EventStateEntered          EventKind = "state_entered"
+	EventStepQueued            EventKind = "step_queued"
+	EventFactoryDone           EventKind = "factory_done"
+	EventFactoryParked         EventKind = "factory_parked"
+	EventInputReceived         EventKind = "input_received"
 )
 
 var allEventKinds = []EventKind{
@@ -61,7 +65,53 @@ var allEventKinds = []EventKind{
 	EventSpawnFailed, EventWorktreeRemoved, EventLaunchCancelled, EventMergeAborted,
 	EventMergeAbortFailed, EventFollowUpRefused, EventDraftReady, EventDraftReadyFailed, EventLaunch,
 	EventResolveStarted, EventResolveRefused, EventRaiseRefused, EventCILogUnavailable,
-	EventParked, EventStageEntered, EventStateEntered,
+	EventParked, EventStageEntered, EventStateEntered, EventStepQueued, EventFactoryDone,
+	EventFactoryParked, EventInputReceived,
+}
+
+type StepQueuedPayload struct {
+	Workflow string `json:"workflow"`
+	Revision int    `json:"revision"`
+	Step     string `json:"step"`
+	Round    int    `json:"round"`
+	InputKey string `json:"input_key,omitempty"`
+}
+
+type FactoryDonePayload struct {
+	Workflow   string `json:"workflow"`
+	Revision   int    `json:"revision"`
+	PRFromStep bool   `json:"pr_from_step"`
+}
+
+type FactoryParkedPayload struct {
+	Workflow string `json:"workflow"`
+	Revision int    `json:"revision"`
+	Reason   string `json:"reason"`
+}
+
+type InputReceivedPayload struct {
+	Kind string `json:"kind"`
+	Key  string `json:"key"`
+}
+
+func (p StepQueuedPayload) Encode() (string, error) {
+	raw, err := encodeJSON("step queued payload", p)
+	return string(raw), err
+}
+
+func (p FactoryDonePayload) Encode() (string, error) {
+	raw, err := encodeJSON("factory done payload", p)
+	return string(raw), err
+}
+
+func (p FactoryParkedPayload) Encode() (string, error) {
+	raw, err := encodeJSON("factory parked payload", p)
+	return string(raw), err
+}
+
+func (p InputReceivedPayload) Encode() (string, error) {
+	raw, err := encodeJSON("input received payload", p)
+	return string(raw), err
 }
 
 type WorktreeRemovedPayload struct {

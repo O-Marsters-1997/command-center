@@ -299,3 +299,18 @@ export interface TicketReport {
   Runs: RunFact[];
   Stages: StageShare[];
 }
+
+//////////
+// source: workflow.go
+
+export interface StepStats {
+  Workflow: string;
+  Revision: number /* int */;
+  Step: string;
+  Runs: number /* int */;
+  PassRate: number /* float64 */;
+  MeanRounds: number /* float64 */;
+  MeanSeconds: number /* float64 */;
+  Spend: number /* float64 */;
+  ParkRate: number /* float64 */;
+}

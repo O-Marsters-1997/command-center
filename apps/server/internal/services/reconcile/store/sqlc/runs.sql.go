@@ -117,13 +117,13 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 }
 
 const insertRunSkeleton = `-- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key, launch_id, round)
 VALUES (
   $1, $2, $3, $4,
   $5, $6, $7,
   CASE WHEN $8::boolean THEN gen_random_uuid() ELSE $9::text::uuid END,
   $10, $11, $12, $13,
-  $14, $15
+  $14, $15, $16, $17
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id
 `
 
@@ -143,6 +143,8 @@ type InsertRunSkeletonParams struct {
 	Cause            sql.NullString
 	InputKind        string
 	InputKey         string
+	LaunchID         sql.NullInt64
+	Round            int32
 }
 
 type InsertRunSkeletonRow struct {
@@ -167,6 +169,8 @@ func (q *Queries) InsertRunSkeleton(ctx context.Context, arg InsertRunSkeletonPa
 		arg.Cause,
 		arg.InputKind,
 		arg.InputKey,
+		arg.LaunchID,
+		arg.Round,
 	)
 	var i InsertRunSkeletonRow
 	err := row.Scan(&i.ID, &i.SessionID)
@@ -735,13 +739,13 @@ func (q *Queries) QueueVerbIntent(ctx context.Context, arg QueueVerbIntentParams
 
 const recordDisposition = `-- name: RecordDisposition :execrows
 WITH closed AS (
-  UPDATE intents SET outcome = $10, finished_at = $3
-  WHERE run_id = $9 AND finished_at IS NULL
+  UPDATE intents SET outcome = $11, finished_at = $3
+  WHERE run_id = $10 AND finished_at IS NULL
 )
 UPDATE runs SET outcome = $1, exit_code = $2, ended_at = $3,
     cost_usd = $4, last_message = $5,
-    metrics = $6, commits = $7, skipped = $8
-WHERE runs.id = $9 AND runs.outcome IS NULL
+    metrics = $6, commits = $7, skipped = $8, verdict = $9
+WHERE runs.id = $10 AND runs.outcome IS NULL
 `
 
 type RecordDispositionParams struct {
@@ -753,6 +757,7 @@ type RecordDispositionParams struct {
 	Metrics       json.RawMessage
 	Commits       int32
 	Skipped       bool
+	Verdict       sql.NullString
 	ID            int64
 	IntentOutcome sql.NullString
 }
@@ -767,6 +772,7 @@ func (q *Queries) RecordDisposition(ctx context.Context, arg RecordDispositionPa
 		arg.Metrics,
 		arg.Commits,
 		arg.Skipped,
+		arg.Verdict,
 		arg.ID,
 		arg.IntentOutcome,
 	)

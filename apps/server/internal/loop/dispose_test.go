@@ -11,6 +11,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
@@ -98,6 +100,66 @@ func TestDispose(t *testing.T) {
 		}
 		if len(activities) != 1 || activities[0].LastMessage != "Opened the PR." {
 			t.Errorf("Activities() = %+v, want one ticket with last message %q", activities, "Opened the PR.")
+		}
+	})
+
+	t.Run("records the step verdict and one factory event for the pinned workflow", func(t *testing.T) {
+		t.Parallel()
+		tests := []struct {
+			name        string
+			commit      bool
+			wantVerdict string
+			wantEvent   storepkg.EventKind
+		}{
+			{name: "no commits parks", wantVerdict: "failed", wantEvent: storepkg.EventFactoryParked},
+			{name: "a commit finishes", commit: true, wantVerdict: "passed", wantEvent: storepkg.EventFactoryDone},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				f := newRunFixture(t)
+				authoriseTicket(t, f.store, f.ticket.URL, "hash-1", testAt)
+				if err := f.store.ApplyLaunches(t.Context(), testAt); err != nil {
+					t.Fatalf("ApplyLaunches(): %v", err)
+				}
+				var launchID int64
+				pool := cctest.Pool(f.store)
+				if err := pool.QueryRow(t.Context(), `SELECT launch_id FROM launch_tickets`).Scan(&launchID); err != nil {
+					t.Fatalf("select launch_id: %v", err)
+				}
+				runID, _, err := f.store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
+					Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: f.baseline, PromptHash: "hash-1",
+					Workflow: defaultRef, Step: "implement", LaunchID: launchID, Round: 2,
+				})
+				if err != nil {
+					t.Fatalf("InsertSessionRunSkeleton(): %v", err)
+				}
+				spawn := storepkg.Spawn{RunID: runID, Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+				if err := f.store.RecordSpawn(t.Context(), spawn); err != nil {
+					t.Fatalf("RecordSpawn(): %v", err)
+				}
+				if tt.commit {
+					gittest.Run(t, f.worktreePath, "commit", "-q", "--allow-empty", "-m", "agent work")
+				}
+				fake := &runnertest.Runner{}
+				fake.Exit(999, 0)
+				f.tick(t, f.worktreeObs(), fake)
+
+				var verdict string
+				var round int
+				var gotLaunch int64
+				row := pool.QueryRow(t.Context(), `SELECT verdict, round, launch_id FROM runs WHERE id = $1`, int64(runID))
+				if err := row.Scan(&verdict, &round, &gotLaunch); err != nil {
+					t.Fatalf("select run %d: %v", runID, err)
+				}
+				if verdict != tt.wantVerdict || round != 2 || gotLaunch != launchID {
+					t.Errorf("run = verdict %q round %d launch %d, want %q, 2, %d",
+						verdict, round, gotLaunch, tt.wantVerdict, launchID)
+				}
+				if got := len(reconciletest.Events(t, f.store, tt.wantEvent)); got != 1 {
+					t.Errorf("%s events = %d, want 1", tt.wantEvent, got)
+				}
+			})
 		}
 	})
 

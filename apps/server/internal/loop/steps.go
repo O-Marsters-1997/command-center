@@ -24,6 +24,8 @@ type start struct {
 	step     reconcile.Step
 	verify   []string
 	input    reconcile.Input
+	launchID int64
+	round    int
 }
 
 func (l *Loop) handoffPath(id derive.RunID) string {
@@ -64,6 +66,64 @@ func stepOf(in derive.Input, run reconcile.PendingRun) (reconcile.Workflow, reco
 	return w, w.Steps[i], true
 }
 
+func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
+	if spec.launchID == 0 {
+		return nil
+	}
+	url := spec.ticket.URL
+	if spec.input.Kind != reconcile.InputNone {
+		detail, err := reconcile.InputReceivedPayload{Kind: string(spec.input.Kind), Key: spec.input.Key}.Encode()
+		if err != nil {
+			return err
+		}
+		if err := l.event(ctx, url, reconcile.EventInputReceived, detail); err != nil {
+			return err
+		}
+	}
+	detail, err := reconcile.StepQueuedPayload{
+		Workflow: spec.workflow.Ref.Name, Revision: spec.workflow.Ref.Revision,
+		Step: string(spec.step.Name), Round: spec.round, InputKey: spec.input.Key,
+	}.Encode()
+	if err != nil {
+		return err
+	}
+	if err := l.event(ctx, url, reconcile.EventStepQueued, detail); err != nil {
+		return fmt.Errorf("record step queued for %s: %w", url, err)
+	}
+	return nil
+}
+
+func (l *Loop) recordFactoryOutcome(
+	ctx context.Context, in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, evidence reconcile.StepEvidence,
+) error {
+	url := derive.TicketURL(run.TicketID)
+	history := append(slices.Clone(in.Passes[url]), reconcile.StepRun{
+		ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence,
+	})
+	var kind reconcile.EventKind
+	var detail string
+	var err error
+	switch next := w.Next(history, reconcile.Input{}); next.Kind {
+	case reconcile.NextDone:
+		kind = reconcile.EventFactoryDone
+		detail, err = reconcile.FactoryDonePayload{Workflow: w.Ref.Name, Revision: w.Ref.Revision}.Encode()
+	case reconcile.NextPark:
+		kind = reconcile.EventFactoryParked
+		detail, err = reconcile.FactoryParkedPayload{
+			Workflow: w.Ref.Name, Revision: w.Ref.Revision, Reason: string(next.Reason),
+		}.Encode()
+	default:
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := l.event(ctx, run.TicketID, kind, detail); err != nil {
+		return fmt.Errorf("record %s for run %d: %w", kind, run.ID, err)
+	}
+	return nil
+}
+
 func finalStep(w reconcile.Workflow, s reconcile.Step) bool {
 	return w.Steps[len(w.Steps)-1].Name == s.Name
 }
@@ -77,7 +137,7 @@ func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start,
 		}
 	}
 	verify := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.Steps[0], verify: verify}, nil
+	return start{workflow: w, step: w.Steps[0], verify: verify, launchID: entry.LaunchID}, nil
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
@@ -116,7 +176,10 @@ func (l *Loop) advancePass(
 	if err != nil {
 		return err
 	}
-	begin := start{workflow: w, step: entry.Next.Step.Unwrap(), verify: verify, input: entry.Next.Input}
+	begin := start{
+		workflow: w, step: entry.Next.Step.Unwrap(), verify: verify, input: entry.Next.Input,
+		launchID: entry.LaunchID, round: entry.Next.Round,
+	}
 	_, err = l.spawnRun(ctx, t, begin.spec(ticket, entry.Ticket, worktree, baseline, summary.PromptHash, pass))
 	return err
 }

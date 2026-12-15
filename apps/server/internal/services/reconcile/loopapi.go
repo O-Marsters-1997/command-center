@@ -21,6 +21,24 @@ type (
 
 	WorktreeRemovedPayload       = store.WorktreeRemovedPayload
 	RemoveWorktreeRefusedPayload = store.RemoveWorktreeRefusedPayload
+	StepQueuedPayload            = store.StepQueuedPayload
+	FactoryDonePayload           = store.FactoryDonePayload
+	FactoryParkedPayload         = store.FactoryParkedPayload
+	InputReceivedPayload         = store.InputReceivedPayload
+
+	Verdict = workflow.Verdict
+)
+
+const (
+	VerdictPassed  = workflow.VerdictPassed
+	VerdictFailed  = workflow.VerdictFailed
+	VerdictSkipped = workflow.VerdictSkipped
+)
+
+const (
+	InputNone = workflow.InputNone
+	NextDone  = workflow.NextDone
+	NextPark  = workflow.NextPark
 )
 
 const (
@@ -59,6 +77,10 @@ const (
 	EventParked                = store.EventParked
 	EventStageEntered          = store.EventStageEntered
 	EventStateEntered          = store.EventStateEntered
+	EventStepQueued            = store.EventStepQueued
+	EventFactoryDone           = store.EventFactoryDone
+	EventFactoryParked         = store.EventFactoryParked
+	EventInputReceived         = store.EventInputReceived
 )
 
 var (

@@ -46,7 +46,21 @@ type Confirm struct {
 	Action string           `json:"action"`
 }
 
+type TimelineEntry struct {
+	At       string `json:"at"`
+	Kind     string `json:"kind"`
+	RunID    int64  `json:"run_id"`
+	Step     string `json:"step"`
+	Round    int    `json:"round"`
+	Input    string `json:"input"`
+	Verdict  string `json:"verdict"`
+	Duration string `json:"duration"`
+	Spend    string `json:"spend"`
+	Detail   string `json:"detail"`
+}
+
 type SessionPage struct {
+	Timeline       []TimelineEntry               `json:"timeline"`
 	Row            Row                           `json:"row"`
 	Stack          Stack                         `json:"stack"`
 	Ref            string                        `json:"ref"`
