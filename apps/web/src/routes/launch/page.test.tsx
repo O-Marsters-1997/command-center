@@ -26,7 +26,7 @@ const candidate = (over: Partial<Candidate> & { url: string }): Candidate => ({
   prompt_hash: `hash-${over.url}`,
   meta: "acme/alpha",
   blocked_by: [],
-  workflow: { name: "v1", revision: 3 },
+  workflow: { name: "v1", revision: 3, bound_by: "project" },
   ...over,
 });
 
@@ -52,6 +52,7 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
   efforts: [],
   workflows: ["default"],
   workflow: "default",
+  launches: [{ name: "v1", revision: 3, bound_by: "project" }],
   candidates: [
     candidate({ url: "a" }),
     candidate({ url: "b", label: "on unlock", blocked_by: ["a"] }),
@@ -92,7 +93,7 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   expect(container.querySelector("[data-launch-summary]")?.textContent).toBe("Launches 1 now, arms 1 for later");
   expect(container.querySelector("details summary")?.textContent).toContain("Already in flight or armed");
   expect(container.querySelector("#launch-dialog-title")?.textContent).toBe("Launch The x feature");
-  expect(container.querySelector("[data-launch-pin]")?.textContent).toBe("v1 r3");
+  expect(container.querySelector("[data-launch-pin]")?.textContent).toBe("v1 r3 (project)");
   const panel = container.querySelector("[data-launch-preview]")?.textContent ?? "";
   expect(panel).toContain("1 of 4 slots in use");
   expect(panel).toContain("Resets in 1h 48m");

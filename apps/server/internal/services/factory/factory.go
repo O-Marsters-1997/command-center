@@ -23,6 +23,7 @@ type Applied struct {
 	Name     string
 	Revision int
 	Changed  bool
+	Binding  *Binding
 }
 
 type Previewed struct {
@@ -35,6 +36,9 @@ type Store interface {
 	Apply(ctx context.Context, w workflow.Workflow, source string, now time.Time) (revision int, changed bool, err error)
 	Current(ctx context.Context) (map[string]workflow.Workflow, error)
 	Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error)
+	Bind(ctx context.Context, level, target, workflow string) error
+	Unbind(ctx context.Context, level, target string) (removed bool, err error)
+	Bindings(ctx context.Context) ([]store.Binding, error)
 }
 
 type Module struct {
@@ -47,6 +51,16 @@ func New(pool *pgxpool.Pool) *Module { return Build(store.New(pool), time.Now) }
 func Build(st Store, now func() time.Time) *Module { return &Module{store: st, now: now} }
 
 func (m *Module) Apply(ctx context.Context, in ApplyInput) (Applied, error) {
+	if sniffKind(in.Document) == bindingKind {
+		b, err := ParseBinding(in.Document)
+		if err != nil {
+			return Applied{}, err
+		}
+		if err := m.Bind(ctx, b); err != nil {
+			return Applied{}, err
+		}
+		return Applied{Name: b.Workflow, Binding: &b}, nil
+	}
 	w, err := derive.Parse(in.Document, in.Prompts)
 	if err != nil {
 		return Applied{}, fmt.Errorf("parse workflow: %w", err)

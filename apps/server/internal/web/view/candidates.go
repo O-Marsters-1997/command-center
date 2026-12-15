@@ -10,9 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -55,12 +58,14 @@ type LaunchModal struct {
 	Efforts      []Choice            `json:"efforts"`
 	Workflows    []string            `json:"workflows"`
 	Workflow     string              `json:"workflow"`
+	Launches     []WorkflowRef       `json:"launches"`
 	Candidates   []Candidate         `json:"candidates"`
 }
 
 type WorkflowRef struct {
 	Name     string `json:"name"`
 	Revision int    `json:"revision"`
+	BoundBy  string `json:"bound_by"`
 }
 
 func (r *Reader) newModal(ctx context.Context) (LaunchModal, WorkflowRef, error) {
@@ -71,17 +76,84 @@ func (r *Reader) newModal(ctx context.Context) (LaunchModal, WorkflowRef, error)
 	var def WorkflowRef
 	for _, h := range heads {
 		if h.Name == config.DefaultWorkflow {
-			def = WorkflowRef{Name: h.Name, Revision: h.Revision}
+			def = WorkflowRef{Name: h.Name, Revision: h.Revision, BoundBy: string(factory.LevelDefault)}
 		}
 	}
 	return newLaunchModal(heads), def, nil
 }
 
-func pinned(candidates []Candidate, ref WorkflowRef) []Candidate {
-	for i := range candidates {
-		candidates[i].Workflow = ref
+func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]factory.Resolution, error) {
+	tickets, err := r.reconcile.Tickets(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load tickets: %w", err)
 	}
-	return candidates
+	tracked, err := r.repos.Repos(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load repos: %w", err)
+	}
+	if r.factory == nil {
+		out := make(map[string]factory.Resolution, len(urls))
+		for _, u := range urls {
+			out[u] = factory.Resolution{Workflow: workflow.Ref{Name: config.DefaultWorkflow}, Level: factory.LevelDefault}
+		}
+		return out, nil
+	}
+	marks := projectMarks(tracked)
+	byURL := make(map[string]reconcile.Ticket, len(tickets))
+	for _, t := range tickets {
+		byURL[t.URL] = t
+	}
+	subjects := make([]factory.Subject, len(urls))
+	for i, u := range urls {
+		t, ok := byURL[u]
+		if !ok {
+			return nil, apperr.NotFound(fmt.Sprintf("unknown ticket %q", u))
+		}
+		subjects[i] = factory.Subject{Feature: t.Feature, Project: marks[t.Repo].Name, Repo: t.Repo}
+	}
+	resolved, err := r.factory.Resolve(ctx, subjects)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workflows: %w", err)
+	}
+	out := make(map[string]factory.Resolution, len(urls))
+	for i, u := range urls {
+		out[u] = resolved[i]
+	}
+	return out, nil
+}
+
+func launchesOf(candidates []Candidate) []WorkflowRef {
+	out := []WorkflowRef{}
+	for _, c := range candidates {
+		if c.Label != derive.Now.String() && c.Label != derive.OnUnlock.String() {
+			continue
+		}
+		if !slices.Contains(out, c.Workflow) {
+			out = append(out, c.Workflow)
+		}
+	}
+	return out
+}
+
+func (r *Reader) pinned(ctx context.Context, candidates []Candidate, marks map[string]viewkit.ProjectMark, def WorkflowRef) ([]Candidate, error) {
+	for i := range candidates {
+		candidates[i].Workflow = def
+	}
+	if r.factory == nil || len(candidates) == 0 {
+		return candidates, nil
+	}
+	subjects := make([]factory.Subject, len(candidates))
+	for i, c := range candidates {
+		subjects[i] = factory.Subject{Feature: c.Feature, Project: marks[c.Repo].Name, Repo: c.Repo}
+	}
+	resolved, err := r.factory.Resolve(ctx, subjects)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workflows: %w", err)
+	}
+	for i, res := range resolved {
+		candidates[i].Workflow = WorkflowRef{Name: res.Workflow.Name, Revision: res.Workflow.Revision, BoundBy: string(res.Level)}
+	}
+	return candidates, nil
 }
 
 func newLaunchModal(heads []reconcile.WorkflowRef) LaunchModal {
@@ -99,6 +171,7 @@ func newLaunchModal(heads []reconcile.WorkflowRef) LaunchModal {
 		DefaultModel: config.AgentModel,
 		Efforts:      effortChoices(),
 		Workflows:    names,
+		Launches:     []WorkflowRef{},
 		Workflow:     config.DefaultWorkflow,
 	}
 }
@@ -292,7 +365,10 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
-	modal.Candidates = pinned(candidates, ref)
+	if modal.Candidates, err = r.pinned(ctx, candidates, in.marks, ref); err != nil {
+		return LaunchModal{}, err
+	}
+	modal.Launches = launchesOf(modal.Candidates)
 
 	if len(candidates) == 0 {
 		lastErr, failed, err := r.reconcile.LastImportError(ctx)
@@ -321,7 +397,10 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	if err != nil {
 		return LaunchModal{}, err
 	}
-	modal.Candidates = pinned(candidates, ref)
+	if modal.Candidates, err = r.pinned(ctx, candidates, in.marks, ref); err != nil {
+		return LaunchModal{}, err
+	}
+	modal.Launches = launchesOf(modal.Candidates)
 	modal.TicketQuery = candidateQuery(requested)
 	return modal, nil
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 )
@@ -53,4 +54,37 @@ func (s *Server) handleWorkflowList(w http.ResponseWriter, r *http.Request) erro
 		out.Workflows[i] = workflowResponse{Name: wf.Ref.Name, Revision: wf.Ref.Revision, Hash: wf.Hash}
 	}
 	return writeJSON(w, out)
+}
+
+func (s *Server) handleBind(w http.ResponseWriter, r *http.Request) error {
+	in, err := s.decodeBinding(r)
+	if err != nil {
+		return err
+	}
+	if err := s.factory.Bind(r.Context(), in); err != nil {
+		return fmt.Errorf("bind: %w", err)
+	}
+	return writeJSON(w, in)
+}
+
+func (s *Server) handleUnbind(w http.ResponseWriter, r *http.Request) error {
+	in, err := s.decodeBinding(r)
+	if err != nil {
+		return err
+	}
+	if err := s.factory.Unbind(r.Context(), in.Level, in.Target); err != nil {
+		return fmt.Errorf("unbind: %w", err)
+	}
+	return writeJSON(w, in)
+}
+
+func (s *Server) decodeBinding(r *http.Request) (factory.Binding, error) {
+	var in factory.Binding
+	if s.factory == nil {
+		return in, apperr.Unavailable("workflow factory is not configured")
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxWorkflowBytes)).Decode(&in); err != nil {
+		return in, handlers.Errorf(http.StatusBadRequest, "decode binding: %w", err)
+	}
+	return in, nil
 }

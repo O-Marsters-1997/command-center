@@ -47,3 +47,13 @@ JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
 ORDER BY s.workflow, s.revision, s.position
 LIMIT 10000;
+
+-- name: UpsertBinding :exec
+INSERT INTO bindings (level, target, workflow) VALUES (sqlc.arg(level), sqlc.arg(target), sqlc.arg(workflow))
+ON CONFLICT (level, target) DO UPDATE SET workflow = EXCLUDED.workflow;
+
+-- name: DeleteBinding :execrows
+DELETE FROM bindings WHERE level = sqlc.arg(level) AND target = sqlc.arg(target);
+
+-- name: Bindings :many
+SELECT level, target, workflow FROM bindings ORDER BY level, target LIMIT 1000;
