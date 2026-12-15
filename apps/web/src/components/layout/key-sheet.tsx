@@ -33,6 +33,9 @@ export function KeySheet() {
         id="key-sheet"
         class="m-auto w-[min(760px,calc(100vw-24px))] max-h-[76vh] p-0 bg-surface text-fg border-0 rounded-lg shadow-overlay backdrop:bg-[color-mix(in_oklab,var(--color-fg)_18%,transparent)] open:flex open:flex-col"
         aria-labelledby="key-sheet-title"
+        onClick={(e) => {
+          if (e.target === dialog) dialog.close();
+        }}
       >
         <form method="dialog" class="flex items-center gap-2 pt-4 pr-4 pl-5">
           <h2 id="key-sheet-title" class="m-0 mr-auto text-[15px] font-semibold tracking-[-0.01em]">
