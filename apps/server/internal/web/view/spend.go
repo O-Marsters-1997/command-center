@@ -49,7 +49,7 @@ func (c *SpendCache) Spend(path string) (int, error) {
 			return 0, fmt.Errorf("measure spend of %s: %w", path, err)
 		}
 		tokens := tokensOf(metrics)
-		if metrics.CostUSD.IsSome() {
+		if metrics.Wall.IsSome() {
 			c.mu.Lock()
 			c.settled[path] = tokens
 			c.mu.Unlock()

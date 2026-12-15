@@ -62,6 +62,7 @@ type forge interface {
 	Ready(ctx context.Context, repoPath, branch string) error
 	Edit(ctx context.Context, repoPath, branch, base string) error
 	Comment(ctx context.Context, repoPath, branch, body string) error
+	EditPR(ctx context.Context, repoPath string, number int, body string, addLabels []string) error
 	CloseIssue(ctx context.Context, repoPath, issueURL string) error
 	FailedLog(ctx context.Context, repoPath, detailsURL string) (string, error)
 	Attempt(ctx context.Context, repoPath, detailsURL string) (int, error)

@@ -2,9 +2,11 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
 )
@@ -60,6 +62,34 @@ var allEventKinds = []EventKind{
 	EventMergeAbortFailed, EventFollowUpRefused, EventDraftReady, EventDraftReadyFailed, EventLaunch,
 	EventResolveStarted, EventResolveRefused, EventRaiseRefused, EventCILogUnavailable,
 	EventParked, EventStageEntered, EventStateEntered,
+}
+
+type WorktreeRemovedPayload struct {
+	Proof string     `json:"proof"`
+	Tip   kernel.SHA `json:"tip"`
+}
+
+type RemoveWorktreeRefusedPayload struct {
+	Reason   string       `json:"reason"`
+	Unpushed []kernel.SHA `json:"unpushed,omitempty"`
+}
+
+func (p WorktreeRemovedPayload) Encode() (string, error) {
+	raw, err := encodeJSON("worktree removed payload", p)
+	return string(raw), err
+}
+
+func (p RemoveWorktreeRefusedPayload) Encode() (string, error) {
+	raw, err := encodeJSON("remove worktree refused payload", p)
+	return string(raw), err
+}
+
+func decodeRefusalReason(detail string) string {
+	var p RemoveWorktreeRefusedPayload
+	if json.Unmarshal([]byte(detail), &p) != nil || p.Reason == "" {
+		return detail
+	}
+	return p.Reason
 }
 
 type ConflictPath struct {

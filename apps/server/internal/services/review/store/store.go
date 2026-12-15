@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/review/store/sqlc"
 )
 
@@ -55,6 +58,36 @@ func (s *Store) Delete(ctx context.Context, ticket string, id int64) error {
 	}
 	if n == 0 {
 		return fmt.Errorf("review comment %d on %s: %w", id, ticket, ErrNotFound)
+	}
+	return nil
+}
+
+func (s *Store) Get(ctx context.Context, id int64) (ticket string, c reconcile.ReviewComment, deleted bool, err error) {
+	row, err := s.q.GetReviewComment(ctx, id)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return "", reconcile.ReviewComment{}, false, fmt.Errorf("review comment %d: %w", id, ErrNotFound)
+	case err != nil:
+		return "", reconcile.ReviewComment{}, false, fmt.Errorf("select review comment %d: %w", id, err)
+	}
+	c = reconcile.ReviewComment{
+		ID: row.ID, Tip: derive.SHA(row.Tip), Path: row.Path, Line: int(row.Line),
+		Side: derive.Side(row.Side), Hunk: row.Hunk, Body: row.Body,
+	}
+	return row.TicketID, c, row.Deleted, nil
+}
+
+func (s *Store) SetDeleted(ctx context.Context, id int64, deleted bool, at time.Time) error {
+	var deletedAt pgtype.Timestamptz
+	if deleted {
+		deletedAt = stamp(at)
+	}
+	n, err := s.q.SetReviewCommentDeleted(ctx, sqlc.SetReviewCommentDeletedParams{ID: id, DeletedAt: deletedAt})
+	if err != nil {
+		return fmt.Errorf("set review comment %d deleted: %w", id, err)
+	}
+	if n == 0 {
+		return fmt.Errorf("review comment %d: %w", id, ErrNotFound)
 	}
 	return nil
 }

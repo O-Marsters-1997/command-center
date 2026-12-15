@@ -85,6 +85,7 @@ export function RequestDialog(props: {
         fallback={
           <form
             class={launchForm}
+            data-component="request-dialog"
             onSubmit={(e) => {
               e.preventDefault();
               void send(e.currentTarget);
@@ -301,7 +302,7 @@ export function RaiseDialog(props: {
       <Show when={props.pending > 0}>
         <p class="flag flag-warning">Raising discards your {plural(props.pending, "pending comment", "pending comments")}.</p>
       </Show>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2" data-component="raise-dialog">
         <Button variant="primary" disabled={busy()} onClick={() => void raise()}>
           Raise PR at this tip
         </Button>

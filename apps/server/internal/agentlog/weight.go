@@ -1,20 +1,20 @@
 package agentlog
 
-import "strings"
+import (
+	"strings"
 
-type price struct {
-	input, output, cacheRead, cacheCreate float64
-}
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
+)
 
-var prices = map[string]price{
-	"sonnet": {input: 6.40e-6, output: 32.00e-6, cacheRead: 0.64e-6, cacheCreate: 12.80e-6},
-	"opus":   {input: 19.20e-6, output: 96.00e-6, cacheRead: 1.92e-6, cacheCreate: 38.40e-6},
-	"haiku":  {input: 1.28e-6, output: 6.40e-6, cacheRead: 0.128e-6, cacheCreate: 2.56e-6},
+var prices = map[string]float64{
+	"sonnet": 6.40e-6,
+	"opus":   19.20e-6,
+	"haiku":  1.28e-6,
 }
 
 const defaultTier = "sonnet"
 
-func priceFor(model string) price {
+func priceFor(model string) float64 {
 	for tier, p := range prices {
 		if strings.Contains(model, tier) {
 			return p
@@ -23,9 +23,10 @@ func priceFor(model string) price {
 	return prices[defaultTier]
 }
 
-// Weight estimates RequestUsage cost in dollars by model tier.
 func Weight(u RequestUsage) float64 {
-	p := priceFor(u.Model)
-	return float64(u.Input)*p.input + float64(u.Output)*p.output +
-		float64(u.CacheRead)*p.cacheRead + float64(u.CacheCreate)*p.cacheCreate
+	request := spend.Request{
+		At: u.At, Model: u.Model, Input: u.Input, CacheRead: u.CacheRead, Output: u.Output,
+		CacheWrite5m: u.CacheCreate - u.CacheCreate1h, CacheWrite1h: u.CacheCreate1h,
+	}
+	return spend.Weight(request, spend.Multipliers.Scale(priceFor(u.Model)))
 }

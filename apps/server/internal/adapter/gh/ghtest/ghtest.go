@@ -13,6 +13,7 @@ import (
 type Call struct {
 	Method, Repo, Branch, Base, Body, Issue, URL string
 	Draft                                        bool
+	Number                                       int
 	Labels                                       []string
 }
 
@@ -169,6 +170,20 @@ func (f *Forge) editPR(branch string, change func(*gh.PR)) error {
 func (f *Forge) Comment(_ context.Context, repo, branch, body string) error {
 	f.Record(Call{Method: "Comment", Repo: repo, Branch: branch, Body: body})
 	return nil
+}
+
+func (f *Forge) EditPR(_ context.Context, repo string, number int, body string, addLabels []string) error {
+	f.Record(Call{Method: "EditPR", Repo: repo, Number: number, Body: body, Labels: addLabels})
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for branch, pr := range f.prs {
+		if pr.Number == number {
+			pr.Labels = append(slices.Clone(pr.Labels), addLabels...)
+			f.prs[branch] = pr
+			return nil
+		}
+	}
+	return fmt.Errorf("no pull request #%d", number)
 }
 
 func (f *Forge) CloseIssue(_ context.Context, repo, issue string) error {

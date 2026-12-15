@@ -282,7 +282,7 @@ export default function Activity() {
   const view = useView<ActivityView>(() => `/activity${location.search}`, "id");
 
   return (
-    <section data-route="activity">
+    <section data-route="activity" data-component="activity-page">
       <ViewBoundary label="Activity">
           <Show when={view.read_error}>
             <Alert word="failed">{view.read_error}</Alert>

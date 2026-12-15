@@ -1,79 +1,45 @@
 import { expect, test } from "bun:test";
-import { parseFrontMatter, rootCss, themeCss } from "./tokens";
+import { mergeThemeTs, parseTokens, themeCss } from "./tokens";
 
-const doc = `---
-colors:
-  surface: "oklch(1 0 0)"
-  accent-line: "oklch(0.5 0.1 270)"
-typography:
-  sm:
-    fontFamily: "\\"Inter\\", sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: "-0.006em"
-    fontFeature: "\\"cv01\\""
-  mono:
-    fontFamily: "monospace"
-    fontSize: "0.9em"
-    fontWeight: 400
-rounded: { sm: "6px" }
-spacing: { "1": "4px" }
-shadows: { focus: "0 0 0 2px {colors.surface}, 0 0 0 4px {colors.accent-line}" }
-motion: { durations: { fast: "120ms" }, easings: { out: "ease-out" } }
-layout: { sidebar-w: "300px" }
----
-
-# body
+const css = `:root {
+  --color-surface: oklch(1 0 0);
+  --color-accent-line: oklch(0.5 0.1 270);
+  --font-sans: "Inter", sans-serif;
+  --text-sm: 13px;
+  --text-sm--font-weight: 400;
+  --spacing-1: 4px;
+  --radius-sm: 6px;
+  --shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent-line);
+  --motion-fast: 120ms;
+  --leading-ui: 1.45;
+  --sidebar-w: 300px;
+}
 `;
 
-test("maps every group to its theme variables", () => {
-  const css = themeCss(parseFrontMatter(doc));
-  expect(css).toContain("--color-surface: oklch(1 0 0);");
-  expect(css).toContain("--spacing-1: 4px;");
-  expect(css).toContain("--radius-sm: 6px;");
-  expect(css).toContain("--motion-fast: 120ms;");
-  expect(css).toContain("--ease-out: ease-out;");
-  expect(css).toContain("--sidebar-w: 300px;");
-  expect(css).toContain("--shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent-line);");
-});
-
-test("splits composite typography into font, size and the rest", () => {
-  const css = themeCss(parseFrontMatter(doc));
-  expect(css).toContain('--font-sans: "Inter", sans-serif;');
-  expect(css).toContain("--font-mono: monospace;");
-  expect(css).toContain("--text-sm: 13px;");
-  expect(css).toContain("--text-sm--font-weight: 400;");
-  expect(css).toContain("--text-sm--line-height: 1.45;");
-  expect(css).toContain("--text-sm--letter-spacing: -0.006em;");
-  expect(css).toContain('--text-sm--font-feature-settings: "cv01";');
-  expect(css).not.toContain("--text-mono--line-height");
-});
-
-test("tokens built from var() go in an inline theme block", () => {
-  const css = themeCss(parseFrontMatter(doc));
-  const [literal, inline] = css.split("@theme static inline");
+test("literal tokens go in a static theme block, var() tokens in an inline one", () => {
+  const [literal, inline] = themeCss(parseTokens(css)).split("@theme static inline");
+  expect(literal).toContain("--color-surface: oklch(1 0 0);");
+  expect(literal).toContain("--text-sm--font-weight: 400;");
   expect(literal).not.toContain("--shadow-focus");
   expect(inline).toContain("--shadow-focus:");
 });
 
-test("--vars output is a :root block with the same variables", () => {
-  const css = rootCss(parseFrontMatter(doc));
-  expect(css.startsWith(":root {\n")).toBe(true);
-  expect(css).not.toContain("@theme");
-  expect(css).not.toContain("DO NOT EDIT");
-  expect(css).toContain("--color-surface: oklch(1 0 0);");
-  expect(css).toContain("--text-sm: 13px;");
+test("motion tokens go in :root", () => {
+  const out = themeCss(parseTokens(css));
+  expect(out).toContain(":root {\n  --motion-fast: 120ms;\n}");
+});
+
+test("merge theme lists names without variants", () => {
+  const out = mergeThemeTs(parseTokens(css));
+  expect(JSON.parse(out.slice(out.indexOf("{")).replace(/;\s*$/, ""))).toEqual({
+    text: ["sm"],
+    radius: ["sm"],
+    shadow: ["focus"],
+    leading: ["ui"],
+    tracking: [],
+  });
 });
 
 test("rejects two sans families", () => {
-  const source = parseFrontMatter(doc);
-  source.typography.xs = { ...source.typography.sm!, fontFamily: "Other" };
-  expect(() => themeCss(source)).toThrow("fontFamily differs");
-});
-
-test("rejects an unresolved reference", () => {
-  const source = parseFrontMatter(doc);
-  source.shadows.focus = "0 0 0 2px {colors.missing.deep}";
-  expect(() => themeCss(source)).toThrow("unresolved token reference");
+  expect(() => parseTokens(`${css}  --font-sans: Other;\n`)).toThrow("two sans families");
 });

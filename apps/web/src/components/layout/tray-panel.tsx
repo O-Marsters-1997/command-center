@@ -27,7 +27,7 @@ export function TrayPanel(props: {
   };
 
   return (
-    <div class="flex flex-col gap-3">
+    <div class="flex flex-col gap-3" data-component="tray-panel">
       <Show
         when={props.tray.in_progress.length > 0}
         fallback={<EmptyState class="m-0">Nothing in progress</EmptyState>}

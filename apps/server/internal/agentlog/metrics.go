@@ -12,7 +12,7 @@ import (
 var ErrNoParseableLines = errors.New("no parseable lines")
 
 type RunMetrics struct {
-	CostUSD    option.Option[float64]       `json:"-"`
+	Weight     float64                      `json:"-"`
 	Requests   []RequestUsage               `json:"-"`
 	Wall       option.Option[time.Duration] `json:"wall"`
 	Turns      int                          `json:"turns"`
@@ -149,10 +149,10 @@ func ParseMetrics(logPath string) (RunMetrics, error) {
 	}
 	totals := requests
 	if settled.IsSome() {
-		metrics.CostUSD = settled.Unwrap().CostUSD
 		totals = []RequestUsage{settled.Unwrap()}
 	}
 	for _, r := range totals {
+		metrics.Weight += Weight(r)
 		metrics.Input += r.Input
 		metrics.CacheWrite += r.CacheCreate
 		metrics.CacheRead += r.CacheRead

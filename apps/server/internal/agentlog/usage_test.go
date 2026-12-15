@@ -14,7 +14,6 @@ import (
 func TestParseTranscriptUsage(t *testing.T) {
 	t.Parallel()
 
-	cost := 8.288799200000001
 	tests := []struct {
 		name    string
 		fixture string
@@ -26,8 +25,7 @@ func TestParseTranscriptUsage(t *testing.T) {
 			want: []agentlog.RequestUsage{{
 				At:    time.Date(2026, 8, 25, 11, 22, 17, 492_000_000, time.UTC),
 				Model: "claude-sonnet-5",
-				Input: 82, Output: 35983, CacheRead: 9858576, CacheCreate: 62232,
-				CostUSD: option.Some(cost),
+				Input: 82, Output: 35983, CacheRead: 9858576, CacheCreate: 62232, CacheCreate1h: 62232,
 			}},
 		},
 		{

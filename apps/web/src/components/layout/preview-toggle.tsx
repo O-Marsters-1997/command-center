@@ -7,6 +7,7 @@ export function PreviewToggle() {
   const current = previewSource();
   return (
     <div
+      data-component="preview-toggle"
       role="group"
       aria-label="Data source"
       class="fixed right-3 bottom-3 z-50 flex gap-0.5 rounded-sm bg-overlay p-0.5 text-sm shadow-overlay"

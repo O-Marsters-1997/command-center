@@ -43,7 +43,7 @@ function BoardCard(props: { row: Row }) {
 
 export function FeatureBoard(props: { columns: Section[] }) {
   return (
-    <section id="board" aria-label="Board">
+    <section id="board" aria-label="Board" data-component="feature-board">
       <div
         data-part="board"
         class="grid grid-cols-[repeat(5,minmax(184px,1fr))] gap-3 overflow-x-auto max-phone:grid-cols-[minmax(0,1fr)] max-phone:overflow-visible"

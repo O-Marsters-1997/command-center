@@ -394,6 +394,7 @@ func (r Rules) Derive(in Input) Snapshot {
 				ConflictedBase:    conflictedBase,
 				Next:              next,
 				InFlight:          run.IsSome() && next.Kind == workflow.NextRun,
+				LaunchID:          membership.LaunchID,
 				RedBlocker:        redBlocker,
 			})
 		}

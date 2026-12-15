@@ -123,6 +123,7 @@ type ReviewComment struct {
 	Hunk      string
 	Body      string
 	CreatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
 }
 
 type Run struct {

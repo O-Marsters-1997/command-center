@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/client/comment-output",
+  "$ref": "#/$defs/CommentOutput",
+  "$defs": {
+    "CommentOutput": {
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "ticket": {
+          "type": "string"
+        },
+        "tip": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "side": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "deleted": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "ticket",
+        "tip",
+        "path",
+        "line",
+        "side",
+        "body",
+        "deleted"
+      ]
+    }
+  }
+}

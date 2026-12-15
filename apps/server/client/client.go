@@ -168,21 +168,29 @@ func (c *Client) WaitStarted(ctx context.Context, ref string) error {
 	}
 }
 
-func (c *Client) postQueued(ctx context.Context, path string, form url.Values) (view.Queued, error) {
+func (c *Client) postForm(ctx context.Context, path string, form url.Values) (json.RawMessage, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+path, strings.NewReader(form.Encode()))
 	if err != nil {
-		return view.Queued{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
+		return nil, &Error{Code: ExitUsage, Message: fmt.Sprintf("build request: %v", err)}
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 	status, body, err := c.send(http.DefaultClient, req)
 	if err != nil {
-		return view.Queued{}, err
+		return nil, err
 	}
 	if status != http.StatusOK {
-		return view.Queued{}, refused(status, body)
+		return nil, refused(status, body)
+	}
+	return body, nil
+}
+
+func (c *Client) postQueued(ctx context.Context, path string, form url.Values) (view.Queued, error) {
+	body, err := c.postForm(ctx, path, form)
+	if err != nil {
+		return view.Queued{}, err
 	}
 	var queued view.Queued
 	if err := json.Unmarshal(body, &queued); err != nil {

@@ -155,6 +155,16 @@ func TestLaunchPlan(t *testing.T) {
 			want:      []derive.TicketURL{"sandbox://CC-2", "sandbox://CC-1"},
 		},
 		{
+			name: "in-flight tickets fill first, then fresh tickets by launch id",
+			candidates: []derive.LaunchCandidate{
+				{URL: "sandbox://CC-3", Unlock: unlocked, Authorised: true, PromptHashMatches: true, LaunchID: 9},
+				{URL: "sandbox://CC-1", Unlock: unlocked, Authorised: true, PromptHashMatches: true, LaunchID: 2},
+				{URL: "sandbox://CC-2", Unlock: unlocked, Authorised: true, PromptHashMatches: true, InFlight: true, LaunchID: 5},
+			},
+			maxAgents: 2,
+			want:      []derive.TicketURL{"sandbox://CC-2", "sandbox://CC-1"},
+		},
+		{
 			name: "a locked candidate is excluded",
 			candidates: []derive.LaunchCandidate{
 				{URL: "sandbox://CC-1", Unlock: blocked, Authorised: true, PromptHashMatches: true},
