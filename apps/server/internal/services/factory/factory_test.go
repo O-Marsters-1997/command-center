@@ -4,9 +4,12 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 const doc = "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps:\n    - name: implement\n"
@@ -85,7 +88,7 @@ func TestModule_ApplyBuiltins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Builtin: %v", err)
 	}
-	if diff := cmp.Diff(builtin, stored); diff != "" {
+	if diff := cmp.Diff(builtin, stored, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
 		t.Errorf("stored builtins differ from the embedded YAML (-want +got):\n%s", diff)
 	}
 	if v1 := stored["v1"]; len(v1.Steps) != 7 || v1.MaxFixRounds != 2 || v1.Steps[0].Command != "setup" {
