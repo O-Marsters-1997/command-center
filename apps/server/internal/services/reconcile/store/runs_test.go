@@ -256,7 +256,7 @@ func TestStore_PassRuns_Input(t *testing.T) {
 	skeleton := storepkg.RunSkeleton{
 		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, PromptHash: "hash-1", Workflow: defaultRef, Step: "implement",
 		Session: storepkg.RunSession{StartNew: true},
-		Input: workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
+		Input:   workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
 	}
 	if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)
