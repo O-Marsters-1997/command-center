@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 )
 
 type (
@@ -48,8 +49,8 @@ type Spender interface {
 
 type Module struct {
 	*store.Store
-	usage  Spender
-	daemon derive.Daemon
+	usage Spender
+	base  derive.Daemon
 }
 
 func New(st *store.Store, spender Spender, cfg config.Config, workflows map[string]workflow.Workflow) *Module {
@@ -59,7 +60,7 @@ func New(st *store.Store, spender Spender, cfg config.Config, workflows map[stri
 	return &Module{
 		Store: st,
 		usage: spender,
-		daemon: derive.Daemon{
+		base: derive.Daemon{
 			MaxAgents: cfg.MaxAgents, MaxVerifies: cfg.MaxVerifies, SpendLimit5h: cfg.SpendLimit5h, Workflows: workflows,
 		},
 	}
@@ -94,7 +95,11 @@ func (m *Module) Frame(ctx context.Context, now time.Time, obs, prev derive.Obse
 	if err != nil {
 		return Frame{}, fmt.Errorf("load recent settled tickets: %w", err)
 	}
-	f := FrameOf(in, m.daemon)
+	owner, err := m.OwnerSettings(ctx)
+	if err != nil {
+		return Frame{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	f := FrameOf(in, settings.Apply(m.base, owner))
 	f.Settled = settled.Tickets
 	return f, nil
 }

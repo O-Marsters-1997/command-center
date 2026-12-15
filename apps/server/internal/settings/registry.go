@@ -1,6 +1,8 @@
 // Package settings is the registry of every setting the Settings page can show.
 package settings
 
+import "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+
 type Key string
 
 const (
@@ -86,4 +88,11 @@ func Lookup(k Key) (Def, bool) {
 		}
 	}
 	return Def{}, false
+}
+
+// Apply returns base with each owner override laid over it.
+func Apply(base derive.Daemon, owner Owner) derive.Daemon {
+	base.MaxAgents = owner.MaxAgents.UnwrapOr(base.MaxAgents)
+	base.MaxVerifies = owner.MaxVerifies.UnwrapOr(base.MaxVerifies)
+	return base
 }
