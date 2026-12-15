@@ -18,7 +18,7 @@ export const nodeCard = (glyph: Row["glyph"]) =>
 export function NodeBody(props: { node: Row }) {
   return (
     <>
-      <span data-part="gn-top" class="flex min-w-0 items-center gap-2 pr-(--node-top-pr,0) text-sm">
+      <span data-part="gn-top" class="flex min-w-0 items-center gap-2 pr-[var(--node-top-pr,0)] text-sm">
         <StatusDot word={props.node.glyph} pulse={props.node.alive}>
           {props.node.label}
         </StatusDot>

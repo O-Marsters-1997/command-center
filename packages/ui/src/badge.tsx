@@ -7,7 +7,7 @@ export const badge = tv({
     variant: {
       status: [
         "inline-flex h-[22px] items-center gap-1.5 rounded-sm bg-surface-2 pr-2 pl-[5px] text-xs font-medium whitespace-nowrap text-fg-2",
-        "[--glyph-fg:inherit] [--glyph-size:12px] [--glyph-pad:1.5px] [--glyph-check-x:3.8px] [--glyph-dash-x:6px] [--glyph-dash-w:5px]",
+        "[--glyph-fg:currentColor] [--glyph-size:12px] [--glyph-pad:1.5px] [--glyph-check-x:3.8px] [--glyph-dash-x:6px] [--glyph-dash-w:5px]",
         "data-[glyph=attention]:bg-s-attention-soft data-[glyph=attention]:text-[color-mix(in_oklab,var(--color-s-attention),var(--color-ink)_10%)]",
         "data-[glyph=failed]:bg-s-failed-soft data-[glyph=failed]:text-[color-mix(in_oklab,var(--color-s-failed),var(--color-ink)_15%)]",
         "data-[glyph=done]:bg-s-done-soft data-[glyph=done]:text-[color-mix(in_oklab,var(--color-s-done),var(--color-ink)_30%)]",
