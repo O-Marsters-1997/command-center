@@ -51,6 +51,21 @@ func TestSaveSetting(t *testing.T) {
 		}
 	})
 
+	t.Run("the pause limit is stored and 101 is refused", func(t *testing.T) {
+		t.Parallel()
+		st := seededStore(t, testNow)
+		if rec := post(st, url.Values{"key": {"spend_limit_5h"}, "value": {"80"}}); rec.Code != http.StatusOK {
+			t.Fatalf("POST 80 = %d %s, want 200", rec.Code, rec.Body)
+		}
+		owner, err := st.OwnerSettings(t.Context())
+		if err != nil || owner.SpendLimit5h.UnwrapOr(-1) != 80 {
+			t.Fatalf("OwnerSettings() = %+v, %v, want spend limit 80", owner, err)
+		}
+		if rec := post(st, url.Values{"key": {"spend_limit_5h"}, "value": {"101"}}); rec.Code != http.StatusBadRequest {
+			t.Errorf("POST 101 = %d, want 400", rec.Code)
+		}
+	})
+
 	t.Run("a refused write stores nothing", func(t *testing.T) {
 		t.Parallel()
 		tests := []struct {

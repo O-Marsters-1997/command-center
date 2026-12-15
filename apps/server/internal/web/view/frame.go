@@ -26,9 +26,11 @@ type frame struct {
 	rows     []Row
 	lastErr  option.Option[reconcile.TickError]
 	spent    usage.Spend
-	chrome   Chrome
-	scopes   []ScopeChoice
-	history  []derive.IntentRecord
+
+	spendLimit5h int
+	chrome       Chrome
+	scopes       []ScopeChoice
+	history      []derive.IntentRecord
 
 	project     repos.Project
 	projectList []repos.Project
@@ -58,6 +60,11 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 	if f.spent, err = r.usage.Spend(ctx, now); err != nil {
 		return frame{}, fmt.Errorf("load usage spend: %w", err)
 	}
+	owner, err := r.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return frame{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	f.spendLimit5h = owner.SpendLimit5h.UnwrapOr(r.spendLimit5h)
 	p, f.project = p.Scoped(f.repos, projects, f.tickets)
 	f.params = p
 	f.projects = projectMarks(f.repos)

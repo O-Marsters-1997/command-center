@@ -16,6 +16,9 @@ export type InputProps = {
   disabled?: boolean;
   maxlength?: string;
   autocomplete?: "off";
+  type?: "text" | "range";
+  min?: number;
+  max?: number;
   "aria-label"?: string;
   "data-key"?: string;
   onInput?: JSX.EventHandlerUnion<HTMLInputElement, InputEvent>;
@@ -25,7 +28,7 @@ export type InputProps = {
 };
 
 /**
- * A single-line text field. Checkboxes, radios and hidden fields stay raw inputs.
+ * A single-line text field, or a slider with `type="range"`. Checkboxes, radios and hidden fields stay raw inputs.
  * @primitive Input
  */
 export function Input(props: InputProps) {

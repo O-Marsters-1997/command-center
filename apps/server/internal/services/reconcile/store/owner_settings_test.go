@@ -42,6 +42,17 @@ func TestStore_OwnerSettings(t *testing.T) {
 		t.Errorf("OwnerSettings() after save mismatch (-want +got):\n%s", diff)
 	}
 
+	want = settings.Owner{SpendLimit5h: option.Some(80)}
+	if err := store.SaveOwnerSettings(t.Context(), want, now); err != nil {
+		t.Fatalf("SaveOwnerSettings: %v", err)
+	}
+	if got, err = store.OwnerSettings(t.Context()); err != nil {
+		t.Fatalf("OwnerSettings: %v", err)
+	}
+	if diff := cmp.Diff(want, got, exportOption); diff != "" {
+		t.Errorf("OwnerSettings() spend limit mismatch (-want +got):\n%s", diff)
+	}
+
 	want = settings.Owner{MaxVerifies: option.Some(2)}
 	if err := store.SaveOwnerSettings(t.Context(), want, now); err != nil {
 		t.Fatalf("SaveOwnerSettings: %v", err)
@@ -58,6 +69,7 @@ func TestStore_OwnerSettings(t *testing.T) {
 	}{
 		{"max_agents above 12", "UPDATE owner_settings SET max_agents = 13", "owner_settings_max_agents_check"},
 		{"max_verifies above 6", "UPDATE owner_settings SET max_verifies = 7", "owner_settings_max_verifies_check"},
+		{"spend_limit_5h above 100", "UPDATE owner_settings SET spend_limit_5h = 101", "owner_settings_spend_limit_5h_check"},
 		{"max_agents below 1", "UPDATE owner_settings SET max_agents = 0", "owner_settings_max_agents_check"},
 	}
 	for _, tt := range tests {

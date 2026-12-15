@@ -137,6 +137,12 @@ func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, er
 		return view.SettingsPage{}, fmt.Errorf("load owner settings: %w", err)
 	}
 	values, defaults := s.ownerValues(owner)
+	limits, err := s.view.Limits(ctx, s.now())
+	if err != nil {
+		return view.SettingsPage{}, err
+	}
+	values[settings.SpendFiveHour] = strconv.Itoa(limits[0].Pct)
+	values[settings.SpendWeekly] = strconv.Itoa(limits[1].Pct)
 	values[settings.AgentCommand] = view.AgentCommandText(s.agentCmd)
 	values[settings.GitHubLogin] = login
 	return view.NewSettingsPage(values, defaults), nil
@@ -146,8 +152,9 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 	cfg := s.reconcile.ConfigDaemon()
 	effective := settings.Apply(cfg, owner)
 	values = map[settings.Key]string{
-		settings.MaxAgents:   strconv.Itoa(effective.MaxAgents),
-		settings.MaxVerifies: strconv.Itoa(effective.MaxVerifies),
+		settings.MaxAgents:    strconv.Itoa(effective.MaxAgents),
+		settings.MaxVerifies:  strconv.Itoa(effective.MaxVerifies),
+		settings.SpendLimit5h: strconv.Itoa(effective.SpendLimit5h),
 	}
 	defaults = map[settings.Key]string{}
 	if owner.MaxAgents.IsSome() {
@@ -155,6 +162,9 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 	}
 	if owner.MaxVerifies.IsSome() {
 		defaults[settings.MaxVerifies] = strconv.Itoa(cfg.MaxVerifies)
+	}
+	if owner.SpendLimit5h.IsSome() {
+		defaults[settings.SpendLimit5h] = strconv.Itoa(cfg.SpendLimit5h)
 	}
 	return values, defaults
 }

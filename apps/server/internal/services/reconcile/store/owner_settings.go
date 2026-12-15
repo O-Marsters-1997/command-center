@@ -20,12 +20,16 @@ func (s *Store) OwnerSettings(ctx context.Context) (settings.Owner, error) {
 	case err != nil:
 		return settings.Owner{}, fmt.Errorf("select owner settings: %w", err)
 	}
-	return settings.Owner{MaxAgents: optInt16(row.MaxAgents), MaxVerifies: optInt16(row.MaxVerifies)}, nil
+	return settings.Owner{
+		MaxAgents: optInt16(row.MaxAgents), MaxVerifies: optInt16(row.MaxVerifies),
+		SpendLimit5h: optInt16(row.SpendLimit5h),
+	}, nil
 }
 
 func (s *Store) SaveOwnerSettings(ctx context.Context, o settings.Owner, now time.Time) error {
 	err := s.q.PutOwnerSettings(ctx, sqlc.PutOwnerSettingsParams{
-		MaxAgents: nullInt16(o.MaxAgents), MaxVerifies: nullInt16(o.MaxVerifies), UpdatedAt: now.UTC(),
+		MaxAgents: nullInt16(o.MaxAgents), MaxVerifies: nullInt16(o.MaxVerifies),
+		SpendLimit5h: nullInt16(o.SpendLimit5h), UpdatedAt: now.UTC(),
 	})
 	if err != nil {
 		return fmt.Errorf("upsert owner settings: %w", err)

@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@cc/ui/icon.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
 import { Input } from "@cc/ui/input.tsx";
+import { Progress } from "@cc/ui/progress.tsx";
 import { Toast } from "@cc/ui/toast.tsx";
 import type {
   SettingRow as Row,
@@ -26,6 +27,11 @@ type Write = (w: SettingWrite) => void;
 
 function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
   const id = () => `st-${props.row.key.replace(/[^a-z0-9]+/gi, "-")}`;
+  const [shown, setShown] = createSignal<number | undefined>(undefined, { name: "setting-shown" });
+  const label = () => {
+    const n = shown() ?? props.row.number ?? 0;
+    return n === 0 && props.row.off ? props.row.off : `${n}${props.row.unit}`;
+  };
   return (
     <div
       data-component="SettingRow"
@@ -49,21 +55,48 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
       <Show
         when={props.row.source === "owner"}
         fallback={
-          <span
-            class={["text-ui text-fg-2 break-all", { "font-mono": props.row.mono }]}
-            aria-labelledby={`${id()}-l`}
+          <Show
+            when={props.row.pct !== null}
+            fallback={
+              <span
+                class={["text-ui text-fg-2 break-all", { "font-mono": props.row.mono }]}
+                aria-labelledby={`${id()}-l`}
+              >
+                {props.row.text}
+              </span>
+            }
           >
-            {props.row.text}
-          </span>
+            <span class="flex w-48 items-center gap-2">
+              <Progress class="flex-1" label={props.row.label} percent={props.row.pct ?? 0} />
+              <span class="w-10 text-right text-ui text-fg-2">{props.row.pct}%</span>
+            </span>
+          </Show>
         }
       >
         <span class="flex items-center gap-2">
-          <Input
-            class="w-16"
-            aria-label={props.row.label}
-            value={props.row.text}
-            onChange={(e) => props.onWrite({ key: props.row.key, value: e.currentTarget.value, reset: false })}
-          />
+          <Show
+            when={props.row.slider}
+            fallback={
+              <Input
+                class="w-16"
+                aria-label={props.row.label}
+                value={props.row.text}
+                onChange={(e) => props.onWrite({ key: props.row.key, value: e.currentTarget.value, reset: false })}
+              />
+            }
+          >
+            <Input
+              type="range"
+              class="w-40"
+              aria-label={props.row.label}
+              min={props.row.min}
+              max={props.row.max}
+              value={props.row.text}
+              onInput={(e) => setShown(Number(e.currentTarget.value))}
+              onChange={(e) => props.onWrite({ key: props.row.key, value: e.currentTarget.value, reset: false })}
+            />
+            <span class="w-10 text-right text-ui text-fg-2">{label()}</span>
+          </Show>
           <Show when={props.row.can_reset}>
             <Button
               type="button"

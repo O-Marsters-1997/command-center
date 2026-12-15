@@ -21,6 +21,11 @@ export const Filled: Story = {
   parameters: why("an existing value the operator edits in place."),
 };
 
+export const Slider: Story = {
+  args: { "aria-label": "Pause launching at", type: "range", min: 0, max: 100, value: "80" },
+  parameters: why("a whole number inside a known range, such as a percentage limit."),
+};
+
 export const Disabled: Story = {
   args: { "aria-label": "Project name", value: "command-center", disabled: true },
   parameters: why("a value that is shown but cannot change right now."),
