@@ -17,18 +17,18 @@ import (
 )
 
 type RequestChanges struct {
-	SessionPath string                   `json:"session_path"`
-	Tip         derive.SHA               `json:"tip"`
-	Note        string                   `json:"note"`
-	Preview     PreviewParts             `json:"preview"`
-	Comments    []PendingComment         `json:"comments"`   // sorted by path, then line
-	Attachment  string                   `json:"attachment"` // the review-comments.json the agent receives
-	Models      []string                 `json:"models"`
-	Model       string                   `json:"model"` // config.AgentModel unless chosen
-	Efforts     []reconcile.Effort       `json:"efforts"`
-	Effort      reconcile.Effort         `json:"effort"` // "" is the default effort
-	CanSend     bool                     `json:"can_send"`
-	Why         string                   `json:"why"` // shown beside a disabled send
+	SessionPath string             `json:"session_path"`
+	Tip         derive.SHA         `json:"tip"`
+	Note        string             `json:"note"`
+	Preview     PreviewParts       `json:"preview"`
+	Comments    []PendingComment   `json:"comments"`   // sorted by path, then line
+	Attachment  string             `json:"attachment"` // the review-comments.json the agent receives
+	Models      []string           `json:"models"`
+	Model       string             `json:"model"` // config.AgentModel unless chosen
+	Efforts     []reconcile.Effort `json:"efforts"`
+	Effort      reconcile.Effort   `json:"effort"` // "" is the default effort
+	CanSend     bool               `json:"can_send"`
+	Why         string             `json:"why"` // shown beside a disabled send
 }
 
 func NewRequestChanges(
