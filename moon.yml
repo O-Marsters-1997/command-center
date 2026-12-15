@@ -58,6 +58,11 @@ tasks:
     options:
       cache: false
 
+  tokens-check:
+    script: 'bun packages/ui/scripts/tokens.ts --check'
+    options:
+      cache: false
+
   codegen-check:
     command: 'git diff --exit-code -- apps/server/internal/services packages/wire/src'
     deps: ['~:sqlc', '~:wire-lint']

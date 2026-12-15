@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { hashTokens, planSync } from "./sync-tokens";
 
 type Typography = {
   fontFamily: string;
@@ -101,15 +102,129 @@ export const parseFrontMatter = (markdown: string) => {
   return Bun.YAML.parse(front) as TokenSource;
 };
 
-if (import.meta.main) {
-  const root = resolve(import.meta.dir, "../../..");
-  const source = parseFrontMatter(readFileSync(join(root, "DESIGN.md"), "utf8"));
-  if (process.argv.includes("--vars")) {
-    process.stdout.write(rootCss(source));
-  } else {
-    const out = join(root, "packages/ui/src/theme.css");
-    writeFileSync(out, themeCss(source));
-    console.log(`tokens: wrote ${out}`);
-    writeFileSync(join(root, "packages/ui/src/merge-theme.ts"), mergeThemeTs(source));
+const typographyProps: Record<string, keyof Typography> = {
+  "font-weight": "fontWeight",
+  "line-height": "lineHeight",
+  "letter-spacing": "letterSpacing",
+  "font-feature-settings": "fontFeature",
+};
+
+export const parseTokensCss = (css: string): TokenSource => {
+  const source: TokenSource = {
+    colors: {},
+    typography: {},
+    rounded: {},
+    spacing: {},
+    shadows: {},
+    motion: { durations: {}, easings: {} },
+    layout: {},
+  };
+  const families: Record<string, string> = {};
+  const props: [string, string, string][] = [];
+  const flat = (prefix: string, name: string) => (name.startsWith(prefix) ? name.slice(prefix.length) : undefined);
+  for (const [, name, raw] of css.matchAll(/^\s*--([\w-]+):\s*(.*);$/gm)) {
+    const value = raw!.replace(/var\(--color-([\w-]+)\)/g, "{colors.$1}");
+    const key = (prefix: string) => flat(prefix, name!);
+    let rest: string | undefined;
+    if ((rest = key("color-")) !== undefined) source.colors[rest] = value;
+    else if (name === "font-sans" || name === "font-mono") families[name.slice(5)] = value;
+    else if ((rest = key("text-")) !== undefined) {
+      const [textKey, prop] = rest.split("--") as [string, string | undefined];
+      if (prop === undefined) {
+        source.typography[textKey] = { fontFamily: "", fontSize: value, fontWeight: 0 };
+      } else {
+        props.push([textKey, prop, value]);
+      }
+    } else if ((rest = key("radius-")) !== undefined) source.rounded[rest] = value;
+    else if ((rest = key("shadow-")) !== undefined) source.shadows[rest] = value;
+    else if ((rest = key("motion-")) !== undefined) source.motion.durations[rest] = value;
+    else if ((rest = key("ease-")) !== undefined) source.motion.easings[rest] = value;
+    else if ((rest = key("spacing-")) !== undefined && /^\d+$/.test(rest)) source.spacing[rest] = value;
+    else source.layout[name!] = value;
   }
+  for (const [key, t] of Object.entries(source.typography)) {
+    t.fontFamily = families[key === "mono" ? "mono" : "sans"] ?? "";
+  }
+  for (const [key, prop, value] of props) {
+    const field = typographyProps[prop];
+    const t = source.typography[key];
+    if (field === undefined || t === undefined) throw new Error(`tokens.css: unknown --text-${key}--${prop}`);
+    if (field === "fontWeight" || field === "lineHeight") t[field] = Number(value);
+    else t[field] = value;
+  }
+  return source;
+};
+
+const tokenGroups = ["colors", "typography", "rounded", "spacing", "shadows", "motion", "layout"];
+
+const yamlKey = (key: string) => (/^[A-Za-z][\w-]*$/.test(key) ? key : JSON.stringify(key));
+
+const yamlLines = (value: unknown, indent: string): string[] =>
+  Object.entries(value as Record<string, unknown>).flatMap(([key, v]) =>
+    typeof v === "object" && v !== null
+      ? [`${indent}${yamlKey(key)}:`, ...yamlLines(v, `${indent}  `)]
+      : [`${indent}${yamlKey(key)}: ${JSON.stringify(v)}`],
+  );
+
+export const renderFrontMatter = (markdown: string, source: TokenSource) => {
+  const match = /^---\n([\s\S]*?)\n---/.exec(markdown);
+  if (match === null) throw new Error("DESIGN.md has no front matter");
+  const generated = tokenGroups.flatMap((name) => [`${name}:`, ...yamlLines(source[name as keyof TokenSource], "  ")]);
+  const lines: string[] = [];
+  let inserted = false;
+  let skipping = false;
+  for (const line of match[1]!.split("\n")) {
+    if (/^\S/.test(line)) skipping = tokenGroups.includes(line.split(":")[0]!);
+    if (!skipping) lines.push(line);
+    else if (!inserted) {
+      lines.push(...generated);
+      inserted = true;
+    }
+  }
+  if (!inserted) lines.push(...generated);
+  return `---\n${lines.join("\n")}\n---${markdown.slice(match[0].length)}`;
+};
+
+const readIfPresent = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+
+export const runTokens = (root: string, check: boolean): number => {
+  const appPath = join(root, "packages/ui/tokens.css");
+  const designPath = join(root, "DESIGN.md");
+  const protoDir = join(root, "design/prototype");
+  const syncedPath = join(root, "design/.tokens-synced");
+  const hasProto = existsSync(protoDir);
+  const appCurrent = readFileSync(appPath, "utf8");
+  const proto = hasProto ? readIfPresent(join(protoDir, "tokens.css")) : null;
+  const plan = hasProto ? planSync(appCurrent, proto, readIfPresent(syncedPath)) : { kind: "noop" as const };
+  if (plan.kind === "conflict") {
+    console.error(`tokens: tokens.css and the prototype copy both changed; reconcile by hand\n${plan.diff}`);
+    return 1;
+  }
+  const appCss = plan.kind === "adopt" ? proto! : appCurrent;
+  const source = parseTokensCss(appCss);
+  const design = renderFrontMatter(readFileSync(designPath, "utf8"), source);
+  const outputs: [string, string][] = [
+    [join(root, "packages/ui/src/theme.css"), themeCss(source)],
+    [join(root, "packages/ui/src/merge-theme.ts"), mergeThemeTs(source)],
+    [designPath, design],
+  ];
+  if (hasProto) outputs.push([join(protoDir, "tokens.css"), appCss], [join(protoDir, "DESIGN.md"), design]);
+  if (check) {
+    const stale = outputs.filter(([path, text]) => readIfPresent(path) !== text).map(([path]) => path);
+    if (plan.kind === "adopt") stale.push(appPath);
+    if (stale.length > 0) {
+      console.error(`tokens: stale, run just tokens: ${stale.join(", ")}`);
+      return 1;
+    }
+    return 0;
+  }
+  if (plan.kind === "adopt") writeFileSync(appPath, appCss);
+  for (const [path, text] of outputs) writeFileSync(path, text);
+  if (hasProto) writeFileSync(syncedPath, hashTokens(appCss));
+  console.log(`tokens: wrote theme.css, merge-theme.ts and the DESIGN.md front matter${hasProto ? ", and synced the prototype" : ""}`);
+  return 0;
+};
+
+if (import.meta.main) {
+  process.exit(runTokens(resolve(import.meta.dir, "../../.."), process.argv.includes("--check")));
 }
