@@ -105,11 +105,13 @@ type RunOpts struct {
 	ObservedAt time.Time
 }
 
+var DefaultRef = workflow.Ref{Name: config.DefaultWorkflow, Revision: 1}
+
 func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 	tb.Helper()
 	ref := o.Workflow
 	if ref == (workflow.Ref{}) {
-		ref = workflow.Ref{Name: config.DefaultWorkflow, Revision: 1}
+		ref = DefaultRef
 	}
 	id, _, err := st.InsertSessionRunSkeleton(tb.Context(), store.RunSkeleton{
 		Ticket: o.TicketURL, Kind: o.Kind, Session: o.Session, PromptHash: o.PromptHash,

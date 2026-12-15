@@ -47,7 +47,7 @@ func newSteerFixture(t *testing.T, wrap func(*runnertest.Runner) runner.Runner) 
 	}
 	runID, sessionID, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 		Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1",
-		Session: storepkg.RunSession{StartNew: true},
+		Session: storepkg.RunSession{StartNew: true}, Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)

@@ -10,6 +10,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	mem "github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/derive"
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 )
 
@@ -29,6 +30,7 @@ func insertRun(t *testing.T, st *store.Store) int64 {
 	}
 	id, _, err := st.InsertSessionRunSkeleton(t.Context(), store.RunSkeleton{
 		Ticket: ticket.URL, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "hash-1",
+		Workflow: reconciletest.DefaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)

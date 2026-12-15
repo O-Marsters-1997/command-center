@@ -134,7 +134,7 @@ func advanceParentPastTheConflict(t *testing.T, repoPath string, f stackedFixtur
 func dispositionAs(t *testing.T, store *storepkg.Store, ticketURL string, outcome rderive.Outcome, at time.Time) {
 	t.Helper()
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1",
+		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", ticketURL, err)

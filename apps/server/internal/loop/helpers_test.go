@@ -30,6 +30,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -38,7 +39,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
-var discardLog = slog.New(slog.DiscardHandler)
+var defaultRef = reconciletest.DefaultRef
+
+var discardLog =slog.New(slog.DiscardHandler)
 
 func branchRef(repo, branch string) derive.BranchRef {
 	return derive.BranchRef{Repo: repo, Branch: branch}
