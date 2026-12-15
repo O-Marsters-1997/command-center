@@ -8,7 +8,9 @@ import (
 	"net/url"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
@@ -122,6 +124,17 @@ func (s *Server) activity(ctx context.Context, q url.Values) (view.ActivityPage,
 		return view.ActivityPage{}, fmt.Errorf("load activity page: %w", err)
 	}
 	return page, nil
+}
+
+func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, error) {
+	login, err := gh.Viewer(ctx)
+	if err != nil {
+		s.logger.Warn("read gh login for settings", "err", err)
+	}
+	return view.NewSettingsPage(map[settings.Key]string{
+		settings.AgentCommand: view.AgentCommandText(s.agentCmd),
+		settings.GitHubLogin:  login,
+	}), nil
 }
 
 func (s *Server) memory(ctx context.Context, q url.Values) (view.MemoryChart, error) {
