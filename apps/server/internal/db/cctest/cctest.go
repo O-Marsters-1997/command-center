@@ -24,6 +24,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 )
 
@@ -326,6 +327,9 @@ func (s *server) ensureTemplate(ctx context.Context) (template string, err error
 	if err != nil {
 		return "", fmt.Errorf("migrate template: %w", err)
 	}
+	if err := seedBuiltinWorkflows(ctx, s.dsn(build)); err != nil {
+		return "", errors.Join(err, st.Close())
+	}
 	if err := st.Close(); err != nil {
 		return "", fmt.Errorf("close template store: %w", err)
 	}
@@ -333,6 +337,18 @@ func (s *server) ensureTemplate(ctx context.Context) (template string, err error
 		return "", fmt.Errorf("publish template: %w", err)
 	}
 	return template, nil
+}
+
+func seedBuiltinWorkflows(ctx context.Context, dsn string) error {
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		return fmt.Errorf("open seed pool: %w", err)
+	}
+	defer pool.Close()
+	if err := factory.New(pool).ApplyBuiltins(ctx); err != nil {
+		return fmt.Errorf("seed builtin workflows: %w", err)
+	}
+	return nil
 }
 
 func (s *server) dsn(database string) string {

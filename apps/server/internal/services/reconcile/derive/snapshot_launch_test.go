@@ -13,8 +13,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
-func authorised(t derive.Ticket) derive.LaunchMembership {
-	return derive.LaunchMembership{LaunchID: 1, Members: 1, PromptHash: workflow.Hash(workflow.Compose(t))}
+func authorised(t derive.Ticket) derive.LaunchTicket {
+	return derive.LaunchTicket{LaunchID: 1, Tickets: 1,PromptHash: workflow.Hash(workflow.Compose(t))}
 }
 
 func TestSnapshot_LaunchAfter(t *testing.T) {
@@ -36,7 +36,7 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			rules: derive.Rules{MaxAgents: 2},
 			in: derive.Input{
 				Tickets:     []derive.Ticket{first},
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first)},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: authorised(first)},
 			},
 			want: []derive.TicketURL{first.URL},
 		},
@@ -50,8 +50,8 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			rules: derive.Rules{MaxAgents: 2},
 			in: derive.Input{
 				Tickets: []derive.Ticket{first},
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{
-					first.URL: {LaunchID: 1, Members: 1, PromptHash: "stale"},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{
+					first.URL: {LaunchID: 1, Tickets: 1, PromptHash: "stale"},
 				},
 			},
 		},
@@ -60,7 +60,7 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			rules: derive.Rules{MaxAgents: 2},
 			in: derive.Input{
 				Tickets:     []derive.Ticket{first},
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first)},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: authorised(first)},
 				Runs:        map[derive.TicketURL]derive.RunSummary{first.URL: {ID: 1, Outcome: option.Some(derive.OutcomePush)}},
 			},
 		},
@@ -69,7 +69,7 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			rules: derive.Rules{MaxAgents: 2},
 			in: derive.Input{
 				Tickets: []derive.Ticket{first, second, third},
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{
 					second.URL: authorised(second), third.URL: authorised(third),
 				},
 				Runs: map[derive.TicketURL]derive.RunSummary{first.URL: {ID: 1, Pgid: option.Some(live)}},
@@ -81,7 +81,7 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			rules: derive.Rules{MaxAgents: 2, SpendLimit5h: 80},
 			in: derive.Input{
 				Tickets:     []derive.Ticket{first},
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first)},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: authorised(first)},
 				FiveHour:    0.8,
 			},
 		},
@@ -90,7 +90,7 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			rules: derive.Rules{MaxAgents: 2, SpendLimit5h: 80},
 			in: derive.Input{
 				Tickets:     []derive.Ticket{first},
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first)},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: authorised(first)},
 				FiveHour:    0.5,
 			},
 			want: []derive.TicketURL{first.URL},
@@ -100,7 +100,7 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 			rules: derive.Rules{MaxAgents: 2, SpendLimit5h: 80},
 			in: derive.Input{
 				Tickets:      []derive.Ticket{first},
-				Memberships:  map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first)},
+				Memberships:  map[derive.TicketURL]derive.LaunchTicket{first.URL: authorised(first)},
 				LaunchPaused: option.Some(time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)),
 			},
 		},
@@ -119,7 +119,7 @@ func TestSnapshot_LaunchAfter(t *testing.T) {
 		t.Parallel()
 		in := derive.Input{
 			Tickets: []derive.Ticket{first, second},
-			Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: authorised(first),
+			Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: authorised(first),
 				second.URL: authorised(second)},
 		}
 		snap := derive.Rules{MaxAgents: 1}.Derive(in)
@@ -140,7 +140,7 @@ func TestSnapshot_LaunchQueue(t *testing.T) {
 	second := ticket("2", "cc-2-second")
 	in := derive.Input{
 		Tickets: []derive.Ticket{first, second},
-		Memberships: map[derive.TicketURL]derive.LaunchMembership{
+		Memberships: map[derive.TicketURL]derive.LaunchTicket{
 			first.URL: authorised(first), second.URL: authorised(second),
 		},
 		LaunchPaused: option.Some(time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC)),
@@ -170,7 +170,7 @@ func TestSnapshot_RedBlocker(t *testing.T) {
 	input := func(conclusion string, childRun bool) derive.Input {
 		in := derive.Input{
 			Tickets: []derive.Ticket{parent, child},
-			Memberships: map[derive.TicketURL]derive.LaunchMembership{
+			Memberships: map[derive.TicketURL]derive.LaunchTicket{
 				parent.URL: authorised(parent), child.URL: authorised(child),
 			},
 			Obs: derive.Observation{
@@ -243,7 +243,7 @@ func TestSnapshot_BlockerLandedOffBase(t *testing.T) {
 	build := func(baseRef string) derive.Entry {
 		in := derive.Input{
 			Tickets:     []derive.Ticket{parent, child},
-			Memberships: map[derive.TicketURL]derive.LaunchMembership{child.URL: authorised(child)},
+			Memberships: map[derive.TicketURL]derive.LaunchTicket{child.URL: authorised(child)},
 			Obs: derive.Observation{PRs: map[derive.BranchRef]derive.PR{
 				key(parent.Branch): {State: derive.Merged, BaseRef: baseRef},
 			}},
@@ -284,7 +284,7 @@ func TestSnapshot_LaunchContext(t *testing.T) {
 		member.Context, member.Choice = withContext.LaunchContext, choice
 		snap := deriveSnap(rules, derive.Input{
 			Tickets:     []derive.Ticket{first},
-			Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: member},
+			Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: member},
 		})
 
 		if diff := cmp.Diff([]derive.TicketURL{first.URL}, snap.LaunchAfter(nil)); diff != "" {
@@ -303,7 +303,7 @@ func TestSnapshot_LaunchContext(t *testing.T) {
 		member.Context = "something else"
 		snap := deriveSnap(rules, derive.Input{
 			Tickets:     []derive.Ticket{first},
-			Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: member},
+			Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: member},
 		})
 
 		if got := snap.LaunchAfter(nil); len(got) != 0 {
@@ -333,7 +333,7 @@ func TestSnapshot_Entry(t *testing.T) {
 	row := derive.PushRow{PushedTip: "abc", BaseBranch: "main"}
 	snap := deriveSnap(derive.Rules{}, derive.Input{
 		Tickets:     []derive.Ticket{root},
-		Memberships: map[derive.TicketURL]derive.LaunchMembership{root.URL: member},
+		Memberships: map[derive.TicketURL]derive.LaunchTicket{root.URL: member},
 		Verdict:     derive.VerdictFacts{PushRows: map[derive.TicketURL]derive.PushRow{root.URL: row}},
 	})
 
