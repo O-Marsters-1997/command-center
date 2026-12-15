@@ -37,7 +37,7 @@ const tabHref = (search: string, tab: string) => {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-const cardLine = "m-0 line-clamp-2 text-xs leading-[1.45] text-muted";
+const cardLine = "m-0 line-clamp-2 text-xs text-muted";
 const ghostLink = buttonClass({ variant: "ghost", small: true, class: "w-full" });
 
 function Mark(props: { mark: ProjectMark }) {
@@ -133,7 +133,7 @@ function Card(props: {
             )}
           </Show>
         </span>
-        <b class="line-clamp-2 text-sm leading-[1.35] font-medium">{props.card.title || "Untitled"}</b>
+        <b class="line-clamp-2 text-sm leading-snug font-medium">{props.card.title || "Untitled"}</b>
       </a>
       <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
         <Mark mark={{ name: props.card.project }} />
@@ -142,12 +142,12 @@ function Card(props: {
         </span>
       </span>
       <Show when={props.card.alive && props.card.step}>
-        <p class="m-0 flex items-center gap-1.5 overflow-hidden text-xs leading-[1.45] text-muted">
+        <p class="m-0 flex items-center gap-1.5 overflow-hidden text-xs text-muted">
           <Badge variant="outline" size="compact" class="shrink-0">
             {props.card.step}
           </Badge>
           <Show when={props.card.last}>
-            <span class="truncate font-mono text-[11px] text-fg-2" title={props.card.last}>
+            <span class="truncate font-mono text-micro text-fg-2" title={props.card.last}>
               {props.card.last}
             </span>
           </Show>

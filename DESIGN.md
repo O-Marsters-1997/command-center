@@ -104,6 +104,31 @@ typography:
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: "0"
+  compact:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "12.5px"
+    fontWeight: 400
+    letterSpacing: "0"
+  micro:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 400
+    letterSpacing: "0"
+  nano:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "10px"
+    fontWeight: 400
+    letterSpacing: "0"
+  stat:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    letterSpacing: "0"
+  figure:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    letterSpacing: "0"
   mono:
     fontFamily: "\"SF Mono\", ui-monospace, Menlo, \"JetBrains Mono\", monospace"
     fontSize: "0.92em"
@@ -149,6 +174,7 @@ layout:
   breakpoint-phone: "640px"
   leading-ui: "1.45"
   leading-read: "1.7"
+  leading-body: "1.55"
   tracking-tight: "0"
   tracking-display: "-0.016em"
   font-weight-medium: "510"

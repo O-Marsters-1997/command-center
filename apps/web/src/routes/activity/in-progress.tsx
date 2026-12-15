@@ -49,7 +49,7 @@ export function InProgress(props: { items: TrayItem[]; progress: ActivityProgres
               <li class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-border-soft px-3.5 py-3 last:border-b-0">
                 <StatusDot word={item().glyph} />
                 <div class="flex min-w-0 flex-col gap-0.5">
-                  <div class="flex min-w-0 items-baseline gap-2 font-[510] text-fg">
+                  <div class="flex min-w-0 items-baseline gap-2 font-medium text-fg">
                     <span class="min-w-0 truncate">
                       <b class="font-semibold">{item().action}</b>{" "}
                       <Show when={item().path} fallback={item().title}>
@@ -63,7 +63,7 @@ export function InProgress(props: { items: TrayItem[]; progress: ActivityProgres
                     <span class="flex-none text-sm font-normal tabular-nums text-meta">{item().ref}</span>
                   </div>
                   <p class="m-0 flex flex-wrap gap-x-1.5 text-sm text-muted">
-                    <b class="font-[510] text-fg-2">{item().phase}</b>
+                    <b class="font-medium text-fg-2">{item().phase}</b>
                     <span>{item().detail}</span>
                   </p>
                   <ol class="m-0 mt-1 flex list-none flex-wrap gap-x-3.5 gap-y-1 p-0 text-sm text-meta" aria-label="Steps">

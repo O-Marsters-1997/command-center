@@ -66,7 +66,7 @@ export const railSearch = [
 export const scopeList =
   "absolute top-[calc(var(--spacing-row)+2px)] left-0 z-20 w-max min-w-[200px] max-w-[360px] rounded-sm bg-overlay p-1 shadow-overlay";
 
-export const scopeTitle = "px-2 pt-1.5 pb-1 text-xs leading-[1.55] text-meta";
+export const scopeTitle = "px-2 pt-1.5 pb-1 text-xs leading-body text-meta";
 
 export const scopeSeparator = "mx-1.5 my-1 h-px bg-border-soft";
 

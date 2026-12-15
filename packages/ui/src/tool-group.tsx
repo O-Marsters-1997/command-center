@@ -12,7 +12,7 @@ export const toolRule = "ml-[11px] border-l border-border pl-3.5";
 export function ToolGroup(props: { summary: string; failed?: string; children: JSX.Element }) {
   return (
     <details data-component="tool-group" class="group/tg flex flex-col">
-      <summary class="-ml-1 flex h-[34px] max-w-full cursor-pointer list-none items-center self-start rounded-sm gap-2.5 pr-2 pl-1 text-[15px] text-muted transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg [&::-webkit-details-marker]:hidden [--glyph-size:13px]">
+      <summary class="-ml-1 flex h-[34px] max-w-full cursor-pointer list-none items-center self-start rounded-sm gap-2.5 pr-2 pl-1 text-title font-normal text-muted transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg [&::-webkit-details-marker]:hidden [--glyph-size:13px]">
         <Icon name="wrench" class="text-icon" />
         <span class="truncate">{props.summary}</span>
         <Show when={props.failed} fallback={<Icon name="check" class="size-3.5 text-icon" />}>

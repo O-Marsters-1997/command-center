@@ -21,7 +21,7 @@ import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
 
 const pick =
-  "h-7 min-h-0 border-0 bg-raised px-2.5 text-sm font-[510] shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] [&_svg]:text-meta";
+  "h-7 min-h-0 border-0 bg-raised px-2.5 text-sm font-medium shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] [&_svg]:text-meta";
 
 function Row(props: { row: ActivityRow }) {
   return (
@@ -36,7 +36,7 @@ function Row(props: { row: ActivityRow }) {
             {clockTime(props.row.queued)}
           </time>
           <span class="glyph" data-glyph={props.row.glyph} title={props.row.outcome_label} />
-          <span class="hidden min-w-0 items-center gap-1.5 truncate font-[510] md:flex">
+          <span class="hidden min-w-0 items-center gap-1.5 truncate font-medium md:flex">
             {props.row.action}
             <Show when={props.row.auto}>
               <Badge variant="flag">auto</Badge>
@@ -71,7 +71,7 @@ function Row(props: { row: ActivityRow }) {
           <For each={props.row.trail}>
             {(step) => (
               <li class="grid grid-cols-[64px_1fr] gap-2.5">
-                <span class="text-right text-xs leading-[18px] text-meta tabular-nums">{step.offset}</span>
+                <span class="text-right text-xs leading-body text-meta tabular-nums">{step.offset}</span>
                 <span>
                   {step.phase}
                   <Show when={step.outcome}> · {step.outcome}</Show>
