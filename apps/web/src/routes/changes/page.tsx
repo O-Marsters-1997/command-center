@@ -78,9 +78,9 @@ const folderPath = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
 const sideLabel = (side: string, line: number) => (side === "old" ? `Removed line ${line}` : `Line ${line}`);
 
 const lineNoCell =
-  "h-auto relative w-10 min-w-10 py-0 px-1 border-b-0 align-top text-meta text-[11px] text-right select-none";
+  "h-auto relative w-10 min-w-10 py-0 px-1 border-b-0 align-top text-meta text-micro text-right select-none";
 const treeName = "flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-inherit no-underline";
-const diffstat = "font-mono text-[11.5px] tabular-nums whitespace-nowrap";
+const diffstat = "font-mono text-xs tabular-nums whitespace-nowrap";
 const lineRow: Record<string, string> = { added: "bg-add-soft", deleted: "bg-del-soft" };
 const lineNo: Record<string, string> = { added: "text-add", deleted: "text-del" };
 const lineNoFill: Record<string, string> = { added: "bg-add-soft", deleted: "bg-del-soft" };
@@ -95,7 +95,7 @@ const tokenColor: Record<TokenKind, string> = {
 };
 const threadCell = "h-auto px-3 pt-2 pb-3 border-y border-border-soft bg-canvas align-top whitespace-normal";
 const reviewBox =
-  "grid gap-2 max-w-184 ml-20 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-phone:[&_:is(button,a)]:min-h-(--hit-min)";
+  "grid gap-2 max-w-184 ml-20 p-3 border border-border-strong border-l-3 rounded-sm bg-surface font-sans text-sm leading-ui [&_:is(button,a)]:min-h-7 max-phone:[&_:is(button,a)]:min-h-hit";
 const gapBtn =
   "ms-2 min-h-7 px-2 border border-border-soft rounded-sm bg-surface text-muted cursor-pointer hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg";
 const chevron = "size-3.5 flex-none text-meta [transition:rotate_var(--motion-base)] motion-reduce:transition-none";
@@ -394,7 +394,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                 "max-phone:-top-0.5 max-phone:left-0 max-phone:size-7",
                 "group-hover/line:grid group-[.is-focus]/line:grid focus-visible:grid",
                 comments().length > 0
-                  ? "grid border-s-running bg-s-running-soft text-s-running"
+                  ? "grid border-s-running bg-s-running-soft text-s-running-ink"
                   : "hidden border-border text-accent",
               ]}
               aria-label={`${comments().length > 0 ? "Add another comment on" : "Comment on"} line ${at().line}`}
@@ -459,7 +459,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     <tr class="review-thread" id={`c-${t.comment.id}`}>
       <td colspan="3" class={threadCell}>
         <div class={`review-comment ${reviewBox} border-l-s-running`}>
-          <div class="flex items-center gap-2 [&_.flag]:ml-0 [&_.flag]:border-s-running [&_.flag]:text-[color-mix(in_oklab,var(--color-s-running),var(--color-ink)_50%)] [&_.flag]:cursor-default">
+          <div class="flex items-center gap-2 [--flag-ink:var(--color-s-running-ink)] [--flag-cursor:default]">
             <Badge variant="flag">Pending</Badge>
             <span>{sideLabel(t.comment.side, t.comment.line)}</span>
             <span class="flex-1" />
@@ -551,7 +551,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             detailsMarker,
           ]}
         >
-          <span class="flex h-[30px] min-w-0 flex-1 items-center gap-1.5 px-1">
+          <span class="flex h-tree-row min-w-0 flex-1 items-center gap-1.5 px-1">
             <Icon class={`${chevron} [details[open]>summary_&]:rotate-90`} d="m9 6 6 6-6 6" />
             <span
               class="min-w-0 overflow-hidden font-mono text-xs text-ellipsis whitespace-nowrap max-phone:text-left max-phone:[direction:rtl]"
@@ -594,7 +594,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </Show>
           </span>
           <label
-            class="diff-viewed group/viewed inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-sm pr-2 pl-1.5 text-xs text-muted shadow-[inset_0_0_0_1px_var(--color-border)] hover:text-fg hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] has-checked:bg-hover has-checked:text-fg-2 has-checked:shadow-none has-focus-visible:shadow-focus max-phone:h-9"
+            class="diff-viewed group/viewed inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-sm pr-2 pl-1.5 text-xs text-muted shadow-hairline-inset hover:text-fg hover:shadow-hairline-inset-strong has-checked:bg-hover has-checked:text-fg-2 has-checked:shadow-none has-focus-visible:shadow-focus max-phone:h-9"
             onClick={(e) => e.stopPropagation()}
           >
             <input
@@ -603,7 +603,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               checked={file().Path in viewedFiles()}
               onChange={(e) => setViewed(file().Path, e.currentTarget.checked)}
             />
-            <span class="grid size-3.5 place-items-center rounded-[4px] shadow-[inset_0_0_0_1.5px_var(--color-border-strong)] peer-checked:bg-s-done peer-checked:shadow-none">
+            <span class="grid size-3.5 place-items-center rounded-[4px] shadow-hairline-inset-heavy peer-checked:bg-s-done peer-checked:shadow-none">
               <Icon class="size-[11px] text-raised opacity-0 [stroke-width:2] group-has-checked/viewed:opacity-100" d={checkPath} />
             </span>
             Viewed
@@ -643,7 +643,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                               {(l) => <DiffRow file={file()} line={l} segs={segments(l.Text, langOf(file().Path))} />}
                             </For>
                             <tr>
-                              <td colspan="3" class="h-auto bg-hover py-1 pr-3 pl-23 align-top text-[11.5px] whitespace-pre text-meta max-phone:pl-2.5">
+                              <td colspan="3" class="h-auto bg-hover py-1 pr-3 pl-23 align-top text-xs whitespace-pre text-meta max-phone:pl-2.5">
                                 {hunk.Header}
                               </td>
                             </tr>
@@ -725,7 +725,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
                   <span
                     class={[
                       treeName,
-                      "font-mono text-[11.5px] max-phone:text-[12.5px]",
+                      "font-mono text-xs max-phone:text-compact",
                       { "text-meta": f().Path in viewedFiles() },
                     ]}
                   >
@@ -760,7 +760,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
     >
       <header
         data-part="rv-head"
-        class="flex min-h-(--bar-h) items-center gap-2.5 border-b border-b-border-soft py-2 pr-3 pl-3.5 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1"
+        class="flex min-h-bar items-center gap-2.5 border-b border-b-border-soft py-2 pr-3 pl-3.5 max-phone:py-1.5 max-phone:pr-2 max-phone:pl-1"
       >
         <a class="sr-only" tabindex="-1" data-key="d" href={props.view.session_path}>
           Back to the session
@@ -782,7 +782,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             {props.view.branch} → {props.view.base} · {props.view.tip.slice(0, 7)}
           </span>
         </div>
-        <span class="changes-progress flex items-center gap-2 whitespace-nowrap text-muted tabular-nums [&_.meter]:w-[72px] max-phone:[&_.meter]:hidden">
+        <span class="changes-progress flex items-center gap-2 whitespace-nowrap text-muted tabular-nums [--meter-w:72px] max-phone:[--meter-display:none]">
           <StatusDot word={allDone() ? "done" : "queued"} title={allDone() ? "Reviewed" : "In review"} />
           <span aria-live="polite">{viewedLabel(doneCount(), total())}</span>
           <Progress word="done" percent={viewedPercent(doneCount(), total())} label="Files viewed" />
@@ -792,7 +792,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
 
       <div
         data-part="rv-body"
-        class="grid min-h-0 grid-cols-[var(--tree-w)_minmax(0,1fr)] max-[960px]:grid-cols-[minmax(0,1fr)]"
+        class="grid min-h-0 grid-cols-[var(--spacing-tree)_minmax(0,1fr)] max-[960px]:grid-cols-[minmax(0,1fr)]"
       >
         <Show
           when={total() > 0}
@@ -897,7 +897,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
 
       <div
         data-part="rv-bar"
-        class="pr-5 pb-4 pl-[calc(var(--tree-w)+1.25rem)] max-[960px]:pl-5 max-phone:px-2.5 max-phone:pb-2.5"
+        class="pr-5 pb-4 pl-[calc(var(--spacing-tree)+1.25rem)] max-[960px]:pl-5 max-phone:px-2.5 max-phone:pb-2.5"
       >
         <div class="flex items-center gap-1 rounded-lg bg-raised py-2 pr-2 pl-3 shadow-raised max-phone:flex-wrap">
           <button

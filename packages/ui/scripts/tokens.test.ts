@@ -30,7 +30,7 @@ layout: { sidebar-w: "300px" }
 test("maps every group to its theme variables", () => {
   const css = themeCss(parseFrontMatter(doc));
   expect(css).toContain("--color-surface: oklch(1 0 0);");
-  expect(css).toContain("--space-1: 4px;");
+  expect(css).toContain("--spacing-1: 4px;");
   expect(css).toContain("--radius-sm: 6px;");
   expect(css).toContain("--motion-fast: 120ms;");
   expect(css).toContain("--ease-out: ease-out;");
@@ -43,12 +43,18 @@ test("splits composite typography into font, size and the rest", () => {
   expect(css).toContain('--font-sans: "Inter", sans-serif;');
   expect(css).toContain("--font-mono: monospace;");
   expect(css).toContain("--text-sm: 13px;");
-  expect(css).toContain("--type-sm-weight: 400;");
-  expect(css).toContain("--type-sm-leading: 1.45;");
+  expect(css).toContain("--text-sm--font-weight: 400;");
   expect(css).toContain("--text-sm--line-height: 1.45;");
-  expect(css).toContain("--type-sm-tracking: -0.006em;");
-  expect(css).toContain('--type-sm-feature: "cv01";');
-  expect(css).not.toContain("--type-mono-leading");
+  expect(css).toContain("--text-sm--letter-spacing: -0.006em;");
+  expect(css).toContain('--text-sm--font-feature-settings: "cv01";');
+  expect(css).not.toContain("--text-mono--line-height");
+});
+
+test("tokens built from var() go in an inline theme block", () => {
+  const css = themeCss(parseFrontMatter(doc));
+  const [literal, inline] = css.split("@theme static inline");
+  expect(literal).not.toContain("--shadow-focus");
+  expect(inline).toContain("--shadow-focus:");
 });
 
 test("--vars output is a :root block with the same variables", () => {

@@ -21,7 +21,7 @@ import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
 
 const pick =
-  "h-7 min-h-0 border-0 bg-raised px-2.5 text-sm font-[510] shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] [&_svg]:text-meta";
+  "h-7 min-h-0 border-0 bg-raised px-2.5 text-sm font-medium shadow-hairline-inset hover:shadow-hairline-inset-strong [&_svg]:text-meta";
 
 function Row(props: { row: ActivityRow }) {
   return (
@@ -29,14 +29,14 @@ function Row(props: { row: ActivityRow }) {
       id={`act-${props.row.id}`}
       class="group border-b border-border-soft last:border-b-0"
       data-row
-      summaryClass="grid min-h-[52px] list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2 hover:bg-hover md:grid-cols-[40px_14px_120px_minmax(0,1fr)_160px_72px_56px_14px] [&::-webkit-details-marker]:hidden"
+      summaryClass="grid min-h-bar list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2 hover:bg-hover md:grid-cols-[40px_14px_120px_minmax(0,1fr)_160px_72px_56px_14px] [&::-webkit-details-marker]:hidden"
       summary={
         <>
           <time class="hidden text-sm text-meta tabular-nums md:block" datetime={props.row.queued}>
             {clockTime(props.row.queued)}
           </time>
           <span class="glyph" data-glyph={props.row.glyph} title={props.row.outcome_label} />
-          <span class="hidden min-w-0 items-center gap-1.5 truncate font-[510] md:flex">
+          <span class="hidden min-w-0 items-center gap-1.5 truncate font-medium md:flex">
             {props.row.action}
             <Show when={props.row.auto}>
               <Badge variant="flag">auto</Badge>
@@ -71,7 +71,7 @@ function Row(props: { row: ActivityRow }) {
           <For each={props.row.trail}>
             {(step) => (
               <li class="grid grid-cols-[64px_1fr] gap-2.5">
-                <span class="text-right text-xs leading-[18px] text-meta tabular-nums">{step.offset}</span>
+                <span class="text-right text-xs leading-body text-meta tabular-nums">{step.offset}</span>
                 <span>
                   {step.phase}
                   <Show when={step.outcome}> · {step.outcome}</Show>
@@ -142,7 +142,7 @@ function Results(props: { page: ActivityView }) {
                 </div>
               }
             />
-            <div class="overflow-hidden rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]">
+            <div class="overflow-hidden rounded-lg bg-raised shadow-hairline-outer">
               <For each={day.rows}>{(row) => <Row row={row} />}</For>
             </div>
           </section>

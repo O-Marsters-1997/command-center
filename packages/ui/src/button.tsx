@@ -1,14 +1,14 @@
 import { Button as KButton } from "@kobalte/core/button";
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { tv, type VariantProps } from "tailwind-variants";
+import { tv, type VariantProps } from "./tv";
 
 export const button = tv({
-  base: "inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-sm border-0 px-3 text-ui font-[510] no-underline whitespace-nowrap transition-[background-color,box-shadow,color] duration-(--motion-fast) ease-(--ease-out) hover:no-underline focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-default data-disabled:pointer-events-none data-disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 [&_kbd]:border-transparent [&_kbd]:bg-transparent [&_kbd]:p-0 [&_kbd]:text-inherit [&_kbd]:opacity-70",
+  base: "inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-sm border-0 px-3 text-ui font-medium no-underline whitespace-nowrap transition-[background-color,box-shadow,color] duration-(--motion-fast) ease-(--ease-out) hover:no-underline focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-default data-disabled:pointer-events-none data-disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 [&_kbd]:border-transparent [&_kbd]:bg-transparent [&_kbd]:p-0 [&_kbd]:text-inherit [&_kbd]:opacity-70",
   variants: {
     variant: {
       default:
-        "bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)]",
+        "bg-raised text-fg shadow-hairline-inset hover:shadow-hairline-inset-strong",
       primary: "bg-accent text-accent-on hover:bg-accent-hover disabled:bg-hover disabled:text-meta",
       ghost: "bg-transparent text-muted hover:bg-hover hover:text-fg",
       danger:

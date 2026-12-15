@@ -33,12 +33,12 @@ const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 const pulseCard =
   "rounded-lg border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseLimits = "mt-4 grid list-none gap-4 p-0";
-const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
+const pulseLimit = "grid gap-1.5 text-sm [--meter-h:0.375rem] [--meter-w:auto]";
 const stackRowBase =
   "flex min-h-7 items-center gap-2 -mx-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
 const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
 const stackFoldRow = `${stackRowBase} text-muted`;
-const stackLink = "max-phone:inline-flex max-phone:min-h-(--hit-min)";
+const stackLink = "max-phone:inline-flex max-phone:min-h-hit";
 const stackFoldSummary = `flex min-h-7 cursor-pointer items-center gap-1.5 rounded-sm py-0 pr-2 pl-0.5 text-xs text-muted hover:bg-surface-2 hover:text-fg-2 focus-visible:shadow-focus focus-visible:outline-none ${detailsMarker}`;
 const stackHeading = "mb-2 flex items-baseline gap-2 text-sm font-semibold text-fg-2";
 const stackSubhead = "mt-2.5 mb-0.5 text-sm font-normal text-muted";
@@ -160,7 +160,7 @@ function RawLogTable(props: { page: SessionPage }) {
                   <td class="font-mono">{l.Tool}</td>
                   <td>
                     <Collapsible summary={l.Summary} summaryClass="overflow-hidden text-ellipsis">
-                      <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      <pre class="mt-2 mb-3 rounded-lg border border-border-soft bg-canvas p-3 font-mono text-xs leading-read whitespace-pre-wrap [overflow-wrap:anywhere]">
                         {l.JSON}
                       </pre>
                     </Collapsible>
@@ -204,7 +204,7 @@ function Insights(props: { page: SessionPage }) {
           {(f) => (
             <div class="flex flex-col gap-0.5 rounded-lg border border-transparent px-4 py-3.5 text-inherit no-underline hover:bg-surface-2">
               <span class="text-sm text-muted">{f.label}</span>
-              <b class="text-[24px] font-[600] tracking-[-0.02em] tabular-nums max-[560px]:text-[20px]">
+              <b class="text-figure tracking-[-0.02em] tabular-nums max-[560px]:text-stat">
                 {f.value}
               </b>
             </div>
@@ -437,7 +437,7 @@ function StackDetails(props: { page: SessionPage }) {
           <form
             method="post"
             action="/api/ticket"
-            class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-(--hit-min) max-phone:[&_input]:min-h-(--hit-min) max-phone:[&_input]:w-full"
+            class="m-0 mt-2 flex flex-col gap-2 border-0 p-0 max-phone:[&_button]:min-h-hit max-phone:[&_input]:min-h-hit max-phone:[&_input]:w-full"
           >
             <input type="hidden" name="ticket" value={props.page.row.url} />
             <input type="hidden" name="branch" value={props.page.row.branch} />
@@ -522,7 +522,7 @@ function SessionFacts(props: { page: SessionPage }) {
       </Show>
       <div class={pnSection}>
         <dl
-          class="m-0 grid grid-cols-2 rounded-sm shadow-[inset_0_0_0_1px_var(--color-border-soft)]"
+          class="m-0 grid grid-cols-2 rounded-sm shadow-hairline-inset-soft"
           aria-label="Session figures"
         >
           <For each={page().insights.figures}>
@@ -617,7 +617,7 @@ function SessionFacts(props: { page: SessionPage }) {
             Tool calls
             <span class={`${stackCount} ml-auto`}>{page().insights.tool_calls}</span>
           </h3>
-          <ul class="m-0 grid list-none p-0 [&_.meter]:h-1 [&_.meter]:w-auto">
+          <ul class="m-0 grid list-none p-0 [--meter-w:auto]">
             <For each={page().insights.tools}>
               {(t) => (
                 <li class="grid h-6 grid-cols-[5.5em_minmax(0,1fr)_2.5em] items-center gap-2.5">
@@ -703,14 +703,14 @@ function DiffTab(props: { page: SessionPage }) {
                 <li class="grid min-h-11 grid-cols-[14px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-sm px-2 py-1 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-hover">
                   <span
                     class={[
-                      "text-[11.5px] leading-none font-[600]",
+                      "text-xs leading-none font-semibold",
                       f.Kind === "added" ? "text-add" : f.Kind === "deleted" ? "text-del" : "text-modified",
                     ]}
                   >
                     {fileKind[f.Kind] ?? "M"}
                   </span>
                   <span class="flex min-w-0 flex-col">
-                    <b class="truncate text-md font-[500] text-fg">{f.Path.slice(f.Path.lastIndexOf("/") + 1)}</b>
+                    <b class="truncate text-md font-medium text-fg">{f.Path.slice(f.Path.lastIndexOf("/") + 1)}</b>
                     <span class="truncate text-sm text-meta">{f.Path.slice(0, f.Path.lastIndexOf("/") + 1)}</span>
                   </span>
                   <span>
@@ -760,7 +760,7 @@ function SessionBody(props: { page: SessionPage }) {
   return (
     <article
       class={[
-        "session h-dvh bg-canvas min-phone:has-[#details-panel:popover-open]:pr-(--panel-w)",
+        "session h-dvh bg-canvas min-phone:has-[#details-panel:popover-open]:pr-(--container-panel)",
         props.page.review
           ? "flex flex-col"
           : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
@@ -785,7 +785,7 @@ function SessionBody(props: { page: SessionPage }) {
         >
           <div
             data-part="scroll-inner"
-            class="mx-auto w-full max-w-(--col-w) min-w-0 px-14 [&>*+*]:mt-5 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
+            class="mx-auto w-full max-w-col min-w-0 px-14 [&>*+*]:mt-5 pt-9 pb-6 max-phone:px-[18px] max-phone:pt-5"
           >
             <Show when={props.page.settled}>
               {(summary) => <SettledSummary summary={summary()} age={shortAge(summary().settled.stamp)} />}

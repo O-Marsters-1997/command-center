@@ -30,7 +30,7 @@ function BoardCard(props: { row: Row }) {
         class={[
           nodeCard(props.row.glyph),
           "relative min-h-[78px] w-full",
-          props.row.selectable && "[&_[data-part=gn-top]]:pr-6",
+          props.row.selectable && "[--node-top-pr:calc(var(--spacing)*6)]",
         ]}
         href={props.row.session_path}
         data-ref={props.row.ref}
@@ -94,7 +94,7 @@ export function FeatureBoard(props: { columns: Section[] }) {
         role="region"
         aria-label="selection"
         hidden
-        class="fixed inset-x-0 bottom-4 z-20 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-lg border border-accent-line bg-surface px-4 py-2 shadow-lg"
+        class="fixed inset-x-0 bottom-4 z-20 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-lg border border-accent-line bg-surface px-4 py-2 shadow-overlay"
       >
         <span class="text-sm" data-select-summary aria-live="polite" />
         <button type="button" class={button({ small: true })} data-select-reset>

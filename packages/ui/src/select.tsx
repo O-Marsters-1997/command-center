@@ -1,6 +1,6 @@
 import { Select as Primitive } from "@kobalte/core/select";
 import { createSignal, Show } from "solid-js";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 import { Icon } from "./icon.tsx";
 
 export type SelectOption = { value: string; label: string };
@@ -25,10 +25,10 @@ export const select = tv({
       },
       bare: { trigger: "h-full gap-1.5 border-0 bg-transparent p-0 text-[inherit] [font:inherit]", item: "text-xs" },
       chip: {
-        content: "min-w-[200px] max-w-[360px] border-0 border-fg bg-overlay",
+        content: "min-w-[200px] max-w-panel border-0 border-fg bg-overlay",
         item: "min-h-8 gap-2.5 rounded-[4px] px-2 text-ui text-fg data-selected:font-normal",
         trigger:
-          "flex h-8 gap-[3px] rounded-sm border-0 bg-transparent pr-1.5 pl-2 text-[15px] text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",
+          "flex h-8 gap-[3px] rounded-sm border-0 bg-transparent pr-1.5 pl-2 text-title font-normal text-muted transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-hover hover:text-fg data-expanded:bg-hover data-expanded:text-fg",
       },
     },
   },
@@ -112,7 +112,7 @@ export function Select(props: SelectProps) {
       <Primitive.Portal mount={trigger?.closest("dialog") ?? document.body}>
         <Primitive.Content data-part="panel" class={slots().content()}>
           <Show when={props.title}>
-            <div class="px-2 pt-1.5 pb-1 text-[12px] text-meta">{props.title}</div>
+            <div class="px-2 pt-1.5 pb-1 text-sm text-meta">{props.title}</div>
           </Show>
           <Primitive.Listbox />
         </Primitive.Content>

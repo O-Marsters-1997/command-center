@@ -1,9 +1,9 @@
 import type { JSX } from "@solidjs/web";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 import type { GlyphWord } from "@cc/wire/plan.ts";
 
 export const alert = tv({
-  base: "m-0 flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 bg-[color-mix(in_oklab,var(--glyph,var(--color-border-strong)),var(--color-raised)_92%)] text-fg-2 shadow-[0_0_0_1px_color-mix(in_oklab,var(--glyph,var(--color-border-strong)),var(--color-raised)_60%)]",
+  base: "m-0 flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 bg-[color-mix(in_oklab,var(--glyph,var(--color-border-strong)),var(--color-raised)_92%)] text-fg-2 shadow-hairline-glyph",
   variants: {
     note: { true: "shadow-none rounded-sm bg-surface-2" },
   },

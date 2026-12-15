@@ -15,11 +15,10 @@ colors:
   code-bg: "oklch(0.965 0 0)"
   hover: "oklch(0.955 0 0)"
   selected: "oklch(0.925 0 0)"
-  segment-on: "oklch(0.905 0 0)"
   fg: "oklch(0.185 0 0)"
   fg-2: "oklch(0.33 0 0)"
   muted: "oklch(0.48 0 0)"
-  meta: "oklch(0.56 0 0)"
+  meta: "oklch(0.5 0 0)"
   icon: "oklch(0.4 0 0)"
   border: "oklch(0.915 0 0)"
   border-soft: "oklch(0.94 0 0)"
@@ -42,20 +41,19 @@ colors:
   s-failed-soft: "color-mix(in oklab, {colors.s-failed}, {colors.raised} 92%)"
   s-failed-line: "color-mix(in oklab, {colors.s-failed}, {colors.raised} 62%)"
   s-failed-ink: "color-mix(in oklab, {colors.s-failed}, {colors.fg} 35%)"
+  s-attention-ink: "color-mix(in oklab, {colors.s-attention}, {colors.ink} 10%)"
+  s-done-ink: "color-mix(in oklab, {colors.s-done}, {colors.ink} 30%)"
+  s-running-ink: "color-mix(in oklab, {colors.s-running}, {colors.ink} 50%)"
   add: "color-mix(in oklab, {colors.s-done}, {colors.fg} 25%)"
   del: "color-mix(in oklab, {colors.s-failed}, {colors.fg} 20%)"
   add-soft: "color-mix(in oklab, {colors.s-done}, {colors.raised} 90%)"
   del-soft: "color-mix(in oklab, {colors.s-failed}, {colors.raised} 92%)"
   chart-1: "{colors.fg-2}"
   chart-2: "oklch(0.72 0 0)"
-  chart-3: "{colors.accent}"
-  chart-grid: "{colors.border-soft}"
   ink: "oklch(0 0 0)"
   shadow-hairline: "oklch(0.2 0.01 90 / 0.03)"
   scrim: "oklch(0.2 0.01 90 / 0.18)"
   scrim-soft: "oklch(0.2 0.01 90 / 0.06)"
-  sheen: "oklch(1 0 0 / 0.12)"
-  sheen-strong: "oklch(1 0 0 / 0.14)"
 typography:
   display:
     fontFamily: "\"Inter\", system-ui, sans-serif"
@@ -101,6 +99,31 @@ typography:
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: "0"
+  compact:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "12.5px"
+    fontWeight: 400
+    letterSpacing: "0"
+  micro:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 400
+    letterSpacing: "0"
+  nano:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "10px"
+    fontWeight: 400
+    letterSpacing: "0"
+  stat:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    letterSpacing: "0"
+  figure:
+    fontFamily: "\"Inter\", system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    letterSpacing: "0"
   mono:
     fontFamily: "\"SF Mono\", ui-monospace, Menlo, \"JetBrains Mono\", monospace"
     fontSize: "0.92em"
@@ -124,6 +147,15 @@ shadows:
   raised: "0 0 0 1px oklch(0.2 0.01 90 / 0.05), 0 1px 2px oklch(0.2 0.01 90 / 0.04), 0 8px 24px -10px oklch(0.2 0.01 90 / 0.16)"
   overlay: "0 0 0 1px oklch(0.2 0.01 90 / 0.06), 0 2px 4px oklch(0.2 0.01 90 / 0.04), 0 24px 56px -16px oklch(0.2 0.01 90 / 0.26)"
   focus: "0 0 0 2px {colors.raised}, 0 0 0 4px {colors.accent-line}"
+  hairline-outer: "0 0 0 1px {colors.border}"
+  hairline-inset: "inset 0 0 0 1px {colors.border}"
+  hairline-inset-strong: "inset 0 0 0 1px {colors.border-strong}"
+  hairline-inset-soft: "inset 0 0 0 1px {colors.border-soft}"
+  hairline-inset-heavy: "inset 0 0 0 1.5px {colors.border-strong}"
+  hairline-raised: "0 0 0 1px {colors.border}, 0 1px 2px oklch(0.2 0.01 90 / 0.05)"
+  hairline-glyph: "0 0 0 1px color-mix(in oklab, var(--glyph, {colors.border-strong}), {colors.raised} 60%)"
+  hairline-composer: "0 0 0 1px {colors.border}, 0 1px 3px {colors.shadow-hairline}"
+  hairline-composer-strong: "0 0 0 1px {colors.border-strong}, 0 1px 3px {colors.shadow-hairline}"
 motion:
   durations:
     fast: "120ms"
@@ -132,20 +164,22 @@ motion:
   easings:
     out: "cubic-bezier(0.2, 0, 0, 1)"
 layout:
-  rail-w: "264px"
-  rail-w-collapsed: "56px"
-  panel-w: "360px"
-  col-w: "860px"
-  tree-row: "30px"
-  page-w: "1120px"
-  tree-w: "264px"
-  row-h: "32px"
-  bar-h: "52px"
-  btn-h: "32px"
-  hit-min: "40px"
+  spacing-rail: "264px"
+  spacing-rail-collapsed: "56px"
+  container-panel: "360px"
+  container-col: "860px"
+  spacing-tree-row: "30px"
+  container-page: "1120px"
+  spacing-gutter: "56px"
+  spacing-tree: "264px"
+  spacing-row: "32px"
+  spacing-bar: "52px"
+  spacing-btn: "32px"
+  spacing-hit: "40px"
   breakpoint-phone: "640px"
   leading-ui: "1.45"
   leading-read: "1.7"
+  leading-body: "1.55"
   tracking-tight: "0"
   tracking-display: "-0.016em"
   font-weight-medium: "510"
@@ -261,8 +295,7 @@ generous reading type, and one blue for the place the owner is needed.
   to needs-you and failed only.
 - **Projects have no colour.** A project is a name and an initial on a neutral mark. There are no hue
   slots.
-- **Charts are grey first.** `chart-1` is the main series, `chart-2` the comparison, and `chart-3`
-  (the accent) is only the series the owner is acting on. Gridlines use `chart-grid`. There is no
+- **Charts are grey first.** `chart-1` is the main series, `chart-2` the comparison. There is no
   violet data hue.
 - **Diffs** use `add` and `del`, with `add-soft` and `del-soft` for line grounds.
 - **Surfaces.** `canvas` is the page ground, `rail-bg` the rail and review tree, `panel` the details

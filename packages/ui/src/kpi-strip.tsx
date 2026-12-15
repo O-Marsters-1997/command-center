@@ -8,7 +8,7 @@ export function KpiStrip(props: { cols?: number; class?: string; children?: JSX.
   return (
     <dl
       data-component="kpi-strip"
-      class={["m-0 grid grid-cols-[repeat(var(--kpi-cols,4),minmax(0,1fr))] rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]", props.class]}
+      class={["m-0 grid grid-cols-[repeat(var(--kpi-cols,4),minmax(0,1fr))] rounded-lg bg-raised shadow-hairline-outer", props.class]}
       style={props.cols ? { "--kpi-cols": props.cols } : undefined}
     >
       {props.children}

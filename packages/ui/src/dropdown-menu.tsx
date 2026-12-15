@@ -48,7 +48,7 @@ export function DropdownMenu(props: {
         </Show>
       </Primitive.Trigger>
       <Primitive.Portal>
-        <Primitive.Content class="z-50 flex max-w-[360px] min-w-[200px] flex-col gap-px rounded-sm bg-overlay p-1 shadow-overlay">
+        <Primitive.Content class="z-50 flex max-w-panel min-w-[200px] flex-col gap-px rounded-sm bg-overlay p-1 shadow-overlay">
           <Show when={props.title}>
             <div class="px-2 pt-1.5 pb-1 text-sm text-meta">{props.title}</div>
           </Show>

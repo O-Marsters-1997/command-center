@@ -71,7 +71,7 @@ function Spans(props: { spans: { text: string; code: boolean; strong?: boolean }
             </Show>
           }
         >
-          <code class="rounded-xs bg-code-bg px-[0.4em] py-[0.12em] font-mono text-[0.875em] tracking-normal text-fg shadow-[inset_0_0_0_1px_var(--color-border)] [font-variant-ligatures:none]">
+          <code class="rounded-xs bg-code-bg px-[0.4em] py-[0.12em] font-mono text-[0.875em] tracking-normal text-fg shadow-hairline-inset [font-variant-ligatures:none]">
             {s.text}
           </code>
         </Show>
@@ -144,9 +144,9 @@ export function LogLineView(props: { line: LogLine }) {
                 <ul class={`${toolRule} m-0 list-none p-0`}>
                   <For each={props.line.checks}>
                     {(c) => (
-                      <li class="flex h-[22px] items-center gap-2 text-[12.5px] text-muted" data-glyph={c.conclusion}>
+                      <li class="flex h-[22px] items-center gap-2 text-compact text-muted" data-glyph={c.conclusion}>
                         <span class="min-w-0 flex-1 truncate">{c.name}</span>
-                        <span class="font-mono text-[11px] text-meta tabular-nums">{c.elapsed}</span>
+                        <span class="font-mono text-micro text-meta tabular-nums">{c.elapsed}</span>
                         <Show when={c.details_url}>
                           <a href={c.details_url} target="_blank" rel="noopener">
                             output
@@ -168,7 +168,7 @@ export function LogLineView(props: { line: LogLine }) {
               <Show when={props.line.output}>
                 <pre
                   class={[
-                    "m-0 max-h-[228px] overflow-auto rounded-lg bg-code-bg px-[18px] py-3.5 font-mono text-[13px] leading-[1.75] whitespace-pre-wrap shadow-[inset_0_0_0_1px_var(--color-border-soft)] [overflow-wrap:anywhere]",
+                    "m-0 max-h-[228px] overflow-auto rounded-lg bg-code-bg px-[18px] py-3.5 font-mono text-compact leading-read whitespace-pre-wrap shadow-hairline-inset-soft [overflow-wrap:anywhere]",
                     props.line.failed ? "text-s-failed-ink" : "text-fg",
                   ]}
                 >
@@ -176,7 +176,7 @@ export function LogLineView(props: { line: LogLine }) {
                 </pre>
               </Show>
               <Show when={props.line.diff.length}>
-                <div class="mt-1.5 overflow-hidden rounded-sm bg-raised font-mono text-xs leading-[1.7] shadow-[inset_0_0_0_1px_var(--color-border)]">
+                <div class="mt-1.5 overflow-hidden rounded-sm bg-raised font-mono text-xs leading-read shadow-hairline-inset">
                   <For each={props.line.diff}>
                     {(d) => <div class={["px-3 whitespace-pre-wrap [overflow-wrap:anywhere]", diffRow[d.op]]}>{d.text}</div>}
                   </For>
@@ -338,7 +338,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
     { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
   ];
   return (
-    <header data-part="sh" class="flex min-h-(--bar-h) items-center gap-1.5 py-2 pr-3 pl-14 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+    <header data-part="sh" class="flex min-h-bar items-center gap-1.5 py-2 pr-3 pl-14 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
       <a data-component="icon-button" class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
         <Icon name="back" />
       </a>
@@ -433,14 +433,14 @@ function Composer(props: { page: SessionPage }) {
   return (
     <form
       data-part="composer"
-      class="flex flex-col rounded-composer bg-raised shadow-[0_0_0_1px_var(--color-border),0_1px_3px_var(--color-shadow-hairline)] transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_1px_3px_var(--color-shadow-hairline)]"
+      class="flex flex-col rounded-composer bg-raised shadow-hairline-composer transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-hairline-composer-strong"
       onSubmit={(e) => {
         e.preventDefault();
         void send();
       }}
     >
       <textarea
-        class="block min-h-[68px] w-full resize-none border-0 bg-transparent px-5 pt-[18px] pb-1 text-read leading-[1.55] text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
+        class="block min-h-[68px] w-full resize-none border-0 bg-transparent px-5 pt-[18px] pb-1 text-read leading-body text-fg placeholder:text-meta focus-visible:shadow-none focus-visible:outline-none"
         rows={2}
         data-key="enter"
         value={text()}
@@ -457,7 +457,7 @@ function Composer(props: { page: SessionPage }) {
         <span class="flex-1" />
         <Select
           variant="chip"
-          class="font-[500] text-fg"
+          class="font-medium text-fg"
           label="Model"
           title="Model for the next run"
           value={model()}
@@ -494,7 +494,7 @@ function Composer(props: { page: SessionPage }) {
 
 export function Dock(props: { page: SessionPage; verbs: Verbs }) {
   return (
-    <div data-part="dock" class="mx-auto flex w-full max-w-(--col-w) flex-col gap-2.5 px-14 pb-3.5 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
+    <div data-part="dock" class="mx-auto flex w-full max-w-col flex-col gap-2.5 px-14 pb-3.5 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
       <Show when={props.page.card}>
         {(card) => (
           <NeedsCard tone={card().tone} glyph={props.page.row.glyph} word={card().word} title={card().title} why={card().why}>

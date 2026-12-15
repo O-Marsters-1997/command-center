@@ -49,7 +49,7 @@ import type { Gauge, ScopeTab } from "@cc/wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
 const note = "-mt-1 mb-2 max-w-[70ch] text-sm text-muted";
-const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
+const box = "rounded-lg bg-raised shadow-hairline-outer";
 const panelBox = `${box} px-4 py-3.5`;
 const chartBox = `${panelBox} flex flex-col gap-2.5`;
 const tableBox = `${box} px-4 pt-1.5 pb-2`;
@@ -137,7 +137,7 @@ function Figure(props: { tile: TileView | undefined; line: string }) {
     <Show when={props.tile}>
       {(tile) => (
         <p class="m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-muted">
-          <b class="text-display font-medium tracking-[-0.02em] text-fg tabular-nums max-phone:text-lg">
+          <b class="text-display font-medium tracking-[-0.02em] text-fg tabular-nums max-phone:text-stat">
             {tile().figure}
           </b>
           <span>{props.line}</span>
@@ -270,7 +270,7 @@ function Bands(props: { bands: BandView[] }) {
             data-band={b.glyph}
           >
             <span class={sub}>{b.label}</span>
-            <b class="text-[20px] tabular-nums tracking-[-0.02em]">
+            <b class="text-stat tabular-nums tracking-[-0.02em]">
               {b.count} <span class="text-muted font-normal">{b.share}</span>
             </b>
             <span class="text-muted text-sm">

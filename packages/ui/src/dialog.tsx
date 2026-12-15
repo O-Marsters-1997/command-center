@@ -1,6 +1,6 @@
 import { Dialog as KDialog } from "@kobalte/core/dialog";
 import type { JSX } from "@solidjs/web";
-import { tv } from "tailwind-variants";
+import { tv } from "./tv";
 
 export const dialog = tv({
   slots: {
@@ -8,8 +8,8 @@ export const dialog = tv({
     panel:
       "fixed top-[12vh] left-1/2 z-40 m-0 flex max-h-[76vh] w-[min(480px,calc(100vw-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-[var(--radius-lg)] border-0 bg-surface p-0 text-fg shadow-[var(--shadow-overlay)] backdrop:bg-scrim max-phone:inset-x-0 max-phone:top-auto max-phone:bottom-0 max-phone:left-0 max-phone:max-h-[90dvh] max-phone:w-auto max-phone:translate-x-0 max-phone:rounded-b-none max-phone:pb-[env(safe-area-inset-bottom)]",
     title:
-      "m-0 min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em]",
-    body: "min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4 leading-[1.55] text-fg-2",
+      "m-0 min-w-0 flex-1 truncate text-title",
+    body: "min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4 leading-body text-fg-2",
   },
 });
 

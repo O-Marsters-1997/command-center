@@ -23,7 +23,7 @@ import { LaunchConsole } from "../../primitives/launch-console.tsx";
 const TOAST_MS = 4000;
 const VISIT_MS = 5000;
 
-const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
+const box = "rounded-lg bg-raised shadow-hairline-outer";
 const listBox = `m-0 list-none divide-y divide-border-soft overflow-hidden p-0 ${box}`;
 const sectionLink = "inline-flex items-center gap-1 text-meta hover:text-fg";
 
@@ -85,7 +85,7 @@ function Actions(props: { actions: Action[]; onQueued: () => void }) {
 function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => void }) {
   return (
     <li
-      class="flex flex-col gap-1 px-4 py-3.5 max-phone:px-3 motion-safe:data-[entering]:[&_.glyph]:before:animate-[glyph-pulse_1.2s_ease-in-out_1]"
+      class="flex flex-col gap-1 px-4 py-3.5 max-phone:px-3 motion-safe:data-[entering]:[--glyph-anim:glyph-pulse_1.2s_ease-in-out_1]"
       data-ref={props.item.ref}
       data-entering={props.entering ? "" : undefined}
     >
@@ -99,7 +99,7 @@ function InboxCard(props: { item: InboxItem; entering: boolean; onQueued: () => 
         </a>
       </h3>
       <Show when={props.item.reason}>
-        <p class="m-0 max-w-[68ch] leading-[1.55] text-pretty text-fg-2">{props.item.reason}</p>
+        <p class="m-0 max-w-[68ch] leading-body text-pretty text-fg-2">{props.item.reason}</p>
       </Show>
       <div class="mt-1.5 flex min-w-0 items-center gap-3 max-phone:flex-col max-phone:items-stretch max-phone:gap-2.5">
         <span class="min-w-0 flex-1 truncate text-xs text-meta">{props.item.meta.join(" · ")}</span>
@@ -349,7 +349,7 @@ function Recap(props: { home: HomeView }) {
         <Show
           when={props.home.console}
           fallback={
-            <details class="rounded-md border border-border" data-block="recap">
+            <details class="rounded-xs border border-border" data-block="recap">
               <summary class="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm">
                 <StatusDot word="done" />
                 <span class="grid min-w-0 gap-0.5">

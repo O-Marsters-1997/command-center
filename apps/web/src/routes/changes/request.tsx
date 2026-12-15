@@ -4,6 +4,7 @@ import {
   launchFoot,
   launchForm,
   launchSection,
+  launchSectionHint,
   launchSectionTitle,
 } from "../../lib/launch-styles.ts";
 import { Button, button } from "@cc/ui/button.tsx";
@@ -109,7 +110,7 @@ export function RequestDialog(props: {
                       <section class={launchSection}>
                         <h3 class={launchSectionTitle}>
                           <label for="request-note">Request changes text</label>
-                          <span class="text-muted">
+                          <span class={launchSectionHint}>
                             {props.request.comments.length > 0 ? "optional when there are comments" : "required with no comments"}
                           </span>
                         </h3>
@@ -126,7 +127,7 @@ export function RequestDialog(props: {
                       </section>
                       <section class={launchSection}>
                         <h3 class={launchSectionTitle} id="request-pre-h">
-                          Prompt sent to the agent<span class="text-muted">your text is highlighted</span>
+                          Prompt sent to the agent<span class={launchSectionHint}>your text is highlighted</span>
                         </h3>
                         <pre
                           class="max-h-64 p-3 overflow-auto border border-border rounded-sm bg-surface-2 text-fg-2 font-mono text-xs leading-read wrap-anywhere whitespace-pre-wrap"
@@ -143,7 +144,7 @@ export function RequestDialog(props: {
                       <Show when={props.request.comments.length > 0}>
                         <section class={launchSection}>
                           <h3 class={launchSectionTitle}>
-                            Attached<span class="text-muted">stored beside the run, not pasted into the prompt</span>
+                            Attached<span class={launchSectionHint}>stored beside the run, not pasted into the prompt</span>
                           </h3>
                           <div class="flex items-center gap-2 px-3 py-2 border border-border rounded-sm">
                             <span class="font-mono text-xs">review-comments.json</span>
@@ -186,7 +187,7 @@ export function RequestDialog(props: {
                                 </Button>
                               </div>
                               <pre
-                                class="overflow-auto border border-border-soft rounded-xs font-mono text-xs leading-[1.55]"
+                                class="overflow-auto border border-border-soft rounded-xs font-mono text-xs leading-body"
                                 tabindex="0"
                                 aria-label="Diff context"
                               >

@@ -170,7 +170,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
                 </span>
               }
             />
-            <div class="overflow-x-auto rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]" data-graph-panel>
+            <div class="overflow-x-auto rounded-lg bg-raised shadow-hairline-outer" data-graph-panel>
               <div
                 data-part="graph"
                 class="relative mx-auto"
@@ -215,7 +215,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
         <Show when={!phone() && panelNode()}>
           {(node) => (
             <aside
-              class="grid w-[400px] flex-none content-start gap-2 rounded border border-border bg-surface p-4"
+              class="grid w-[400px] flex-none content-start gap-2 rounded-sm border border-border bg-surface p-4"
               aria-label="ticket"
             >
               <div class="flex items-center gap-2">
