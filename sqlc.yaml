@@ -78,3 +78,11 @@ sql:
         package: "sqlc"
         out: "apps/server/internal/services/review/store/sqlc"
         sql_package: "pgx/v5"
+  - engine: "postgresql"
+    schema: "apps/server/internal/db/migrations"
+    queries: "apps/server/internal/services/factory/store/queries"
+    gen:
+      go:
+        package: "sqlc"
+        out: "apps/server/internal/services/factory/store/sqlc"
+        sql_package: "pgx/v5"

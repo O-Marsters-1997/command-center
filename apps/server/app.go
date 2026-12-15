@@ -28,6 +28,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -155,12 +156,20 @@ func (a *App) Connect(ctx context.Context) (err error) {
 	if err != nil {
 		return fmt.Errorf("open reconcile store: %w", err)
 	}
-	reconcileModule := reconcile.New(reconcileStore, usageModule, cfg, reconcile.Workflows(config.Workflows()))
 	defer func() {
 		if err != nil {
-			err = errors.Join(err, reconcileModule.Close())
+			err = errors.Join(err, reconcileStore.Close())
 		}
 	}()
+	factoryModule := factory.New(pool)
+	if err = factoryModule.ApplyBuiltins(ctx); err != nil {
+		return fmt.Errorf("apply builtin workflows: %w", err)
+	}
+	workflows, err := factoryModule.Workflows(ctx)
+	if err != nil {
+		return fmt.Errorf("load workflows: %w", err)
+	}
+	reconcileModule := reconcile.New(reconcileStore, usageModule, cfg, workflows)
 	notifier := notify.Log{Logger: logger}
 	board := published.New(hub).Record(reconcileModule, notifier, logger)
 	if seams.Observe == nil {
@@ -174,7 +183,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		Insights: insightsModule, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
 		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notifier,
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Board: board,
-		Workflows: reconcile.Workflows(config.Workflows()), Config: cfg, Workspace: ws,
+		Workflows: workflows, Config: cfg, Workspace: ws,
 	})
 	diskReadings := published.NewDiskReadings()
 	server := web.NewServer(web.Deps{

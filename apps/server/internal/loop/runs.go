@@ -219,7 +219,7 @@ func (l *Loop) outcomeFor(
 	if known && len(w.Steps) > 1 {
 		if !finalStep(w, step) {
 			evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}
-			if !step.Command && !step.Writes && baseline != "" {
+			if step.Command == reconcile.CommandNone && !step.Writes && baseline != "" {
 				var err error
 				if evidence.Commits, err = l.runCommits(ctx, run, ticket, obs, baseline); err != nil {
 					return 0, err

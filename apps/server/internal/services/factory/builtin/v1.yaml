@@ -1,0 +1,34 @@
+apiVersion: ccx/v1
+kind: Workflow
+name: v1
+factory:
+  maxFixRounds: 2
+  onFailure: fix
+  steps:
+    - name: setup
+      command: setup
+    - name: read
+      model: haiku
+      tools: [Read, Grep, Glob]
+      prompt: v1/read.md
+      writes: true
+    - name: implement
+      model: sonnet
+      tools: [Read, Edit, Write, Bash]
+      prompt: v1/implement.md
+    - name: check
+      command: verify
+    - name: review
+      model: sonnet
+      tools: [Read, Grep, Glob]
+      prompt: v1/review.md
+      writes: true
+    - name: fix
+      model: sonnet
+      tools: [Read, Edit, Bash]
+      prompt: v1/fix.md
+    - name: pr
+      model: haiku
+      tools: [Read]
+      prompt: v1/pr.md
+      writes: true

@@ -214,7 +214,7 @@ func (l *Loop) reRunOne(
 ) (handled, error) {
 	launched, promptHash := entry.Ticket, entry.PromptHash
 	begin := l.startOf(entry, t.obs)
-	if !snap.SlotFree(begin.step.Command, t.started()) {
+	if !snap.SlotFree(begin.step.Command != reconcile.CommandNone, t.started()) {
 		return handled{}, errIntentPending
 	}
 	worktreePath, ok := t.obs.Worktrees[ticket.Ref()]

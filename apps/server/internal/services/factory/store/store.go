@@ -1,0 +1,118 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/store/sqlc"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+)
+
+type Store struct {
+	pool *pgxpool.Pool
+	q    *sqlc.Queries
+}
+
+func New(pool *pgxpool.Pool) *Store {
+	return &Store{pool: pool, q: sqlc.New(pool)}
+}
+
+func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+
+func (s *Store) Apply(ctx context.Context, w workflow.Workflow, source string, now time.Time) (revision int, changed bool, err error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, false, fmt.Errorf("begin: %w", err)
+	}
+	revision, changed, err = apply(ctx, s.q.WithTx(tx), w, source, now)
+	if err != nil {
+		if rbErr := tx.Rollback(ctx); rbErr != nil && !errors.Is(rbErr, pgx.ErrTxClosed) {
+			err = errors.Join(err, rbErr)
+		}
+		return 0, false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, false, fmt.Errorf("commit: %w", err)
+	}
+	return revision, changed, nil
+}
+
+func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source string, now time.Time) (int, bool, error) {
+	cur, err := q.CurrentWorkflowRevision(ctx, w.Ref.Name)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return 0, false, fmt.Errorf("select current revision: %w", err)
+	case cur.Hash == w.Hash:
+		return int(cur.Revision), false, nil
+	}
+	revision := int32(cur.Revision) + 1
+	if err := q.UpsertWorkflow(ctx, sqlc.UpsertWorkflowParams{Name: w.Ref.Name, Revision: revision}); err != nil {
+		return 0, false, fmt.Errorf("upsert workflow: %w", err)
+	}
+	err = q.InsertWorkflowRevision(ctx, sqlc.InsertWorkflowRevisionParams{
+		Workflow: w.Ref.Name, Revision: revision, Hash: w.Hash, MaxFixRounds: int32(w.MaxFixRounds),
+		OnFailure: text(string(w.OnFailure.UnwrapOr(""))), Source: source,
+		CreatedAt: pgtype.Timestamptz{Time: now.UTC(), Valid: true},
+	})
+	if err != nil {
+		return 0, false, fmt.Errorf("insert revision: %w", err)
+	}
+	for i, st := range w.Steps {
+		tools := st.Tools
+		if tools == nil {
+			tools = []string{}
+		}
+		err := q.InsertWorkflowStep(ctx, sqlc.InsertWorkflowStepParams{
+			Workflow: w.Ref.Name, Revision: revision, Position: int32(i), Name: string(st.Name),
+			Command: text(string(st.Command)), Model: text(st.Model), Tools: tools, Prompt: text(st.Prompt),
+			Writes: st.Writes,
+		})
+		if err != nil {
+			return 0, false, fmt.Errorf("insert step %s: %w", st.Name, err)
+		}
+	}
+	return int(revision), true, nil
+}
+
+func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, error) {
+	heads, err := s.q.CurrentWorkflows(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("select workflows: %w", err)
+	}
+	steps, err := s.q.CurrentWorkflowSteps(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("select workflow steps: %w", err)
+	}
+	out := make(map[string]workflow.Workflow, len(heads))
+	for _, h := range heads {
+		w := workflow.Workflow{
+			Ref: workflow.Ref{Name: h.Name, Revision: int(h.Revision)}, Hash: h.Hash,
+			MaxFixRounds: int(h.MaxFixRounds), OnFailure: option.None[workflow.StepName](),
+		}
+		if h.OnFailure.Valid {
+			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
+		}
+		out[h.Name] = w
+	}
+	for _, st := range steps {
+		w := out[st.Workflow]
+		step := workflow.Step{
+			Name: workflow.StepName(st.Name), Command: workflow.CommandKind(st.Command.String),
+			Model: st.Model.String, Prompt: st.Prompt.String, Writes: st.Writes,
+		}
+		if len(st.Tools) > 0 {
+			step.Tools = st.Tools
+		}
+		w.Steps = append(w.Steps, step)
+		out[st.Workflow] = w
+	}
+	return out, nil
+}

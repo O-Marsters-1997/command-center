@@ -195,3 +195,30 @@ type UtilizationReading struct {
 	Utilization float64
 	ResetsAt    pgtype.Timestamptz
 }
+
+type Workflow struct {
+	Name     string
+	Revision int32
+}
+
+type WorkflowRevision struct {
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    pgtype.Text
+	Source       string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type WorkflowStep struct {
+	Workflow string
+	Revision int32
+	Position int32
+	Name     string
+	Command  pgtype.Text
+	Model    pgtype.Text
+	Tools    []string
+	Prompt   pgtype.Text
+	Writes   bool
+}

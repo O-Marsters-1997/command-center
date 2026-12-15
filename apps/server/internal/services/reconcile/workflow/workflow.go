@@ -11,21 +11,34 @@ import (
 
 type StepName string
 
+type CommandKind string
+
+const (
+	CommandNone   CommandKind = ""
+	CommandSetup  CommandKind = "setup"
+	CommandVerify CommandKind = "verify"
+)
+
+type Ref struct {
+	Name     string
+	Revision int
+}
+
 type Step struct {
 	Name    StepName
-	Command bool     `json:",omitempty"`
-	Model   string   `json:",omitempty"`
-	Tools   []string `json:",omitempty"`
-	Prompt  string   `json:",omitempty"`
-	Writes  bool     `json:",omitempty"`
-	OnFail  bool     `json:",omitempty"`
+	Command CommandKind `json:",omitempty"`
+	Model   string      `json:",omitempty"`
+	Tools   []string    `json:",omitempty"`
+	Prompt  string      `json:",omitempty"`
+	Writes  bool        `json:",omitempty"`
 }
 
 type Workflow struct {
-	Name         string
+	Ref          Ref
 	Hash         string
 	Steps        []Step
 	MaxFixRounds int `json:",omitempty"`
+	OnFailure    option.Option[StepName]
 }
 
 type StepRun struct {
@@ -60,9 +73,9 @@ func (w Workflow) split(hasVerify bool) (forward []Step, fix option.Option[Step]
 	fix = option.None[Step]()
 	for _, s := range w.Steps {
 		switch {
-		case s.OnFail:
+		case w.OnFailure.IsSome() && w.OnFailure.Unwrap() == s.Name:
 			fix = option.Some(s)
-		case s.Command && !hasVerify:
+		case s.Command != CommandNone && !hasVerify:
 		default:
 			forward = append(forward, s)
 		}
@@ -138,7 +151,7 @@ func (w Workflow) Next(pass []StepRun, hasVerify bool) Next {
 }
 
 func (s Step) CanEdit() bool {
-	return !s.Command && (len(s.Tools) == 0 || slices.Contains(s.Tools, "Edit") || slices.Contains(s.Tools, "Write"))
+	return s.Command == CommandNone && (len(s.Tools) == 0 || slices.Contains(s.Tools, "Edit") || slices.Contains(s.Tools, "Write"))
 }
 
 func (w Workflow) Resumable(pass []StepRun) option.Option[StepRun] {
@@ -191,7 +204,7 @@ type StepEvidence struct {
 func (s Step) StepOutcome(e StepEvidence) Outcome {
 	var ok bool
 	switch {
-	case s.Command:
+	case s.Command != CommandNone:
 		ok = e.ExitCode.IsSome() && e.ExitCode.Unwrap() == 0
 	case s.Writes:
 		handoff := strings.TrimSpace(e.Handoff.UnwrapOr(""))

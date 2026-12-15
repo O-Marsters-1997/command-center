@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
@@ -53,9 +55,6 @@ type Module struct {
 }
 
 func New(st *store.Store, spender Spender, cfg config.Config, workflows map[string]workflow.Workflow) *Module {
-	if workflows == nil {
-		workflows = Workflows(config.Workflows())
-	}
 	return &Module{
 		Store: st,
 		usage: spender,
@@ -63,6 +62,15 @@ func New(st *store.Store, spender Spender, cfg config.Config, workflows map[stri
 			MaxAgents: cfg.MaxAgents, MaxVerifies: cfg.MaxVerifies, SpendLimit5h: cfg.SpendLimit5h, Workflows: workflows,
 		},
 	}
+}
+
+func (m *Module) HasWorkflow(name string) bool {
+	_, ok := m.daemon.Workflows[name]
+	return ok
+}
+
+func (m *Module) WorkflowNames() []string {
+	return slices.Sorted(maps.Keys(m.daemon.Workflows))
 }
 
 func (m *Module) Load(ctx context.Context) (derive.Input, error) {

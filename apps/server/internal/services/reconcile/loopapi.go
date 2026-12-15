@@ -19,6 +19,11 @@ type (
 )
 
 const (
+	CommandNone   = workflow.CommandNone
+	CommandVerify = workflow.CommandVerify
+)
+
+const (
 	EffortHigh          = workflow.EffortHigh
 	ResolveCommitPrefix = workflow.ResolveCommitPrefix
 
