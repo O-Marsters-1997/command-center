@@ -303,11 +303,13 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 							if err != nil {
 								return err
 							}
-							for _, in := range inputs {
-								out, err := cl.PreviewWorkflow(ctx, in)
-								if err != nil {
+							outs := make([]client.WorkflowPreviewOutput, len(inputs))
+							for i, in := range inputs {
+								if outs[i], err = cl.PreviewWorkflow(ctx, in); err != nil {
 									return err
 								}
+							}
+							for _, out := range outs {
 								if err := json.NewEncoder(stdout).Encode(out); err != nil {
 									return fmt.Errorf("print workflow preview: %w", err)
 								}
