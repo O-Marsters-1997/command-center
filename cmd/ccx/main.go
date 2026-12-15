@@ -323,7 +323,7 @@ func launchPauseCommand(name, usage string, paused bool, stdout, stderr io.Write
 				if c.Bool("json") {
 					return json.NewEncoder(stdout).Encode(out)
 				}
-				_, err = fmt.Fprintf(stdout, "launching %s\n", map[bool]string{true: "paused", false: "resumed"}[paused])
+				_, err = fmt.Fprintf(stdout, "launching %sd\n", name)
 				return err
 			})
 		},

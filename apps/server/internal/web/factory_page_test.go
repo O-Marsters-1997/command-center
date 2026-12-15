@@ -308,3 +308,29 @@ func TestLaunchPause_queuesIntentsWithoutWriting(t *testing.T) {
 		t.Errorf("LaunchPause() = %v, %v, want unset: handlers must not write it", since, err)
 	}
 }
+
+func TestFactoryPage_pauseView(t *testing.T) {
+	t.Parallel()
+	st := seededStore(t, testNow)
+	server := newServer(st, testNow)
+	if err := st.SetLaunchPause(t.Context(), true, testNow); err != nil {
+		t.Fatalf("SetLaunchPause: %v", err)
+	}
+
+	rec := do(t, server, http.MethodGet, "/api/factory", req{})
+	var page struct {
+		Pause struct {
+			Cause  string `json:"cause"`
+			Line   string `json:"line"`
+			Action struct {
+				Label string `json:"label"`
+			} `json:"action"`
+		} `json:"pause"`
+	}
+	if err := json.Unmarshal([]byte(rec.Body), &page); err != nil {
+		t.Fatalf("decode /api/factory: %v", err)
+	}
+	if p := page.Pause; p.Cause != "owner" || p.Action.Label != "Resume" || !strings.Contains(p.Line, "paused by you since") {
+		t.Errorf("paused factory pause = %+v, want owner, Resume and the since line", p)
+	}
+}
