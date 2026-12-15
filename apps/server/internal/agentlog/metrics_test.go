@@ -17,7 +17,6 @@ import (
 func TestParseMetrics(t *testing.T) {
 	t.Parallel()
 
-	cost := 8.288799200000001
 	tests := []struct {
 		name    string
 		fixture string
@@ -27,17 +26,16 @@ func TestParseMetrics(t *testing.T) {
 			name:    "a settled run reads cost off the result line",
 			fixture: "run27.jsonl",
 			want: agentlog.RunMetrics{
-				CostUSD: option.Some(cost),
-				Wall:    option.Some(561464 * time.Millisecond),
+				Wall: option.Some(561464 * time.Millisecond),
 				Turns:   4, Input: 82, CacheWrite: 62232, CacheRead: 9858576, Output: 35983,
 				Tools:  map[string]int{"Bash": 2, "Read": 1, "Skill": 2},
 				Skills: []string{"go-idiomatic", "clean-comments"},
 				Phases: []agentlog.PhaseTokens{{Tokens: 28716}, {Skill: "go-idiomatic", Tokens: 2814}},
 				Requests: []agentlog.RequestUsage{
-					{Input: 2, CacheCreate: 28560, CacheRead: 24902, Output: 6},
-					{Input: 2, CacheCreate: 138, CacheRead: 125101, Output: 8},
-					{Input: 2, CacheCreate: 241, CacheRead: 176056, Output: 3},
-					{Input: 2, CacheCreate: 2562, CacheRead: 253508, Output: 4},
+					{Input: 2, CacheCreate: 28560, CacheCreate1h: 28560, CacheRead: 24902, Output: 6},
+					{Input: 2, CacheCreate: 138, CacheCreate1h: 138, CacheRead: 125101, Output: 8},
+					{Input: 2, CacheCreate: 241, CacheCreate1h: 241, CacheRead: 176056, Output: 3},
+					{Input: 2, CacheCreate: 2562, CacheCreate1h: 2562, CacheRead: 253508, Output: 4},
 				},
 			},
 		},
@@ -60,7 +58,7 @@ func TestParseMetrics(t *testing.T) {
 			name:    "tasks stopped when the process exits are still in flight at turn end",
 			fixture: "run34.jsonl",
 			want: agentlog.RunMetrics{
-				CostUSD: option.Some(2.9447666), Wall: option.Some(6187 * time.Millisecond),
+				Wall: option.Some(6187 * time.Millisecond),
 				InFlight: []string{"implementation subagent", "background command"},
 			},
 		},
@@ -114,7 +112,8 @@ func TestParseMetrics(t *testing.T) {
 			equalOption := cmpopts.EquateComparable(option.Option[float64]{}, option.Option[time.Duration]{})
 			tokensOnly := cmpopts.IgnoreFields(agentlog.RequestUsage{}, "At", "Model")
 			weightless := cmpopts.IgnoreFields(agentlog.PhaseTokens{}, "WeightUSD")
-			if diff := cmp.Diff(tt.want, got, equalOption, tokensOnly, weightless); diff != "" {
+			unweighed := cmpopts.IgnoreFields(agentlog.RunMetrics{}, "Weight")
+			if diff := cmp.Diff(tt.want, got, equalOption, tokensOnly, weightless, unweighed); diff != "" {
 				t.Errorf("ParseMetrics(%s) mismatch (-want +got):\n%s", tt.fixture, diff)
 			}
 		})

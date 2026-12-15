@@ -5,14 +5,16 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 // Window is one of the two account-wide rate limit windows a rate_limit_event line reports.
-type Window string
+type Window = spend.Window
 
 const (
-	FiveHour Window = "five_hour"
-	SevenDay Window = "seven_day"
+	FiveHour = spend.FiveHour
+	SevenDay = spend.SevenDay
 )
 
 // Reading is one rate-limit window's utilization.
