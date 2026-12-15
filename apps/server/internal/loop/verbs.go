@@ -363,8 +363,7 @@ func (l *Loop) removeWorktree(
 	case git.RemovableByForce:
 		removed.Proof = proofForced
 	case git.NotRemovable:
-		unpushed, err = unpushedCommits(ctx, repoPath, ticket.Branch)
-		return removed, "worktree holds unpushed commits", unpushed, err
+		return removed, "worktree holds unpushed commits", l.unpushedCommits(ctx, repoPath, ticket.Branch), nil
 	case git.RemovalUnknown:
 		return removed, "", nil, fmt.Errorf("check unpushed commits for %s: removal state is unknown", url)
 	}
@@ -381,22 +380,22 @@ func (l *Loop) removeWorktree(
 	case errors.Is(err, treepad.ErrDirty):
 		return removed, "worktree is dirty", nil, nil
 	case err != nil:
-		unpushed, unpushedErr := unpushedCommits(ctx, repoPath, ticket.Branch)
-		return removed, err.Error(), unpushed, unpushedErr
+		return removed, err.Error(), l.unpushedCommits(ctx, repoPath, ticket.Branch), nil
 	}
 	return removed, "", nil, nil
 }
 
-func unpushedCommits(ctx context.Context, repoPath, branch string) ([]kernel.SHA, error) {
+func (l *Loop) unpushedCommits(ctx context.Context, repoPath, branch string) []kernel.SHA {
 	commits, err := git.UnpushedCommits(ctx, repoPath, branch)
 	if err != nil {
-		return nil, fmt.Errorf("name unpushed commits on %s: %w", branch, err)
+		l.logger.Warn("name unpushed commits", "branch", branch, "err", err)
+		return nil
 	}
 	unpushed := make([]kernel.SHA, len(commits))
 	for i, c := range commits {
 		unpushed[i] = kernel.SHA(c)
 	}
-	return unpushed, nil
+	return unpushed
 }
 
 func (l *Loop) pruneRunLogs(ids []derive.RunID) {
