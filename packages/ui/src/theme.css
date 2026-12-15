@@ -54,7 +54,7 @@
   --color-sheen: oklch(1 0 0 / 0.12);
   --color-sheen-strong: oklch(1 0 0 / 0.14);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, "JetBrains Mono", monospace;
   --text-display: 22px;
   --type-display-weight: 590;
