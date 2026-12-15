@@ -42,10 +42,10 @@ is who may call it: `anyone` or `loop` only
 | `RunDetails`, `SessionRunsForTicket`, `IntentHistory`, `Activities`, `SettledTicket(ctx, url) (SettledTicket, error)`, `SettledTickets(ctx, SettledQuery) (SettledPage, error)`, `SettledFeatures(ctx, repos) ([]string, error)`, `LastVisit(ctx) (Option[time.Time], error)`, `BoardTicketSpend` | anyone |
 | `MarkVisit(ctx, at) error`, the `meta` key `last_visit`; UI state, not reconciled state | web, via `POST /api/visit` |
 | `WithdrawHeld`, `IntentConsumed`, `Events`, `LatestRunLog`, `Raise`, `RequestChanges` | anyone |
-| `Effort`, `AgentChoice`, `StepName`, `RedCheck`, `FollowUpPrompt`, `PathMatch`, `DeliveryPolicy`, `RunIDPlaceholder`, `TickPeriod`, `ErrIntentTooLate`, `ParseEffort`, `AllEfforts`, `ComposeFixCI`, `ClassifyPaths`, `DecodeFollowUpPayload`, `Unreachable` | anyone |
+| `Effort`, `AgentChoice`, `StepName`, `RedCheck`, `PathMatch`, `DeliveryPolicy`, `RunIDPlaceholder`, `TickPeriod`, `ErrIntentTooLate`, `ParseEffort`, `AllEfforts`, `ComposeFixCI`, `ClassifyPaths`, `DecodeFollowUpPayload`, `Unreachable` | anyone |
 | `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop |
 | `PushedTips(ctx) (map[derive.TicketURL]derive.SHA, error)` | anyone |
-| `Workflow`, `Step`, `StepRun`, `StepEvidence`, `AgentChoice`, `Effort`, `ResolveBrief`, `FollowUpPrompt`, `Compose*`, `PathMatch`, `PathPolicy`, `ClassifyPaths`, `DeniedPaths`, `ProtectedPaths`, `ProtectedSection`, `ProtectedLabel`, `RunSession`, `TickPeriod`, the `Event*` kinds, `ErrArmedDependent`, `DecodeFollowUpPayload` | aliases in `loopapi.go`: the loop reaches `workflow`, `delivery` and `store` names through the root |
+| `Workflow`, `Step`, `StepRun`, `StepEvidence`, `AgentChoice`, `Effort`, `ResolveBrief`, `Compose*`, `PathMatch`, `PathPolicy`, `ClassifyPaths`, `DeniedPaths`, `ProtectedPaths`, `ProtectedSection`, `ProtectedLabel`, `RunSession`, `TickPeriod`, the `Event*` kinds, `ErrArmedDependent`, `DecodeFollowUpPayload` | aliases in `loopapi.go`: the loop reaches `workflow`, `delivery` and `store` names through the root |
 | `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop |
 
 Types the facade returns (`ImportError`, `ImportedTicket`, `FeatureConflictError`,

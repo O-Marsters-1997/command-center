@@ -191,7 +191,6 @@ var intentWords = map[derive.Verb]struct{ action, running string }{
 	derive.VerbCancel:         {"Disarm", "Disarming…"},
 	derive.VerbRefresh:        {"Refresh", "Refreshing…"},
 	derive.VerbAbort:          {"Abort", "Aborting…"},
-	derive.VerbResolve:        {"Resolve conflict", "Resolving…"},
 	derive.VerbFollowUp:       {"Follow-up", "Following up…"},
 	derive.VerbRaise:          {"Raise", "Raising…"},
 	derive.VerbAdoptHead:      {"Adopt head", "Adopting head…"},

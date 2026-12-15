@@ -17,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 type stubbornRunner struct{ *runnertest.Runner }
@@ -35,6 +36,13 @@ type steerFixture struct {
 
 func newSteerFixture(t *testing.T, wrap func(*runnertest.Runner) runner.Runner) *steerFixture {
 	t.Helper()
+	return newSteerFixtureAt(t, wrap, defaultRef, "implement")
+}
+
+func newSteerFixtureAt(
+	t *testing.T, wrap func(*runnertest.Runner) runner.Runner, ref workflow.Ref, step workflow.StepName,
+) *steerFixture {
+	t.Helper()
 	root, repoPath := repoWithOrigin(t)
 	worktreePath := filepath.Join(t.TempDir(), "wt")
 	gittest.Run(t, repoPath, "worktree", "add", "-b", "cc-1", worktreePath, "origin/main")
@@ -47,7 +55,7 @@ func newSteerFixture(t *testing.T, wrap func(*runnertest.Runner) runner.Runner) 
 	}
 	runID, sessionID, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 		Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1",
-		Session: storepkg.RunSession{StartNew: true}, Workflow: defaultRef, Step: "implement",
+		Session: storepkg.RunSession{StartNew: true}, Workflow: ref, Step: step,
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)
@@ -163,6 +171,32 @@ func TestSteer(t *testing.T) {
 		}
 		if got := f.pendingFollowUps(t); got != 0 {
 			t.Errorf("pending follow-ups = %d, want 0", got)
+		}
+	})
+
+	t.Run("a message to a step that does not resume starts the factory's message step fresh", func(t *testing.T) {
+		t.Parallel()
+		f := newSteerFixtureAt(t, nil, workflow.Ref{Name: "v1", Revision: 1}, "read")
+		f.send(t, "use sqlite instead")
+
+		f.tick(t)
+
+		if diff := cmp.Diff([]int{999}, f.fake.Canceled()); diff != "" {
+			t.Errorf("canceled mismatch (-want +got):\n%s", diff)
+		}
+		spawns := f.fake.Spawns()
+		if len(spawns) != 1 || spawns[0].Resume {
+			t.Fatalf("spawns = %+v, want one fresh run: the read step does not resume", spawns)
+		}
+		if !strings.Contains(spawns[0].Prompt, "## Message from the owner\n\nuse sqlite instead") {
+			t.Errorf("spawn prompt = %q, want the message section", spawns[0].Prompt)
+		}
+		runs, err := f.store.SessionRunsForTicket(t.Context(), f.ticket.URL)
+		if err != nil || len(runs) == 0 {
+			t.Fatalf("SessionRunsForTicket() = %+v, %v, want the message run", runs, err)
+		}
+		if got := runs[len(runs)-1].Step; got != "implement" {
+			t.Errorf("message run step = %q, want the factory's message step implement", got)
 		}
 	})
 

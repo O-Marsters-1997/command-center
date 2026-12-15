@@ -153,7 +153,7 @@ func TestBuildRailGroups(t *testing.T) {
 
 	t.Run("a row's intent replaces its glyph and trail", func(t *testing.T) {
 		t.Parallel()
-		queued := derive.IntentRecord{ID: 1, Verb: derive.VerbResolve, At: testNow}
+		queued := derive.IntentRecord{ID: 1, Verb: derive.VerbRefresh, At: testNow}
 		running := queued
 		running.ConsumedAt, running.Run = option.Some(testNow), option.Some(derive.RunID(3))
 		failed := queued
@@ -166,9 +166,9 @@ func TestBuildRailGroups(t *testing.T) {
 			wantGlyph derive.GlyphWord
 			wantTrail string
 		}{
-			{"queued", queued, derive.GlyphPending, "Resolve conflict queued"},
-			{"running", running, derive.GlyphRunning, "Resolving…"},
-			{"failed", failed, derive.GlyphFailed, "Resolve conflict failed"},
+			{"queued", queued, derive.GlyphPending, "Refresh queued"},
+			{"running", running, derive.GlyphRunning, "Refreshing…"},
+			{"failed", failed, derive.GlyphFailed, "Refresh failed"},
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()

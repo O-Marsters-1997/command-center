@@ -11,24 +11,24 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
 type RequestChanges struct {
-	SessionPath string                   `json:"session_path"`
-	Tip         derive.SHA               `json:"tip"`
-	Note        string                   `json:"note"`
-	Prompt      reconcile.FollowUpPrompt `json:"prompt"`
-	Preview     PreviewParts             `json:"preview"`
-	Comments    []PendingComment         `json:"comments"`   // sorted by path, then line
-	Attachment  string                   `json:"attachment"` // the review-comments.json the agent receives
-	Models      []string                 `json:"models"`
-	Model       string                   `json:"model"` // config.AgentModel unless chosen
-	Efforts     []reconcile.Effort       `json:"efforts"`
-	Effort      reconcile.Effort         `json:"effort"` // "" is the default effort
-	CanSend     bool                     `json:"can_send"`
-	Why         string                   `json:"why"` // shown beside a disabled send
+	SessionPath string             `json:"session_path"`
+	Tip         derive.SHA         `json:"tip"`
+	Note        string             `json:"note"`
+	Preview     PreviewParts       `json:"preview"`
+	Comments    []PendingComment   `json:"comments"`   // sorted by path, then line
+	Attachment  string             `json:"attachment"` // the review-comments.json the agent receives
+	Models      []string           `json:"models"`
+	Model       string             `json:"model"` // config.AgentModel unless chosen
+	Efforts     []reconcile.Effort `json:"efforts"`
+	Effort      reconcile.Effort   `json:"effort"` // "" is the default effort
+	CanSend     bool               `json:"can_send"`
+	Why         string             `json:"why"` // shown beside a disabled send
 }
 
 func NewRequestChanges(
@@ -47,15 +47,10 @@ func NewRequestChanges(
 		SessionPath: sessionPath,
 		Tip:         tip,
 		Note:        note,
-		Prompt: reconcile.FollowUpPrompt{
-			Message:    note,
-			Comments:   len(sorted),
-			Attachment: reconcile.RunIDPlaceholder + "." + derive.ReviewAttachmentName,
-		},
-		Comments: sorted,
-		Models:   config.AgentModels(),
-		Model:    config.AgentModel,
-		Efforts:  reconcile.AllEfforts(),
+		Comments:    sorted,
+		Models:      config.AgentModels(),
+		Model:       config.AgentModel,
+		Efforts:     reconcile.AllEfforts(),
 	}
 	r.Preview = r.preview()
 	r.Attachment = attachmentJSON(ordered)
@@ -104,15 +99,20 @@ type PreviewParts struct {
 }
 
 func (r RequestChanges) preview() PreviewParts {
+	in := reconcile.Input{Kind: reconcile.InputMessage, Message: r.Note}
+	if len(r.Comments) > 0 {
+		in.Kind = reconcile.InputReviewComments
+		in.Attachment = option.Some(reconcile.RunIDPlaceholder + "." + derive.ReviewAttachmentName)
+	}
 	if r.Note == "" {
-		return PreviewParts{Before: r.Prompt.Compose()}
+		return PreviewParts{Before: in.Section()}
 	}
 	const slot = "\x00note\x00"
-	marked := r.Prompt
+	marked := in
 	marked.Message = slot
-	before, after, found := strings.Cut(marked.Compose(), slot)
+	before, after, found := strings.Cut(marked.Section(), slot)
 	if !found {
-		return PreviewParts{Before: r.Prompt.Compose()}
+		return PreviewParts{Before: in.Section()}
 	}
 	return PreviewParts{Before: before, Note: r.Note, After: after}
 }

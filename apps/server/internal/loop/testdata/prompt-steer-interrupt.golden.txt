@@ -1,4 +1,4 @@
-The owner interrupted you with a message. Your last tool call may have been cut off, so check its effect before going on:
+## Message from the owner
 
 use sqlite instead
 

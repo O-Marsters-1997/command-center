@@ -20,7 +20,6 @@ const (
 	VerbCancel         Verb = "cancel"
 	VerbRefresh        Verb = "refresh"
 	VerbAbort          Verb = "abort"
-	VerbResolve        Verb = "resolve"
 	VerbFollowUp       Verb = "follow-up"
 	VerbImport         Verb = "import"
 	VerbTrack          Verb = "track"
@@ -45,7 +44,6 @@ const (
 	RunKindAgent    RunKind = "agent"
 	RunKindFollowUp RunKind = "follow_up"
 	RunKindCommand  RunKind = "command"
-	RunKindResolve  RunKind = "resolve"
 	RunKindVerify   RunKind = "verify"
 )
 
@@ -65,12 +63,12 @@ var (
 	allStages = []Stage{StageBlocked, StageReady, StageWorking, StagePR, StageReview, StageMerged}
 	allVerbs  = []Verb{
 		VerbLaunch, VerbKill, VerbReRun, VerbRetryPush, VerbRemoveWorktree, VerbCancel,
-		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbImport, VerbTrack,
+		VerbRefresh, VerbAbort, VerbFollowUp, VerbImport, VerbTrack,
 		VerbRaise, VerbAdoptHead, VerbRefreshRepo,
 		VerbTakeOver, VerbHandBack, VerbPauseLaunch, VerbResumeLaunch,
 	}
 	reportedVerbs = []Verb{VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm}
-	allRunKinds   = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindResolve, RunKindVerify}
+	allRunKinds   = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindVerify}
 )
 
 func AllStages() []Stage { return slices.Clone(allStages) }
@@ -85,9 +83,9 @@ func AllRefusalKinds() []RefusalKind { return repo.AllRefusalKinds() }
 
 func (k RunKind) Steerable() bool { return k == RunKindAgent || k == RunKindFollowUp }
 
-func (k RunKind) StartsSession() bool { return k.Steerable() || k == RunKindResolve }
+func (k RunKind) StartsSession() bool { return k.Steerable() }
 
-func (k RunKind) TakesSystemPrompt() bool { return k == RunKindAgent || k == RunKindResolve }
+func (k RunKind) TakesSystemPrompt() bool { return k == RunKindAgent }
 
 func (k RunKind) IsCommand() bool { return k == RunKindCommand || k == RunKindVerify }
 
@@ -121,7 +119,7 @@ func (v Verb) MarshalJSON() ([]byte, error) {
 func (v Verb) IsRowVerb() bool {
 	switch v {
 	case VerbKill, VerbReRun, VerbRetryPush, VerbRemoveWorktree, VerbCancel,
-		VerbRefresh, VerbAbort, VerbResolve, VerbFollowUp, VerbRaise, VerbAdoptHead,
+		VerbRefresh, VerbAbort, VerbFollowUp, VerbRaise, VerbAdoptHead,
 		VerbTakeOver, VerbHandBack:
 		return true
 	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack, VerbRefreshRepo, VerbPauseLaunch, VerbResumeLaunch:

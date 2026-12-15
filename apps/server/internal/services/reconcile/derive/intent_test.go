@@ -136,7 +136,7 @@ func TestTrail(t *testing.T) {
 	git.FinishedAt = option.Some(finished)
 	git.Outcome = derive.IntentDone
 	agent := base
-	agent.Verb = derive.VerbResolve
+	agent.Verb = derive.VerbFollowUp
 	agent.ConsumedAt = option.Some(consumed)
 	agent.Run = option.Some(derive.RunID(3))
 	withdrawn := git

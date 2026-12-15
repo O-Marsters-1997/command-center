@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
@@ -34,10 +35,10 @@ func TestNewRequestChanges(t *testing.T) {
 	t.Run("the preview is the composed follow-up with the owner's text marked", func(t *testing.T) {
 		t.Parallel()
 		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "  mind the API ", comments)
-		want := workflow.FollowUpPrompt{
-			Message: "mind the API", Comments: 3,
-			Attachment: workflow.RunIDPlaceholder + "." + derive.ReviewAttachmentName,
-		}.Compose()
+		want := workflow.Input{
+			Kind: workflow.InputReviewComments, Message: "mind the API",
+			Attachment: option.Some(workflow.RunIDPlaceholder + "." + derive.ReviewAttachmentName),
+		}.Section()
 		parts := got.Preview
 		if joined := parts.Before + parts.Note + parts.After; joined != want {
 			t.Errorf("Preview joined = %q, want Compose() = %q", joined, want)
@@ -50,10 +51,10 @@ func TestNewRequestChanges(t *testing.T) {
 	t.Run("a note that repeats the boilerplate is marked in its own slot", func(t *testing.T) {
 		t.Parallel()
 		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "branch", comments).Preview
-		inSlot := strings.HasSuffix(got.Before, "on this branch.\n\n") &&
-			strings.HasPrefix(got.After, "\n\nAddress every review")
+		inSlot := strings.HasSuffix(got.Before, "## Review comments\n\n") &&
+			strings.HasPrefix(got.After, "\n\nThe comments are attached")
 		if !inSlot {
-			t.Errorf("Preview() = %+v, want the note between the preamble and the attachment text", got)
+			t.Errorf("Preview() = %+v, want the note between the heading and the attachment text", got)
 		}
 	})
 

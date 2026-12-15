@@ -1173,7 +1173,6 @@ export interface RequestChanges {
   session_path: string;
   tip: plan.SHA;
   note: string;
-  prompt: plan.FollowUpPrompt;
   preview: PreviewParts;
   comments: PendingComment[]; // sorted by path, then line
   attachment: string; // the review-comments.json the agent receives

@@ -20,21 +20,6 @@ export interface RedCheck {
   DetailsURL: string;
 }
 export const RunIDPlaceholder = "<run id>";
-export interface FollowUpPrompt {
-  Message: string;
-  Comments: number /* int */;
-  Attachment: string;
-  Resume: Option<Outcome>;
-  AskPath: string;
-}
-export interface ResolveBrief {
-  Title: string;
-  BaseTitle: string;
-  BaseBranch: string;
-  At: ConflictAt;
-  Paths: string[];
-}
-export const ResolveCommitPrefix = "resolve:";
 
 //////////
 // source: input.go

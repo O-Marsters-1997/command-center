@@ -84,23 +84,6 @@ func ComposeFixVerify(tail string) string {
 		"re-run it locally and commit. Its output ended:\n\n```\n%s\n```", strings.TrimRight(tail, "\n"))
 }
 
-func ComposeFollowUp(text string) string {
-	return fmt.Sprintf(
-		"You were not given a fresh worktree. This one already carries a branch, a diff and a git history "+
-			"a prior run produced; nothing remembers what that run was thinking, only what it committed. "+
-			"Run `git status`, `git diff` and `git log -5`, and read the PR description if one exists, "+
-			"before you touch anything.\n\n"+
-			"Below is the operator's own instruction, typed for this run. It is the whole of your task, "+
-			"not a restatement of the original ticket, and the ticket's acceptance criteria are not "+
-			"automatically still the bar.\n\n"+
-			"Carry it out, run the checks the repo defines for the code you touched, and commit each "+
-			"distinct change separately. Do not push: the daemon that spawned you reads this worktree's "+
-			"commits to decide when to push, and an uncommitted fix reads as a run that did nothing. "+
-			"If the instruction asks for something your settings deny, do the rest, commit it, and say "+
-			"in your final message what you could not do and why.\n\n"+
-			"Your instruction:\n\n%s", text)
-}
-
 const ciLogLines = 200
 
 func ComposeCILog(check, log string) string {
@@ -132,72 +115,25 @@ func ComposeAsking(questionPath string) string {
 
 const RunIDPlaceholder = "<run id>"
 
-type FollowUpPrompt struct {
-	Message    string
-	Comments   int
-	Attachment string
-	Resume     option.Option[Outcome]
-	AskPath    string
-}
-
-func (p FollowUpPrompt) Compose() string {
-	text := p.Message
-	if p.Comments > 0 {
-		text = "Changes requested on this branch."
-		if note := strings.TrimSpace(p.Message); note != "" {
-			text += "\n\n" + note
+func (in Input) Section() string {
+	switch in.Kind {
+	case InputMessage:
+		return "## Message from the owner\n\n" + in.Message
+	case InputReviewComments:
+		s := "## Review comments\n\n"
+		if note := strings.TrimSpace(in.Message); note != "" {
+			s += note + "\n\n"
 		}
-		text += fmt.Sprintf("\n\nAddress every review comment in `%s` (attached to this run). "+
-			"Each entry has the file, the side and line, the diff hunk it was left on, and the comment. "+
-			"For each one, make the change, or say in your final message why you did not. "+
-			"Leave code the comments do not concern alone, and commit your work to this branch when you are done.",
-			p.Attachment)
+		return s + "The comments are attached at `" + in.Attachment.UnwrapOr("") + "`."
+	case InputCILog:
+		return "## Failed CI\n\n" + in.CILog.UnwrapOr("")
+	case InputConflict:
+		c := in.Conflict.UnwrapOr(Conflict{})
+		return fmt.Sprintf("## Merge conflict\n\nThe worktree is mid-merge. Conflicted paths:\n\n- %s",
+			strings.Join(c.Paths, "\n- "))
+	case InputNone:
 	}
-	prompt := ComposeFollowUp(text)
-	if after, resumed := p.Resume.Get(); resumed {
-		prompt = resumeFraming(text, after)
-	}
-	if p.AskPath != "" {
-		prompt += ComposeAsking(p.AskPath)
-	}
-	return prompt
-}
-
-func resumeFraming(text string, after Outcome) string {
-	switch after {
-	case OutcomeAsked:
-		return fmt.Sprintf("The owner's answer to your question:\n\n%s", text)
-	case OutcomeContinued:
-		return fmt.Sprintf(
-			"The owner interrupted you with a message. Your last tool call may have been cut off, "+
-				"so check its effect before going on:\n\n%s", text)
-	case OutcomeUnknown, OutcomePush, OutcomeFailed, OutcomeCutFailed, OutcomePassed:
-	}
-	return fmt.Sprintf("The owner's follow-up instruction:\n\n%s", text)
-}
-
-type ResolveBrief struct {
-	Title, BaseTitle, BaseBranch string
-	At                           ConflictAt
-	Paths                        []string
-}
-
-const ResolveCommitPrefix = "resolve:"
-
-func ComposeResolve(b ResolveBrief) string {
-	paths := "- " + strings.Join(b.Paths, "\n- ")
-	return fmt.Sprintf(
-		"A refresh merged `origin/%[3]s` into this branch and left the worktree mid-merge with conflicts. "+
-			"Finish that merge.\n\n"+
-			"This branch carries the ticket %[1]q at %[4]s. The base carries %[2]q at %[5]s.\n\n"+
-			"Conflicted paths:\n%[6]s\n\n"+
-			"Resolve each path so both sides' intent survives, run the checks the repo defines for what you "+
-			"touched, run `git add` and `git commit -m` as separate commands, so a failed commit leaves the merge staged. "+
-			"Start the commit subject with %[7]q. If a hook blocks the commit, stop and report it, "+
-			"leaving the merge staged and uncommitted. "+
-			"Do not abort the merge, rebase or force anything, and do not push: the daemon that spawned you "+
-			"verifies the commit and pushes it. Your settings deny `git push` and `gh`.",
-		b.Title, b.BaseTitle, b.BaseBranch, b.At.BranchTip, b.At.BaseTip, paths, ResolveCommitPrefix+" ")
+	return ""
 }
 
 func Hash(composed string) string {

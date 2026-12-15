@@ -1,6 +1,7 @@
 package loop
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -71,7 +72,6 @@ func (l *Loop) followUpOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
 	picked reconcile.FollowUpPayload, cause derive.FollowUpCause,
 ) (handled, error) {
-	promptText := picked.Message
 	url := derive.TicketURL(ticket.URL)
 	if t.obs.Runs[url].Alive {
 		return handled{}, errIntentPending
@@ -84,49 +84,39 @@ func (l *Loop) followUpOne(
 		return handled{}, errIntentPending
 	}
 
-	baselineSHA, err := l.baseline(ctx, ticket)
+	launched, _ := snap.Entry(url)
+	begin, err := l.startOf(ctx, t, launched)
 	if err != nil {
 		return handled{}, err
 	}
-	spec := spawnSpec{
-		ticket: ticket, worktree: worktreePath, baseline: baselineSHA,
-		kind: derive.RunKindFollowUp, message: promptText, cause: cause, review: picked.Comments,
+	in := reconcile.Input{Kind: reconcile.InputMessage, Message: picked.Message}
+	if len(picked.Comments) > 0 {
+		in.Kind = reconcile.InputReviewComments
+		in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
 	}
-	followUp := reconcile.FollowUpPrompt{
-		Message: promptText, Comments: len(picked.Comments),
-		Attachment: l.reviewAttachmentPath(reconcile.RunIDPlaceholder),
+	next := begin.workflow.Next(t.input.Passes[url], in)
+	if next.Kind != reconcile.NextRun {
+		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused,
+			cmp.Or(string(next.Reason), "the factory has no step to take this input"))
 	}
-
-	launched, _ := snap.Entry(url)
-	spec.choice = launched.Ticket.Choice
-	if picked.Model != "" {
-		spec.choice.Model = picked.Model
-	}
-	if picked.Effort != "" {
-		spec.choice.Effort = option.Some(picked.Effort)
-	}
-	session, _ := snap.Session(url)
-	sessionID := ""
-	if l.harness.Resumable(session) {
-		sessionID = session
-	}
-	if sessionID != "" {
-		outcome := derive.OutcomeFailed
-		if launched.Run.IsSome() {
-			outcome = launched.Run.Unwrap().Outcome.UnwrapOr(derive.OutcomeFailed)
-		}
-		followUp.Resume = option.Some(outcome)
-		spec.resumeSessionID = sessionID
-	}
-	spec.prompt = followUp.Compose()
+	var logs string
 	if launched.State.FailingChecks() {
-		logs, err := l.failedLogs(ctx, ticket, launched, t.obs)
-		if err != nil {
+		if logs, err = l.failedLogs(ctx, ticket, launched, t.obs); err != nil {
 			return handled{}, err
 		}
-		spec.prompt += logs
 	}
-	runID, err := l.spawnRun(ctx, t, spec)
+	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
+		spec.review = picked.Comments
+		spec.cause = cause
+		spec.prompt += logs
+		spec.choice = launched.Ticket.Choice
+		if picked.Model != "" {
+			spec.choice.Model = picked.Model
+		}
+		if picked.Effort != "" {
+			spec.choice.Effort = option.Some(picked.Effort)
+		}
+	})
 	if err != nil {
 		return handled{}, fmt.Errorf("spawn follow-up: %w", err)
 	}

@@ -32,11 +32,10 @@ type (
 	SettledPage      = store.SettledPage
 	SettledOutcome   = store.SettledOutcome
 
-	Effort         = workflow.Effort
-	AgentChoice    = workflow.AgentChoice
-	StepName       = workflow.StepName
-	RedCheck       = workflow.RedCheck
-	FollowUpPrompt = workflow.FollowUpPrompt
+	Effort      = workflow.Effort
+	AgentChoice = workflow.AgentChoice
+	StepName    = workflow.StepName
+	RedCheck    = workflow.RedCheck
 
 	PathMatch      = delivery.PathMatch
 	DeliveryPolicy = delivery.Policy
