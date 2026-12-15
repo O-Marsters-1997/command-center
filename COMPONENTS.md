@@ -1102,6 +1102,7 @@ Stories:
 
 - `status-dot--all-words` (All Words): every state word `view` can send must have a distinct glyph.
 - `status-dot--titled` (Titled): a glyph alone needs a title so its meaning is reachable.
+- `status-dot--knobs` (Knobs): a parent resizes and recolours a glyph through custom properties, never by reaching in.
 - `status-dot--pulsing` (Pulsing): live work pulses so a stalled row reads as different from a running one.
 
 ## Switch

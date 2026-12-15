@@ -30,7 +30,7 @@ function BoardCard(props: { row: Row }) {
         class={[
           nodeCard(props.row.glyph),
           "relative min-h-[78px] w-full",
-          props.row.selectable && "[&_[data-part=gn-top]]:pr-6",
+          props.row.selectable && "[--node-top-pr:calc(var(--spacing)*6)]",
         ]}
         href={props.row.session_path}
         data-ref={props.row.ref}

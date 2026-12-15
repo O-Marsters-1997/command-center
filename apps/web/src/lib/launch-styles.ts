@@ -23,7 +23,9 @@ export const launchFoot = "flex-none border-t border-border-soft px-[18px] py-3"
 export const launchSection = "mb-4";
 
 export const launchSectionTitle =
-  "mb-1.5 text-sm font-medium [&_.text-muted]:ml-1.5 [&_.text-muted]:text-xs [&_.text-muted]:font-normal max-phone:[&_.text-muted]:hidden";
+  "mb-1.5 text-sm font-medium";
+
+export const launchSectionHint = "ml-1.5 text-xs font-normal text-muted max-phone:hidden";
 
 export const launchActions =
   "flex justify-end gap-1.5 max-phone:[&_:is(a,button)]:min-h-10 max-phone:[&_:is(a,button)]:flex-1";

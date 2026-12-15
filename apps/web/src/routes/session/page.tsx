@@ -33,7 +33,7 @@ const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
 const pulseCard =
   "rounded-lg border border-border bg-surface px-6 py-[22px] max-[560px]:px-4 max-[560px]:py-[18px] [&>h2]:m-0";
 const pulseLimits = "mt-4 grid list-none gap-4 p-0";
-const pulseLimit = "grid gap-1.5 text-sm [&_.meter]:h-1.5 [&_.meter]:w-auto";
+const pulseLimit = "grid gap-1.5 text-sm [--meter-h:0.375rem] [--meter-w:auto]";
 const stackRowBase =
   "flex min-h-7 items-center gap-2 -mx-2 rounded-sm px-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium focus-visible:shadow-focus focus-visible:outline-none";
 const stackRow = `${stackRowBase} text-fg-2 hover:text-fg aria-[current=page]:text-fg`;
@@ -617,7 +617,7 @@ function SessionFacts(props: { page: SessionPage }) {
             Tool calls
             <span class={`${stackCount} ml-auto`}>{page().insights.tool_calls}</span>
           </h3>
-          <ul class="m-0 grid list-none p-0 [&_.meter]:h-1 [&_.meter]:w-auto">
+          <ul class="m-0 grid list-none p-0 [--meter-w:auto]">
             <For each={page().insights.tools}>
               {(t) => (
                 <li class="grid h-6 grid-cols-[5.5em_minmax(0,1fr)_2.5em] items-center gap-2.5">

@@ -29,6 +29,17 @@ export const Titled: Story = {
   parameters: why("a glyph alone needs a title so its meaning is reachable."),
 };
 
+export const Knobs: Story = {
+  args: { word: "attention", children: "attention" },
+  parameters: why("a parent resizes and recolours a glyph through custom properties, never by reaching in."),
+  render: () => (
+    <div class="flex gap-4 [--glyph-size:18px] [--glyph-weight:600] [--glyph-fg:var(--color-accent-ink)]">
+      <StatusDot word="attention">attention</StatusDot>
+      <StatusDot word="done">done</StatusDot>
+    </div>
+  ),
+};
+
 export const Pulsing: Story = {
   args: { word: "running", pulse: true, title: "Running", children: "running" },
   parameters: why("live work pulses so a stalled row reads as different from a running one."),
