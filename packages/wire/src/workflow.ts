@@ -77,6 +77,7 @@ export interface Step {
   Tools?: string[];
   Prompt?: string;
   Writes?: boolean;
+  Resumes?: boolean;
 }
 export interface Workflow {
   Ref: Ref;
@@ -84,31 +85,34 @@ export interface Workflow {
   Steps: Step[];
   MaxFixRounds?: number /* int */;
   OnFailure: Option<StepName>;
+  Messages?: StepName;
+}
+export interface StepEvidence {
+  ExitCode: Option<number /* int */>;
+  Commits: number /* int */;
+  Handoff: Option<string>;
+  Asked: boolean;
+  Skipped: boolean;
 }
 export interface StepRun {
   ID: number;
   Step: StepName;
-  Command: boolean;
-  Alive: boolean;
-  Outcome: Option<Outcome>;
-  Handoff: Option<string>;
+  Evidence: StepEvidence;
+  Input: InputKind;
+  InputKey: string;
   Session: string;
   Baseline: string;
 }
 export type NextKind = number /* int */;
-export const NextNone: NextKind = 0;
 export const NextRun: NextKind = 1;
 export const NextDone: NextKind = 2;
 export const NextPark: NextKind = 3;
 export interface Next {
   Kind: NextKind;
   Step: Option<Step>;
+  Resume: Option<string>;
+  Input: Input;
   Round: number /* int */;
   Reason: Reason;
 }
 export const FindingsMarker = "FINDINGS";
-export interface StepEvidence {
-  ExitCode: Option<number /* int */>;
-  Commits: number /* int */;
-  Handoff: Option<string>;
-}
