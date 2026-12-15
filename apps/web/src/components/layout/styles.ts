@@ -58,7 +58,7 @@ export const scopeSummary = [
 
 export const railSearch = [
   "mx-2 mb-2 flex h-tree-row w-[calc(100%-16px)] cursor-pointer items-center gap-2 rounded-sm border-0 bg-raised px-2 text-left text-meta",
-  "shadow-[inset_0_0_0_1px_var(--color-border-soft)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)]",
+  "shadow-hairline-inset-soft hover:shadow-hairline-inset-strong",
   "min-phone:group-data-[collapsed]/app:mx-auto min-phone:group-data-[collapsed]/app:w-8 min-phone:group-data-[collapsed]/app:justify-center min-phone:group-data-[collapsed]/app:p-0",
   railFocus,
 ].join(" ");

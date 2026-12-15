@@ -522,7 +522,7 @@ function SessionFacts(props: { page: SessionPage }) {
       </Show>
       <div class={pnSection}>
         <dl
-          class="m-0 grid grid-cols-2 rounded-sm shadow-[inset_0_0_0_1px_var(--color-border-soft)]"
+          class="m-0 grid grid-cols-2 rounded-sm shadow-hairline-inset-soft"
           aria-label="Session figures"
         >
           <For each={page().insights.figures}>

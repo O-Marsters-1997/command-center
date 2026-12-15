@@ -152,6 +152,16 @@ shadows:
   raised: "0 0 0 1px oklch(0.2 0.01 90 / 0.05), 0 1px 2px oklch(0.2 0.01 90 / 0.04), 0 8px 24px -10px oklch(0.2 0.01 90 / 0.16)"
   overlay: "0 0 0 1px oklch(0.2 0.01 90 / 0.06), 0 2px 4px oklch(0.2 0.01 90 / 0.04), 0 24px 56px -16px oklch(0.2 0.01 90 / 0.26)"
   focus: "0 0 0 2px {colors.raised}, 0 0 0 4px {colors.accent-line}"
+  hairline-outer: "0 0 0 1px {colors.border}"
+  hairline-outer-strong: "0 0 0 1px {colors.border-strong}"
+  hairline-inset: "inset 0 0 0 1px {colors.border}"
+  hairline-inset-strong: "inset 0 0 0 1px {colors.border-strong}"
+  hairline-inset-soft: "inset 0 0 0 1px {colors.border-soft}"
+  hairline-inset-heavy: "inset 0 0 0 1.5px {colors.border-strong}"
+  hairline-raised: "0 0 0 1px {colors.border}, 0 1px 2px oklch(0.2 0.01 90 / 0.05)"
+  hairline-glyph: "0 0 0 1px color-mix(in oklab, var(--glyph, {colors.border-strong}), {colors.raised} 60%)"
+  hairline-composer: "0 0 0 1px {colors.border}, 0 1px 3px {colors.shadow-hairline}"
+  hairline-composer-strong: "0 0 0 1px {colors.border-strong}, 0 1px 3px {colors.shadow-hairline}"
 motion:
   durations:
     fast: "120ms"

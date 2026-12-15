@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { tv } from "./tv";
 
 export const field = tv({
-  base: "h-8 min-w-0 rounded-sm border-0 bg-raised px-2.5 text-sm text-fg caret-accent shadow-[inset_0_0_0_1px_var(--color-border)] transition-shadow duration-(--motion-fast) ease-(--ease-out) placeholder:text-muted hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus-visible:shadow-[inset_0_0_0_1px_var(--color-accent-line),var(--shadow-focus)]",
+  base: "h-8 min-w-0 rounded-sm border-0 bg-raised px-2.5 text-sm text-fg caret-accent shadow-hairline-inset transition-shadow duration-(--motion-fast) ease-(--ease-out) placeholder:text-muted hover:shadow-hairline-inset-strong focus-visible:shadow-[inset_0_0_0_1px_var(--color-accent-line),var(--shadow-focus)]",
 });
 
 export type InputProps = {

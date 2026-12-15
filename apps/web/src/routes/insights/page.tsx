@@ -49,7 +49,7 @@ import type { Gauge, ScopeTab } from "@cc/wire/viewkit.ts";
 
 const sub = "text-sm text-muted";
 const note = "-mt-1 mb-2 max-w-[70ch] text-sm text-muted";
-const box = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]";
+const box = "rounded-lg bg-raised shadow-hairline-outer";
 const panelBox = `${box} px-4 py-3.5`;
 const chartBox = `${panelBox} flex flex-col gap-2.5`;
 const tableBox = `${box} px-4 pt-1.5 pb-2`;

@@ -5,7 +5,7 @@ import type { GlyphWord } from "@cc/wire/plan.ts";
 import { StatusDot } from "./status-dot.tsx";
 
 const card = tv({
-  base: "flex flex-col gap-1.5 rounded-lg bg-raised px-4 pt-3.5 pb-4 shadow-[0_0_0_1px_var(--color-border)]",
+  base: "flex flex-col gap-1.5 rounded-lg bg-raised px-4 pt-3.5 pb-4 shadow-hairline-outer",
   variants: {
     tone: {
       attention: "[--tone-ink:var(--color-s-attention)]",

@@ -594,7 +594,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             </Show>
           </span>
           <label
-            class="diff-viewed group/viewed inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-sm pr-2 pl-1.5 text-xs text-muted shadow-[inset_0_0_0_1px_var(--color-border)] hover:text-fg hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] has-checked:bg-hover has-checked:text-fg-2 has-checked:shadow-none has-focus-visible:shadow-focus max-phone:h-9"
+            class="diff-viewed group/viewed inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-sm pr-2 pl-1.5 text-xs text-muted shadow-hairline-inset hover:text-fg hover:shadow-hairline-inset-strong has-checked:bg-hover has-checked:text-fg-2 has-checked:shadow-none has-focus-visible:shadow-focus max-phone:h-9"
             onClick={(e) => e.stopPropagation()}
           >
             <input
@@ -603,7 +603,7 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
               checked={file().Path in viewedFiles()}
               onChange={(e) => setViewed(file().Path, e.currentTarget.checked)}
             />
-            <span class="grid size-3.5 place-items-center rounded-[4px] shadow-[inset_0_0_0_1.5px_var(--color-border-strong)] peer-checked:bg-s-done peer-checked:shadow-none">
+            <span class="grid size-3.5 place-items-center rounded-[4px] shadow-hairline-inset-heavy peer-checked:bg-s-done peer-checked:shadow-none">
               <Icon class="size-[11px] text-raised opacity-0 [stroke-width:2] group-has-checked/viewed:opacity-100" d={checkPath} />
             </span>
             Viewed

@@ -149,7 +149,7 @@ function Chart(props: { chart: MemoryChart }) {
                 class={[
                   "inline-flex h-[26px] items-center rounded-xs px-2.5 font-medium no-underline",
                   preset.current
-                    ? "bg-raised text-fg shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.2_0.01_90/0.05)]"
+                    ? "bg-raised text-fg shadow-hairline-raised"
                     : "text-muted hover:text-fg",
                 ]}
                 href={preset.path}
@@ -307,7 +307,7 @@ export function Memory() {
   return (
     <section
       id="mem"
-      class="rounded-lg bg-raised px-4 py-3.5 shadow-[0_0_0_1px_var(--color-border)]"
+      class="rounded-lg bg-raised px-4 py-3.5 shadow-hairline-outer"
       aria-labelledby="mem-h"
       data-part="ac-mem"
     >

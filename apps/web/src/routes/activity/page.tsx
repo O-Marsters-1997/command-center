@@ -21,7 +21,7 @@ import { useView } from "../../api/views.ts";
 import type { ActivityPage as ActivityView, ActivityRow } from "@cc/wire/view.ts";
 
 const pick =
-  "h-7 min-h-0 border-0 bg-raised px-2.5 text-sm font-medium shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-border-strong)] [&_svg]:text-meta";
+  "h-7 min-h-0 border-0 bg-raised px-2.5 text-sm font-medium shadow-hairline-inset hover:shadow-hairline-inset-strong [&_svg]:text-meta";
 
 function Row(props: { row: ActivityRow }) {
   return (
@@ -142,7 +142,7 @@ function Results(props: { page: ActivityView }) {
                 </div>
               }
             />
-            <div class="overflow-hidden rounded-lg bg-raised shadow-[0_0_0_1px_var(--color-border)]">
+            <div class="overflow-hidden rounded-lg bg-raised shadow-hairline-outer">
               <For each={day.rows}>{(row) => <Row row={row} />}</For>
             </div>
           </section>

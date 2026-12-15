@@ -71,7 +71,7 @@ function Spans(props: { spans: { text: string; code: boolean; strong?: boolean }
             </Show>
           }
         >
-          <code class="rounded-xs bg-code-bg px-[0.4em] py-[0.12em] font-mono text-[0.875em] tracking-normal text-fg shadow-[inset_0_0_0_1px_var(--color-border)] [font-variant-ligatures:none]">
+          <code class="rounded-xs bg-code-bg px-[0.4em] py-[0.12em] font-mono text-[0.875em] tracking-normal text-fg shadow-hairline-inset [font-variant-ligatures:none]">
             {s.text}
           </code>
         </Show>
@@ -168,7 +168,7 @@ export function LogLineView(props: { line: LogLine }) {
               <Show when={props.line.output}>
                 <pre
                   class={[
-                    "m-0 max-h-[228px] overflow-auto rounded-lg bg-code-bg px-[18px] py-3.5 font-mono text-compact leading-read whitespace-pre-wrap shadow-[inset_0_0_0_1px_var(--color-border-soft)] [overflow-wrap:anywhere]",
+                    "m-0 max-h-[228px] overflow-auto rounded-lg bg-code-bg px-[18px] py-3.5 font-mono text-compact leading-read whitespace-pre-wrap shadow-hairline-inset-soft [overflow-wrap:anywhere]",
                     props.line.failed ? "text-s-failed-ink" : "text-fg",
                   ]}
                 >
@@ -176,7 +176,7 @@ export function LogLineView(props: { line: LogLine }) {
                 </pre>
               </Show>
               <Show when={props.line.diff.length}>
-                <div class="mt-1.5 overflow-hidden rounded-sm bg-raised font-mono text-xs leading-read shadow-[inset_0_0_0_1px_var(--color-border)]">
+                <div class="mt-1.5 overflow-hidden rounded-sm bg-raised font-mono text-xs leading-read shadow-hairline-inset">
                   <For each={props.line.diff}>
                     {(d) => <div class={["px-3 whitespace-pre-wrap [overflow-wrap:anywhere]", diffRow[d.op]]}>{d.text}</div>}
                   </For>
@@ -433,7 +433,7 @@ function Composer(props: { page: SessionPage }) {
   return (
     <form
       data-part="composer"
-      class="flex flex-col rounded-composer bg-raised shadow-[0_0_0_1px_var(--color-border),0_1px_3px_var(--color-shadow-hairline)] transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-[0_0_0_1px_var(--color-border-strong),0_1px_3px_var(--color-shadow-hairline)]"
+      class="flex flex-col rounded-composer bg-raised shadow-hairline-composer transition-[box-shadow] duration-(--motion-fast) ease-(--ease-out) focus-within:shadow-hairline-composer-strong"
       onSubmit={(e) => {
         e.preventDefault();
         void send();

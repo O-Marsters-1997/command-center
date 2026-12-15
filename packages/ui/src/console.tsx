@@ -16,7 +16,7 @@ export type ConsoleProps = {
 function Mark(props: { kind: EmptyState["kind"] }) {
   return (
     <span
-      class="mb-4 grid size-11 place-items-center rounded-lg bg-raised text-muted shadow-[0_0_0_1px_var(--color-border)]"
+      class="mb-4 grid size-11 place-items-center rounded-lg bg-raised text-muted shadow-hairline-outer"
       aria-hidden="true"
       data-mark={props.kind}
     >

@@ -39,7 +39,7 @@ export function InProgress(props: { items: TrayItem[]; progress: ActivityProgres
           count={props.progress.count}
           aside={props.progress.aside}
         />
-        <ul class="m-0 flex list-none flex-col overflow-hidden rounded-lg bg-raised p-0 shadow-[0_0_0_1px_var(--color-border)]">
+        <ul class="m-0 flex list-none flex-col overflow-hidden rounded-lg bg-raised p-0 shadow-hairline-outer">
           <For
             each={props.items}
             keyed={(item) => item.id}

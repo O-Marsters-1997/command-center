@@ -26,7 +26,17 @@ export const mergeTheme = {
   "shadow": [
     "raised",
     "overlay",
-    "focus"
+    "focus",
+    "hairline-outer",
+    "hairline-outer-strong",
+    "hairline-inset",
+    "hairline-inset-strong",
+    "hairline-inset-soft",
+    "hairline-inset-heavy",
+    "hairline-raised",
+    "hairline-glyph",
+    "hairline-composer",
+    "hairline-composer-strong"
   ],
   "leading": [
     "ui",
