@@ -59,7 +59,7 @@ type ticketReporter interface {
 type forge interface {
 	List(ctx context.Context, repoPath string, tracked []string) (gh.Snapshot, error)
 	IssueTitles(ctx context.Context, repoPath string) (map[string]string, error)
-	Create(ctx context.Context, repoPath, base, body string, draft bool, labels []string) error
+	CreatePR(ctx context.Context, repoPath string, pr gh.CreatePR) (gh.PR, error)
 	Ready(ctx context.Context, repoPath, branch string) error
 	Edit(ctx context.Context, repoPath, branch, base string) error
 	Comment(ctx context.Context, repoPath, branch, body string) error

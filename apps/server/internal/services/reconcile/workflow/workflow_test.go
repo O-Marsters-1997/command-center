@@ -218,3 +218,43 @@ func TestComposeStep(t *testing.T) {
 		rest = rest[i+len(want):]
 	}
 }
+
+func TestWorkflow_Next_pullRequest(t *testing.T) {
+	t.Parallel()
+
+	w := testWorkflow()
+	w.PullRequest = option.Some(workflow.StepName("pr"))
+	pass := func(handoff string) []workflow.StepRun {
+		return []workflow.StepRun{
+			{Step: "setup", Evidence: workflow.StepEvidence{ExitCode: option.Some(0)}},
+			{Step: "implement", Evidence: workflow.StepEvidence{ExitCode: option.Some(0)}},
+			{Step: "check", Evidence: workflow.StepEvidence{ExitCode: option.Some(0)}},
+			{Step: "pr", Evidence: workflow.StepEvidence{
+				ExitCode: option.Some(0), Commits: 1, Handoff: option.Some(handoff),
+			}},
+		}
+	}
+
+	t.Run("done carries the PR step's title and body", func(t *testing.T) {
+		t.Parallel()
+		got := w.Next(pass("Add x\n\nWhy x."), workflow.Input{})
+		if got.Kind != workflow.NextDone || got.PR.IsNone() || got.PR.Unwrap().Title != "Add x" || got.PR.Unwrap().Body != "Why x." {
+			t.Errorf("Next() = %+v, want done with PR Add x / Why x.", got)
+		}
+	})
+
+	t.Run("an empty body leaves no PR", func(t *testing.T) {
+		t.Parallel()
+		if got := w.Next(pass("Add x"), workflow.Input{}); got.Kind != workflow.NextDone || got.PR.IsSome() {
+			t.Errorf("Next() = %+v, want done with no PR", got)
+		}
+	})
+
+	t.Run("a factory with no PR step leaves no PR", func(t *testing.T) {
+		t.Parallel()
+		w := testWorkflow()
+		if got := w.Next(pass("Add x\n\nWhy x."), workflow.Input{}); got.Kind != workflow.NextDone || got.PR.IsSome() {
+			t.Errorf("Next() = %+v, want done with no PR", got)
+		}
+	})
+}

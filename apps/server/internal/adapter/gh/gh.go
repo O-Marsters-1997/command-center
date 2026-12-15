@@ -113,10 +113,19 @@ func (c CLI) List(ctx context.Context, repoPath string, tracked []string) (Snaps
 	return Snapshot{ByBranch: byBranch}, nil
 }
 
+type CreatePR struct {
+	Base   string
+	Head   string
+	Title  string
+	Body   string
+	Draft  bool
+	Labels []string
+}
+
 type Forge interface {
 	List(ctx context.Context, repoPath string, tracked []string) (Snapshot, error)
 	IssueTitles(ctx context.Context, repoPath string) (map[string]string, error)
-	Create(ctx context.Context, repoPath, base, body string, draft bool, labels []string) error
+	CreatePR(ctx context.Context, repoPath string, pr CreatePR) (PR, error)
 	Ready(ctx context.Context, repoPath, branch string) error
 	Edit(ctx context.Context, repoPath, branch, base string) error
 	Comment(ctx context.Context, repoPath, branch, body string) error
@@ -176,27 +185,33 @@ func (c CLI) Rerun(ctx context.Context, repoPath, detailsURL string) error {
 	return nil
 }
 
-// Create opens a pull request with the keep-open label to avoid GitHub's
-// configured 14-day auto-close; a non-empty body overrides --fill.
-func (c CLI) Create(ctx context.Context, repoPath, base, body string, draft bool, labels []string) error {
-	args := []string{"pr", "create", "--base", base, "--fill"}
-	for _, label := range append([]string{"keep-open"}, labels...) {
+func (c CLI) CreatePR(ctx context.Context, repoPath string, pr CreatePR) (PR, error) {
+	labels := append([]string{"keep-open"}, pr.Labels...)
+	args := []string{"pr", "create", "--base", pr.Base, "--head", pr.Head}
+	for _, label := range labels {
 		if _, err := c.Run(ctx, repoPath, "label", "create", label, "--force"); err != nil {
-			return fmt.Errorf("create label %s: %w", label, err)
+			return PR{}, fmt.Errorf("create label %s: %w", label, err)
 		}
 		args = append(args, "--label", label)
 	}
-	if body != "" {
-		args = append(args, "--body", body)
-	}
-	if draft {
+	if pr.Draft {
 		args = append(args, "--draft")
 	}
-	_, err := c.Run(ctx, repoPath, args...)
+	args = append(args, "--title", pr.Title, "--body", pr.Body)
+	out, err := c.Run(ctx, repoPath, args...)
 	if err != nil {
-		return fmt.Errorf("create pull request: %w", err)
+		return PR{}, fmt.Errorf("create pull request: %w", err)
 	}
-	return nil
+	url := strings.TrimSpace(string(out))
+	url = url[strings.LastIndex(url, "\n")+1:]
+	number, err := strconv.Atoi(url[strings.LastIndex(url, "/")+1:])
+	if err != nil {
+		return PR{}, fmt.Errorf("parse pull request number from %q: %w", url, err)
+	}
+	return PR{
+		Number: number, HeadRef: pr.Head, BaseRef: pr.Base, IsDraft: pr.Draft, State: Open,
+		Labels: labels, Title: pr.Title, URL: url,
+	}, nil
 }
 
 func (c CLI) Ready(ctx context.Context, repoPath, branch string) error {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 )
 
 type StepName string
@@ -41,6 +42,7 @@ type Workflow struct {
 	MaxFixRounds int `json:",omitempty"`
 	OnFailure    option.Option[StepName]
 	Messages     StepName `json:",omitempty"`
+	PullRequest  option.Option[StepName]
 }
 
 type StepEvidence struct {
@@ -76,6 +78,7 @@ type Next struct {
 	Input  Input
 	Round  int
 	Reason Reason
+	PR     option.Option[delivery.PullRequest]
 }
 
 const FindingsMarker = "FINDINGS"
@@ -167,7 +170,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	case last.Evidence.Asked:
 		return park(last.Step, last.Evidence)
 	case final && last.Evidence.Commits > 0:
-		return Next{Kind: NextDone}
+		return Next{Kind: NextDone, PR: w.pullRequestOf(pass)}
 	case final:
 		return park(last.Step, last.Evidence)
 	case passed:
@@ -179,6 +182,23 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 			"step %s still failing after %d fix rounds", last.Step, rounds))}
 	}
 	return park(last.Step, last.Evidence)
+}
+
+func (w Workflow) pullRequestOf(pass []StepRun) option.Option[delivery.PullRequest] {
+	none := option.None[delivery.PullRequest]()
+	if w.PullRequest.IsNone() {
+		return none
+	}
+	for i := len(pass) - 1; i >= 0; i-- {
+		if pass[i].Step != w.PullRequest.Unwrap() {
+			continue
+		}
+		if pr, ok := delivery.ParsePR(pass[i].Evidence.Handoff.UnwrapOr("")); ok {
+			return option.Some(pr)
+		}
+		return none
+	}
+	return none
 }
 
 func (w Workflow) answer(pass []StepRun, in Input) Next {

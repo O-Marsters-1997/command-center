@@ -33,8 +33,8 @@ exec cc tick --count 1
 
 # Both push. The producer has no gating edge, so its pull request opens normally; the consumer's
 # does, so its own opens as a draft (issue #57).
-grep -count=1 'pr create --base main --fill --label keep-open$' $WORK/gh.log
-grep -count=1 'pr create --base main --fill --label keep-open --draft' $WORK/gh.log
+grep -count=1 'pr create --base main --head [^ ]+ --label keep-open --title' $WORK/gh.log
+grep -count=1 'pr create --base main --head [^ ]+ --label keep-open --draft --title' $WORK/gh.log
 
 # The consumer's own checks are already green, but its gating blocker (the producer) is still
 # open: DraftGate's two conditions are independent, so this alone must keep it drafted, with no
@@ -88,5 +88,5 @@ grep -count=1 'pr ready cc-1-x' $WORK/gh.log
 
 # Across the whole slice, each pull request was created exactly once -- crashing mid-run and
 # every subsequent re-observation left both alone rather than adopting-and-recreating them.
-grep -count=1 'pr create --base main --fill --label keep-open$' $WORK/gh.log
-grep -count=1 'pr create --base main --fill --label keep-open --draft' $WORK/gh.log
+grep -count=1 'pr create --base main --head [^ ]+ --label keep-open --title' $WORK/gh.log
+grep -count=1 'pr create --base main --head [^ ]+ --label keep-open --draft --title' $WORK/gh.log

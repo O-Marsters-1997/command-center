@@ -111,15 +111,15 @@ func TestWorkflowPass(t *testing.T) {
 		t.Errorf("pr tools = %v, want Read", pr.Tools)
 	}
 
-	finish(t, 0, "Adds a.go and b.go.")
+	finish(t, 0, "Add a and b\n\nAdds a.go and b.go.")
 	tick(t)
 	latest := f.Latest(t)[url]
 	if latest.Step != "pr" || latest.Outcome != option.Some(derive.OutcomePush) {
 		t.Errorf("latest run = step %q outcome %v, want pr push", latest.Step, latest.Outcome)
 	}
-	creates := f.Forge.Calls("Create")
-	if len(creates) != 1 || creates[0].Body != "Adds a.go and b.go." {
-		t.Errorf("Create calls = %+v, want one opened with the pr handoff as its body", creates)
+	creates := f.Forge.Calls("CreatePR")
+	if len(creates) != 1 || creates[0].Title != "Add a and b" || creates[0].Body != "Adds a.go and b.go." {
+		t.Errorf("CreatePR calls = %+v, want one titled and bodied from the pr handoff", creates)
 	}
 }
 

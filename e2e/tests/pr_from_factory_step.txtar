@@ -1,0 +1,19 @@
+# A factory that names its PR step opens the PR with that step's handoff: the first line is the
+# title, the rest the body. Without the declaration the PR takes the ticket title (push_and_open_pr).
+
+cc-init-repo
+cc-config single-task-pr-handoff
+cc-fake-gh no-prs
+
+exec cc import project:single-task
+exec cc request -json '{"document":"YXBpVmVyc2lvbjogY2N4L3YxCmtpbmQ6IFdvcmtmbG93Cm5hbWU6IGhhbmRvZmYKZmFjdG9yeToKICBtZXNzYWdlczogaW1wbGVtZW50CiAgcHVsbFJlcXVlc3Q6IGltcGxlbWVudAogIHN0ZXBzOgogICAgLSBuYW1lOiBpbXBsZW1lbnQKICAgICAgd3JpdGVzOiB0cnVlCiAgICAgIHJlc3VtZXM6IHRydWUK"}' POST /api/workflows
+stdout '"changed":true'
+exec cc tick --count 1
+exec cc request POST '/api/launch?workflow=handoff&ticket=https://github.com/sandbox-org/single-task/issues/CC-1'
+exec cc tick --count 1
+exec cc tick --count 1
+cc-wait agent-done.log 'pr_handoff.sh repo-cc-1-x'
+exec cc tick --count 1
+exec cc tick --count 1
+
+grep -count=1 'pr create --base main --head cc-1-x --label keep-open --title Ship the widget --body Adds the widget the ticket asked for.' $WORK/gh.log

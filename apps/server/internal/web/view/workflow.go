@@ -66,6 +66,9 @@ func workflowLines(w workflow.Workflow) []string {
 		"onFailure: " + string(w.OnFailure.UnwrapOr("")),
 		"messages: " + string(w.Messages),
 	}
+	if w.PullRequest.IsSome() {
+		lines = append(lines, "pullRequest: "+string(w.PullRequest.Unwrap()))
+	}
 	for _, s := range w.Steps {
 		lines = append(lines, fmt.Sprintf("step %s command=%s model=%s tools=%s writes=%t resumes=%t",
 			s.Name, s.Command, s.Model, strings.Join(s.Tools, ","), s.Writes, s.Resumes))

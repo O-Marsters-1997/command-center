@@ -10,9 +10,9 @@ INSERT INTO workflows (name, revision) VALUES (sqlc.arg(name), sqlc.arg(revision
 ON CONFLICT (name) DO UPDATE SET revision = EXCLUDED.revision;
 
 -- name: InsertWorkflowRevision :exec
-INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, source, created_at)
+INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, pull_request, source, created_at)
 VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(hash), sqlc.arg(max_fix_rounds),
-    sqlc.narg(on_failure), sqlc.narg(messages), sqlc.arg(source), sqlc.arg(created_at));
+    sqlc.narg(on_failure), sqlc.narg(messages), sqlc.narg(pull_request), sqlc.arg(source), sqlc.arg(created_at));
 
 -- name: InsertWorkflowStep :exec
 INSERT INTO workflow_steps (workflow, revision, position, name, command, model, tools, prompt, writes, resumes)
@@ -20,7 +20,7 @@ VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(position), sqlc.arg(nam
     sqlc.narg(model), sqlc.arg(tools)::text[], sqlc.narg(prompt), sqlc.arg(writes), sqlc.arg(resumes));
 
 -- name: CurrentWorkflows :many
-SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages
+SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
 ORDER BY w.name
@@ -34,7 +34,7 @@ ORDER BY s.workflow, s.position
 LIMIT 10000;
 
 -- name: WorkflowRevisions :many
-SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages
+SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request
 FROM workflow_revisions r
 JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
   ON r.workflow = q.name AND r.revision = q.revision

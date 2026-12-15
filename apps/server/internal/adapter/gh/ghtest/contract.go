@@ -137,12 +137,15 @@ func RunContract(t *testing.T, newForge func(t *testing.T, seed Seed) gh.Forge) 
 		return pr
 	}
 
-	t.Run("Create opens a PR from the worktree's branch", func(t *testing.T) {
+	t.Run("CreatePR opens a PR from the worktree's branch", func(t *testing.T) {
 		t.Parallel()
 		forge := newForge(t, Seed{Checkouts: map[string]string{"/wt": "cc-4-fourth"}})
 
-		if err := forge.Create(t.Context(), "/wt", "main", "body", true, []string{"cc-protected"}); err != nil {
-			t.Fatalf("Create() error = %v", err)
+		req := gh.CreatePR{
+			Base: "main", Head: "cc-4-fourth", Title: "title", Body: "body", Draft: true, Labels: []string{"cc-protected"},
+		}
+		if _, err := forge.CreatePR(t.Context(), "/wt", req); err != nil {
+			t.Fatalf("CreatePR() error = %v", err)
 		}
 		pr := listed(t, forge, "cc-4-fourth")
 		if pr.BaseRef != "main" || !pr.IsDraft || pr.State != gh.Open || !slices.Contains(pr.Labels, "cc-protected") {
