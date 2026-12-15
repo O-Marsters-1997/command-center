@@ -93,15 +93,15 @@ func (l *Loop) followUpOne(
 		in.Kind = reconcile.InputReviewComments
 		in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
 	}
+	next := begin.workflow.Next(t.input.Passes[url], in)
+	if next.Kind != reconcile.NextRun {
+		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused, string(next.Reason))
+	}
 	var logs string
 	if launched.State.FailingChecks() {
 		if logs, err = l.failedLogs(ctx, ticket, launched, t.obs); err != nil {
 			return handled{}, err
 		}
-	}
-	next := begin.workflow.Next(t.input.Passes[url], in)
-	if next.Kind != reconcile.NextRun {
-		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused, string(next.Reason))
 	}
 	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
 		spec.review = picked.Comments

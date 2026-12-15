@@ -95,7 +95,7 @@ var (
 	ComposeBase             = workflow.ComposeBase
 	ComposeStep             = workflow.ComposeStep
 	ComposeFixVerify        = workflow.ComposeFixVerify
-	ComposeCILog            =workflow.ComposeCILog
+	ComposeCILog            = workflow.ComposeCILog
 	ComposeCILogUnavailable = workflow.ComposeCILogUnavailable
 	ComposeAsking           = workflow.ComposeAsking
 
