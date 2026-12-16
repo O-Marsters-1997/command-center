@@ -420,15 +420,15 @@ func TestSessionPage(t *testing.T) {
 		}
 	})
 
-	t.Run("a failed session carries its reason and offers re-run", func(t *testing.T) {
+	t.Run("a parked session carries its reason and offers re-run", func(t *testing.T) {
 		t.Parallel()
 		failed, _ := sessionStoreEnding(t, sessionRunOpts{
 			Kind: "agent", Prompt: "p", KeepPrompt: true, Outcome: derive.OutcomeFailed,
 		})
 		page, _ := getSession(t, failed, "/s/acme/web/1")
 		card, ok := page.Card.Get()
-		if !ok || card.Tone != view.ToneFailed || strings.TrimSpace(card.Why) == "" || page.AgentRunning {
-			t.Errorf("failed card = %+v running = %t, want a failed card with a reason and no run",
+		if !ok || card.Tone != view.ToneAttention || card.Word != "Parked" || strings.TrimSpace(card.Why) == "" || page.AgentRunning {
+			t.Errorf("parked card = %+v running = %t, want a parked card with a reason and no run",
 				card, page.AgentRunning)
 		}
 		if rerun, ok := verbOf(page, derive.VerbReRun); !ok || rerun.Key != "r" {

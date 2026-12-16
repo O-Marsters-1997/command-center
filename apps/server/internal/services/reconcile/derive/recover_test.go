@@ -202,15 +202,15 @@ func TestSnapshot_ParkedLocksItsDependents(t *testing.T) {
 	}
 	in := derive.Input{
 		Tickets: []derive.Ticket{parked, child, grandchild, merged}, Obs: obs,
-		Runs:        map[derive.TicketURL]derive.RunSummary{parked.URL: {Outcome: option.Some(derive.OutcomePush)}},
+		Runs: map[derive.TicketURL]derive.RunSummary{
+			parked.URL: {Outcome: option.Some(derive.OutcomePush), Workflow: spent.Ref},
+		},
 		Verdict:     derive.VerdictFacts{PushRows: map[derive.TicketURL]derive.PushRow{parked.URL: {PushedTip: "tip"}}},
-		Memberships: map[derive.TicketURL]derive.LaunchTicket{parked.URL: {LaunchID: 1, Workflow: spent.Ref}},
-		Passes: map[derive.TicketURL][]workflow.StepRun{parked.URL: {
+		Memberships: map[derive.TicketURL]derive.LaunchTicket{parked.URL: {LaunchID: 1, Workflow: spent.Ref}}, Passes: map[derive.TicketURL][]workflow.StepRun{parked.URL: {
 			{Step: "fix", Input: workflow.InputCILog, InputKey: "old"},
 		}},
 		Workflows: map[workflow.Ref]workflow.Workflow{spent.Ref: spent},
 	}
-	in.Runs[parked.URL] = derive.RunSummary{Outcome: option.Some(derive.OutcomePush), Workflow: spent.Ref}
 	rules := derive.Rules{Checks: map[string]verdict.Predicate{"r": {Success: "CI"}}}
 
 	snap := deriveSnap(rules, in)
