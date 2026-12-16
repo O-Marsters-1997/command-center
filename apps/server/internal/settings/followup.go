@@ -22,5 +22,5 @@ func (o Owner) FollowUp() FollowUp {
 	if !slices.Contains(config.AgentModels(), model) {
 		model = config.AgentModel
 	}
-	return FollowUp{Model: model, Effort: o.FollowUpEffort.UnwrapOr("")}
+	return FollowUp{Model: model, Effort: o.FollowUpEffort.UnwrapOr(workflow.EffortMedium)}
 }

@@ -16,7 +16,7 @@ const endpoint = new URL("/__solid/diagnostics", base).href;
 const call = async (method: string) => (await page.request.post(endpoint, { data: { method } })).text();
 
 const settle = async () => {
-  await page.waitForSelector("#rail-body", { state: "attached" });
+  await page.waitForSelector("#rail-body, [data-route=settings]", { state: "attached" });
   await page.waitForTimeout(500);
 };
 
