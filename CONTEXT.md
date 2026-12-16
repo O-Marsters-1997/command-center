@@ -205,7 +205,7 @@ _Avoid_: Reconcile (the whole tick), ingest
 **Act**:
 The last two phases of a tick. Operator verbs run against one Frame. Then the live parts of the
 observation (local tips, worktrees, process liveness) are re-read, and the automatic steps
-(overdue kills, push, the draft gate, launch and verify) run against a second Frame.
+(overdue kills, push, the draft gate and launch) run against a second Frame.
 _Avoid_: Apply, execute
 
 ### The surface

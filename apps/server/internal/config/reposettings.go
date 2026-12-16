@@ -8,36 +8,12 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
 // SettingsFile is the repo-root file holding one repo's settings, read from origin/main.
 const SettingsFile = ".command-centre.toml"
-
-const (
-	TrackerGitHub = "github"
-	RaiseAuto     = "auto"
-	RaiseManual   = "manual"
-)
-
-type InsightsSettings struct {
-	Stages       []string `toml:"stages"`
-	RollupChecks []string `toml:"rollup_checks"`
-}
-
-type RepoSettings struct {
-	Tracker       string            `toml:"tracker"`
-	Stacking      bool              `toml:"stacking"`
-	CompatCheck   string            `toml:"compat_check"`
-	MergifySHA    string            `toml:"mergify_sha"`
-	Deny          []string          `toml:"deny"`
-	MCP           []string          `toml:"mcp"`
-	Protect       []string          `toml:"protect"`
-	Checks        verdict.Predicate `toml:"checks"`
-	VerifyCommand []string          `toml:"verify_command"`
-	Raise         string            `toml:"raise"`
-	Insights      InsightsSettings  `toml:"insights"`
-}
 
 // SettingsParseError identifies the line of invalid repository settings.
 type SettingsParseError struct {
@@ -55,8 +31,8 @@ const (
 	SourceFile     Source = "origin/main"
 )
 
-func DefaultRepoSettings() RepoSettings {
-	return RepoSettings{Tracker: TrackerGitHub}
+func DefaultRepoSettings() derive.RepoSettings {
+	return derive.RepoSettings{Tracker: derive.TrackerGitHub}
 }
 
 // SettingsRef is the ref callers read SettingsFile from, never a branch or worktree.
@@ -65,54 +41,54 @@ const SettingsRef = "origin/main"
 // ReadRepoSettings decodes the body of SettingsFile read from SettingsRef; found is false when
 // the file is absent, which answers defaults. A malformed body, an unknown key or an invalid
 // predicate is an error naming the line.
-func ReadRepoSettings(body []byte, found bool) (RepoSettings, Source, error) {
+func ReadRepoSettings(body []byte, found bool) (derive.RepoSettings, Source, error) {
 	if !found {
 		return DefaultRepoSettings(), SourceDefaults, nil
 	}
 	settings, err := ParseRepoSettings(string(body))
 	if err != nil {
-		return RepoSettings{}, "", err
+		return derive.RepoSettings{}, "", err
 	}
 	return settings, SourceFile, nil
 }
 
-func ParseRepoSettings(body string) (RepoSettings, error) {
+func ParseRepoSettings(body string) (derive.RepoSettings, error) {
 	settings := DefaultRepoSettings()
 	md, err := toml.Decode(body, &settings)
 	if err != nil {
 		var perr toml.ParseError
 		if errors.As(err, &perr) {
-			return RepoSettings{}, &SettingsParseError{Line: perr.Position.Line, Err: err}
+			return derive.RepoSettings{}, &SettingsParseError{Line: perr.Position.Line, Err: err}
 		}
-		return RepoSettings{}, fmt.Errorf("decode repo settings: %w", err)
+		return derive.RepoSettings{}, fmt.Errorf("decode repo settings: %w", err)
 	}
 	if settings.Tracker == "" {
-		settings.Tracker = TrackerGitHub
+		settings.Tracker = derive.TrackerGitHub
 	}
 	if undecoded := md.Undecoded(); len(undecoded) > 0 {
 		key := undecoded[0]
-		return RepoSettings{}, &SettingsParseError{
+		return derive.RepoSettings{}, &SettingsParseError{
 			Line: lineOfKey(body, key), Err: fmt.Errorf("unknown key %q", key.String()),
 		}
 	}
 	switch settings.Raise {
-	case "", RaiseAuto, RaiseManual:
+	case "", derive.RaiseAuto, derive.RaiseManual:
 	default:
-		return RepoSettings{}, &SettingsParseError{
+		return derive.RepoSettings{}, &SettingsParseError{
 			Line: lineOfKey(body, toml.Key{"raise"}), Err: fmt.Errorf("invalid raise %q: want auto or manual", settings.Raise),
 		}
 	}
 	for key, patterns := range map[string][]string{"deny": settings.Deny, "protect": settings.Protect} {
 		for _, pattern := range patterns {
 			if err := delivery.CheckPattern(pattern); err != nil {
-				return RepoSettings{}, &SettingsParseError{
+				return derive.RepoSettings{}, &SettingsParseError{
 					Line: lineOfKey(body, toml.Key{key}), Err: fmt.Errorf("invalid %s: %w", key, err),
 				}
 			}
 		}
 	}
 	if err := validatePredicate(settings.Checks, true); err != nil {
-		return RepoSettings{}, &SettingsParseError{
+		return derive.RepoSettings{}, &SettingsParseError{
 			Line: lineOfKey(body, toml.Key{"checks"}), Err: fmt.Errorf("invalid checks: %w", err),
 		}
 	}

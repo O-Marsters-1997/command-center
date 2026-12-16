@@ -96,11 +96,6 @@ var stateInfo = map[State]stateSpec{
 		lifecycle: LifecycleInReview, stage: StagePR,
 		verbs: []Verb{VerbRefresh}, primary: VerbRefresh,
 	},
-	VerificationFailed: {
-		name: "verification_failed", label: "Verification failed", glyph: GlyphFailed,
-		lifecycle: LifecycleBuilt, stage: StageWorking,
-		verbs: []Verb{VerbRetryPush, VerbReRun, VerbFollowUp},
-	},
 	WaitingOnProducerDeploy: {
 		name: "waiting_on_producer_deploy", label: "Waiting on deploy", glyph: GlyphBlocked,
 		lifecycle: LifecycleInReview, stage: StagePR,
@@ -114,13 +109,6 @@ var stateInfo = map[State]stateSpec{
 	PushRefused: {
 		name: "push_refused", label: "Push refused", glyph: GlyphAttention, lifecycle: LifecycleBuilt, stage: StageWorking,
 		verbs: []Verb{VerbRetryPush, VerbReRun, VerbFollowUp},
-	},
-	Verifying: {
-		name: "verifying", label: "Verifying", glyph: GlyphRunning, lifecycle: LifecycleBuilding, stage: StageWorking,
-	},
-	WaitingToVerify: {
-		name: "waiting_to_verify", label: "Waiting to verify", glyph: GlyphPending,
-		lifecycle: LifecycleBuilding, stage: StageWorking,
 	},
 	Built: {
 		name: "built", label: "Built", glyph: GlyphPending, lifecycle: LifecycleBuilt, stage: StageWorking,

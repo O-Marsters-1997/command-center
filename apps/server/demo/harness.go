@@ -118,26 +118,6 @@ func (Harness) Outcome(run harness.RunFiles) (harness.Outcome, error) {
 	return out, nil
 }
 
-func (Harness) Transcript(run harness.RunFiles) (harness.Transcript, error) {
-	entries, err := readEntriesAt(run.LogPath)
-	if err != nil || len(entries) == 0 {
-		return harness.Transcript{}, err
-	}
-	var t harness.Transcript
-	for _, e := range entries {
-		for _, ev := range e.events(entries[0].At) {
-			kind := harness.KindFile
-			if ev.Kind == harness.EventSay {
-				kind = harness.KindSay
-			}
-			t.Events = append(t.Events, harness.TranscriptEvent{
-				At: ev.At, Kind: kind, Tool: ev.Tool, Detail: ev.Detail, CallID: ev.CallID,
-			})
-		}
-	}
-	return t, nil
-}
-
 func (Harness) LocalRequests(time.Time, time.Time) ([]spend.Request, error) { return nil, nil }
 
 func (Harness) Statusline([]byte) ([]spend.Reading, error) { return nil, nil }

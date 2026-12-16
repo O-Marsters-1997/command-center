@@ -12,24 +12,16 @@ import (
 
 const launchPauseSubject = "launch"
 
-func (s *Server) pauseLaunch(ctx context.Context, _ noQuery) (view.PauseResult, error) {
-	if _, err := s.reconcile.Queue(ctx, reconcile.VerbRequest{
-		Ticket: launchPauseSubject, Verb: derive.VerbPauseLaunch, At: s.clock.Now(),
-	}); err != nil {
-		return view.PauseResult{}, fmt.Errorf("queue pause launching: %w", err)
+func (s *Server) launchVerb(verb derive.Verb, toast string) func(context.Context, noQuery) (view.PauseResult, error) {
+	return func(ctx context.Context, _ noQuery) (view.PauseResult, error) {
+		if _, err := s.reconcile.Queue(ctx, reconcile.VerbRequest{
+			Ticket: launchPauseSubject, Verb: verb, At: s.clock.Now(),
+		}); err != nil {
+			return view.PauseResult{}, fmt.Errorf("queue %s: %w", verb, err)
+		}
+		s.nudge()
+		return view.PauseResult{Toast: toast}, nil
 	}
-	s.nudge()
-	return view.PauseResult{Toast: "Launching paused. No ticket launches until you resume."}, nil
-}
-
-func (s *Server) resumeLaunch(ctx context.Context, _ noQuery) (view.PauseResult, error) {
-	if _, err := s.reconcile.Queue(ctx, reconcile.VerbRequest{
-		Ticket: launchPauseSubject, Verb: derive.VerbResumeLaunch, At: s.clock.Now(),
-	}); err != nil {
-		return view.PauseResult{}, fmt.Errorf("queue resume launching: %w", err)
-	}
-	s.nudge()
-	return view.PauseResult{Toast: "Launching resumed. The next ready ticket can launch."}, nil
 }
 
 func (s *Server) handleFactory(w http.ResponseWriter, r *http.Request) error {

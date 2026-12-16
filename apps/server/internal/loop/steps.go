@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
@@ -26,7 +25,7 @@ const maxCommandHandoffBytes = 4000
 type start struct {
 	workflow reconcile.Workflow
 	step     reconcile.Step
-	verify   []string
+	command  []string
 	input    reconcile.Input
 	launchID int64
 	round    int
@@ -107,7 +106,7 @@ func (l *Loop) recordFactoryOutcome(
 	var kind reconcile.EventKind
 	var detail string
 	var err error
-	switch next := w.Next(history, reconcile.Input{}); next.Kind {
+	switch next := derive.NextFor(w, history, reconcile.Input{}); next.Kind {
 	case reconcile.NextDone:
 		kind = reconcile.EventFactoryDone
 		detail, err = reconcile.FactoryDonePayload{
@@ -130,20 +129,14 @@ func (l *Loop) recordFactoryOutcome(
 	return nil
 }
 
-func finalStep(w reconcile.Workflow, s reconcile.Step) bool {
-	return w.Steps[len(w.Steps)-1].Name == s.Name
-}
-
 func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start, error) {
 	w, ok := t.input.Workflows[entry.Workflow]
 	if !ok {
-		var err error
-		if w, err = l.reconcile.CurrentWorkflow(ctx, config.DefaultWorkflow); err != nil {
-			return start{}, fmt.Errorf("resolve default workflow: %w", err)
-		}
+		return start{}, fmt.Errorf("launch %d pins workflow %s r%d: %w",
+			entry.LaunchID, entry.Workflow.Name, entry.Workflow.Revision, reconcile.ErrUnknownWorkflow)
 	}
-	verify := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.Steps[0], verify: verify, launchID: entry.LaunchID}, nil
+	command := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
+	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil
 }
 
 func (l *Loop) reRunStart(ctx context.Context, t *tick, ticket reconcile.Ticket, entry derive.Entry) (start, error) {
@@ -159,14 +152,11 @@ func (l *Loop) reRunStart(ctx context.Context, t *tick, ticket reconcile.Ticket,
 	if err != nil {
 		return start{}, fmt.Errorf("resolve %s's workflow for re-run: %w", ticket.URL, err)
 	}
-	verify := t.obs.Settings[ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.Steps[0], verify: verify, launchID: entry.LaunchID}, nil
+	command := t.obs.Settings[ticket.Repo].VerifyCommand
+	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
-	if step.Prompt == "" {
-		return agentPrompt(ticket, launched)
-	}
 	step.Prompt = ""
 	prompt := strings.TrimSpace(reconcile.ComposeStep(launched, step, pass))
 	if ticket.Body != "" {
@@ -188,19 +178,14 @@ func (l *Loop) advancePass(
 	if !ok {
 		return l.event(ctx, ticket.URL, reconcile.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
-	verify := t.obs.Settings[ticket.Repo].VerifyCommand
-	pass := slices.Clone(w.Pass(t.input.Passes[url]))
-	for i := range pass {
-		if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
-			pass[i].Evidence.Handoff = handoff
-		}
-	}
+	command := t.obs.Settings[ticket.Repo].VerifyCommand
+	pass := l.withHandoffs(w.Pass(t.input.Passes[url]))
 	baseline, err := l.baseline(ctx, ticket)
 	if err != nil {
 		return err
 	}
 	begin := start{
-		workflow: w, step: entry.Next.Step.Unwrap(), verify: verify, input: entry.Next.Input,
+		workflow: w, step: entry.Next.Step.Unwrap(), command: command, input: entry.Next.Input,
 		launchID: entry.LaunchID, round: entry.Next.Round,
 	}
 	_, err = l.spawnRun(ctx, t, begin.spec(ticket, entry.Ticket, worktree, baseline, summary.PromptHash, pass))
@@ -257,13 +242,8 @@ func (l *Loop) pullRequest(
 	ctx context.Context, tk *tick, t derive.Ticket, repoPath, base string,
 ) (delivery.PullRequest, error) {
 	if w, ok := tk.input.Workflows[tk.input.Runs[t.URL].Workflow]; ok {
-		pass := slices.Clone(w.Pass(tk.input.Passes[t.URL]))
-		for i := range pass {
-			if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
-				pass[i].Evidence.Handoff = handoff
-			}
-		}
-		if pr := w.Next(pass, reconcile.Input{}).PR; pr.IsSome() {
+		pass := l.withHandoffs(w.Pass(tk.input.Passes[t.URL]))
+		if pr := derive.NextFor(w, pass, reconcile.Input{}).PR; pr.IsSome() {
 			return pr.Unwrap(), nil
 		}
 	}

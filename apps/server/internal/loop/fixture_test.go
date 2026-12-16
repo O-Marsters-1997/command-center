@@ -19,9 +19,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -72,7 +72,7 @@ type observeFn = func(context.Context) (derive.Observation, error)
 func observer(st *storepkg.Store, forge gh.Forge, cfg config.Config) observeFn {
 	observe := loop.NewObserver(reposOf(st), forge, cfg, slog.New(slog.DiscardHandler))
 	return func(ctx context.Context) (derive.Observation, error) {
-		in, err := reconcile.New(st, noSpend{}, cfg, nil).Load(ctx)
+		in, err := reconcile.New(st, noSpend{}, cfg, reconciletest.BuiltinSource()).Load(ctx)
 		if err != nil {
 			return derive.Observation{}, err
 		}
@@ -139,7 +139,7 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 		deps.Repos = reposOf(st)
 	}
 	if deps.Reconcile == nil {
-		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), deps.Config, nil)
+		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), deps.Config, reconciletest.BuiltinSource())
 	}
 	if deps.Insights == nil {
 		deps.Insights = &lazyInsights{st: st}
@@ -191,7 +191,10 @@ type fixtureConfig struct {
 	tickets    []storepkg.Ticket
 	extraRepo  string
 	publisher  stream.Publisher
+	usage      loop.Usage
 }
+
+func withUsage(u loop.Usage) fixtureOption { return func(c *fixtureConfig) { c.usage = u } }
 
 type fixtureOption func(*fixtureConfig)
 
@@ -247,6 +250,9 @@ func newLoopFixture(t *testing.T, opts ...fixtureOption) *loopFixture {
 	if fc.publisher != nil {
 		loopOpts = append(loopOpts, loop.WithPublisher(fc.publisher))
 	}
+	if fc.usage != nil {
+		loopOpts = append(loopOpts, loop.WithUsage(fc.usage))
+	}
 	return &loopFixture{
 		Store:   store,
 		Loop:    newLoop(store, noOpObserve, fixedClock(testAt), cfg, ws, fake, loopOpts...),
@@ -262,7 +268,7 @@ func newLoopFixture(t *testing.T, opts ...fixtureOption) *loopFixture {
 func (f *loopFixture) AuthoriseAll(t *testing.T) {
 	t.Helper()
 	for _, ticket := range f.Tickets {
-		authoriseTicket(t, f.Store, ticket.URL, composeHash(ticket.URL), testAt)
+		authoriseTicket(t, f.Store, ticket.URL, factoryHash("v0"), testAt)
 	}
 }
 
@@ -284,8 +290,12 @@ func (f *loopFixture) Latest(t *testing.T) map[string]derive.RunSummary {
 	return byURL
 }
 
-func composeHash(ticketURL string) string {
-	return workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(ticketURL)}))
+func factoryHash(name string) string {
+	builtins, err := factory.Builtin()
+	if err != nil {
+		panic(err)
+	}
+	return builtins[name].Hash
 }
 
 type pushFixture struct {

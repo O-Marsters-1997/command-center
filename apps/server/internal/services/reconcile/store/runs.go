@@ -60,7 +60,6 @@ func (s *Store) InsertSessionRunSkeleton(
 		NewSession:       r.Session.StartNew,
 		SessionID:        nullIfEmpty(r.Session.JoinID),
 		Message:          nullIfEmpty(r.Session.Message),
-		Cause:            nullIfEmpty(string(r.Cause)),
 		InputKind:        string(r.Input.Kind),
 		InputKey:         r.Input.Key,
 		LaunchID:         sql.NullInt64{Int64: r.LaunchID, Valid: r.LaunchID != 0},
@@ -210,33 +209,12 @@ func (s *Store) LatestRunsByTicket(ctx context.Context) (map[derive.TicketURL]de
 		summary.Question = row.Question.String
 		summary.Step = workflow.StepName(row.Step)
 		summary.Workflow = workflow.Ref{Name: row.Workflow, Revision: int(row.WorkflowRevision)}
-		summary.Cause = derive.FollowUpCause(row.Cause.String)
 		if err := json.Unmarshal([]byte(row.InFlight), &summary.InFlight); err != nil {
 			return nil, fmt.Errorf("decode in-flight tasks of run %d: %w", row.ID, err)
 		}
 		summaries[derive.TicketURL(row.TicketID)] = summary
 	}
 	return summaries, nil
-}
-
-func (s *Store) latestVerifyRuns(ctx context.Context) (map[derive.TicketURL]derive.VerifyFact, error) {
-	rows, err := s.q.ListLatestVerifyRuns(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("select latest verify runs: %w", err)
-	}
-	facts := make(map[derive.TicketURL]derive.VerifyFact, len(rows))
-	for _, row := range rows {
-		outcome, err := parseOutcome(row.Outcome)
-		if err != nil {
-			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
-		}
-		fact := derive.VerifyFact{
-			Run: derive.RunID(row.ID), Tip: derive.SHA(row.BaselineSHA.String), Alive: !row.Outcome.Valid,
-			StartedAt: row.ProcStartedAt.Time, LogPath: row.LogPath.String, Outcome: outcome,
-		}
-		facts[derive.TicketURL(row.TicketID)] = fact
-	}
-	return facts, nil
 }
 
 func (s *Store) Queue(ctx context.Context, v VerbRequest) (int64, error) {

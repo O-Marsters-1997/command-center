@@ -6,6 +6,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
@@ -110,8 +111,8 @@ func statusPushPendingNamesTheBlocker(t *testing.T) {
 
 	free := noBlockers
 	state, reason = derive.Status(derive.Facts{Unlock: free, LatestRun: run})
-	if state != derive.PushPending || reason != "agent finished with commits, waiting to push" {
-		t.Errorf("Status(facts) = %v, %q, want today's push pending reason", state, reason)
+	if state != derive.Built || reason != "the factory returned Done, waiting for delivery" {
+		t.Errorf("Status(facts) = %v, %q, want built", state, reason)
 	}
 
 	state, _ = derive.Status(derive.Facts{Unlock: free, LatestRun: run, Raise: derive.RaiseManual})
@@ -186,11 +187,19 @@ func statusLatestRunOutcome(t *testing.T) {
 			reasonHas: []string{"no commits", "issue is closed"},
 		},
 		{
-			name: "a dead run with commits derives push pending",
+			name: "a failed step whose issue is closed derives issue closed rather than parked",
+			latestRun: option.Some(derive.RunFact{
+				Alive: false, Outcome: option.Some(derive.OutcomeFailed), IssueClosed: true,
+				Next: option.Some(workflow.Next{Kind: workflow.NextPark, Reason: "step check ended failed"}),
+			}),
+			wantState: derive.IssueClosed,
+		},
+		{
+			name: "a dead run the factory finished derives built",
 			latestRun: option.Some(derive.RunFact{
 				Alive: false, Outcome: option.Some(derive.OutcomePush), LogPath: "/state/runs/8.jsonl",
 			}),
-			wantState: derive.PushPending,
+			wantState: derive.Built,
 		},
 		{
 			name: "an asked run derives awaiting input with the question's first line",
@@ -261,11 +270,11 @@ func statusLatestRunOutcome(t *testing.T) {
 			wantState: derive.PushFailed,
 		},
 		{
-			name: "commits with no push attempt yet still derives push pending",
+			name: "a finished factory with no push attempt yet derives built",
 			latestRun: option.Some(derive.RunFact{
 				Alive: false, Outcome: option.Some(derive.OutcomePush),
 			}),
-			wantState: derive.PushPending,
+			wantState: derive.Built,
 		},
 	}
 	checkLatestRun(t, tests)

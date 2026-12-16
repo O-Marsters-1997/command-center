@@ -9,7 +9,7 @@ Package settings is the registry of every setting the Settings page can show.
 export type Key = string;
 export const AgentCommand: Key = "agent_command";
 export const MaxAgents: Key = "max_agents";
-export const MaxVerifies: Key = "max_verifies";
+export const MaxCommands: Key = "max_commands";
 export const GitHubLogin: Key = "github.login";
 export const SpendLimit5h: Key = "spend_limit_5h";
 export const SpendFiveHour: Key = "spend.five_hour";

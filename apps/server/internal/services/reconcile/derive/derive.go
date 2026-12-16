@@ -39,7 +39,6 @@ type RunSummary struct {
 	Question      string
 	Step          workflow.StepName
 	Workflow      workflow.Ref
-	Cause         FollowUpCause
 	InFlight      []string
 }
 
@@ -104,8 +103,7 @@ type Input struct {
 	FiveHour     float64
 	LaunchPaused option.Option[time.Time]
 	Passes       map[TicketURL][]workflow.StepRun
-	Auto         map[TicketURL]AutoHistory
-	Verifies     map[TicketURL]VerifyFact
+	FedTips      map[TicketURL]SHA
 	Pending      []PendingRun
 	Edits        []EditIntent
 	Taken        map[TicketURL]time.Time
@@ -209,10 +207,8 @@ type Snapshot struct {
 	repos         []RepoStatus
 	obs           Observation
 	refreshes     map[TicketURL]RefreshFact
-	auto          map[TicketURL]AutoHistory
+	fedTips       map[TicketURL]SHA
 	runs          map[TicketURL]RunSummary
-	verifies      []Verify
-	verifyFacts   map[TicketURL]VerifyFact
 	now           time.Time
 }
 
@@ -250,12 +246,6 @@ func (s Snapshot) Skipping() Snapshot {
 	for _, c := range s.launch {
 		if _, ok := out.byURL[c.URL]; ok {
 			out.launch = append(out.launch, c)
-		}
-	}
-	out.verifies = nil
-	for _, v := range s.verifies {
-		if _, ok := out.byURL[v.Ticket]; ok {
-			out.verifies = append(out.verifies, v)
 		}
 	}
 	return out
@@ -323,7 +313,7 @@ func (r Rules) Derive(in Input) Snapshot {
 	snap := Snapshot{
 		Entries:       make([]Entry, 0, len(in.Tickets)),
 		byURL:         make(map[TicketURL]int, len(in.Tickets)),
-		caps:          Caps{Agents: r.MaxAgents, Commands: r.MaxVerifies},
+		caps:          Caps{Agents: r.MaxAgents, Commands: r.MaxCommands},
 		spendPaused:   spend.Paused(in.FiveHour, r.SpendLimit5h),
 		ownerPausedAt: in.LaunchPaused,
 		intents:       exceptTakenVerbs(in.Intents, in.Taken),
@@ -334,9 +324,8 @@ func (r Rules) Derive(in Input) Snapshot {
 		repos:         in.Repos,
 		obs:           in.Obs,
 		refreshes:     in.Refreshes,
-		auto:          in.Auto,
+		fedTips:       in.FedTips,
 		runs:          in.Runs,
-		verifyFacts:   in.Verifies,
 		now:           in.Now,
 	}
 	unlocks := Unlocks(in.Tickets)
@@ -351,8 +340,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		if row, ok := in.Verdict.PushRows[t.URL]; ok {
 			lastPush = option.Some(row)
 		}
-		verify := r.verifyPhase(t, in, lastPush)
-		run, elapsed, logPath := r.runFor(t, in, peers[t.URL], verify)
+		run, elapsed, logPath := r.runFor(t, in, peers[t.URL])
 		membership := in.Memberships[t.URL]
 		t.LaunchContext, t.Choice = membership.Context, membership.Choice
 		authorised := membership.LaunchID != 0
@@ -369,7 +357,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		if session := sessionOf(wf, in.Passes[t.URL]); session != "" {
 			snap.sessions[t.URL] = session
 		}
-		if run.IsSome() && len(wf.Steps) != 1 {
+		if run.IsSome() {
 			fact := run.Unwrap()
 			fact.Next = option.Some(next)
 			run = option.Some(fact)
@@ -387,14 +375,14 @@ func (r Rules) Derive(in Input) Snapshot {
 			Raise:           raise,
 			RedBlocker:      redBlocker,
 		})
-		state, reason = parkExhausted(state, reason, in.Auto[t.URL])
+		state, reason = parkRedCI(state, reason, wf, in.Passes[t.URL], lastPush)
 		_, taken := in.Taken[t.URL]
 		if !taken {
 			snap.launch = append(snap.launch, LaunchCandidate{
 				URL:               t.URL,
 				Unlock:            unlock,
 				Authorised:        authorised,
-				PromptHashMatches: authorised && membership.PromptHash == workflow.Hash(workflow.Compose(t)),
+				PromptHashMatches: authorised && membership.PromptHash == in.Workflows[membership.Workflow].Hash,
 				HasRun:            run.IsSome(),
 				ConflictedBase:    conflictedBase,
 				Next:              next,
@@ -405,12 +393,6 @@ func (r Rules) Derive(in Input) Snapshot {
 		}
 		if in.Runs[t.URL].Pgid.IsSome() && run.IsSome() && run.Unwrap().Outcome.IsNone() {
 			snap.load = snap.load.charge(wf.Command(in.Runs[t.URL].Step))
-		}
-		if in.Verifies[t.URL].Alive {
-			snap.load = snap.load.charge(true)
-		}
-		if verify == VerifyWaiting && !taken {
-			snap.verifies = append(snap.verifies, Verify{Ticket: t.URL, Tip: in.Obs.LocalTips[t.Ref()]})
 		}
 
 		pr := in.Obs.PRs[t.Ref()]
@@ -513,6 +495,20 @@ func (r Rules) nextFor(t Ticket, in Input, pass workflow.Ref) (workflow.Workflow
 	return w, w.Next(in.Passes[t.URL], workflow.Input{})
 }
 
+func parkRedCI(
+	state State, reason Reason, w workflow.Workflow, passes []workflow.StepRun, push option.Option[PushRow],
+) (State, Reason) {
+	row, ok := push.Get()
+	if state != CIFailed || !ok {
+		return state, reason
+	}
+	next := w.Next(passes, workflow.Input{Kind: workflow.InputCILog, Key: string(row.PushedTip)})
+	if next.Kind != workflow.NextPark {
+		return state, reason
+	}
+	return Parked, next.Reason
+}
+
 func (r Rules) redBlocker(t Ticket, byURL map[TicketURL]Ticket, in Input) TicketURL {
 	for _, url := range t.BlockedBy {
 		blocker, ok := byURL[url]
@@ -598,7 +594,7 @@ func draftReason(
 }
 
 func (r Rules) runFor(
-	t Ticket, in Input, peer string, verify VerifyPhase,
+	t Ticket, in Input, peer string,
 ) (run option.Option[RunFact], elapsed option.Option[time.Duration], logPath string) {
 	summary, ok := in.Runs[t.URL]
 	if !ok {
@@ -624,14 +620,6 @@ func (r Rules) runFor(
 			rf := in.Refreshes[t.URL]
 			fact.RefreshRefused = rf.Refused
 			fact.RefreshRefusedReason = Reason(rf.Reason)
-			fact.Verify = verify
-			if verify != VerifyNone {
-				fact.Alive = false
-			}
-			if vf := in.Verifies[t.URL]; verify == VerifyRunning || verify == VerifyFailed {
-				fact.LogPath, summary.LogPath = vf.LogPath, vf.LogPath
-				fact.VerificationFailedReason = Reason(fmt.Sprintf("verify_command failed; log at %s", vf.LogPath))
-			}
 			fact.MidMerge = in.Obs.MidMerge[key]
 			if in.Obs.ConflictsWithBase[key] {
 				fact.ConflictsWithMain = true

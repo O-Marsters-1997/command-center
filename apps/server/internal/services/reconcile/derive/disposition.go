@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
 var allOutcomes = []Outcome{OutcomePush, OutcomeFailed, OutcomeCutFailed, OutcomeAsked, OutcomeContinued, OutcomePassed}
@@ -34,9 +35,20 @@ func Asked(kind RunKind, questionFile option.Option[string]) option.Option[strin
 	return option.Some(question)
 }
 
-func Disposition(commitsAfterBaseline int) Outcome {
-	if commitsAfterBaseline > 0 {
+func NextFor(w workflow.Workflow, history []workflow.StepRun, in workflow.Input) workflow.Next {
+	return w.Next(history, in)
+}
+
+func Settled(w workflow.Workflow, passes []workflow.StepRun, run workflow.StepRun) Outcome {
+	switch next := NextFor(w, append(slices.Clone(passes), run), workflow.Input{}); next.Kind {
+	case workflow.NextDone:
 		return OutcomePush
+	case workflow.NextRun:
+		i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == run.Step })
+		if i >= 0 && w.Steps[i].Passed(run.Evidence) {
+			return OutcomePassed
+		}
+	case workflow.NextPark:
 	}
 	return OutcomeFailed
 }

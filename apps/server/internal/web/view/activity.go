@@ -65,9 +65,7 @@ func ParseActivityParams(q url.Values, rail Params) ActivityParams {
 		p.Outcome = o
 	case derive.IntentInProgress:
 	}
-	if verb := derive.Verb(q.Get("verb")); slices.Contains(derive.ReportedVerbs(), verb) {
-		p.Verb = verb
-	} else if verb, err := derive.ParseVerb(q.Get("verb")); err == nil {
+	if verb, err := derive.ParseVerb(q.Get("verb")); err == nil {
 		p.Verb = verb
 	}
 	if q.Has("project") {
@@ -288,7 +286,7 @@ func NewActivityPage(
 	chrome Chrome, p ActivityParams, rows []ActivityRow, features []string, now time.Time,
 ) ActivityPage {
 	page := ActivityPage{Chrome: chrome, Params: p, Counts: map[derive.IntentOutcome]int{},
-		Features: slices.Concat([]string{}, features), Projects: []string{}, Verbs: derive.ReportedVerbs()}
+		Features: slices.Concat([]string{}, features), Projects: []string{}, Verbs: []derive.Verb{}}
 	var matched []ActivityRow
 	for _, r := range rows {
 		if !slices.Contains(page.Verbs, derive.Verb(r.Action)) {

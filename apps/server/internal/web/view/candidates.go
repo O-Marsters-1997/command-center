@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
@@ -94,19 +93,6 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 	if err != nil {
 		return nil, fmt.Errorf("load repos: %w", err)
 	}
-	if r.factory == nil {
-		_, def, err := r.newModal(ctx)
-		if err != nil {
-			return nil, err
-		}
-		out := make(map[string]factory.Resolution, len(urls))
-		for _, u := range urls {
-			out[u] = factory.Resolution{
-				Workflow: workflow.Ref{Name: def.Name, Revision: def.Revision}, Level: factory.LevelDefault,
-			}
-		}
-		return out, nil
-	}
 	marks := projectMarks(tracked)
 	byURL := make(map[string]reconcile.Ticket, len(tickets))
 	for _, t := range tickets {
@@ -116,9 +102,9 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 	for i, u := range urls {
 		t, ok := byURL[u]
 		if !ok {
-			return nil, apperr.NotFound(fmt.Sprintf("unknown ticket %q", u))
+			return nil, fmt.Errorf("%w %q", derive.ErrUnknownTicket, u)
 		}
-		subjects[i] = factory.Subject{Feature: t.Feature, Project: marks[t.Repo].Name, Repo: t.Repo}
+		subjects[i] = subjectOf(t.Feature, t.Repo, marks)
 	}
 	resolved, err := r.factory.Resolve(ctx, subjects)
 	if err != nil {
@@ -129,6 +115,10 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 		out[u] = resolved[i]
 	}
 	return out, nil
+}
+
+func subjectOf(feature, repo string, marks map[string]viewkit.ProjectMark) factory.Subject {
+	return factory.Subject{Feature: feature, Project: marks[repo].Name, Repo: repo}
 }
 
 func launchesOf(candidates []Candidate) []WorkflowRef {
@@ -153,12 +143,12 @@ func (r *Reader) pinned(
 	for i := range candidates {
 		candidates[i].Workflow = def
 	}
-	if r.factory == nil || len(candidates) == 0 {
+	if len(candidates) == 0 {
 		return candidates, nil
 	}
 	subjects := make([]factory.Subject, len(candidates))
 	for i, c := range candidates {
-		subjects[i] = factory.Subject{Feature: c.Feature, Project: marks[c.Repo].Name, Repo: c.Repo}
+		subjects[i] = subjectOf(c.Feature, c.Repo, marks)
 	}
 	resolved, err := r.factory.Resolve(ctx, subjects)
 	if err != nil {
@@ -220,7 +210,7 @@ func launchFeatures(f frame) ([]viewkit.LaunchFeature, error) {
 	}
 	features := []viewkit.LaunchFeature{}
 	for feature, urls := range byFeature {
-		candidates, err := previewCandidates(urls, in)
+		candidates, err := previewCandidates(urls, in, unbound)
 		if err != nil {
 			return nil, fmt.Errorf("preview launch of feature %s: %w", feature, err)
 		}
@@ -292,17 +282,48 @@ func (r *Reader) Candidates(ctx context.Context, now time.Time, q url.Values) ([
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
-	candidates, err := previewCandidates(requested, in)
+	bind, err := r.binder(ctx, requested)
+	if err != nil {
+		return nil, fmt.Errorf("bind candidates: %w", err)
+	}
+	candidates, err := previewCandidates(requested, in, bind)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
 	return candidates, nil
 }
 
-func previewCandidates(requested []string, in candidateInputs) ([]Candidate, error) {
-	rows, err := in.snap.Preview(derive.TicketURLs(requested), "")
+type rowBinder func(derive.PreviewRow) (derive.PreviewRow, error)
+
+func unbound(row derive.PreviewRow) (derive.PreviewRow, error) { return row, nil }
+
+func (r *Reader) binder(ctx context.Context, urls []string) (rowBinder, error) {
+	resolved, err := r.ResolveTickets(ctx, urls)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workflows: %w", err)
+	}
+	refs := make([]workflow.Ref, 0, len(resolved))
+	for _, res := range resolved {
+		refs = append(refs, res.Workflow)
+	}
+	byRef, err := r.reconcile.WorkflowRevisions(ctx, refs)
+	if err != nil {
+		return nil, fmt.Errorf("load workflows: %w", err)
+	}
+	return func(row derive.PreviewRow) (derive.PreviewRow, error) {
+		return row.Bind(byRef[resolved[string(row.Ticket.URL)].Workflow], "")
+	}, nil
+}
+
+func previewCandidates(requested []string, in candidateInputs, bind rowBinder) ([]Candidate, error) {
+	rows, err := in.snap.Preview(derive.TicketURLs(requested))
 	if err != nil {
 		return nil, fmt.Errorf("preview: %w", err)
+	}
+	for i := range rows {
+		if rows[i], err = bind(rows[i]); err != nil {
+			return nil, fmt.Errorf("bind %s: %w", rows[i].Ticket.URL, err)
+		}
 	}
 	stored := make(map[string]reconcile.Ticket, len(in.tickets))
 	for _, t := range in.tickets {
@@ -392,7 +413,11 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load candidate selection: %w", err)
 	}
-	candidates, err := previewCandidates(requested, in)
+	bind, err := r.binder(ctx, requested)
+	if err != nil {
+		return LaunchModal{}, err
+	}
+	candidates, err := previewCandidates(requested, in, bind)
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
@@ -420,7 +445,11 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load candidate inputs: %w", err)
 	}
-	candidates, err := previewCandidates(requested, in)
+	bind, err := r.binder(ctx, requested)
+	if err != nil {
+		return LaunchModal{}, err
+	}
+	candidates, err := previewCandidates(requested, in, bind)
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}

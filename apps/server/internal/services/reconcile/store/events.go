@@ -26,7 +26,6 @@ const (
 	EventRefreshConflicted     EventKind = "refresh_conflicted"
 	EventRefreshed             EventKind = "refreshed"
 	EventRestacked             EventKind = "restacked"
-	EventVerificationFailed    EventKind = "verification_failed"
 	EventRetargeted            EventKind = "retargeted"
 	EventRetargetFailed        EventKind = "retarget_failed"
 	EventPROpened              EventKind = "pr_opened"
@@ -60,7 +59,7 @@ const (
 var allEventKinds = []EventKind{
 	EventPushRefused, EventPushFailed, EventPushed, EventImportRefused, EventRemoveWorktreeRefused,
 	EventVerdictTransition, EventTickError, EventRefreshRefused, EventRefreshConflicted, EventRefreshed,
-	EventRestacked, EventVerificationFailed, EventRetargeted, EventRetargetFailed, EventPROpened,
+	EventRestacked, EventRetargeted, EventRetargetFailed, EventPROpened,
 	EventPRMerged, EventChecksLanded, EventRunLaunched, EventRunDisposed, EventCutFailed,
 	EventSpawnFailed, EventWorktreeRemoved, EventLaunchCancelled, EventMergeAborted,
 	EventMergeAbortFailed, EventFollowUpRefused, EventDraftReady, EventDraftReadyFailed, EventLaunch,

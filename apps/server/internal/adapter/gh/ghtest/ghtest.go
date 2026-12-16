@@ -23,7 +23,6 @@ type Forge struct {
 	prs       map[string]gh.PR
 	titles    map[string]string
 	logs      map[string]string
-	attempts  map[string]int
 	checkouts map[string]string
 }
 
@@ -99,28 +98,10 @@ func (f *Forge) FailedLog(_ context.Context, repo, detailsURL string) (string, e
 
 func (f *Forge) Attempt(_ context.Context, repo, detailsURL string) (int, error) {
 	f.Record(Call{Method: "Attempt", Repo: repo, URL: detailsURL})
-	id, err := gh.RunID(detailsURL)
-	if err != nil {
+	if _, err := gh.RunID(detailsURL); err != nil {
 		return 0, fmt.Errorf("read attempt: %w", err)
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return max(f.attempts[id], 1), nil
-}
-
-func (f *Forge) Rerun(_ context.Context, repo, detailsURL string) error {
-	f.Record(Call{Method: "Rerun", Repo: repo, URL: detailsURL})
-	id, err := gh.RunID(detailsURL)
-	if err != nil {
-		return fmt.Errorf("rerun: %w", err)
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.attempts == nil {
-		f.attempts = map[string]int{}
-	}
-	f.attempts[id] = max(f.attempts[id], 1) + 1
-	return nil
+	return 1, nil
 }
 
 func (f *Forge) CreatePR(_ context.Context, repo string, req gh.CreatePR) (gh.PR, error) {

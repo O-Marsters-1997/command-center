@@ -68,21 +68,6 @@ func (n Node) Attr(name string) (string, bool) {
 	return "", false
 }
 
-func (n Node) Text() string {
-	var text strings.Builder
-	var visit func(*html.Node)
-	visit = func(node *html.Node) {
-		if node.Type == html.TextNode {
-			text.WriteString(node.Data)
-		}
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			visit(child)
-		}
-	}
-	visit(n.n)
-	return strings.Join(strings.Fields(text.String()), " ")
-}
-
 func (n Node) HTML() string {
 	var out bytes.Buffer
 	if n.n != nil {

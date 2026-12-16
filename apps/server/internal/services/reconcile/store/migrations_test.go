@@ -247,7 +247,6 @@ func TestMigrations(t *testing.T) {
 		}{
 			{"runs_kind_check", toStrings(derive.AllRunKinds())},
 			{"runs_outcome_check", outcomeNames()},
-			{"runs_cause_check", toStrings(derive.AllFollowUpCauses())},
 			{"intents_verb_check", append(toStrings(derive.AllVerbs()), "edit_ticket")},
 			{"repos_refusal_kind_check", toStrings(derive.AllRefusalKinds())},
 			{"events_kind_check", toStrings(storepkg.AllEventKinds())},
@@ -343,6 +342,52 @@ func TestMigrations(t *testing.T) {
 					t.Errorf("insert %s error = %v, want a violation of %s", tt.name, err, tt.constraint)
 				}
 			})
+		}
+	})
+
+	t.Run("dropping the verify gate leaves no verify rows", func(t *testing.T) {
+		t.Parallel()
+		ctx := t.Context()
+		dsn := cctest.UnmigratedDSN(t)
+		db := migrateTo(t, dsn, 87)
+		mustExec(ctx, t, db, `INSERT INTO tickets (url, repo, branch) VALUES ('sandbox://CC-1', 'cc-sandbox', 'cc-1')`)
+		mustExec(ctx, t, db, `INSERT INTO workflows (name, revision) VALUES ('v0', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at)
+			VALUES ('v0', 1, 'h', 's', now())`)
+		mustExec(ctx, t, db, `INSERT INTO runs (ticket_id, kind, step, workflow, workflow_revision)
+			VALUES ('sandbox://CC-1', 'verify', 'implement', 'v0', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO runs (ticket_id, kind, cause, step, workflow, workflow_revision)
+			VALUES ('sandbox://CC-1', 'follow_up', 'verify_failed', 'implement', 'v0', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO events (at, ticket_id, kind)
+			VALUES (now(), 'sandbox://CC-1', 'verification_failed')`)
+
+		openStoreAt(t, dsn)
+
+		var verifyRows int
+		err := openRawDB(t, dsn).QueryRowContext(ctx, `SELECT
+			(SELECT count(*) FROM runs WHERE kind = 'verify')
+			+ (SELECT count(*) FROM events WHERE kind = 'verification_failed')`).Scan(&verifyRows)
+		if err != nil {
+			t.Fatalf("count verify rows: %v", err)
+		}
+		if verifyRows != 0 {
+			t.Errorf("verify rows after migrating = %d, want 0", verifyRows)
+		}
+	})
+
+	t.Run("an owner max_verifies value survives the rename to max_commands", func(t *testing.T) {
+		t.Parallel()
+		dsn := cctest.UnmigratedDSN(t)
+		db := migrateTo(t, dsn, 86)
+		mustExec(t.Context(), t, db,
+			`INSERT INTO owner_settings (id, max_verifies, updated_at) VALUES (true, 4, now())`)
+
+		got, err := openStoreAt(t, dsn).OwnerSettings(t.Context())
+		if err != nil {
+			t.Fatalf("OwnerSettings: %v", err)
+		}
+		if v, ok := got.MaxCommands.Get(); !ok || v != 4 {
+			t.Errorf("OwnerSettings().MaxCommands = %v, %v, want 4, true", v, ok)
 		}
 	})
 

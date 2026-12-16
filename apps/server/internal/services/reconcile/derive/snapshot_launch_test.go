@@ -1,6 +1,8 @@
 package derive_test
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,8 +15,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
-func authorised(t derive.Ticket) derive.LaunchTicket {
-	return derive.LaunchTicket{LaunchID: 1, Tickets: 1, PromptHash: workflow.Hash(workflow.Compose(t))}
+func authorised(derive.Ticket) derive.LaunchTicket {
+	return derive.LaunchTicket{LaunchID: 1, Tickets: 1}
 }
 
 func TestSnapshot_LaunchAfter(t *testing.T) {
@@ -297,30 +299,64 @@ func TestSnapshot_LaunchContext(t *testing.T) {
 		}
 	})
 
-	t.Run("a context edited after authorising no longer launches", func(t *testing.T) {
+	t.Run("a launch binds the factory hash", func(t *testing.T) {
 		t.Parallel()
-		member := authorised(first)
-		member.Context = "something else"
-		snap := deriveSnap(rules, derive.Input{
-			Tickets:     []derive.Ticket{first},
-			Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: member},
-		})
+		factory := func(prompt string) workflow.Workflow {
+			return workflow.Workflow{
+				Ref: workflow.Ref{Name: "v0", Revision: 1}, Hash: "hash-of-" + prompt,
+				Steps: []workflow.Step{{Name: "implement", Prompt: prompt}},
+			}
+		}
+		launched := factory("Build it.")
+		member := derive.LaunchTicket{LaunchID: 1, Tickets: 1, Workflow: launched.Ref, PromptHash: launched.Hash}
+		launchable := func(current workflow.Workflow) []derive.TicketURL {
+			return deriveSnap(rules, derive.Input{
+				Tickets:     []derive.Ticket{first},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: member},
+				Workflows:   map[workflow.Ref]workflow.Workflow{current.Ref: current},
+			}).LaunchAfter(nil)
+		}
 
-		if got := snap.LaunchAfter(nil); len(got) != 0 {
-			t.Errorf("LaunchAfter(nil) = %v, want none", got)
+		if diff := cmp.Diff([]derive.TicketURL{first.URL}, launchable(launched)); diff != "" {
+			t.Errorf("LaunchAfter(nil) on the launched factory mismatch (-want +got):\n%s", diff)
+		}
+		if got := launchable(factory("Build it differently.")); len(got) != 0 {
+			t.Errorf("LaunchAfter(nil) after the factory's prompt changed = %v, want none", got)
+		}
+	})
+}
+
+func TestPreviewRow_Bind(t *testing.T) {
+	t.Parallel()
+
+	first := ticket("1", "cc-1-first")
+	snap := deriveSnap(derive.Rules{}, derive.Input{Tickets: []derive.Ticket{first}})
+	rows, err := snap.Preview([]derive.TicketURL{first.URL})
+	if err != nil {
+		t.Fatalf("Preview(%v) error = %v", first.URL, err)
+	}
+	wf := workflow.Workflow{Hash: "factory-hash", Steps: []workflow.Step{{Name: "implement", Prompt: "Build it."}}}
+
+	t.Run("hashes the factory and shows the first step's prompt with the launch context", func(t *testing.T) {
+		t.Parallel()
+		got, err := rows[0].Bind(wf, "prefer table tests")
+		if err != nil {
+			t.Fatalf("Bind() error = %v", err)
+		}
+		if got.PromptHash != "factory-hash" {
+			t.Errorf("Bind().PromptHash = %q, want the factory's hash", got.PromptHash)
+		}
+		for _, want := range []string{"Build it.", string(first.URL), "prefer table tests"} {
+			if !strings.Contains(got.Prompt, want) {
+				t.Errorf("Bind().Prompt = %q, want it to contain %q", got.Prompt, want)
+			}
 		}
 	})
 
-	t.Run("a preview hash covers the context", func(t *testing.T) {
+	t.Run("refuses a factory with no steps", func(t *testing.T) {
 		t.Parallel()
-		snap := deriveSnap(rules, derive.Input{Tickets: []derive.Ticket{first}})
-
-		rows, err := snap.Preview([]derive.TicketURL{first.URL}, withContext.LaunchContext)
-		if err != nil {
-			t.Fatalf("Preview(%v) error = %v", first.URL, err)
-		}
-		if want := workflow.Hash(workflow.Compose(withContext)); rows[0].PromptHash != want {
-			t.Errorf("Preview(%v, %q).PromptHash = %q, want %q", first.URL, withContext.LaunchContext, rows[0].PromptHash, want)
+		if _, err := rows[0].Bind(workflow.Workflow{}, ""); !errors.Is(err, derive.ErrNoWorkflow) {
+			t.Errorf("Bind(empty) error = %v, want ErrNoWorkflow", err)
 		}
 	})
 }

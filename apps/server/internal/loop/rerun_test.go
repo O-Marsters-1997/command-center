@@ -165,8 +165,8 @@ func TestReRun(t *testing.T) {
 			if got != want {
 				t.Errorf("re-run worktree = %q, want %q", got, want)
 			}
-			if spawns[0].SystemPromptPath != f.ws.SystemPromptPath {
-				t.Errorf("system prompt path = %q, want %q", spawns[0].SystemPromptPath, f.ws.SystemPromptPath)
+			if want := filepath.Join(f.ws.RunsDir, "2.system.md"); spawns[0].SystemPromptPath != want {
+				t.Errorf("system prompt path = %q, want %q", spawns[0].SystemPromptPath, want)
 			}
 			latest, err := f.Store.LatestRunsByTicket(t.Context())
 			if err != nil {
@@ -208,7 +208,7 @@ func TestReRun(t *testing.T) {
 		f := newLoopFixture(t, withMaxAgents(3), withTickets(tickets...))
 		for i, ticket := range tickets {
 			runID, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-				Ticket: ticket.URL, Kind: "agent", PromptHash: composeHash(ticket.URL), Workflow: defaultRef,
+				Ticket: ticket.URL, Kind: "agent", PromptHash: factoryHash("v0"), Workflow: defaultRef,
 			})
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)

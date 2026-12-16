@@ -12,12 +12,12 @@ import (
 )
 
 const getOwnerSettings = `-- name: GetOwnerSettings :one
-SELECT max_agents, max_verifies, spend_limit_5h, followup_model, followup_effort FROM owner_settings
+SELECT max_agents, max_commands, spend_limit_5h, followup_model, followup_effort FROM owner_settings
 `
 
 type GetOwnerSettingsRow struct {
 	MaxAgents      sql.NullInt16
-	MaxVerifies    sql.NullInt16
+	MaxCommands    sql.NullInt16
 	SpendLimit5h   sql.NullInt16
 	FollowupModel  sql.NullString
 	FollowupEffort sql.NullString
@@ -28,7 +28,7 @@ func (q *Queries) GetOwnerSettings(ctx context.Context) (GetOwnerSettingsRow, er
 	var i GetOwnerSettingsRow
 	err := row.Scan(
 		&i.MaxAgents,
-		&i.MaxVerifies,
+		&i.MaxCommands,
 		&i.SpendLimit5h,
 		&i.FollowupModel,
 		&i.FollowupEffort,
@@ -37,14 +37,14 @@ func (q *Queries) GetOwnerSettings(ctx context.Context) (GetOwnerSettingsRow, er
 }
 
 const putOwnerSettings = `-- name: PutOwnerSettings :exec
-INSERT INTO owner_settings (id, max_agents, max_verifies, spend_limit_5h, followup_model, followup_effort, updated_at)
+INSERT INTO owner_settings (id, max_agents, max_commands, spend_limit_5h, followup_model, followup_effort, updated_at)
 VALUES (
     true, $1, $2, $3,
     $4, $5, $6
 )
 ON CONFLICT (id) DO UPDATE SET
     max_agents = EXCLUDED.max_agents,
-    max_verifies = EXCLUDED.max_verifies,
+    max_commands = EXCLUDED.max_commands,
     spend_limit_5h = EXCLUDED.spend_limit_5h,
     followup_model = EXCLUDED.followup_model,
     followup_effort = EXCLUDED.followup_effort,
@@ -53,7 +53,7 @@ ON CONFLICT (id) DO UPDATE SET
 
 type PutOwnerSettingsParams struct {
 	MaxAgents      sql.NullInt16
-	MaxVerifies    sql.NullInt16
+	MaxCommands    sql.NullInt16
 	SpendLimit5h   sql.NullInt16
 	FollowupModel  sql.NullString
 	FollowupEffort sql.NullString
@@ -63,7 +63,7 @@ type PutOwnerSettingsParams struct {
 func (q *Queries) PutOwnerSettings(ctx context.Context, arg PutOwnerSettingsParams) error {
 	_, err := q.db.ExecContext(ctx, putOwnerSettings,
 		arg.MaxAgents,
-		arg.MaxVerifies,
+		arg.MaxCommands,
 		arg.SpendLimit5h,
 		arg.FollowupModel,
 		arg.FollowupEffort,

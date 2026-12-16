@@ -64,7 +64,6 @@ const (
 	EventImportRefused         = store.EventImportRefused
 	EventTickError             = store.EventTickError
 	EventRefreshConflicted     = store.EventRefreshConflicted
-	EventVerificationFailed    = store.EventVerificationFailed
 	EventLaunch                = store.EventLaunch
 	EventResolveStarted        = store.EventResolveStarted
 	EventResolveRefused        = store.EventResolveRefused
@@ -100,12 +99,9 @@ const (
 var (
 	ErrArmedDependent = store.ErrArmedDependent
 
-	Compose                 = workflow.Compose
-	ComposeBase             = workflow.ComposeBase
-	ComposeStep             = workflow.ComposeStep
-	ComposeCILog            = workflow.ComposeCILog
-	ComposeCILogUnavailable = workflow.ComposeCILogUnavailable
-	ComposeAsking           = workflow.ComposeAsking
+	ComposeBase   = workflow.ComposeBase
+	ComposeStep   = workflow.ComposeStep
+	ComposeAsking = workflow.ComposeAsking
 
 	DeniedPaths      = delivery.Denied
 	ProtectedPaths   = delivery.Protected

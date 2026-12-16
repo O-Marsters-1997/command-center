@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/O-Marsters-1997/treepad"
 
@@ -69,13 +68,13 @@ func (l *Loop) applyFollowUpIntents(
 			in.Kind = reconcile.InputReviewComments
 			in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
 		}
-		return l.followUpOne(ctx, snap, t, ticket, picked, in, derive.CauseNone, nil)
+		return l.followUpOne(ctx, snap, t, ticket, picked, in, nil)
 	})
 }
 
 func (l *Loop) followUpOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
-	picked reconcile.FollowUpPayload, in reconcile.Input, cause derive.FollowUpCause,
+	picked reconcile.FollowUpPayload, in reconcile.Input,
 	ciLog func(derive.Entry) (string, error),
 ) (handled, error) {
 	url := derive.TicketURL(ticket.URL)
@@ -95,28 +94,20 @@ func (l *Loop) followUpOne(
 	if err != nil {
 		return handled{}, err
 	}
-	next := begin.workflow.Next(t.input.Passes[url], in)
+	next := derive.NextFor(begin.workflow, t.input.Passes[url], in)
 	if next.Kind != reconcile.NextRun {
 		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused,
 			cmp.Or(string(next.Reason), "the factory has no step to take this input"))
 	}
-	var logs string
-	switch {
-	case ciLog != nil:
+	if ciLog != nil {
 		log, err := ciLog(launched)
 		if err != nil {
 			return handled{}, err
 		}
 		next.Input.CILog = option.Some(log)
-	case launched.State.FailingChecks():
-		if logs, err = l.failedLogs(ctx, ticket, launched, t.obs); err != nil {
-			return handled{}, err
-		}
 	}
 	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
 		spec.review = picked.Comments
-		spec.cause = cause
-		spec.prompt += logs
 		spec.choice = launched.Ticket.Choice
 		if picked.Model != "" {
 			spec.choice.Model = picked.Model
@@ -132,25 +123,6 @@ func (l *Loop) followUpOne(
 		t.obs.MarkAlive(url)
 	}
 	return spawned(runID), nil
-}
-
-func (l *Loop) failedLogs(
-	ctx context.Context, ticket reconcile.Ticket, entry derive.Entry, obs derive.Observation,
-) (string, error) {
-	var b strings.Builder
-	for _, c := range entry.RedChecks(obs.PRs[ticket.Ref()].Checks) {
-		b.WriteString("\n\n")
-		log, err := l.forge.FailedLog(ctx, l.checkout(ticket.Repo), c.DetailsURL)
-		if err != nil {
-			b.WriteString(reconcile.ComposeCILogUnavailable(c.Name))
-			if eventErr := l.event(ctx, ticket.URL, reconcile.EventCILogUnavailable, c.Name+": "+err.Error()); eventErr != nil {
-				return "", eventErr
-			}
-			continue
-		}
-		b.WriteString(reconcile.ComposeCILog(c.Name, log))
-	}
-	return b.String(), nil
 }
 
 func (l *Loop) applyCancelIntents(ctx context.Context, in derive.Input) error {

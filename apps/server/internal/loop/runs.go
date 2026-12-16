@@ -191,29 +191,12 @@ func (l *Loop) disposeRun(
 		l.writeHandoff(run, step, lastMessage, outcome == derive.OutcomeFailed)
 		verdict = option.Some(step.Verdict(evidence))
 	}
-	cost := option.Some(0.0)
-	metrics := option.None[harness.RunMetrics]()
-	if m, ok := parseLog(logger, run.LogPath, "run metrics", l.logs.Metrics); ok {
-		cost = option.Some(m.Weight)
-		metrics = option.Some(m)
-	}
 	disposition := reconcile.Disposition{
-		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
-		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(), Commits: commits,
-		Verdict: verdict,
+		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode,
+		LastMessage: lastMessage, EndedAt: l.clock.Now(), Commits: commits, Verdict: verdict,
 	}
-	if err := l.reconcile.RecordDisposition(ctx, disposition); err != nil {
-		return fmt.Errorf("record disposition for run %d: %w", run.ID, err)
-	}
-	var requests []spend.Request
-	if len(agent.Readings) > 0 {
-		requests, err = l.harness.LocalRequests(time.Time{}, l.clock.Now().Add(24*time.Hour))
-		if err != nil {
-			return fmt.Errorf("load requests for run %d: %w", run.ID, err)
-		}
-	}
-	if err := l.usage.RecordRun(ctx, agent.Readings, requests); err != nil {
-		return fmt.Errorf("record readings for run %d: %w", run.ID, err)
+	if err := l.recordRunSpend(ctx, logger, disposition, run.LogPath, agent); err != nil {
+		return err
 	}
 	if err := l.event(ctx, ticket.URL, reconcile.EventRunDisposed, outcome.String()); err != nil {
 		return fmt.Errorf("append run disposed event: %w", err)
@@ -226,16 +209,35 @@ func (l *Loop) disposeRun(
 	return nil
 }
 
+func (l *Loop) recordRunSpend(
+	ctx context.Context, logger *slog.Logger, d reconcile.Disposition, logPath string, agent harness.Outcome,
+) error {
+	d.Cost = option.Some(0.0)
+	if m, ok := parseLog(logger, logPath, "run metrics", l.logs.Metrics); ok {
+		d.Cost = option.Some(m.Weight)
+		d.Metrics = option.Some(m)
+	}
+	if err := l.reconcile.RecordDisposition(ctx, d); err != nil {
+		return fmt.Errorf("record disposition for run %d: %w", d.RunID, err)
+	}
+	var requests []spend.Request
+	if len(agent.Readings) > 0 {
+		var err error
+		requests, err = l.harness.LocalRequests(time.Time{}, l.clock.Now().Add(24*time.Hour))
+		if err != nil {
+			return fmt.Errorf("load requests for run %d: %w", d.RunID, err)
+		}
+	}
+	if err := l.usage.RecordRun(ctx, agent.Readings, requests); err != nil {
+		return fmt.Errorf("record readings for run %d: %w", d.RunID, err)
+	}
+	return nil
+}
+
 func (l *Loop) outcomeFor(
 	ctx context.Context, in derive.Input, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 	exitCode option.Option[int], lastMessage option.Option[string],
 ) (outcome derive.Outcome, commits int, err error) {
-	if run.Kind == derive.RunKindVerify {
-		if exitCode == option.Some(0) {
-			return derive.OutcomePassed, 0, nil
-		}
-		return derive.OutcomeFailed, 0, nil
-	}
 	if run.Kind.Steerable() && l.followUpQueued(in, run.TicketID) {
 		return derive.OutcomeContinued, 0, nil
 	}
@@ -249,26 +251,30 @@ func (l *Loop) outcomeFor(
 		}
 		return derive.OutcomeAsked, 0, nil
 	}
-	baseline := run.BaselineSHA
 	w, step, known := stepOf(in, run)
-	staged := known && len(w.Steps) > 1
-	final := !staged || finalStep(w, step)
-	if staged && final {
+	if !known {
+		return derive.OutcomeFailed, 0, nil
+	}
+	if commits, err = l.commitsFor(ctx, in, w, step, run, ticket, obs); err != nil {
+		return 0, 0, err
+	}
+	evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage, Commits: commits}
+	stepRun := reconcile.StepRun{ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence}
+	return derive.Settled(w, in.Passes[derive.TicketURL(run.TicketID)], stepRun), commits, nil
+}
+
+func (l *Loop) commitsFor(
+	ctx context.Context, in derive.Input, w reconcile.Workflow, step reconcile.Step, run reconcile.PendingRun,
+	ticket reconcile.Ticket, obs derive.Observation,
+) (int, error) {
+	baseline := run.BaselineSHA
+	if step.Command != reconcile.CommandNone || step.Writes {
 		baseline = passBaseline(in, w, run)
 	}
-	if baseline != "" && (final || step.Command == reconcile.CommandNone && !step.Writes) {
-		if commits, err = l.runCommits(ctx, run, ticket, obs, baseline); err != nil {
-			return 0, 0, err
-		}
+	if baseline == "" {
+		return 0, nil
 	}
-	if staged && !final {
-		evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage, Commits: commits}
-		if step.Passed(evidence) {
-			return derive.OutcomePassed, commits, nil
-		}
-		return derive.OutcomeFailed, commits, nil
-	}
-	return derive.Disposition(commits), commits, nil
+	return l.runCommits(ctx, run, ticket, obs, baseline)
 }
 
 func (l *Loop) followUpQueued(in derive.Input, ticketURL string) bool {

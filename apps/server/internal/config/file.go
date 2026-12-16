@@ -19,20 +19,18 @@ type fileConfig struct {
 	DatabaseURL       string   `toml:"database_url"`
 	ClaudeProjectsDir string   `toml:"claude_projects_dir"`
 	MaxAgents         int      `toml:"max_agents"`
-	MaxVerifies       int      `toml:"max_verifies"`
+	MaxCommands       int      `toml:"max_commands"`
 	Port              int      `toml:"port"`
 	AgentCommand      []string `toml:"agent_command"`
 	MaxTurns          int      `toml:"max_turns"`
 	SpendLimit5h      int      `toml:"spend_limit_5h"`
-	BoardPollSeconds  int      `toml:"board_poll_seconds"`
 	Domain            string   `toml:"domain"`
 }
 
 func decodeFile(path string) (fileConfig, error) {
 	f := fileConfig{
-		Port: defaultPort, MaxAgents: defaultMaxAgents, MaxVerifies: defaultMaxVerifies,
-		BoardPollSeconds: DefaultBoardPollSeconds,
-		AgentCommand:     slices.Clone(claude.DefaultCommand),
+		Port: defaultPort, MaxAgents: defaultMaxAgents, MaxCommands: defaultMaxCommands,
+		AgentCommand: slices.Clone(claude.DefaultCommand),
 	}
 	md, err := toml.DecodeFile(path, &f)
 	switch {
@@ -65,12 +63,11 @@ func resolve(f fileConfig, env Env) (Config, error) {
 		ClaudeProjectsDir: claudeProjectsDir,
 		ClaudeUserConfig:  filepath.Join(env.Home, ".claude.json"),
 		MaxAgents:         f.MaxAgents,
-		MaxVerifies:       f.MaxVerifies,
+		MaxCommands:       f.MaxCommands,
 		Port:              f.Port,
 		AgentCommand:      argv,
 		MaxTurns:          f.MaxTurns,
 		SpendLimit5h:      f.SpendLimit5h,
-		BoardPollSeconds:  f.BoardPollSeconds,
 		Domain:            cmp.Or(f.Domain, env.Domain),
 	}
 	if err := cfg.validate(); err != nil {
@@ -129,18 +126,13 @@ func (c Config) validate() error {
 	if c.MaxAgents < 1 {
 		errs = append(errs, &InvalidValueError{Key: "max_agents", Err: fmt.Errorf("must be at least 1, got %d", c.MaxAgents)})
 	}
-	if c.MaxVerifies < 1 {
-		err := fmt.Errorf("must be at least 1, got %d", c.MaxVerifies)
-		errs = append(errs, &InvalidValueError{Key: "max_verifies", Err: err})
+	if c.MaxCommands < 1 {
+		err := fmt.Errorf("must be at least 1, got %d", c.MaxCommands)
+		errs = append(errs, &InvalidValueError{Key: "max_commands", Err: err})
 	}
 	if c.SpendLimit5h < 0 || c.SpendLimit5h > 100 {
 		errs = append(errs, &InvalidValueError{
 			Key: "spend_limit_5h", Err: fmt.Errorf("must be 0 to 100, got %d", c.SpendLimit5h),
-		})
-	}
-	if c.BoardPollSeconds < 1 {
-		errs = append(errs, &InvalidValueError{
-			Key: "board_poll_seconds", Err: fmt.Errorf("must be at least 1, got %d", c.BoardPollSeconds),
 		})
 	}
 	if c.MaxTurns < 0 {

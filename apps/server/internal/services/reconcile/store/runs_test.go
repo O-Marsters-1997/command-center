@@ -691,7 +691,7 @@ func TestStore_InsertSessionRunSkeleton(t *testing.T) {
 	}
 }
 
-func TestStore_AutoHistories(t *testing.T) {
+func TestStore_FedTips(t *testing.T) {
 	t.Parallel()
 	const url = derive.TicketURL("sandbox://CC-1")
 	setup := func(t *testing.T) *storepkg.Store {
@@ -700,15 +700,14 @@ func TestStore_AutoHistories(t *testing.T) {
 		seedOneTicket(t, store)
 		return store
 	}
-	followUp := func(t *testing.T, store *storepkg.Store, tip string, cause derive.FollowUpCause) {
+	followUp := func(t *testing.T, store *storepkg.Store, tip string, kind workflow.InputKind) {
 		t.Helper()
 		runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-			Ticket:      string(url),
-			Kind:        derive.RunKindFollowUp,
-			BaselineSHA: tip,
-			PromptHash:  "h",
-			Cause:       cause,
-			Workflow:    defaultRef,
+			Ticket:     string(url),
+			Kind:       derive.RunKindFollowUp,
+			PromptHash: "h",
+			Workflow:   defaultRef,
+			Input:      workflow.Input{Kind: kind, Key: tip},
 		})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
@@ -716,26 +715,26 @@ func TestStore_AutoHistories(t *testing.T) {
 		recordSpawn(t, store, int64(runID))
 	}
 
-	t.Run("counts automatic rounds and reports the latest tip, ignoring operator follow-ups", func(t *testing.T) {
+	t.Run("reports the latest CI tip, ignoring operator follow-ups", func(t *testing.T) {
 		t.Parallel()
 		store := setup(t)
-		followUp(t, store, "tip-1", derive.CauseCIFailed)
-		followUp(t, store, "tip-2", derive.CauseNone)
-		followUp(t, store, "tip-3", derive.CauseCIFailed)
+		followUp(t, store, "tip-1", workflow.InputCILog)
+		followUp(t, store, "tip-2", workflow.InputMessage)
+		followUp(t, store, "tip-3", workflow.InputCILog)
 		in, err := store.PlanInput(t.Context())
 		if err != nil {
 			t.Fatalf("PlanInput: %v", err)
 		}
-		want := map[derive.TicketURL]derive.AutoHistory{url: {Rounds: 2, LastTip: "tip-3"}}
-		if diff := cmp.Diff(want, in.Auto); diff != "" {
-			t.Errorf("PlanInput().Auto mismatch (-want +got):\n%s", diff)
+		want := map[derive.TicketURL]derive.SHA{url: "tip-3"}
+		if diff := cmp.Diff(want, in.FedTips); diff != "" {
+			t.Errorf("PlanInput().FedTips mismatch (-want +got):\n%s", diff)
 		}
 	})
 
-	t.Run("a green verdict transition resets the rounds", func(t *testing.T) {
+	t.Run("a green verdict transition forgets the tips", func(t *testing.T) {
 		t.Parallel()
 		store := setup(t)
-		followUp(t, store, "tip-1", derive.CauseCIFailed)
+		followUp(t, store, "tip-1", workflow.InputCILog)
 		if err := store.AppendEvent(t.Context(), storepkg.Event{
 			At: testNow.Add(time.Minute), TicketURL: string(url), Kind: storepkg.EventVerdictTransition,
 			Detail: "review_me: every required check passed",
@@ -746,8 +745,8 @@ func TestStore_AutoHistories(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PlanInput: %v", err)
 		}
-		if len(in.Auto) != 0 {
-			t.Errorf("PlanInput().Auto after green = %+v, want none", in.Auto)
+		if len(in.FedTips) != 0 {
+			t.Errorf("PlanInput().FedTips after green = %+v, want none", in.FedTips)
 		}
 	})
 }

@@ -86,7 +86,6 @@ type Factory struct {
 	ExpandAll    string                   `json:"expand_all"`
 	CollapseAll  string                   `json:"collapse_all"`
 	FloorPath    string                   `json:"floor_path"`
-	PollSeconds  int                      `json:"poll_seconds"`
 	Tab          FactoryTab               `json:"tab"`
 	Sub          string                   `json:"sub"`
 	KPIs         []FactoryKPI             `json:"kpis"`
@@ -264,15 +263,14 @@ func (r *Reader) Factory(ctx context.Context, now time.Time, params FactoryParam
 		return Factory{}, fmt.Errorf("build empty state: %w", err)
 	}
 	page := Factory{
-		Pause:       newPauseView(owner, f.chrome.SpendPaused.IsSome()),
-		Scope:       BuildScopeBar(rows, fp.query(false, fp.Closed)),
-		Counts:      counts,
-		Lanes:       lanes,
-		LaneTabs:    fp.laneTabs(),
-		FloorPath:   fp.path(fp.BlockedAll, fp.Closed),
-		PollSeconds: r.boardPollSeconds,
-		Tab:         fp.Tab,
-		Empty:       empty,
+		Pause:     newPauseView(owner, f.chrome.SpendPaused.IsSome()),
+		Scope:     BuildScopeBar(rows, fp.query(false, fp.Closed)),
+		Counts:    counts,
+		Lanes:     lanes,
+		LaneTabs:  fp.laneTabs(),
+		FloorPath: fp.path(fp.BlockedAll, fp.Closed),
+		Tab:       fp.Tab,
+		Empty:     empty,
 	}
 	page.fillQueue(f.snap, limitOf(deriveGauge("five-hour", spend.FiveHour, f.spent, f.now), f.now), rows, scoped)
 	if fp.By != LaneByNone {

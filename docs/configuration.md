@@ -20,7 +20,6 @@ sample to copy there; `docs/command-centre.sample.toml` is a read-only variant t
 | `agent_command` | the `claude` argv below | The argv each run spawns. `[]` disables spawning. |
 | `max_turns` | no cap | Appended to `agent_command` as `--max-turns`. |
 | `spend_limit_5h` | 0 (off) | A five-hour usage percentage, 0 to 100, above which no new agent spawns. |
-| `board_poll_seconds` | 5 | How often the board polls. |
 | `domain` | `CC_DOMAIN`, else none | The Caddy site name. The daemon answers only this `Host` and loopback, and refuses others with 421. |
 
 ### Environment variables

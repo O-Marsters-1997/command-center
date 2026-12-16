@@ -90,7 +90,7 @@ func (s *Server) handleFeaturePreview(w http.ResponseWriter, r *http.Request) er
 	if feature == "" {
 		return handlers.Errorf(http.StatusBadRequest, "feature is required")
 	}
-	preview, err := s.view.FeaturePreview(feature, r.URL.Query().Get("workflow"))
+	preview, err := s.view.FeaturePreview(feature)
 	if err != nil {
 		return fmt.Errorf("preview feature launch: %w", err)
 	}

@@ -17,6 +17,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 const validPlanFile = `{"tickets":[
@@ -58,7 +60,7 @@ func TestLoop_RunOnce_plannerRun(t *testing.T) {
 			if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 				t.Fatalf("ApplyBuiltins() = %v", err)
 			}
-			rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+			rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
 			if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
 				t.Fatalf("StartPlan() = %v", err)
 			}
@@ -112,7 +114,7 @@ func TestLoop_RunOnce_plannerRetriesAStepThatNeverStarted(t *testing.T) {
 	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins() = %v", err)
 	}
-	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
 	if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
 		t.Fatalf("StartPlan() = %v", err)
 	}
@@ -144,7 +146,7 @@ func TestLoop_RunOnce_requestPlanChanges(t *testing.T) {
 	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins() = %v", err)
 	}
-	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
 	id, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt)
 	if err != nil {
 		t.Fatalf("StartPlan() = %v", err)
@@ -186,4 +188,39 @@ func planKeys(p storepkg.Plan) []string {
 		keys = append(keys, tk.Key)
 	}
 	return keys
+}
+
+func TestLoop_RunOnce_plannerRunSpend(t *testing.T) {
+	t.Parallel()
+	recorder := &usagetest.Recorder{}
+	f := newLoopFixture(t, withTickets(), withUsage(recorder))
+	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
+		t.Fatalf("ApplyBuiltins() = %v", err)
+	}
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
+	if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
+		t.Fatalf("StartPlan() = %v", err)
+	}
+
+	f.Tick(t)
+	log := killedRunAssistantLine + `{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{` +
+		`"five_hour":{"utilization":0.05,"resetsAt":1787665200}}}}` + "\n" + killedRunResultLine
+	if err := os.WriteFile(f.Fake.Spawns()[0].LogFile.Name(), []byte(log), 0o600); err != nil {
+		t.Fatalf("write log: %v", err)
+	}
+	f.Fake.Exit(1, 0)
+	f.Tick(t)
+
+	var cost float64
+	row := cctest.Pool(f.Store).QueryRow(t.Context(), `SELECT cost_usd FROM runs ORDER BY id LIMIT 1`)
+	if err := row.Scan(&cost); err != nil {
+		t.Fatalf("select cost: %v", err)
+	}
+	if want := spend.WeightOf(spend.Request{Model: "claude-sonnet-5", Input: 100, Output: 20}); cost != want {
+		t.Errorf("plan run cost = %v, want %v", cost, want)
+	}
+	runs := recorder.Runs()
+	if len(runs) != 1 || len(runs[0].Readings) != 1 || runs[0].Readings[0].Window != spend.FiveHour {
+		t.Errorf("usage.RecordRun calls = %+v, want one with a five_hour reading", runs)
+	}
 }

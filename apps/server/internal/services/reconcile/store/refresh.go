@@ -9,7 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
-// RefreshFacts gates automatic retries after refusal or verification failure, but not manual refreshes.
+// RefreshFacts gates automatic retries after refusal, but not manual refreshes.
 func (s *Store) RefreshFacts(ctx context.Context) (map[derive.TicketURL]derive.RefreshFact, error) {
 	outcomes, err := s.latestRefreshOutcomes(ctx)
 	if err != nil {

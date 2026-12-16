@@ -20,7 +20,7 @@ import (
 
 func newReader(t *testing.T, st *store.Store, spender view.Spender, reposModule *repos.Module) *view.Reader {
 	t.Helper()
-	rec := reconcile.New(st, spender, config.Config{}, nil)
+	rec := reconcile.New(st, spender, config.Config{}, reconciletest.BuiltinSource())
 	board := publishedtest.Board(t, rec, testNow)
 	return view.NewReader(rec, claude.Logs{}, board, spender, nil, reposModule, "", view.ReaderSettings{})
 }

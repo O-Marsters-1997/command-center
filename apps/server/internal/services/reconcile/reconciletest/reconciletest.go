@@ -1,6 +1,7 @@
 package reconciletest
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 )
@@ -145,6 +147,14 @@ func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 		}
 	}
 	return runID
+}
+
+func BuiltinSource() reconcile.WorkflowSource {
+	ws, err := factory.Builtin()
+	if err != nil {
+		panic(fmt.Sprintf("factory.Builtin: %v", err))
+	}
+	return reconcile.StaticWorkflows(ws)
 }
 
 func Workflows(tb testing.TB) map[string]workflow.Workflow {

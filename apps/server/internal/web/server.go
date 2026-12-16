@@ -79,9 +79,6 @@ func (c *pushableCache) get(ctx context.Context, now time.Time) ([]gh.RepoSummar
 }
 
 func NewServer(d Deps, opts ...Option) *Server {
-	if d.BoardPollSeconds == 0 {
-		d.BoardPollSeconds = config.DefaultBoardPollSeconds
-	}
 	d.Logs = cmp.Or[harness.Logs](d.Logs, claude.Logs{})
 	d.Transcripts = cmp.Or(d.Transcripts, transcripts.New(d.Reconcile, d.Logs, d.Logger))
 	s := &Server{
@@ -105,7 +102,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		s.harness = claude.Harness{Now: d.Clock.Now}
 	}
 	board := cmp.Or(d.Board, published.New(s.hub))
-	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}
+	settings := view.ReaderSettings{SpendLimit5h: d.SpendLimit5h}
 	s.view = view.NewReader(d.Reconcile, d.Logs, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
 	s.view.UseDisk(d.Disk)
@@ -179,8 +176,10 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/comments/{id}/restore", s.handle(s.handleClientRestoreComment))
 	mux.Handle("GET /api/launch/feature-preview", s.handle(s.handleFeaturePreview))
 	mux.Handle("POST /api/settings", formRoute(s, s.saveSetting))
-	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
-	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
+	mux.Handle("POST /api/launch/pause", formRoute(s, s.launchVerb(
+		derive.VerbPauseLaunch, "Launching paused. No ticket launches until you resume.")))
+	mux.Handle("POST /api/launch/resume", formRoute(s, s.launchVerb(
+		derive.VerbResumeLaunch, "Launching resumed. The next ready ticket can launch.")))
 	mux.Handle("POST /api/ticket", s.handle(s.handleTicket))
 	mux.Handle("POST /api/usage", s.handle(s.handleUsage))
 	if d.Insights != nil {
@@ -306,14 +305,22 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 	return writeView(w, r, rail)
 }
 
+func afterSeq(r *http.Request) (uint64, error) {
+	raw := r.URL.Query().Get("after")
+	if raw == "" {
+		return 0, nil
+	}
+	n, err := strconv.ParseUint(raw, 10, 64)
+	if err != nil {
+		return 0, handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
+	}
+	return n, nil
+}
+
 func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) error {
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		n, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
-		after = n
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	inbox, err := s.view.Inbox(r.Context(), s.clock.Now(), after)
 	if err != nil {
@@ -323,13 +330,9 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) handleClientTicket(w http.ResponseWriter, r *http.Request) error {
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		n, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
-		after = n
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	ticket, err := s.view.ClientTicket(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"), after)
 	if err != nil {
@@ -359,11 +362,9 @@ func (s *Server) handleIntentWait(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "intent id must be a number: %q", r.PathValue("id"))
 	}
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		if after, err = strconv.ParseUint(raw, 10, 64); err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	wait, err := s.view.IntentWait(r.Context(), s.clock.Now(), id, after)
 	if err != nil {
@@ -373,13 +374,9 @@ func (s *Server) handleIntentWait(w http.ResponseWriter, r *http.Request) error 
 }
 
 func (s *Server) handleClientTranscript(w http.ResponseWriter, r *http.Request) error {
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		n, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
-		after = n
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	transcript, err := s.view.ClientTranscript(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"), after)
 	if err != nil {
@@ -497,24 +494,26 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
-	base, err := snap.Preview(derive.TicketURLs(requested), "")
-	if err != nil {
-		return fmt.Errorf("preview launch: %w", err)
+	refs := make([]reconcile.WorkflowRef, 0, len(workflows))
+	for _, ref := range workflows {
+		refs = append(refs, ref)
 	}
-	for _, row := range base {
-		ticketURL := string(row.Ticket.URL)
-		if want, ok := previewed[ticketURL]; ok && want != row.PromptHash {
-			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at hash %s and now composes to %s",
-				ticketURL, want, row.PromptHash)
+	revisions, err := s.reconcile.WorkflowRevisions(ctx, refs)
+	if err != nil {
+		return fmt.Errorf("load launch workflows: %w", err)
+	}
+	hashes := make(map[string]string, len(requested))
+	for _, ticketURL := range requested {
+		hash := revisions[workflows[ticketURL]].Hash
+		if hash == "" {
+			return fmt.Errorf("workflow %s r%d for %s: %w", workflows[ticketURL].Name,
+				workflows[ticketURL].Revision, ticketURL, reconcile.ErrUnknownWorkflow)
 		}
-	}
-	rows, err := snap.Preview(derive.TicketURLs(requested), launchContext)
-	if err != nil {
-		return fmt.Errorf("preview launch with context: %w", err)
-	}
-	hashes := make(map[string]string, len(rows))
-	for _, row := range rows {
-		hashes[string(row.Ticket.URL)] = row.PromptHash
+		if want, ok := previewed[ticketURL]; ok && want != hash {
+			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at factory hash %s and now resolves to %s",
+				ticketURL, want, hash)
+		}
+		hashes[ticketURL] = hash
 	}
 
 	groups := map[reconcile.WorkflowRef]string{}

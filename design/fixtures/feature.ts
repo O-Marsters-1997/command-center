@@ -207,7 +207,6 @@ function board(p: Prototype, f: Feature): Board {
     tabs: [],
     context: "feature",
     board_path: `/f/${f.id}/board`,
-    board_poll_seconds: 0,
     launched: { stamp: before(f.facts) },
     ticket_count: order.length,
     open_count: rows.filter((r) => r.stage !== "merged").length,

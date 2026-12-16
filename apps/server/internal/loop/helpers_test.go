@@ -161,7 +161,7 @@ func testConfigAndWorkspace(
 	t *testing.T, root string, maxAgents int, agentCommand []string,
 ) (config.Config, config.Workspace) {
 	t.Helper()
-	cfg := config.Config{DataDir: root, MaxAgents: max(maxAgents, 1), MaxVerifies: 1, AgentCommand: agentCommand}
+	cfg := config.Config{DataDir: root, MaxAgents: max(maxAgents, 1), MaxCommands: 1, AgentCommand: agentCommand}
 	ws := config.Workspace{
 		RunsDir:      t.TempDir(),
 		SettingsPath: filepath.Join(t.TempDir(), "agent.json"),
@@ -230,7 +230,7 @@ var republishers sync.Map
 
 func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...web.Option) *web.Server {
 	spender := usage.New(cctest.Pool(st), nil)
-	rec := reconcile.New(st, spender, config.Config{}, nil)
+	rec := reconcile.New(st, spender, config.Config{}, reconciletest.BuiltinSource())
 	board := published.New(stream.Discard{})
 	deps := web.Deps{
 		Logger: discardLog, Usage: spender, Reconcile: rec, Board: board,

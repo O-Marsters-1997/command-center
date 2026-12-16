@@ -16,7 +16,6 @@ func TestSnapshot_SlotFree(t *testing.T) {
 		first.URL:  {ID: 1, Pgid: option.Some(4242)},
 		second.URL: {ID: 2, Pgid: option.Some(4243)},
 	}
-	oneCommand := map[derive.TicketURL]derive.VerifyFact{first.URL: {Alive: true}}
 
 	tests := []struct {
 		name    string
@@ -31,8 +30,6 @@ func TestSnapshot_SlotFree(t *testing.T) {
 		{name: "agents started this tick fill the lane", in: derive.Input{Runs: oneAgent}, started: derive.Load{Agents: 1}},
 		{name: "commands started this tick leave the agent lane alone", started: derive.Load{Commands: 5}, want: true},
 		{name: "an idle command lane is free", command: true, want: true},
-		{name: "a live command fills the command lane", in: derive.Input{Verifies: oneCommand}, command: true},
-		{name: "a live command leaves the agent lane alone", in: derive.Input{Verifies: oneCommand}, want: true},
 		{name: "commands started this tick fill the command lane", command: true, started: derive.Load{Commands: 1}},
 		{name: "agents started leave the command lane alone", command: true, started: derive.Load{Agents: 5}, want: true},
 	}
@@ -40,7 +37,7 @@ func TestSnapshot_SlotFree(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			tt.in.Tickets = []derive.Ticket{first, second}
-			snap := derive.Rules{MaxAgents: 2, MaxVerifies: 1}.Derive(tt.in)
+			snap := derive.Rules{MaxAgents: 2, MaxCommands: 1}.Derive(tt.in)
 			if got := snap.SlotFree(tt.command, tt.started); got != tt.want {
 				t.Errorf("SlotFree(command=%t, %+v) = %t, want %t", tt.command, tt.started, got, tt.want)
 			}

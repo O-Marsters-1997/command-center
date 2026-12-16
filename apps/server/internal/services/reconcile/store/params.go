@@ -42,7 +42,6 @@ type RunSkeleton struct {
 	PromptHash  string
 	Choice      workflow.AgentChoice
 	Session     RunSession
-	Cause       derive.FollowUpCause
 
 	Step     workflow.StepName
 	Workflow workflow.Ref

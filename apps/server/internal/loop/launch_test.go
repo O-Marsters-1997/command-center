@@ -73,7 +73,7 @@ func newRunFixture(t *testing.T) *runFixture {
 func (f *runFixture) spawn(t *testing.T, pgid int, baseline, logPath string) int64 {
 	t.Helper()
 	runID, _, err := f.store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef,
+		Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef, Step: "check",
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", f.ticket.URL, err)
@@ -141,7 +141,7 @@ func TestLaunch(t *testing.T) {
 		if got := gittest.Run(t, spawned.WorktreePath, "branch", "--show-current"); got != "cc-1" {
 			t.Errorf("spawn worktree %q is on branch %q, want cc-1", spawned.WorktreePath, got)
 		}
-		want := [2]string{f.WS.SettingsPath, f.WS.SystemPromptPath}
+		want := [2]string{f.WS.SettingsPath, filepath.Join(f.WS.RunsDir, "1.system.md")}
 		if got := [2]string{spawned.SettingsPath, spawned.SystemPromptPath}; got != want {
 			t.Errorf("spawn settings and system prompt = %q, want %q", got, want)
 		}
@@ -233,7 +233,7 @@ func TestLaunch(t *testing.T) {
 		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
 		launch := storepkg.LaunchRequest{
 			Ticket: url, Group: "g", At: testAt, Context: launchContext, Choice: choice, Workflow: reconciletest.DefaultRef,
-			PromptHash: workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(url), LaunchContext: launchContext})),
+			PromptHash: factoryHash("v0"),
 		}
 		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
@@ -273,7 +273,7 @@ func TestLaunch(t *testing.T) {
 		t.Parallel()
 		hidden := storepkg.Ticket{URL: "sandbox://HIDDEN", Repo: "other", Branch: "hidden"}
 		f := newLoopFixture(t, withMaxAgents(2), withExtraRepo("other"), withTickets(hidden))
-		authoriseTicket(t, f.Store, hidden.URL, composeHash(hidden.URL), testAt)
+		authoriseTicket(t, f.Store, hidden.URL, factoryHash("v0"), testAt)
 		f.Tick(t)
 
 		if got := len(f.Fake.Spawns()); got != 1 {
@@ -281,10 +281,10 @@ func TestLaunch(t *testing.T) {
 		}
 	})
 
-	t.Run("never spawns on a prompt hash the ticket no longer composes to", func(t *testing.T) {
+	t.Run("never spawns on a factory hash the ticket was not launched on", func(t *testing.T) {
 		t.Parallel()
 		f := newLoopFixture(t)
-		authoriseTicket(t, f.Store, f.Tickets[0].URL, workflow.Hash("a prompt this ticket never composed to"), testAt)
+		authoriseTicket(t, f.Store, f.Tickets[0].URL, "not-the-factory-hash", testAt)
 		for range 3 {
 			f.Tick(t)
 		}

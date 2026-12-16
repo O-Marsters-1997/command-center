@@ -152,7 +152,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario, assets fs.FS)
 	agent := newAgent(clock, issues, sc.Seed)
 
 	configPath := filepath.Join(sb.root, "config.toml")
-	settings := fmt.Sprintf("database_url = %q\nmax_agents = %d\nboard_poll_seconds = 1\n", sb.DSN, maxAgents)
+	settings := fmt.Sprintf("database_url = %q\nmax_agents = %d\n", sb.DSN, maxAgents)
 	if err := os.WriteFile(configPath, []byte(settings), 0o600); err != nil {
 		return nil, fmt.Errorf("write config: %w", err)
 	}

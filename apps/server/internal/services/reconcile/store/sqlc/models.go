@@ -92,7 +92,7 @@ type Meta struct {
 type OwnerSetting struct {
 	ID             bool
 	MaxAgents      sql.NullInt16
-	MaxVerifies    sql.NullInt16
+	MaxCommands    sql.NullInt16
 	UpdatedAt      time.Time
 	SpendLimit5h   sql.NullInt16
 	FollowupModel  sql.NullString
@@ -182,7 +182,6 @@ type Run struct {
 	Step             string
 	Workflow         string
 	Prompt           sql.NullString
-	Cause            sql.NullString
 	WorkflowRevision int32
 	InputKind        string
 	InputKey         string

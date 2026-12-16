@@ -157,40 +157,35 @@ const (
 	CIFailed
 	RefreshConflicted
 	ConflictsWithMain
-	VerificationFailed
 	WaitingOnProducerDeploy
 	AwaitingInput
 	PushRefused
 	Parked
-	Verifying
-	WaitingToVerify
 	IssueClosed
 	Built
 )
 
 type RunFact struct {
-	Alive                    bool
-	Outcome                  option.Option[Outcome]
-	LogPath                  string
-	PushRefused              bool
-	PushDenied               []delivery.PathMatch
-	PushFailed               bool
-	PROpen                   bool
-	PRMerged                 bool
-	PRClosedUnmerged         bool
-	IssueClosed              bool
-	Verdict                  option.Option[verdict.Result]
-	RefreshRefused           bool
-	RefreshRefusedReason     Reason
-	MidMerge                 bool
-	ConflictsWithMain        bool
-	ConflictsWithMainReason  Reason
-	ConflictingPeer          string
-	Verify                   VerifyPhase
-	VerificationFailedReason Reason
-	Question                 string
-	InFlight                 []string
-	Next                     option.Option[workflow.Next]
+	Alive                   bool
+	Outcome                 option.Option[Outcome]
+	LogPath                 string
+	PushRefused             bool
+	PushDenied              []delivery.PathMatch
+	PushFailed              bool
+	PROpen                  bool
+	PRMerged                bool
+	PRClosedUnmerged        bool
+	IssueClosed             bool
+	Verdict                 option.Option[verdict.Result]
+	RefreshRefused          bool
+	RefreshRefusedReason    Reason
+	MidMerge                bool
+	ConflictsWithMain       bool
+	ConflictsWithMainReason Reason
+	ConflictingPeer         string
+	Question                string
+	InFlight                []string
+	Next                    option.Option[workflow.Next]
 }
 
 type Facts struct {
@@ -259,7 +254,7 @@ func statusFromRun(latest option.Option[RunFact], unlock Unlock, raise RaiseMode
 	case OutcomeCutFailed:
 		return Failed, "cutting the worktree failed", true
 	case OutcomeFailed:
-		if state, reason, ok := statusFromNext(run.Next); ok {
+		if state, reason, ok := statusFromNext(run.Next); ok && !run.IssueClosed {
 			return state, reason, true
 		}
 		fallthrough
@@ -286,7 +281,7 @@ func statusFromNext(next option.Option[workflow.Next]) (State, Reason, bool) {
 	}
 	switch n.Kind {
 	case workflow.NextPark:
-		return Failed, n.Reason, true
+		return Parked, n.Reason, true
 	case workflow.NextRun:
 		step, ok := n.Step.Get()
 		if !ok {
@@ -298,6 +293,7 @@ func statusFromNext(next option.Option[workflow.Next]) (State, Reason, bool) {
 		}
 		return Queued, Reason(reason), true
 	case workflow.NextDone:
+		return Built, "the factory returned Done", true
 	}
 	return StateUnknown, "", false
 }
@@ -325,12 +321,6 @@ func statusFromPush(run RunFact, unlock Unlock, raise RaiseMode) (State, Reason)
 		return ConflictsWithMain, run.ConflictsWithMainReason
 	case run.ConflictingPeer != "":
 		return PushPending, conflictingPeerReason(run.ConflictingPeer)
-	case run.Verify == VerifyRunning:
-		return Verifying, "verify command running"
-	case run.Verify == VerifyWaiting:
-		return WaitingToVerify, "verify command waiting for a slot"
-	case run.Verify == VerifyFailed:
-		return VerificationFailed, run.VerificationFailedReason
 	case run.PushRefused:
 		return PushRefused, refusedReason(run.PushDenied)
 	case run.PushFailed:
@@ -351,7 +341,7 @@ func statusFromPush(run RunFact, unlock Unlock, raise RaiseMode) (State, Reason)
 	case raise == RaiseManual:
 		return AwaitingPR, "agent finished with commits, waiting for you to raise the PR"
 	default:
-		return PushPending, "agent finished with commits, waiting to push"
+		return Built, "the factory returned Done, waiting for delivery"
 	}
 }
 

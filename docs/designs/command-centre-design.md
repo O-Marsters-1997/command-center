@@ -288,19 +288,13 @@ unconditional comparison would make `base moved` the steady state of every root 
 3. `git merge origin/<base_branch>`. **Conflict → `refresh conflicted`**: the worktree is
    left mid-merge, the verb is `abort` (`git merge --abort`), and the worktree path is shown as
    copy-paste text. The app has no resolve verb and composes no resolve prompt: the owner
-   resolves in that worktree, or the factory does when the conflict reaches it as input (§5a). A commit on the branch afterwards still passes `verify_command` before the push
-   step sees the tip (item 5).
+   resolves in that worktree, or the factory does when the conflict reaches it as input (§5a).
 4. On success the local tip differs from the pushed tip, so **the push step delivers it**
    (§3.8).
 5. **A clean merge or restack is not proof the result compiles** (issue #110): two chain-mates
    independently adding the same helper at different points in the same file merge with no
-   conflict at all, and only a real build catches the redeclaration. A repo naming
-   `verify_command` runs it in the worktree right there, before the push step ever sees the
-   new tip; a failure records `verification failed` and refuses the automatic push — `retry-push`
-   and `re-run` are the human's way past it, the same two verbs `push failed` offers. A repo
-   naming none is unaffected. The failure latches the same way `refresh refused` does: the
-   automatic pass never retries a tip it already marked failed, but a later push, or a fresh
-   restack that itself verifies clean, supersedes it without needing one.
+   conflict at all, and only a real build catches the redeclaration. Command Centre runs no
+   verification of its own: the factory's `check` step does (ADR 1).
 
 The repair is a merge, not a rebase: squash is **server-enforced** in both repos
 (`allow_merge_commit: false`, `allow_rebase_merge: false` — verified via API, and **asserted
@@ -405,8 +399,7 @@ gives orthogonal flags somewhere to live: draft-ness is a flag on a row, not a s
         running ──► checking ──► review me ──► merged
            │            │
            │            ├──► base moved ──(refresh)──► checking
-           │            │         ├──(conflict)──► refresh conflicted
-           │            │         └──(verify fails)──► verification failed
+           │            │         └──(conflict)──► refresh conflicted
            │            ├──► waiting on producer deploy ──► checking
            │            └──► needs you
            ├──► failed
@@ -433,11 +426,9 @@ own or parent PR closed unmerged:  a member that has RUN  ──► withdrawn
 | `base moved` | stacked base advanced past the recorded base SHA, or the parent merged (base now `main`) | **refresh**, re-run, follow-up |
 | `refresh conflicted` | `refresh`'s merge conflicted; worktree left mid-merge | abort |
 | `conflicts with main` | this branch's own merge-tree read against `origin/main` conflicts (ADR 3) | **refresh** |
-| `verification failed` | a clean merge or restack's configured `verify_command` failed (issue #110) | retry push, re-run, follow-up |
 | `waiting on producer deploy` | every gating check green except the cross-repo compat one | re-run, follow-up |
 | `needs you` | a verdict that needs a human, or a refresh the app declined | re-run, follow-up, kill |
 | `failed` | `treepad.New` failed (hooks, disk, base unresolvable), or a run died with nothing for the factory to continue from | re-run, follow-up |
-| `verifying` / `waiting to verify` | the factory's command step (the repo's `verify_command`) is running, or queued for a slot | none |
 | `built` | the factory returned `Done` and delivery has not yet pushed | none |
 | `parked` | the factory returned `Park(reason)`: it is out of fix rounds or cannot continue | re-run, follow-up |
 | `push failed` | push or `gh pr create` failed | **retry push** (no agent), re-run, follow-up |

@@ -89,7 +89,7 @@ SELECT t.url AS ticket_id, r.proc_started_at::timestamptz AS launched_at,
         + COALESCE((r.metrics->>'output')::bigint, 0))::bigint AS tokens
 FROM runs r
 JOIN tickets t ON t.url = r.ticket_id
-WHERE r.cause = 'ci_failed' AND r.proc_started_at IS NOT NULL
+WHERE r.input_kind = 'ci_log' AND r.proc_started_at IS NOT NULL
   AND (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
   AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
   AND (r.proc_started_at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date

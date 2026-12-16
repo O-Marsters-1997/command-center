@@ -10,11 +10,15 @@ cc-fake-gh no-prs
 
 exec cc import project:cross-repo
 exec cc tick --count 1
-exec cc request POST '/api/launch?ticket=https://github.com/sandbox-org/repo/issues/CC-1'
+# The default factory allows no fix rounds, so a red CI parks the ticket. This one allows one.
+exec cc request -json '{"document":"YXBpVmVyc2lvbjogY2N4L3YxCmtpbmQ6IFdvcmtmbG93Cm5hbWU6IGZpeGVzCmZhY3Rvcnk6CiAgbWF4Rml4Um91bmRzOiAxCiAgbWVzc2FnZXM6IGltcGxlbWVudAogIHN0ZXBzOgogICAgLSBuYW1lOiBpbXBsZW1lbnQKICAgICAgcmVzdW1lczogdHJ1ZQo="}' POST /api/workflows
+stdout '"changed":true'
+exec cc tick --count 1
+exec cc request POST '/api/launch?workflow=fixes&ticket=https://github.com/sandbox-org/repo/issues/CC-1'
 exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent-done.log 'commits.sh repo-cc-1-x'
-exec cc tick --count 1
+exec cc tick --count 3
 
 grep 'pr create --base main --head [^ ]+ --label keep-open --draft --title' $WORK/gh.log
 

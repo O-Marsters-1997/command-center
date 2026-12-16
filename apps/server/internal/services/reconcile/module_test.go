@@ -91,7 +91,7 @@ func TestModule_Frame(t *testing.T) {
 		t.Parallel()
 		limitedStore := cctest.Store(t)
 		limited := reconcile.New(
-			limitedStore, usage.New(cctest.Pool(limitedStore), nil), config.Config{MaxAgents: 1, MaxVerifies: 1},
+			limitedStore, usage.New(cctest.Pool(limitedStore), nil), config.Config{MaxAgents: 1, MaxCommands: 1},
 			reconcile.StaticWorkflows(reconciletest.Workflows(t)),
 		)
 		f, err := limited.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
@@ -99,7 +99,7 @@ func TestModule_Frame(t *testing.T) {
 			t.Fatalf("Frame: %v", err)
 		}
 		want := reconcile.FrameOf(f.Input, derive.Daemon{
-			MaxAgents: 1, MaxVerifies: 1,
+			MaxAgents: 1, MaxCommands: 1,
 		})
 		want.Settled = []store.SettledTicket{}
 		if diff := cmp.Diff(want, f, exportAll); diff != "" {
@@ -110,7 +110,8 @@ func TestModule_Frame(t *testing.T) {
 	t.Run("an owner override takes effect on the next frame and NULL leaves config", func(t *testing.T) {
 		t.Parallel()
 		st := cctest.Store(t)
-		m := reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{MaxAgents: 1, MaxVerifies: 2}, nil)
+		cfg := config.Config{MaxAgents: 1, MaxCommands: 2}
+		m := reconcile.New(st, usage.New(cctest.Pool(st), nil), cfg, reconciletest.BuiltinSource())
 		frame := func() reconcile.Frame {
 			f, err := m.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
 			if err != nil {
@@ -118,10 +119,10 @@ func TestModule_Frame(t *testing.T) {
 			}
 			return f
 		}
-		wantFor := func(agents, verifies int) reconcile.Frame {
+		wantFor := func(agents, commands int) reconcile.Frame {
 			f := frame()
 			want := reconcile.FrameOf(f.Input, derive.Daemon{
-				MaxAgents: agents, MaxVerifies: verifies,
+				MaxAgents: agents, MaxCommands: commands,
 			})
 			want.Settled = f.Settled
 			return want

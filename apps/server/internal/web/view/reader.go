@@ -32,33 +32,32 @@ func observeStaleAfter(interval time.Duration) time.Duration {
 }
 
 type Board struct {
-	Chrome           `tstype:",extends"`
-	Groups           []Group                           `json:"groups"`
-	Sections         []Section                         `json:"sections"`
-	Columns          []Section                         `json:"columns"`
-	Tabs             []FilterTab                       `json:"tabs"`
-	Context          RowContext                        `json:"context"`
-	BoardPath        string                            `json:"board_path"`
-	BoardPollSeconds int                               `json:"board_poll_seconds"`
-	Launched         option.Option[Age]                `json:"launched"`
-	TicketCount      int                               `json:"ticket_count"`
-	OpenCount        int                               `json:"open_count"`
-	FeatureCount     int                               `json:"feature_count"`
-	ProjectCount     int                               `json:"project_count"`
-	WaveCount        int                               `json:"wave_count"`
-	LaunchCount      int                               `json:"launch_count"`
-	Preview          LaunchPreviewView                 `json:"preview"`
-	Waves            []WaveView                        `json:"waves"`
-	Sub              string                            `json:"sub"`
-	Pct              int                               `json:"pct"`
-	Facts            []viewkit.Figure                  `json:"facts"`
-	Recent           []FeatureEvent                    `json:"recent"`
-	Features         []FeatureProgress                 `json:"features"`
-	WaveLine         string                            `json:"wave_line"`
-	Empty            option.Option[viewkit.EmptyState] `json:"empty"`
-	Done             option.Option[DoneTab]            `json:"done"`
-	DoneLink         option.Option[DoneLink]           `json:"done_link"`
-	Copy             BoardCopy                         `json:"copy"`
+	Chrome       `tstype:",extends"`
+	Groups       []Group                           `json:"groups"`
+	Sections     []Section                         `json:"sections"`
+	Columns      []Section                         `json:"columns"`
+	Tabs         []FilterTab                       `json:"tabs"`
+	Context      RowContext                        `json:"context"`
+	BoardPath    string                            `json:"board_path"`
+	Launched     option.Option[Age]                `json:"launched"`
+	TicketCount  int                               `json:"ticket_count"`
+	OpenCount    int                               `json:"open_count"`
+	FeatureCount int                               `json:"feature_count"`
+	ProjectCount int                               `json:"project_count"`
+	WaveCount    int                               `json:"wave_count"`
+	LaunchCount  int                               `json:"launch_count"`
+	Preview      LaunchPreviewView                 `json:"preview"`
+	Waves        []WaveView                        `json:"waves"`
+	Sub          string                            `json:"sub"`
+	Pct          int                               `json:"pct"`
+	Facts        []viewkit.Figure                  `json:"facts"`
+	Recent       []FeatureEvent                    `json:"recent"`
+	Features     []FeatureProgress                 `json:"features"`
+	WaveLine     string                            `json:"wave_line"`
+	Empty        option.Option[viewkit.EmptyState] `json:"empty"`
+	Done         option.Option[DoneTab]            `json:"done"`
+	DoneLink     option.Option[DoneLink]           `json:"done_link"`
+	Copy         BoardCopy                         `json:"copy"`
 
 	in    derive.Input
 	snap  derive.Snapshot
@@ -201,20 +200,19 @@ func (b Board) rowFor(ref SessionRef) (Row, bool) {
 var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
-	reconcile        *reconcile.Module
-	logs             harness.Logs
-	board            *published.Board
-	dataDir          string
-	spendLimit5h     int
-	boardPollSeconds int
-	spend            *SpendCache
-	insights         *insights.Module
-	review           *review.Module
-	usage            Spender
-	memory           *memorysvc.Module
-	repos            *repos.Module
-	disk             *published.DiskReadings
-	factory          *factory.Module
+	reconcile    *reconcile.Module
+	logs         harness.Logs
+	board        *published.Board
+	dataDir      string
+	spendLimit5h int
+	spend        *SpendCache
+	insights     *insights.Module
+	review       *review.Module
+	usage        Spender
+	memory       *memorysvc.Module
+	repos        *repos.Module
+	disk         *published.DiskReadings
+	factory      *factory.Module
 }
 
 func (r *Reader) UseFactory(f *factory.Module) { r.factory = f }
@@ -257,8 +255,7 @@ func rollupChecks(repos []repos.Repo, settings map[string]derive.RepoSettings) m
 }
 
 type ReaderSettings struct {
-	BoardPollSeconds int `json:"board_poll_seconds"`
-	SpendLimit5h     int `json:"spend_limit5h"`
+	SpendLimit5h int `json:"spend_limit5h"`
 }
 
 func NewReader(
@@ -272,16 +269,15 @@ func NewReader(
 	settings ReaderSettings,
 ) *Reader {
 	return &Reader{
-		reconcile:        rec,
-		logs:             logs,
-		board:            board,
-		usage:            spender,
-		memory:           mem,
-		repos:            repoSvc,
-		dataDir:          dataDir,
-		boardPollSeconds: settings.BoardPollSeconds,
-		spendLimit5h:     settings.SpendLimit5h,
-		spend:            NewSpendCache(logs),
+		reconcile:    rec,
+		logs:         logs,
+		board:        board,
+		usage:        spender,
+		memory:       mem,
+		repos:        repoSvc,
+		dataDir:      dataDir,
+		spendLimit5h: settings.SpendLimit5h,
+		spend:        NewSpendCache(logs),
 	}
 }
 
@@ -411,37 +407,36 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 	}
 	featureCount := distinctCount(scoped, func(r Row) string { return r.Feature })
 	return Board{
-		Recent:           recent,
-		Features:         features,
-		WaveLine:         waveLine(waves),
-		Empty:            empty,
-		Waves:            waves,
-		Sub:              fmt.Sprintf("%d of %d merged", merged, len(scoped)),
-		Pct:              pct,
-		Facts:            facts,
-		Context:          context,
-		Launched:         launched,
-		TicketCount:      len(scoped),
-		OpenCount:        openCount(scoped),
-		FeatureCount:     featureCount,
-		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
-		WaveCount:        derive.WaveCount(blocking),
-		LaunchCount:      len(launchable),
-		Preview:          launchPreviewView(f.snap, launchable, f.spent, f.now),
-		Chrome:           chrome,
-		Copy:             boardCopy(openCount(scoped), featureCount, len(scoped), chrome.RepoScope != ""),
-		Groups:           groups,
-		Sections:         filterSections(sections, params.Filter),
-		Columns:          columns,
-		Tabs:             filterTabs(sections, params, done.total),
-		Done:             done.tab,
-		DoneLink:         done.link,
-		BoardPath:        params.BoardPath(),
-		BoardPollSeconds: r.boardPollSeconds,
-		in:               f.in,
-		snap:             f.snap,
-		repos:            f.repos,
-		spent:            f.spent,
+		Recent:       recent,
+		Features:     features,
+		WaveLine:     waveLine(waves),
+		Empty:        empty,
+		Waves:        waves,
+		Sub:          fmt.Sprintf("%d of %d merged", merged, len(scoped)),
+		Pct:          pct,
+		Facts:        facts,
+		Context:      context,
+		Launched:     launched,
+		TicketCount:  len(scoped),
+		OpenCount:    openCount(scoped),
+		FeatureCount: featureCount,
+		ProjectCount: distinctCount(scoped, func(r Row) string { return r.Project }),
+		WaveCount:    derive.WaveCount(blocking),
+		LaunchCount:  len(launchable),
+		Preview:      launchPreviewView(f.snap, launchable, f.spent, f.now),
+		Chrome:       chrome,
+		Copy:         boardCopy(openCount(scoped), featureCount, len(scoped), chrome.RepoScope != ""),
+		Groups:       groups,
+		Sections:     filterSections(sections, params.Filter),
+		Columns:      columns,
+		Tabs:         filterTabs(sections, params, done.total),
+		Done:         done.tab,
+		DoneLink:     done.link,
+		BoardPath:    params.BoardPath(),
+		in:           f.in,
+		snap:         f.snap,
+		repos:        f.repos,
+		spent:        f.spent,
 	}, nil
 }
 

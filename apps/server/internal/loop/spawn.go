@@ -30,8 +30,7 @@ type spawnSpec struct {
 	resumeSessionID, message         string
 	workflow                         reconcile.Workflow
 	step                             reconcile.Step
-	verify                           []string
-	cause                            derive.FollowUpCause
+	command                          []string
 	review                           []derive.ReviewComment
 	input                            reconcile.Input
 	launchID                         int64
@@ -55,17 +54,9 @@ func (s start) spec(
 	return spawnSpec{
 		ticket: ticket, worktree: worktree, baseline: baseline, hash: hash,
 		kind: derive.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass), choice: launched.Choice,
-		workflow: s.workflow, step: s.step, verify: s.verify, input: s.input,
+		workflow: s.workflow, step: s.step, command: s.command, input: s.input,
 		launchID: s.launchID, round: s.round,
 	}
-}
-
-func agentPrompt(ticket reconcile.Ticket, launched derive.Ticket) string {
-	prompt := reconcile.Compose(launched)
-	if ticket.Body != "" {
-		prompt += "\n\n## Ticket\n\n" + ticket.Body
-	}
-	return prompt
 }
 
 func (l *Loop) launchEligible(
@@ -157,8 +148,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	ticket := spec.ticket
 	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, reconcile.RunSkeleton{
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
-		Choice: spec.choice, Session: spec.session(), Cause: spec.cause,
-		Step: spec.step.Name, Workflow: spec.workflow.Ref, Input: spec.input,
+		Choice: spec.choice, Session: spec.session(), Step: spec.step.Name, Workflow: spec.workflow.Ref, Input: spec.input,
 		LaunchID: spec.launchID, Round: spec.round,
 	})
 	if err != nil {
@@ -169,8 +159,8 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 		return id, fmt.Errorf("trace run %d: %w", runID, err)
 	}
 
-	if spec.step.Command != reconcile.CommandNone && len(spec.verify) == 0 {
-		return id, l.recordSkipped(ctx, ticket.URL, id)
+	if spec.step.Command != reconcile.CommandNone && len(spec.command) == 0 {
+		return id, l.recordSkipped(ctx, t, spec, id)
 	}
 
 	spawnCfg, err := l.spawnConfig(ctx, spec, runID, sessionID)
@@ -224,10 +214,8 @@ func (l *Loop) withDefaults(ctx context.Context, t *tick, spec spawnSpec) (spawn
 		}
 		w, ok := t.input.Workflows[ref]
 		if !ok {
-			var err error
-			if w, err = l.reconcile.CurrentWorkflow(ctx, config.DefaultWorkflow); err != nil {
-				return spec, fmt.Errorf("resolve default workflow: %w", err)
-			}
+			return spec, fmt.Errorf("ticket %s pins workflow %s r%d: %w",
+				url, ref.Name, ref.Revision, reconcile.ErrUnknownWorkflow)
 		}
 		spec.workflow = w
 		if spec.step.Name == "" {
@@ -236,9 +224,7 @@ func (l *Loop) withDefaults(ctx context.Context, t *tick, spec spawnSpec) (spawn
 	}
 	switch {
 	case spec.step.Command != reconcile.CommandNone:
-		if spec.kind != derive.RunKindVerify {
-			spec.kind = derive.RunKindCommand
-		}
+		spec.kind = derive.RunKindCommand
 		spec.choice = reconcile.AgentChoice{}
 	case spec.step.Model != "":
 		spec.choice = reconcile.AgentChoice{Model: spec.step.Model}
@@ -253,7 +239,7 @@ func (l *Loop) spawnConfig(
 ) (runner.SpawnConfig, error) {
 	step := spec.step
 	if step.Command != reconcile.CommandNone {
-		return runner.SpawnConfig{AgentCommand: spec.verify, WorktreePath: spec.worktree}, nil
+		return runner.SpawnConfig{AgentCommand: spec.command, WorktreePath: spec.worktree}, nil
 	}
 
 	prompt := spec.prompt
@@ -329,20 +315,35 @@ func (l *Loop) writeReviewAttachment(runID int64, comments []derive.ReviewCommen
 	return path, nil
 }
 
-func (l *Loop) recordSkipped(ctx context.Context, ticketURL string, id derive.RunID) error {
+func (l *Loop) recordSkipped(ctx context.Context, t *tick, spec spawnSpec, id derive.RunID) error {
+	url := spec.ticket.URL
+	run := reconcile.PendingRun{ID: int64(id), TicketID: url, Step: spec.step.Name, BaselineSHA: spec.baseline}
+	commits, err := l.commitsFor(ctx, t.input, spec.workflow, spec.step, run, spec.ticket, t.obs)
+	if err != nil {
+		return fmt.Errorf("commits for skipped run %d: %w", id, err)
+	}
+	evidence := reconcile.StepEvidence{ExitCode: option.Some(0), Commits: commits, Skipped: true}
+	stepRun := reconcile.StepRun{ID: id, Step: spec.step.Name, Evidence: evidence}
+	outcome := derive.Settled(spec.workflow, t.input.Passes[derive.TicketURL(url)], stepRun)
 	skipped := reconcile.Disposition{
-		RunID: id, Outcome: derive.OutcomePassed, ExitCode: option.Some(0), Cost: option.None[float64](),
-		EndedAt: l.clock.Now(), Skipped: true, Verdict: option.Some(reconcile.VerdictSkipped),
+		RunID: id, Outcome: outcome, ExitCode: option.Some(0), Cost: option.None[float64](),
+		EndedAt: l.clock.Now(), Skipped: true, Verdict: option.Some(reconcile.VerdictSkipped), Commits: commits,
 	}
 	if err := l.reconcile.RecordDisposition(ctx, skipped); err != nil {
 		return fmt.Errorf("record skipped run %d: %w", id, err)
 	}
-	return l.event(ctx, ticketURL, reconcile.EventRunDisposed, derive.OutcomePassed.String())
+	if err := l.event(ctx, url, reconcile.EventRunDisposed, outcome.String()); err != nil {
+		return err
+	}
+	if spec.launchID == 0 {
+		return nil
+	}
+	return l.recordFactoryOutcome(ctx, t.input, spec.workflow, run, evidence)
 }
 
 func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID int64, spawnErr error) error {
 	failed := reconcile.Disposition{
-		RunID: derive.RunID(runID), Outcome: derive.Disposition(0),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed,
 		ExitCode: option.None[int](), Cost: option.None[float64](), EndedAt: l.clock.Now(),
 	}
 	if err := l.reconcile.RecordDisposition(ctx, failed); err != nil {

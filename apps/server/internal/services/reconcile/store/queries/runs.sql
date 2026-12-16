@@ -1,10 +1,10 @@
 -- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key, launch_id, round)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, input_kind, input_key, launch_id, round)
 VALUES (
   sqlc.arg(ticket_id), sqlc.arg(kind), sqlc.arg(baseline_sha), sqlc.arg(prompt_hash),
   sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_revision),
   CASE WHEN sqlc.arg(new_session)::boolean THEN gen_random_uuid() ELSE sqlc.narg(session_id)::text::uuid END,
-  sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort), sqlc.narg(cause),
+  sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort),
   sqlc.arg(input_kind), sqlc.arg(input_key), sqlc.narg(launch_id), sqlc.arg(round)
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id;
 
@@ -53,27 +53,20 @@ SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
   COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
-WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id;
+WHERE ticket_id IS NOT NULL ORDER BY id;
 
 -- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,
-       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision, cause,
+       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision,
        COALESCE(metrics->'in_flight', '[]'::jsonb)::text AS in_flight
 FROM runs
-WHERE ticket_id IS NOT NULL AND kind <> 'verify'
+WHERE ticket_id IS NOT NULL
 ORDER BY ticket_id, id DESC;
 
--- name: ListLatestVerifyRuns :many
-SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path, outcome
-FROM runs
-WHERE ticket_id IS NOT NULL AND kind = 'verify' AND (pgid IS NOT NULL OR outcome IS NOT NULL)
-ORDER BY ticket_id, id DESC;
-
--- name: AutoHistories :many
-SELECT r.ticket_id::text AS ticket_id, COUNT(*)::int AS rounds,
-  (ARRAY_AGG(COALESCE(r.baseline_sha, '') ORDER BY r.id DESC))[1]::text AS last_tip
+-- name: FedTips :many
+SELECT r.ticket_id::text AS ticket_id, (ARRAY_AGG(r.input_key ORDER BY r.id DESC))[1]::text AS tip
 FROM runs r
-WHERE r.cause IS NOT NULL
+WHERE r.input_kind = 'ci_log'
   AND COALESCE(r.proc_started_at, r.ended_at, 'infinity'::timestamptz) > COALESCE((
     SELECT MAX(e.at) FROM events e
     WHERE e.ticket_id = r.ticket_id AND e.kind = 'verdict_transition' AND e.detail LIKE 'review_me:%'

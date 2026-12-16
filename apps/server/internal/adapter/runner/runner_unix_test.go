@@ -98,7 +98,7 @@ func TestProcessRunner_Spawn(t *testing.T) {
 		}
 		worktree := gittest.Init(t)
 		settings := writeFile(t, "{}")
-		prompt := writeFile(t, "/implement sandbox://CC-1")
+		prompt := writeFile(t, "Build sandbox://CC-1")
 		cfg := spawnConfig(t, script, worktree, settings, prompt)
 		cfg.WorktreePath = worktree
 		cfg.SettingsPath = settings

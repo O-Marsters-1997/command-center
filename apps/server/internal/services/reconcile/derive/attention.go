@@ -16,14 +16,14 @@ func attentionFor(state State) Attention {
 	case AwaitingInput:
 		return AttentionAsked
 	case Failed, PushRefused, PushFailed, ConflictsWithMain, RefreshConflicted,
-		CIFailed, VerificationFailed, NeedsYou, Parked:
+		CIFailed, NeedsYou, Parked:
 		return AttentionStuck
 	case ReviewMe:
 		return AttentionReview
 	case AwaitingPR, BaseMoved, Withdrawn, IssueClosed:
 		return AttentionHousekeeping
 	case StateUnknown, Blocked, Ready, Queued, Running, PushPending, Checking, PRMerged, Cancelled,
-		WaitingOnProducerDeploy, Verifying, WaitingToVerify, Built:
+		WaitingOnProducerDeploy, Built:
 		return AttentionNone
 	}
 	return AttentionNone

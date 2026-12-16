@@ -52,28 +52,9 @@ type Harness interface {
 	Reap(pid int) (exitCode int, ok bool)
 	Resumable(sessionID string) bool
 	Outcome(run RunFiles) (Outcome, error)
-	Transcript(run RunFiles) (Transcript, error)
 	LocalRequests(from, to time.Time) ([]spend.Request, error)
 	Statusline(payload []byte) ([]spend.Reading, error)
 }
-
-type Transcript struct {
-	Events []TranscriptEvent
-}
-
-type TranscriptKind string
-
-const (
-	KindSkill  TranscriptKind = "skill"
-	KindFile   TranscriptKind = "file"
-	KindTool   TranscriptKind = "tool"
-	KindFail   TranscriptKind = "fail"
-	KindPass   TranscriptKind = "pass"
-	KindSay    TranscriptKind = "say"
-	KindCmd    TranscriptKind = "cmd"
-	KindRecord TranscriptKind = "record"
-	KindCommit TranscriptKind = "commit"
-)
 
 type DiffOp string
 
@@ -91,21 +72,6 @@ type DiffLine struct {
 type Diff struct {
 	Lines          []DiffLine
 	Added, Removed int
-}
-
-type TranscriptEvent struct {
-	At          time.Duration
-	Kind        TranscriptKind
-	Tool        string
-	Detail      string
-	CallID      string
-	Output      string
-	OutputLines int
-	Diff        Diff
-	Done        bool
-	ExitCode    int
-	Interrupted bool
-	Elapsed     time.Duration
 }
 
 var ErrNoParseableLines = errors.New("no parseable lines")

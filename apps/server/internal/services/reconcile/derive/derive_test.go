@@ -207,11 +207,11 @@ func deriveWorkflowPass(t *testing.T) {
 			state: derive.Queued, reason: "next step: fix (fix round 1)", wantFlown: true,
 		},
 		{
-			name: "exhausted fix rounds fail naming the step", ran: v1.Ref, launched: v1.Ref, last: run("check", failed),
+			name: "exhausted fix rounds park naming the step", ran: v1.Ref, launched: v1.Ref, last: run("check", failed),
 			pass: []workflow.StepRun{
 				run("read", passed), run("check", failed), run("fix", passed), run("check", failed),
 			},
-			state: derive.Failed, reason: "step check",
+			state: derive.Parked, reason: "step check",
 		},
 		{
 			name: "later steps stay on the pass's first revision after a newer launch pin",
@@ -235,9 +235,9 @@ func deriveWorkflowPass(t *testing.T) {
 			launched: v1r2.Ref, state: derive.Queued, reason: "waiting for a slot", wantFlown: true,
 		},
 		{
-			name: "a failed single-step workflow keeps its own reason",
+			name: "a failed single-step workflow parks like any other",
 			ran:  v0.Ref, launched: v1.Ref, last: run("implement", failed),
-			pass: []workflow.StepRun{run("implement", failed)}, state: derive.Failed, reason: "no commits after",
+			pass: []workflow.StepRun{run("implement", failed)}, state: derive.Parked, reason: "step implement ended failed",
 		},
 	}
 	for _, tt := range tests {

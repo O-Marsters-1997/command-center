@@ -60,8 +60,8 @@ func TestLoad(t *testing.T) {
 	t.Parallel()
 
 	type fields struct {
-		Port, MaxAgents, SpendLimit5h, BoardPollSeconds int
-		AgentCommand                                    []string
+		Port, MaxAgents, SpendLimit5h int
+		AgentCommand                  []string
 	}
 	tests := []struct {
 		name string
@@ -71,55 +71,50 @@ func TestLoad(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: fields{Port: 7777, MaxAgents: 1, BoardPollSeconds: 5, AgentCommand: defaultAgentCommand},
+			want: fields{Port: 7777, MaxAgents: 1, AgentCommand: defaultAgentCommand},
 		},
 		{
 			name: "an old [[task]] block is ignored",
 			body: "max_agents = 2\nport = 8080\n\n[[task]]\nticket_url = \"sandbox://CC-1\"\nrepo = \"cc-sandbox\"\n",
-			want: fields{Port: 8080, MaxAgents: 2, BoardPollSeconds: 5, AgentCommand: defaultAgentCommand},
+			want: fields{Port: 8080, MaxAgents: 2, AgentCommand: defaultAgentCommand},
 		},
 		{
 			name: "spend_limit_5h",
 			body: "spend_limit_5h = 80\n",
-			want: fields{Port: 7777, MaxAgents: 1, SpendLimit5h: 80, BoardPollSeconds: 5, AgentCommand: defaultAgentCommand},
-		},
-		{
-			name: "board_poll_seconds",
-			body: "board_poll_seconds = 1\n",
-			want: fields{Port: 7777, MaxAgents: 1, BoardPollSeconds: 1, AgentCommand: defaultAgentCommand},
+			want: fields{Port: 7777, MaxAgents: 1, SpendLimit5h: 80, AgentCommand: defaultAgentCommand},
 		},
 		{
 			name: "a configured agent_command replaces the default outright",
 			body: agentCommandLine(t, withRequiredParts("my-agent", "--model", "claude-opus-5")),
 			want: fields{
-				Port: 7777, MaxAgents: 1, BoardPollSeconds: 5,
+				Port: 7777, MaxAgents: 1,
 				AgentCommand: withRequiredParts("my-agent", "--model", "claude-opus-5"),
 			},
 		},
 		{
 			name: "an explicit empty agent_command stays empty",
 			body: "agent_command = []\n",
-			want: fields{Port: 7777, MaxAgents: 1, BoardPollSeconds: 5, AgentCommand: []string{}},
+			want: fields{Port: 7777, MaxAgents: 1, AgentCommand: []string{}},
 		},
 		{
 			name: "max_turns appends --max-turns",
 			body: "max_turns = 40\n",
 			want: fields{
-				Port: 7777, MaxAgents: 1, BoardPollSeconds: 5,
+				Port: 7777, MaxAgents: 1,
 				AgentCommand: append(slices.Clone(defaultAgentCommand), "--max-turns", "40"),
 			},
 		},
 		{
 			name: "max_turns leaves an empty agent_command empty",
 			body: "max_turns = 40\nagent_command = []\n",
-			want: fields{Port: 7777, MaxAgents: 1, BoardPollSeconds: 5, AgentCommand: []string{}},
+			want: fields{Port: 7777, MaxAgents: 1, AgentCommand: []string{}},
 		},
 		{
 			name: "CC_AGENT_COMMAND overrides the configured one",
 			body: agentCommandLine(t, withRequiredParts("claude", "-p", "{prompt}")),
 			env:  envWithAgentCommand(t, withRequiredParts("caffeinate", "-i", "claude", "-p", "{prompt}")),
 			want: fields{
-				Port: 7777, MaxAgents: 1, BoardPollSeconds: 5,
+				Port: 7777, MaxAgents: 1,
 				AgentCommand: withRequiredParts("caffeinate", "-i", "claude", "-p", "{prompt}"),
 			},
 		},
@@ -138,7 +133,7 @@ func TestLoad(t *testing.T) {
 			}
 			got := fields{
 				Port: cfg.Port, MaxAgents: cfg.MaxAgents, SpendLimit5h: cfg.SpendLimit5h,
-				BoardPollSeconds: cfg.BoardPollSeconds, AgentCommand: cfg.AgentCommand,
+				AgentCommand: cfg.AgentCommand,
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("Load(%q) mismatch (-want +got):\n%s", tt.body, diff)
@@ -173,15 +168,15 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
-	t.Run("max_verifies defaults to 1 and loads", func(t *testing.T) {
+	t.Run("max_commands defaults to 1 and loads", func(t *testing.T) {
 		t.Parallel()
-		for body, want := range map[string]int{"": 1, "max_verifies = 3\n": 3} {
+		for body, want := range map[string]int{"": 1, "max_commands = 3\n": 3} {
 			cfg, err := config.Load(writeConfig(t, body, testEnv))
 			if err != nil {
 				t.Fatalf("Load(%q) error = %v", body, err)
 			}
-			if cfg.MaxVerifies != want {
-				t.Errorf("Load(%q) MaxVerifies = %d, want %d", body, cfg.MaxVerifies, want)
+			if cfg.MaxCommands != want {
+				t.Errorf("Load(%q) MaxCommands = %d, want %d", body, cfg.MaxCommands, want)
 			}
 		}
 	})
@@ -250,11 +245,10 @@ func TestLoad(t *testing.T) {
 			want []string
 		}{
 			{"port and max_agents together", "port = 0\nmax_agents = 0\n", []string{"port", "max_agents"}},
-			{"max_verifies zero", "max_verifies = 0\n", []string{"max_verifies"}},
+			{"max_commands zero", "max_commands = 0\n", []string{"max_commands"}},
 			{"port above range", "port = 70000\n", []string{"port"}},
 			{"spend_limit_5h above 100", "spend_limit_5h = 101\n", []string{"spend_limit_5h"}},
 			{"spend_limit_5h negative", "spend_limit_5h = -1\n", []string{"spend_limit_5h"}},
-			{"board_poll_seconds zero", "board_poll_seconds = 0\n", []string{"board_poll_seconds"}},
 			{"max_turns negative", "max_turns = -3\n", []string{"max_turns"}},
 			{
 				"argv missing parts", "agent_command = [\"claude\"]\n",
@@ -262,10 +256,10 @@ func TestLoad(t *testing.T) {
 			},
 			{
 				name: "all at once",
-				body: "port = 0\nmax_agents = 0\nspend_limit_5h = 200\nboard_poll_seconds = 0\n" +
+				body: "port = 0\nmax_agents = 0\nspend_limit_5h = 200\n" +
 					"max_turns = -1\nagent_command = [\"x\"]\n",
 				want: []string{
-					"port", "max_agents", "spend_limit_5h", "board_poll_seconds", "max_turns",
+					"port", "max_agents", "spend_limit_5h", "max_turns",
 					claude.RequiredCommandParts[0],
 				},
 			},

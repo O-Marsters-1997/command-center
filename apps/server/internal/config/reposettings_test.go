@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
@@ -14,7 +15,7 @@ func TestReadRepoSettings(t *testing.T) {
 	t.Parallel()
 
 	type result struct {
-		Settings config.RepoSettings
+		Settings derive.RepoSettings
 		Source   config.Source
 	}
 
@@ -24,7 +25,7 @@ func TestReadRepoSettings(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ReadRepoSettings() error = %v", err)
 		}
-		want := result{Settings: config.RepoSettings{Tracker: "github"}, Source: config.SourceDefaults}
+		want := result{Settings: derive.RepoSettings{Tracker: "github"}, Source: config.SourceDefaults}
 		if diff := cmp.Diff(want, result{settings, source}); diff != "" {
 			t.Errorf("ReadRepoSettings() mismatch (-want +got):\n%s", diff)
 		}
@@ -54,11 +55,11 @@ all_of = [{ success = "Lint" }, { any_of = [{ success = "A" }, { author = "bot" 
 			t.Fatalf("ReadRepoSettings() error = %v", err)
 		}
 		want := result{
-			Settings: config.RepoSettings{
+			Settings: derive.RepoSettings{
 				Tracker: "linear", Stacking: true, CompatCheck: "compat", MergifySHA: "sha256:1",
 				Deny: []string{"go.mod"}, MCP: []string{"twenty", "codegraph"}, VerifyCommand: []string{"go", "vet"},
-				Raise: config.RaiseManual,
-				Insights: config.InsightsSettings{
+				Raise: derive.RaiseManual,
+				Insights: derive.InsightsSettings{
 					Stages: []string{"grill", "tdd"}, RollupChecks: []string{"gate", "*-all"},
 				},
 				Checks: verdict.Predicate{AllOf: []verdict.Predicate{

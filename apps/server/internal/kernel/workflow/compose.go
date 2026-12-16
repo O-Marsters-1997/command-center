@@ -1,8 +1,6 @@
 package workflow
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -35,19 +33,6 @@ type AgentChoice struct {
 	Effort option.Option[Effort]
 }
 
-func Compose(t Ticket) string {
-	prompt := "/implement " + string(t.URL)
-	if t.WorkedExampleBranch != "" {
-		prompt += fmt.Sprintf(
-			"\n\n## Worked example: %[1]s\n\nRead the diff:\n\n    git diff %[2]s...%[1]s",
-			t.WorkedExampleBranch, repo.DefaultBaseBranch)
-	}
-	if t.LaunchContext != "" {
-		prompt += "\n\n## Launch context\n\n" + t.LaunchContext
-	}
-	return prompt
-}
-
 func ComposeBase(t Ticket, baseBranch string, blockersMerged bool) string {
 	note := fmt.Sprintf("\n\n## Base branch\n\nThis worktree was cut from `origin/%s`.", baseBranch)
 	switch {
@@ -63,20 +48,6 @@ func ComposeBase(t Ticket, baseBranch string, blockersMerged bool) string {
 type RedCheck struct {
 	Name       string
 	DetailsURL string
-}
-
-const ciLogLines = 200
-
-func ComposeCILog(check, log string) string {
-	lines := strings.Split(strings.TrimRight(log, "\n"), "\n")
-	lines = lines[max(0, len(lines)-ciLogLines):]
-	return fmt.Sprintf("## Failed CI log: %s\n\nLast %d lines of the failed log:\n\n```\n%s\n```",
-		check, ciLogLines, strings.Join(lines, "\n"))
-}
-
-func ComposeCILogUnavailable(check string) string {
-	return fmt.Sprintf("## Failed CI log: %s\n\n"+
-		"The failed log could not be retrieved. Treat the CI failure as unverified: you have not seen the log.", check)
 }
 
 func ComposeAsking(questionPath string) string {
@@ -115,9 +86,4 @@ func (in Input) Section() string {
 	case InputNone:
 	}
 	return ""
-}
-
-func Hash(composed string) string {
-	sum := sha256.Sum256([]byte(composed))
-	return hex.EncodeToString(sum[:])
 }

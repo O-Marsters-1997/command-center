@@ -153,6 +153,58 @@ func TestWorkflow_Next_input(t *testing.T) {
 			t.Fatalf("Next = %+v, want run fix", got)
 		}
 	})
+	t.Run("red CI counts against the fix rounds", func(t *testing.T) {
+		t.Parallel()
+		ci := workflow.Input{Kind: workflow.InputCILog, Key: "c9", CILog: option.Some("boom")}
+		fix := workflow.StepRun{Step: "fix", Evidence: ok, Input: workflow.InputCILog}
+		tests := []struct {
+			name      string
+			maxRounds int
+			fixRuns   int
+			noFix     bool
+			kind      workflow.NextKind
+			round     int
+		}{
+			{name: "first round", maxRounds: 2, kind: workflow.NextRun, round: 1},
+			{name: "last round", maxRounds: 2, fixRuns: 1, kind: workflow.NextRun, round: 2},
+			{name: "budget spent", maxRounds: 2, fixRuns: 2, kind: workflow.NextPark},
+			{name: "no maxFixRounds parks", maxRounds: 0, kind: workflow.NextPark},
+			{name: "no onFailure step parks without maxFixRounds", maxRounds: 0, noFix: true, kind: workflow.NextPark},
+			{name: "no onFailure step runs messages within budget", maxRounds: 1, noFix: true, kind: workflow.NextRun, round: 1},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				w := testWorkflow()
+				w.MaxFixRounds = tt.maxRounds
+				if tt.noFix {
+					w.OnFailure = option.None[workflow.StepName]()
+				}
+				h := append([]workflow.StepRun{}, history...)
+				for range tt.fixRuns {
+					h = append(h, fix)
+				}
+				got := w.Next(h, ci)
+				if got.Kind != tt.kind || got.Round != tt.round {
+					t.Errorf("Next = %+v, want kind %v round %d", got, tt.kind, tt.round)
+				}
+			})
+		}
+	})
+	t.Run("red CI rounds survive the messages step being the first step", func(t *testing.T) {
+		t.Parallel()
+		w := workflow.Workflow{
+			MaxFixRounds: 2,
+			Messages:     "implement",
+			Steps:        []workflow.Step{{Name: "implement", Resumes: true}},
+		}
+		ci := workflow.StepRun{Step: "implement", Evidence: ok, Input: workflow.InputCILog}
+		h := []workflow.StepRun{{Step: "implement", Evidence: ok}, ci, ci}
+		got := w.Next(h, workflow.Input{Kind: workflow.InputCILog, Key: "c9", CILog: option.Some("boom")})
+		if got.Kind != workflow.NextPark {
+			t.Errorf("Next = %+v, want park", got)
+		}
+	})
 	t.Run("an answered input is ignored", func(t *testing.T) {
 		t.Parallel()
 		answered := append([]workflow.StepRun{}, history...)
@@ -226,6 +278,29 @@ func TestComposeStep(t *testing.T) {
 	}
 }
 
+func TestComposeStep_ticketSections(t *testing.T) {
+	t.Parallel()
+
+	ticket := workflow.Ticket{
+		URL: "sandbox://CC-2", WorkedExampleBranch: "cc-1-first", LaunchContext: "prefer table tests",
+	}
+	got := workflow.ComposeStep(ticket, workflow.Step{Prompt: "Do the thing."}, nil)
+
+	rest := got
+	for _, want := range []string{
+		"sandbox://CC-2", "## Worked example: cc-1-first", "git diff main...cc-1-first", "prefer table tests",
+	} {
+		i := strings.Index(rest, want)
+		if i < 0 {
+			t.Fatalf("ComposeStep() = %q, want %q in order", got, want)
+		}
+		rest = rest[i+len(want):]
+	}
+	if strings.Contains(got, "/implement") {
+		t.Errorf("ComposeStep() = %q, want no /implement instruction", got)
+	}
+}
+
 func TestWorkflow_Next_pullRequest(t *testing.T) {
 	t.Parallel()
 
@@ -265,4 +340,39 @@ func TestWorkflow_Next_pullRequest(t *testing.T) {
 			t.Errorf("Next() = %+v, want done with no PR", got)
 		}
 	})
+}
+
+func TestWorkflow_Next_finalCheck(t *testing.T) {
+	t.Parallel()
+
+	w := workflow.Workflow{Steps: []workflow.Step{
+		{Name: "implement"},
+		{Name: "check", Command: workflow.CommandVerify},
+	}}
+	implement := workflow.StepRun{Step: "implement", Evidence: workflow.StepEvidence{Commits: 1}}
+	check := func(e workflow.StepEvidence) []workflow.StepRun {
+		return []workflow.StepRun{implement, {Step: "check", Evidence: e}}
+	}
+
+	tests := []struct {
+		name string
+		pass []workflow.StepRun
+		want workflow.NextKind
+	}{
+		{"a passing check is done", check(workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1}), workflow.NextDone},
+		{
+			"a skipped check is done",
+			check(workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1, Skipped: true}),
+			workflow.NextDone,
+		},
+		{"a failing check parks", check(workflow.StepEvidence{ExitCode: option.Some(1), Commits: 1}), workflow.NextPark},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := w.Next(tt.pass, workflow.Input{}); got.Kind != tt.want {
+				t.Errorf("Next kind = %v, want %v", got.Kind, tt.want)
+			}
+		})
+	}
 }

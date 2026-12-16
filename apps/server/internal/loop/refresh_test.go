@@ -74,7 +74,7 @@ func newStackedFixture(t *testing.T, repoPath string, store *storepkg.Store, at 
 		t.Fatalf("UpsertTickets(parent, child): %v", err)
 	}
 	dispositionAsPushed(t, store, parent.URL, at)
-	dispositionAsPushed(t, store, child.URL, at)
+	dispositionAsPushedUnder(t, store, child.URL, at, fixRef)
 	mainSHA := gittest.Run(t, repoPath, "rev-parse", "origin/main")
 	parentPush := storepkg.Push{
 		Ticket: rderive.TicketURL(parent.URL), Tip: rderive.SHA(parentTip0), BaseSHA: rderive.SHA(mainSHA),
@@ -451,7 +451,7 @@ func TestRefresh(t *testing.T) {
 		t.Cleanup(pool.Close)
 		lp := newLoopWithDeps(store, loop.Deps{
 			Repos: repos.New(pool, nil, nil, nil, nil), Observe: lift(observe),
-			Reconcile: reconcile.New(store, usage.New(pool, nil), cfg, nil),
+			Reconcile: reconcile.New(store, usage.New(pool, nil), cfg, reconciletest.BuiltinSource()),
 			Clock:     fixedClock(at.Add(time.Minute)), Config: cfg, Workspace: ws, Runner: runner.ProcessRunner{},
 		})
 		runOnce(t, lp)

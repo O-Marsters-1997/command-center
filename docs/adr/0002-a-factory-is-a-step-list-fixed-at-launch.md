@@ -41,9 +41,11 @@ validates a bundle (the YAML plus every prompt it references) against `ccx schem
 it in Postgres, content-addressed by hash. `ccx workflow preview` stores a draft and renders it in the
 browser beside a diff against the published version, and `publish` moves the workflow name's pointer
 to it. The built-in factories ship as YAML embedded in the binary and are seeded as published
-versions. Reading a config repo directly and storing bundles in object storage were rejected: the
-first forces every user to keep one, and a bundle is kilobytes that a launch must pin in the same
-transaction.
+versions. The default, `v0`, is a real factory of two steps: an `implement` agent step with its own
+prompt, then a `check` command step that runs the repo's `verify_command`, or records a skipped run
+when none is set. A failing check parks the ticket. Reading a config repo directly and storing
+bundles in object storage were rejected: the first forces every user to keep one, and a bundle is
+kilobytes that a launch must pin in the same transaction.
 
 **A launch fixes each ticket's factory, and nothing re-resolves it.** At launch confirm each ticket
 resolves its binding ([ADR 11](0011-launches-fill-slots-oldest-first.md)) to a published version, and

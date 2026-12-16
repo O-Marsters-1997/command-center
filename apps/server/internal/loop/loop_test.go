@@ -299,7 +299,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		dispositionAsPushed(t, store, tickets[0].URL, testAt)
-		authoriseTicket(t, store, tickets[1].URL, composeHash(tickets[1].URL), testAt)
+		authoriseTicket(t, store, tickets[1].URL, factoryHash("v0"), testAt)
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: tickets[0].URL, Verb: "re-run", At: testAt})
 
 		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
@@ -336,6 +336,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef,
+			Step: "check",
 		})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
@@ -349,7 +350,9 @@ func TestLoop_RunOnce(t *testing.T) {
 
 		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
-		lp := newLoop(store, observing(obs), fixedClock(testAt.Add(time.Minute)), cfg, ws, &runnertest.Runner{},
+		finished := &runnertest.Runner{}
+		finished.Exit(4242, 0)
+		lp := newLoop(store, observing(obs), fixedClock(testAt.Add(time.Minute)), cfg, ws, finished,
 			loop.WithForge(forge))
 		runOnce(t, lp)
 
@@ -453,7 +456,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			Config: cfg, Workspace: ws, Runner: fake, Repos: reposModule,
 		}, loop.WithForge(forge))
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
-		authoriseTicket(t, store, issue.URL, composeHash(issue.URL), at)
+		authoriseTicket(t, store, issue.URL, factoryHash("v0"), at)
 		tick := func(n int) {
 			t.Helper()
 			for range n {
@@ -470,7 +473,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		fake.Exit(1, 0)
 		branch := gittest.Run(t, spawns[0].WorktreePath, "branch", "--show-current")
 		forge.Seed(ghtest.Seed{Checkouts: map[string]string{spawns[0].WorktreePath: branch}})
-		tick(4)
+		tick(5)
 		listed, err := forge.List(t.Context(), root, []string{branch})
 		if err != nil {
 			t.Fatalf("List() error = %v", err)
@@ -501,7 +504,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("ticks on the injected clock without sleeping", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, reconciletest.BuiltinSource())
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -533,7 +536,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("a hold expiring before the timer wakes the loop at the expiry", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, reconciletest.BuiltinSource())
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		reconciletest.Verb(t, store, storepkg.VerbRequest{
 			Ticket: "sandbox://1", Verb: derive.VerbRemoveWorktree, At: testAt, HoldUntil: testAt.Add(5 * time.Second),
@@ -563,7 +566,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("a nudge ticks at once and mid-tick nudges coalesce", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, reconciletest.BuiltinSource())
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -620,7 +623,7 @@ func TestLoop_Run(t *testing.T) {
 		spender := usage.New(cctest.Pool(store), nil)
 		server := web.NewServer(web.Deps{
 			Logger: discardLog, Usage: spender, Clock: clock, Nudger: lp.Nudger(),
-			Reconcile: reconcile.New(store, spender, config.Config{}, nil),
+			Reconcile: reconcile.New(store, spender, config.Config{}, reconciletest.BuiltinSource()),
 		})
 		stop := runLoop(t.Context(), t, lp)
 		t.Cleanup(stop)

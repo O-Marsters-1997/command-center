@@ -32,7 +32,6 @@ func TestRulesFor(t *testing.T) {
 		Checks:      map[string]verdict.Predicate{"a": {Success: "CI"}, "b": {}, "c": {}},
 		MergifySHA:  map[string]string{"a": "sha256:1", "b": "", "c": ""},
 		CompatCheck: map[string]string{"a": "compat", "b": "", "c": ""},
-		Verify:      map[string]bool{"a": true, "b": false, "c": false},
 		Raise: map[string]derive.RaiseMode{
 			"a": derive.RaiseManual, "b": derive.RaiseAuto, "c": derive.RaiseAuto,
 		},

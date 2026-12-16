@@ -200,7 +200,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 	if seams.Observe == nil {
 		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg, logger)
 	}
-	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
+	readerSettings := view.ReaderSettings{SpendLimit5h: cfg.SpendLimit5h}
 	reader := view.NewReader(
 		reconcileModule, seams.Logs, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings,
 	)
@@ -215,7 +215,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 	diskReadings := published.NewDiskReadings()
 	server := web.NewServer(web.Deps{
 		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Build: Build(), Nudger: lp.Nudger(), Disk: diskReadings,
-		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
+		SpendLimit5h: cfg.SpendLimit5h,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
 		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Harness: seams.Harness, Logs: seams.Logs,
 		Reconcile: reconcileModule, Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule,

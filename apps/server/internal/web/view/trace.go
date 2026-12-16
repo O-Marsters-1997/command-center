@@ -121,7 +121,7 @@ func buildTrace(ticket string, runs []reconcile.TraceRun, events []reconcile.Eve
 		case reconcile.EventUnknown, reconcile.EventPushRefused, reconcile.EventPushFailed,
 			reconcile.EventImportRefused, reconcile.EventRemoveWorktreeRefused, reconcile.EventVerdictTransition,
 			reconcile.EventTickError, reconcile.EventRefreshRefused, reconcile.EventRefreshConflicted,
-			reconcile.EventRefreshed, reconcile.EventRestacked, reconcile.EventVerificationFailed,
+			reconcile.EventRefreshed, reconcile.EventRestacked,
 			reconcile.EventRetargeted, reconcile.EventRetargetFailed, reconcile.EventChecksLanded,
 			reconcile.EventRunLaunched, reconcile.EventRunDisposed, reconcile.EventCutFailed,
 			reconcile.EventSpawnFailed, reconcile.EventWorktreeRemoved, reconcile.EventLaunchCancelled,

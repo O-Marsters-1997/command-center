@@ -8,6 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo"
 )
 
 type StepName string
@@ -129,7 +130,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	}
 	pass := w.Pass(history)
 	if in.Kind != InputNone && !answered(history, in) {
-		return w.answer(pass, in)
+		return w.answer(history, pass, in)
 	}
 	if len(pass) == 0 {
 		return runStep(w.Steps[0], 0)
@@ -170,7 +171,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	switch {
 	case last.Evidence.Asked:
 		return park(last.Step, last.Evidence)
-	case final && last.Evidence.Commits > 0:
+	case final && last.Evidence.Commits > 0 && (cur.Unwrap().Command == CommandNone || passed):
 		return Next{Kind: NextDone, PR: w.pullRequestOf(pass)}
 	case final:
 		return park(last.Step, last.Evidence)
@@ -202,7 +203,7 @@ func (w Workflow) pullRequestOf(pass []StepRun) option.Option[delivery.PullReque
 	return none
 }
 
-func (w Workflow) answer(pass []StepRun, in Input) Next {
+func (w Workflow) answer(history, pass []StepRun, in Input) Next {
 	target := w.Messages
 	if in.Kind == InputCILog && w.OnFailure.IsSome() {
 		target = w.OnFailure.Unwrap()
@@ -212,6 +213,24 @@ func (w Workflow) answer(pass []StepRun, in Input) Next {
 		return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf("no step takes %s input", in.Kind))}
 	}
 	n := Next{Kind: NextRun, Step: step, Input: in, Resume: option.None[string]()}
+	if in.Kind == InputCILog {
+		rounds := 0
+		for _, r := range history {
+			if r.Input == InputCILog {
+				rounds++
+			}
+		}
+		for _, r := range pass {
+			if r.Input != InputCILog && w.OnFailure.IsSome() && r.Step == target {
+				rounds++
+			}
+		}
+		if rounds >= w.MaxFixRounds {
+			return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf(
+				"CI still failing after %d fix rounds", rounds))}
+		}
+		n.Round = rounds + 1
+	}
 	if step.Unwrap().Resumes {
 		n.Resume = w.Session(pass)
 	}
@@ -260,6 +279,10 @@ func ComposeStep(t Ticket, step Step, pass []StepRun) string {
 	var b strings.Builder
 	b.WriteString(step.Prompt)
 	fmt.Fprintf(&b, "\n\n## Ticket\n\n%s", t.URL)
+	if t.WorkedExampleBranch != "" {
+		fmt.Fprintf(&b, "\n\n## Worked example: %[1]s\n\nRead the diff:\n\n    git diff %[2]s...%[1]s",
+			t.WorkedExampleBranch, repo.DefaultBaseBranch)
+	}
 	if t.LaunchContext != "" {
 		b.WriteString("\n\n## Launch context\n\n" + t.LaunchContext)
 	}

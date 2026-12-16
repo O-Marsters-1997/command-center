@@ -29,7 +29,7 @@ grep -count=1 'commits_slow.sh .*repo-cc-1-x' $WORK/agent.log
 
 exec touch $WORK/agent-release
 cc-wait agent-done.log 'commits_slow.sh' 2
-exec cc tick --count 1
+exec cc tick --count 3
 
 # Both push. The producer has no gating edge, so its pull request opens normally; the consumer's
 # does, so its own opens as a draft (issue #57).

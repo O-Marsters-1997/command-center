@@ -23,7 +23,6 @@ import (
 
 type reconciler interface {
 	Load(ctx context.Context) (derive.Input, error)
-	CurrentWorkflow(ctx context.Context, name string) (reconcile.Workflow, error)
 	ResolveWorkflow(ctx context.Context, subject factory.Subject) (reconcile.Workflow, error)
 	Frame(ctx context.Context, now time.Time, obs, prev derive.Observation) (reconcile.Frame, error)
 
@@ -76,7 +75,6 @@ type forge interface {
 	CloseIssue(ctx context.Context, repoPath, issueURL string) error
 	FailedLog(ctx context.Context, repoPath, detailsURL string) (string, error)
 	Attempt(ctx context.Context, repoPath, detailsURL string) (int, error)
-	Rerun(ctx context.Context, repoPath, detailsURL string) error
 }
 
 type worktrees interface {

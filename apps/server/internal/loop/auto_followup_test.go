@@ -2,16 +2,20 @@ package loop_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 )
+
+const fixRounds = 2
 
 type recordingNotifier struct{ titles []string }
 
@@ -22,15 +26,16 @@ func (n *recordingNotifier) Notify(_ context.Context, title, _ string) error {
 
 func (f *pushFixture) seedAutoCIFailed(t *testing.T, autoRounds int) {
 	t.Helper()
-	for range autoRounds {
+	for i := range autoRounds {
 		if _, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: f.Ticket.URL, Kind: derive.RunKindFollowUp, BaselineSHA: "older-tip", PromptHash: "h",
-			Cause: derive.CauseCIFailed, Workflow: defaultRef,
+			Workflow: fixRef, Input: workflow.Input{Kind: workflow.InputCILog, Key: fmt.Sprintf("older-%d", i)},
 		}); err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
 	}
-	dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
+	dispositionAsPushedUnder(t, f.Store, f.Ticket.URL, testAt, fixRef)
+	pinFixWorkflow(t, f.Store, f.Ticket.URL, testAt)
 	reconciletest.Pushed(t, f.Store, reconciletest.PushedOpts{
 		URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 	})
@@ -65,22 +70,19 @@ func TestAutoFollowUp_CIFailed(t *testing.T) {
 		if !strings.Contains(spawns[0].Prompt, "## Failed CI") {
 			t.Errorf("prompt = %q, want the factory's CI input section", spawns[0].Prompt)
 		}
-		if n := len(f.Forge.Calls("Rerun")); n != 0 {
-			t.Errorf("Rerun calls = %d, want 0", n)
-		}
 		in, err := f.Store.PlanInput(t.Context())
 		if err != nil {
 			t.Fatalf("PlanInput: %v", err)
 		}
-		if got := in.Auto[derive.TicketURL(f.Ticket.URL)]; got.Rounds != 1 || got.LastTip == "" {
-			t.Errorf("auto history = %+v, want one round with a tip", got)
+		if got := in.FedTips[derive.TicketURL(f.Ticket.URL)]; got != "cc-1-tip" {
+			t.Errorf("fed tip = %q, want cc-1-tip", got)
 		}
 	})
 
 	t.Run("notifies once on parking, across ticks and a restart", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		f.seedAutoCIFailed(t, derive.MaxAutoRounds)
+		f.seedAutoCIFailed(t, fixRounds)
 		notes := &recordingNotifier{}
 		f.reset(testAt, &runnertest.Runner{}, loop.WithNotifier(notes))
 		f.tick(t)
@@ -99,7 +101,7 @@ func TestAutoFollowUp_CIFailed(t *testing.T) {
 	t.Run("starts nothing once the rounds are spent", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		f.seedAutoCIFailed(t, derive.MaxAutoRounds)
+		f.seedAutoCIFailed(t, fixRounds)
 		fake := &runnertest.Runner{}
 		f.reset(testAt, fake)
 		f.tick(t)

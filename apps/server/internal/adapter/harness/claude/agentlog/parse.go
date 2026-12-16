@@ -118,15 +118,6 @@ func Parse(r io.Reader) (Run, error) {
 	return run, nil
 }
 
-// ParseLine returns the renderable events from one stream-json line.
-func ParseLine(line []byte) []Event {
-	parsed, err := decode(line)
-	if err != nil {
-		return nil
-	}
-	return parsed.events()
-}
-
 func answerCmd(p *Phase, done Event) bool {
 	for i, e := range p.Events {
 		if e.Kind == Cmd && !e.Done && e.CallID == done.CallID {
