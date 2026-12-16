@@ -945,6 +945,38 @@ export interface Params {
 }
 
 //////////
+// source: plan.go
+
+export interface PlanPage {
+  feature: string;
+  version: number /* int */;
+  state: string;
+  spec_ref: string;
+  planner: WorkflowRef;
+  graph: FeatureGraph;
+  tickets: PlanTicketView[];
+  refusal: string;
+  versions: PlanVersionRef[];
+  timeline: TimelineEntry[];
+  verbs: string[];
+}
+export interface PlanTicketView {
+  key: string;
+  repo: string;
+  title: string;
+  body: string;
+  blocked_by: string[];
+}
+export interface PlanVersionRef {
+  version: number /* int */;
+  state: string;
+}
+export interface FeatureGraph {
+  nodes: string[];
+  edges: string[][];
+}
+
+//////////
 // source: rail.go
 
 export type RailGroupKey = string;

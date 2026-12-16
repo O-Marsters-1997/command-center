@@ -16,6 +16,9 @@
         },
         "factory": {
           "$ref": "#/$defs/FactoryDoc"
+        },
+        "planner": {
+          "$ref": "#/$defs/Option[github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive.PlannerDoc]"
         }
       },
       "additionalProperties": false,
@@ -38,6 +41,9 @@
         "messages": {
           "type": "string"
         },
+        "pullRequest": {
+          "type": "string"
+        },
         "steps": {
           "items": {
             "$ref": "#/$defs/StepDoc"
@@ -51,6 +57,11 @@
         "maxFixRounds",
         "steps"
       ]
+    },
+    "Option[github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive.PlannerDoc]": {
+      "properties": {},
+      "additionalProperties": false,
+      "type": "object"
     },
     "StepDoc": {
       "properties": {

@@ -7,6 +7,8 @@ import (
 
 type TicketURL string
 
+type Repo string
+
 type SHA string
 
 type RunID int64

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 )
 
 type Kind string
@@ -26,6 +27,19 @@ type Ticket struct {
 type Source interface {
 	Features(ctx context.Context) ([]Feature, error)
 	Tickets(ctx context.Context, feature string) ([]Ticket, error)
+}
+
+type NewIssue struct {
+	Repo   kernel.Repo
+	Title  string
+	Body   string
+	Labels []string
+}
+
+type Tracker interface {
+	Source
+	CreateIssue(ctx context.Context, issue NewIssue) (kernel.TicketURL, error)
+	AddBlockedBy(ctx context.Context, ticket, blocker kernel.TicketURL) error
 }
 
 func Resolve(cli gh.CLI) Resolver {

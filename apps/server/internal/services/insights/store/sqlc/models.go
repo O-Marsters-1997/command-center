@@ -89,6 +89,21 @@ type Meta struct {
 	Value json.RawMessage
 }
 
+type Plan struct {
+	ID               int64
+	Feature          string
+	Version          int32
+	SpecRef          string
+	Spec             string
+	Workflow         string
+	WorkflowRevision int32
+	State            string
+	Plan             json.RawMessage
+	Refusal          pgtype.Text
+	CreatedAt        pgtype.Timestamptz
+	DecidedAt        pgtype.Timestamptz
+}
+
 type Project struct {
 	ID        int64
 	Name      string
@@ -165,6 +180,7 @@ type Run struct {
 	Commits          int32
 	Round            int32
 	Verdict          pgtype.Text
+	PlanID           pgtype.Int8
 }
 
 type SettledTicket struct {
@@ -240,4 +256,5 @@ type WorkflowStep struct {
 	Prompt   pgtype.Text
 	Writes   bool
 	Resumes  bool
+	Section  string
 }

@@ -22,10 +22,15 @@ const (
 )
 
 type Document struct {
-	APIVersion string     `yaml:"apiVersion" json:"apiVersion"`
-	Kind       string     `yaml:"kind" json:"kind"`
-	Name       string     `yaml:"name" json:"name"`
-	Factory    FactoryDoc `yaml:"factory" json:"factory"`
+	APIVersion string                    `yaml:"apiVersion" json:"apiVersion"`
+	Kind       string                    `yaml:"kind" json:"kind"`
+	Name       string                    `yaml:"name" json:"name"`
+	Factory    FactoryDoc                `yaml:"factory" json:"factory"`
+	Planner    option.Option[PlannerDoc] `yaml:"planner,omitempty" json:"planner,omitempty"`
+}
+
+type PlannerDoc struct {
+	Steps []StepDoc `yaml:"steps" json:"steps"`
 }
 
 type FactoryDoc struct {

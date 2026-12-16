@@ -89,6 +89,21 @@ type Meta struct {
 	Value json.RawMessage
 }
 
+type Plan struct {
+	ID               int64
+	Feature          string
+	Version          int32
+	SpecRef          string
+	Spec             string
+	Workflow         string
+	WorkflowRevision int32
+	State            string
+	Plan             json.RawMessage
+	Refusal          sql.NullString
+	CreatedAt        time.Time
+	DecidedAt        sql.NullTime
+}
+
 type Project struct {
 	ID        int64
 	Name      string
@@ -165,6 +180,7 @@ type Run struct {
 	Commits          int32
 	Round            int32
 	Verdict          sql.NullString
+	PlanID           sql.NullInt64
 }
 
 type SettledTicket struct {
@@ -240,4 +256,5 @@ type WorkflowStep struct {
 	Prompt   sql.NullString
 	Writes   bool
 	Resumes  bool
+	Section  string
 }
