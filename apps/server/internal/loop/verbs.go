@@ -267,7 +267,7 @@ func (l *Loop) removeWorktreeOne(
 	refuse := func(reason string, unpushed ...kernel.SHA) (handled, error) {
 		detail, err := reconcile.RemoveWorktreeRefusedPayload{Reason: reason, Unpushed: unpushed}.Encode()
 		if err != nil {
-			return handled{}, err
+			return handled{}, fmt.Errorf("encode remove worktree refused payload: %w", err)
 		}
 		return failedWith(reason), l.event(ctx, url, reconcile.EventRemoveWorktreeRefused, detail)
 	}
@@ -314,7 +314,7 @@ func (l *Loop) removeWorktreeOne(
 
 	detail, err := removed.Encode()
 	if err != nil {
-		return handled{}, err
+		return handled{}, fmt.Errorf("encode worktree removed payload: %w", err)
 	}
 	if err := l.event(ctx, url, reconcile.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
@@ -344,14 +344,7 @@ func (l *Loop) removeWorktree(
 	case git.RemovableByForce:
 		removed.Proof = proofForced
 	case git.NotRemovable:
-		commits, err := git.UnpushedCommits(ctx, repoPath, ticket.Branch)
-		if err != nil {
-			return removed, "", nil, fmt.Errorf("name unpushed commits for %s: %w", url, err)
-		}
-		for _, c := range commits {
-			unpushed = append(unpushed, kernel.SHA(c))
-		}
-		return removed, "worktree holds unpushed commits", unpushed, nil
+		return unpushedRefusal(ctx, removed, repoPath, ticket)
 	case git.RemovalUnknown:
 		return removed, "", nil, fmt.Errorf("check unpushed commits for %s: removal state is unknown", url)
 	}
@@ -367,10 +360,26 @@ func (l *Loop) removeWorktree(
 		l.logger.Warn("post hook failed after removing worktree", "ticket", url, "err", err)
 	case errors.Is(err, treepad.ErrDirty):
 		return removed, "worktree is dirty", nil, nil
+	case errors.Is(err, treepad.ErrUnpushed):
+		return unpushedRefusal(ctx, removed, repoPath, ticket)
 	case err != nil:
 		return removed, err.Error(), nil, nil
 	}
 	return removed, "", nil, nil
+}
+
+func unpushedRefusal(
+	ctx context.Context, removed reconcile.WorktreeRemovedPayload, repoPath string, ticket derive.Ticket,
+) (reconcile.WorktreeRemovedPayload, string, []kernel.SHA, error) {
+	commits, err := git.UnpushedCommits(ctx, repoPath, ticket.Branch)
+	if err != nil {
+		return removed, "", nil, fmt.Errorf("name unpushed commits for %s: %w", ticket.URL, err)
+	}
+	unpushed := make([]kernel.SHA, len(commits))
+	for i, c := range commits {
+		unpushed[i] = kernel.SHA(c)
+	}
+	return removed, "worktree holds unpushed commits", unpushed, nil
 }
 
 func (l *Loop) pruneRunLogs(ids []derive.RunID) {

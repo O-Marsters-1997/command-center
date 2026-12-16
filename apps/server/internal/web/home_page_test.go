@@ -30,12 +30,14 @@ func TestHome(t *testing.T) {
 	home := homeJSON(t, newServer(railStore(t, true), testNow))
 
 	t.Run("lists the running ticket", func(t *testing.T) {
+		t.Parallel()
 		if len(home.Running) != 1 || home.Running[0].Ref != "#CC-3" {
 			t.Errorf("running = %+v, want #CC-3 only", home.Running)
 		}
 	})
 
 	t.Run("shows usage dollars beside the limits", func(t *testing.T) {
+		t.Parallel()
 		if home.Usage.Spent.Label != "Spent this window" || home.Usage.Spent.Sub != "0 merged" {
 			t.Errorf("spent = %+v, want the window spend with 0 merged", home.Usage.Spent)
 		}
@@ -45,6 +47,7 @@ func TestHome(t *testing.T) {
 	})
 
 	t.Run("an empty inbox carries its message", func(t *testing.T) {
+		t.Parallel()
 		if len(home.Needs) != 0 || home.Empty.Needs == "" {
 			t.Errorf("needs = %+v, empty = %q, want no items and a message", home.Needs, home.Empty.Needs)
 		}

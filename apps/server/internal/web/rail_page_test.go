@@ -247,7 +247,8 @@ func TestRail(t *testing.T) {
 
 		form := removeWorktreeForm()
 		form.Set("ticket", "repo#CC-1")
-		rec := do(t, server, http.MethodPost, "/api/verb", req{Form: form, Header: http.Header{"Accept": {"application/json"}}})
+		jsonHeader := http.Header{"Accept": {"application/json"}}
+		rec := do(t, server, http.MethodPost, "/api/verb", req{Form: form, Header: jsonHeader})
 		var queued view.Queued
 		if err := json.Unmarshal([]byte(rec.Body), &queued); err != nil || rec.Code != http.StatusOK || queued.Intent == 0 {
 			t.Fatalf("POST /api/verb by handle = %d %q, want 200 with an intent", rec.Code, rec.Body)

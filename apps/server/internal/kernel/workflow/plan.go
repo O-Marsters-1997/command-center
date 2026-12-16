@@ -41,7 +41,10 @@ func (p PlanFile) Validate() error {
 	for _, t := range p.Tickets {
 		for _, b := range t.BlockedBy {
 			if _, ok := keys[b]; !ok && !strings.HasPrefix(b, "https://") {
-				return &PlanError{Reason: fmt.Sprintf("ticket %s is blocked by %s, which is neither a key in the plan nor a ticket URL", t.Key, b)}
+				reason := fmt.Sprintf(
+					"ticket %s is blocked by %s, which is neither a key in the plan nor a ticket URL", t.Key, b,
+				)
+				return &PlanError{Reason: reason}
 			}
 		}
 	}

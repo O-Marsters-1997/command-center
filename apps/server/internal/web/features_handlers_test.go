@@ -34,7 +34,8 @@ func TestFeatures(t *testing.T) {
 		}
 
 		conflict := &storepkg.FeatureConflictError{URL: ticketURL, Existing: "project:x", Importing: "project:y"}
-		if err := store.RecordImportRefusal(ctx, "project:y", "acme/search", conflict.URL, conflict.Error(), testNow); err != nil {
+		err := store.RecordImportRefusal(ctx, "project:y", "acme/search", conflict.URL, conflict.Error(), testNow)
+		if err != nil {
 			t.Fatalf("RecordImportRefusal(project:y): %v", err)
 		}
 

@@ -36,7 +36,12 @@ func (r *Reader) FeaturePreview(feature, workflow string) (FeaturePreview, error
 	if err != nil {
 		return FeaturePreview{}, fmt.Errorf("load snapshot: %w", err)
 	}
-	out := FeaturePreview{Feature: feature, Workflow: workflow, ReadyNow: []FeaturePreviewTicket{}, OnUnlock: []FeaturePreviewTicket{}}
+	out := FeaturePreview{
+		Feature:  feature,
+		Workflow: workflow,
+		ReadyNow: []FeaturePreviewTicket{},
+		OnUnlock: []FeaturePreviewTicket{},
+	}
 	titles := map[derive.TicketURL]string{}
 	var picks []derive.TicketURL
 	for _, e := range snap.Entries {

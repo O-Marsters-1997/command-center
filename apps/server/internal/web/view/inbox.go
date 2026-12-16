@@ -119,6 +119,7 @@ func (r *Reader) Inbox(ctx context.Context, now time.Time, after uint64) (Inbox,
 			inbox.Counts.NeedYou++
 		case derive.AttentionWithYou:
 			inbox.Counts.WithYou++
+		case derive.AttentionNone, derive.AttentionHousekeeping:
 		}
 	}
 	return inbox, nil

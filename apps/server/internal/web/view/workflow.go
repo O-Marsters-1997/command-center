@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 type WorkflowPreview struct {

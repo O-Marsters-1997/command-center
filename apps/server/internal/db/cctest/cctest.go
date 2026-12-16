@@ -345,7 +345,7 @@ func seedBuiltinWorkflows(ctx context.Context, dsn string) error {
 		return fmt.Errorf("open seed pool: %w", err)
 	}
 	defer pool.Close()
-	if err := factory.New(pool).ApplyBuiltins(ctx); err != nil {
+	if err := factory.New(pool, time.Now).ApplyBuiltins(ctx); err != nil {
 		return fmt.Errorf("seed builtin workflows: %w", err)
 	}
 	return nil

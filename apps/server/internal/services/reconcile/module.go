@@ -11,10 +11,10 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
@@ -137,6 +137,13 @@ func pinnedRefs(in derive.Input) []workflow.Ref {
 
 func (m *Module) ConfigDaemon() derive.Daemon { return m.base }
 
+func ApplyOwner(base derive.Daemon, owner settings.Owner) derive.Daemon {
+	base.MaxAgents = owner.MaxAgents.UnwrapOr(base.MaxAgents)
+	base.MaxVerifies = owner.MaxVerifies.UnwrapOr(base.MaxVerifies)
+	base.SpendLimit5h = owner.SpendLimit5h.UnwrapOr(base.SpendLimit5h)
+	return base
+}
+
 func (m *Module) Load(ctx context.Context) (derive.Input, error) {
 	in, err := m.PlanInput(ctx)
 	if err != nil {
@@ -173,7 +180,7 @@ func (m *Module) Frame(ctx context.Context, now time.Time, obs, prev derive.Obse
 	if err != nil {
 		return Frame{}, fmt.Errorf("load owner settings: %w", err)
 	}
-	f := FrameOf(in, settings.Apply(m.base, owner))
+	f := FrameOf(in, ApplyOwner(m.base, owner))
 	f.Settled = settled.Tickets
 	return f, nil
 }

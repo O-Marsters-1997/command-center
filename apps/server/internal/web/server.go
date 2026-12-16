@@ -138,7 +138,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
 	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
-	mux.Handle("GET /api/workflows",s.handle(s.handleWorkflowList))
+	mux.Handle("GET /api/workflows", s.handle(s.handleWorkflowList))
 	mux.Handle("POST /api/workflows", s.handle(s.handleWorkflowApply))
 	mux.Handle("POST /api/plans", s.handle(s.handlePlanStart))
 	mux.Handle("GET /api/plans/{feature}", s.handle(s.handlePlanPage))
@@ -484,7 +484,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		for i, ref := range requested {
 			ticket, err := view.ResolveTicketRef(snap, ref)
 			if err != nil {
-				return err
+				return fmt.Errorf("resolve ticket %q: %w", ref, err)
 			}
 			requested[i] = string(ticket)
 		}
@@ -505,7 +505,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	} else {
 		resolved, err := s.view.ResolveTickets(ctx, requested)
 		if err != nil {
-			return err
+			return fmt.Errorf("resolve workflows: %w", err)
 		}
 		for u, res := range resolved {
 			workflows[u] = res.Workflow.Name
@@ -636,7 +636,7 @@ func (s *Server) verb(ctx context.Context, in verbForm) (verbDone, error) {
 	}
 	ticket, err := view.ResolveTicketRef(snap, in.Ticket)
 	if err != nil {
-		return verbDone{}, err
+		return verbDone{}, fmt.Errorf("resolve ticket %q: %w", in.Ticket, err)
 	}
 	if err := requireOffer(snap, ticket, verb); err != nil {
 		return verbDone{}, err

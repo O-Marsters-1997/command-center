@@ -8,8 +8,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
@@ -150,7 +150,9 @@ func deriveWorkflowPass(t *testing.T) {
 	v1r2 := workflow.Workflow{
 		Ref: workflow.Ref{Name: "v1", Revision: 2}, Hash: "h1b", Steps: []workflow.Step{{Name: "scout"}, {Name: "pr"}},
 	}
-	v0 := workflow.Workflow{Ref: workflow.Ref{Name: "v0", Revision: 1}, Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
+	v0 := workflow.Workflow{
+		Ref: workflow.Ref{Name: "v0", Revision: 1}, Hash: "h0", Steps: []workflow.Step{{Name: "implement"}},
+	}
 	workflows := map[workflow.Ref]workflow.Workflow{v0.Ref: v0, v1.Ref: v1, v1r2.Ref: v1r2}
 	tk := ticket("1", "cc-1-first")
 	passed, failed := 1, 0
@@ -233,7 +235,8 @@ func deriveWorkflowPass(t *testing.T) {
 			launched: v1r2.Ref, state: derive.Queued, reason: "waiting for a slot", wantFlown: true,
 		},
 		{
-			name: "a failed single-step workflow keeps its own reason", ran: v0.Ref, launched: v1.Ref, last: run("implement", failed),
+			name: "a failed single-step workflow keeps its own reason",
+			ran:  v0.Ref, launched: v1.Ref, last: run("implement", failed),
 			pass: []workflow.StepRun{run("implement", failed)}, state: derive.Failed, reason: "no commits after",
 		},
 	}

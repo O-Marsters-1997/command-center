@@ -101,8 +101,4 @@ func featureTitle(r Row) string {
 	return strings.TrimPrefix(cmp.Or(r.Feature, r.Repo), "project:")
 }
 
-func compareMarks(a, b viewkit.ProjectMark) int {
-	return cmp.Or(compareFold(a.Name, b.Name), cmp.Compare(a.Name, b.Name))
-}
-
 func compareFold(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) }

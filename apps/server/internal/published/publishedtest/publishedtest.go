@@ -21,7 +21,10 @@ func Publish(ctx context.Context, rec *reconcile.Module, board *published.Board,
 	if err != nil {
 		return fmt.Errorf("frame at %v: %w", now, err)
 	}
-	return board.Publish(ctx, f)
+	if err := board.Publish(ctx, f); err != nil {
+		return fmt.Errorf("publish frame: %w", err)
+	}
+	return nil
 }
 
 func Board(t *testing.T, rec *reconcile.Module, now time.Time) *published.Board {

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 )
 
 type Intent struct {

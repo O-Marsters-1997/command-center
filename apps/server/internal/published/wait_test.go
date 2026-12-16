@@ -43,7 +43,7 @@ func TestBoard_Wait(t *testing.T) {
 				t.Fatalf("Publish: %v", err)
 			}
 			got := make(chan *published.Frame)
-			go func() { got <- b.Wait(context.Background(), 1) }()
+			go func() { got <- b.Wait(t.Context(), 1) }()
 			synctest.Wait()
 			if err := b.Publish(t.Context(), reconcile.Frame{}); err != nil {
 				t.Fatalf("Publish: %v", err)
@@ -59,7 +59,7 @@ func TestBoard_Wait(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			b := published.New(stream.Discard{})
 			got := make(chan *published.Frame)
-			go func() { got <- b.Wait(context.Background(), 0) }()
+			go func() { got <- b.Wait(t.Context(), 0) }()
 			synctest.Wait()
 			if err := b.Publish(t.Context(), reconcile.Frame{}); err != nil {
 				t.Fatalf("Publish: %v", err)

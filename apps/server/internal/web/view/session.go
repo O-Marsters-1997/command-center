@@ -20,7 +20,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
-	insderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
@@ -482,7 +481,7 @@ func weekShare(pct float64) string {
 	if pct <= 0 {
 		return ""
 	}
-	return insights.FormatMetric(insderive.MetricPct, pct) + " of the week"
+	return insights.FormatMetric(insights.MetricPct, pct) + " of the week"
 }
 
 type StageTime struct {
@@ -600,7 +599,7 @@ func (s SessionInsights) StageTimeRows() []StageTime {
 		byName[name] += run.EndedAt.Sub(run.StartedAt)
 	}
 	for i := range rows {
-		rows[i].Time = insights.FormatMetric(insderive.MetricWall, byName[rows[i].Name].Seconds())
+		rows[i].Time = insights.FormatMetric(insights.MetricWall, byName[rows[i].Name].Seconds())
 	}
 	return rows
 }
@@ -609,7 +608,7 @@ func (s SessionInsights) StageRows() []insights.StageRow { return insights.Stage
 
 func (s SessionInsights) RunRows() []RunRow {
 	rows := make([]RunRow, len(s.Report.Runs))
-	multiTurn := slices.ContainsFunc(s.Report.Runs, func(r insderive.RunFact) bool {
+	multiTurn := slices.ContainsFunc(s.Report.Runs, func(r insights.RunFact) bool {
 		return r.Kind == string(rderive.RunKindFollowUp)
 	})
 	turn := 1

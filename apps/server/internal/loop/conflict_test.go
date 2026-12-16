@@ -41,7 +41,8 @@ func TestLoop_conflict(t *testing.T) {
 		t.Fatalf("spawns after the conflicted refresh = %d, want 1", got)
 	}
 
-	if got := fake.Spawns()[0].Prompt; !strings.Contains(got, "## Merge conflict") || !strings.Contains(got, "shared.txt") {
+	got := fake.Spawns()[0].Prompt
+	if !strings.Contains(got, "## Merge conflict") || !strings.Contains(got, "shared.txt") {
 		t.Errorf("conflict run prompt = %q, want the merge conflict section naming shared.txt", got)
 	}
 

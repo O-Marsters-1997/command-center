@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow/plan-file",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow/plan-file",
   "$ref": "#/$defs/PlanFile",
   "$defs": {
     "PlanFile": {

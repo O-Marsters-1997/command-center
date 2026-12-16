@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -27,7 +28,7 @@ func TestBindEndpoints_status(t *testing.T) {
 	t.Parallel()
 	st := openStore(t)
 	pool := cctest.Pool(st)
-	fac := factory.New(pool)
+	fac := factory.New(pool, time.Now)
 	if err := fac.ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins: %v", err)
 	}
@@ -70,11 +71,12 @@ func TestLaunchModal_bindings(t *testing.T) {
 		storepkg.Ticket{URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2", Feature: "project:y"},
 	)
 	pool := cctest.Pool(st)
-	fac := factory.New(pool)
+	fac := factory.New(pool, time.Now)
 	if err := fac.ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins: %v", err)
 	}
-	if err := fac.Bind(t.Context(), factory.Binding{Level: factory.LevelFeature, Target: "project:y", Workflow: "v1"}); err != nil {
+	binding := factory.Binding{Level: factory.LevelFeature, Target: "project:y", Workflow: "v1"}
+	if err := fac.Bind(t.Context(), binding); err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
 	hub := stream.NewHub()

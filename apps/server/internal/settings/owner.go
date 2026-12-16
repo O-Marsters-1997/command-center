@@ -8,7 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
 // Owner holds the owner's overrides; None means config.toml applies.
@@ -39,15 +39,18 @@ func (o Owner) With(k Key, raw string) (Owner, error) {
 		}
 		o.FollowUpEffort = option.Some(e)
 		return o, nil
+	case MaxAgents, MaxVerifies, SpendLimit5h:
+		n, err := strconv.Atoi(raw)
+		if err != nil {
+			return o, apperr.Invalid(fmt.Sprintf("%s must be a whole number", d.Label))
+		}
+		if n < d.Min || n > d.Max {
+			return o, apperr.Invalid(fmt.Sprintf("%s must be between %d and %d", d.Label, d.Min, d.Max))
+		}
+		return o.setInt(k, option.Some(n)), nil
+	case AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
 	}
-	n, err := strconv.Atoi(raw)
-	if err != nil {
-		return o, apperr.Invalid(fmt.Sprintf("%s must be a whole number", d.Label))
-	}
-	if n < d.Min || n > d.Max {
-		return o, apperr.Invalid(fmt.Sprintf("%s must be between %d and %d", d.Label, d.Min, d.Max))
-	}
-	return o.setInt(k, option.Some(n)), nil
+	return o, apperr.Invalid(fmt.Sprintf("%s cannot be changed here", k))
 }
 
 func (o Owner) Without(k Key) Owner {
@@ -56,8 +59,11 @@ func (o Owner) Without(k Key) Owner {
 		o.FollowUpModel = option.None[string]()
 	case FollowUpEffort:
 		o.FollowUpEffort = option.None[workflow.Effort]()
+	case MaxAgents, MaxVerifies, SpendLimit5h:
+		o = o.setInt(k, option.None[int]())
+	case AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
 	}
-	return o.setInt(k, option.None[int]())
+	return o
 }
 
 func (o Owner) Get(k Key) option.Option[string] {
@@ -74,6 +80,7 @@ func (o Owner) Get(k Key) option.Option[string] {
 		if e, ok := o.FollowUpEffort.Get(); ok {
 			return option.Some(string(e))
 		}
+	case AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
 	}
 	return option.None[string]()
 }
@@ -93,6 +100,7 @@ func (o Owner) setInt(k Key, v option.Option[int]) Owner {
 		o.MaxVerifies = v
 	case SpendLimit5h:
 		o.SpendLimit5h = v
+	case FollowUpModel, FollowUpEffort, AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
 	}
 	return o
 }

@@ -23,7 +23,9 @@ entrypoint and sees only the exported API of `apps/server`.
   the tick derives from all of it in one Frame.
 - **View-model builders stay in the `web` shell**, because the shared view types carry reconcile
   vocabulary.
-- **The kernel never imports a service.** Store privacy is enforced by depguard: only a service's own
+- **The kernel never imports a service.** Vocabulary that more than one service speaks, such as
+  `kernel/workflow` and `kernel/delivery`, lives in the kernel, not in the service that wrote it
+  first. Store privacy is enforced by depguard: only a service's own
   `store` imports its generated sqlc package, and no service imports another's `store`.
 - **One module, one binary, one database**, with migrations in one goose directory. Multiple Go
   modules were rejected because `go.mod` is denied to agent pushes.

@@ -13,9 +13,9 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
@@ -76,7 +76,7 @@ func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
 	if spec.input.Kind != reconcile.InputNone {
 		detail, err := reconcile.InputReceivedPayload{Kind: string(spec.input.Kind), Key: spec.input.Key}.Encode()
 		if err != nil {
-			return err
+			return fmt.Errorf("encode input received payload: %w", err)
 		}
 		if err := l.event(ctx, url, reconcile.EventInputReceived, detail); err != nil {
 			return err
@@ -87,7 +87,7 @@ func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
 		Step: string(spec.step.Name), Round: spec.round, InputKey: spec.input.Key,
 	}.Encode()
 	if err != nil {
-		return err
+		return fmt.Errorf("encode step queued payload: %w", err)
 	}
 	if err := l.event(ctx, url, reconcile.EventStepQueued, detail); err != nil {
 		return fmt.Errorf("record step queued for %s: %w", url, err)
@@ -116,11 +116,11 @@ func (l *Loop) recordFactoryOutcome(
 		detail, err = reconcile.FactoryParkedPayload{
 			Workflow: w.Ref.Name, Revision: w.Ref.Revision, Reason: string(next.Reason),
 		}.Encode()
-	default:
+	case reconcile.NextRun:
 		return nil
 	}
 	if err != nil {
-		return err
+		return fmt.Errorf("encode %s payload: %w", kind, err)
 	}
 	if err := l.event(ctx, run.TicketID, kind, detail); err != nil {
 		return fmt.Errorf("record %s for run %d: %w", kind, run.ID, err)
@@ -250,7 +250,7 @@ func (l *Loop) pullRequest(
 	}
 	subjects, err := git.CommitSubjects(ctx, repoPath, "origin/"+base, t.Branch)
 	if err != nil {
-		return delivery.PullRequest{}, err
+		return delivery.PullRequest{}, fmt.Errorf("read commit subjects: %w", err)
 	}
 	commits := make([]delivery.Commit, len(subjects))
 	for i, s := range subjects {

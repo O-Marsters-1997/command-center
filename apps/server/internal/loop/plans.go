@@ -34,14 +34,14 @@ func (l *Loop) discardPlan(ctx context.Context, feature string) (handled, error)
 	case errors.Is(err, reconcile.ErrNoPlan):
 		return failedWith("the feature has no plan"), nil
 	case err != nil:
-		return handled{}, err
+		return handled{}, fmt.Errorf("read latest plan: %w", err)
 	}
 	err = l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanProposed, reconcile.PlanDiscarded, l.clock.Now())
 	if errors.Is(err, reconcile.ErrPlanState) {
 		return failedWith(fmt.Sprintf("the latest plan is %s, not proposed", plan.State)), nil
 	}
 	if err != nil {
-		return handled{}, err
+		return handled{}, fmt.Errorf("discard plan %d: %w", plan.ID, err)
 	}
 	return succeeded, nil
 }
@@ -52,7 +52,7 @@ func (l *Loop) requestPlanChanges(ctx context.Context, feature, note string) (ha
 	case errors.Is(err, reconcile.ErrNoPlan):
 		return failedWith("the feature has no plan"), nil
 	case err != nil:
-		return handled{}, err
+		return handled{}, fmt.Errorf("read latest plan: %w", err)
 	case plan.State != reconcile.PlanProposed || plan.File == nil:
 		return failedWith(fmt.Sprintf("the latest plan is %s, not proposed", plan.State)), nil
 	}
@@ -62,12 +62,13 @@ func (l *Loop) requestPlanChanges(ctx context.Context, feature, note string) (ha
 	}
 	now := l.clock.Now()
 	if err := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanProposed, reconcile.PlanDiscarded, now); err != nil {
-		return handled{}, err
+		return handled{}, fmt.Errorf("discard plan %d: %w", plan.ID, err)
 	}
 	spec := fmt.Sprintf("%s\n\n## Changes requested on version %d\n\n%s\n\n## Version %d\n\n```json\n%s\n```\n",
 		plan.Spec, plan.Version, note, plan.Version, previous)
 	if _, _, err := l.reconcile.StartPlan(ctx, feature, plan.SpecRef, spec, plan.Workflow, now); err != nil {
-		if restoreErr := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanDiscarded, reconcile.PlanProposed, now); restoreErr != nil {
+		restoreErr := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanDiscarded, reconcile.PlanProposed, now)
+		if restoreErr != nil {
 			return handled{}, errors.Join(err, restoreErr)
 		}
 		return failedWith(err.Error()), nil
@@ -81,22 +82,23 @@ func (l *Loop) approvePlan(ctx context.Context, in derive.Input, feature string)
 	case errors.Is(err, reconcile.ErrNoPlan):
 		return failedWith("the feature has no plan"), nil
 	case err != nil:
-		return handled{}, err
+		return handled{}, fmt.Errorf("read latest plan: %w", err)
 	case plan.State != reconcile.PlanProposed || plan.File == nil:
 		return failedWith(fmt.Sprintf("the latest plan is %s, not proposed", plan.State)), nil
 	}
 	now := l.clock.Now()
 	if err := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanProposed, reconcile.PlanApproved, now); err != nil {
-		return handled{}, err
+		return handled{}, fmt.Errorf("approve plan %d: %w", plan.ID, err)
 	}
 	if err := l.repos.FilePlan(ctx, feature, *plan.File); err != nil {
-		if restoreErr := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanApproved, reconcile.PlanProposed, now); restoreErr != nil {
+		restoreErr := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanApproved, reconcile.PlanProposed, now)
+		if restoreErr != nil {
 			return handled{}, errors.Join(err, restoreErr)
 		}
 		return failedWith(err.Error()), nil
 	}
 	if err := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanApproved, reconcile.PlanFiled, now); err != nil {
-		return handled{}, err
+		return handled{}, fmt.Errorf("file plan %d: %w", plan.ID, err)
 	}
 	if err := l.importFeature(ctx, in, feature, ""); err != nil {
 		return handled{}, err

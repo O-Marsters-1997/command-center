@@ -9,9 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 type ApplyInput struct {
@@ -46,7 +46,7 @@ type Module struct {
 	now   func() time.Time
 }
 
-func New(pool *pgxpool.Pool) *Module { return Build(store.New(pool), time.Now) }
+func New(pool *pgxpool.Pool, now func() time.Time) *Module { return Build(store.New(pool), now) }
 
 func Build(st Store, now func() time.Time) *Module { return &Module{store: st, now: now} }
 

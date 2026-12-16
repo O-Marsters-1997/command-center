@@ -13,10 +13,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 var defaultRef = reconciletest.DefaultRef
@@ -41,7 +41,11 @@ func seedOneTicket(t *testing.T, store *storepkg.Store) {
 func insertAgentRun(t *testing.T, store *storepkg.Store) int64 {
 	t.Helper()
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "hash-1", Workflow: defaultRef,
+		Ticket:      "sandbox://CC-1",
+		Kind:        derive.RunKindAgent,
+		BaselineSHA: "deadbeef",
+		PromptHash:  "hash-1",
+		Workflow:    defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton: %v", err)
@@ -699,7 +703,12 @@ func TestStore_AutoHistories(t *testing.T) {
 	followUp := func(t *testing.T, store *storepkg.Store, tip string, cause derive.FollowUpCause) {
 		t.Helper()
 		runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-			Ticket: string(url), Kind: derive.RunKindFollowUp, BaselineSHA: tip, PromptHash: "h", Cause: cause, Workflow: defaultRef,
+			Ticket:      string(url),
+			Kind:        derive.RunKindFollowUp,
+			BaselineSHA: tip,
+			PromptHash:  "h",
+			Cause:       cause,
+			Workflow:    defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)

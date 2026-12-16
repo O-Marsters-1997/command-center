@@ -330,7 +330,8 @@ func TestFactoryPage_pauseView(t *testing.T) {
 	if err := json.Unmarshal([]byte(rec.Body), &page); err != nil {
 		t.Fatalf("decode /api/factory: %v", err)
 	}
-	if p := page.Pause; p.Cause != "owner" || p.Action.Label != "Resume" || !strings.Contains(p.Line, "paused by you since") {
+	p := page.Pause
+	if p.Cause != "owner" || p.Action.Label != "Resume" || !strings.Contains(p.Line, "paused by you since") {
 		t.Errorf("paused factory pause = %+v, want owner, Resume and the since line", p)
 	}
 }

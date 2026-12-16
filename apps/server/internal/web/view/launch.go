@@ -48,7 +48,12 @@ func (r *Reader) LaunchPreview(ctx context.Context, now time.Time, picks []strin
 	return launchPreviewView(snap, derive.TicketURLs(picks), spent, now), nil
 }
 
-func launchPreviewView(snap derive.Snapshot, picks []derive.TicketURL, spent usage.Spend, now time.Time) LaunchPreviewView {
+func launchPreviewView(
+	snap derive.Snapshot,
+	picks []derive.TicketURL,
+	spent usage.Spend,
+	now time.Time,
+) LaunchPreviewView {
 	p := snap.LaunchPreview(picks)
 	var launch, arm, refuse int
 	view := LaunchPreviewView{Picks: make([]PreviewPickRow, 0, len(p.Picks)), Then: make([]viewkit.Figure, 0, len(p.Then))}

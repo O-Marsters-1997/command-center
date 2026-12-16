@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
 func TestCompose(t *testing.T) {
@@ -50,7 +50,7 @@ func TestCompose(t *testing.T) {
 func TestComposeBase(t *testing.T) {
 	t.Parallel()
 
-	blocked := workflow.Ticket{URL: "sandbox://CC-2", BlockedBy: []derive.TicketURL{"sandbox://CC-1"}}
+	blocked := workflow.Ticket{URL: "sandbox://CC-2", BlockedBy: []kernel.TicketURL{"sandbox://CC-1"}}
 	tests := []struct {
 		name    string
 		ticket  workflow.Ticket

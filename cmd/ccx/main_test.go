@@ -216,16 +216,16 @@ func TestRun_QueueCommands(t *testing.T) {
 
 	var launches atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/api/intents/5":
+		switch r.URL.Path {
+		case "/api/intents/5":
 			_, _ = w.Write([]byte(`{"seq":9,"phase":"finished","outcome":"failed","detail":"closure refused"}`))
-		case r.URL.Path == "/api/ticket":
+		case "/api/ticket":
 			state := "queued"
 			if launches.Add(1) > 1 {
 				state = "running"
 			}
 			_, _ = fmt.Fprintf(w, `{"seq":%d,"state":%q}`, launches.Load(), state)
-		case r.URL.Path == "/api/features/project:x/import":
+		case "/api/features/project:x/import":
 			_, _ = w.Write([]byte(`{"intent":5,"seq":1}`))
 		default:
 			_, _ = w.Write([]byte(`{"intent":0,"seq":1}`))
@@ -246,7 +246,8 @@ func TestRun_QueueCommands(t *testing.T) {
 
 	t.Run("a refused import exits 4 with the reason", func(t *testing.T) {
 		t.Parallel()
-		err := run(t.Context(), []string{"-url", srv.URL, "feature", "import", "project:x", "--repo", "o/r", "--wait"}, &bytes.Buffer{})
+		args := []string{"-url", srv.URL, "feature", "import", "project:x", "--repo", "o/r", "--wait"}
+		err := run(t.Context(), args, &bytes.Buffer{})
 		if exitCode(err) != client.ExitRefused || !strings.Contains(failure(err).Message, "closure refused") {
 			t.Errorf("run error = %v, want exit %d with the reason", err, client.ExitRefused)
 		}
@@ -311,7 +312,8 @@ func TestRun(t *testing.T) {
 		defer srv.Close()
 
 		var out bytes.Buffer
-		if err := run(t.Context(), []string{"-url", srv.URL, "transcript", "o/r#76", "--json", "--after", "4"}, &out); err != nil {
+		args := []string{"-url", srv.URL, "transcript", "o/r#76", "--json", "--after", "4"}
+		if err := run(t.Context(), args, &out); err != nil {
 			t.Fatalf("run: %v", err)
 		}
 		if out.String() != `{"runs":[]}` || gotURL != "/api/transcript?after=4&ref=o%2Fr%2376" {

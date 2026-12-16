@@ -15,11 +15,12 @@ const (
 	queueNextLine   = "Takes the free slot next"
 	queueWaitLine   = "Waits for a free slot"
 	queuePausedLine = "Held while launching is paused"
-	queueNote       = "What the loop launches next, in order. Ready tickets take a free slot; armed ones launch when their blockers merge."
-	queueEmpty      = "Nothing ready or armed in this scope. Arm a blocked ticket below, or launch a feature."
-	waitingNote     = "Not armed. Each needs a launch from you once its blockers merge, or arm it now."
-	waitingEmpty    = "Nothing else waits on a blocker in this scope."
-	freeSlotLabel   = "Free slot"
+	queueNote       = "What the loop launches next, in order. " +
+		"Ready tickets take a free slot; armed ones launch when their blockers merge."
+	queueEmpty    = "Nothing ready or armed in this scope. Arm a blocked ticket below, or launch a feature."
+	waitingNote   = "Not armed. Each needs a launch from you once its blockers merge, or arm it now."
+	waitingEmpty  = "Nothing else waits on a blocker in this scope."
+	freeSlotLabel = "Free slot"
 )
 
 func (f *Factory) fillQueue(snap derive.Snapshot, fiveHour Limit, all, scoped []Row) {
@@ -43,7 +44,14 @@ func (f *Factory) fillQueue(snap derive.Snapshot, fiveHour Limit, all, scoped []
 		f.Counts.Working, plural(f.Counts.Working, "agent", "agents"), len(f.Queue), load.Agents, caps.Agents)
 }
 
-func factoryKPIs(slots Slots, queue []QueueRow, load derive.Load, caps derive.Caps, fiveHour Limit, rows []Row) []FactoryKPI {
+func factoryKPIs(
+	slots Slots,
+	queue []QueueRow,
+	load derive.Load,
+	caps derive.Caps,
+	fiveHour Limit,
+	rows []Row,
+) []FactoryKPI {
 	var ready, armed, running int
 	projects := map[string]bool{}
 	for _, r := range rows {
@@ -75,7 +83,11 @@ func factoryKPIs(slots Slots, queue []QueueRow, load derive.Load, caps derive.Ca
 		armedKPI.Sub = "launches on unlock"
 	}
 	return []FactoryKPI{
-		{Label: "Slots in use", Value: fmt.Sprintf("%d of %d", load.Agents, caps.Agents), Sub: fmt.Sprintf("%d free", slots.Free)},
+		{
+			Label: "Slots in use",
+			Value: fmt.Sprintf("%d of %d", load.Agents, caps.Agents),
+			Sub:   fmt.Sprintf("%d free", slots.Free),
+		},
 		working,
 		readyKPI,
 		armedKPI,

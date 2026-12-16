@@ -12,12 +12,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	insightstore "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store"
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 var june10 = insightstore.Query{
@@ -161,7 +161,11 @@ func TestStore_DailySpend(t *testing.T) {
 		{"sandbox://CC-2", time.Date(2026, 6, 10, 11, 0, 0, 0, time.UTC), 4},
 	} {
 		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
-			TicketURL: r.url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + strconv.Itoa(i), StartedAt: r.started,
+			TicketURL:   r.url,
+			Kind:        rderive.RunKindAgent,
+			BaselineSHA: "deadbeef",
+			PromptHash:  "h" + strconv.Itoa(i),
+			StartedAt:   r.started,
 		})
 		err := seed.RecordDisposition(t.Context(), store.Disposition{
 			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(r.usd),
@@ -457,12 +461,14 @@ func TestStore_StepFacts(t *testing.T) {
 	run("sandbox://CC-1", "build", 1, 0, workflow.VerdictFailed, at(7))
 	run("sandbox://CC-1", "build", 1, 1, workflow.VerdictPassed, at(8))
 	run("sandbox://CC-2", "build", 1, 0, workflow.VerdictPassed, at(8))
-	payload, err := store.FactoryParkedPayload{Workflow: reconciletest.DefaultRef.Name, Revision: 1, Reason: "stuck"}.Encode()
+	parked := store.FactoryParkedPayload{Workflow: reconciletest.DefaultRef.Name, Revision: 1, Reason: "stuck"}
+	payload, err := parked.Encode()
 	if err != nil {
 		t.Fatalf("Encode: %v", err)
 	}
 	for _, url := range []string{"sandbox://CC-1", "sandbox://CC-2"} {
-		if err := seed.AppendEvent(ctx, store.Event{At: at(9), TicketURL: url, Kind: store.EventFactoryParked, Detail: payload}); err != nil {
+		event := store.Event{At: at(9), TicketURL: url, Kind: store.EventFactoryParked, Detail: payload}
+		if err := seed.AppendEvent(ctx, event); err != nil {
 			t.Fatalf("AppendEvent: %v", err)
 		}
 	}

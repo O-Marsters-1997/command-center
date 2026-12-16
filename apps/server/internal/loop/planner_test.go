@@ -7,15 +7,16 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 const validPlanFile = `{"tickets":[
@@ -54,7 +55,7 @@ func TestLoop_RunOnce_plannerRun(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			f := newLoopFixture(t, withTickets())
-			if err := factory.New(cctest.Pool(f.Store)).ApplyBuiltins(t.Context()); err != nil {
+			if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 				t.Fatalf("ApplyBuiltins() = %v", err)
 			}
 			rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
@@ -108,7 +109,7 @@ func TestLoop_RunOnce_plannerRun(t *testing.T) {
 func TestLoop_RunOnce_plannerRetriesAStepThatNeverStarted(t *testing.T) {
 	t.Parallel()
 	f := newLoopFixture(t, withTickets())
-	if err := factory.New(cctest.Pool(f.Store)).ApplyBuiltins(t.Context()); err != nil {
+	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins() = %v", err)
 	}
 	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
@@ -140,7 +141,7 @@ func TestLoop_RunOnce_plannerRetriesAStepThatNeverStarted(t *testing.T) {
 func TestLoop_RunOnce_requestPlanChanges(t *testing.T) {
 	t.Parallel()
 	f := newLoopFixture(t, withTickets())
-	if err := factory.New(cctest.Pool(f.Store)).ApplyBuiltins(t.Context()); err != nil {
+	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins() = %v", err)
 	}
 	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)

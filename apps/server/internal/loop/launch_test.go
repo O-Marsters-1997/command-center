@@ -18,11 +18,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
@@ -158,7 +158,8 @@ func TestLaunch(t *testing.T) {
 				summary.Pgid, summary.BaselineSHA, summary.Outcome)
 		}
 		if summary.Step != "implement" || summary.Workflow.Name != config.DefaultWorkflow {
-			t.Errorf("run step %q workflow %q, want implement and %q", summary.Step, summary.Workflow.Name, config.DefaultWorkflow)
+			t.Errorf("run step %q workflow %q, want implement and %q",
+				summary.Step, summary.Workflow.Name, config.DefaultWorkflow)
 		}
 		queued := reconciletest.Events(t, f.Store, storepkg.EventStepQueued)
 		if len(queued) != 1 || !strings.Contains(queued[0].Detail, `"step":"implement"`) ||
@@ -179,12 +180,15 @@ func TestLaunch(t *testing.T) {
 		f.Fake.Exit(1, 0)
 		spawned.OnExit()
 
-		deadline := time.Now().Add(10 * time.Second)
+		deadline := time.After(10 * time.Second)
+		poll := time.NewTicker(10 * time.Millisecond)
+		defer poll.Stop()
 		for f.Latest(t)[f.Tickets[0].URL].Outcome.IsNone() {
-			if time.Now().After(deadline) {
+			select {
+			case <-deadline:
 				t.Fatal("run outcome still unrecorded 10s after OnExit")
+			case <-poll.C:
 			}
-			time.Sleep(10 * time.Millisecond)
 		}
 	})
 

@@ -26,7 +26,7 @@ jobs:
               - design/fixtures/**
               - design/prototype-ref
               - design/parity/**
-              - justfile
+              - Justfile
               - .github/workflows/parity.yml
 
   parity:

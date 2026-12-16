@@ -235,7 +235,8 @@ func TestService_CostChart(t *testing.T) {
 func TestService_SpendChart(t *testing.T) {
 	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 6, d, 0, 0, 0, 0, time.UTC) }
-	svc := insights.NewService(&cannedStore{spend: []derive.SpendDay{{Day: day(18), USD: 1.5}, {Day: day(20), USD: 2}}}, fixedClock{now})
+	spend := []derive.SpendDay{{Day: day(18), USD: 1.5}, {Day: day(20), USD: 2}}
+	svc := insights.NewService(&cannedStore{spend: spend}, fixedClock{now})
 
 	params := insights.ParseParams(map[string][]string{"range": {"7d"}})
 	got, err := svc.SpendChart(t.Context(), cannedScope(), params)

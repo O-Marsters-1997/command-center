@@ -103,7 +103,8 @@ func TestPostTicket(t *testing.T) {
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				if response := do(t, server, http.MethodPost, "/api/ticket?"+tt.query, req{}); response.Code != http.StatusBadRequest {
+				response := do(t, server, http.MethodPost, "/api/ticket?"+tt.query, req{})
+				if response.Code != http.StatusBadRequest {
 					t.Errorf("POST /api/ticket?%s status = %d, want 400", tt.query, response.Code)
 				}
 			})

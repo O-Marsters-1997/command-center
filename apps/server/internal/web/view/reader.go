@@ -262,8 +262,14 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	rec *reconcile.Module, logs harness.Logs, board *published.Board, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
-	dataDir string, settings ReaderSettings,
+	rec *reconcile.Module,
+	logs harness.Logs,
+	board *published.Board,
+	spender Spender,
+	mem *memorysvc.Module,
+	repoSvc *repos.Module,
+	dataDir string,
+	settings ReaderSettings,
 ) *Reader {
 	return &Reader{
 		reconcile:        rec,
@@ -402,6 +408,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		features = featureChoices(homeFeatures(rows, f.snap), params.Feature, merged, pct, len(scoped))
 		recent = featureRecent(f.history, f.in.Runs, scoped, now)
 	}
+	featureCount := distinctCount(scoped, func(r Row) string { return r.Feature })
 	return Board{
 		Recent:           recent,
 		Features:         features,
@@ -415,13 +422,13 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		Launched:         launched,
 		TicketCount:      len(scoped),
 		OpenCount:        openCount(scoped),
-		FeatureCount:     distinctCount(scoped, func(r Row) string { return r.Feature }),
+		FeatureCount:     featureCount,
 		ProjectCount:     distinctCount(scoped, func(r Row) string { return r.Project }),
 		WaveCount:        derive.WaveCount(blocking),
 		LaunchCount:      len(launchable),
 		Preview:          launchPreviewView(f.snap, launchable, f.spent, f.now),
 		Chrome:           chrome,
-		Copy:             boardCopy(openCount(scoped), distinctCount(scoped, func(r Row) string { return r.Feature }), len(scoped), chrome.RepoScope != ""),
+		Copy:             boardCopy(openCount(scoped), featureCount, len(scoped), chrome.RepoScope != ""),
 		Groups:           groups,
 		Sections:         filterSections(sections, params.Filter),
 		Columns:          columns,

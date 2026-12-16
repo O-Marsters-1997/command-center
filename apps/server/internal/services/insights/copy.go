@@ -57,7 +57,8 @@ var pageCopy = Copy{
 	},
 	Hotspots: SectionCopy{
 		Title: "Conflict hotspots",
-		Note:  "Paths merge conflicts left unresolved. A repeat is a ticket conflicting again on a path it already conflicted on.",
+		Note: "Paths merge conflicts left unresolved. " +
+			"A repeat is a ticket conflicting again on a path it already conflicted on.",
 		Empty: "No merge conflicts in this range.",
 	},
 	Pairs: SectionCopy{

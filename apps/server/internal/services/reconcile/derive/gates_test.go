@@ -8,8 +8,8 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 func TestSnapshot_Intents(t *testing.T) {
@@ -183,7 +183,11 @@ func TestSnapshot_Session(t *testing.T) {
 
 	t.Run("a v0 ticket resumes its single implement session", func(t *testing.T) {
 		t.Parallel()
-		v0 := workflow.Workflow{Ref: workflow.Ref{Name: "v0", Revision: 1}, Hash: "h0", Steps: []workflow.Step{{Name: "implement", Resumes: true}}}
+		v0 := workflow.Workflow{
+			Ref:   workflow.Ref{Name: "v0", Revision: 1},
+			Hash:  "h0",
+			Steps: []workflow.Step{{Name: "implement", Resumes: true}},
+		}
 		snap := deriveSnap(derive.Rules{}, derive.Input{
 			Tickets:   []derive.Ticket{first},
 			Workflows: map[workflow.Ref]workflow.Workflow{v0.Ref: v0},

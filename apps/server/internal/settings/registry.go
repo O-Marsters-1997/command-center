@@ -3,8 +3,7 @@ package settings
 
 import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
 type Key string
@@ -150,12 +149,4 @@ func Lookup(k Key) (Def, bool) {
 		}
 	}
 	return Def{}, false
-}
-
-// Apply returns base with each owner override laid over it.
-func Apply(base derive.Daemon, owner Owner) derive.Daemon {
-	base.MaxAgents = owner.MaxAgents.UnwrapOr(base.MaxAgents)
-	base.MaxVerifies = owner.MaxVerifies.UnwrapOr(base.MaxVerifies)
-	base.SpendLimit5h = owner.SpendLimit5h.UnwrapOr(base.SpendLimit5h)
-	return base
 }

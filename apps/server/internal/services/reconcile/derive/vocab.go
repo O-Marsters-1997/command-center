@@ -128,7 +128,8 @@ func (v Verb) IsRowVerb() bool {
 		VerbTakeOver, VerbHandBack:
 		return true
 	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack, VerbRefreshRepo, VerbPauseLaunch, VerbResumeLaunch,
-		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan:
+		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan,
+		VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm:
 		return false
 	}
 	return false

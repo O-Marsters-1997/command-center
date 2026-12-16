@@ -11,8 +11,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/client"
 )
 
+const commentsAddUsage = "usage: ccx comments add <owner/repo#n> --path <p> --line <n> --side <old|new> --body <text>"
+
+type commentByID func(context.Context, *client.Client, int64, *cli.Command) (client.CommentOutput, error)
+
 func commentsCommand(stdout, stderr io.Writer) *cli.Command {
-	byID := func(name, usage string, flags []cli.Flag, do func(context.Context, *client.Client, int64, *cli.Command) (client.CommentOutput, error)) *cli.Command {
+	byID := func(name, usage string, flags []cli.Flag, do commentByID) *cli.Command {
 		return &cli.Command{
 			Name:      name,
 			Usage:     usage,
@@ -51,9 +55,16 @@ func commentsCommand(stdout, stderr io.Writer) *cli.Command {
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() != 1 {
-							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx comments add <owner/repo#n> --path <p> --line <n> --side <old|new> --body <text>"}
+							return &client.Error{Code: client.ExitUsage, Message: commentsAddUsage}
 						}
-						out, err := cl.AddComment(ctx, c.Args().First(), c.String("path"), int(c.Int("line")), c.String("side"), c.String("body"))
+						out, err := cl.AddComment(
+							ctx,
+							c.Args().First(),
+							c.String("path"),
+							int(c.Int("line")),
+							c.String("side"),
+							c.String("body"),
+						)
 						if err != nil {
 							return err
 						}

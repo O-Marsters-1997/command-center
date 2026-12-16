@@ -8,8 +8,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -17,11 +17,14 @@ func seedProposedPlan(t *testing.T, store *storepkg.Store) {
 	t.Helper()
 	ctx := t.Context()
 	pool := cctest.Pool(store)
-	if _, err := pool.Exec(ctx, `INSERT INTO workflows (name, revision) VALUES ('w', 1) ON CONFLICT (name) DO NOTHING`); err != nil {
+	const seedWorkflow = `INSERT INTO workflows (name, revision) VALUES ('w', 1)
+		ON CONFLICT (name) DO NOTHING`
+	if _, err := pool.Exec(ctx, seedWorkflow); err != nil {
 		t.Fatalf("seed workflow: %v", err)
 	}
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at) VALUES ('w', 1, 'h', 's', now())`); err != nil {
+	const seedRevision = `INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at)
+		VALUES ('w', 1, 'h', 's', now())`
+	if _, err := pool.Exec(ctx, seedRevision); err != nil {
 		t.Fatalf("seed workflow revision: %v", err)
 	}
 	id, _, err := store.InsertPlan(ctx, storepkg.NewPlan{
@@ -72,13 +75,14 @@ func TestPlanPage(t *testing.T) {
 
 func TestPlanVerbs(t *testing.T) {
 	t.Parallel()
+	planPath := "/api/plans/" + url.PathEscape("project:x")
 
 	t.Run("request changes queues the note as the payload", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		seedProposedPlan(t, store)
 
-		result := do(t, newServer(store, testNow), http.MethodPost, "/api/plans/"+url.PathEscape("project:x")+"/request-changes",
+		result := do(t, newServer(store, testNow), http.MethodPost, planPath+"/request-changes",
 			req{Form: url.Values{"note": {"split b"}}})
 
 		pending, err := store.PendingIntents(t.Context(), "request-plan-changes")
@@ -95,7 +99,7 @@ func TestPlanVerbs(t *testing.T) {
 		store := openStore(t)
 		seedProposedPlan(t, store)
 
-		result := do(t, newServer(store, testNow), http.MethodPost, "/api/plans/"+url.PathEscape("project:x")+"/request-changes",
+		result := do(t, newServer(store, testNow), http.MethodPost, planPath+"/request-changes",
 			req{Form: url.Values{"note": {" "}}})
 
 		if result.Code != http.StatusBadRequest {
@@ -108,7 +112,7 @@ func TestPlanVerbs(t *testing.T) {
 		store := openStore(t)
 		seedProposedPlan(t, store)
 
-		do(t, newServer(store, testNow), http.MethodPost, "/api/plans/"+url.PathEscape("project:x")+"/approve", req{Form: url.Values{}})
+		do(t, newServer(store, testNow), http.MethodPost, planPath+"/approve", req{Form: url.Values{}})
 
 		pending, err := store.PendingIntents(t.Context(), "approve-plan")
 		if err != nil || len(pending) != 1 {

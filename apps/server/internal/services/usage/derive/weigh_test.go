@@ -20,7 +20,11 @@ func TestSumWeight(t *testing.T) {
 		requests []spend.Request
 		want     float64
 	}{
-		{name: "a request inside the window counts its token weight", requests: []spend.Request{inside}, want: spend.WeightOf(inside)},
+		{
+			name:     "a request inside the window counts its token weight",
+			requests: []spend.Request{inside},
+			want:     spend.WeightOf(inside),
+		},
 		{name: "a request outside the window counts nothing", requests: []spend.Request{outside}, want: 0},
 	}
 	for _, tt := range tests {

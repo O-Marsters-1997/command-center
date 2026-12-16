@@ -51,25 +51,31 @@ func bindingCommand(name, usage string, stdout, stderr io.Writer) *cli.Command {
 	}
 }
 
+const (
+	bindOneLevel = "give exactly one of --feature, --project, --repo or --default"
+	bindUsage    = "usage: ccx bind --feature <slug> | --project <slug> | --repo <owner/name> <workflow>, " +
+		"or --default <workflow>"
+)
+
 func bindingInput(c *cli.Command, unbind bool) (client.BindingOutput, error) {
 	var in client.BindingOutput
 	for _, level := range []string{"feature", "project", "repo"} {
 		if target := c.String(level); target != "" {
 			if in.Level != "" {
-				return in, &client.Error{Code: client.ExitUsage, Message: "give exactly one of --feature, --project, --repo or --default"}
+				return in, &client.Error{Code: client.ExitUsage, Message: bindOneLevel}
 			}
 			in.Level, in.Target = level, target
 		}
 	}
 	if def := c.String("default"); def != "" {
 		if in.Level != "" {
-			return in, &client.Error{Code: client.ExitUsage, Message: "give exactly one of --feature, --project, --repo or --default"}
+			return in, &client.Error{Code: client.ExitUsage, Message: bindOneLevel}
 		}
 		in.Level, in.Workflow = "default", def
 	}
 	switch {
 	case in.Level == "":
-		return in, &client.Error{Code: client.ExitUsage, Message: "usage: ccx bind --feature <slug> | --project <slug> | --repo <owner/name> <workflow>, or --default <workflow>"}
+		return in, &client.Error{Code: client.ExitUsage, Message: bindUsage}
 	case in.Level != "default" && !unbind:
 		in.Workflow = c.Args().First()
 		if in.Workflow == "" {
