@@ -212,6 +212,19 @@ func (w Workflow) answer(pass []StepRun, in Input) Next {
 		return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf("no step takes %s input", in.Kind))}
 	}
 	n := Next{Kind: NextRun, Step: step, Input: in, Resume: option.None[string]()}
+	if in.Kind == InputCILog && w.OnFailure.IsSome() {
+		rounds := 0
+		for _, r := range pass {
+			if r.Step == target {
+				rounds++
+			}
+		}
+		if rounds >= w.MaxFixRounds {
+			return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf(
+				"CI still failing after %d fix rounds", rounds))}
+		}
+		n.Round = rounds + 1
+	}
 	if step.Unwrap().Resumes {
 		n.Resume = w.Session(pass)
 	}

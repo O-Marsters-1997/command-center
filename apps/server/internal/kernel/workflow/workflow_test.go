@@ -153,7 +153,39 @@ func TestWorkflow_Next_input(t *testing.T) {
 			t.Fatalf("Next = %+v, want run fix", got)
 		}
 	})
-	t.Run("an answered input is ignored", func(t *testing.T) {
+	t.Run("red CI counts against the fix rounds", func(t *testing.T) {
+		t.Parallel()
+		ci := workflow.Input{Kind: workflow.InputCILog, Key: "c9", CILog: option.Some("boom")}
+		fix := workflow.StepRun{Step: "fix", Evidence: ok, Input: workflow.InputCILog}
+		tests := []struct {
+			name      string
+			maxRounds int
+			fixRuns   int
+			kind      workflow.NextKind
+			round     int
+		}{
+			{name: "first round", maxRounds: 2, kind: workflow.NextRun, round: 1},
+			{name: "last round", maxRounds: 2, fixRuns: 1, kind: workflow.NextRun, round: 2},
+			{name: "budget spent", maxRounds: 2, fixRuns: 2, kind: workflow.NextPark},
+			{name: "no maxFixRounds parks", maxRounds: 0, kind: workflow.NextPark},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				w := testWorkflow()
+				w.MaxFixRounds = tt.maxRounds
+				h := append([]workflow.StepRun{}, history...)
+				for range tt.fixRuns {
+					h = append(h, fix)
+				}
+				got := w.Next(h, ci)
+				if got.Kind != tt.kind || got.Round != tt.round {
+					t.Errorf("Next = %+v, want kind %v round %d", got, tt.kind, tt.round)
+				}
+			})
+		}
+	})
+	t.Run("an answered input is ignored",func(t *testing.T) {
 		t.Parallel()
 		answered := append([]workflow.StepRun{}, history...)
 		answer := workflow.StepRun{Step: "implement", Evidence: ok, InputKey: "m1", Input: workflow.InputMessage}
