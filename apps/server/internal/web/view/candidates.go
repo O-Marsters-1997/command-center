@@ -33,11 +33,11 @@ type Candidate struct {
 	Meta        string      `json:"meta"`
 	BlockedBy   []string    `json:"blocked_by"`
 
-	InitiallyTicked bool     `json:"initially_ticked"`
-	LaunchBlockers  []string `json:"launch_blockers"`
-	Dependents      []string `json:"dependents"`
-	Prompt     string      `json:"-"`
-	Workflow    WorkflowRef `json:"workflow"`
+	InitiallyTicked bool        `json:"initially_ticked"`
+	LaunchBlockers  []string    `json:"launch_blockers"`
+	Dependents      []string    `json:"dependents"`
+	Prompt          string      `json:"-"`
+	Workflow        WorkflowRef `json:"workflow"`
 }
 
 type LaunchSection struct {
@@ -315,7 +315,7 @@ func previewCandidates(requested []string, in candidateInputs) ([]Candidate, err
 		picks[i] = derive.LaunchPick{
 			URL:       row.Ticket.URL,
 			BlockedBy: derive.TicketURLs(stored[string(row.Ticket.URL)].BlockedBy),
-			Refused:   row.Label != derive.Now && row.Label != derive.OnUnlock,
+			Refused:   row.Label.Refused(),
 		}
 	}
 	selection := derive.LaunchSelection(picks)
