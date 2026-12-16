@@ -184,21 +184,86 @@ func TestMidMerge(t *testing.T) {
 
 func TestDiffStat(t *testing.T) {
 	t.Parallel()
-	dir := gittest.Init(t)
-	gittest.Commit(t, dir, "package.json", "a\nb\n")
-	gittest.Run(t, dir, "switch", "-q", "-c", "feature")
-	gittest.Commit(t, dir, "package.json", "a\nx\n")
-	gittest.Commit(t, dir, "package.json", "a\nx\ny\nz\n")
-	gittest.Commit(t, dir, "logo.bin", "\x00\x01\x02")
 
-	got, err := git.DiffStat(t.Context(), dir, "main", "feature")
-	if err != nil {
-		t.Fatalf("DiffStat: %v", err)
-	}
-	want := []git.FileStat{{Path: "logo.bin"}, {Path: "package.json", Added: 3, Deleted: 1}}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("DiffStat() mismatch (-want +got):\n%s", diff)
-	}
+	t.Run("counts lines per file, binaries as zero", func(t *testing.T) {
+		t.Parallel()
+		dir := gittest.Init(t)
+		gittest.Commit(t, dir, "package.json", "a\nb\n")
+		gittest.Run(t, dir, "switch", "-q", "-c", "feature")
+		gittest.Commit(t, dir, "package.json", "a\nx\n")
+		gittest.Commit(t, dir, "package.json", "a\nx\ny\nz\n")
+		gittest.Commit(t, dir, "logo.bin", "\x00\x01\x02")
+
+		got, err := git.DiffStat(t.Context(), dir, "main", "feature")
+		if err != nil {
+			t.Fatalf("DiffStat: %v", err)
+		}
+		want := []git.FileStat{{Path: "logo.bin"}, {Path: "package.json", Added: 3, Deleted: 1}}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("DiffStat() mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("answers non-ASCII and tab paths unquoted", func(t *testing.T) {
+		t.Parallel()
+		dir := gittest.Init(t)
+		gittest.Run(t, dir, "switch", "-q", "-c", "feature")
+		gittest.Commit(t, dir, ".envé", "x\n")
+		gittest.Commit(t, dir, "a\tb", "x\n")
+
+		got, err := git.DiffStat(t.Context(), dir, "main", "feature")
+		if err != nil {
+			t.Fatalf("DiffStat: %v", err)
+		}
+		want := []git.FileStat{{Path: ".envé", Added: 1}, {Path: "a\tb", Added: 1}}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("DiffStat() mismatch (-want +got):\n%s", diff)
+		}
+	})
+}
+
+func TestCommittedPaths(t *testing.T) {
+	t.Parallel()
+
+	t.Run("lists a path added then deleted", func(t *testing.T) {
+		t.Parallel()
+		dir := gittest.Init(t)
+		gittest.Run(t, dir, "switch", "-q", "-c", "feature")
+		gittest.Commit(t, dir, ".envé", "secret\n")
+		gittest.Run(t, dir, "rm", "-q", ".envé")
+		gittest.Run(t, dir, "commit", "-q", "-m", "drop secret")
+		gittest.Commit(t, dir, "ok.txt", "x\n")
+
+		got, err := git.CommittedPaths(t.Context(), dir, "main", "feature")
+		if err != nil {
+			t.Fatalf("CommittedPaths: %v", err)
+		}
+		slices.Sort(got)
+		if want := []string{".envé", ".envé", "ok.txt"}; !slices.Equal(got, want) {
+			t.Errorf("CommittedPaths() = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("lists a path a merge commit adds, not the merged base's paths", func(t *testing.T) {
+		t.Parallel()
+		dir := gittest.Init(t)
+		gittest.Run(t, dir, "switch", "-q", "-c", "feature")
+		gittest.Commit(t, dir, "ok.txt", "x\n")
+		gittest.Run(t, dir, "switch", "-q", "main")
+		gittest.Commit(t, dir, "base.txt", "x\n")
+		gittest.Run(t, dir, "switch", "-q", "feature")
+		gittest.Run(t, dir, "merge", "-q", "--no-commit", "main")
+		gittest.Commit(t, dir, ".env", "secret\n")
+
+		got, err := git.CommittedPaths(t.Context(), dir, "main", "feature")
+		if err != nil {
+			t.Fatalf("CommittedPaths: %v", err)
+		}
+		slices.Sort(got)
+		if want := []string{".env", "ok.txt"}; !slices.Equal(got, want) {
+			t.Errorf("CommittedPaths() = %q, want %q", got, want)
+		}
+	})
 }
 
 func TestConflictedPaths(t *testing.T) {

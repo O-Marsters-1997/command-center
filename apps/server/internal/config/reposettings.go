@@ -7,6 +7,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
@@ -75,6 +76,15 @@ func ParseRepoSettings(body string) (derive.RepoSettings, error) {
 	default:
 		return derive.RepoSettings{}, &SettingsParseError{
 			Line: lineOfKey(body, toml.Key{"raise"}), Err: fmt.Errorf("invalid raise %q: want auto or manual", settings.Raise),
+		}
+	}
+	for key, patterns := range map[string][]string{"deny": settings.Deny, "protect": settings.Protect} {
+		for _, pattern := range patterns {
+			if err := delivery.CheckPattern(pattern); err != nil {
+				return derive.RepoSettings{}, &SettingsParseError{
+					Line: lineOfKey(body, toml.Key{key}), Err: fmt.Errorf("invalid %s: %w", key, err),
+				}
+			}
 		}
 	}
 	if err := validatePredicate(settings.Checks, true); err != nil {

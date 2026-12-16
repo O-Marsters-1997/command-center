@@ -5,10 +5,14 @@ RETURNING id, ticket_id, payload;
 
 -- name: InsertLaunch :one
 INSERT INTO launches (created_at, state, context, model, effort, workflow, workflow_revision)
-SELECT sqlc.arg(created_at), 'active', sqlc.arg(context), sqlc.narg(model), sqlc.narg(effort), w.name, w.revision
-FROM workflows w
-WHERE w.name = COALESCE(NULLIF(sqlc.arg(workflow)::text, ''), 'v0')
+SELECT sqlc.arg(created_at), 'active', sqlc.arg(context), sqlc.narg(model), sqlc.narg(effort), r.workflow, r.revision
+FROM workflow_revisions r
+WHERE r.workflow = sqlc.arg(workflow) AND r.revision = sqlc.arg(workflow_revision)
 RETURNING id;
+
+-- name: RefuseLaunchIntents :exec
+UPDATE intents SET outcome = 'failed', detail = sqlc.arg(detail), finished_at = sqlc.arg(at)
+WHERE id IN (SELECT jsonb_array_elements_text(sqlc.arg(ids)::jsonb)::bigint);
 
 -- name: InsertLaunchTickets :exec
 INSERT INTO launch_tickets (launch_id, ticket_id, prompt_hash)

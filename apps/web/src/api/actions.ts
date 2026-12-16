@@ -26,6 +26,7 @@ export async function launchWithDefaults(feature: string) {
   for (const c of launchable) {
     body.append("ticket", c.url);
     body.append("hash", `${c.url} ${c.prompt_hash}`);
+    body.append("factory", `${c.url} ${c.workflow.name} ${c.workflow.revision}`);
   }
   await postLaunch(body);
 }

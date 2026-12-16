@@ -53,7 +53,7 @@ func seededQueued(t *testing.T) *storepkg.Store {
 
 	store := seededStore(t, testNow)
 	if err := store.QueueLaunch(t.Context(), storepkg.LaunchRequest{
-		Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-1", At: testNow,
+		Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-1", Workflow: reconciletest.DefaultRef, At: testNow,
 	}); err != nil {
 		t.Fatalf("QueueLaunchIntent: %v", err)
 	}

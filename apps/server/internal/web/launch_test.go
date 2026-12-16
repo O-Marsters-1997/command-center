@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
@@ -202,6 +203,53 @@ func TestLaunch(t *testing.T) {
 			if got := do(t, server, http.MethodPost, "/api/launch", req{Form: form}); got.Code != want {
 				t.Errorf("POST /api/launch workflow=%s status = %d, want %d", workflow, got.Code, want)
 			}
+		}
+	})
+
+	t.Run("pins the revision the bound workflow resolves to at confirm", func(t *testing.T) {
+		t.Parallel()
+		store := seededStore(t, testNow)
+		form := url.Values{"ticket": {"sandbox://CC-1"}, "factory": {"sandbox://CC-1 v0 1"}}
+
+		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch", req{Form: form})
+		if got.Code != http.StatusSeeOther {
+			t.Fatalf("POST /api/launch = %d %s, want 303", got.Code, got.Body)
+		}
+		activeLaunchHashes(t, store)
+		in, err := store.PlanInput(t.Context())
+		if err != nil {
+			t.Fatalf("PlanInput: %v", err)
+		}
+		if got := in.Memberships["sandbox://CC-1"].Workflow; got != reconciletest.DefaultRef {
+			t.Errorf("launch workflow = %+v, want %+v", got, reconciletest.DefaultRef)
+		}
+	})
+
+	t.Run("refuses a previewed factory the ticket no longer resolves to", func(t *testing.T) {
+		t.Parallel()
+		store := seededStore(t, testNow)
+		form := url.Values{"ticket": {"sandbox://CC-1"}, "factory": {"sandbox://CC-1 v0 7"}}
+
+		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch", req{Form: form})
+		if got.Code != http.StatusConflict {
+			t.Fatalf("POST /api/launch status = %d, want 409", got.Code)
+		}
+		for _, want := range []string{"sandbox://CC-1", "v0 r7", "v0 r1"} {
+			if !strings.Contains(got.Body, want) {
+				t.Errorf("POST /api/launch 409 body %q does not name %q", got.Body, want)
+			}
+		}
+		if hashes := activeLaunchHashes(t, store); len(hashes) != 0 {
+			t.Errorf("active launch hashes = %v, want none", hashes)
+		}
+	})
+
+	t.Run("rejects a malformed factory field", func(t *testing.T) {
+		t.Parallel()
+		form := url.Values{"ticket": {"sandbox://CC-1"}, "factory": {"sandbox://CC-1 v0"}}
+		server := openServer(seededStore(t, testNow), fixedClock(testNow), "")
+		if got := do(t, server, http.MethodPost, "/api/launch", req{Form: form}); got.Code != http.StatusBadRequest {
+			t.Errorf("POST /api/launch factory=%v status = %d, want 400", form["factory"], got.Code)
 		}
 	})
 

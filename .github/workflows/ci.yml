@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: cc
           POSTGRES_PASSWORD: cc
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: cc
           POSTGRES_PASSWORD: cc
@@ -58,7 +58,7 @@ jobs:
       - uses: moonrepo/setup-toolchain@v0
         with:
           auto-install: true
-      - run: moon ci e2e:test
+      - run: moon run e2e:test
 
   lint:
     runs-on: ubuntu-latest
@@ -111,4 +111,12 @@ jobs:
       - uses: moonrepo/setup-toolchain@v0
         with:
           auto-install: true
-      - run: moon ci web:generated-check web:build web:test web:lint
+      - run: moon run web:generated-check
+      - if: ${{ !cancelled() }}
+        run: moon run web:typecheck
+      - if: ${{ !cancelled() }}
+        run: moon run web:lint
+      - if: ${{ !cancelled() }}
+        run: moon run web:test
+      - if: ${{ !cancelled() }}
+        run: moon run web:build

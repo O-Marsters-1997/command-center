@@ -10,6 +10,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -140,14 +141,23 @@ func classifyChanges(
 	if err != nil {
 		return nil, nil, fmt.Errorf("diff %s against origin/%s: %w", branch, base, err)
 	}
-	changed := make([]string, len(stats))
+	changed, err := git.CommittedPaths(ctx, repoPath, "origin/"+base, branch)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list commits of %s against origin/%s: %w", branch, base, err)
+	}
 	counts := make(map[string]git.FileStat, len(stats))
-	for i, s := range stats {
-		changed[i] = s.Path
+	for _, s := range stats {
+		changed = append(changed, s.Path)
 		counts[s.Path] = s
 	}
+	slices.Sort(changed)
+	changed = slices.Compact(changed)
 	policy := reconcile.PathPolicy{Deny: settings.Deny, Protect: settings.Protect}
-	return reconcile.ClassifyPaths(changed, policy), counts, nil
+	matches := slices.DeleteFunc(reconcile.ClassifyPaths(changed, policy), func(m reconcile.PathMatch) bool {
+		_, inNetDiff := counts[m.Path]
+		return m.Tier == delivery.TierProtected && !inNetDiff
+	})
+	return matches, counts, nil
 }
 
 func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.Push) (handled, error) {

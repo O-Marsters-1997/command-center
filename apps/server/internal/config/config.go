@@ -17,6 +17,7 @@ type Config struct {
 	MaxTurns          int
 	// SpendLimit5h is the five-hour usage percentage that stops new spawns; 0 disables the limit.
 	SpendLimit5h int
+	Domain       string
 }
 
 const (

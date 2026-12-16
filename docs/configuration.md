@@ -20,6 +20,7 @@ sample to copy there; `docs/command-centre.sample.toml` is a read-only variant t
 | `agent_command` | the `claude` argv below | The argv each run spawns. `[]` disables spawning. |
 | `max_turns` | no cap | Appended to `agent_command` as `--max-turns`. |
 | `spend_limit_5h` | 0 (off) | A five-hour usage percentage, 0 to 100, above which no new agent spawns. |
+| `domain` | `CC_DOMAIN`, else none | The Caddy site name. The daemon answers only this `Host` and loopback, and refuses others with 421. |
 
 ### Environment variables
 
@@ -28,6 +29,7 @@ sample to copy there; `docs/command-centre.sample.toml` is a read-only variant t
 | `CC_DATA_DIR` | The data directory, which holds `config.toml`, state and repo checkouts. |
 | `CC_DATABASE_URL` | Fallback for `database_url`. |
 | `CC_AGENT_COMMAND` | A JSON array that replaces `agent_command` wholesale, for a machine-local wrapper. |
+| `CC_DOMAIN` | Fallback for `domain`; the `Caddyfile` reads it too. |
 
 ```sh
 CC_AGENT_COMMAND='["caffeinate","-i","claude","-p","{prompt}","--permission-mode","auto","--append-system-prompt-file","{system_prompt}","--model","{model}"]' ccx serve
@@ -95,7 +97,7 @@ error with its line. The file's own path is always denied to agent pushes.
 | `tracker` | `"github"` | Where features and tickets come from. GitHub issues are the only tracker. |
 | `stacking` | `false` | When a ticket's one same-repo blocker has an open PR, branch from that PR's branch instead of `main`. |
 | `raise` | `"auto"` | `"manual"` holds a finished ticket's first push: it reads `awaiting PR` and the loop opens no PR until you raise it. Later pushes are unchanged. Any other value skips the repo. |
-| `deny` | none | Path patterns added to the push policy's default refusals. |
+| `deny` | none | Path patterns added to the push policy's default refusals. A pattern is an exact path, `dir/**`, `**/name` or a name prefix ending in `*`; any other shape is a parse error. Every commit on the branch is checked, so a file added then deleted is still refused. |
 | `checks` | none | The predicate over CI checks that makes a PR green. |
 | `mergify_sha` | none | The `sha256` of `.mergify.yml` that `checks` was written against. On a mismatch, rows hold at `checking` rather than claim green. |
 | `compat_check` | none | The check reporting whether a consumer still builds against its producer. Holds a cross-repo consumer's PR in draft until it passes. |

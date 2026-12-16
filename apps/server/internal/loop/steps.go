@@ -15,8 +15,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 )
 
 const maxCommandHandoffBytes = 4000
@@ -141,6 +143,23 @@ func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start,
 		}
 	}
 	command := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
+	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil
+}
+
+func (l *Loop) reRunStart(ctx context.Context, t *tick, ticket reconcile.Ticket, entry derive.Entry) (start, error) {
+	tracked, err := l.repos.Repos(ctx)
+	if err != nil {
+		return start{}, fmt.Errorf("load repos: %w", err)
+	}
+	subject := factory.Subject{Feature: ticket.Feature, Repo: ticket.Repo}
+	if i := slices.IndexFunc(tracked, func(r repos.Repo) bool { return r.Name == ticket.Repo }); i >= 0 {
+		subject.Project = tracked[i].Project
+	}
+	w, err := l.reconcile.ResolveWorkflow(ctx, subject)
+	if err != nil {
+		return start{}, fmt.Errorf("resolve %s's workflow for re-run: %w", ticket.URL, err)
+	}
+	command := t.obs.Settings[ticket.Repo].VerifyCommand
 	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil
 }
 
