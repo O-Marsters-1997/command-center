@@ -1,28 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/client/launch-preview-output",
-  "$ref": "#/$defs/LaunchPreviewOutput",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/web/view/feature-preview",
+  "$ref": "#/$defs/FeaturePreview",
   "$defs": {
-    "LaunchPreviewOutput": {
+    "FeaturePreview": {
       "properties": {
         "feature": {
           "type": "string"
         },
-        "workflow": {
-          "type": "string"
-        },
-        "revision": {
-          "type": "integer"
-        },
         "ready_now": {
           "items": {
-            "$ref": "#/$defs/LaunchPreviewTicket"
+            "$ref": "#/$defs/FeaturePreviewTicket"
           },
           "type": "array"
         },
         "on_unlock": {
           "items": {
-            "$ref": "#/$defs/LaunchPreviewTicket"
+            "$ref": "#/$defs/FeaturePreviewTicket"
           },
           "type": "array"
         },
@@ -34,13 +28,11 @@
       "type": "object",
       "required": [
         "feature",
-        "workflow",
-        "revision",
         "ready_now",
         "on_unlock"
       ]
     },
-    "LaunchPreviewTicket": {
+    "FeaturePreviewTicket": {
       "properties": {
         "url": {
           "type": "string"

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/client/comment-output",
-  "$ref": "#/$defs/CommentOutput",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/web/view/client-comment",
+  "$ref": "#/$defs/ClientComment",
   "$defs": {
-    "CommentOutput": {
+    "ClientComment": {
       "properties": {
         "id": {
           "type": "integer"
