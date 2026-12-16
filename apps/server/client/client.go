@@ -62,6 +62,7 @@ func StatusError(st view.Status) error {
 		return &Error{Code: ExitDown, Message: "cc is down at " + st.URL}
 	case view.DaemonWaiting:
 		return &Error{Code: ExitWaiting, Message: "cc is starting"}
+	case view.DaemonUp:
 	}
 	return nil
 }
@@ -206,7 +207,8 @@ func (c *Client) postQueued(ctx context.Context, path string, form url.Values) (
 func (c *Client) Wait(ctx context.Context, intent int64) (view.IntentWait, error) {
 	var after uint64
 	for {
-		body, err := c.get(ctx, "/api/intents/"+strconv.FormatInt(intent, 10), url.Values{"after": {strconv.FormatUint(after, 10)}})
+		path := "/api/intents/" + strconv.FormatInt(intent, 10)
+		body, err := c.get(ctx, path, url.Values{"after": {strconv.FormatUint(after, 10)}})
 		if err != nil {
 			return view.IntentWait{}, err
 		}
@@ -278,7 +280,7 @@ func (c *Client) send(hc *http.Client, req *http.Request) (status int, body []by
 	defer func() { err = errors.Join(err, resp.Body.Close()) }()
 	if daemon := resp.Header.Get("CC-Build"); daemon != "" && daemon != c.Build && !c.warned && c.Warn != nil {
 		c.warned = true
-		fmt.Fprintf(c.Warn, "ccx: build mismatch: daemon %s, client %s\n", daemon, c.Build)
+		_, _ = fmt.Fprintf(c.Warn, "ccx: build mismatch: daemon %s, client %s\n", daemon, c.Build)
 	}
 	body, err = io.ReadAll(resp.Body)
 	if err != nil {

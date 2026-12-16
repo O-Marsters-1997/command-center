@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/store/sqlc"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 type Store struct {
@@ -34,7 +34,12 @@ func pullRequest(t pgtype.Text) option.Option[workflow.StepName] {
 	return option.Some(workflow.StepName(t.String))
 }
 
-func (s *Store) Apply(ctx context.Context, w workflow.Workflow, source string, now time.Time) (revision int, changed bool, err error) {
+func (s *Store) Apply(
+	ctx context.Context,
+	w workflow.Workflow,
+	source string,
+	now time.Time,
+) (revision int, changed bool, err error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return 0, false, fmt.Errorf("begin: %w", err)
@@ -113,7 +118,8 @@ type Binding struct {
 }
 
 func (s *Store) Bind(ctx context.Context, level, target, workflow string) error {
-	if err := s.q.UpsertBinding(ctx, sqlc.UpsertBindingParams{Level: level, Target: target, Workflow: workflow}); err != nil {
+	params := sqlc.UpsertBindingParams{Level: level, Target: target, Workflow: workflow}
+	if err := s.q.UpsertBinding(ctx, params); err != nil {
 		return fmt.Errorf("upsert binding: %w", err)
 	}
 	return nil

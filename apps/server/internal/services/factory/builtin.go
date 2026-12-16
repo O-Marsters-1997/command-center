@@ -6,8 +6,8 @@ import (
 	"io/fs"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 //go:embed builtin
@@ -24,8 +24,11 @@ func builtinInputs() ([]ApplyInput, error) {
 			return err
 		}
 		body, err := builtin.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("read %s: %w", path, err)
+		}
 		prompts[path[len("builtin/"):]] = body
-		return err
+		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read builtin prompts: %w", err)

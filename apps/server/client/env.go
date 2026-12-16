@@ -8,7 +8,8 @@ func RefuseSpawned(getenv func(string) string) error {
 	if getenv(SpawnedRunEnv) == "" {
 		return nil
 	}
-	return &Error{Code: ExitRefused, Message: fmt.Sprintf("ccx is not available to spawned runs (%s is set)", SpawnedRunEnv)}
+	msg := fmt.Sprintf("ccx is not available to spawned runs (%s is set)", SpawnedRunEnv)
+	return &Error{Code: ExitRefused, Message: msg}
 }
 
 type LaunchPauseOutput struct {

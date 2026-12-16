@@ -5,8 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 )
 
 func TestClassify(t *testing.T) {
@@ -47,9 +46,9 @@ func TestClassify(t *testing.T) {
 			wantPushed: true,
 		},
 		{
-			name: "the settings file stays denied whatever protect says", paths: []string{derive.SettingsFile},
-			policy: delivery.Policy{Protect: []string{derive.SettingsFile}},
-			want:   []delivery.PathMatch{{Path: derive.SettingsFile, Rule: derive.SettingsFile, Tier: delivery.TierDenied}},
+			name: "the settings file stays denied whatever protect says", paths: []string{delivery.SettingsFile},
+			policy: delivery.Policy{Protect: []string{delivery.SettingsFile}},
+			want:   []delivery.PathMatch{{Path: delivery.SettingsFile, Rule: delivery.SettingsFile, Tier: delivery.TierDenied}},
 		},
 		{
 			name: "a path in both lists is denied", paths: []string{"packages/foo/package.json"},

@@ -35,11 +35,11 @@ func ReadWorkflowDir(dir string) ([]factory.ApplyInput, error) {
 		}
 		body, err := os.ReadFile(path)
 		if err != nil {
-			return err
+			return fmt.Errorf("read workflow file: %w", err)
 		}
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
-			return err
+			return fmt.Errorf("relativise workflow path: %w", err)
 		}
 		rel = filepath.ToSlash(rel)
 		prompts[rel] = body

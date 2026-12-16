@@ -47,7 +47,8 @@ func (s *githubSource) AddBlockedBy(ctx context.Context, ticket, blocker kernel.
 		return fmt.Errorf("read id of %s: %w", blocker, err)
 	}
 	endpoint := fmt.Sprintf("repos/%s/issues/%d/dependencies/blocked_by", nwo, number)
-	if _, err := s.cli.Run(ctx, "", "api", "-X", "POST", endpoint, "-F", "issue_id="+strings.TrimSpace(string(id))); err != nil {
+	issueID := "issue_id=" + strings.TrimSpace(string(id))
+	if _, err := s.cli.Run(ctx, "", "api", "-X", "POST", endpoint, "-F", issueID); err != nil {
 		return fmt.Errorf("block %s by %s: %w", ticket, blocker, err)
 	}
 	return nil

@@ -124,7 +124,7 @@ packages:
       import type * as store from "./store";
       import type * as agentlog from "./agentlog";
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow
+  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow
     output_path: packages/wire/src/workflow.ts
     enum_style: union
     include_files: [vocab.go, compose.go, workflow.go, input.go]
@@ -132,7 +132,7 @@ packages:
       import type { Option } from "./option";
       export type Reason = string;
       export type ConflictAt = string;
-  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery
+  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery
     output_path: packages/wire/src/delivery.ts
     enum_style: union
     include_files: [push.go]

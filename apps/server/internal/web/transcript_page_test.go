@@ -67,7 +67,8 @@ func TestTranscriptPage(t *testing.T) {
 		t.Parallel()
 		srv := newServer(detailStore(t, writeRunLog(t, ""), testNow, testNow), testNow)
 		var first view.Transcript
-		if err := json.Unmarshal([]byte(do(t, srv, http.MethodGet, "/api/transcript?ref=repo%2376", req{}).Body), &first); err != nil {
+		body := do(t, srv, http.MethodGet, "/api/transcript?ref=repo%2376", req{}).Body
+		if err := json.Unmarshal([]byte(body), &first); err != nil {
 			t.Fatalf("decode transcript: %v", err)
 		}
 

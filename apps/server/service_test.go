@@ -53,7 +53,8 @@ func TestService_Install(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"<string>/bin/ccx&amp;</string>", "<string>serve</string>", "<key>KeepAlive</key><true/>", s.LogPath} {
+	wants := []string{"<string>/bin/ccx&amp;</string>", "<string>serve</string>", "<key>KeepAlive</key><true/>", s.LogPath}
+	for _, want := range wants {
 		if !strings.Contains(string(plist), want) {
 			t.Errorf("plist missing %q:\n%s", want, plist)
 		}

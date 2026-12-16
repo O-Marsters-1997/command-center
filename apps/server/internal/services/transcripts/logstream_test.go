@@ -305,7 +305,8 @@ func unreachableStore(t *testing.T) *storepkg.Store {
 
 func TestModule_Routes_unreachableDatabase(t *testing.T) {
 	t.Parallel()
-	module := transcripts.New(reconcile.New(unreachableStore(t), nil, config.Config{}, nil), claude.Logs{}, slog.New(slog.DiscardHandler))
+	reconciler := reconcile.New(unreachableStore(t), nil, config.Config{}, nil)
+	module := transcripts.New(reconciler, claude.Logs{}, slog.New(slog.DiscardHandler))
 	mux := http.NewServeMux()
 	module.Routes(mux)
 

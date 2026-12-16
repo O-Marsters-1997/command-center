@@ -238,7 +238,12 @@ func TestApp_Run(t *testing.T) {
 		done := make(chan error, 1)
 		go func() { done <- inst.Run(ctx) }()
 
-		for path, want := range map[string]int{"/api/status": http.StatusOK, "/api/inbox": http.StatusServiceUnavailable, "/": http.StatusOK} {
+		wantStatus := map[string]int{
+			"/api/status": http.StatusOK,
+			"/api/inbox":  http.StatusServiceUnavailable,
+			"/":           http.StatusOK,
+		}
+		for path, want := range wantStatus {
 			rec := httptest.NewRecorder()
 			inst.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 			if rec.Code != want {

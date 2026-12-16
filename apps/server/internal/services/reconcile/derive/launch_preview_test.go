@@ -84,7 +84,8 @@ func TestPreview(t *testing.T) {
 				t.Errorf("Preview outcomes mismatch (-want +got):\n%s", diff)
 			}
 			plan := derive.LaunchPlan(candidates, derive.Load{}, tt.caps, tt.paused)
-			if want := slices.DeleteFunc(slices.Clone(plan), func(u derive.TicketURL) bool { return !slices.Contains(picks, u) }); !slices.Equal(want, launched) {
+			notPicked := func(u derive.TicketURL) bool { return !slices.Contains(picks, u) }
+			if want := slices.DeleteFunc(slices.Clone(plan), notPicked); !slices.Equal(want, launched) {
 				t.Errorf("Preview launches %v, LaunchPlan launches %v", launched, want)
 			}
 		})

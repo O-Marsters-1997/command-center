@@ -2,21 +2,22 @@ package factory_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 const doc = "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps:\n    - name: implement\n"
 
 func open(t *testing.T) *factory.Module {
 	t.Helper()
-	return factory.New(cctest.Pool(cctest.Store(t)))
+	return factory.New(cctest.Pool(cctest.Store(t)), time.Now)
 }
 
 func TestModule_Preview(t *testing.T) {
@@ -74,7 +75,8 @@ func TestModule_Apply(t *testing.T) {
 		t.Errorf("unchanged Apply = %+v, want %+v and no new revision", same, want)
 	}
 
-	edited := "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  maxFixRounds: 1\n  steps:\n    - name: implement\n    - name: pr\n"
+	edited := "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  maxFixRounds: 1\n  steps:\n" +
+		"    - name: implement\n    - name: pr\n"
 	next, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(edited)})
 	if err != nil {
 		t.Fatalf("Apply edited: %v", err)
@@ -108,7 +110,8 @@ func TestModule_Apply_messagesAndResumes(t *testing.T) {
 	}
 	w := got["w"]
 	if w.Messages != "implement" || !w.Steps[0].Resumes || w.Steps[1].Resumes {
-		t.Errorf("Workflows()[w] = messages %q, steps %+v, want messages implement and only implement resuming", w.Messages, w.Steps)
+		t.Errorf("Workflows()[w] = messages %q, steps %+v, want messages implement and only implement resuming",
+			w.Messages, w.Steps)
 	}
 }
 

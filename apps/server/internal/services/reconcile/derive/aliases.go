@@ -1,6 +1,6 @@
 package derive
 
-import "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+import "github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 
 type (
 	GlyphWord  = workflow.GlyphWord

@@ -23,7 +23,10 @@ func (s *Server) clientComment(r *http.Request) (string, reconcile.ReviewComment
 	if errors.Is(err, review.ErrNotFound) {
 		return "", reconcile.ReviewComment{}, false, handlers.Errorf(http.StatusNotFound, "no comment %d", id)
 	}
-	return ticket, c, deleted, err
+	if err != nil {
+		return "", reconcile.ReviewComment{}, false, fmt.Errorf("read comment %d: %w", id, err)
+	}
+	return ticket, c, deleted, nil
 }
 
 func writeClientComment(w http.ResponseWriter, ticket string, c reconcile.ReviewComment, deleted bool) error {

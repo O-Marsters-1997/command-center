@@ -15,7 +15,8 @@ func TestRepoMatch(t *testing.T) {
 	server := reposServer(t, &atomic.Int32{})
 	tracked := t.TempDir()
 	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", alphaRepo.Remote}} {
-		if out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", tracked}, args...)...).CombinedOutput(); err != nil {
+		git := exec.CommandContext(t.Context(), "git", append([]string{"-C", tracked}, args...)...)
+		if out, err := git.CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}

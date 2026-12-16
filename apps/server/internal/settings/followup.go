@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
 const (

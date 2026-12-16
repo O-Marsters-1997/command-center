@@ -35,6 +35,7 @@ func (r Range) days() int {
 		return 30
 	case Range90d:
 		return 90
+	case RangeAll:
 	}
 	return 0
 }

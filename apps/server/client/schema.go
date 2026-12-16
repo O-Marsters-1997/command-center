@@ -6,8 +6,8 @@ import (
 
 	"github.com/invopop/jsonschema"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	factoryderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 

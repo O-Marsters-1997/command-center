@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 func TestResolve(t *testing.T) {
@@ -30,11 +30,26 @@ func TestResolve(t *testing.T) {
 		subject  factory.Subject
 		want     factory.Resolution
 	}{
-		{"feature wins", all, subject, factory.Resolution{Workflow: heads["a"].Ref, Level: factory.LevelFeature}},
-		{"project beats repo", all, factory.Subject{Project: "p", Repo: "o/r"}, factory.Resolution{Workflow: heads["c"].Ref, Level: factory.LevelProject}},
-		{"repo beats default", all, factory.Subject{Repo: "o/r"}, factory.Resolution{Workflow: heads["b"].Ref, Level: factory.LevelRepo}},
-		{"default binding", all, factory.Subject{Repo: "x/y"}, factory.Resolution{Workflow: heads["a"].Ref, Level: factory.LevelDefault}},
-		{"no binding falls back to v0", nil, subject, factory.Resolution{Workflow: heads["v0"].Ref, Level: factory.LevelDefault}},
+		{
+			"feature wins", all, subject,
+			factory.Resolution{Workflow: heads["a"].Ref, Level: factory.LevelFeature},
+		},
+		{
+			"project beats repo", all, factory.Subject{Project: "p", Repo: "o/r"},
+			factory.Resolution{Workflow: heads["c"].Ref, Level: factory.LevelProject},
+		},
+		{
+			"repo beats default", all, factory.Subject{Repo: "o/r"},
+			factory.Resolution{Workflow: heads["b"].Ref, Level: factory.LevelRepo},
+		},
+		{
+			"default binding", all, factory.Subject{Repo: "x/y"},
+			factory.Resolution{Workflow: heads["a"].Ref, Level: factory.LevelDefault},
+		},
+		{
+			"no binding falls back to v0", nil, subject,
+			factory.Resolution{Workflow: heads["v0"].Ref, Level: factory.LevelDefault},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

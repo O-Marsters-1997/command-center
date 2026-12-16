@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 func TestPlans(t *testing.T) {
@@ -22,19 +22,24 @@ func TestPlans(t *testing.T) {
 		t.Fatalf("LatestPlan(empty) = %v, want ErrNoPlan", err)
 	}
 
-	newPlan := storepkg.NewPlan{Feature: "project:x", SpecRef: "spec.md", Spec: "do x", Workflow: "w", WorkflowRevision: 1, At: testNow}
+	newPlan := storepkg.NewPlan{
+		Feature: "project:x", SpecRef: "spec.md", Spec: "do x", Workflow: "w", WorkflowRevision: 1, At: testNow,
+	}
 	id1, v1, err := s.InsertPlan(ctx, newPlan)
 	if err != nil || v1 != 1 {
 		t.Fatalf("InsertPlan() = %d, %d, %v, want version 1", id1, v1, err)
 	}
-	file := workflow.PlanFile{Tickets: []workflow.PlannedTicket{{Key: "a", Repo: "o/r", Title: "A", BlockedBy: []string{}}}}
+	file := workflow.PlanFile{Tickets: []workflow.PlannedTicket{
+		{Key: "a", Repo: "o/r", Title: "A", BlockedBy: []string{}},
+	}}
 	if err := s.ProposePlan(ctx, id1, file); err != nil {
 		t.Fatalf("ProposePlan: %v", err)
 	}
 	if err := s.DecidePlan(ctx, id1, workflow.PlanProposed, workflow.PlanApproved, testNow); err != nil {
 		t.Fatalf("DecidePlan: %v", err)
 	}
-	if err := s.DecidePlan(ctx, id1, workflow.PlanProposed, workflow.PlanDiscarded, testNow); !errors.Is(err, storepkg.ErrPlanState) {
+	err = s.DecidePlan(ctx, id1, workflow.PlanProposed, workflow.PlanDiscarded, testNow)
+	if !errors.Is(err, storepkg.ErrPlanState) {
 		t.Errorf("DecidePlan(approved plan from proposed) = %v, want ErrPlanState", err)
 	}
 	id2, v2, err := s.InsertPlan(ctx, newPlan)

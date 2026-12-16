@@ -19,6 +19,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
@@ -27,7 +28,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
@@ -103,7 +103,10 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	}
 	if deps.Harness == nil {
 		deps.Harness = claude.Harness{
-			Runner: deps.Runner, Command: deps.Config.AgentCommand, ProjectsDir: deps.Config.ClaudeProjectsDir, Now: deps.Clock.Now,
+			Runner:      deps.Runner,
+			Command:     deps.Config.AgentCommand,
+			ProjectsDir: deps.Config.ClaudeProjectsDir,
+			Now:         deps.Clock.Now,
 		}
 	}
 	if deps.Logs == nil {

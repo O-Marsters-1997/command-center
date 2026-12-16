@@ -60,7 +60,11 @@ func TestResolveDataDir(t *testing.T) {
 	}{
 		{name: "CC_DATA_DIR", env: withEnv, want: envDir},
 		{name: "the default under the user config dir", env: noEnv, want: filepath.Join(home, ".config", "command-centre")},
-		{name: "a leading ~ expands to home", env: config.Env{Home: home, DataDir: "~/cc-data"}, want: filepath.Join(home, "cc-data")},
+		{
+			name: "a leading ~ expands to home",
+			env:  config.Env{Home: home, DataDir: "~/cc-data"},
+			want: filepath.Join(home, "cc-data"),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -11,10 +11,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 )
 
@@ -22,11 +22,14 @@ func proposedPlan(t *testing.T, store *storepkg.Store) {
 	t.Helper()
 	ctx := t.Context()
 	pool := cctest.Pool(store)
-	if _, err := pool.Exec(ctx, `INSERT INTO workflows (name, revision) VALUES ('w', 1) ON CONFLICT (name) DO NOTHING`); err != nil {
+	const seedWorkflow = `INSERT INTO workflows (name, revision) VALUES ('w', 1)
+		ON CONFLICT (name) DO NOTHING`
+	if _, err := pool.Exec(ctx, seedWorkflow); err != nil {
 		t.Fatalf("seed workflow: %v", err)
 	}
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at) VALUES ('w', 1, 'h', 's', now())`); err != nil {
+	const seedRevision = `INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at)
+		VALUES ('w', 1, 'h', 's', now())`
+	if _, err := pool.Exec(ctx, seedRevision); err != nil {
 		t.Fatalf("seed workflow revision: %v", err)
 	}
 	id, _, err := store.InsertPlan(ctx, storepkg.NewPlan{
@@ -72,7 +75,9 @@ func TestPlanIntents(t *testing.T) {
 		if diff := cmp.Diff(wantIssues, src.Created); diff != "" {
 			t.Errorf("created issues mismatch (-want +got):\n%s", diff)
 		}
-		wantBlocks := [][2]kernel.TicketURL{{"https://github.com/acme/alpha/issues/2", "https://github.com/acme/alpha/issues/1"}}
+		wantBlocks := [][2]kernel.TicketURL{
+			{"https://github.com/acme/alpha/issues/2", "https://github.com/acme/alpha/issues/1"},
+		}
 		if diff := cmp.Diff(wantBlocks, src.Blocks); diff != "" {
 			t.Errorf("blocked-by links mismatch (-want +got):\n%s", diff)
 		}

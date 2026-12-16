@@ -22,7 +22,8 @@ func TestModelLabel(t *testing.T) {
 func TestEffortChoices(t *testing.T) {
 	t.Parallel()
 	got := effortChoices()
-	if first, last := got[0], got[len(got)-1]; first != (Choice{Label: "Default"}) || last != (Choice{Value: "max", Label: "Max"}) {
+	first, last := got[0], got[len(got)-1]
+	if first != (Choice{Label: "Default"}) || last != (Choice{Value: "max", Label: "Max"}) {
 		t.Errorf("effortChoices() ends = %+v ... %+v, want Default ... Max", first, last)
 	}
 }

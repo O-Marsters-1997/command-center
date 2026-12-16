@@ -83,7 +83,11 @@ func (r *Reader) PlanPage(ctx context.Context, feature string) (PlanPage, error)
 		}
 	}
 	if plan.State == reconcile.PlanProposed {
-		page.Verbs = []string{string(derive.VerbApprovePlan), string(derive.VerbRequestPlanChanges), string(derive.VerbDiscardPlan)}
+		page.Verbs = []string{
+			string(derive.VerbApprovePlan),
+			string(derive.VerbRequestPlanChanges),
+			string(derive.VerbDiscardPlan),
+		}
 	}
 	return page, nil
 }

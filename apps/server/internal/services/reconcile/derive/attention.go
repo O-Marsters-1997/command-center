@@ -22,7 +22,9 @@ func attentionFor(state State) Attention {
 		return AttentionReview
 	case AwaitingPR, BaseMoved, Withdrawn, IssueClosed:
 		return AttentionHousekeeping
-	default:
+	case StateUnknown, Blocked, Ready, Queued, Running, PushPending, Checking, PRMerged, Cancelled,
+		WaitingOnProducerDeploy, Verifying, WaitingToVerify, Built:
 		return AttentionNone
 	}
+	return AttentionNone
 }

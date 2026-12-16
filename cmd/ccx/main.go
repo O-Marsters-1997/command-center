@@ -86,8 +86,8 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 						if err := json.NewEncoder(stdout).Encode(st); err != nil {
 							return fmt.Errorf("print status: %w", err)
 						}
-					} else {
-						fmt.Fprintf(stdout, "%s %s\n", st.State, st.URL)
+					} else if _, err := fmt.Fprintf(stdout, "%s %s\n", st.State, st.URL); err != nil {
+						return fmt.Errorf("print status: %w", err)
 					}
 					return client.StatusError(st)
 				},
@@ -178,8 +178,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				ArgsUsage: "[command]",
 				Action: func(ctx context.Context, c *cli.Command) error {
 					if c.NArg() == 0 {
-						_, err := fmt.Fprintln(stdout, strings.Join(client.Commands(), "\n"))
-						return err
+						if _, err := fmt.Fprintln(stdout, strings.Join(client.Commands(), "\n")); err != nil {
+							return fmt.Errorf("print commands: %w", err)
+						}
+						return nil
 					}
 					body, err := client.Schema(c.Args().First())
 					if err != nil {
@@ -208,7 +210,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() < 2 {
-							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx verb <owner/repo#n> <verb> [--note <text>] [--wait]"}
+							return &client.Error{
+								Code:    client.ExitUsage,
+								Message: "usage: ccx verb <owner/repo#n> <verb> [--note <text>] [--wait]",
+							}
 						}
 						queued, err := cl.Verb(ctx, c.Args().Get(0), client.Verb(c.Args().Get(1)), c.String("note"))
 						if err != nil {
@@ -234,7 +239,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() != 1 {
-							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx request-changes <owner/repo#n> [--note <text>]"}
+							return &client.Error{
+								Code:    client.ExitUsage,
+								Message: "usage: ccx request-changes <owner/repo#n> [--note <text>]",
+							}
 						}
 						body, err := cl.RequestChanges(ctx, c.Args().First(), c.String("note"))
 						return printBody(stdout, append(body, '\n'), err)
@@ -406,7 +414,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 					Action: func(ctx context.Context, c *cli.Command) error {
 						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 							if c.NArg() != 1 {
-								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx feature import <feature> [--repo <owner/repo>] [--wait]"}
+								return &client.Error{
+									Code:    client.ExitUsage,
+									Message: "usage: ccx feature import <feature> [--repo <owner/repo>] [--wait]",
+								}
 							}
 							queued, err := cl.Import(ctx, c.Args().First(), c.String("repo"))
 							if err != nil {
@@ -440,7 +451,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 						Action: func(ctx context.Context, c *cli.Command) error {
 							return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 								if c.NArg() != 1 {
-									return &client.Error{Code: client.ExitUsage, Message: "usage: ccx launch preview <feature> [--workflow <name>]"}
+									return &client.Error{
+										Code:    client.ExitUsage,
+										Message: "usage: ccx launch preview <feature> [--workflow <name>]",
+									}
 								}
 								body, err := cl.LaunchPreview(ctx, c.Args().First(), c.String("workflow"))
 								return printBody(stdout, append(body, '\n'), err)
@@ -539,8 +553,10 @@ func launchPauseCommand(name, usage string, paused bool, stdout, stderr io.Write
 				if c.Bool("json") {
 					return json.NewEncoder(stdout).Encode(out)
 				}
-				_, err = fmt.Fprintf(stdout, "launching %sd\n", name)
-				return err
+				if _, err := fmt.Fprintf(stdout, "launching %sd\n", name); err != nil {
+					return fmt.Errorf("print launch pause: %w", err)
+				}
+				return nil
 			})
 		},
 	}
@@ -621,7 +637,8 @@ func openPage(ctx context.Context, cl *client.Client, stdout, stderr io.Writer) 
 		return err
 	}
 	if match.Repo == "" {
-		if _, err := fmt.Fprintln(stderr, "ccx open: no tracked repo matches this directory; opening the home page"); err != nil {
+		const noMatch = "ccx open: no tracked repo matches this directory; opening the home page"
+		if _, err := fmt.Fprintln(stderr, noMatch); err != nil {
 			return fmt.Errorf("print warning: %w", err)
 		}
 	}

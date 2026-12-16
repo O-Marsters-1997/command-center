@@ -129,7 +129,10 @@ func TestLaunchCandidates(t *testing.T) {
 				claimed := "https://github.com/acme/alpha/issues/1"
 				reconciletest.Tickets(t, store, storepkg.Ticket{URL: claimed, Repo: "alpha", Branch: "b", Feature: "project:y"})
 				conflict := &storepkg.FeatureConflictError{URL: claimed, Existing: "project:y", Importing: "project:x"}
-				if err := store.RecordImportRefusal(t.Context(), "project:x", "acme/search", conflict.URL, conflict.Error(), testNow); err != nil {
+				err := store.RecordImportRefusal(
+					t.Context(), "project:x", "acme/search", conflict.URL, conflict.Error(), testNow,
+				)
+				if err != nil {
 					t.Fatalf("RecordImportRefusal(project:x): %v", err)
 				}
 			},
@@ -143,7 +146,10 @@ func TestLaunchCandidates(t *testing.T) {
 					URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 				})
 				conflict := &storepkg.FeatureConflictError{URL: "sandbox://CC-1", Existing: "project:y", Importing: "project:x"}
-				if err := store.RecordImportRefusal(t.Context(), "project:x", "acme/search", conflict.URL, conflict.Error(), testNow); err != nil {
+				err := store.RecordImportRefusal(
+					t.Context(), "project:x", "acme/search", conflict.URL, conflict.Error(), testNow,
+				)
+				if err != nil {
 					t.Fatalf("RecordImportRefusal(project:x): %v", err)
 				}
 			},

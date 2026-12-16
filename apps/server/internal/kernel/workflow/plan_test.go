@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
 func ticket(key string, blockedBy ...string) workflow.PlannedTicket {

@@ -7,8 +7,8 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 func TestCurrentWave(t *testing.T) {
@@ -105,7 +105,8 @@ func TestWaves(t *testing.T) {
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("Waves(%q) mismatch (-want +got):\n%s", tt.feature, diff)
 			}
-			numbers := derive.WaveNumbers(map[derive.TicketURL][]derive.TicketURL{a.URL: nil, b.URL: {a.URL}, c.URL: {a.URL, b.URL}})
+			blockers := map[derive.TicketURL][]derive.TicketURL{a.URL: nil, b.URL: {a.URL}, c.URL: {a.URL, b.URL}}
+			numbers := derive.WaveNumbers(blockers)
 			for _, w := range got {
 				for _, url := range w.Tickets {
 					if numbers[url] != w.N {

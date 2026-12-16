@@ -101,7 +101,13 @@ type failingCreate struct{ *ghtest.Forge }
 
 func (f failingCreate) CreatePR(_ context.Context, repo string, req gh.CreatePR) (gh.PR, error) {
 	f.Record(ghtest.Call{
-		Method: "CreatePR", Repo: repo, Base: req.Base, Title: req.Title, Body: req.Body, Draft: req.Draft, Labels: req.Labels,
+		Method: "CreatePR",
+		Repo:   repo,
+		Base:   req.Base,
+		Title:  req.Title,
+		Body:   req.Body,
+		Draft:  req.Draft,
+		Labels: req.Labels,
 	})
 	return gh.PR{}, errForge
 }

@@ -56,7 +56,9 @@ func TestInboxPage(t *testing.T) {
 		t.Fatalf("decode inbox: %v", err)
 	}
 
-	if len(inbox.Rows) != 1 || inbox.Rows[0].URL != "sandbox://CC-1" || inbox.Rows[0].Attention != string(derive.AttentionStuck) {
+	if len(inbox.Rows) != 1 ||
+		inbox.Rows[0].URL != "sandbox://CC-1" ||
+		inbox.Rows[0].Attention != string(derive.AttentionStuck) {
 		t.Fatalf("rows = %+v, want only CC-1, stuck", inbox.Rows)
 	}
 	wantVerbs := []view.InboxVerb{
@@ -86,7 +88,8 @@ func TestInboxPage_AskedRowCarriesItsQuestion(t *testing.T) {
 		StartedAt: testNow, EndedAt: testNow, LogPath: "/state/runs/1.jsonl",
 		Outcome: option.Some(derive.OutcomeAsked),
 	})
-	raw := `{"text":"Which database?\nPostgres or SQLite.","items":[{"q":"Which?","options":[{"label":"Postgres","rec":true}]}]}`
+	raw := `{"text":"Which database?\nPostgres or SQLite.",` +
+		`"items":[{"q":"Which?","options":[{"label":"Postgres","rec":true}]}]}`
 	if err := st.RecordQuestion(t.Context(), derive.RunID(runID), raw); err != nil {
 		t.Fatalf("RecordQuestion: %v", err)
 	}

@@ -38,9 +38,12 @@ var stateInfo = map[State]stateSpec{
 		name: "failed", label: "Failed", glyph: GlyphFailed, lifecycle: LifecycleBuilding, stage: StageWorking,
 		verbs: []Verb{VerbReRun, VerbFollowUp}, primary: VerbReRun,
 	},
-	PushPending: {name: "push_pending", label: "Waiting to push", glyph: GlyphPending, lifecycle: LifecycleBuilt, stage: StageWorking},
+	PushPending: {
+		name: "push_pending", label: "Waiting to push", glyph: GlyphPending, lifecycle: LifecycleBuilt, stage: StageWorking,
+	},
 	AwaitingPR: {
-		name: "awaiting_pr", label: "Awaiting raise", glyph: GlyphAttention, lifecycle: LifecycleAwaitingRaise, stage: StagePR,
+		name: "awaiting_pr", label: "Awaiting raise", glyph: GlyphAttention,
+		lifecycle: LifecycleAwaitingRaise, stage: StagePR,
 		verbs: []Verb{VerbRaise, VerbFollowUp, VerbReRun}, primary: VerbRaise,
 	},
 	Checking: {
@@ -71,7 +74,10 @@ var stateInfo = map[State]stateSpec{
 		name: "issue_closed", label: "Issue closed", glyph: GlyphFailed, lifecycle: LifecycleSettled,
 		verbs: []Verb{VerbReRun, VerbFollowUp, VerbRemoveWorktree},
 	},
-	Cancelled: {name: "cancelled", label: "Cancelled", glyph: GlyphReady, lifecycle: LifecycleReady, verbs: []Verb{VerbLaunch}},
+	Cancelled: {
+		name: "cancelled", label: "Cancelled", glyph: GlyphReady, lifecycle: LifecycleReady,
+		verbs: []Verb{VerbLaunch},
+	},
 	BaseMoved: {
 		name: "base_moved", label: "Base moved", glyph: GlyphPending, lifecycle: LifecycleInReview, stage: StagePR,
 		verbs: []Verb{VerbRefresh, VerbReRun, VerbFollowUp}, primary: VerbRefresh,
@@ -81,23 +87,28 @@ var stateInfo = map[State]stateSpec{
 		verbs: []Verb{VerbReRun, VerbFollowUp, VerbAdoptHead},
 	},
 	RefreshConflicted: {
-		name: "refresh_conflicted", label: "Refresh conflicted", glyph: GlyphFailed, lifecycle: LifecycleInReview, stage: StagePR,
+		name: "refresh_conflicted", label: "Refresh conflicted", glyph: GlyphFailed,
+		lifecycle: LifecycleInReview, stage: StagePR,
 		verbs: []Verb{VerbAbort},
 	},
 	ConflictsWithMain: {
-		name: "conflicts_with_main", label: "Conflicts with main", glyph: GlyphFailed, lifecycle: LifecycleInReview, stage: StagePR,
+		name: "conflicts_with_main", label: "Conflicts with main", glyph: GlyphFailed,
+		lifecycle: LifecycleInReview, stage: StagePR,
 		verbs: []Verb{VerbRefresh}, primary: VerbRefresh,
 	},
 	VerificationFailed: {
-		name: "verification_failed", label: "Verification failed", glyph: GlyphFailed, lifecycle: LifecycleBuilt, stage: StageWorking,
+		name: "verification_failed", label: "Verification failed", glyph: GlyphFailed,
+		lifecycle: LifecycleBuilt, stage: StageWorking,
 		verbs: []Verb{VerbRetryPush, VerbReRun, VerbFollowUp},
 	},
 	WaitingOnProducerDeploy: {
-		name: "waiting_on_producer_deploy", label: "Waiting on deploy", glyph: GlyphBlocked, lifecycle: LifecycleInReview, stage: StagePR,
+		name: "waiting_on_producer_deploy", label: "Waiting on deploy", glyph: GlyphBlocked,
+		lifecycle: LifecycleInReview, stage: StagePR,
 		verbs: []Verb{VerbReRun, VerbFollowUp},
 	},
 	AwaitingInput: {
-		name: "awaiting_input", label: "Asked you a question", glyph: GlyphAttention, lifecycle: LifecycleBuilding, stage: StageWorking,
+		name: "awaiting_input", label: "Asked you a question", glyph: GlyphAttention,
+		lifecycle: LifecycleBuilding, stage: StageWorking,
 		verbs: []Verb{VerbFollowUp, VerbReRun}, primary: VerbFollowUp,
 	},
 	PushRefused: {
@@ -108,7 +119,8 @@ var stateInfo = map[State]stateSpec{
 		name: "verifying", label: "Verifying", glyph: GlyphRunning, lifecycle: LifecycleBuilding, stage: StageWorking,
 	},
 	WaitingToVerify: {
-		name: "waiting_to_verify", label: "Waiting to verify", glyph: GlyphPending, lifecycle: LifecycleBuilding, stage: StageWorking,
+		name: "waiting_to_verify", label: "Waiting to verify", glyph: GlyphPending,
+		lifecycle: LifecycleBuilding, stage: StageWorking,
 	},
 	Built: {
 		name: "built", label: "Built", glyph: GlyphPending, lifecycle: LifecycleBuilt, stage: StageWorking,

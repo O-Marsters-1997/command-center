@@ -270,7 +270,8 @@ func TestFactoryKPIs(t *testing.T) {
 	}
 	queue := []view.QueueRow{{Row: view.Row{Glyph: derive.GlyphBlocked}}}
 	slots := view.Slots{Free: 1, Running: rows[:2]}
-	got := view.FactoryKPIs(slots, queue, derive.Load{Agents: 2}, derive.Caps{Agents: 3}, view.Limit{Value: "62%", Reset: "Resets in 1h 48m"}, rows)
+	limit := view.Limit{Value: "62%", Reset: "Resets in 1h 48m"}
+	got := view.FactoryKPIs(slots, queue, derive.Load{Agents: 2}, derive.Caps{Agents: 3}, limit, rows)
 	want := []view.FactoryKPI{
 		{Label: "Slots in use", Value: "2 of 3", Sub: "1 free"},
 		{Label: "Agents working", Value: "2", Sub: "across 2 projects"},

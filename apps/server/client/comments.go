@@ -36,7 +36,9 @@ type LaunchPreviewTicket struct {
 	Title string `json:"title"`
 }
 
-var sessionRefPattern = regexp.MustCompile(`^(?:https://github\.com/)?([^/#\s]+)/([^/#\s]+?)(?:#|/issues/|/pull/)(\d+)$`)
+var sessionRefPattern = regexp.MustCompile(
+	`^(?:https://github\.com/)?([^/#\s]+)/([^/#\s]+?)(?:#|/issues/|/pull/)(\d+)$`,
+)
 
 func sessionPath(ref string) (string, error) {
 	m := sessionRefPattern.FindStringSubmatch(ref)

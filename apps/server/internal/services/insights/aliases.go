@@ -2,7 +2,10 @@ package insights
 
 import "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 
-type TicketReport = derive.TicketReport
+type (
+	TicketReport = derive.TicketReport
+	RunFact      = derive.RunFact
+)
 
 const (
 	MetricPct    = derive.MetricPct

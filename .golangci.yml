@@ -138,20 +138,14 @@ linters:
         reconcile-derive-pure:
           files:
             - "**/internal/services/reconcile/derive/*.go"
-            - "**/internal/services/reconcile/delivery/*.go"
-            - "**/internal/services/reconcile/workflow/*.go"
             - "!$test"
           list-mode: strict
           allow:
             - $gostd
             - github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive$
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery$
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow$
             - github.com/O-Marsters-1997/command-center/apps/server/internal/spend
             - github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel$
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel
           deny:
             - pkg: database/sql
               desc: reconcile derive imports nothing impure; the store hands it a derive.Input (ADR 0010)
@@ -159,14 +153,6 @@ linters:
               desc: reconcile derive imports nothing impure; the loop observes and passes facts in (ADR 0010)
             - pkg: net/http
               desc: reconcile derive imports nothing impure; the loop observes and passes facts in (ADR 0010)
-        reconcile-leaves-below-derive:
-          files:
-            - "**/internal/services/reconcile/delivery/*.go"
-            - "**/internal/services/reconcile/workflow/*.go"
-            - "!$test"
-          deny:
-            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive
-              desc: derive imports delivery and workflow, never the reverse
         tracker-no-git:
           files: ["**/internal/adapter/tracker/**", "!$test"]
           deny:
@@ -314,16 +300,6 @@ linters:
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/review/store
               desc: callers import the service root, never a subpackage (ADR 0021)
-        reconcile-via-root:
-          files:
-            - "$all"
-            - "!$test"
-            - "!**/internal/services/reconcile/**"
-          deny:
-            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery
-              desc: callers import the service root or reconcile/derive, never delivery (ADR 0021)
-            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow
-              desc: callers import the service root or reconcile/derive, never workflow (ADR 0021)
         reconcile-store-private:
           files:
             - "$all"
@@ -349,6 +325,8 @@ linters:
             - pkg: github.com/stretchr/testify
               desc: compare with == and slices.Equal, and match errors with errors.Is/As
   exclusions:
+    paths:
+      - node_modules
     rules:
       - path: ^apps/server/internal/services/reconcile/store/sqlc/
         linters:
@@ -379,6 +357,9 @@ formatters:
     goimports:
       local-prefixes:
         - github.com/O-Marsters-1997/command-center
+  exclusions:
+    paths:
+      - node_modules
 
 issues:
   max-issues-per-linter: 0

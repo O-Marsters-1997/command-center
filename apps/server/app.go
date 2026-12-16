@@ -187,7 +187,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 			err = errors.Join(err, reconcileStore.Close())
 		}
 	}()
-	factoryModule := factory.New(pool)
+	factoryModule := factory.New(pool, seams.Clock.Now)
 	if err = factoryModule.ApplyBuiltins(ctx); err != nil {
 		return fmt.Errorf("apply builtin workflows: %w", err)
 	}
@@ -201,12 +201,14 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg, logger)
 	}
 	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
-	reader := view.NewReader(reconcileModule, seams.Logs, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
+	reader := view.NewReader(
+		reconcileModule, seams.Logs, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings,
+	)
 	insightsModule := insights.New(pool, reader, seams.Clock, logger)
 	lp := loop.New(loop.Deps{
 		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
-		Insights: insightsModule, Clock: seams.Clock, Runner: seams.Runner, Harness: seams.Harness, Logs: seams.Logs, Observe: seams.Observe,
-		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notifier,
+		Insights: insightsModule, Clock: seams.Clock, Runner: seams.Runner, Harness: seams.Harness, Logs: seams.Logs,
+		Observe: seams.Observe, Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notifier,
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Board: board,
 		Config: cfg, Workspace: ws,
 	})
@@ -215,8 +217,9 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Build: Build(), Nudger: lp.Nudger(), Disk: diskReadings,
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
-		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Harness: seams.Harness, Logs: seams.Logs, Reconcile: reconcileModule,
-		Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, seams.Logs, logger),
+		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Harness: seams.Harness, Logs: seams.Logs,
+		Reconcile: reconcileModule, Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule,
+		Transcripts: transcripts.New(reconcileModule, seams.Logs, logger),
 	})
 
 	a.pool = pool

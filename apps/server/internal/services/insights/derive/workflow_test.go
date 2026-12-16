@@ -43,7 +43,11 @@ func TestDeriveStepStats(t *testing.T) {
 				{Workflow: "w", Revision: 1, Step: "s", Verdict: "failed"},
 				{Workflow: "a", Revision: 3, Step: "t", Verdict: "skipped"},
 			},
-			parks: []derive.StepParkFact{{Workflow: "w", Revision: 1, Step: "s"}, {Workflow: "w", Revision: 1}, {Workflow: "w", Revision: 9, Step: "gone"}},
+			parks: []derive.StepParkFact{
+				{Workflow: "w", Revision: 1, Step: "s"},
+				{Workflow: "w", Revision: 1},
+				{Workflow: "w", Revision: 9, Step: "gone"},
+			},
 			want: []derive.StepStats{
 				{Workflow: "a", Revision: 3, Step: "t", Runs: 1},
 				{Workflow: "w", Revision: 1, Step: "s", Runs: 2, ParkRate: 0.5},

@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 var (
@@ -76,6 +76,8 @@ func (s *Store) RefusePlan(ctx context.Context, id int64, reason string, at time
 func (s *Store) DecidePlan(ctx context.Context, id int64, from, to workflow.PlanState, at time.Time) error {
 	switch to {
 	case workflow.PlanApproved, workflow.PlanFiled, workflow.PlanDiscarded:
+	case workflow.PlanPlanning, workflow.PlanProposed, workflow.PlanRefused:
+		return fmt.Errorf("move plan %d to %s: %w", id, to, ErrPlanState)
 	default:
 		return fmt.Errorf("move plan %d to %s: %w", id, to, ErrPlanState)
 	}
@@ -206,7 +208,9 @@ func (s *Store) PlanRunsOf(ctx context.Context, planID int64) ([]PlanRunRecord, 
 	}
 	out := make([]PlanRunRecord, len(rows))
 	for i, r := range rows {
-		out[i] = PlanRunRecord{ID: r.ID, Step: workflow.StepName(r.Step), Started: r.ProcStartedAt.Time, Outcome: r.Outcome.String}
+		out[i] = PlanRunRecord{
+			ID: r.ID, Step: workflow.StepName(r.Step), Started: r.ProcStartedAt.Time, Outcome: r.Outcome.String,
+		}
 	}
 	return out, nil
 }

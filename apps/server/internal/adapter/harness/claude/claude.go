@@ -56,10 +56,19 @@ func (h Harness) Spawn(ctx context.Context, spec harness.Spec) (runner.SpawnResu
 }
 
 func (h Harness) Liveness(pgid int, wantStart, now time.Time) (bool, error) {
-	return h.Runner.Liveness(pgid, wantStart, now)
+	alive, err := h.Runner.Liveness(pgid, wantStart, now)
+	if err != nil {
+		return false, fmt.Errorf("check claude liveness: %w", err)
+	}
+	return alive, nil
 }
 
-func (h Harness) Cancel(pgid int) error { return h.Runner.Cancel(pgid) }
+func (h Harness) Cancel(pgid int) error {
+	if err := h.Runner.Cancel(pgid); err != nil {
+		return fmt.Errorf("cancel claude: %w", err)
+	}
+	return nil
+}
 
 func (h Harness) Reap(pid int) (int, bool) { return h.Runner.Reap(pid) }
 

@@ -38,9 +38,10 @@ Solid app, and `packages/ui` and `packages/wire` are the shared TS
 - `services/<ctx>`: a service owns its tables, queries, pure `derive/`, routes and page
   builders; its interface is its root package. The rest of `internal/` is the kernel, the adapters
   and the `loop` and `web` shells.
-- `services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
-  ([ADR 10](docs/adr/0010-only-derive-derives.md)); it imports `delivery` and `workflow`, never the
-  reverse, and otherwise only `spend`, `verdict` and `kernel`. `adapter/harness/claude/agentlog` parses agent transcripts.
+- `services/reconcile/derive`: pure decisions. **Only `derive` derives**
+  ([ADR 10](docs/adr/0010-only-derive-derives.md)); it imports only `spend`, `verdict` and `kernel`.
+  `kernel/workflow` (steps, plans, efforts) and `kernel/delivery` (PR and push policy) are the
+  vocabulary reconcile shares with factory, settings, web and client. `adapter/harness/claude/agentlog` parses agent transcripts.
   `services/insights/derive` is a leaf deriving the insights page from merged-ticket facts; `services/insights/store` reads those facts.
 - `loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 8](docs/adr/0008-the-loop-owns-reconciled-state.md)); verbs queue intents for it.

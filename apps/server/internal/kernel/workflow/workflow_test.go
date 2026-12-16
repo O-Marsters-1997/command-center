@@ -4,8 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
 func testWorkflow() workflow.Workflow {
@@ -43,7 +44,11 @@ func TestWorkflow_Next(t *testing.T) {
 		reason string
 	}{
 		{name: "empty pass runs the first step", kind: workflow.NextRun, step: "setup"},
-		{name: "passed step runs the next", pass: []workflow.StepRun{run("setup", ok)}, kind: workflow.NextRun, step: "implement"},
+		{
+			name: "passed step runs the next",
+			pass: []workflow.StepRun{run("setup", ok)},
+			kind: workflow.NextRun, step: "implement",
+		},
 		{
 			name: "skipped command step passes",
 			pass: []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", skipped)},
@@ -151,7 +156,8 @@ func TestWorkflow_Next_input(t *testing.T) {
 	t.Run("an answered input is ignored", func(t *testing.T) {
 		t.Parallel()
 		answered := append([]workflow.StepRun{}, history...)
-		answered = append(answered, workflow.StepRun{Step: "implement", Evidence: ok, InputKey: "m1", Input: workflow.InputMessage})
+		answer := workflow.StepRun{Step: "implement", Evidence: ok, InputKey: "m1", Input: workflow.InputMessage}
+		answered = append(answered, answer)
 		got := w.Next(answered, msg)
 		if got.Kind != workflow.NextRun || got.Step.Unwrap().Name != "check" {
 			t.Fatalf("Next = %+v, want run check", got)
@@ -171,6 +177,7 @@ func TestStep_Passed(t *testing.T) {
 	t.Parallel()
 
 	verify := workflow.Step{Command: workflow.CommandVerify}
+	writer := workflow.Step{Writes: true}
 	tests := []struct {
 		name string
 		step workflow.Step
@@ -181,9 +188,9 @@ func TestStep_Passed(t *testing.T) {
 		{"command exit non-zero", verify, workflow.StepEvidence{ExitCode: option.Some(1)}, false},
 		{"command without exit", verify, workflow.StepEvidence{}, false},
 		{"command skipped", verify, workflow.StepEvidence{Skipped: true}, true},
-		{"writer with handoff", workflow.Step{Writes: true}, workflow.StepEvidence{Handoff: option.Some("notes")}, true},
-		{"writer with findings", workflow.Step{Writes: true}, workflow.StepEvidence{Handoff: option.Some("FINDINGS: x")}, false},
-		{"writer without handoff", workflow.Step{Writes: true}, workflow.StepEvidence{}, false},
+		{"writer with handoff", writer, workflow.StepEvidence{Handoff: option.Some("notes")}, true},
+		{"writer with findings", writer, workflow.StepEvidence{Handoff: option.Some("FINDINGS: x")}, false},
+		{"writer without handoff", writer, workflow.StepEvidence{}, false},
 		{"editor with commits", workflow.Step{}, workflow.StepEvidence{Commits: 1}, true},
 		{"editor without commits", workflow.Step{}, workflow.StepEvidence{}, false},
 		{"asked editor", workflow.Step{}, workflow.StepEvidence{Commits: 1, Asked: true}, false},
@@ -238,7 +245,8 @@ func TestWorkflow_Next_pullRequest(t *testing.T) {
 	t.Run("done carries the PR step's title and body", func(t *testing.T) {
 		t.Parallel()
 		got := w.Next(pass("Add x\n\nWhy x."), workflow.Input{})
-		if got.Kind != workflow.NextDone || got.PR.IsNone() || got.PR.Unwrap().Title != "Add x" || got.PR.Unwrap().Body != "Why x." {
+		want := delivery.PullRequest{Title: "Add x", Body: "Why x."}
+		if got.Kind != workflow.NextDone || got.PR.IsNone() || got.PR.Unwrap() != want {
 			t.Errorf("Next() = %+v, want done with PR Add x / Why x.", got)
 		}
 	})

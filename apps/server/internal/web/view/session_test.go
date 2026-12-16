@@ -14,11 +14,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	insderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
@@ -60,7 +60,12 @@ func TestReader_Session(t *testing.T) {
 		var runIDs []derive.RunID
 		for i, step := range []workflow.StepName{"implement", "fix"} {
 			id, sessionID, err := st.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
-				Ticket: ticketURL, Kind: derive.RunKindAgent, PromptHash: "hash", Session: session, Step: step, Workflow: reconciletest.DefaultRef,
+				Ticket:     ticketURL,
+				Kind:       derive.RunKindAgent,
+				PromptHash: "hash",
+				Session:    session,
+				Step:       step,
+				Workflow:   reconciletest.DefaultRef,
 			})
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", step, err)
@@ -109,7 +114,11 @@ func TestReader_Session(t *testing.T) {
 		}{{derive.GlyphDone, "Done"}, {derive.GlyphFailed, "Failed"}}
 		for i, turn := range page.Turns {
 			want := view.ResultCard{
-				RunID: int64(runIDs[i]), Glyph: results[i].glyph, Word: results[i].word, Worked: "Worked for 1m 30s", Stats: []string{"0 tool calls"},
+				RunID:  int64(runIDs[i]),
+				Glyph:  results[i].glyph,
+				Word:   results[i].word,
+				Worked: "Worked for 1m 30s",
+				Stats:  []string{"0 tool calls"},
 			}
 			equate := cmpopts.EquateComparable(option.Option[view.Diffstat]{})
 			if diff := cmp.Diff(want, turn.Result.Unwrap(), equate); diff != "" {

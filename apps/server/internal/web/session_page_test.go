@@ -18,13 +18,13 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
@@ -407,7 +407,8 @@ func TestSessionPage(t *testing.T) {
 			!strings.Contains(got, "/log?from=") {
 			t.Errorf("stream path = %q, want the ticket's log stream", got)
 		}
-		if page.Model != config.AgentModel || !slices.Contains(page.Models, view.Choice{Value: config.AgentModel, Label: "Sonnet 5.5"}) {
+		defaultModel := view.Choice{Value: config.AgentModel, Label: "Sonnet 5.5"}
+		if page.Model != config.AgentModel || !slices.Contains(page.Models, defaultModel) {
 			t.Errorf("model = %q of %v, want the default agent model", page.Model, page.Models)
 		}
 		kill, ok := verbOf(page, derive.VerbKill)
@@ -769,7 +770,8 @@ func TestSessionPage(t *testing.T) {
 		for _, c := range page.Row.Checks {
 			glyphs[c.Name] = c.Glyph
 		}
-		if want := map[string]derive.GlyphWord{"unit": derive.GlyphDone, "lint": derive.GlyphFailed}; !maps.Equal(glyphs, want) {
+		want := map[string]derive.GlyphWord{"unit": derive.GlyphDone, "lint": derive.GlyphFailed}
+		if !maps.Equal(glyphs, want) {
 			t.Errorf("check glyphs = %v, want %v", glyphs, want)
 		}
 
@@ -1110,7 +1112,8 @@ func testPostTicketFromSession(t *testing.T) {
 		form := url.Values{
 			"ticket": {"https://github.com/acme/web/issues/3"}, "branch": {"cc-3"}, "return": {"//evil.example"},
 		}
-		if rec := do(t, newServer(stackStore(t), testNow), http.MethodPost, "/api/ticket", req{Form: form}); rec.Location != "/" {
+		rec := do(t, newServer(stackStore(t), testNow), http.MethodPost, "/api/ticket", req{Form: form})
+		if rec.Location != "/" {
 			t.Errorf("POST /api/ticket return=//evil.example Location = %q, want /", rec.Location)
 		}
 	})

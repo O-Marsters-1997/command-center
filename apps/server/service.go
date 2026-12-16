@@ -106,7 +106,9 @@ func xmlEscape(v string) (string, error) {
 	return b.String(), err
 }
 
-var plistTemplate = template.Must(template.New("plist").Funcs(template.FuncMap{"esc": xmlEscape}).Parse(`<?xml version="1.0" encoding="UTF-8"?>
+var plistTemplate = template.Must(template.New("plist").Funcs(template.FuncMap{"esc": xmlEscape}).Parse(plistSource))
+
+const plistSource = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>{{esc .Label}}</string>
@@ -116,4 +118,4 @@ var plistTemplate = template.Must(template.New("plist").Funcs(template.FuncMap{"
 <key>StandardOutPath</key><string>{{esc .LogPath}}</string>
 <key>StandardErrorPath</key><string>{{esc .LogPath}}</string>
 </dict></plist>
-`))
+`

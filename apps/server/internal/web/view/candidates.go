@@ -12,10 +12,10 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -135,7 +135,12 @@ func launchesOf(candidates []Candidate) []WorkflowRef {
 	return out
 }
 
-func (r *Reader) pinned(ctx context.Context, candidates []Candidate, marks map[string]viewkit.ProjectMark, def WorkflowRef) ([]Candidate, error) {
+func (r *Reader) pinned(
+	ctx context.Context,
+	candidates []Candidate,
+	marks map[string]viewkit.ProjectMark,
+	def WorkflowRef,
+) ([]Candidate, error) {
 	for i := range candidates {
 		candidates[i].Workflow = def
 	}
@@ -151,7 +156,11 @@ func (r *Reader) pinned(ctx context.Context, candidates []Candidate, marks map[s
 		return nil, fmt.Errorf("resolve workflows: %w", err)
 	}
 	for i, res := range resolved {
-		candidates[i].Workflow = WorkflowRef{Name: res.Workflow.Name, Revision: res.Workflow.Revision, BoundBy: string(res.Level)}
+		candidates[i].Workflow = WorkflowRef{
+			Name:     res.Workflow.Name,
+			Revision: res.Workflow.Revision,
+			BoundBy:  string(res.Level),
+		}
 	}
 	return candidates, nil
 }

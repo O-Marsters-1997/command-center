@@ -92,7 +92,8 @@ func TestImport(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LastImportError(): %v", err)
 		}
-		if !failed || lastErr.Feature != "project:x" || lastErr.Repo != "alpha" || !strings.Contains(lastErr.Message, outsider) {
+		namesOutsider := strings.Contains(lastErr.Message, outsider)
+		if !failed || lastErr.Feature != "project:x" || lastErr.Repo != "alpha" || !namesOutsider {
 			t.Errorf("LastImportError() = %+v, %v, want project:x on alpha naming %s", lastErr, failed, outsider)
 		}
 	})

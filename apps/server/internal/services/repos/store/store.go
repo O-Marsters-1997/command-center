@@ -156,23 +156,3 @@ func (s *Store) DeleteProject(ctx context.Context, name string) error {
 	}
 	return matchedRow(n, nil, fmt.Sprintf("project %q", name))
 }
-
-func (s *Store) inTx(ctx context.Context, fn func(q *sqlc.Queries) error) error {
-	if err := ctx.Err(); err != nil {
-		return fmt.Errorf("begin: %w", err)
-	}
-	tx, err := s.pool.Begin(context.WithoutCancel(ctx))
-	if err != nil {
-		return fmt.Errorf("begin: %w", err)
-	}
-	if err := fn(s.q.WithTx(tx)); err != nil {
-		if rbErr := tx.Rollback(context.WithoutCancel(ctx)); rbErr != nil && !errors.Is(rbErr, pgx.ErrTxClosed) {
-			return errors.Join(err, rbErr)
-		}
-		return err
-	}
-	if err := tx.Commit(context.WithoutCancel(ctx)); err != nil {
-		return fmt.Errorf("commit: %w", err)
-	}
-	return nil
-}

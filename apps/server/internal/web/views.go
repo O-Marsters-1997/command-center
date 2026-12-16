@@ -12,9 +12,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
@@ -141,7 +141,7 @@ func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, er
 	values, defaults := s.ownerValues(owner)
 	limits, err := s.view.Limits(ctx, s.now())
 	if err != nil {
-		return view.SettingsPage{}, err
+		return view.SettingsPage{}, fmt.Errorf("read spend limits: %w", err)
 	}
 	values[settings.SpendFiveHour] = strconv.Itoa(limits[0].Pct)
 	values[settings.SpendWeekly] = strconv.Itoa(limits[1].Pct)
@@ -152,7 +152,7 @@ func (s *Server) settings(ctx context.Context, _ noQuery) (view.SettingsPage, er
 
 func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[settings.Key]string) {
 	cfg := s.reconcile.ConfigDaemon()
-	effective := settings.Apply(cfg, owner)
+	effective := reconcile.ApplyOwner(cfg, owner)
 	followUp := owner.FollowUp()
 	values = map[settings.Key]string{
 		settings.MaxAgents:      strconv.Itoa(effective.MaxAgents),
@@ -192,7 +192,7 @@ func (s *Server) saveSetting(ctx context.Context, in view.SettingWrite) (view.Se
 	after := before.Without(in.Key)
 	if !in.Reset {
 		if after, err = before.With(in.Key, in.Value); err != nil {
-			return view.SettingSaved{}, err
+			return view.SettingSaved{}, fmt.Errorf("set %s: %w", in.Key, err)
 		}
 	}
 	if err := s.reconcile.SaveOwnerSettings(ctx, after, s.clock.Now()); err != nil {
