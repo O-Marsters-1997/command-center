@@ -185,7 +185,7 @@ func TestOpenStore(t *testing.T) {
 		q := u.Query()
 		q.Set("statement_timeout", "100")
 		u.RawQuery = q.Encode()
-		store := openStoreAt(t, u.String())
+		store := openStoreAt(t, u.String(), storepkg.SkipMigrate())
 
 		lock, err := openRawDB(t, dsn).BeginTx(context.WithoutCancel(t.Context()), nil)
 		if err != nil {
