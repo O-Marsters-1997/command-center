@@ -17,6 +17,7 @@ import (
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 var june10 = insightstore.Query{
@@ -423,4 +424,65 @@ func TestStore_TicketFacts(t *testing.T) {
 			t.Errorf("runs = %d, want 2 (the post-merge run is excluded)", len(got.Runs))
 		}
 	})
+}
+
+func TestStore_StepFacts(t *testing.T) {
+	t.Parallel()
+	seed, reader := openSeedAndReader(t)
+	ctx := t.Context()
+	at := func(hour int) time.Time { return time.Date(2026, 6, 10, hour, 0, 0, 0, time.UTC) }
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-1", "cc-sandbox", "feat-a")
+	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "other", "feat-a")
+
+	run := func(url, step string, revision, round int, verdict workflow.Verdict, started time.Time) {
+		t.Helper()
+		id, _, err := seed.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+			Ticket: url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + started.String() + url,
+			Step: workflow.StepName(step), Round: round,
+			Workflow: workflow.Ref{Name: reconciletest.DefaultRef.Name, Revision: revision},
+		})
+		if err != nil {
+			t.Fatalf("InsertSessionRunSkeleton: %v", err)
+		}
+		if err := seed.RecordSpawn(ctx, store.Spawn{RunID: rderive.RunID(id), StartedAt: started}); err != nil {
+			t.Fatalf("RecordSpawn: %v", err)
+		}
+		if err := seed.RecordDisposition(ctx, store.Disposition{
+			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(1.5),
+			Metrics: option.Some(agentlog.RunMetrics{}), EndedAt: started.Add(time.Minute), Verdict: option.Some(verdict),
+		}); err != nil {
+			t.Fatalf("RecordDisposition: %v", err)
+		}
+	}
+	run("sandbox://CC-1", "build", 1, 0, workflow.VerdictFailed, at(7))
+	run("sandbox://CC-1", "build", 1, 1, workflow.VerdictPassed, at(8))
+	run("sandbox://CC-2", "build", 1, 0, workflow.VerdictPassed, at(8))
+	payload, err := store.FactoryParkedPayload{Workflow: reconciletest.DefaultRef.Name, Revision: 1, Reason: "stuck"}.Encode()
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	for _, url := range []string{"sandbox://CC-1", "sandbox://CC-2"} {
+		if err := seed.AppendEvent(ctx, store.Event{At: at(9), TicketURL: url, Kind: store.EventFactoryParked, Detail: payload}); err != nil {
+			t.Fatalf("AppendEvent: %v", err)
+		}
+	}
+
+	q := june10
+	q.Repo = "cc-sandbox"
+	runs, parks, err := reader.StepFacts(ctx, q)
+	if err != nil {
+		t.Fatalf("StepFacts(%+v): %v", q, err)
+	}
+	name := reconciletest.DefaultRef.Name
+	wantRuns := []derive.StepRunFact{
+		{Workflow: name, Revision: 1, Step: "build", Round: 0, Verdict: "failed", Seconds: 0, Spend: 1.5},
+		{Workflow: name, Revision: 1, Step: "build", Round: 1, Verdict: "passed", Seconds: 0, Spend: 1.5},
+	}
+	wantParks := []derive.StepParkFact{{Workflow: name, Revision: 1, Step: "build"}}
+	if diff := cmp.Diff(wantRuns, runs, cmpopts.IgnoreFields(derive.StepRunFact{}, "Seconds")); diff != "" {
+		t.Errorf("StepFacts runs mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantParks, parks); diff != "" {
+		t.Errorf("StepFacts parks mismatch (-want +got):\n%s", diff)
+	}
 }

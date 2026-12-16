@@ -314,3 +314,17 @@ export interface StepStats {
   Spend: number /* float64 */;
   ParkRate: number /* float64 */;
 }
+export interface StepRunFact {
+  Workflow: string;
+  Revision: number /* int */;
+  Step: string;
+  Round: number /* int */;
+  Verdict: string;
+  Seconds: number /* float64 */;
+  Spend: number /* float64 */;
+}
+export interface StepParkFact {
+  Workflow: string;
+  Revision: number /* int */;
+  Step: string;
+}

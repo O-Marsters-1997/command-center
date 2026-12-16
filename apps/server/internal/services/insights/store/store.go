@@ -263,3 +263,31 @@ func (s *Store) ReworkFacts(ctx context.Context, q Query) (derive.ReworkFacts, e
 	}
 	return facts, nil
 }
+
+func (s *Store) StepFacts(ctx context.Context, q Query) ([]derive.StepRunFact, []derive.StepParkFact, error) {
+	repo, feature, tz := text(q.Repo), text(q.Feature), q.timezone()
+	runRows, err := s.q.StepRunFacts(ctx, sqlc.StepRunFactsParams{
+		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("select step run facts: %w", err)
+	}
+	parkRows, err := s.q.StepParkFacts(ctx, sqlc.StepParkFactsParams{
+		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("select step park facts: %w", err)
+	}
+	runs := make([]derive.StepRunFact, len(runRows))
+	for i, r := range runRows {
+		runs[i] = derive.StepRunFact{
+			Workflow: r.Workflow, Revision: int(r.Revision), Step: r.Step, Round: int(r.Round),
+			Verdict: r.Verdict, Seconds: r.Seconds, Spend: r.Spend,
+		}
+	}
+	parks := make([]derive.StepParkFact, len(parkRows))
+	for i, p := range parkRows {
+		parks[i] = derive.StepParkFact{Workflow: p.Workflow, Revision: int(p.Revision), Step: p.Step}
+	}
+	return runs, parks, nil
+}

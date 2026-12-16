@@ -53,6 +53,7 @@ type Page struct {
 	StageSource string         `json:"stage_source"`
 	Skills      []SkillView    `json:"skills"`
 	Bands       []BandView     `json:"bands"`
+	Workflows   []StepView     `json:"workflows"`
 
 	Empty option.Option[viewkit.EmptyState] `json:"empty"`
 }
@@ -138,6 +139,33 @@ type ParkView struct {
 	Times   int    `json:"times"`
 	Tokens  string `json:"tokens"`
 	Share   int    `json:"share"`
+}
+
+type StepView struct {
+	Workflow    string `json:"workflow"`
+	Revision    int    `json:"revision"`
+	Step        string `json:"step"`
+	Runs        int    `json:"runs"`
+	PassRate    string `json:"pass_rate"`
+	MeanRounds  string `json:"mean_rounds"`
+	MeanSeconds string `json:"mean_duration"`
+	Spend       string `json:"spend"`
+	ParkRate    string `json:"park_rate"`
+}
+
+func stepViews(stats []derive.StepStats) []StepView {
+	views := make([]StepView, len(stats))
+	for i, s := range stats {
+		views[i] = StepView{
+			Workflow: s.Workflow, Revision: s.Revision, Step: s.Step, Runs: s.Runs,
+			PassRate:    fmt.Sprintf("%.0f%%", s.PassRate*100),
+			MeanRounds:  fmt.Sprintf("%.1f", s.MeanRounds),
+			MeanSeconds: time.Duration(s.MeanSeconds * float64(time.Second)).Round(time.Second).String(),
+			Spend:       fmt.Sprintf("$%.2f", s.Spend),
+			ParkRate:    fmt.Sprintf("%.0f%%", s.ParkRate*100),
+		}
+	}
+	return views
 }
 
 type JobView struct {
