@@ -100,12 +100,10 @@ const (
 var (
 	ErrArmedDependent = store.ErrArmedDependent
 
-	Compose                 = workflow.Compose
-	ComposeBase             = workflow.ComposeBase
-	ComposeStep             = workflow.ComposeStep
-	ComposeCILog            = workflow.ComposeCILog
-	ComposeCILogUnavailable = workflow.ComposeCILogUnavailable
-	ComposeAsking           = workflow.ComposeAsking
+	Compose       = workflow.Compose
+	ComposeBase   = workflow.ComposeBase
+	ComposeStep   = workflow.ComposeStep
+	ComposeAsking = workflow.ComposeAsking
 
 	DeniedPaths      = delivery.Denied
 	ProtectedPaths   = delivery.Protected

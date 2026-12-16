@@ -9,7 +9,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
@@ -55,7 +54,7 @@ func ReadSettings(ctx context.Context, checkout string) (derive.RepoSettings, co
 	if err != nil {
 		return derive.RepoSettings{}, "", fmt.Errorf("parse %s on %s: %w", config.SettingsFile, config.SettingsRef, err)
 	}
-	return reconcile.Settings(settings), source, nil
+	return settings, source, nil
 }
 
 func Refuse(r Repo, kind repo.RefusalKind, reason string) Repo {

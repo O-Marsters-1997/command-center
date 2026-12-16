@@ -18,7 +18,7 @@ type fileConfig struct {
 	DatabaseURL       string   `toml:"database_url"`
 	ClaudeProjectsDir string   `toml:"claude_projects_dir"`
 	MaxAgents         int      `toml:"max_agents"`
-	MaxVerifies       int      `toml:"max_verifies"`
+	MaxCommands       int      `toml:"max_commands"`
 	Port              int      `toml:"port"`
 	AgentCommand      []string `toml:"agent_command"`
 	MaxTurns          int      `toml:"max_turns"`
@@ -28,7 +28,7 @@ type fileConfig struct {
 
 func decodeFile(path string) (fileConfig, error) {
 	f := fileConfig{
-		Port: defaultPort, MaxAgents: defaultMaxAgents, MaxVerifies: defaultMaxVerifies,
+		Port: defaultPort, MaxAgents: defaultMaxAgents, MaxCommands: defaultMaxCommands,
 		BoardPollSeconds: DefaultBoardPollSeconds,
 		AgentCommand:     slices.Clone(claude.DefaultCommand),
 	}
@@ -63,7 +63,7 @@ func resolve(f fileConfig, env Env) (Config, error) {
 		ClaudeProjectsDir: claudeProjectsDir,
 		ClaudeUserConfig:  filepath.Join(env.Home, ".claude.json"),
 		MaxAgents:         f.MaxAgents,
-		MaxVerifies:       f.MaxVerifies,
+		MaxCommands:       f.MaxCommands,
 		Port:              f.Port,
 		AgentCommand:      argv,
 		MaxTurns:          f.MaxTurns,
@@ -128,9 +128,9 @@ func (c Config) validate() error {
 	if c.MaxAgents < 1 {
 		errs = append(errs, &InvalidValueError{Key: "max_agents", Err: fmt.Errorf("must be at least 1, got %d", c.MaxAgents)})
 	}
-	if c.MaxVerifies < 1 {
-		err := fmt.Errorf("must be at least 1, got %d", c.MaxVerifies)
-		errs = append(errs, &InvalidValueError{Key: "max_verifies", Err: err})
+	if c.MaxCommands < 1 {
+		err := fmt.Errorf("must be at least 1, got %d", c.MaxCommands)
+		errs = append(errs, &InvalidValueError{Key: "max_commands", Err: err})
 	}
 	if c.SpendLimit5h < 0 || c.SpendLimit5h > 100 {
 		errs = append(errs, &InvalidValueError{

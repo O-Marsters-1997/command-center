@@ -191,7 +191,10 @@ type fixtureConfig struct {
 	tickets    []storepkg.Ticket
 	extraRepo  string
 	publisher  stream.Publisher
+	usage      loop.Usage
 }
+
+func withUsage(u loop.Usage) fixtureOption { return func(c *fixtureConfig) { c.usage = u } }
 
 type fixtureOption func(*fixtureConfig)
 
@@ -246,6 +249,9 @@ func newLoopFixture(t *testing.T, opts ...fixtureOption) *loopFixture {
 	loopOpts := []loop.Option{loop.WithForge(forge), cut}
 	if fc.publisher != nil {
 		loopOpts = append(loopOpts, loop.WithPublisher(fc.publisher))
+	}
+	if fc.usage != nil {
+		loopOpts = append(loopOpts, loop.WithUsage(fc.usage))
 	}
 	return &loopFixture{
 		Store:   store,

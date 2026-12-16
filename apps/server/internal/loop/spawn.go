@@ -170,7 +170,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	}
 
 	if spec.step.Command != reconcile.CommandNone && len(spec.verify) == 0 {
-		return id, l.recordSkipped(ctx, ticket.URL, id)
+		return id, l.recordSkipped(ctx, t, spec, id)
 	}
 
 	spawnCfg, err := l.spawnConfig(ctx, spec, runID, sessionID)
@@ -329,15 +329,37 @@ func (l *Loop) writeReviewAttachment(runID int64, comments []derive.ReviewCommen
 	return path, nil
 }
 
-func (l *Loop) recordSkipped(ctx context.Context, ticketURL string, id derive.RunID) error {
+func (l *Loop) recordSkipped(ctx context.Context, t *tick, spec spawnSpec, id derive.RunID) error {
+	url := spec.ticket.URL
+	commits := 0
+	outcome := derive.OutcomePassed
+	if finalStep(spec.workflow, spec.step) {
+		baseline := spec.baseline
+		if pass := spec.workflow.Pass(t.input.Passes[derive.TicketURL(url)]); len(pass) > 0 {
+			baseline = pass[0].Baseline
+		}
+		var err error
+		if commits, err = l.commitsSinceBaseline(ctx, spec.ticket, t.obs, derive.SHA(baseline)); err != nil {
+			return fmt.Errorf("commits for skipped run %d: %w", id, err)
+		}
+		outcome = derive.Disposition(commits)
+	}
 	skipped := reconcile.Disposition{
-		RunID: id, Outcome: derive.OutcomePassed, ExitCode: option.Some(0), Cost: option.None[float64](),
-		EndedAt: l.clock.Now(), Skipped: true, Verdict: option.Some(reconcile.VerdictSkipped),
+		RunID: id, Outcome: outcome, ExitCode: option.Some(0), Cost: option.None[float64](),
+		EndedAt: l.clock.Now(), Skipped: true, Verdict: option.Some(reconcile.VerdictSkipped), Commits: commits,
 	}
 	if err := l.reconcile.RecordDisposition(ctx, skipped); err != nil {
 		return fmt.Errorf("record skipped run %d: %w", id, err)
 	}
-	return l.event(ctx, ticketURL, reconcile.EventRunDisposed, derive.OutcomePassed.String())
+	if err := l.event(ctx, url, reconcile.EventRunDisposed, outcome.String()); err != nil {
+		return err
+	}
+	if spec.launchID == 0 {
+		return nil
+	}
+	run := reconcile.PendingRun{ID: int64(id), TicketID: url, Step: spec.step.Name}
+	evidence := reconcile.StepEvidence{ExitCode: option.Some(0), Commits: commits, Skipped: true}
+	return l.recordFactoryOutcome(ctx, t.input, spec.workflow, run, evidence)
 }
 
 func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID int64, spawnErr error) error {

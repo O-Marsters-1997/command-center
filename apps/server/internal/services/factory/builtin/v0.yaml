@@ -5,4 +5,7 @@ factory:
   messages: implement
   steps:
     - name: implement
+      prompt: v0/implement.md
       resumes: true
+    - name: check
+      command: verify

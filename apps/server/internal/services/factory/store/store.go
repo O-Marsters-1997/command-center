@@ -111,10 +111,26 @@ func addStep(w *workflow.Workflow, section string, step workflow.Step) {
 	w.Steps = append(w.Steps, step)
 }
 
-type Binding struct {
-	Level    string
-	Target   string
-	Workflow string
+func head(ref workflow.Ref, hash string, maxFixRounds int32, onFailure, messages, pr pgtype.Text) workflow.Workflow {
+	w := workflow.Workflow{
+		Ref: ref, Hash: hash, MaxFixRounds: int(maxFixRounds), OnFailure: option.None[workflow.StepName](),
+		Messages: workflow.StepName(messages.String), PullRequest: pullRequest(pr),
+	}
+	if onFailure.Valid {
+		w.OnFailure = option.Some(workflow.StepName(onFailure.String))
+	}
+	return w
+}
+
+func step(name string, command, model, prompt pgtype.Text, tools []string, writes, resumes bool) workflow.Step {
+	st := workflow.Step{
+		Name: workflow.StepName(name), Command: workflow.CommandKind(command.String),
+		Model: model.String, Prompt: prompt.String, Writes: writes, Resumes: resumes,
+	}
+	if len(tools) > 0 {
+		st.Tools = tools
+	}
+	return st
 }
 
 func (s *Store) Bind(ctx context.Context, level, target, workflow string) error {
@@ -133,16 +149,12 @@ func (s *Store) Unbind(ctx context.Context, level, target string) (bool, error) 
 	return n > 0, nil
 }
 
-func (s *Store) Bindings(ctx context.Context) ([]Binding, error) {
+func (s *Store) Bindings(ctx context.Context) ([]sqlc.Binding, error) {
 	rows, err := s.q.Bindings(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select bindings: %w", err)
 	}
-	out := make([]Binding, len(rows))
-	for i, r := range rows {
-		out[i] = Binding{Level: r.Level, Target: r.Target, Workflow: r.Workflow}
-	}
-	return out, nil
+	return rows, nil
 }
 
 func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, error) {
@@ -156,28 +168,12 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 	}
 	out := make(map[string]workflow.Workflow, len(heads))
 	for _, h := range heads {
-		w := workflow.Workflow{
-			Ref: workflow.Ref{Name: h.Name, Revision: int(h.Revision)}, Hash: h.Hash,
-			MaxFixRounds: int(h.MaxFixRounds), OnFailure: option.None[workflow.StepName](),
-			Messages: workflow.StepName(h.Messages.String),
-		}
-		if h.OnFailure.Valid {
-			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
-		}
-		w.PullRequest = pullRequest(h.PullRequest)
-		out[h.Name] = w
+		ref := workflow.Ref{Name: h.Name, Revision: int(h.Revision)}
+		out[h.Name] = head(ref, h.Hash, h.MaxFixRounds, h.OnFailure, h.Messages, h.PullRequest)
 	}
 	for _, st := range steps {
 		w := out[st.Workflow]
-		step := workflow.Step{
-			Name: workflow.StepName(st.Name), Command: workflow.CommandKind(st.Command.String),
-			Model: st.Model.String, Prompt: st.Prompt.String, Writes: st.Writes,
-			Resumes: st.Resumes,
-		}
-		if len(st.Tools) > 0 {
-			step.Tools = st.Tools
-		}
-		addStep(&w, st.Section, step)
+		addStep(&w, st.Section, step(st.Name, st.Command, st.Model, st.Prompt, st.Tools, st.Writes, st.Resumes))
 		out[st.Workflow] = w
 	}
 	return out, nil
@@ -210,28 +206,12 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 	out := make(map[workflow.Ref]workflow.Workflow, len(heads))
 	for _, h := range heads {
 		ref := workflow.Ref{Name: h.Workflow, Revision: int(h.Revision)}
-		w := workflow.Workflow{
-			Ref: ref, Hash: h.Hash, MaxFixRounds: int(h.MaxFixRounds), OnFailure: option.None[workflow.StepName](),
-			Messages: workflow.StepName(h.Messages.String),
-		}
-		if h.OnFailure.Valid {
-			w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
-		}
-		w.PullRequest = pullRequest(h.PullRequest)
-		out[ref] = w
+		out[ref] = head(ref, h.Hash, h.MaxFixRounds, h.OnFailure, h.Messages, h.PullRequest)
 	}
 	for _, st := range steps {
 		ref := workflow.Ref{Name: st.Workflow, Revision: int(st.Revision)}
 		w := out[ref]
-		step := workflow.Step{
-			Name: workflow.StepName(st.Name), Command: workflow.CommandKind(st.Command.String),
-			Model: st.Model.String, Prompt: st.Prompt.String, Writes: st.Writes,
-			Resumes: st.Resumes,
-		}
-		if len(st.Tools) > 0 {
-			step.Tools = st.Tools
-		}
-		addStep(&w, st.Section, step)
+		addStep(&w, st.Section, step(st.Name, st.Command, st.Model, st.Prompt, st.Tools, st.Writes, st.Resumes))
 		out[ref] = w
 	}
 	return out, nil

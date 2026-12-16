@@ -37,6 +37,16 @@ func (l *Loop) failureLog(
 	if red.Cause == derive.CauseVerifyFailed {
 		return l.tailOf(red.LogPath), nil
 	}
-	logs, err := l.failedLogs(ctx, ticket, entry, obs)
-	return strings.TrimSpace(logs), err
+	var b strings.Builder
+	for _, c := range entry.RedChecks(obs.PRs[ticket.Ref()].Checks) {
+		log, err := l.forge.FailedLog(ctx, l.checkout(ticket.Repo), c.DetailsURL)
+		if err != nil {
+			log = "The failed log could not be retrieved: " + err.Error()
+		}
+		lines := strings.Split(strings.TrimRight(log, "\n"), "\n")
+		fmt.Fprintf(&b, "%s:\n\n%s\n\n", c.Name, strings.Join(lines[max(0, len(lines)-ciLogLines):], "\n"))
+	}
+	return strings.TrimSpace(b.String()), nil
 }
+
+const ciLogLines = 200
