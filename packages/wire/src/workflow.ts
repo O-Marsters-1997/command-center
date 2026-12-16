@@ -94,6 +94,7 @@ export interface Workflow {
   MaxFixRounds?: number /* int */;
   OnFailure: Option<StepName>;
   Messages?: StepName;
+  PullRequest: Option<StepName>;
 }
 export interface StepEvidence {
   ExitCode: Option<number /* int */>;
@@ -122,5 +123,6 @@ export interface Next {
   Input: Input;
   Round: number /* int */;
   Reason: Reason;
+  PR: Option<any /* delivery.PullRequest */>;
 }
 export const FindingsMarker = "FINDINGS";

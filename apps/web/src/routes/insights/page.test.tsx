@@ -53,6 +53,7 @@ const page = {
     rework: { title: "Rework", note: "Pushes needed.", empty: "None." },
     stages: { title: "Where tokens go", note: "By stage.", empty: "None." },
     parks: { title: "Why runs parked", note: "Reasons.", empty: "No runs parked in this range." },
+    workflows: { title: "Workflow steps by revision", note: "Per step.", empty: "No workflow runs in this range." },
     jobs: { title: "Failing jobs", note: "CI checks.", empty: "No CI job failed in this range." },
     hotspots: { title: "Conflict hotspots", note: "Paths.", empty: "No merge conflicts in this range." },
     pairs: { title: "Should have been stacked", note: "Pairs.", empty: "No conflicting pairs in this range." },
@@ -68,6 +69,19 @@ const page = {
   hotspots: [],
   pairs: [],
   parks: [],
+  workflows: [
+    {
+      workflow: "default",
+      revision: 2,
+      step: "build",
+      runs: 4,
+      pass_rate: "75%",
+      mean_rounds: "1.5",
+      mean_duration: "2m0s",
+      spend: "$3.00",
+      park_rate: "25%",
+    },
+  ],
   jobs: [],
   stages: { Unrecorded: 1 },
   stage_flow: [],
@@ -118,6 +132,7 @@ test("the insights page renders its sections, limits and chart from the view mod
   expect(container.querySelector('section[aria-labelledby="parks-h"]')?.textContent).toContain(
     "No runs parked in this range.",
   );
+  expect(container.querySelector('section[aria-labelledby="workflows-h"]')?.textContent).toContain("default r2");
   expect(container.querySelector('[aria-label="Daily spend"]')).not.toBeNull();
   expect(container.querySelector('[aria-label="Metric"] [data-pressed]')?.textContent).toBe("Tokens");
   expect(container.querySelector('section[aria-labelledby="cost-h"]')?.textContent).toContain("1.2k");

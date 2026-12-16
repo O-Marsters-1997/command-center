@@ -571,6 +571,124 @@ func (q *Queries) ParkEvents(ctx context.Context, arg ParkEventsParams) ([]ParkE
 	return items, nil
 }
 
+const stepParkFacts = `-- name: StepParkFacts :many
+SELECT (e.detail::jsonb->>'workflow')::text AS workflow, (e.detail::jsonb->>'revision')::int AS revision,
+       COALESCE((SELECT r.step FROM runs r WHERE r.ticket_id = e.ticket_id AND r.ended_at IS NOT NULL AND r.ended_at <= e.at
+                 ORDER BY r.ended_at DESC, r.id DESC LIMIT 1), '')::text AS step
+FROM events e
+JOIN tickets t ON t.url = e.ticket_id
+WHERE e.kind = 'factory_parked'
+  AND ($1::text IS NULL OR t.repo = $1)
+  AND ($2::text IS NULL OR t.feature = $2)
+  AND (e.at AT TIME ZONE $3::text)::date BETWEEN $4::date AND $5::date
+ORDER BY e.id
+`
+
+type StepParkFactsParams struct {
+	Repo     pgtype.Text
+	Feature  pgtype.Text
+	Timezone string
+	Since    time.Time
+	Until    time.Time
+}
+
+type StepParkFactsRow struct {
+	Workflow string
+	Revision int32
+	Step     string
+}
+
+func (q *Queries) StepParkFacts(ctx context.Context, arg StepParkFactsParams) ([]StepParkFactsRow, error) {
+	rows, err := q.db.Query(ctx, stepParkFacts,
+		arg.Repo,
+		arg.Feature,
+		arg.Timezone,
+		arg.Since,
+		arg.Until,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StepParkFactsRow
+	for rows.Next() {
+		var i StepParkFactsRow
+		if err := rows.Scan(&i.Workflow, &i.Revision, &i.Step); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const stepRunFacts = `-- name: StepRunFacts :many
+SELECT r.workflow, r.workflow_revision AS revision, r.step, r.round, COALESCE(r.verdict, '')::text AS verdict,
+       COALESCE(EXTRACT(EPOCH FROM (r.ended_at - r.proc_started_at)), 0)::double precision AS seconds,
+       COALESCE(r.cost_usd, 0)::double precision AS spend
+FROM runs r
+JOIN tickets t ON t.url = r.ticket_id
+WHERE r.ended_at IS NOT NULL
+  AND ($1::text IS NULL OR t.repo = $1)
+  AND ($2::text IS NULL OR t.feature = $2)
+  AND (r.ended_at AT TIME ZONE $3::text)::date BETWEEN $4::date AND $5::date
+ORDER BY r.id
+`
+
+type StepRunFactsParams struct {
+	Repo     pgtype.Text
+	Feature  pgtype.Text
+	Timezone string
+	Since    time.Time
+	Until    time.Time
+}
+
+type StepRunFactsRow struct {
+	Workflow string
+	Revision int32
+	Step     string
+	Round    int32
+	Verdict  string
+	Seconds  float64
+	Spend    float64
+}
+
+func (q *Queries) StepRunFacts(ctx context.Context, arg StepRunFactsParams) ([]StepRunFactsRow, error) {
+	rows, err := q.db.Query(ctx, stepRunFacts,
+		arg.Repo,
+		arg.Feature,
+		arg.Timezone,
+		arg.Since,
+		arg.Until,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StepRunFactsRow
+	for rows.Next() {
+		var i StepRunFactsRow
+		if err := rows.Scan(
+			&i.Workflow,
+			&i.Revision,
+			&i.Step,
+			&i.Round,
+			&i.Verdict,
+			&i.Seconds,
+			&i.Spend,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ticketInsightPushes = `-- name: TicketInsightPushes :many
 WITH spans AS (
     SELECT p.id, p.pushed_at,

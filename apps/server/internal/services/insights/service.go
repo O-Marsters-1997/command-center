@@ -19,6 +19,7 @@ type Store interface {
 	ConflictFacts(ctx context.Context, q store.Query) (derive.ConflictFacts, error)
 	ReworkFacts(ctx context.Context, q store.Query) (derive.ReworkFacts, error)
 	DailySpend(ctx context.Context, q store.Query) ([]derive.SpendDay, error)
+	StepFacts(ctx context.Context, q store.Query) ([]derive.StepRunFact, []derive.StepParkFact, error)
 }
 
 type Clock interface{ Now() time.Time }
@@ -98,6 +99,11 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		return Page{}, fmt.Errorf("load rework facts: %w", err)
 	}
 
+	stepRuns, stepParks, err := s.store.StepFacts(ctx, q)
+	if err != nil {
+		return Page{}, fmt.Errorf("load step facts: %w", err)
+	}
+
 	repos := make([]viewkit.ScopeTab, len(sc.Repos))
 	for i, repo := range sc.Repos {
 		repo.Current = repo.Label == p.Repo
@@ -143,6 +149,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		StageSource: stageSource(stages.Source),
 		Skills:      skillViews(stages.Skills),
 		Bands:       bandViews(c.rework.Columns),
+		Workflows:   stepViews(derive.DeriveStepStats(stepRuns, stepParks)),
 	}, nil
 }
 
