@@ -461,7 +461,7 @@ shows each running row's elapsed time and pgid, and `kill` is one click.
 
 Verbs: `launch` · `re-run` (a new pass in the same worktree, under the current factory revision) · `refresh` (§4a) ·
 `retry push` (re-run the push step alone — a push failure is auth or non-fast-forward, and
-relaunching an agent to retry a network operation spends the wall for nothing) ·
+re-running a step to retry a network operation spends the wall for nothing) ·
 `follow-up` (a message to the factory, §5a) · `abort` · `cancel` ·
 `kill` (`-pgid` SIGTERM → SIGKILL) · `remove worktree` (`treepad.Remove` with `Force`, only with MERGED
 PR state or on a `withdrawn` row the user clears). Worktree path, pgid, base and
@@ -721,7 +721,7 @@ Numbered so each can become a test.
     yields base = `main` (the branch is deleted on merge); a task with two or more stacking
     blockers launches only when every one is MERGED, base = `main`. Gating (cross-repo)
     edges never affect unlock or the base.
-17. Every run is spawned with an app-owned `--settings` file denying `git push`, all of
+17. Every agent step is spawned with an app-owned `--settings` file denying `git push`, all of
     `gh`, and network fetch tools; no run inherits `ANTHROPIC_API_KEY`; no run uses
     `--bare`.
 18. The HTTP surface binds `127.0.0.1`; every mutating verb is POST-only; a request whose
