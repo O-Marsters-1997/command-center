@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { Button } from "@cc/ui/button.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
+import { iconButton } from "@cc/ui/icon-button.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
 import { Input } from "@cc/ui/input.tsx";
@@ -38,17 +39,17 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
       data-component="SettingRow"
       data-control={props.row.control}
       data-source={props.row.source}
-      class="flex min-h-12 items-center gap-4 px-3.5 py-2 not-first:border-t not-first:border-border-soft max-phone:flex-col max-phone:items-start"
+      class="relative flex min-h-15 items-center gap-6 px-5 py-3 not-first:before:absolute not-first:before:inset-x-5 not-first:before:top-0 not-first:before:h-px not-first:before:bg-border-soft max-phone:flex-wrap max-phone:gap-x-4 max-phone:gap-y-2.5 max-phone:px-4 max-phone:not-first:before:inset-x-4"
     >
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span id={`${id()}-l`} class="text-ui font-medium text-fg">
+        <span id={`${id()}-l`} class="text-ui text-fg">
           {props.row.label}
         </span>
         <Show when={props.row.help}>
-          <span class="text-sm text-muted">{props.row.help}</span>
+          <span class="text-[13px] leading-snug text-pretty text-muted">{props.row.help}</span>
         </Show>
         <Show when={props.row.can_reset}>
-          <span class="text-sm text-muted">
+          <span class="text-[13px] leading-snug text-muted">
             {props.copy.gives} {props.row.default}
           </span>
         </Show>
@@ -60,7 +61,7 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
             when={props.row.pct !== null}
             fallback={
               <span
-                class={["text-ui text-fg-2 break-all", { "font-mono": props.row.mono }]}
+                class={["max-w-[45%] flex-none truncate text-ui text-muted", { "font-mono": props.row.mono }]}
                 aria-labelledby={`${id()}-l`}
               >
                 {props.row.text}
@@ -82,7 +83,7 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
                 when={props.row.control === "select"}
                 fallback={
                   <Input
-                    class="w-16"
+                    class="w-20 text-right tabular-nums"
                     aria-label={props.row.label}
                     value={props.row.text}
                     onChange={(e) => props.onWrite({ key: props.row.key, value: e.currentTarget.value, reset: false })}
@@ -100,7 +101,7 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
           >
             <Input
               type="range"
-              class="w-40"
+              class="h-auto w-40 bg-transparent accent-accent shadow-none"
               aria-label={props.row.label}
               min={props.row.min}
               max={props.row.max}
@@ -126,9 +127,9 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
 
 function SettingsGroup(props: { group: Group; rows: Row[]; copy: SettingsCopy; onWrite: Write }) {
   return (
-    <section data-component="SettingsGroup">
-      <SectionHead title={props.group.title} />
-      <div class="overflow-hidden rounded-lg bg-surface shadow-raised">
+    <section data-component="SettingsGroup" data-part="st-group">
+      <SectionHead class="mb-3 ml-0.5" title={props.group.title} />
+      <div data-part="st-card" class="flex flex-col overflow-hidden rounded-lg bg-raised shadow-hairline-inset">
         <For each={props.rows}>{(row) => <SettingRow row={row} copy={props.copy} onWrite={props.onWrite} />}</For>
       </div>
     </section>
@@ -148,7 +149,13 @@ export default function Settings() {
     if (next.section) query.set("section", next.section);
     if (next.q) query.set("q", next.q);
     const search = query.toString();
-    navigate(search ? `/settings?${search}` : "/settings");
+    navigate(search ? `/settings?${search}` : "/settings", { replace: true });
+  };
+  const screen = () => (!params().has("section") && !q() ? "nav" : "page");
+  const leave = (e: MouseEvent) => {
+    if (window.history.length <= 1) return;
+    e.preventDefault();
+    navigate(-1);
   };
   const hits = () =>
     sections()
@@ -172,10 +179,27 @@ export default function Settings() {
   const count = () => hits().reduce((n, x) => n + x.groups.reduce((m, g) => m + g.rows.length, 0), 0);
 
   return (
-    <section data-route="settings" data-component="SettingsPage">
+    <section
+      data-route="settings"
+      data-component="SettingsPage"
+      data-screen={screen()}
+      class="group/st grid h-screen grid-cols-[288px_minmax(0,1fr)] bg-canvas text-fg max-phone:grid-cols-[minmax(0,1fr)]"
+    >
       <ViewBoundary label="Settings">
-        <div class="flex gap-8 max-phone:flex-col">
-          <aside data-component="SettingsNav" class="flex w-56 flex-none flex-col gap-4 max-phone:w-full">
+        <aside
+          data-part="st-nav"
+          aria-label="Settings sections"
+          class="flex flex-col gap-1 overflow-y-auto border-r border-border-soft bg-rail-bg px-3 pt-2.5 pb-6 max-phone:group-data-[screen=page]/st:hidden"
+        >
+          <a
+            href="/"
+            onClick={leave}
+            class="flex h-9 items-center gap-2 rounded-sm px-2 text-ui font-medium text-fg-2 no-underline hover:bg-hover hover:text-fg"
+          >
+            <Icon name="back" />
+            {page.copy.back}
+          </a>
+          <div class="mt-1.5 mb-2.5">
             <SearchInput
               shortcut="⌘F"
               aria-label={page.copy.search}
@@ -183,27 +207,47 @@ export default function Settings() {
               value={q()}
               onInput={(e) => go({ q: e.currentTarget.value.trim() })}
             />
-            <For each={page.nav}>
-              {(g) => (
-                <nav aria-label={g.group} class="flex flex-col gap-0.5">
-                  <h3 class="m-0 px-2 text-xs font-medium text-meta">{g.group}</h3>
-                  <For each={g.sections}>
-                    {(s) => (
-                      <a
-                        href={`/settings?section=${s.id}`}
-                        aria-current={!q() && s.id === current()?.id ? "page" : undefined}
-                        class="flex items-center gap-2 rounded-sm px-2 py-1.5 text-ui text-fg-2 no-underline hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:text-fg"
-                      >
-                        <Icon name={s.icon as IconName} />
-                        {s.label}
-                      </a>
-                    )}
-                  </For>
-                </nav>
-              )}
-            </For>
-          </aside>
-          <div class="flex min-w-0 flex-1 flex-col gap-6">
+          </div>
+          <For each={page.nav}>
+            {(g) => (
+              <nav aria-label={g.group} class="flex flex-col gap-px pt-2.5 pb-1.5 not-first:border-t not-first:border-border-soft">
+                <h3 class="mx-2 mt-1 mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-meta uppercase">{g.group}</h3>
+                <For each={g.sections}>
+                  {(s) => (
+                    <a
+                      href={`/settings?section=${s.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        go({ section: s.id });
+                      }}
+                      aria-current={!q() && s.id === current()?.id ? "page" : undefined}
+                      class="flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-ui text-fg-2 no-underline hover:bg-hover hover:text-fg aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-fg max-phone:h-11"
+                    >
+                      <Icon name={s.icon as IconName} />
+                      {s.label}
+                    </a>
+                  )}
+                </For>
+              </nav>
+            )}
+          </For>
+        </aside>
+        <main data-part="st-main" class="grid min-w-0 grid-rows-[auto_minmax(0,1fr)] max-phone:group-data-[screen=nav]/st:hidden">
+          <header data-part="st-bar" class="flex h-bar items-center gap-2 border-b border-border-soft pr-3 pl-8 max-phone:pl-2">
+            <a href="/settings" aria-label={page.copy.title} class={[iconButton, "hidden max-phone:inline-grid"]}>
+              <Icon name="back" />
+            </a>
+            <nav aria-label="Breadcrumb" class="flex min-w-0 flex-1 items-center gap-2 text-ui text-muted">
+              <span>{page.copy.title}</span>
+              <span aria-hidden="true">/</span>
+              <b class="font-normal text-fg">{q() ? page.copy.search_crumb : current()?.label}</b>
+            </nav>
+            <a href="/" onClick={leave} aria-label={`Close ${page.copy.title.toLowerCase()}`} class={iconButton}>
+              <Icon name="x" />
+            </a>
+          </header>
+          <div class="overflow-y-auto">
+          <div data-part="st-content" class="mx-auto flex max-w-[720px] flex-col gap-9 px-8 pt-8 pb-24 max-phone:px-4 max-phone:pt-5 max-phone:pb-16">
             <Show
               when={q()}
               fallback={
@@ -244,7 +288,8 @@ export default function Settings() {
               </Show>
             </Show>
           </div>
-        </div>
+          </div>
+        </main>
       </ViewBoundary>
       <Show when={toast()}>
         {(t) => (

@@ -73,9 +73,9 @@ type Def struct {
 
 var (
 	Sections = []Section{
-		{ID: SectionAgents, Label: "Agents", Icon: "machine", NavGroup: "Agents and AI"},
-		{ID: SectionUsage, Label: "Usage limits", Icon: "chart", NavGroup: "Agents and AI"},
-		{ID: SectionAccount, Label: "Account", Icon: "home", NavGroup: "Set up"},
+		{ID: SectionAgents, Label: "Agents", Icon: "agent", NavGroup: "Agents and AI"},
+		{ID: SectionUsage, Label: "Usage limits", Icon: "gauge", NavGroup: "Agents and AI"},
+		{ID: SectionAccount, Label: "Account", Icon: "user", NavGroup: "Set up"},
 	}
 	Registry = []Def{
 		{
