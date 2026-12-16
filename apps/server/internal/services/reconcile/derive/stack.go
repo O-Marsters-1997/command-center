@@ -22,6 +22,14 @@ func WaveCount(blocking map[TicketURL][]TicketURL) int {
 	return count
 }
 
+func WaveDepths(blocking map[TicketURL][]TicketURL) map[TicketURL]int {
+	depths := WaveNumbers(blocking)
+	for url := range depths {
+		depths[url]--
+	}
+	return depths
+}
+
 func WaveNumbers(blocking map[TicketURL][]TicketURL) map[TicketURL]int {
 	depth := make(map[TicketURL]int, len(blocking))
 	visiting := make(map[TicketURL]bool, len(blocking))

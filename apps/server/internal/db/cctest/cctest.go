@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"math/rand/v2"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -293,7 +295,16 @@ func (s *server) ensureTemplate(ctx context.Context) (template string, err error
 	if err != nil {
 		return "", err
 	}
-	template = "cc_template_" + hash
+	builtins, err := factory.Builtin()
+	if err != nil {
+		return "", fmt.Errorf("load builtin workflows: %w", err)
+	}
+	h := sha256.New()
+	h.Write([]byte(hash))
+	for _, name := range slices.Sorted(maps.Keys(builtins)) {
+		h.Write([]byte(builtins[name].Hash))
+	}
+	template = "cc_template_" + hex.EncodeToString(h.Sum(nil))[:12]
 	conn, err := s.admin.Acquire(ctx)
 	if err != nil {
 		return "", fmt.Errorf("acquire admin connection: %w", err)
