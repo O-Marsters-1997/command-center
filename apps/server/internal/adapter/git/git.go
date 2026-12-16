@@ -138,12 +138,12 @@ type FileStat struct {
 }
 
 func DiffStat(ctx context.Context, repoPath, base, branch string) ([]FileStat, error) {
-	out, err := git(ctx, repoPath, "diff", "--numstat", "--no-renames", base+"..."+branch)
+	out, err := git(ctx, repoPath, "diff", "--numstat", "--no-renames", "-z", base+"..."+branch)
 	if err != nil {
 		return nil, fmt.Errorf("stat diff for %s: %w", branch, err)
 	}
 	var stats []FileStat
-	for _, line := range lines(out) {
+	for _, line := range nulFields(out) {
 		fields := strings.SplitN(line, "\t", 3)
 		if len(fields) != 3 {
 			return nil, fmt.Errorf("parse numstat line %q", line)
@@ -159,6 +159,19 @@ func DiffStat(ctx context.Context, repoPath, base, branch string) ([]FileStat, e
 		stats = append(stats, FileStat{Path: fields[2], Added: added, Deleted: deleted})
 	}
 	return stats, nil
+}
+
+func CommittedPaths(ctx context.Context, repoPath, base, branch string) ([]string, error) {
+	out, err := git(ctx, repoPath,
+		"log", "--name-only", "--no-renames", "--diff-merges=dense-combined", "-z", "--format=", base+".."+branch)
+	if err != nil {
+		return nil, fmt.Errorf("list paths committed to %s: %w", branch, err)
+	}
+	return nulFields(out), nil
+}
+
+func nulFields(out []byte) []string {
+	return strings.FieldsFunc(string(out), func(r rune) bool { return r == 0 })
 }
 
 func numstatCount(field string) (int, error) {

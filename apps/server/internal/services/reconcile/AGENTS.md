@@ -34,7 +34,8 @@ is who may call it: `anyone` or `loop` only
 | `PruneHistory(ctx, now) error` | loop |
 | `RunBaseline(ctx, derive.RunID) (string, error)` | anyone |
 | `PassRuns(ctx)` | anyone |
-| `QueueLaunch(ctx, LaunchRequest) error` | anyone |
+| `QueueLaunch(ctx, LaunchRequest) error`; the request carries the workflow revision the owner confirmed | anyone |
+| `ResolveWorkflow(ctx, factory.Subject) (Workflow, error)`: the binding resolved afresh, for a re-run | loop |
 | `QueueEditTicket(ctx, EditRequest) error` | anyone |
 | `QueueTrack(ctx, repo, seedPath, at) (bool, error)` | anyone |
 | `PendingEditTicketIntents(ctx)`, `EditTicket(ctx, ticket, branch, blockedBy)` | loop |

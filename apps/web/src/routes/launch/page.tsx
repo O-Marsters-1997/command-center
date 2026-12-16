@@ -312,6 +312,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
       if (!ticked().has(c.url) || refused.has(c.url)) continue;
       body.append("ticket", c.url);
       body.append("hash", `${c.url} ${c.prompt_hash}`);
+      body.append("factory", `${c.url} ${c.workflow.name} ${c.workflow.revision}`);
     }
     for (const field of ["context", "model", "effort", "workflow"]) {
       body.set(field, String(form.get(field) ?? ""));

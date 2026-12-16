@@ -92,9 +92,15 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 		return nil, fmt.Errorf("load repos: %w", err)
 	}
 	if r.factory == nil {
+		_, def, err := r.newModal(ctx)
+		if err != nil {
+			return nil, err
+		}
 		out := make(map[string]factory.Resolution, len(urls))
 		for _, u := range urls {
-			out[u] = factory.Resolution{Workflow: workflow.Ref{Name: config.DefaultWorkflow}, Level: factory.LevelDefault}
+			out[u] = factory.Resolution{
+				Workflow: workflow.Ref{Name: def.Name, Revision: def.Revision}, Level: factory.LevelDefault,
+			}
 		}
 		return out, nil
 	}

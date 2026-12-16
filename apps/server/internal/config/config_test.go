@@ -141,6 +141,33 @@ func TestLoad(t *testing.T) {
 		})
 	}
 
+	t.Run("domain comes from the key, else CC_DOMAIN", func(t *testing.T) {
+		t.Parallel()
+		withDomain := testEnv
+		withDomain.Domain = "env.ts.net"
+		tests := []struct {
+			name, body string
+			env        config.Env
+			want       string
+		}{
+			{name: "neither", env: testEnv, want: ""},
+			{name: "env only", env: withDomain, want: "env.ts.net"},
+			{name: "key over env", body: "domain = \"key.ts.net\"\n", env: withDomain, want: "key.ts.net"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				cfg, err := config.Load(writeConfig(t, tt.body, tt.env))
+				if err != nil {
+					t.Fatalf("Load(%q) error = %v", tt.body, err)
+				}
+				if cfg.Domain != tt.want {
+					t.Errorf("Load(%q) Domain = %q, want %q", tt.body, cfg.Domain, tt.want)
+				}
+			})
+		}
+	})
+
 	t.Run("max_commands defaults to 1 and loads", func(t *testing.T) {
 		t.Parallel()
 		for body, want := range map[string]int{"": 1, "max_commands = 3\n": 3} {

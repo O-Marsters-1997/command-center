@@ -350,7 +350,11 @@ func (r Rules) Derive(in Input) Snapshot {
 			conflictedBase = base
 		}
 		redBlocker := r.redBlocker(t, byURL, in)
-		wf, next := r.nextFor(t, in, membership.Workflow)
+		passWorkflow := membership.Workflow
+		if summary, ok := in.Runs[t.URL]; ok {
+			passWorkflow = summary.Workflow
+		}
+		wf, next := r.nextFor(t, in, passWorkflow)
 		if session := sessionOf(wf, in.Passes[t.URL]); session != "" {
 			snap.sessions[t.URL] = session
 		}
@@ -401,7 +405,7 @@ func (r Rules) Derive(in Input) Snapshot {
 			OpensAsDraft: len(gating) > 0,
 			PromptHash:   membership.PromptHash, LastPush: lastPush,
 			Restacked: in.Restacked[t.URL], LaunchID: membership.LaunchID, Base: base,
-			Next: next, Workflow: membership.Workflow, Raise: raise, RedBlocker: redBlocker,
+			Next: next, Workflow: passWorkflow, Raise: raise, RedBlocker: redBlocker,
 			StageSince: in.Recorded[t.URL].StageSince, StateSince: in.Recorded[t.URL].StateSince,
 			Taken: taken,
 		}
@@ -474,13 +478,9 @@ func sessionOf(w workflow.Workflow, runs []workflow.StepRun) string {
 	return ""
 }
 
-func (r Rules) nextFor(t Ticket, in Input, launched workflow.Ref) (workflow.Workflow, workflow.Next) {
-	ref := launched
+func (r Rules) nextFor(t Ticket, in Input, pass workflow.Ref) (workflow.Workflow, workflow.Next) {
 	summary, hasRun := in.Runs[t.URL]
-	if hasRun {
-		ref = summary.Workflow
-	}
-	w, found := in.Workflows[ref]
+	w, found := in.Workflows[pass]
 	if !found {
 		return workflow.Workflow{}, workflow.Next{}
 	}

@@ -173,7 +173,9 @@ func TestLoop_RunOnce(t *testing.T) {
 		if err := store.UpsertTickets(ctx, []storepkg.Ticket{ticket}); err != nil {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
-		launch := storepkg.LaunchRequest{Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testAt}
+		launch := storepkg.LaunchRequest{
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", Workflow: reconciletest.DefaultRef, At: testAt,
+		}
 		if err := store.QueueLaunch(ctx, launch); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}
@@ -204,7 +206,9 @@ func TestLoop_RunOnce(t *testing.T) {
 		ok := newLoop(store, observing(observed), fixedClock(good), config.Config{}, config.Workspace{},
 			runner.ProcessRunner{})
 		runOnce(t, ok)
-		launch := storepkg.LaunchRequest{Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: bad}
+		launch := storepkg.LaunchRequest{
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", Workflow: reconciletest.DefaultRef, At: bad,
+		}
 		if err := store.QueueLaunch(ctx, launch); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}

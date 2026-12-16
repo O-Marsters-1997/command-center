@@ -16,6 +16,7 @@ type Env struct {
 	AgentCommand  string
 	Home          string
 	UserConfigDir string
+	Domain        string
 }
 
 const AgentCommandEnv = "CC_AGENT_COMMAND"
@@ -39,5 +40,6 @@ func EnvFrom(lookup func(string) string) (Env, error) {
 		AgentCommand:  lookup(AgentCommandEnv),
 		Home:          home,
 		UserConfigDir: configDir,
+		Domain:        lookup("CC_DOMAIN"),
 	}, nil
 }
