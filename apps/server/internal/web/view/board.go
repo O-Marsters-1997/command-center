@@ -52,6 +52,7 @@ type Row struct {
 	MergeOrder     int                                `json:"merge_order"`
 	Refusal        string                             `json:"refusal"`
 	Blocking       []string                           `json:"blocking"`
+	WaveDepth      int                                `json:"wave_depth"`
 	LockedBehind   int                                `json:"locked_behind"`
 	After          []string                           `json:"after"`
 	Unlocks        []string                           `json:"unlocks"`
@@ -428,6 +429,24 @@ func groupInScope(g Group, scope string, scopeOf func(Row) string) bool {
 		return true
 	}
 	return slices.ContainsFunc(g.Children, func(c Row) bool { return scopeOf(c) == scope })
+}
+
+func setWaveDepths(groups []Group) {
+	blocking := make(map[derive.TicketURL][]derive.TicketURL)
+	for _, row := range rowsIn(groups) {
+		blocking[derive.TicketURL(row.URL)] = derive.TicketURLs(row.Blocking)
+	}
+	depths := derive.WaveDepths(blocking)
+	for i := range groups {
+		if groups[i].Root.IsSome() {
+			root := groups[i].Root.Unwrap()
+			root.WaveDepth = depths[derive.TicketURL(root.URL)]
+			groups[i].Root = option.Some(root)
+		}
+		for j := range groups[i].Children {
+			groups[i].Children[j].WaveDepth = depths[derive.TicketURL(groups[i].Children[j].URL)]
+		}
+	}
 }
 
 func rowsIn(groups []Group) []Row {
