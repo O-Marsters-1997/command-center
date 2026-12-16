@@ -186,6 +186,45 @@ func (q *Queries) PlanRuns(ctx context.Context) ([]PlanRunsRow, error) {
 	return items, nil
 }
 
+const planRunsOf = `-- name: PlanRunsOf :many
+SELECT id, step, proc_started_at, outcome FROM runs WHERE plan_id = $1 ORDER BY id LIMIT 100
+`
+
+type PlanRunsOfRow struct {
+	ID            int64
+	Step          string
+	ProcStartedAt sql.NullTime
+	Outcome       sql.NullString
+}
+
+func (q *Queries) PlanRunsOf(ctx context.Context, planID sql.NullInt64) ([]PlanRunsOfRow, error) {
+	rows, err := q.db.QueryContext(ctx, planRunsOf, planID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlanRunsOfRow
+	for rows.Next() {
+		var i PlanRunsOfRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Step,
+			&i.ProcStartedAt,
+			&i.Outcome,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const planVersions = `-- name: PlanVersions :many
 SELECT version, state FROM plans WHERE feature = $1 ORDER BY version DESC LIMIT 100
 `

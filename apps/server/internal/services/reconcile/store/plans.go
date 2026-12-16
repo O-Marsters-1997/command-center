@@ -191,3 +191,22 @@ func (s *Store) PlanVersions(ctx context.Context, feature string) ([]PlanVersion
 	}
 	return out, nil
 }
+
+type PlanRunRecord struct {
+	ID      int64
+	Step    workflow.StepName
+	Started time.Time
+	Outcome string
+}
+
+func (s *Store) PlanRunsOf(ctx context.Context, planID int64) ([]PlanRunRecord, error) {
+	rows, err := s.q.PlanRunsOf(ctx, sql.NullInt64{Int64: planID, Valid: true})
+	if err != nil {
+		return nil, fmt.Errorf("list runs of plan %d: %w", planID, err)
+	}
+	out := make([]PlanRunRecord, len(rows))
+	for i, r := range rows {
+		out[i] = PlanRunRecord{ID: r.ID, Step: workflow.StepName(r.Step), Started: r.ProcStartedAt.Time, Outcome: r.Outcome.String}
+	}
+	return out, nil
+}
