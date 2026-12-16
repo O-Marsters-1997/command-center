@@ -20,20 +20,23 @@ import (
 )
 
 type Candidate struct {
-	URL         string      `json:"url"`
-	Ref         string      `json:"ref"`
-	Title       string      `json:"title"`
-	Repo        string      `json:"repo"`
-	Feature     string      `json:"feature"`
-	Label       string      `json:"label"`
-	Reason      string      `json:"reason"`
-	Base        string      `json:"base"`
-	BaseVerdict string      `json:"base_verdict"`
-	PromptHash  string      `json:"prompt_hash"`
-	Meta        string      `json:"meta"`
-	BlockedBy   []string    `json:"blocked_by"`
-	Prompt      string      `json:"-"`
-	Workflow    WorkflowRef `json:"workflow"`
+	URL             string      `json:"url"`
+	Ref             string      `json:"ref"`
+	Title           string      `json:"title"`
+	Repo            string      `json:"repo"`
+	Feature         string      `json:"feature"`
+	Label           string      `json:"label"`
+	Reason          string      `json:"reason"`
+	Base            string      `json:"base"`
+	BaseVerdict     string      `json:"base_verdict"`
+	PromptHash      string      `json:"prompt_hash"`
+	Meta            string      `json:"meta"`
+	BlockedBy       []string    `json:"blocked_by"`
+	InitiallyTicked bool        `json:"initially_ticked"`
+	LaunchBlockers  []string    `json:"launch_blockers"`
+	Dependents      []string    `json:"dependents"`
+	Prompt          string      `json:"-"`
+	Workflow        WorkflowRef `json:"workflow"`
 }
 
 type LaunchSection struct {
@@ -306,7 +309,17 @@ func previewCandidates(requested []string, in candidateInputs) ([]Candidate, err
 		stored[t.URL] = t
 	}
 	candidates := make([]Candidate, 0, len(rows))
+	picks := make([]derive.LaunchPick, len(rows))
+	for i, row := range rows {
+		picks[i] = derive.LaunchPick{
+			URL:       row.Ticket.URL,
+			BlockedBy: derive.TicketURLs(stored[string(row.Ticket.URL)].BlockedBy),
+			Refused:   row.Label.Refused(),
+		}
+	}
+	selection := derive.LaunchSelection(picks)
 	for _, row := range rows {
+		sel := selection[row.Ticket.URL]
 		t := stored[string(row.Ticket.URL)]
 		candidates = append(candidates, Candidate{
 			URL: t.URL, Ref: ticketRef(t.URL), Title: t.Title, Repo: t.Repo, Feature: t.Feature,
@@ -314,7 +327,10 @@ func previewCandidates(requested []string, in candidateInputs) ([]Candidate, err
 			Base:        "origin/" + row.Base,
 			BaseVerdict: runVerdictLabel(row.BaseRun),
 			PromptHash:  row.PromptHash, BlockedBy: t.BlockedBy, Prompt: row.Prompt,
-			Meta: candidateMeta(row.Label, t),
+			Meta:            candidateMeta(row.Label, t),
+			InitiallyTicked: sel.InitiallyTicked,
+			LaunchBlockers:  urlStrings(sel.Blockers),
+			Dependents:      urlStrings(sel.Dependents),
 		})
 	}
 	return candidates, nil

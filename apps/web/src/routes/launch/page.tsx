@@ -3,7 +3,7 @@ import { createEffect, createMemo, createSignal, Errored, flush, For, Loading, M
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { fetchLaunchPreview } from "../../api/actions.ts";
 import type { JSX } from "@solidjs/web";
-import { type Candidate, cancelHref, inFlight, initialTicked, inSection, REFUSED, toggleResult } from "./logic.ts";
+import { type Candidate, cancelHref, inFlight, inSection, REFUSED, toggleResult } from "./logic.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Button, button } from "@cc/ui/button.tsx";
@@ -272,7 +272,9 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   const [failure, setFailure] = createSignal<string | null>(null);
   const [sending, setSending] = createSignal(false);
 
-  const ticked = createMemo(() => touched() ?? initialTicked(props.modal.candidates));
+  const ticked = createMemo(
+    () => touched() ?? new Set(props.modal.candidates.filter((c) => c.initially_ticked).map((c) => c.url)),
+  );
   const flight = createMemo(() => inFlight(props.modal.candidates, props.modal.sections));
   const [preview, setPreview] = createSignal<LaunchPreviewView | null>(null, { name: "launch-preview" });
   let previewSeq = 0;
