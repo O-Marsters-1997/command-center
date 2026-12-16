@@ -12,37 +12,15 @@ export const CARD: Metrics = { colW: 344, rowH: 94, nodeW: 264, nodeH: 78 };
 
 export interface Wave {
   url: string;
-  blocking: string[] | null;
-}
-
-export function waveDepths(rows: Wave[]): Map<string, number> {
-  const byURL = new Map(rows.map((r) => [r.url, r]));
-  const depth = new Map<string, number>();
-  const visiting = new Set<string>();
-  const depthOf = (url: string): number => {
-    const known = depth.get(url);
-    if (known !== undefined) return known;
-    if (visiting.has(url)) return 0;
-    visiting.add(url);
-    let d = 0;
-    for (const blocker of byURL.get(url)?.blocking ?? []) {
-      if (byURL.has(blocker)) d = Math.max(d, depthOf(blocker) + 1);
-    }
-    visiting.delete(url);
-    depth.set(url, d);
-    return d;
-  };
-  for (const row of rows) depthOf(row.url);
-  return depth;
+  wave_depth: number;
 }
 
 export function layoutWaves<Row extends Wave>(
   rows: Row[],
   m: Metrics = CARD,
 ): (Row & { col: number; x: number; y: number })[] {
-  const depth = waveDepths(rows);
   return stackByColumn(
-    rows.map((row) => ({ ...row, col: depth.get(row.url) ?? 0 })),
+    rows.map((row) => ({ ...row, col: row.wave_depth })),
     m,
   );
 }

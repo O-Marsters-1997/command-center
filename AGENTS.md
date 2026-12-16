@@ -81,7 +81,8 @@ The stack is unusual and the wrong assumption is expensive.
   RFC3339 stamps.
 - **Data comes through `useView(path)`** and the pushed `/stream`
   ([ADR 22](docs/adr/0022-the-ui-is-one-solid-app-over-a-pushed-stream.md)). The rail sits outside
-  the router's outlet and never remounts.
+  the router's outlet and never remounts. Full-viewport overlays such as Settings sit above the rail
+  and never unmount it.
 - **No derivation in TS** ([ADR 10](docs/adr/0010-only-derive-derives.md)). The client maps a glyph
   word to `glyph glyph-{word}` and renders the labels and keys `view` supplies. TS code that
   recomputes a `derive` value is a bug.

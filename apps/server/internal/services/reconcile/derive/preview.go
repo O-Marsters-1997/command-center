@@ -21,6 +21,8 @@ const (
 	Refused
 )
 
+func (l PreviewLabel) Refused() bool { return l != Now && l != OnUnlock }
+
 func (l PreviewLabel) String() string {
 	switch l {
 	case Now:

@@ -13,6 +13,7 @@ const row = (over: Partial<Row> & { url: string }): Row =>
     glyph: "running",
     alive: false,
     blocking: [],
+    wave_depth: 0,
     after: [],
     pr_number: 0,
     checks_passed: 0,
@@ -22,7 +23,7 @@ const row = (over: Partial<Row> & { url: string }): Row =>
   }) as Row;
 
 const groups = [
-  { root: null, children: [row({ url: "a", glyph: "done" }), row({ url: "b", blocking: ["a"] }), row({ url: "c", blocking: ["b"] })] },
+  { root: null, children: [row({ url: "a", glyph: "done" }), row({ url: "b", blocking: ["a"], wave_depth: 1 }), row({ url: "c", blocking: ["b"], wave_depth: 2 })] },
 ] as unknown as Group[];
 
 test("edges are solid once the blocker merged and dashed while it waits", () => {

@@ -93,8 +93,6 @@ func agentCommandFrom(configured []string, env Env) ([]string, error) {
 	return argv, nil
 }
 
-var requiredAgentCommandParts = []string{"--permission-mode", "{system_prompt}", "{model}"}
-
 // MissingKeyError identifies a required agent command part that was omitted.
 type MissingKeyError struct{ Key string }
 
@@ -141,7 +139,7 @@ func (c Config) validate() error {
 		errs = append(errs, &InvalidValueError{Key: "max_turns", Err: fmt.Errorf("must not be negative, got %d", c.MaxTurns)})
 	}
 	if len(c.AgentCommand) > 0 {
-		for _, part := range requiredAgentCommandParts {
+		for _, part := range claude.RequiredCommandParts {
 			if !slices.Contains(c.AgentCommand, part) {
 				errs = append(errs, &MissingKeyError{Key: part})
 			}

@@ -299,12 +299,12 @@ func (s *server) ensureTemplate(ctx context.Context) (template string, err error
 	if err != nil {
 		return "", fmt.Errorf("load builtin workflows: %w", err)
 	}
-	seed := sha256.New()
-	seed.Write([]byte(hash))
+	h := sha256.New()
+	h.Write([]byte(hash))
 	for _, name := range slices.Sorted(maps.Keys(builtins)) {
-		seed.Write([]byte(builtins[name].Hash))
+		h.Write([]byte(builtins[name].Hash))
 	}
-	template = "cc_template_" + hex.EncodeToString(seed.Sum(nil))[:12]
+	template = "cc_template_" + hex.EncodeToString(h.Sum(nil))[:12]
 	conn, err := s.admin.Acquire(ctx)
 	if err != nil {
 		return "", fmt.Errorf("acquire admin connection: %w", err)

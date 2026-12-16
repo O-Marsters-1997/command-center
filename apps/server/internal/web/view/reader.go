@@ -322,6 +322,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		rows = append(rows, settled...)
 	}
 	groups := scopeGroups(rows, params, f.project)
+	setWaveDepths(groups)
 	chrome := f.chrome
 	chrome.FeatureScope = params.Feature
 	chrome.titled(cmp.Or(params.Feature, f.project.Name, params.Repo, "Tickets"))
