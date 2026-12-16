@@ -191,6 +191,20 @@ func TestWorkflow_Next_input(t *testing.T) {
 			})
 		}
 	})
+	t.Run("red CI rounds survive the messages step being the first step", func(t *testing.T) {
+		t.Parallel()
+		w := workflow.Workflow{
+			MaxFixRounds: 2,
+			Messages:     "implement",
+			Steps:        []workflow.Step{{Name: "implement", Resumes: true}},
+		}
+		ci := workflow.StepRun{Step: "implement", Evidence: ok, Input: workflow.InputCILog}
+		h := []workflow.StepRun{{Step: "implement", Evidence: ok}, ci, ci}
+		got := w.Next(h, workflow.Input{Kind: workflow.InputCILog, Key: "c9", CILog: option.Some("boom")})
+		if got.Kind != workflow.NextPark {
+			t.Errorf("Next = %+v, want park", got)
+		}
+	})
 	t.Run("an answered input is ignored", func(t *testing.T) {
 		t.Parallel()
 		answered := append([]workflow.StepRun{}, history...)

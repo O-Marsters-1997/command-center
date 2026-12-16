@@ -129,7 +129,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	}
 	pass := w.Pass(history)
 	if in.Kind != InputNone && !answered(history, in) {
-		return w.answer(pass, in)
+		return w.answer(history, pass, in)
 	}
 	if len(pass) == 0 {
 		return runStep(w.Steps[0], 0)
@@ -202,7 +202,7 @@ func (w Workflow) pullRequestOf(pass []StepRun) option.Option[delivery.PullReque
 	return none
 }
 
-func (w Workflow) answer(pass []StepRun, in Input) Next {
+func (w Workflow) answer(history, pass []StepRun, in Input) Next {
 	target := w.Messages
 	if in.Kind == InputCILog && w.OnFailure.IsSome() {
 		target = w.OnFailure.Unwrap()
@@ -214,8 +214,13 @@ func (w Workflow) answer(pass []StepRun, in Input) Next {
 	n := Next{Kind: NextRun, Step: step, Input: in, Resume: option.None[string]()}
 	if in.Kind == InputCILog {
 		rounds := 0
+		for _, r := range history {
+			if r.Input == InputCILog {
+				rounds++
+			}
+		}
 		for _, r := range pass {
-			if r.Input == InputCILog || w.OnFailure.IsSome() && r.Step == target {
+			if r.Input != InputCILog && w.OnFailure.IsSome() && r.Step == target {
 				rounds++
 			}
 		}
