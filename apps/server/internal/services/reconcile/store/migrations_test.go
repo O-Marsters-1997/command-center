@@ -346,6 +346,36 @@ func TestMigrations(t *testing.T) {
 		}
 	})
 
+	t.Run("dropping the verify gate leaves no verify rows", func(t *testing.T) {
+		t.Parallel()
+		ctx := t.Context()
+		dsn := cctest.UnmigratedDSN(t)
+		db := migrateTo(t, dsn, 87)
+		mustExec(ctx, t, db, `INSERT INTO tickets (url, repo, branch) VALUES ('sandbox://CC-1', 'cc-sandbox', 'cc-1')`)
+		mustExec(ctx, t, db, `INSERT INTO workflows (name, revision) VALUES ('v0', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at)
+			VALUES ('v0', 1, 'h', 's', now())`)
+		mustExec(ctx, t, db, `INSERT INTO runs (ticket_id, kind, step, workflow, workflow_revision)
+			VALUES ('sandbox://CC-1', 'verify', 'implement', 'v0', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO runs (ticket_id, kind, cause, step, workflow, workflow_revision)
+			VALUES ('sandbox://CC-1', 'follow_up', 'verify_failed', 'implement', 'v0', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO events (at, ticket_id, kind)
+			VALUES (now(), 'sandbox://CC-1', 'verification_failed')`)
+
+		openStoreAt(t, dsn)
+
+		var verifyRows int
+		err := openRawDB(t, dsn).QueryRowContext(ctx, `SELECT
+			(SELECT count(*) FROM runs WHERE kind = 'verify' OR cause = 'verify_failed')
+			+ (SELECT count(*) FROM events WHERE kind = 'verification_failed')`).Scan(&verifyRows)
+		if err != nil {
+			t.Fatalf("count verify rows: %v", err)
+		}
+		if verifyRows != 0 {
+			t.Errorf("verify rows after migrating = %d, want 0", verifyRows)
+		}
+	})
+
 	t.Run("an owner max_verifies value survives the rename to max_commands", func(t *testing.T) {
 		t.Parallel()
 		dsn := cctest.UnmigratedDSN(t)

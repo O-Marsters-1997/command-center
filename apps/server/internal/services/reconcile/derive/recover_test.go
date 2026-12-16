@@ -156,48 +156,6 @@ func TestSnapshot_Undoable(t *testing.T) {
 	}
 }
 
-func TestSnapshot_AutoFollowUps_VerifyFailed(t *testing.T) {
-	t.Parallel()
-	first := ticket("1", "cc-1")
-	failedVerify := derive.VerifyFact{Tip: "t1", Outcome: option.Some(derive.OutcomeFailed), LogPath: "verify.log"}
-	started := []derive.AutoFollowUp{{Ticket: first.URL, Cause: derive.CauseVerifyFailed, Tip: "t1",
-		LogPath: "verify.log"}}
-
-	tests := []struct {
-		name      string
-		history   derive.AutoHistory
-		want      []derive.AutoFollowUp
-		wantState derive.State
-	}{
-		{name: "a failed verify on the tip", want: started, wantState: derive.VerificationFailed},
-		{name: "a spent round counts toward the shared cap", history: derive.AutoHistory{Rounds: 1, LastTip: "old"},
-			want: started, wantState: derive.VerificationFailed},
-		{name: "round already run for this tip", history: derive.AutoHistory{Rounds: 1, LastTip: "t1"},
-			wantState: derive.VerificationFailed},
-		{name: "rounds spent park the ticket", history: derive.AutoHistory{Rounds: derive.MaxAutoRounds, LastTip: "old"},
-			wantState: derive.Parked},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			obs := derive.NewObservation(time.Time{})
-			obs.LocalTips[key(first.Branch)] = "t1"
-			snap := deriveSnap(derive.Rules{Verify: map[string]bool{"r": true}}, derive.Input{
-				Tickets: []derive.Ticket{first}, Obs: obs,
-				Runs:     map[derive.TicketURL]derive.RunSummary{first.URL: {Outcome: option.Some(derive.OutcomePush)}},
-				Verifies: map[derive.TicketURL]derive.VerifyFact{first.URL: failedVerify},
-				Auto:     map[derive.TicketURL]derive.AutoHistory{first.URL: tt.history},
-			})
-			if got := entry(t, snap, first.URL).State; got != tt.wantState {
-				t.Errorf("state = %s, want %s", got, tt.wantState)
-			}
-			if diff := cmp.Diff(tt.want, snap.AutoFollowUps(), cmpopts.EquateEmpty()); diff != "" {
-				t.Errorf("AutoFollowUps() mismatch (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
 func TestSnapshot_ParkedLocksItsDependents(t *testing.T) {
 	t.Parallel()
 	parked, child, grandchild, merged := ticket("1", "cc-1"), ticket("2", "cc-2"), ticket("3", "cc-3"), ticket("4", "cc-4")

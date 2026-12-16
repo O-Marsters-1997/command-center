@@ -17,7 +17,7 @@ const longTimeout = 10 * time.Minute
 
 var ErrOriginMismatch = errors.New("checkout origin differs from the configured remote")
 
-// EnsureCheckout clones a missing checkout or verifies its origin without resetting it.
+// EnsureCheckout clones a missing checkout or checks its origin without resetting it.
 // An empty remote means a local path repo, never cloned or origin-checked.
 func EnsureCheckout(ctx context.Context, name, remote, seedPath, checkout string) error {
 	switch _, err := os.Stat(checkout); {

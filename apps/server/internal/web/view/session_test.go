@@ -334,7 +334,7 @@ func TestSessionInsights_RunRowsGlyphAndGroup(t *testing.T) {
 			name: "steps share a heading until a follow-up starts the next run",
 			runs: []insderive.RunFact{
 				{ID: 1, Kind: "agent", Outcome: "passed"},
-				{ID: 2, Kind: "verify", Outcome: "failed"},
+				{ID: 2, Kind: "command", Outcome: "failed"},
 				{ID: 3, Kind: "follow_up"},
 				{ID: 4, Kind: "command", Outcome: "asked"},
 			},
@@ -345,7 +345,7 @@ func TestSessionInsights_RunRowsGlyphAndGroup(t *testing.T) {
 		},
 		{
 			name: "a session without follow-ups has no group",
-			runs: []insderive.RunFact{{ID: 1, Kind: "agent", Outcome: "asked"}, {ID: 2, Kind: "verify"}},
+			runs: []insderive.RunFact{{ID: 1, Kind: "agent", Outcome: "asked"}, {ID: 2, Kind: "command"}},
 			want: []cell{{derive.GlyphAttention, ""}, {derive.GlyphRunning, ""}},
 		},
 		{

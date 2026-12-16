@@ -2,6 +2,10 @@
 SET lock_timeout = '5s';
 DELETE FROM runs WHERE kind = 'verify';
 DELETE FROM events WHERE kind = 'verification_failed';
+UPDATE runs SET cause = NULL WHERE cause = 'verify_failed';
+ALTER TABLE runs DROP CONSTRAINT runs_cause_check;
+ALTER TABLE runs ADD CONSTRAINT runs_cause_check CHECK (cause IS NULL OR cause = 'ci_failed') NOT VALID;
+ALTER TABLE runs VALIDATE CONSTRAINT runs_cause_check;
 ALTER TABLE runs DROP CONSTRAINT runs_kind_check;
 ALTER TABLE runs ADD CONSTRAINT runs_kind_check
     CHECK (kind IN ('agent', 'follow_up', 'command')) NOT VALID;

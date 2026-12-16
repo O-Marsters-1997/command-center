@@ -87,7 +87,7 @@ var (
 			Key: MaxCommands, Section: SectionAgents, Group: "Running at once", Label: "Commands",
 			Help:    "How many commands run at the same time.",
 			Control: ControlNumber, Source: SourceOwner, Slider: true, Min: 1, Max: 6,
-			Keywords: []string{"concurrency", "parallel", "verify", "checks"},
+			Keywords: []string{"concurrency", "parallel", "checks"},
 		},
 		{
 			Key: FollowUpModel, Section: SectionAgents, Group: "Follow-up defaults", Label: "Model",
