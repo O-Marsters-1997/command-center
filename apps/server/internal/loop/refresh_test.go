@@ -74,7 +74,7 @@ func newStackedFixture(t *testing.T, repoPath string, store *storepkg.Store, at 
 		t.Fatalf("UpsertTickets(parent, child): %v", err)
 	}
 	dispositionAsPushed(t, store, parent.URL, at)
-	dispositionAsPushed(t, store, child.URL, at)
+	dispositionAsPushedUnder(t, store, child.URL, at, fixRef)
 	mainSHA := gittest.Run(t, repoPath, "rev-parse", "origin/main")
 	parentPush := storepkg.Push{
 		Ticket: rderive.TicketURL(parent.URL), Tip: rderive.SHA(parentTip0), BaseSHA: rderive.SHA(mainSHA),

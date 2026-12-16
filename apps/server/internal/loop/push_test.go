@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
@@ -27,10 +28,30 @@ func planInput(t *testing.T, store *storepkg.Store) derive.Input {
 	return in
 }
 
+var fixRef = workflow.Ref{Name: "v1", Revision: 1}
+
+func pinFixWorkflow(t *testing.T, store *storepkg.Store, ticketURL string, at time.Time) {
+	t.Helper()
+	launch := storepkg.LaunchRequest{
+		Ticket: ticketURL, PromptHash: "hash-1", Group: "group-" + ticketURL, At: at, Workflow: fixRef.Name,
+	}
+	if err := store.QueueLaunch(t.Context(), launch); err != nil {
+		t.Fatalf("QueueLaunch(%q): %v", ticketURL, err)
+	}
+	if err := store.ApplyLaunches(t.Context(), at); err != nil {
+		t.Fatalf("ApplyLaunches: %v", err)
+	}
+}
+
 func dispositionAsPushed(t *testing.T, store *storepkg.Store, ticketURL string, at time.Time) {
 	t.Helper()
+	dispositionAsPushedUnder(t, store, ticketURL, at, defaultRef)
+}
+
+func dispositionAsPushedUnder(t *testing.T, store *storepkg.Store, ticketURL string, at time.Time, ref workflow.Ref) {
+	t.Helper()
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
+		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1", Workflow: ref,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton: %v", err)

@@ -23,6 +23,7 @@ func TestVerify(t *testing.T) {
 		f := newStackedFixture(t, p.Repo, p.Store, testAt)
 		parentTip := advanceParent(t, p.Repo, f)
 		originalTip := gittest.Run(t, filepath.Join(p.root, "remote.git"), "rev-parse", "refs/heads/child")
+		pinFixWorkflow(t, p.Store, f.child.URL, testAt)
 		*p.Obs = baseObservation(f, parentTip)
 		cfg, ws := testConfigAndWorkspace(t, p.root, 0, nil)
 		p.Obs.Settings["repo"] = derive.RepoSettings{Stacking: true, VerifyCommand: verify}
