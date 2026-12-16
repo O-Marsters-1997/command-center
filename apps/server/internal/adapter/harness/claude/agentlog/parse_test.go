@@ -399,7 +399,7 @@ func TestParse(t *testing.T) {
 	})
 }
 
-func TestParseLine(t *testing.T) {
+func TestTail_Lines(t *testing.T) {
 	t.Parallel()
 
 	t.Run("drops unrenderable kinds", func(t *testing.T) {
@@ -424,8 +424,8 @@ func TestParseLine(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				if got := agentlog.ParseLine([]byte(tt.line)); len(got) != 0 {
-					t.Errorf("ParseLine(%s) = %+v, want none", tt.name, got)
+				if got := tailAll(tt.line); len(got) != 0 {
+					t.Errorf("Tail.Read(%s) = %+v, want none", tt.name, got)
 				}
 			})
 		}
@@ -525,8 +525,8 @@ func TestParseLine(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if diff := cmp.Diff(tt.want, agentlog.ParseLine([]byte(tt.line))); diff != "" {
-				t.Errorf("ParseLine(%s) mismatch (-want +got):\n%s", tt.name, diff)
+			if diff := cmp.Diff(tt.want, tailAll(tt.line)); diff != "" {
+				t.Errorf("Tail.Read(%s) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})
 	}
@@ -535,14 +535,14 @@ func TestParseLine(t *testing.T) {
 		t.Parallel()
 		line := `{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit","input":` +
 			`{"file_path":"a.go","old_string":"","new_string":"` + strings.Repeat("x\\n", 99) + `x"}}]}}`
-		got := agentlog.ParseLine([]byte(line))
+		got := tailAll(line)
 		if len(got) != 1 {
-			t.Fatalf("ParseLine(long edit) = %+v, want one event", got)
+			t.Fatalf("Tail.Read(long edit) = %+v, want one event", got)
 		}
 		rows := got[0].Diff.Lines
 		truncation := agentlog.DiffLine{Op: agentlog.Keep, Text: "… 21 more lines"}
 		if len(rows) != 81 || rows[80] != truncation || got[0].Diff.Added != 100 {
-			t.Errorf("ParseLine(long edit) diff = %d rows ending %+v, +%d, want 80 rows, a marker for the 21 cut, +100",
+			t.Errorf("Tail.Read(long edit) diff = %d rows ending %+v, +%d, want 80 rows, a marker for the 21 cut, +100",
 				len(rows), rows[len(rows)-1], got[0].Diff.Added)
 		}
 	})
@@ -595,11 +595,12 @@ func TestTail_Read(t *testing.T) {
 	})
 }
 
-func FuzzParseLine(f *testing.F) {
+func FuzzTailRead(f *testing.F) {
 	f.Fuzz(func(t *testing.T, line []byte) {
-		for _, e := range agentlog.ParseLine(line) {
+		var tail agentlog.Tail
+		for _, e := range tail.Read(line) {
 			if e.OutputLines < 0 {
-				t.Errorf("ParseLine(%q) event %+v has negative OutputLines", line, e)
+				t.Errorf("Tail.Read(%q) event %+v has negative OutputLines", line, e)
 			}
 		}
 	})
