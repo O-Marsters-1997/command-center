@@ -154,7 +154,7 @@ func TestWorkflowPass_skipsCommandStepsWithoutACommand(t *testing.T) {
 func TestWorkflowPass_v0(t *testing.T) {
 	t.Parallel()
 
-	run := func(t *testing.T, verify []string, checkExit int) *loopFixture {
+	run := func(t *testing.T, verify []string, checkExit int, commit bool) *loopFixture {
 		t.Helper()
 		f := newLoopFixture(t)
 		url := f.Tickets[0].URL
@@ -171,7 +171,9 @@ func TestWorkflowPass_v0(t *testing.T) {
 		runOnce(t, lp)
 		implement := f.Fake.Spawns()[0]
 		obs.Worktrees[branchRef("repo", "cc-1")] = implement.WorktreePath
-		gittest.Commit(t, implement.WorktreePath, "a.go", "package a\n")
+		if commit {
+			gittest.Commit(t, implement.WorktreePath, "a.go", "package a\n")
+		}
 		f.Fake.Exit(1, 0)
 		runOnce(t, lp)
 		if len(verify) > 0 {
@@ -183,7 +185,7 @@ func TestWorkflowPass_v0(t *testing.T) {
 
 	t.Run("no verify command records the check skipped", func(t *testing.T) {
 		t.Parallel()
-		f := run(t, nil, 0)
+		f := run(t, nil, 0, true)
 		if got := len(f.Fake.Spawns()); got != 1 {
 			t.Errorf("spawns = %d, want only the implement step", got)
 		}
@@ -203,9 +205,20 @@ func TestWorkflowPass_v0(t *testing.T) {
 
 	t.Run("a failing check parks the ticket", func(t *testing.T) {
 		t.Parallel()
-		f := run(t, []string{"false"}, 1)
+		f := run(t, []string{"false"}, 1, true)
 		if got := len(reconciletest.Events(t, f.Store, storepkg.EventFactoryParked)); got != 1 {
 			t.Errorf("factory parked events = %d, want 1", got)
+		}
+	})
+
+	t.Run("a skipped check after no commits parks the ticket", func(t *testing.T) {
+		t.Parallel()
+		f := run(t, nil, 0, false)
+		if got := len(reconciletest.Events(t, f.Store, storepkg.EventFactoryParked)); got != 1 {
+			t.Errorf("factory parked events = %d, want 1", got)
+		}
+		if got := len(reconciletest.Events(t, f.Store, storepkg.EventFactoryDone)); got != 0 {
+			t.Errorf("factory done events = %d, want 0", got)
 		}
 	})
 }
