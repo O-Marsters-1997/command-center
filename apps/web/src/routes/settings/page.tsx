@@ -63,14 +63,19 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
               <span
                 class={["max-w-[45%] flex-none truncate text-ui text-muted", { "font-mono": props.row.mono }]}
                 aria-labelledby={`${id()}-l`}
+                title={props.row.text}
               >
                 {props.row.text}
               </span>
             }
           >
-            <span class="flex w-48 items-center gap-2">
-              <Progress class="flex-1" label={props.row.label} percent={props.row.pct ?? 0} />
-              <span class="w-10 text-right text-ui text-fg-2">{props.row.pct}%</span>
+            <span class="flex items-center gap-3">
+              <Progress
+                class="rounded-[3px] [--glyph:var(--color-fg-2)] [--meter-h:6px] [--meter-w:10rem]"
+                label={props.row.label}
+                percent={props.row.pct ?? 0}
+              />
+              <span class="min-w-[4ch] text-right text-ui text-fg tabular-nums">{props.row.pct}%</span>
             </span>
           </Show>
         }
@@ -101,7 +106,7 @@ function SettingRow(props: { row: Row; copy: SettingsCopy; onWrite: Write }) {
           >
             <Input
               type="range"
-              class="h-auto w-40 bg-transparent accent-accent shadow-none"
+              class="w-40"
               aria-label={props.row.label}
               min={props.row.min}
               max={props.row.max}

@@ -18,7 +18,7 @@ func TestOwner_FollowUp(t *testing.T) {
 		owner settings.Owner
 		want  settings.FollowUp
 	}{
-		{name: "nothing set", want: settings.FollowUp{Model: config.AgentModel}},
+		{name: "nothing set", want: settings.FollowUp{Model: config.AgentModel, Effort: workflow.EffortMedium}},
 		{
 			name:  "both set",
 			owner: settings.Owner{FollowUpModel: option.Some("opus"), FollowUpEffort: option.Some(workflow.EffortMedium)},
@@ -27,7 +27,7 @@ func TestOwner_FollowUp(t *testing.T) {
 		{
 			name:  "a model no longer offered",
 			owner: settings.Owner{FollowUpModel: option.Some("retired")},
-			want:  settings.FollowUp{Model: config.AgentModel},
+			want:  settings.FollowUp{Model: config.AgentModel, Effort: workflow.EffortMedium},
 		},
 	}
 	for _, tt := range tests {

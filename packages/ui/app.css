@@ -124,6 +124,45 @@
     --glyph: var(--color-border-strong);
   }
 
+  .range {
+    appearance: none;
+    box-shadow: none;
+  }
+
+  .range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-border-strong);
+  }
+
+  .range::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-border-strong);
+  }
+
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
+  .range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
+  .range:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
+
   .glyph {
     --glyph: var(--color-s-queued);
     position: relative;

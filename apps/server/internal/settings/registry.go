@@ -103,8 +103,8 @@ var (
 			Keywords: []string{"follow-up", "effort", "composer", "default"},
 		},
 		{
-			Key: AgentCommand, Section: SectionAgents, Group: "Harness", Label: "Claude Code",
-			Help:    "Set by agent_command in config.toml. Changes apply on restart.",
+			Key: AgentCommand, Section: SectionAgents, Group: "Agent CLIs", Label: "Claude Code",
+			Help:    "From agent_command in config.toml.",
 			Control: ControlReadonly, Source: SourceConfig, Mono: true,
 			Keywords: []string{"harness", "command", "argv", "claude"},
 		},
