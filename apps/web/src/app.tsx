@@ -8,6 +8,7 @@ import { notice, watchOnline } from "./primitives/connection.ts";
 import { initKeys } from "./primitives/keys.ts";
 import { FeaturePage } from "./routes/feature/page.tsx";
 import LaunchPage from "./routes/launch/page.tsx";
+import PlanRoute from "./routes/plan/page.tsx";
 import { Insights } from "./routes/insights/page.tsx";
 import { pageContent } from "./lib/page-styles.ts";
 import { Shell } from "./components/layout/rail.tsx";
@@ -36,6 +37,7 @@ const routes = defineRoutes([
       </>
     ),
   },
+  { path: "/f/:feature/plan", component: PlanRoute },
   { path: "/launch", component: LaunchPage },
   { path: "/s/:owner/:name/:n", component: Session },
   { path: "/s/:owner/:name/:n/changes", component: () => <Session review /> },
