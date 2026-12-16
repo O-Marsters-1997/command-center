@@ -34,7 +34,6 @@ type (
 	SettledOutcome   = store.SettledOutcome
 
 	Plan        = store.Plan
-	PlanFile    = workflow.PlanFile
 	PlanState   = workflow.PlanState
 	Effort      = workflow.Effort
 	AgentChoice = workflow.AgentChoice

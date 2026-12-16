@@ -15,8 +15,8 @@ VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(hash), sqlc.arg(max_fix
     sqlc.narg(on_failure), sqlc.narg(messages), sqlc.narg(pull_request), sqlc.arg(source), sqlc.arg(created_at));
 
 -- name: InsertWorkflowStep :exec
-INSERT INTO workflow_steps (workflow, revision, position, name, command, model, tools, prompt, writes, resumes)
-VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(position), sqlc.arg(name), sqlc.narg(command),
+INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, tools, prompt, writes, resumes)
+VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(section), sqlc.arg(position), sqlc.arg(name), sqlc.narg(command),
     sqlc.narg(model), sqlc.arg(tools)::text[], sqlc.narg(prompt), sqlc.arg(writes), sqlc.arg(resumes));
 
 -- name: CurrentWorkflows :many
@@ -27,11 +27,10 @@ ORDER BY w.name
 LIMIT 1000;
 
 -- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
-WHERE s.section = 'factory'
-ORDER BY s.workflow, s.position
+ORDER BY s.workflow, s.section, s.position
 LIMIT 10000;
 
 -- name: WorkflowRevisions :many
@@ -42,12 +41,11 @@ JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
 LIMIT 1000;
 
 -- name: WorkflowRevisionSteps :many
-SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
-WHERE s.section = 'factory'
-ORDER BY s.workflow, s.revision, s.position
+ORDER BY s.workflow, s.revision, s.section, s.position
 LIMIT 10000;
 
 -- name: UpsertBinding :exec

@@ -230,6 +230,9 @@ func (l *Loop) intake(ctx context.Context, in derive.Input, timing *tickTiming) 
 	if err := l.applyPlanIntents(ctx, in); err != nil {
 		return fmt.Errorf("plan: %w", err)
 	}
+	if err := l.advancePlans(ctx); err != nil {
+		return fmt.Errorf("plans: %w", err)
+	}
 	return nil
 }
 

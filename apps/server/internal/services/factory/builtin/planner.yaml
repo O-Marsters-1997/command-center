@@ -1,0 +1,20 @@
+apiVersion: ccx/v1
+kind: Workflow
+name: planner
+factory:
+  messages: implement
+  steps:
+    - name: implement
+      resumes: true
+planner:
+  steps:
+    - name: to-plan
+      model: opus
+      tools: [Read, Grep, Glob, Write]
+      prompt: planner/to-plan.md
+      writes: true
+    - name: to-tickets
+      model: sonnet
+      tools: [Read, Write]
+      prompt: planner/to-tickets.md
+      writes: true

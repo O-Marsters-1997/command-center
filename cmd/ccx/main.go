@@ -361,6 +361,33 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 			bindingCommand("bind", "bind a workflow to a feature, project, repo or the default", stdout, stderr),
 			bindingCommand("unbind", "remove a feature, project or repo binding", stdout, stderr),
 			{
+				Name:      "plan",
+				Usage:     "plan a feature from a spec",
+				ArgsUsage: "<feature>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "spec", Usage: "path or URL of the spec"},
+					&cli.StringFlag{Name: "workflow", Usage: "workflow whose planner runs"},
+				},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+						if c.NArg() != 1 || c.String("spec") == "" {
+							return &client.Error{
+								Code:    client.ExitUsage,
+								Message: "usage: ccx plan <feature> --spec <path or URL> [--workflow <name>]",
+							}
+						}
+						out, err := cl.StartPlan(ctx, c.Args().First(), c.String("spec"), c.String("workflow"))
+						if err != nil {
+							return err
+						}
+						if err := json.NewEncoder(stdout).Encode(out); err != nil {
+							return fmt.Errorf("print plan: %w", err)
+						}
+						return nil
+					})
+				},
+			},
+			{
 				Name:  "feature",
 				Usage: "manage features",
 				Commands: []*cli.Command{{

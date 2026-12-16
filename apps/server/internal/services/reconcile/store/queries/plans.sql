@@ -22,5 +22,19 @@ SELECT id, feature, version, spec_ref, spec, workflow, workflow_revision, state,
     COALESCE(plan, 'null'::jsonb)::jsonb AS plan, refusal, created_at, decided_at
 FROM plans WHERE feature = sqlc.arg(feature) ORDER BY version DESC LIMIT 1;
 
+-- name: PlanningPlans :many
+SELECT id, feature, version, spec_ref, spec, workflow, workflow_revision
+FROM plans WHERE state = 'planning' ORDER BY id LIMIT 100;
+
+-- name: PlanRuns :many
+SELECT r.id, r.plan_id, r.step, r.pgid, r.proc_started_at, r.log_path, r.outcome
+FROM runs r JOIN plans p ON p.id = r.plan_id
+WHERE p.state = 'planning' ORDER BY r.id LIMIT 1000;
+
+-- name: InsertPlanRun :one
+INSERT INTO runs (plan_id, kind, prompt_hash, step, workflow, workflow_revision)
+VALUES (sqlc.arg(plan_id), 'agent', '', sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_revision))
+RETURNING id;
+
 -- name: PlanVersions :many
 SELECT version, state FROM plans WHERE feature = sqlc.arg(feature) ORDER BY version DESC LIMIT 100;

@@ -118,6 +118,68 @@ func (s *Store) LatestPlan(ctx context.Context, feature string) (Plan, error) {
 	return p, nil
 }
 
+type PlanRun struct {
+	ID        int64
+	Step      workflow.StepName
+	Pgid      int
+	StartedAt time.Time
+	LogPath   string
+	Ended     bool
+	Passed    bool
+}
+
+type PlanningPlan struct {
+	Plan
+	Runs []PlanRun
+}
+
+func (s *Store) PlanningPlans(ctx context.Context) ([]PlanningPlan, error) {
+	rows, err := s.q.PlanningPlans(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list planning plans: %w", err)
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	plans := make([]PlanningPlan, len(rows))
+	index := make(map[int64]int, len(rows))
+	for i, r := range rows {
+		index[r.ID] = i
+		plans[i].Plan = Plan{
+			ID: r.ID, Feature: r.Feature, Version: int(r.Version), SpecRef: r.SpecRef, Spec: r.Spec,
+			Workflow: r.Workflow, WorkflowRevision: int(r.WorkflowRevision), State: workflow.PlanPlanning,
+		}
+	}
+	runs, err := s.q.PlanRuns(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list plan runs: %w", err)
+	}
+	for _, r := range runs {
+		i, ok := index[r.PlanID.Int64]
+		if !ok {
+			continue
+		}
+		plans[i].Runs = append(plans[i].Runs, PlanRun{
+			ID: r.ID, Step: workflow.StepName(r.Step), Pgid: int(r.Pgid.Int64), StartedAt: r.ProcStartedAt.Time,
+			LogPath: r.LogPath.String, Ended: r.Outcome.Valid, Passed: r.Outcome.String == workflow.OutcomePassed.String(),
+		})
+	}
+	return plans, nil
+}
+
+func (s *Store) InsertPlanRun(
+	ctx context.Context, planID int64, step workflow.StepName, ref workflow.Ref,
+) (int64, error) {
+	id, err := s.q.InsertPlanRun(ctx, sqlc.InsertPlanRunParams{
+		PlanID: sql.NullInt64{Int64: planID, Valid: true}, Step: string(step),
+		Workflow: ref.Name, WorkflowRevision: int32(ref.Revision),
+	})
+	if err != nil {
+		return 0, fmt.Errorf("insert run for plan %d: %w", planID, err)
+	}
+	return id, nil
+}
+
 func (s *Store) PlanVersions(ctx context.Context, feature string) ([]PlanVersion, error) {
 	rows, err := s.q.PlanVersions(ctx, feature)
 	if err != nil {

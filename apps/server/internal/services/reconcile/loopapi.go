@@ -10,6 +10,7 @@ type (
 	Workflow     = workflow.Workflow
 	WorkflowRef  = workflow.Ref
 	Step         = workflow.Step
+	PlanFile     = workflow.PlanFile
 	StepRun      = workflow.StepRun
 	Input        = workflow.Input
 	Conflict     = workflow.Conflict

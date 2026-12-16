@@ -45,7 +45,7 @@ VALUES (sqlc.arg(ticket_id), 'agent', sqlc.arg(prompt_hash), sqlc.arg(step), sql
 
 -- name: PendingRunsAwaitingDisposition :many
 SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow, workflow_revision FROM runs
-WHERE pgid IS NOT NULL AND outcome IS NULL;
+WHERE pgid IS NOT NULL AND outcome IS NULL AND plan_id IS NULL;
 
 -- name: ListPassRuns :many
 SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last_message,

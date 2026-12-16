@@ -67,6 +67,42 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParse_plannerSteps(t *testing.T) {
+	t.Parallel()
+	prompts := map[string][]byte{"prompts/read.md": []byte("read it")}
+	step := "    - name: plan\n      model: opus\n      tools: [Read, Write]\n      prompt: prompts/read.md\n"
+
+	t.Run("steps are built and change the hash", func(t *testing.T) {
+		t.Parallel()
+		got, err := derive.Parse([]byte(doc+"planner:\n  steps:\n"+step), prompts)
+		if err != nil {
+			t.Fatalf("Parse() = %v", err)
+		}
+		want := []workflow.Step{{Name: "plan", Model: "opus", Tools: []string{"Read", "Write"}, Prompt: "read it"}}
+		if diff := cmp.Diff(want, got.Planner); diff != "" {
+			t.Errorf("Parse().Planner mismatch (-want +got):\n%s", diff)
+		}
+		plain, err := derive.Parse([]byte(doc), prompts)
+		if err != nil || plain.Hash == got.Hash {
+			t.Errorf("Parse() without a planner = hash %q, %v, want a different hash", plain.Hash, err)
+		}
+	})
+
+	for name, section := range map[string]string{
+		"empty planner":        "planner:\n  steps: []\n",
+		"repeated step":        "planner:\n  steps:\n" + step + step,
+		"command planner step": "planner:\n  steps:\n    - name: plan\n      command: verify\n",
+		"missing prompt file":  "planner:\n  steps:\n    - name: plan\n      prompt: nope.md\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if _, err := derive.Parse([]byte(doc+section), prompts); err == nil {
+				t.Error("Parse() = nil error, want a refusal")
+			}
+		})
+	}
+}
+
 func TestParse_planner(t *testing.T) {
 	t.Parallel()
 
