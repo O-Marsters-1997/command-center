@@ -107,6 +107,11 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 		return ChangesPage{}, fmt.Errorf("load review comments: %w", err)
 	}
 
+	owner, err := r.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return ChangesPage{}, fmt.Errorf("load owner settings: %w", err)
+	}
+
 	paths := make([]string, len(diffs))
 	for i, d := range diffs {
 		paths[i] = d.Path
@@ -145,7 +150,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 		Branch:      row.Branch,
 		Tree:        buildTree(changes.Files),
 		Reason:      entry.Reason,
-		Request:     NewRequestChanges(self, tip, changes.CanFollowUp, entry.Reason, "", pending),
+		Request:     NewRequestChanges(self, tip, changes.CanFollowUp, entry.Reason, "", pending, owner.FollowUp()),
 	}, nil
 }
 

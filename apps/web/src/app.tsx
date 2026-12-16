@@ -18,6 +18,7 @@ import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";
 import RepoDetail from "./routes/repos/detail.tsx";
 import WorkflowPreviewPage from "./routes/workflows/preview.tsx";
+import Settings from "./routes/settings/page.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 
 const routes = defineRoutes([
@@ -43,6 +44,7 @@ const routes = defineRoutes([
   { path: "/s/:owner/:name/:n/changes", component: () => <Session review /> },
   { path: "/activity", component: Activity },
   { path: "/insights", component: Insights },
+  { path: "/settings", component: Settings },
   { path: "/repos", component: ReposPage },
   { path: "/repos/:owner/:name", component: RepoDetail },
   { path: "/workflows/preview/:token", component: WorkflowPreviewPage },
@@ -58,13 +60,23 @@ export function createApp(history?: RouterHistory) {
     return (
       <Router>
         {(props) => (
-          <Shell>
-            <main id="main" class={pageContent}>
-              <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
-              {props.children}
-            </main>
-            {previewing() && <PreviewToggle />}
-          </Shell>
+          <Show
+            when={props.location.pathname !== "/settings"}
+            fallback={
+              <>
+                {props.children}
+                {previewing() && <PreviewToggle />}
+              </>
+            }
+          >
+            <Shell>
+              <main id="main" class={pageContent}>
+                <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
+                {props.children}
+              </main>
+              {previewing() && <PreviewToggle />}
+            </Shell>
+          </Show>
         )}
       </Router>
     );

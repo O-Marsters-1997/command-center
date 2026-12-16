@@ -151,9 +151,6 @@ parity-serve: assets
 parity-direction:
     parity direction
 
-parity-tokens:
-    parity tokens
-
 preview-capture:
     cd apps/web && bun scripts/preview-capture.ts
 
@@ -199,6 +196,9 @@ _prototype-clean:
 
 tokens:
     cd packages/ui && bun scripts/tokens.ts
+
+tokens-check:
+    cd packages/ui && bun scripts/tokens.ts --check
 
 components:
     cd packages/ui && bun scripts/components.ts

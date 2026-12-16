@@ -340,7 +340,12 @@ func (r *Reader) Session(
 		}
 	}
 	entry, _ := board.snap.Entry(rderive.TicketURL(ticketURL))
-	model := cmp.Or(entry.Ticket.Choice.Model, config.AgentModel)
+	owner, err := r.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return SessionPage{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	defaults := owner.FollowUp()
+	model := cmp.Or(entry.Ticket.Choice.Model, defaults.Model)
 	models := config.AgentModels()
 	if !slices.Contains(models, model) {
 		models = append(models, model)
@@ -469,7 +474,7 @@ func (r *Reader) Session(
 		Model:           model,
 		Models:          modelChoices(models),
 		Efforts:         effortChoices(),
-		Effort:          string(entry.Ticket.Choice.Effort.UnwrapOr("")),
+		Effort:          string(entry.Ticket.Choice.Effort.UnwrapOr(defaults.Effort)),
 	}, nil
 }
 

@@ -1,0 +1,98 @@
+package settings
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+)
+
+// Owner holds the owner's overrides; None means config.toml applies.
+type Owner struct {
+	MaxAgents      option.Option[int]
+	MaxVerifies    option.Option[int]
+	SpendLimit5h   option.Option[int]
+	FollowUpModel  option.Option[string]
+	FollowUpEffort option.Option[workflow.Effort]
+}
+
+func (o Owner) With(k Key, raw string) (Owner, error) {
+	d, ok := Lookup(k)
+	if !ok || d.Source != SourceOwner {
+		return o, apperr.Invalid(fmt.Sprintf("%s cannot be changed here", k))
+	}
+	switch k {
+	case FollowUpModel:
+		if !slices.Contains(config.AgentModels(), raw) {
+			return o, apperr.Invalid(fmt.Sprintf("%s is not an offered model", raw))
+		}
+		o.FollowUpModel = option.Some(raw)
+		return o, nil
+	case FollowUpEffort:
+		e, err := workflow.ParseEffort(raw)
+		if err != nil {
+			return o, apperr.Invalid(fmt.Sprintf("%s must be low, medium, high or max", d.Label))
+		}
+		o.FollowUpEffort = option.Some(e)
+		return o, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return o, apperr.Invalid(fmt.Sprintf("%s must be a whole number", d.Label))
+	}
+	if n < d.Min || n > d.Max {
+		return o, apperr.Invalid(fmt.Sprintf("%s must be between %d and %d", d.Label, d.Min, d.Max))
+	}
+	return o.setInt(k, option.Some(n)), nil
+}
+
+func (o Owner) Without(k Key) Owner {
+	switch k {
+	case FollowUpModel:
+		o.FollowUpModel = option.None[string]()
+	case FollowUpEffort:
+		o.FollowUpEffort = option.None[workflow.Effort]()
+	}
+	return o.setInt(k, option.None[int]())
+}
+
+func (o Owner) Get(k Key) option.Option[string] {
+	switch k {
+	case MaxAgents:
+		return intText(o.MaxAgents)
+	case MaxVerifies:
+		return intText(o.MaxVerifies)
+	case SpendLimit5h:
+		return intText(o.SpendLimit5h)
+	case FollowUpModel:
+		return o.FollowUpModel
+	case FollowUpEffort:
+		if e, ok := o.FollowUpEffort.Get(); ok {
+			return option.Some(string(e))
+		}
+	}
+	return option.None[string]()
+}
+
+func intText(n option.Option[int]) option.Option[string] {
+	if v, ok := n.Get(); ok {
+		return option.Some(strconv.Itoa(v))
+	}
+	return option.None[string]()
+}
+
+func (o Owner) setInt(k Key, v option.Option[int]) Owner {
+	switch k {
+	case MaxAgents:
+		o.MaxAgents = v
+	case MaxVerifies:
+		o.MaxVerifies = v
+	case SpendLimit5h:
+		o.SpendLimit5h = v
+	}
+	return o
+}

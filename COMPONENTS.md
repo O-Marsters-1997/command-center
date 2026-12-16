@@ -566,7 +566,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `icon`: `activity`, `agent`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `gauge`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `user`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -650,7 +650,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `icon`: `activity`, `agent`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `gauge`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `user`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -670,7 +670,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `name`: `activity`, `agent`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `gauge`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `user`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -678,7 +678,7 @@ Stories:
 
 ## Input
 
-A single-line text field. Checkboxes, radios and hidden fields stay raw inputs.
+A single-line text field, or a slider with `type="range"`. Checkboxes, radios and hidden fields stay raw inputs.
 
 Source: `packages/ui/src/input.tsx`
 Primitive: `Input`
@@ -694,16 +694,25 @@ Primitive: `Input`
 | `disabled` | `boolean` | no |  |
 | `maxlength` | `string` | no |  |
 | `autocomplete` | `"off"` | no |  |
+| `type` | `"text" \| "range"` | no |  |
+| `min` | `number` | no |  |
+| `max` | `number` | no |  |
 | `aria-label` | `string` | no |  |
 | `data-key` | `string` | no |  |
 | `onInput` | `JSX.EventHandlerUnion<HTMLInputElement, InputEvent>` | no |  |
+| `onChange` | `JSX.EventHandlerUnion<HTMLInputElement, Event>` | no |  |
 | `onFocus` | `JSX.EventHandlerUnion<HTMLInputElement, FocusEvent>` | no |  |
 | `onKeyDown` | `JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent>` | no |  |
+
+Variants:
+
+- `type`: `range`, `text`
 
 Stories:
 
 - `input--default` (Default): a short free-text value, such as a name, that the operator types.
 - `input--filled` (Filled): an existing value the operator edits in place.
+- `input--slider` (Slider): a whole number inside a known range, such as a percentage limit.
 - `input--disabled` (Disabled): a value that is shown but cannot change right now.
 
 ## Kbd
@@ -979,12 +988,20 @@ Primitive: `SearchInput`
 | `disabled` | `boolean` | no |  |
 | `maxlength` | `string` | no |  |
 | `autocomplete` | `"off"` | no |  |
+| `type` | `"text" \| "range"` | no |  |
+| `min` | `number` | no |  |
+| `max` | `number` | no |  |
 | `aria-label` | `string` | no |  |
 | `data-key` | `string` | no |  |
 | `onInput` | `JSX.EventHandlerUnion<HTMLInputElement, InputEvent>` | no |  |
+| `onChange` | `JSX.EventHandlerUnion<HTMLInputElement, Event>` | no |  |
 | `onFocus` | `JSX.EventHandlerUnion<HTMLInputElement, FocusEvent>` | no |  |
 | `onKeyDown` | `JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent>` | no |  |
 | `shortcut` | `string` | no | Draws a search icon and this key hint inside the field. |
+
+Variants:
+
+- `type`: `range`, `text`
 
 Stories:
 

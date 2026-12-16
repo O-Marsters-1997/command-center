@@ -46,6 +46,9 @@ export const iconNames = [
   "branch",
   "mic",
   "machine",
+  "agent",
+  "gauge",
+  "user",
 ] as const;
 
 export type IconName = (typeof iconNames)[number];
@@ -210,6 +213,18 @@ export function Icon(props: { name: IconName; class?: string }) {
         <Match when={props.name === "machine"}>
           <rect x="2" y="3" width="12" height="7.5" rx="1.5" />
           <path d="M5.5 13.5h5M8 10.5v3" />
+        </Match>
+        <Match when={props.name === "agent"}>
+          <rect x="3" y="5" width="10" height="8" rx="2" />
+          <path d="M8 5V2.5M6 9h.01M10 9h.01" />
+        </Match>
+        <Match when={props.name === "gauge"}>
+          <path d="M2.5 11a5.5 5.5 0 0111 0" />
+          <path d="M8 11l2.5-3" />
+        </Match>
+        <Match when={props.name === "user"}>
+          <circle cx="8" cy="6" r="2.5" />
+          <path d="M3 13.5a5 5 0 0110 0" />
         </Match>
       </Switch>
     </svg>

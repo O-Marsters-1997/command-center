@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
@@ -102,6 +103,38 @@ func TestModule_Frame(t *testing.T) {
 		want.Settled = []store.SettledTicket{}
 		if diff := cmp.Diff(want, f, exportAll); diff != "" {
 			t.Errorf("Frame() under max_agents 1 mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("an owner override takes effect on the next frame and NULL leaves config", func(t *testing.T) {
+		t.Parallel()
+		st := cctest.Store(t)
+		m := reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{MaxAgents: 1, MaxVerifies: 2}, nil)
+		frame := func() reconcile.Frame {
+			f, err := m.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
+			if err != nil {
+				t.Fatalf("Frame: %v", err)
+			}
+			return f
+		}
+		wantFor := func(agents, verifies int) reconcile.Frame {
+			f := frame()
+			want := reconcile.FrameOf(f.Input, derive.Daemon{
+				MaxAgents: agents, MaxVerifies: verifies,
+			})
+			want.Settled = f.Settled
+			return want
+		}
+
+		if diff := cmp.Diff(wantFor(1, 2), frame(), exportAll); diff != "" {
+			t.Errorf("Frame() with no override mismatch (-want +got):\n%s", diff)
+		}
+		owner := settings.Owner{MaxAgents: option.Some(4)}
+		if err := st.SaveOwnerSettings(t.Context(), owner, at); err != nil {
+			t.Fatalf("SaveOwnerSettings: %v", err)
+		}
+		if diff := cmp.Diff(wantFor(4, 2), frame(), exportAll); diff != "" {
+			t.Errorf("Frame() with max_agents 4 mismatch (-want +got):\n%s", diff)
 		}
 	})
 

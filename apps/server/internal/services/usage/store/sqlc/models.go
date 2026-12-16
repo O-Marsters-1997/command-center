@@ -89,6 +89,16 @@ type Meta struct {
 	Value json.RawMessage
 }
 
+type OwnerSetting struct {
+	ID             bool
+	MaxAgents      pgtype.Int2
+	MaxVerifies    pgtype.Int2
+	UpdatedAt      pgtype.Timestamptz
+	SpendLimit5h   pgtype.Int2
+	FollowupModel  pgtype.Text
+	FollowupEffort pgtype.Text
+}
+
 type Plan struct {
 	ID               int64
 	Feature          string

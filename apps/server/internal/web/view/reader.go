@@ -510,6 +510,14 @@ func refusedRepos(repos []repos.Repo) []RefusedRepo {
 	return refused
 }
 
+func (r *Reader) Limits(ctx context.Context, now time.Time) ([]Limit, error) {
+	spent, err := r.usage.Spend(ctx, now)
+	if err != nil {
+		return nil, fmt.Errorf("load usage spend: %w", err)
+	}
+	return deriveLimits(spent, now), nil
+}
+
 func (r *Reader) buildChrome(f frame) Chrome {
 	params, now := f.params, f.now
 	obs, observed, lastErr := f.in.Obs, f.in.Observed, f.lastErr
@@ -533,8 +541,8 @@ func (r *Reader) buildChrome(f frame) Chrome {
 		},
 	}
 	c.setCurrent(keyTickets)
-	if fiveHour := f.spent.Readings[spend.FiveHour].Utilization; spend.Paused(fiveHour, r.spendLimit5h) {
-		c.SpendPaused = option.Some(SpendPaused{Pct: spend.Pct(fiveHour), Limit: r.spendLimit5h})
+	if fiveHour := f.spent.Readings[spend.FiveHour].Utilization; spend.Paused(fiveHour, f.spendLimit5h) {
+		c.SpendPaused = option.Some(SpendPaused{Pct: spend.Pct(fiveHour), Limit: f.spendLimit5h})
 	}
 	if observed {
 		c.Observe = relative(now, obs.ObservedAt)

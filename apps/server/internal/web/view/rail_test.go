@@ -284,6 +284,7 @@ func TestRailNavKey(t *testing.T) {
 		{name: "one repo", current: "/repos/acme/web", want: "g r"},
 		{name: "launch", current: "/launch", want: ""},
 		{name: "activity", current: "/activity", want: "g a"},
+		{name: "settings with a section", current: "/settings?section=agents", want: "g s"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

@@ -6,5 +6,5 @@ ALTER TABLE runs VALIDATE CONSTRAINT runs_plan_owner_check;
 
 -- +goose Down
 -- +goose StatementBegin
-SELECT 'irreversible: validation cannot be undone, and 0080 is itself irreversible'::int;
+SELECT 'irreversible: validation cannot be undone, and 0083 is itself irreversible'::int;
 -- +goose StatementEnd

@@ -13,16 +13,17 @@ const files = [
   "data/insights.js",
   "data/projects.js",
   "data/orca.js",
+  "data/settings.js",
 ];
 
 type Loose = Record<string, any>;
 
 export type Prototype = { SHELL: Loose; FIXTURE: Loose; VIEW: Record<string, Loose>; ORCA: Loose };
 
-export function loadPrototype(): Prototype {
+export function loadPrototype(only: string[] = files): Prototype {
   const window: Loose = {};
   const context = vm.createContext({ window });
-  for (const file of files) vm.runInContext(readFileSync(new URL(file, root), "utf8"), context, { filename: file });
+  for (const file of only) vm.runInContext(readFileSync(new URL(file, root), "utf8"), context, { filename: file });
   return window as Prototype;
 }
 

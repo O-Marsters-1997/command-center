@@ -1233,3 +1233,45 @@ app = '[data-route="repos"] [data-part="sync"]'
 name = "pj-acts"
 prototype = ".pj-acts"
 app = '[data-route="repos"] [data-part="acts"]'
+
+[[pair]]
+id = "settings"
+route = "/settings?section=agents"
+prototype = "settings.html?section=agents"
+fixture = "bun design/fixtures/settings.ts"
+required = [".st-nav", ".st-main", ".st-bar", ".st-content", ".st-group", ".st-card", ".st-row"]
+
+[[pair.element]]
+name = "st-nav"
+prototype = ".st-nav"
+app = '[data-route="settings"] [data-part="st-nav"]'
+
+[[pair.element]]
+name = "st-main"
+prototype = ".st-main"
+app = '[data-route="settings"] [data-part="st-main"]'
+
+[[pair.element]]
+name = "st-bar"
+prototype = ".st-bar"
+app = '[data-route="settings"] [data-part="st-bar"]'
+
+[[pair.element]]
+name = "st-content"
+prototype = ".st-content"
+app = '[data-route="settings"] [data-part="st-content"]'
+
+[[pair.element]]
+name = "st-group"
+prototype = ".st-group"
+app = '[data-route="settings"] [data-part="st-group"]'
+
+[[pair.element]]
+name = "st-card"
+prototype = ".st-card"
+app = '[data-route="settings"] [data-part="st-card"]'
+
+[[pair.element]]
+name = "st-row"
+prototype = ".st-row"
+app = '[data-route="settings"] [data-component="SettingRow"]'

@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 )
 
 type RequestChanges struct {
@@ -32,7 +33,8 @@ type RequestChanges struct {
 }
 
 func NewRequestChanges(
-	sessionPath string, tip derive.SHA, offered bool, reason derive.Reason, note string, comments []derive.ReviewComment,
+	sessionPath string, tip derive.SHA, offered bool, reason derive.Reason, note string,
+	comments []derive.ReviewComment, defaults settings.FollowUp,
 ) RequestChanges {
 	note = strings.TrimSpace(note)
 	ordered := slices.Clone(comments)
@@ -49,8 +51,9 @@ func NewRequestChanges(
 		Note:        note,
 		Comments:    sorted,
 		Models:      config.AgentModels(),
-		Model:       config.AgentModel,
+		Model:       defaults.Model,
 		Efforts:     reconcile.AllEfforts(),
+		Effort:      defaults.Effort,
 	}
 	r.Preview = r.preview()
 	r.Attachment = attachmentJSON(ordered)
@@ -151,5 +154,9 @@ func (r *Reader) RequestChanges(
 	}
 	tip := board.in.Obs.LocalTips[entry.Ticket.Ref()]
 	offered := slices.Contains(derive.Verbs(entry.State), derive.VerbFollowUp)
-	return NewRequestChanges(ref.Path(), tip, offered, entry.Reason, note, comments), nil
+	owner, err := r.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return RequestChanges{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	return NewRequestChanges(ref.Path(), tip, offered, entry.Reason, note, comments, owner.FollowUp()), nil
 }
