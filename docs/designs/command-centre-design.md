@@ -7,23 +7,27 @@ code: where the two disagree, read the code and fix whichever is wrong. A launch
 state (`docs/adr/0011-launches-fill-slots-oldest-first.md`); exhaustion is derived every tick
 and never written.
 
-Product framing lives in `PRODUCT.md`; this document is the mechanism. Where it disagrees with an
-ADR, the ADR is the decision. It does not yet describe the factory contract and ticket lifecycle of
-`docs/adr/0001-command-centre-dispatches-factories-implement.md` to
-`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`.
+Product framing lives in `PRODUCT.md`, terms in `CONTEXT.md`; this document is the mechanism.
+Where it disagrees with an ADR, the ADR is the decision. The planner and plan gate of
+`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md` are planned and not described
+as built here.
 
-A local app that takes a DAG of tickets across several repos and drives them to reviewable
-pull requests using agents, one worktree per ticket. **The user authorises a slice of work
-and reviews the resulting PRs; everything between those two acts is the app's job.**
+A local app that takes a DAG of tickets across several repos and dispatches each to a factory
+inside its own worktree, delivering the result as a reviewable pull request. **The user
+authorises a slice of work and reviews the resulting PRs; everything between those two acts is
+the app's job.** Command Centre has opinions about dispatch and none about implementation: how a
+ticket is implemented, checked and reviewed is its factory's business
+(`docs/adr/0001-command-centre-dispatches-factories-implement.md`).
 
 The purpose is a *backlog of reviewable pull requests produced without being blocked between
 them*. A ticket's dependency is satisfied when its blocker's PR is **open**, not merged, so
 throughput is decoupled from review latency. If unlock waited for merge, the app would be a
 more elaborate way to run one agent at a time.
 
-It does not decide *what* to build (planning skills do) and it does not perform git or
-GitHub mechanics (`treepad` and `gh` do). It launches agents inside an authorised slice,
-watches them, pushes what they produced, reads CI, and shows one page.
+It does not decide *what* to build (planning skills do), it does not decide *how* a ticket is
+implemented (the factory does) and it does not perform git or GitHub mechanics (`treepad` and
+`gh` do). It launches each ticket's factory inside an authorised slice, watches the runs,
+delivers what they produced as a pull request, reads CI, and shows one page.
 
 **Non-goals.** It never merges, never rebases, never runs tests, never repairs a stack, and
 never decides a ticket is done. CI decides whether work is sound; the user decides done by
@@ -36,9 +40,11 @@ started.
 
 | Layer | Singularly responsible for | Must never |
 |---|---|---|
-| `to-plan` → `to-tickets` | Above-ticket knowledge: which repos, which **edges** (`blocked_by[]`) | Execute anything, or express chain semantics |
+| Planning (`to-plan` → `to-tickets` today, the planner of ADR 3 later) | Above-ticket knowledge: which repos, which **edges** (`blocked_by[]`) | Execute anything, or express chain semantics |
 | **User** | Which work exists, which slice to authorise, review, merge | — |
-| **App** | Launching agents *inside an authorised slice*, liveness, pushing, PR draft state, CI reading, retargeting a child PR when its parent merges, one status page | Merge, run tests, choose work, hold tracker or domain knowledge |
+| **Factory** (a YAML step list in the registry, interpreted by `Next`) | How one ticket is implemented, checked and reviewed: which step runs, whether a step passed, fix rounds, parking, the pull request's title and body | Push, open a PR, call the forge or reread CI (ADR 1) |
+| **App** | Dispatch: unlock, launch and pin the factory, liveness, delivery (pushing, PR draft state, CI reading, retargeting a child PR when its parent merges), one status page | Merge, run tests, choose work, hold tracker or domain knowledge, decide how a ticket is implemented |
+| Harness (`adapter/harness`, Claude Code behind one interface) | Spawning an agent step, resuming a session, liveness, and yielding the run's transcript, logs and usage | Anything outside that interface parsing Claude's output or naming its flags (ADR 4) |
 | treepad (Go library) | Cutting, removing and listing one repo's worktrees | Know that a workspace or a second repo exists |
 | Mergify's merge queue | Integrating at merge time — merges `main` into the branch (`update_method: merge`, both repos) and re-runs CI. **Only PRs based on `main` enter it** (`base=main` is the first `common_checks` condition in both files), which is why the app owns the retarget step above |
 | CI | Whether the work is sound | — |
@@ -72,7 +78,8 @@ docs/plans/<feature>.md
 app task table
   (ticket_url, repo, blocked_by[])
   │
-  │  USER selects a slice, reads the preview, authorises  → launch + members (with prompt hashes)
+  │  USER selects a slice, reads the preview, authorises
+  │  → launch + launch_tickets (prompt hashes), workflow revision pinned
   ▼
   │  app tick, every ~15s:
   ▼
@@ -80,13 +87,14 @@ OBSERVE   git fetch origin --prune · PR snapshot (§3) · pid liveness · workt
   │       any read fails → the tick stops here: no transitions, no launches (inv. 10)
   ▼
 DECIDE    unlock(edges, PRs) → {unlocked, base_branch, reason}   (pure)
-          disposition of dead runs → (outcome)                    (pure)
+          Next(history, input?) → Run(step) | Done | Park        (pure, per ticket)
           push plan · verdicts · draft state · launch plan        (pure)
   ▼
-ACT       push + gh pr create --base <branch> --fill --label keep-open
-          treepad.New(Branch, Base: origin/<base_branch>) · spawn agent
+ACT       treepad.New(Branch, Base: origin/<base_branch>) · harness.Spawn(step)
+          on Done: push + gh pr create --base <branch> --label keep-open
           gh pr edit --base main when a parent merged
-  │  agent runs /implement → runs the repo's tests → commits → exits
+  │  each step is a fresh-context run: agent or command → handoff → exits
+  │  the next tick calls Next again with the new run in history
   ▼
 required checks green (stacked base unmoved) → "review me"
 stacked base moved                           → "base moved"  (verb: refresh)
@@ -150,9 +158,13 @@ open-blocker dependent to `blocked` in one tick.
 6. **Unlock** (§4): `(edges, PR snapshot) → {unlocked, base_branch, reason}` per task. Pure;
    "would this launch, and off what, and why is it waiting?" is a table-driven test. The
    `reason` is what the page renders on `queued` rows.
-7. **Disposition** of each dead run, as data: commits since *that run's* baseline →
-   `outcome: push`; none → `outcome: failed`. A branch in the loop is not extensible; a
-   `(kind, outcome)` pair is — a future local-verify run is a new row kind, not an edit.
+7. **The factory outcome** of each ticket: derive calls the ticket's factory `Next(history,
+   input?)`, where `history` is its step runs with the evidence the app recorded (exit code,
+   commits since *that run's* baseline, handoff text, skipped) and `input` is none, an owner
+   message, review comments, a red CI log or a conflict (§5a). The result is `Run(step)`,
+   `Done(title, body)` or `Park(reason)`. No current step is stored, and `Next` is never called
+   while the ticket has a live run. The app records evidence and never interprets it; whether a
+   step passed is the factory's call.
 8. **The push plan** (§7): every app-owned branch whose local tip differs from its last
    pushed tip, whose diff against its base clears the repo's push policy. This is deliberately
    a *reconciliation*, not an event: it delivers a dead run's commits, a `re-run`'s new
@@ -162,22 +174,28 @@ open-blocker dependent to `blocked` in one tick.
     recomposed prompt hash matches the hash recorded at authorisation (§4b), has no prior
     run, and fits under `max_agents`. **`max_agents` is global, applied after all repos'
     unlock results are in** — inside a per-repo loop it would deterministically starve every
-    repo after the first.
+    repo after the first. In-flight tickets whose factory wants another step take slots
+    before fresh tickets (`docs/adr/0011-launches-fill-slots-oldest-first.md`).
 
     This step touches nothing outside an active launch. The tick never adds a task, never
-    reads a tracker, never launches the same task twice; every relaunch is a user verb.
+    reads a tracker, never starts a ticket's first run twice; every re-run is a user verb.
+    Later steps are not new launches: they are `Run(step)` outcomes of the same pinned factory.
 
 ### Act — execute the plan
 
-11. Pushes and `gh pr create --base <base_branch> --fill --label keep-open`. **If an open PR
-    already exists for the branch, it is adopted, never duplicated** — that makes a crash
-    between create and record a non-event. `keep-open` because both repos auto-close PRs
+11. Delivery (`docs/adr/0013-cc-owns-delivery.md`): when a factory returns `Done(title, body)`,
+    the app pushes and runs `gh pr create --base <base_branch> --label keep-open` with the
+    factory's title and body (the output of the step the factory declares as its pull request
+    step; an empty body gets the ticket title and commit list, and a factory with none gets
+    the same default). **If an open PR already exists for the branch, it is adopted, never
+    duplicated** — that makes a crash between create and record a non-event. `keep-open` because both repos auto-close PRs
     after 14 days of inactivity (`.mergify.yml`, both), which would otherwise close a parked
     row and cascade its dependents.
 12. Retargets: for each child whose parent merged, `gh pr edit --base main` (idempotent if
     GitHub's own retarget-on-branch-delete already did it) — §4a.
-13. Cuts and spawns per the launch plan: `treepad.New` with `Base: origin/<base_branch>`,
-    spawn. Intent is recorded before each outward effect (invariant 20), and worktree
+13. Cuts and spawns per the launch plan and each `Run(step)` outcome: `treepad.New` with
+    `Base: origin/<base_branch>`, then the harness spawns the step (an agent step) or the app
+    runs it in the worktree (a command step). Intent is recorded before each outward effect (invariant 20), and worktree
     existence is re-read from git, not inferred from run rows — so a crash between cut and
     record is also a non-event.
 
