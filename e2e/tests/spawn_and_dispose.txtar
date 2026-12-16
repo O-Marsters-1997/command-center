@@ -28,8 +28,8 @@ cc-wait agent-done.log 'commits.sh repo-cc-1-x'
 exec cc tick --count 1
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-1-x
 exec cc request GET /api/tickets
-stdout -count=2 '"label":"Waiting to push"'
-stdout 'agent finished with commits, waiting to push'
+stdout -count=2 '"label":"Built"'
+stdout 'the factory returned Done, waiting for delivery'
 
 # Swap the agent to the one that commits nothing, and launch CC-2 under it.
 cc-config spawn-empty
