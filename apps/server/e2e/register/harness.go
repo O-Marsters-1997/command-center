@@ -9,6 +9,8 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
+const handoffMarker = "handoff:\n"
+
 type textHarness struct{ harness.Harness }
 
 func WrapHarness(base harness.Harness) harness.Harness { return textHarness{base} }
@@ -19,8 +21,8 @@ func (h textHarness) Outcome(run harness.RunFiles) (harness.Outcome, error) {
 		return harness.Outcome{}, fmt.Errorf("read fake agent output: %w", err)
 	}
 	out := harness.Outcome{Asked: option.None[string](), Handoff: option.None[string]()}
-	if text := strings.TrimSpace(string(data)); text != "" {
-		out.Handoff = option.Some(text)
+	if text, ok := strings.CutPrefix(string(data), handoffMarker); ok {
+		out.Handoff = option.Some(strings.TrimSpace(text))
 	}
 	return out, nil
 }

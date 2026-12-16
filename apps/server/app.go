@@ -114,9 +114,9 @@ func open(logger *slog.Logger, env config.Env, seams Seams, locked bool) (app *A
 		seams.Harness = claude.Harness{
 			Runner: seams.Runner, Command: cfg.AgentCommand, ProjectsDir: cfg.ClaudeProjectsDir, Now: seams.Clock.Now,
 		}
-		if seams.WrapHarness != nil {
-			seams.Harness = seams.WrapHarness(seams.Harness)
-		}
+	}
+	if seams.WrapHarness != nil {
+		seams.Harness = seams.WrapHarness(seams.Harness)
 	}
 	ws, err := config.ResolveWorkspace(cfg.DataDir)
 	if err != nil {
