@@ -92,7 +92,7 @@ type Meta struct {
 type OwnerSetting struct {
 	ID             bool
 	MaxAgents      sql.NullInt16
-	MaxVerifies    sql.NullInt16
+	MaxCommands    sql.NullInt16
 	UpdatedAt      time.Time
 	SpendLimit5h   sql.NullInt16
 	FollowupModel  sql.NullString

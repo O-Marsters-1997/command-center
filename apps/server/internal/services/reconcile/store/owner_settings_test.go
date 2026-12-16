@@ -65,7 +65,7 @@ func TestStore_OwnerSettings(t *testing.T) {
 		t.Errorf("OwnerSettings() follow-up defaults mismatch (-want +got):\n%s", diff)
 	}
 
-	want = settings.Owner{MaxVerifies: option.Some(2)}
+	want = settings.Owner{MaxCommands: option.Some(2)}
 	if err := store.SaveOwnerSettings(t.Context(), want, now); err != nil {
 		t.Fatalf("SaveOwnerSettings: %v", err)
 	}
@@ -80,7 +80,7 @@ func TestStore_OwnerSettings(t *testing.T) {
 		name, stmt, constraint string
 	}{
 		{"max_agents above 12", "UPDATE owner_settings SET max_agents = 13", "owner_settings_max_agents_check"},
-		{"max_verifies above 6", "UPDATE owner_settings SET max_verifies = 7", "owner_settings_max_verifies_check"},
+		{"max_commands above 6", "UPDATE owner_settings SET max_commands = 7", "owner_settings_max_commands_check"},
 		{
 			"spend_limit_5h above 100",
 			"UPDATE owner_settings SET spend_limit_5h = 101",

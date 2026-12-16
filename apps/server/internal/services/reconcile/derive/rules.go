@@ -48,13 +48,13 @@ type Rules struct {
 	Verify       map[string]bool
 	Raise        map[string]RaiseMode
 	MaxAgents    int
-	MaxVerifies  int
+	MaxCommands  int
 	SpendLimit5h int
 }
 
 type Daemon struct {
 	MaxAgents    int
-	MaxVerifies  int
+	MaxCommands  int
 	SpendLimit5h int
 }
 
@@ -72,7 +72,7 @@ func RulesFor(daemon Daemon, obs Observation) Rules {
 		Verify:       make(map[string]bool, n),
 		Raise:        make(map[string]RaiseMode, n),
 		MaxAgents:    daemon.MaxAgents,
-		MaxVerifies:  daemon.MaxVerifies,
+		MaxCommands:  daemon.MaxCommands,
 		SpendLimit5h: daemon.SpendLimit5h,
 	}
 	add := func(name string, s RepoSettings) {

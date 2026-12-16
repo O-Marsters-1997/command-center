@@ -90,7 +90,7 @@ func New(st *store.Store, spender Spender, cfg config.Config, workflows Workflow
 		usage:     spender,
 		workflows: workflows,
 		base: derive.Daemon{
-			MaxAgents: cfg.MaxAgents, MaxVerifies: cfg.MaxVerifies, SpendLimit5h: cfg.SpendLimit5h,
+			MaxAgents: cfg.MaxAgents, MaxCommands: cfg.MaxCommands, SpendLimit5h: cfg.SpendLimit5h,
 		},
 	}
 }
@@ -139,7 +139,7 @@ func (m *Module) ConfigDaemon() derive.Daemon { return m.base }
 
 func ApplyOwner(base derive.Daemon, owner settings.Owner) derive.Daemon {
 	base.MaxAgents = owner.MaxAgents.UnwrapOr(base.MaxAgents)
-	base.MaxVerifies = owner.MaxVerifies.UnwrapOr(base.MaxVerifies)
+	base.MaxCommands = owner.MaxCommands.UnwrapOr(base.MaxCommands)
 	base.SpendLimit5h = owner.SpendLimit5h.UnwrapOr(base.SpendLimit5h)
 	return base
 }
