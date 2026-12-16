@@ -180,8 +180,10 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/comments/{id}/restore", s.handle(s.handleClientRestoreComment))
 	mux.Handle("GET /api/launch/feature-preview", s.handle(s.handleFeaturePreview))
 	mux.Handle("POST /api/settings", formRoute(s, s.saveSetting))
-	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
-	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
+	mux.Handle("POST /api/launch/pause", formRoute(s, s.launchVerb(
+		derive.VerbPauseLaunch, "Launching paused. No ticket launches until you resume.")))
+	mux.Handle("POST /api/launch/resume", formRoute(s, s.launchVerb(
+		derive.VerbResumeLaunch, "Launching resumed. The next ready ticket can launch.")))
 	mux.Handle("POST /api/ticket", s.handle(s.handleTicket))
 	mux.Handle("POST /api/usage", s.handle(s.handleUsage))
 	if d.Insights != nil {
@@ -307,14 +309,22 @@ func (s *Server) handleRail(w http.ResponseWriter, r *http.Request) error {
 	return writeView(w, r, rail)
 }
 
+func afterSeq(r *http.Request) (uint64, error) {
+	raw := r.URL.Query().Get("after")
+	if raw == "" {
+		return 0, nil
+	}
+	n, err := strconv.ParseUint(raw, 10, 64)
+	if err != nil {
+		return 0, handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
+	}
+	return n, nil
+}
+
 func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) error {
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		n, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
-		after = n
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	inbox, err := s.view.Inbox(r.Context(), s.clock.Now(), after)
 	if err != nil {
@@ -324,13 +334,9 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) handleClientTicket(w http.ResponseWriter, r *http.Request) error {
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		n, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
-		after = n
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	ticket, err := s.view.ClientTicket(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"), after)
 	if err != nil {
@@ -360,11 +366,9 @@ func (s *Server) handleIntentWait(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "intent id must be a number: %q", r.PathValue("id"))
 	}
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		if after, err = strconv.ParseUint(raw, 10, 64); err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	wait, err := s.view.IntentWait(r.Context(), s.clock.Now(), id, after)
 	if err != nil {
@@ -374,13 +378,9 @@ func (s *Server) handleIntentWait(w http.ResponseWriter, r *http.Request) error 
 }
 
 func (s *Server) handleClientTranscript(w http.ResponseWriter, r *http.Request) error {
-	var after uint64
-	if raw := r.URL.Query().Get("after"); raw != "" {
-		n, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil {
-			return handlers.Errorf(http.StatusBadRequest, "after must be a frame seq: %q", raw)
-		}
-		after = n
+	after, err := afterSeq(r)
+	if err != nil {
+		return err
 	}
 	transcript, err := s.view.ClientTranscript(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"), after)
 	if err != nil {
