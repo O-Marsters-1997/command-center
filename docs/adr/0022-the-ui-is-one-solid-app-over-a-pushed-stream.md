@@ -23,7 +23,9 @@ A component rendered by two renderers is written twice and drifts.
   times per tick, once per Frame ([ADR 9](0009-the-tick-runs-in-phases.md)). One SharedWorker owns the
   stream for the browser. No page polls.
 - **Pages are client routes beside a rail that never remounts.** Every page is linkable, and the server
-  answers every non-API GET with the app shell.
+  answers every non-API GET with the app shell. A full-viewport overlay such as Settings sits above
+  the rail and the page and never unmounts either; its URL stays linkable, and loading it directly
+  shows the overlay over home.
 - **`apps/web/src` is routes over one api seam.** `api/` is the only place that calls `fetch` or opens
   an `EventSource`, and maps errors once. Each route folder owns its files. `components/layout/` is the
   shell, `primitives/` is reactive and `lib/` is pure.

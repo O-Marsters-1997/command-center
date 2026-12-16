@@ -1,7 +1,7 @@
-import { createSignal } from "solid-js";
+import { createRoot, createSignal } from "solid-js";
 
-const [pushed, setPushed] = createSignal(false, { name: "settings-pushed" });
-const [pushedSearch, setPushedSearch] = createSignal("", { name: "settings-pushed-search" });
+const [pushed, setPushed] = createRoot(() => createSignal(false, { name: "settings-pushed" }));
+const [pushedSearch, setPushedSearch] = createRoot(() => createSignal("", { name: "settings-pushed-search" }));
 
 export const settingsPushed = pushed;
 export const settingsSearch = pushedSearch;
