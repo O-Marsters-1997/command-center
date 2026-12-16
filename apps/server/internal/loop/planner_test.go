@@ -212,7 +212,8 @@ func TestLoop_RunOnce_plannerRunSpend(t *testing.T) {
 	f.Tick(t)
 
 	var cost float64
-	if err := cctest.Pool(f.Store).QueryRow(t.Context(), `SELECT cost_usd FROM runs ORDER BY id LIMIT 1`).Scan(&cost); err != nil {
+	row := cctest.Pool(f.Store).QueryRow(t.Context(), `SELECT cost_usd FROM runs ORDER BY id LIMIT 1`)
+	if err := row.Scan(&cost); err != nil {
 		t.Fatalf("select cost: %v", err)
 	}
 	if want := spend.WeightOf(spend.Request{Model: "claude-sonnet-5", Input: 100, Output: 20}); cost != want {
