@@ -24,21 +24,18 @@ type FeaturePreviewTicket struct {
 
 type FeaturePreview struct {
 	Feature  string                 `json:"feature"`
-	Workflow string                 `json:"workflow"`
-	Revision int                    `json:"revision"`
 	ReadyNow []FeaturePreviewTicket `json:"ready_now"`
 	OnUnlock []FeaturePreviewTicket `json:"on_unlock"`
 	Refusal  *string                `json:"refusal,omitempty"`
 }
 
-func (r *Reader) FeaturePreview(feature, workflow string) (FeaturePreview, error) {
+func (r *Reader) FeaturePreview(feature string) (FeaturePreview, error) {
 	snap, err := r.Snapshot()
 	if err != nil {
 		return FeaturePreview{}, fmt.Errorf("load snapshot: %w", err)
 	}
 	out := FeaturePreview{
 		Feature:  feature,
-		Workflow: workflow,
 		ReadyNow: []FeaturePreviewTicket{},
 		OnUnlock: []FeaturePreviewTicket{},
 	}

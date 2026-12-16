@@ -7,6 +7,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/client"
@@ -15,12 +16,64 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the golden schemas")
 
+var commandTypes = map[string]string{
+	"status":               "Status",
+	"inbox":                "Inbox",
+	"ticket":               "ClientTicket",
+	"transcript":           "Transcript",
+	"trace":                "Trace",
+	"verb":                 "Queued",
+	"wait":                 "IntentWait",
+	"launch":               "Queued",
+	"repo-track":           "Queued",
+	"feature-import":       "Queued",
+	"undo":                 "Queued",
+	"comments":             "ClientComment",
+	"request-changes":      "SentRequest",
+	"launch-preview":       "FeaturePreview",
+	"launch-pause":         "LaunchPauseOutput",
+	"launch-resume":        "LaunchPauseOutput",
+	"workflow":             "Document",
+	"plan":                 "PlanFile",
+	"plan-approve":         "Queued",
+	"plan-request-changes": "Queued",
+	"plan-discard":         "Queued",
+}
+
+func TestSchema_commandTypes(t *testing.T) {
+	commands := client.Commands()
+	if len(commands) != len(commandTypes) {
+		t.Errorf("Commands() has %d entries, commandTypes %d", len(commands), len(commandTypes))
+	}
+	for _, name := range commands {
+		body, err := client.Schema(name)
+		if err != nil {
+			t.Fatalf("Schema(%q): %v", name, err)
+		}
+		var s struct {
+			Ref string `json:"$ref"`
+		}
+		if err := json.Unmarshal(body, &s); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.TrimPrefix(s.Ref, "#/$defs/"); got != commandTypes[name] {
+			t.Errorf("Schema(%q) is a %q, want %q", name, got, commandTypes[name])
+		}
+	}
+}
+
 func TestSchema(t *testing.T) {
-	for _, name := range client.Commands() {
+	seen := map[string]bool{}
+	for _, command := range client.Commands() {
+		name := commandTypes[command]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
 		t.Run(name, func(t *testing.T) {
-			body, err := client.Schema(name)
+			body, err := client.Schema(command)
 			if err != nil {
-				t.Fatalf("Schema(%q): %v", name, err)
+				t.Fatalf("Schema(%q): %v", command, err)
 			}
 			var got bytes.Buffer
 			if err := json.Indent(&got, body, "", "  "); err != nil {

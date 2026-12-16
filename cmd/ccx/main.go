@@ -447,16 +447,15 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 						Name:      "preview",
 						Usage:     "say what launching a feature would start",
 						ArgsUsage: "<feature>",
-						Flags:     []cli.Flag{&cli.StringFlag{Name: "workflow", Usage: "workflow to preview under"}},
 						Action: func(ctx context.Context, c *cli.Command) error {
 							return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 								if c.NArg() != 1 {
 									return &client.Error{
 										Code:    client.ExitUsage,
-										Message: "usage: ccx launch preview <feature> [--workflow <name>]",
+										Message: "usage: ccx launch preview <feature>",
 									}
 								}
-								body, err := cl.LaunchPreview(ctx, c.Args().First(), c.String("workflow"))
+								body, err := cl.LaunchPreview(ctx, c.Args().First())
 								return printBody(stdout, append(body, '\n'), err)
 							})
 						},
