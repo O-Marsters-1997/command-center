@@ -2,10 +2,12 @@ package tracker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/command"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 )
 
@@ -15,7 +17,7 @@ func (s *githubSource) CreateIssue(ctx context.Context, issue NewIssue) (kernel.
 	nwo := repoOrDefault(issue.Repo, s.nwo())
 	args := []string{"issue", "create", "-R", nwo, "--title", issue.Title, "--body", issue.Body}
 	for _, label := range issue.Labels {
-		if _, err := s.cli.Run(ctx, "", "label", "create", label, "-R", nwo, "--force"); err != nil {
+		if _, err := s.cli.Run(ctx, "", "label", "create", label, "-R", nwo); err != nil && !labelExists(err) {
 			return "", fmt.Errorf("create label %s in %s: %w", label, nwo, err)
 		}
 		args = append(args, "--label", label)
@@ -68,6 +70,11 @@ func repoOrDefault(r kernel.Repo, fallback string) string {
 		return fallback
 	}
 	return string(r)
+}
+
+func labelExists(err error) bool {
+	var cmdErr *command.Error
+	return errors.As(err, &cmdErr) && strings.Contains(cmdErr.Stderr, "already exists")
 }
 
 func lastLine(s string) string {

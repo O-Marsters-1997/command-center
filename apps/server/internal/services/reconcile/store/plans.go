@@ -74,6 +74,11 @@ func (s *Store) RefusePlan(ctx context.Context, id int64, reason string, at time
 }
 
 func (s *Store) DecidePlan(ctx context.Context, id int64, from, to workflow.PlanState, at time.Time) error {
+	switch to {
+	case workflow.PlanApproved, workflow.PlanFiled, workflow.PlanDiscarded:
+	default:
+		return fmt.Errorf("move plan %d to %s: %w", id, to, ErrPlanState)
+	}
 	n, err := s.q.DecidePlan(ctx, sqlc.DecidePlanParams{
 		ID: id, FromState: string(from), State: string(to), DecidedAt: sql.NullTime{Time: at, Valid: true},
 	})

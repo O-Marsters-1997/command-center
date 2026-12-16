@@ -32,12 +32,10 @@ ALTER TABLE workflow_steps
 
 ALTER TABLE runs
     ADD COLUMN plan_id bigint,
-    ADD CONSTRAINT runs_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES plans (id),
+    ADD CONSTRAINT runs_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES plans (id) NOT VALID,
     DROP CONSTRAINT runs_owner_check,
     ADD CONSTRAINT runs_owner_check CHECK (ticket_id IS NOT NULL OR launch_id IS NOT NULL OR plan_id IS NOT NULL) NOT VALID,
     ADD CONSTRAINT runs_plan_owner_check CHECK (plan_id IS NULL OR (ticket_id IS NULL AND launch_id IS NULL)) NOT VALID;
-ALTER TABLE runs VALIDATE CONSTRAINT runs_owner_check;
-ALTER TABLE runs VALIDATE CONSTRAINT runs_plan_owner_check;
 
 -- +goose Down
 SET lock_timeout = '5s';
