@@ -93,10 +93,6 @@ func (s staticWorkflows) Resolve(_ context.Context, subjects []factory.Subject) 
 }
 
 func New(st *store.Store, spender Spender, cfg config.Config, workflows WorkflowSource) *Module {
-	if workflows == nil {
-		builtins, _ := factory.Builtin()
-		workflows = StaticWorkflows(builtins)
-	}
 	return &Module{
 		Store:     st,
 		usage:     spender,
