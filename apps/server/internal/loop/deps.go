@@ -23,7 +23,6 @@ import (
 
 type reconciler interface {
 	Load(ctx context.Context) (derive.Input, error)
-	CurrentWorkflow(ctx context.Context, name string) (reconcile.Workflow, error)
 	ResolveWorkflow(ctx context.Context, subject factory.Subject) (reconcile.Workflow, error)
 	Frame(ctx context.Context, now time.Time, obs, prev derive.Observation) (reconcile.Frame, error)
 

@@ -210,8 +210,10 @@ func TestAPIMemory(t *testing.T) {
 		spender := usage.New(pool, nil)
 		server := serve(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
-			Usage: spender, Reconcile: reconcile.New(st, spender, config.Config{}, nil), Memory: memory.New(pool, nil),
-			Repos: repos.New(pool, nil, nil, nil, nil),
+			Usage:     spender,
+			Reconcile: reconcile.New(st, spender, config.Config{}, reconciletest.BuiltinSource()),
+			Memory:    memory.New(pool, nil),
+			Repos:     repos.New(pool, nil, nil, nil, nil),
 		})
 
 		rec := do(t, server, http.MethodGet, "/api/memory", req{})

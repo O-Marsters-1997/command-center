@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
@@ -133,10 +132,8 @@ func (l *Loop) recordFactoryOutcome(
 func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start, error) {
 	w, ok := t.input.Workflows[entry.Workflow]
 	if !ok {
-		var err error
-		if w, err = l.reconcile.CurrentWorkflow(ctx, config.DefaultWorkflow); err != nil {
-			return start{}, fmt.Errorf("resolve default workflow: %w", err)
-		}
+		return start{}, fmt.Errorf("launch %d pins workflow %s r%d: %w",
+			entry.LaunchID, entry.Workflow.Name, entry.Workflow.Revision, reconcile.ErrUnknownWorkflow)
 	}
 	command := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
 	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil

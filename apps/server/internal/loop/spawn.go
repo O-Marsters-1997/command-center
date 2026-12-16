@@ -214,10 +214,8 @@ func (l *Loop) withDefaults(ctx context.Context, t *tick, spec spawnSpec) (spawn
 		}
 		w, ok := t.input.Workflows[ref]
 		if !ok {
-			var err error
-			if w, err = l.reconcile.CurrentWorkflow(ctx, config.DefaultWorkflow); err != nil {
-				return spec, fmt.Errorf("resolve default workflow: %w", err)
-			}
+			return spec, fmt.Errorf("ticket %s pins workflow %s r%d: %w",
+				url, ref.Name, ref.Revision, reconcile.ErrUnknownWorkflow)
 		}
 		spec.workflow = w
 		if spec.step.Name == "" {

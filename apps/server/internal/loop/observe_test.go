@@ -85,7 +85,7 @@ func TestNewObserver(t *testing.T) {
 		trackRepo(t, st, "repo", filepath.Join(root, "remote.git"))
 		var buf bytes.Buffer
 		observe := loop.NewObserver(reposOf(st), &ghtest.Forge{}, cfg, slog.New(slog.NewTextHandler(&buf, nil)))
-		in, err := reconcile.New(st, noSpend{}, cfg, nil).Load(t.Context())
+		in, err := reconcile.New(st, noSpend{}, cfg, reconciletest.BuiltinSource()).Load(t.Context())
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 )
@@ -31,7 +32,11 @@ func WithReconcile(
 	if err != nil {
 		return fmt.Errorf("open reconcile store: %w", err)
 	}
-	rec := reconcile.New(st, spender, cfg, nil)
+	builtins, err := factory.Builtin()
+	if err != nil {
+		return fmt.Errorf("load builtin workflows: %w", err)
+	}
+	rec := reconcile.New(st, spender, cfg, reconcile.StaticWorkflows(builtins))
 	defer func() { err = errors.Join(err, rec.Close()) }()
 	return fn(cfg, rec, spender)
 }

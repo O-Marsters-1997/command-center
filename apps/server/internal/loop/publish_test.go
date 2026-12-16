@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream/streamtest"
 )
@@ -49,7 +50,8 @@ func (c *countingReconciler) Frame(
 func TestLoop_RunOnceReads(t *testing.T) {
 	t.Parallel()
 	f := newLoopFixture(t)
-	counting := &countingReconciler{Module: reconcile.New(f.Store, noSpend{}, config.Config{}, nil)}
+	module := reconcile.New(f.Store, noSpend{}, config.Config{}, reconciletest.BuiltinSource())
+	counting := &countingReconciler{Module: module}
 	lp := newLoopWithDeps(f.Store, loop.Deps{
 		Reconcile: counting, Observe: noOpObserveIn, Clock: fixedClock(testAt), Config: f.Cfg, Workspace: f.WS,
 		Runner: runner.ProcessRunner{},

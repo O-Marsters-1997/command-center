@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -193,10 +194,15 @@ func TestLaunch(t *testing.T) {
 		t.Parallel()
 		st := seededStore(t, testNow)
 		spender := usage.New(cctest.Pool(st), nil)
+		fac := factory.New(cctest.Pool(st), time.Now)
+		if err := fac.ApplyBuiltins(t.Context()); err != nil {
+			t.Fatalf("ApplyBuiltins: %v", err)
+		}
 		deps := web.Deps{
-			Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, config.Config{}, nil),
-			Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil),
-			Clock: fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
+			Logger: slog.New(slog.DiscardHandler), Usage: spender, Factory: fac,
+			Reconcile: reconcile.New(st, spender, config.Config{}, fac),
+			Repos:     repos.New(cctest.Pool(st), nil, nil, nil, nil),
+			Clock:     fixedClock(testNow), AgentCommand: []string{"claude", "-p", "{prompt}"},
 		}
 		server := serve(deps)
 		for workflow, want := range map[string]int{"v1": http.StatusBadRequest, "v0": http.StatusSeeOther} {

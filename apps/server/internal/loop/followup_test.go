@@ -114,6 +114,7 @@ func TestFollowUp(t *testing.T) {
 	t.Run("writes review comments as the run's attachment and names its path", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
+		reconciletest.Disposed(t, f.Store, f.Ticket.URL, derive.RunKindAgent, testAt, 0)
 		payload, err := storepkg.FollowUpPayload{Message: "mind the API", Comments: []derive.ReviewComment{
 			{Path: "a.go", Line: 3, Side: derive.SideNew, Hunk: "@@ -1 +1 @@\n+x", Body: "why"},
 			{Path: "b.go", Line: 9, Side: derive.SideOld, Hunk: "@@ -9 +9 @@\n-y", Body: "keep"},
@@ -132,7 +133,7 @@ func TestFollowUp(t *testing.T) {
 		if len(spawns) != 1 {
 			t.Fatalf("spawns = %d, want 1", len(spawns))
 		}
-		path := filepath.Join(f.ws.RunsDir, "1.review-comments.json")
+		path := filepath.Join(f.ws.RunsDir, "2.review-comments.json")
 		var got []derive.ReviewComment
 		if err := json.Unmarshal(readFile(t, path), &got); err != nil {
 			t.Fatalf("decode %s: %v", path, err)
@@ -154,6 +155,7 @@ func TestFollowUp(t *testing.T) {
 	t.Run("spawns a fresh run in the existing worktree with the typed prompt", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
+		reconciletest.Disposed(t, f.Store, f.Ticket.URL, derive.RunKindAgent, testAt, 0)
 		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
 			Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: "now fix the other test", At: testAt,
 		})
@@ -178,7 +180,7 @@ func TestFollowUp(t *testing.T) {
 		if kind := latest[derive.TicketURL(f.Ticket.URL)].Kind; kind != "follow_up" {
 			t.Errorf("run kind = %q, want follow_up", kind)
 		}
-		if onDisk := readFile(t, filepath.Join(f.ws.RunsDir, "1.prompt")); string(onDisk) != spawned.Prompt {
+		if onDisk := readFile(t, filepath.Join(f.ws.RunsDir, "2.prompt")); string(onDisk) != spawned.Prompt {
 			t.Errorf("stored prompt = %q, want the spawned prompt %q", onDisk, spawned.Prompt)
 		}
 		runs, err := f.Store.SessionRunsForTicket(t.Context(), f.Ticket.URL)
@@ -200,6 +202,7 @@ func TestFollowUp(t *testing.T) {
 	t.Run("spawns with the picked model and effort from a JSON payload", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
+		reconciletest.Disposed(t, f.Store, f.Ticket.URL, derive.RunKindAgent, testAt, 0)
 		payload, err := storepkg.FollowUpPayload{Message: "now fix it", Model: "opus", Effort: workflow.EffortHigh}.Encode()
 		if err != nil {
 			t.Fatalf("Encode: %v", err)
