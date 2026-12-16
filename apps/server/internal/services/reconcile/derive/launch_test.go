@@ -244,7 +244,7 @@ func TestLaunchPlan(t *testing.T) {
 			want:      []derive.TicketURL{"sandbox://CC-2"},
 		},
 		{
-			name: "one agent and one command step launch together under max_agents 1 and max_verifies 1",
+			name: "one agent and one command step launch together under max_agents 1 and max_commands 1",
 			candidates: []derive.LaunchCandidate{
 				{URL: "sandbox://CC-1", Unlock: unlocked, Authorised: true, PromptHashMatches: true, Next: runStep(false)},
 				{URL: "sandbox://CC-2", Unlock: unlocked, Authorised: true, PromptHashMatches: true, Next: runStep(true)},
@@ -273,7 +273,7 @@ func TestLaunchPlan(t *testing.T) {
 			want:        []derive.TicketURL{"sandbox://CC-1"},
 		},
 		{
-			name: "command steps are capped at max_verifies in input order",
+			name: "command steps are capped at max_commands in input order",
 			candidates: []derive.LaunchCandidate{
 				{URL: "sandbox://CC-1", Unlock: unlocked, Authorised: true, PromptHashMatches: true, Next: runStep(true)},
 				{URL: "sandbox://CC-2", Unlock: unlocked, Authorised: true, PromptHashMatches: true, Next: runStep(true)},

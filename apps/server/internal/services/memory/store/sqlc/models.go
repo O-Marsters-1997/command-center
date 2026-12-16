@@ -92,7 +92,7 @@ type Meta struct {
 type OwnerSetting struct {
 	ID             bool
 	MaxAgents      pgtype.Int2
-	MaxVerifies    pgtype.Int2
+	MaxCommands    pgtype.Int2
 	UpdatedAt      pgtype.Timestamptz
 	SpendLimit5h   pgtype.Int2
 	FollowupModel  pgtype.Text

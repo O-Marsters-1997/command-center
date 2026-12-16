@@ -11,7 +11,7 @@ type Key string
 const (
 	AgentCommand Key = "agent_command"
 	MaxAgents    Key = "max_agents"
-	MaxVerifies  Key = "max_verifies"
+	MaxCommands  Key = "max_commands"
 	GitHubLogin  Key = "github.login"
 
 	SpendLimit5h  Key = "spend_limit_5h"
@@ -84,7 +84,7 @@ var (
 			Keywords: []string{"concurrency", "parallel", "slots", "agents"},
 		},
 		{
-			Key: MaxVerifies, Section: SectionAgents, Group: "Running at once", Label: "Verify runs",
+			Key: MaxCommands, Section: SectionAgents, Group: "Running at once", Label: "Verify runs",
 			Help:    "How many verify runs go at the same time.",
 			Control: ControlNumber, Source: SourceOwner, Slider: true, Min: 1, Max: 6,
 			Keywords: []string{"concurrency", "parallel", "verify", "checks"},

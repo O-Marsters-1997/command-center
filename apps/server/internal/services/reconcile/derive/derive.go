@@ -323,7 +323,7 @@ func (r Rules) Derive(in Input) Snapshot {
 	snap := Snapshot{
 		Entries:       make([]Entry, 0, len(in.Tickets)),
 		byURL:         make(map[TicketURL]int, len(in.Tickets)),
-		caps:          Caps{Agents: r.MaxAgents, Commands: r.MaxVerifies},
+		caps:          Caps{Agents: r.MaxAgents, Commands: r.MaxCommands},
 		spendPaused:   spend.Paused(in.FiveHour, r.SpendLimit5h),
 		ownerPausedAt: in.LaunchPaused,
 		intents:       exceptTakenVerbs(in.Intents, in.Taken),
