@@ -147,6 +147,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/repos/match", s.handle(s.handleRepoMatch))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	mux.Handle("GET /api/trace", s.handle(s.handleClientTrace))
 	mux.Handle("GET /api/transcript", s.handle(s.handleClientTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/transcript", s.handle(s.handleTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
@@ -328,6 +329,14 @@ func (s *Server) handleClientTicket(w http.ResponseWriter, r *http.Request) erro
 		return fmt.Errorf("load ticket: %w", err)
 	}
 	return writeJSON(w, ticket)
+}
+
+func (s *Server) handleClientTrace(w http.ResponseWriter, r *http.Request) error {
+	trace, err := s.view.Trace(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"))
+	if err != nil {
+		return fmt.Errorf("load trace: %w", err)
+	}
+	return writeJSON(w, trace)
 }
 
 func wantsJSON(r *http.Request) bool {

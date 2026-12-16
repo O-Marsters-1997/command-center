@@ -987,6 +987,63 @@ func (q *Queries) TicketRuns(ctx context.Context, ticketID sql.NullString) ([]Ti
 	return items, nil
 }
 
+const traceRuns = `-- name: TraceRuns :many
+SELECT id, step, workflow, workflow_revision, round,
+  COALESCE(launch_id, 0)::bigint AS launch_id,
+  COALESCE(verdict, '')::text AS verdict,
+  cost_usd, proc_started_at, ended_at
+FROM runs
+WHERE ticket_id = $1 AND kind IN ('agent', 'follow_up') AND proc_started_at IS NOT NULL
+ORDER BY id
+`
+
+type TraceRunsRow struct {
+	ID               int64
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	Round            int32
+	LaunchID         int64
+	Verdict          string
+	CostUsd          sql.NullFloat64
+	ProcStartedAt    sql.NullTime
+	EndedAt          sql.NullTime
+}
+
+func (q *Queries) TraceRuns(ctx context.Context, ticketID sql.NullString) ([]TraceRunsRow, error) {
+	rows, err := q.db.QueryContext(ctx, traceRuns, ticketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TraceRunsRow
+	for rows.Next() {
+		var i TraceRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Step,
+			&i.Workflow,
+			&i.WorkflowRevision,
+			&i.Round,
+			&i.LaunchID,
+			&i.Verdict,
+			&i.CostUsd,
+			&i.ProcStartedAt,
+			&i.EndedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const withdrawHeldIntent = `-- name: WithdrawHeldIntent :execrows
 UPDATE intents SET outcome = 'withdrawn', consumed_at = $1, finished_at = $1
 WHERE id = $2 AND consumed_at IS NULL AND hold_until > $1

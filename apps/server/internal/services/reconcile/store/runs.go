@@ -477,6 +477,35 @@ func (s *Store) SessionRunsForTicket(ctx context.Context, ticketID string) ([]Se
 	return runs, nil
 }
 
+type TraceRun struct {
+	ID       int64
+	Step     string
+	Workflow string
+	Revision int
+	Round    int
+	LaunchID int64
+	Verdict  string
+	Cost     option.Option[float64]
+	Started  time.Time
+	Ended    option.Option[time.Time]
+}
+
+func (s *Store) TraceRuns(ctx context.Context, ticketID string) ([]TraceRun, error) {
+	rows, err := s.q.TraceRuns(ctx, notNull(ticketID))
+	if err != nil {
+		return nil, fmt.Errorf("select trace runs for %s: %w", ticketID, err)
+	}
+	runs := make([]TraceRun, len(rows))
+	for i, row := range rows {
+		runs[i] = TraceRun{
+			ID: row.ID, Step: row.Step, Workflow: row.Workflow, Revision: int(row.WorkflowRevision),
+			Round: int(row.Round), LaunchID: row.LaunchID, Verdict: row.Verdict,
+			Cost: optFloat(row.CostUsd), Started: row.ProcStartedAt.Time, Ended: optTime(row.EndedAt),
+		}
+	}
+	return runs, nil
+}
+
 type TicketRun struct {
 	ID      int64
 	Kind    derive.RunKind

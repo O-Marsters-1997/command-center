@@ -167,3 +167,12 @@ SELECT runs.id, runs.kind,
 FROM runs
 WHERE runs.ticket_id = sqlc.arg(ticket_id)
 ORDER BY runs.id;
+
+-- name: TraceRuns :many
+SELECT id, step, workflow, workflow_revision, round,
+  COALESCE(launch_id, 0)::bigint AS launch_id,
+  COALESCE(verdict, '')::text AS verdict,
+  cost_usd, proc_started_at, ended_at
+FROM runs
+WHERE ticket_id = sqlc.arg(ticket_id) AND kind IN ('agent', 'follow_up') AND proc_started_at IS NOT NULL
+ORDER BY id;
