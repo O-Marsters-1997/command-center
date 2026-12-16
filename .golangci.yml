@@ -228,6 +228,7 @@ linters:
             - "!**/internal/web/**"
             - "!**/internal/loop/**"
             - "!**/internal/published/**"
+            - "!**/internal/config/**"
             - "!**/internal/db/cctest/*.go"
           deny:
             - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/services
