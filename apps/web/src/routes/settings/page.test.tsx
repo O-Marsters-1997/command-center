@@ -4,10 +4,6 @@ import { afterEach, expect, test, vi } from "vitest";
 import Settings from "./page.tsx";
 
 let search = "";
-vi.mock("@solidjs/router", () => ({
-  useLocation: () => ({ search }),
-  useNavigate: () => vi.fn(),
-}));
 
 const row = (key: string, label: string, text: string, keywords: string[]) => ({
   key, control: "readonly", source: "live", label, help: "", text, number: null, on: null, pct: null,
@@ -30,7 +26,7 @@ afterEach(() => {
 
 async function show() {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(page), { headers: { ETag: '"1"' } })));
-  const view = render(() => <Settings />);
+  const view = render(() => <Settings search={search} onGo={() => {}} onLeave={() => {}} />);
   await new Promise((r) => setTimeout(r, 0));
   flush();
   return view.container;
@@ -57,7 +53,7 @@ test("an owner row saves on change, offers Undo and posts the undo it was handed
       : new Response(JSON.stringify(ownerPage), { headers: { ETag: '"2"' } }),
   );
   vi.stubGlobal("fetch", fetchMock);
-  const view = render(() => <Settings />);
+  const view = render(() => <Settings search={search} onGo={() => {}} onLeave={() => {}} />);
   await new Promise((r) => setTimeout(r, 0));
   flush();
   const c = view.container;
@@ -90,7 +86,7 @@ test("a usage window shows a meter and the pause slider reads Off at 0", async (
     nav: [{ group: "Agents and AI", sections: [{ id: "usage", label: "Usage limits", icon: "chart", groups: [{ title: "Usage", rows: [meter, slider] }] }] }],
   };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(usage), { headers: { ETag: '"3"' } })));
-  const view = render(() => <Settings />);
+  const view = render(() => <Settings search={search} onGo={() => {}} onLeave={() => {}} />);
   await new Promise((r) => setTimeout(r, 0));
   flush();
   const c = view.container;

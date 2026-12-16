@@ -1,4 +1,12 @@
-import { createRouter, defineRoutes, type RouterHistory } from "@solidjs/router";
+import { createRouter, defineRoutes, useNavigate, type RouterHistory } from "@solidjs/router";
+import {
+  closeSettings,
+  goSettings,
+  settingsPushed,
+  settingsSearch,
+  watchSettings,
+} from "./primitives/settings-overlay.ts";
+import { Overlay } from "@cc/ui/overlay.tsx";
 import { onSettled, Show } from "solid-js";
 import Activity from "./routes/activity/page.tsx";
 import Session from "./routes/session/page.tsx";
@@ -44,7 +52,7 @@ const routes = defineRoutes([
   { path: "/s/:owner/:name/:n/changes", component: () => <Session review /> },
   { path: "/activity", component: Activity },
   { path: "/insights", component: Insights },
-  { path: "/settings", component: Settings },
+  { path: "/settings", component: HomePage },
   { path: "/repos", component: ReposPage },
   { path: "/repos/:owner/:name", component: RepoDetail },
   { path: "/workflows/preview/:token", component: WorkflowPreviewPage },
@@ -55,29 +63,39 @@ export function createApp(history?: RouterHistory) {
   return () => {
     onSettled(() => {
       initKeys();
-      return watchOnline();
+      const stopOnline = watchOnline();
+      const stopSettings = watchSettings();
+      return () => {
+        stopOnline?.();
+        stopSettings();
+      };
     });
     return (
       <Router>
-        {(props) => (
-          <Show
-            when={props.location.pathname !== "/settings"}
-            fallback={
-              <>
-                {props.children}
-                {previewing() && <PreviewToggle />}
-              </>
-            }
-          >
+        {(props) => {
+          const navigate = useNavigate();
+          const open = () => settingsPushed() || props.location.pathname === "/settings";
+          const search = () => (settingsPushed() ? settingsSearch() : props.location.search);
+          const go = (next: string) =>
+            settingsPushed() ? goSettings(next) : navigate(`/settings${next}`, { replace: true });
+          const leave = () => {
+            if (settingsPushed()) closeSettings();
+            else if (window.history.length > 1) navigate(-1);
+            else navigate("/", { replace: true });
+          };
+          return (
             <Shell>
               <main id="main" class={pageContent}>
                 <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
                 {props.children}
               </main>
+              <Overlay open={open()} title="Settings" onClose={leave}>
+                <Settings search={search()} onGo={go} onLeave={leave} />
+              </Overlay>
               {previewing() && <PreviewToggle />}
             </Shell>
-          </Show>
-        )}
+          );
+        }}
       </Router>
     );
   };

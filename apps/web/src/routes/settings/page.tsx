@@ -1,5 +1,4 @@
 import { createSignal, For, Show } from "solid-js";
-import { useLocation, useNavigate } from "@solidjs/router";
 import { Button } from "@cc/ui/button.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon, type IconName } from "@cc/ui/icon.tsx";
@@ -141,11 +140,9 @@ function SettingsGroup(props: { group: Group; rows: Row[]; copy: SettingsCopy; o
   );
 }
 
-export default function Settings() {
-  const location = useLocation();
-  const navigate = useNavigate();
+export default function Settings(props: { search: string; onGo: (search: string) => void; onLeave: () => void }) {
   const page = useView<SettingsPage>(() => "/settings", "key");
-  const params = () => new URLSearchParams(location.search);
+  const params = () => new URLSearchParams(props.search);
   const q = () => params().get("q") ?? "";
   const sections = (): SettingsSection[] => page.nav.flatMap((g) => g.sections);
   const current = () => sections().find((s) => s.id === params().get("section")) ?? sections()[0];
@@ -154,13 +151,12 @@ export default function Settings() {
     if (next.section) query.set("section", next.section);
     if (next.q) query.set("q", next.q);
     const search = query.toString();
-    navigate(search ? `/settings?${search}` : "/settings", { replace: true });
+    props.onGo(search ? `?${search}` : "");
   };
   const screen = () => (!params().has("section") && !q() ? "nav" : "page");
   const leave = (e: MouseEvent) => {
-    if (window.history.length <= 1) return;
     e.preventDefault();
-    navigate(-1);
+    props.onLeave();
   };
   const hits = () =>
     sections()
@@ -239,7 +235,15 @@ export default function Settings() {
         </aside>
         <main data-part="st-main" class="grid min-w-0 grid-rows-[auto_minmax(0,1fr)] max-phone:group-data-[screen=nav]/st:hidden">
           <header data-part="st-bar" class="flex h-bar items-center gap-2 border-b border-border-soft pr-3 pl-8 max-phone:pl-2">
-            <a href="/settings" aria-label={page.copy.title} class={[iconButton, "hidden max-phone:inline-grid"]}>
+            <a
+              href="/settings"
+              onClick={(e) => {
+                e.preventDefault();
+                go({});
+              }}
+              aria-label={page.copy.title}
+              class={[iconButton, "hidden max-phone:inline-grid"]}
+            >
               <Icon name="back" />
             </a>
             <nav aria-label="Breadcrumb" class="flex min-w-0 flex-1 items-center gap-2 text-ui text-muted">
@@ -281,6 +285,10 @@ export default function Settings() {
                     <div class="flex flex-col gap-3">
                       <a
                         href={`/settings?section=${x.s.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          go({ section: x.s.id });
+                        }}
                         class="flex items-center gap-2 text-ui font-semibold text-fg no-underline"
                       >
                         <Icon name={x.s.icon as IconName} />
