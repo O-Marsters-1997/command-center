@@ -382,7 +382,7 @@ func (r Rules) Derive(in Input) Snapshot {
 				URL:               t.URL,
 				Unlock:            unlock,
 				Authorised:        authorised,
-				PromptHashMatches: authorised && membership.PromptHash == wf.Hash,
+				PromptHashMatches: authorised && membership.PromptHash == in.Workflows[membership.Workflow].Hash,
 				HasRun:            run.IsSome(),
 				ConflictedBase:    conflictedBase,
 				Next:              next,

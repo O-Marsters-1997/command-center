@@ -505,8 +505,12 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	hashes := make(map[string]string, len(requested))
 	for _, ticketURL := range requested {
 		hash := revisions[workflows[ticketURL]].Hash
+		if hash == "" {
+			return fmt.Errorf("workflow %s r%d for %s: %w", workflows[ticketURL].Name,
+				workflows[ticketURL].Revision, ticketURL, reconcile.ErrUnknownWorkflow)
+		}
 		if want, ok := previewed[ticketURL]; ok && want != hash {
-			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at hash %s and now composes to %s",
+			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at factory hash %s and now resolves to %s",
 				ticketURL, want, hash)
 		}
 		hashes[ticketURL] = hash
