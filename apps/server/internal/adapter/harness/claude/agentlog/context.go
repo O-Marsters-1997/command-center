@@ -3,13 +3,11 @@ package agentlog
 import (
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
-type ContextUse struct {
-	Used   int64 `json:"used_tokens"`
-	Window int64 `json:"window_tokens"`
-}
+type ContextUse = harness.ContextUse
 
 var contextWindows = map[string]int64{
 	"sonnet": 200_000,

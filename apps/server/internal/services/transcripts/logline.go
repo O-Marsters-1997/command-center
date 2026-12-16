@@ -187,7 +187,7 @@ func (p callPair) line() LogLine {
 		line.Arg = p.call.Detail
 		line.Added, line.Removed = p.call.Diff.Added, p.call.Diff.Removed
 		for _, row := range p.call.Diff.Lines {
-			line.Diff = append(line.Diff, DiffRow{Op: row.Op.String(), Text: row.Text})
+			line.Diff = append(line.Diff, DiffRow{Op: string(row.Op), Text: row.Text})
 		}
 	}
 	if p.called && p.call.Kind == agentlog.Cmd {

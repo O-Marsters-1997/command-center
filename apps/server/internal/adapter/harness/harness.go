@@ -105,3 +105,120 @@ type TranscriptEvent struct {
 	Interrupted bool
 	Elapsed     time.Duration
 }
+
+type Logs interface {
+	Metrics(path string) (RunMetrics, error)
+	Run(path string) (Run, error)
+	Raw(path string) ([]RawLine, error)
+	Tail() LineReader
+	LastContext(requests []RequestUsage) option.Option[ContextUse]
+}
+
+type LineReader interface {
+	Read(line []byte) []Event
+}
+
+type Kind int
+
+const (
+	EventSkill Kind = iota
+	EventFile
+	EventTool
+	EventFail
+	EventPass
+	EventSay
+	EventCmd
+	EventRecord
+	EventCommit
+)
+
+var kindNames = [...]string{"skill", "file", "tool", "fail", "pass", "say", "cmd", "record", "commit"}
+
+func (k Kind) String() string {
+	if k < 0 || int(k) >= len(kindNames) {
+		return "unknown"
+	}
+	return kindNames[k]
+}
+
+type Event struct {
+	At          time.Duration
+	Kind        Kind
+	Tool        string
+	Detail      string
+	CallID      string
+	Output      string
+	OutputLines int
+	Diff        Diff
+	Done        bool
+	ExitCode    int
+	Interrupted bool
+	Elapsed     time.Duration
+}
+
+type Phase struct {
+	Skill  string
+	Note   string
+	At     time.Duration
+	Events []Event
+	Turns  int
+	Spend  float64
+}
+
+type Result struct {
+	Outcome  string
+	Duration time.Duration
+	Turns    int
+	CostUSD  float64
+}
+
+type Run struct {
+	Phases []Phase
+	Result option.Option[Result]
+	Lines  int
+	Start  time.Time
+	End    time.Duration
+}
+
+type RawLine struct {
+	N       int
+	At      time.Time
+	Type    string
+	Tool    string
+	Summary string
+	Failed  bool
+	JSON    string
+}
+
+type RequestUsage struct {
+	At                                    time.Time
+	Model                                 string
+	Input, Output, CacheRead, CacheCreate int64
+	CacheCreate1h                         int64
+}
+
+type ContextUse struct {
+	Used   int64 `json:"used_tokens"`
+	Window int64 `json:"window_tokens"`
+}
+
+type PhaseTokens struct {
+	Skill     string  `json:"skill"`
+	Tokens    int64   `json:"tokens"`
+	WeightUSD float64 `json:"weight"`
+}
+
+type RunMetrics struct {
+	Weight     float64                      `json:"-"`
+	Requests   []RequestUsage               `json:"-"`
+	Wall       option.Option[time.Duration] `json:"wall"`
+	Turns      int                          `json:"turns"`
+	Input      int64                        `json:"input"`
+	CacheWrite int64                        `json:"cache_write"`
+	CacheRead  int64                        `json:"cache_read"`
+	Output     int64                        `json:"output"`
+	Tools      map[string]int               `json:"tools"`
+	Skills     []string                     `json:"skills,omitempty"`
+	Phases     []PhaseTokens                `json:"phases,omitempty"`
+	InFlight   []string                     `json:"in_flight,omitempty"`
+}

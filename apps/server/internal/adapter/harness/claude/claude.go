@@ -149,13 +149,9 @@ func requests(usage []agentlog.RequestUsage) []spend.Request {
 }
 
 func event(e agentlog.Event) harness.TranscriptEvent {
-	d := harness.Diff{Added: e.Diff.Added, Removed: e.Diff.Removed}
-	for _, l := range e.Diff.Lines {
-		d.Lines = append(d.Lines, harness.DiffLine{Op: harness.DiffOp(l.Op.String()), Text: l.Text})
-	}
 	return harness.TranscriptEvent{
 		At: e.At, Kind: harness.TranscriptKind(e.Kind.String()), Tool: e.Tool, Detail: e.Detail,
-		CallID: e.CallID, Output: e.Output, OutputLines: e.OutputLines, Diff: d, Done: e.Done,
+		CallID: e.CallID, Output: e.Output, OutputLines: e.OutputLines, Diff: e.Diff, Done: e.Done,
 		ExitCode: e.ExitCode, Interrupted: e.Interrupted, Elapsed: e.Elapsed,
 	}
 }

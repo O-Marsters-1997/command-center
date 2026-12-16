@@ -8,19 +8,13 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 )
 
 const rawMalformed = "malformed"
 
-type RawLine struct {
-	N       int
-	At      time.Time
-	Type    string // the stream-json "type": system, assistant, user, result
-	Tool    string
-	Summary string
-	Failed  bool
-	JSON    string
-}
+type RawLine = harness.RawLine
 
 func ParseRaw(r io.Reader) ([]RawLine, error) {
 	var lines []RawLine
