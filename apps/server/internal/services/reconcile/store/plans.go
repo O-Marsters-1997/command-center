@@ -163,7 +163,9 @@ func (s *Store) PlanningPlans(ctx context.Context) ([]PlanningPlan, error) {
 	return plans, nil
 }
 
-func (s *Store) InsertPlanRun(ctx context.Context, planID int64, step workflow.StepName, ref workflow.Ref) (int64, error) {
+func (s *Store) InsertPlanRun(
+	ctx context.Context, planID int64, step workflow.StepName, ref workflow.Ref,
+) (int64, error) {
 	id, err := s.q.InsertPlanRun(ctx, sqlc.InsertPlanRunParams{
 		PlanID: sql.NullInt64{Int64: planID, Valid: true}, Step: string(step),
 		Workflow: ref.Name, WorkflowRevision: int32(ref.Revision),

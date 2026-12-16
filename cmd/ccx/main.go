@@ -371,7 +371,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() != 1 || c.String("spec") == "" {
-							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx plan <feature> --spec <path or URL> [--workflow <name>]"}
+							return &client.Error{
+								Code:    client.ExitUsage,
+								Message: "usage: ccx plan <feature> --spec <path or URL> [--workflow <name>]",
+							}
 						}
 						out, err := cl.StartPlan(ctx, c.Args().First(), c.String("spec"), c.String("workflow"))
 						if err != nil {

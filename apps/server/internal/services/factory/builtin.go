@@ -13,8 +13,6 @@ import (
 //go:embed builtin
 var builtin embed.FS
 
-const v1Revision = 2
-
 func builtinInputs() ([]ApplyInput, error) {
 	docs, err := fs.Glob(builtin, "builtin/*.yaml")
 	if err != nil {
@@ -55,9 +53,6 @@ func Builtin() (map[string]workflow.Workflow, error) {
 			return nil, fmt.Errorf("parse builtin workflow: %w", err)
 		}
 		w.Ref.Revision = 1
-		if w.Ref.Name == "v1" {
-			w.Ref.Revision = v1Revision
-		}
 		out[w.Ref.Name] = w
 	}
 	return out, nil

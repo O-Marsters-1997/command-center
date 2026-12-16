@@ -31,16 +31,23 @@ func (m *Module) StartPlan(
 	if len(w.Planner) == 0 {
 		return 0, 0, fmt.Errorf("workflow %s: %w", workflowName, ErrNoPlanner)
 	}
-	return m.InsertPlan(ctx, store.NewPlan{
+	id, version, err = m.InsertPlan(ctx, store.NewPlan{
 		Feature: feature, SpecRef: specRef, Spec: spec,
 		Workflow: w.Ref.Name, WorkflowRevision: w.Ref.Revision, At: now,
 	})
+	if err != nil {
+		return 0, 0, fmt.Errorf("start plan: %w", err)
+	}
+	return id, version, nil
 }
 
 func (m *Module) PlanJobs(ctx context.Context) ([]PlanJob, error) {
 	plans, err := m.PlanningPlans(ctx)
-	if err != nil || len(plans) == 0 {
-		return nil, err
+	if err != nil {
+		return nil, fmt.Errorf("list planning plans: %w", err)
+	}
+	if len(plans) == 0 {
+		return nil, nil
 	}
 	refs := make([]workflow.Ref, len(plans))
 	for i, p := range plans {

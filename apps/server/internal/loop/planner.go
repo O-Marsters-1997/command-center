@@ -15,7 +15,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
 const (
@@ -98,7 +97,7 @@ func (l *Loop) disposePlanRun(ctx context.Context, id int64, exit option.Option[
 	return nil
 }
 
-func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step workflow.Step) (err error) {
+func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step reconcile.Step) (err error) {
 	dir := l.planDir(job.ID)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("create scratch directory: %w", err)
@@ -106,11 +105,12 @@ func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step wo
 	if err := os.WriteFile(filepath.Join(dir, planSpecFile), []byte(job.Spec), 0o600); err != nil {
 		return fmt.Errorf("write %s: %w", planSpecFile, err)
 	}
-	id, err := l.reconcile.InsertPlanRun(ctx, job.ID, step.Name, workflow.Ref{Name: job.Workflow, Revision: job.WorkflowRevision})
+	pinned := reconcile.WorkflowRef{Name: job.Workflow, Revision: job.WorkflowRevision}
+	id, err := l.reconcile.InsertPlanRun(ctx, job.ID, step.Name, pinned)
 	if err != nil {
-		return err
+		return fmt.Errorf("start plan run: %w", err)
 	}
-	prompt := fmt.Sprintf("Plan the feature %s. Do your step now. The spec is %s in this directory.", job.Feature, planSpecFile)
+	prompt := fmt.Sprintf("Plan the feature %s. Do your step now. The spec is %s here.", job.Feature, planSpecFile)
 	promptPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.prompt", id))
 	systemPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.system.md", id))
 	logPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.jsonl", id))
@@ -159,7 +159,7 @@ func (l *Loop) concludePlan(ctx context.Context, job reconcile.PlanJob) error {
 	if err != nil {
 		return fmt.Errorf("read %s: %w", planFile, err)
 	}
-	var file workflow.PlanFile
+	var file reconcile.PlanFile
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&file); err != nil {
@@ -169,7 +169,7 @@ func (l *Loop) concludePlan(ctx context.Context, job reconcile.PlanJob) error {
 		return l.refusePlan(ctx, job, err.Error())
 	}
 	if err := l.reconcile.ProposePlan(ctx, job.ID, file); err != nil {
-		return err
+		return fmt.Errorf("propose plan: %w", err)
 	}
 	l.removePlanDir(job.ID)
 	return nil
@@ -177,7 +177,7 @@ func (l *Loop) concludePlan(ctx context.Context, job reconcile.PlanJob) error {
 
 func (l *Loop) refusePlan(ctx context.Context, job reconcile.PlanJob, reason string) error {
 	if err := l.reconcile.RefusePlan(ctx, job.ID, reason, l.clock.Now()); err != nil {
-		return err
+		return fmt.Errorf("refuse plan: %w", err)
 	}
 	l.removePlanDir(job.ID)
 	return nil

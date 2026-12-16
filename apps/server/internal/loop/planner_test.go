@@ -33,10 +33,19 @@ func TestLoop_RunOnce_plannerRun(t *testing.T) {
 		wantReason string
 	}{
 		{name: "valid plan is proposed", planFile: validPlanFile, wantState: workflow.PlanProposed},
-		{name: "plan with a blocking cycle is refused", planFile: cyclicPlanFile, wantState: workflow.PlanRefused, wantReason: "cycle"},
-		{name: "unknown field is refused", planFile: `{"tickets":[],"extra":1}`, wantState: workflow.PlanRefused, wantReason: "plan schema"},
+		{
+			name: "plan with a blocking cycle is refused", planFile: cyclicPlanFile,
+			wantState: workflow.PlanRefused, wantReason: "cycle",
+		},
+		{
+			name: "unknown field is refused", planFile: `{"tickets":[],"extra":1}`,
+			wantState: workflow.PlanRefused, wantReason: "plan schema",
+		},
 		{name: "no plan file is refused", wantState: workflow.PlanRefused, wantReason: "wrote no plan.json"},
-		{name: "failing step is refused", planFile: validPlanFile, lastExit: 1, wantState: workflow.PlanRefused, wantReason: "exited with code 1"},
+		{
+			name: "failing step is refused", planFile: validPlanFile, lastExit: 1,
+			wantState: workflow.PlanRefused, wantReason: "exited with code 1",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
