@@ -8,9 +8,10 @@ state (`docs/adr/0011-launches-fill-slots-oldest-first.md`); exhaustion is deriv
 and never written.
 
 Product framing lives in `PRODUCT.md`, terms in `CONTEXT.md`; this document is the mechanism.
-Where it disagrees with an ADR, the ADR is the decision. The planner and plan gate of
-`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md` are planned and not described
-as built here.
+Where it disagrees with an ADR, the ADR is the decision. Of
+`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`, the bindings are built and
+the planner and plan gate are planned, so they are not described as built here. A launch pins
+a workflow revision, and each revision carries the content hash ADR 2 calls the bundle's hash.
 
 A local app that takes a DAG of tickets across several repos and dispatches each to a factory
 inside its own worktree, delivering the result as a reviewable pull request. **The user
@@ -516,8 +517,7 @@ the handoffs before it, files at a path the app names outside the git tree.
 `workflow_steps` and bindings, and writes them directly as configuration, never through the
 loop (`docs/adr/0008-the-loop-owns-reconciled-state.md`). `ccx workflow apply` validates a
 bundle and adds a revision only when its content hash changes. The reconcile service owns
-`launches`, `launch_tickets`, `runs` and `events`, which only the loop writes. A revision's
-steps that no launch or run has referenced for 90 days are pruned with run files, and
+`launches`, `launch_tickets`, `runs` and `events`, which only the loop writes.
 `workflow_revisions` are kept because traces and Insights read them
 (`docs/adr/0017-history-is-kept-only-where-something-reads-it.md`).
 
@@ -689,7 +689,7 @@ Numbered so each can become a test.
    baseline SHA and handoff text — recorded as data, never from the absence of events. The
    app records evidence and the factory's `Next` interprets it; `Next` is not called while
    the ticket has a live run.
-8. The tick starts a ticket's first run only for a task that is unlocked, belongs to an
+8. The tick starts a ticket's first run only for a ticket that is unlocked, belongs to an
    `active` launch, whose recomposed prompt hash matches the hash recorded at authorisation,
    and has no prior run. Later steps come from the pinned factory's `Next`; every re-run is a
    user verb. A launch pins one workflow revision and a pass keeps the revision of its first
@@ -883,7 +883,7 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
     never merged contributes only to the one waste total, never its own point, because
     remove-worktree withdraws a merged-and-tidied ticket too and the `pr_merged` event, not
     `withdrawn_at`, is what tells the two apart. Not quality or hallucination rate — nothing exists
-    yet that can score a run, so those judgements stay out (plan preamble, `docs/plans/run-insights.md`).
+    yet that can score a run, so those judgements stay out (the run-insights plan preamble).
     The page does not poll: a ticket merging while it is open shows up only on reload, deliberately,
     since the underlying data changes at most a few times a minute and a five-second poll would buy
     nothing. There is no breakdown by task or feature yet, only the fleet-wide series. More panels
