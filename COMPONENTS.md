@@ -850,6 +850,24 @@ Stories:
 - `needs-card--failed` (Failed): a run that failed, with the verbs that recover it.
 - `needs-card--quiet` (Quiet): a session that is finished and only needs tidying, so the card stays calm.
 
+## Overlay
+
+A full-viewport modal that sits above the app without unmounting it.
+
+Source: `packages/ui/src/overlay.tsx`
+Primitive: `Overlay`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | yes |  |
+| `title` | `string` | yes |  |
+| `onClose` | `() => void` | yes |  |
+| `children` | `JSX.Element` | no |  |
+
+Stories:
+
+- `overlay--full-viewport` (Full Viewport): a surface that takes the whole viewport still leaves the page beneath it mounted.
+
 ## PageBar
 
 The bar every page opens with: crumb and title, a one-line summary, actions on the right and optional tabs on a hairline beneath.
