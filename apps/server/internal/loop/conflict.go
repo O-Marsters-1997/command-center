@@ -54,7 +54,7 @@ func (l *Loop) conflictOne(
 		}),
 	}
 	url := derive.TicketURL(ticket.URL)
-	next := begin.workflow.Next(t.input.Passes[url], in)
+	next := derive.NextFor(begin.workflow, t.input.Passes[url], in)
 	if next.Kind != reconcile.NextRun || next.Input.Kind != reconcile.InputConflict {
 		return nil
 	}

@@ -293,6 +293,7 @@ func statusFromNext(next option.Option[workflow.Next]) (State, Reason, bool) {
 		}
 		return Queued, Reason(reason), true
 	case workflow.NextDone:
+		return Built, "the factory returned Done", true
 	}
 	return StateUnknown, "", false
 }
@@ -340,7 +341,7 @@ func statusFromPush(run RunFact, unlock Unlock, raise RaiseMode) (State, Reason)
 	case raise == RaiseManual:
 		return AwaitingPR, "agent finished with commits, waiting for you to raise the PR"
 	default:
-		return PushPending, "agent finished with commits, waiting to push"
+		return Built, "the factory returned Done, waiting for delivery"
 	}
 }
 

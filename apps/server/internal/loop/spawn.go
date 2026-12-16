@@ -329,19 +329,14 @@ func (l *Loop) writeReviewAttachment(runID int64, comments []derive.ReviewCommen
 
 func (l *Loop) recordSkipped(ctx context.Context, t *tick, spec spawnSpec, id derive.RunID) error {
 	url := spec.ticket.URL
-	commits := 0
-	outcome := derive.OutcomePassed
-	if finalStep(spec.workflow, spec.step) {
-		baseline := spec.baseline
-		if pass := spec.workflow.Pass(t.input.Passes[derive.TicketURL(url)]); len(pass) > 0 {
-			baseline = pass[0].Baseline
-		}
-		var err error
-		if commits, err = l.commitsSinceBaseline(ctx, spec.ticket, t.obs, derive.SHA(baseline)); err != nil {
-			return fmt.Errorf("commits for skipped run %d: %w", id, err)
-		}
-		outcome = derive.Disposition(commits)
+	run := reconcile.PendingRun{ID: int64(id), TicketID: url, Step: spec.step.Name, BaselineSHA: spec.baseline}
+	commits, err := l.commitsFor(ctx, t.input, spec.workflow, spec.step, run, spec.ticket, t.obs)
+	if err != nil {
+		return fmt.Errorf("commits for skipped run %d: %w", id, err)
 	}
+	evidence := reconcile.StepEvidence{ExitCode: option.Some(0), Commits: commits, Skipped: true}
+	stepRun := reconcile.StepRun{ID: id, Step: spec.step.Name, Evidence: evidence}
+	outcome := derive.Settled(spec.workflow, t.input.Passes[derive.TicketURL(url)], stepRun)
 	skipped := reconcile.Disposition{
 		RunID: id, Outcome: outcome, ExitCode: option.Some(0), Cost: option.None[float64](),
 		EndedAt: l.clock.Now(), Skipped: true, Verdict: option.Some(reconcile.VerdictSkipped), Commits: commits,
@@ -355,14 +350,12 @@ func (l *Loop) recordSkipped(ctx context.Context, t *tick, spec spawnSpec, id de
 	if spec.launchID == 0 {
 		return nil
 	}
-	run := reconcile.PendingRun{ID: int64(id), TicketID: url, Step: spec.step.Name}
-	evidence := reconcile.StepEvidence{ExitCode: option.Some(0), Commits: commits, Skipped: true}
 	return l.recordFactoryOutcome(ctx, t.input, spec.workflow, run, evidence)
 }
 
 func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID int64, spawnErr error) error {
 	failed := reconcile.Disposition{
-		RunID: derive.RunID(runID), Outcome: derive.Disposition(0),
+		RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed,
 		ExitCode: option.None[int](), Cost: option.None[float64](), EndedAt: l.clock.Now(),
 	}
 	if err := l.reconcile.RecordDisposition(ctx, failed); err != nil {

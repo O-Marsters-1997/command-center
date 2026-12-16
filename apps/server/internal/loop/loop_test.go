@@ -336,6 +336,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef,
+			Step: "check",
 		})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
@@ -349,7 +350,9 @@ func TestLoop_RunOnce(t *testing.T) {
 
 		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
-		lp := newLoop(store, observing(obs), fixedClock(testAt.Add(time.Minute)), cfg, ws, &runnertest.Runner{},
+		finished := &runnertest.Runner{}
+		finished.Exit(4242, 0)
+		lp := newLoop(store, observing(obs), fixedClock(testAt.Add(time.Minute)), cfg, ws, finished,
 			loop.WithForge(forge))
 		runOnce(t, lp)
 

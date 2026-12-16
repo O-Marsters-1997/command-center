@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
@@ -93,25 +94,37 @@ func TestAsked(t *testing.T) {
 	}
 }
 
-func TestDisposition(t *testing.T) {
+func TestSettled(t *testing.T) {
 	t.Parallel()
 
+	w := workflow.Workflow{Steps: []workflow.Step{{Name: "implement"}, {Name: "check", Command: workflow.CommandVerify}}}
+	run := func(step workflow.StepName, e workflow.StepEvidence) workflow.StepRun {
+		return workflow.StepRun{ID: 1, Step: step, Evidence: e}
+	}
+	implemented := []workflow.StepRun{run("implement", workflow.StepEvidence{Commits: 1})}
+	checked := func(code int) workflow.StepRun {
+		return run("check", workflow.StepEvidence{ExitCode: option.Some(code), Commits: 1})
+	}
+
 	tests := []struct {
-		name    string
-		commits int
-		want    derive.Outcome
+		name   string
+		passes []workflow.StepRun
+		run    workflow.StepRun
+		want   derive.Outcome
 	}{
-		{name: "no commits after baseline derives failed", commits: 0, want: derive.OutcomeFailed},
-		{name: "one commit after baseline derives push", commits: 1, want: derive.OutcomePush},
-		{name: "several commits after baseline derives push", commits: 4, want: derive.OutcomePush},
+		{name: "an implement step with commits passes", run: implemented[0], want: derive.OutcomePassed},
+		{name: "an implement step without commits fails", run: run("implement", workflow.StepEvidence{}),
+			want: derive.OutcomeFailed},
+		{name: "the final step passing is Done", passes: implemented, run: checked(0), want: derive.OutcomePush},
+		{name: "the final step failing parks", passes: implemented, run: checked(1), want: derive.OutcomeFailed},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := derive.Disposition(tt.commits); got != tt.want {
-				t.Errorf("Disposition(%d) = %v, want %v", tt.commits, got, tt.want)
+			if got := derive.Settled(w, tt.passes, tt.run); got != tt.want {
+				t.Errorf("Settled() = %v, want %v", got, tt.want)
 			}
 		})
 	}
