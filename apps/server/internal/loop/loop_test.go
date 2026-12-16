@@ -299,7 +299,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			t.Fatalf("UpsertTickets: %v", err)
 		}
 		dispositionAsPushed(t, store, tickets[0].URL, testAt)
-		authoriseTicket(t, store, tickets[1].URL, composeHash(tickets[1].URL), testAt)
+		authoriseTicket(t, store, tickets[1].URL, factoryHash("v0"), testAt)
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: tickets[0].URL, Verb: "re-run", At: testAt})
 
 		obs := derive.Observation{Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): worktreePath}}
@@ -456,7 +456,7 @@ func TestLoop_RunOnce(t *testing.T) {
 			Config: cfg, Workspace: ws, Runner: fake, Repos: reposModule,
 		}, loop.WithForge(forge))
 		reconciletest.Verb(t, store, storepkg.VerbRequest{Ticket: "project:x", Verb: derive.VerbImport, At: at})
-		authoriseTicket(t, store, issue.URL, composeHash(issue.URL), at)
+		authoriseTicket(t, store, issue.URL, factoryHash("v0"), at)
 		tick := func(n int) {
 			t.Helper()
 			for range n {

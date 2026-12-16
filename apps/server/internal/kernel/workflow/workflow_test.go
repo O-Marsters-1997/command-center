@@ -278,6 +278,29 @@ func TestComposeStep(t *testing.T) {
 	}
 }
 
+func TestComposeStep_ticketSections(t *testing.T) {
+	t.Parallel()
+
+	ticket := workflow.Ticket{
+		URL: "sandbox://CC-2", WorkedExampleBranch: "cc-1-first", LaunchContext: "prefer table tests",
+	}
+	got := workflow.ComposeStep(ticket, workflow.Step{Prompt: "Do the thing."}, nil)
+
+	rest := got
+	for _, want := range []string{
+		"sandbox://CC-2", "## Worked example: cc-1-first", "git diff main...cc-1-first", "prefer table tests",
+	} {
+		i := strings.Index(rest, want)
+		if i < 0 {
+			t.Fatalf("ComposeStep() = %q, want %q in order", got, want)
+		}
+		rest = rest[i+len(want):]
+	}
+	if strings.Contains(got, "/implement") {
+		t.Errorf("ComposeStep() = %q, want no /implement instruction", got)
+	}
+}
+
 func TestWorkflow_Next_pullRequest(t *testing.T) {
 	t.Parallel()
 

@@ -157,9 +157,6 @@ func (l *Loop) reRunStart(ctx context.Context, t *tick, ticket reconcile.Ticket,
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
-	if step.Prompt == "" {
-		return agentPrompt(ticket, launched)
-	}
 	step.Prompt = ""
 	prompt := strings.TrimSpace(reconcile.ComposeStep(launched, step, pass))
 	if ticket.Body != "" {

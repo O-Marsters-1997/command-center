@@ -235,9 +235,9 @@ func deriveWorkflowPass(t *testing.T) {
 			launched: v1r2.Ref, state: derive.Queued, reason: "waiting for a slot", wantFlown: true,
 		},
 		{
-			name: "a failed single-step workflow keeps its own reason",
+			name: "a failed single-step workflow parks like any other",
 			ran:  v0.Ref, launched: v1.Ref, last: run("implement", failed),
-			pass: []workflow.StepRun{run("implement", failed)}, state: derive.Failed, reason: "no commits after",
+			pass: []workflow.StepRun{run("implement", failed)}, state: derive.Parked, reason: "step implement ended failed",
 		},
 	}
 	for _, tt := range tests {

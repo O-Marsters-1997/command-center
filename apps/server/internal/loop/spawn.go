@@ -59,14 +59,6 @@ func (s start) spec(
 	}
 }
 
-func agentPrompt(ticket reconcile.Ticket, launched derive.Ticket) string {
-	prompt := reconcile.Compose(launched)
-	if ticket.Body != "" {
-		prompt += "\n\n## Ticket\n\n" + ticket.Body
-	}
-	return prompt
-}
-
 func (l *Loop) launchEligible(
 	ctx context.Context, snap derive.Snapshot, t *tick, byTicket map[derive.TicketURL]reconcile.Ticket,
 ) error {

@@ -133,6 +133,16 @@ func (m *Module) ResolveWorkflow(ctx context.Context, subject factory.Subject) (
 	return w, nil
 }
 
+func (m *Module) WorkflowRevisions(
+	ctx context.Context, refs []workflow.Ref,
+) (map[workflow.Ref]workflow.Workflow, error) {
+	ws, err := m.workflows.Revisions(ctx, refs)
+	if err != nil {
+		return nil, fmt.Errorf("read workflow revisions: %w", err)
+	}
+	return ws, nil
+}
+
 func (m *Module) CurrentWorkflow(ctx context.Context, name string) (workflow.Workflow, error) {
 	ws, err := m.workflows.Workflows(ctx)
 	if err != nil {

@@ -11,6 +11,8 @@ import (
 // ErrUnknownTicket indicates a ticket absent from the snapshot.
 var ErrUnknownTicket = errors.New("unknown ticket")
 
+var ErrNoWorkflow = errors.New("no workflow")
+
 type PreviewLabel int
 
 const (
@@ -77,7 +79,7 @@ type PreviewRow struct {
 	PromptHash string
 }
 
-func (s Snapshot) Preview(selection []TicketURL, launchContext string) ([]PreviewRow, error) {
+func (s Snapshot) Preview(selection []TicketURL) ([]PreviewRow, error) {
 	entries := make([]Entry, 0, len(selection))
 	slice := make(map[TicketURL]bool, len(selection))
 	for _, ticketURL := range selection {
@@ -92,16 +94,22 @@ func (s Snapshot) Preview(selection []TicketURL, launchContext string) ([]Previe
 	rows := make([]PreviewRow, 0, len(entries))
 	for _, e := range entries {
 		label, reason := LabelFor(e.Unlock, slice, e.LaunchID, e.ConflictedBase)
-		launched := e.Ticket
-		launched.LaunchContext = launchContext
-		prompt := workflow.Compose(launched)
 		rows = append(rows, PreviewRow{
 			Ticket: e.Ticket, Label: label, Reason: reason,
 			Base: e.Base, BaseRun: s.baseRun(e.Base),
-			Prompt: prompt, PromptHash: workflow.Hash(prompt),
 		})
 	}
 	return rows, nil
+}
+
+func (r PreviewRow) Bind(wf workflow.Workflow, launchContext string) (PreviewRow, error) {
+	if len(wf.Steps) == 0 {
+		return PreviewRow{}, fmt.Errorf("%w for %q", ErrNoWorkflow, r.Ticket.URL)
+	}
+	launched := r.Ticket
+	launched.LaunchContext = launchContext
+	r.Prompt, r.PromptHash = workflow.ComposeStep(launched, wf.Steps[0], nil), wf.Hash
+	return r, nil
 }
 
 func (s Snapshot) baseRun(base string) option.Option[RunFact] {

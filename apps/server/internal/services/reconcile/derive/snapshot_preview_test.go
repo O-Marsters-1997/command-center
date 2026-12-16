@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
@@ -69,16 +68,13 @@ func TestSnapshot_Preview(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			rows, err := deriveSnap(tt.rules, tt.in).Preview(tt.selection, "")
+			rows, err := deriveSnap(tt.rules, tt.in).Preview(tt.selection)
 			if err != nil {
 				t.Fatalf("Preview(%v) error = %v", tt.selection, err)
 			}
 			got := map[derive.TicketURL]wantRow{}
 			for _, row := range rows {
 				got[row.Ticket.URL] = wantRow{label: row.Label, base: row.Base}
-				if row.Prompt != workflow.Compose(row.Ticket) || row.PromptHash != workflow.Hash(row.Prompt) {
-					t.Errorf("Preview(%v) row %s prompt and hash do not follow Compose", tt.selection, row.Ticket.URL)
-				}
 			}
 			if diff := cmp.Diff(tt.want, got, cmp.AllowUnexported(wantRow{})); diff != "" {
 				t.Errorf("Preview(%v) mismatch (-want +got):\n%s", tt.selection, diff)
@@ -89,7 +85,7 @@ func TestSnapshot_Preview(t *testing.T) {
 	t.Run("an unknown ticket", func(t *testing.T) {
 		t.Parallel()
 		snap := deriveSnap(derive.Rules{}, derive.Input{Tickets: []derive.Ticket{ticket("1", "cc-1-first")}})
-		rows, err := snap.Preview([]derive.TicketURL{"sandbox://CC-404"}, "")
+		rows, err := snap.Preview([]derive.TicketURL{"sandbox://CC-404"})
 		if !errors.Is(err, derive.ErrUnknownTicket) || rows != nil {
 			t.Errorf("Preview(sandbox://CC-404) = %v, %v, want nil, ErrUnknownTicket", rows, err)
 		}
@@ -104,7 +100,7 @@ func TestSnapshot_Preview(t *testing.T) {
 			Runs:    map[derive.TicketURL]derive.RunSummary{first.URL: {ID: 1}},
 		})
 
-		rows, err := snap.Preview([]derive.TicketURL{second.URL}, "")
+		rows, err := snap.Preview([]derive.TicketURL{second.URL})
 		if err != nil {
 			t.Fatalf("Preview(%s) error = %v", second.URL, err)
 		}
@@ -112,7 +108,7 @@ func TestSnapshot_Preview(t *testing.T) {
 			t.Errorf("Preview(%s).BaseRun = %v, want the base ticket's run %v", second.URL, rows[0].BaseRun, base.Run)
 		}
 
-		rows, err = snap.Preview([]derive.TicketURL{first.URL}, "")
+		rows, err = snap.Preview([]derive.TicketURL{first.URL})
 		if err != nil {
 			t.Fatalf("Preview(%s) error = %v", first.URL, err)
 		}

@@ -494,24 +494,26 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
-	base, err := snap.Preview(derive.TicketURLs(requested), "")
-	if err != nil {
-		return fmt.Errorf("preview launch: %w", err)
+	refs := make([]reconcile.WorkflowRef, 0, len(workflows))
+	for _, ref := range workflows {
+		refs = append(refs, ref)
 	}
-	for _, row := range base {
-		ticketURL := string(row.Ticket.URL)
-		if want, ok := previewed[ticketURL]; ok && want != row.PromptHash {
-			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at hash %s and now composes to %s",
-				ticketURL, want, row.PromptHash)
+	revisions, err := s.reconcile.WorkflowRevisions(ctx, refs)
+	if err != nil {
+		return fmt.Errorf("load launch workflows: %w", err)
+	}
+	hashes := make(map[string]string, len(requested))
+	for _, ticketURL := range requested {
+		hash := revisions[workflows[ticketURL]].Hash
+		if hash == "" {
+			return fmt.Errorf("workflow %s r%d for %s: %w", workflows[ticketURL].Name,
+				workflows[ticketURL].Revision, ticketURL, reconcile.ErrUnknownWorkflow)
 		}
-	}
-	rows, err := snap.Preview(derive.TicketURLs(requested), launchContext)
-	if err != nil {
-		return fmt.Errorf("preview launch with context: %w", err)
-	}
-	hashes := make(map[string]string, len(rows))
-	for _, row := range rows {
-		hashes[string(row.Ticket.URL)] = row.PromptHash
+		if want, ok := previewed[ticketURL]; ok && want != hash {
+			return handlers.Errorf(http.StatusConflict, "ticket %s was previewed at factory hash %s and now resolves to %s",
+				ticketURL, want, hash)
+		}
+		hashes[ticketURL] = hash
 	}
 
 	groups := map[reconcile.WorkflowRef]string{}

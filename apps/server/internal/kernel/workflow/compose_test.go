@@ -9,43 +9,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
 
-func TestCompose(t *testing.T) {
-	t.Parallel()
-
-	t.Run("implements the ticket", func(t *testing.T) {
-		t.Parallel()
-		ticket := workflow.Ticket{URL: "sandbox://CC-1"}
-		if got, want := workflow.Compose(ticket), "/implement sandbox://CC-1"; got != want {
-			t.Errorf("Compose(%+v) = %q, want %q", ticket, got, want)
-		}
-	})
-
-	t.Run("ends with the launch context", func(t *testing.T) {
-		t.Parallel()
-		ticket := workflow.Ticket{
-			URL: "sandbox://CC-2", WorkedExampleBranch: "cc-1-first", LaunchContext: "prefer table tests",
-		}
-		if got := workflow.Compose(ticket); !strings.HasSuffix(got, "prefer table tests") {
-			t.Errorf("Compose(%+v) = %q, want it to end with the launch context", ticket, got)
-		}
-	})
-
-	t.Run("adds a worked example when the blocker branch is set", func(t *testing.T) {
-		t.Parallel()
-		ticket := workflow.Ticket{URL: "sandbox://CC-2", WorkedExampleBranch: "cc-1-first"}
-
-		got := workflow.Compose(ticket)
-		if !strings.HasPrefix(got, "/implement sandbox://CC-2") {
-			t.Errorf("Compose(%+v) = %q, want the implement instruction to lead", ticket, got)
-		}
-		for _, want := range []string{"## Worked example: cc-1-first", "git diff main...cc-1-first"} {
-			if !strings.Contains(got, want) {
-				t.Errorf("Compose(%+v) = %q, want it to mention %q", ticket, got, want)
-			}
-		}
-	})
-}
-
 func TestComposeBase(t *testing.T) {
 	t.Parallel()
 
@@ -122,33 +85,4 @@ func TestInput_Section(t *testing.T) {
 	if got := (workflow.Input{}).Section(); got != "" {
 		t.Errorf("Section() with no input = %q, want empty", got)
 	}
-}
-
-func TestHash(t *testing.T) {
-	t.Parallel()
-
-	t.Run("is stable and non-empty", func(t *testing.T) {
-		t.Parallel()
-		first, again := workflow.Hash("/implement sandbox://CC-1"), workflow.Hash("/implement sandbox://CC-1")
-		if first != again || first == "" {
-			t.Errorf("Hash(same input) = %q then %q, want one non-empty value", first, again)
-		}
-	})
-
-	t.Run("changes with the input", func(t *testing.T) {
-		t.Parallel()
-		if a, b := workflow.Hash("/implement sandbox://CC-1"), workflow.Hash("/implement sandbox://CC-2"); a == b {
-			t.Errorf("Hash(CC-1) = Hash(CC-2) = %q, want them to differ", a)
-		}
-	})
-
-	t.Run("changes when a worked example is composed in", func(t *testing.T) {
-		t.Parallel()
-		ticket := workflow.Ticket{URL: "sandbox://CC-2"}
-		without := workflow.Hash(workflow.Compose(ticket))
-		ticket.WorkedExampleBranch = "cc-1-first"
-		if with := workflow.Hash(workflow.Compose(ticket)); with == without {
-			t.Errorf("Hash(Compose with worked example) = %q, want it to differ from %q", with, without)
-		}
-	})
 }

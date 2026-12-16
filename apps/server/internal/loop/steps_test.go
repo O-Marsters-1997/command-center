@@ -25,7 +25,7 @@ func TestWorkflowPass(t *testing.T) {
 
 	f := newLoopFixture(t)
 	url := f.Tickets[0].URL
-	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: v1Ref}
+	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: factoryHash("v1"), Group: "g", At: testAt, Workflow: v1Ref}
 	if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 	}
@@ -132,7 +132,7 @@ func TestWorkflowPass_skipsCommandStepsWithoutACommand(t *testing.T) {
 
 	f := newLoopFixture(t)
 	url := f.Tickets[0].URL
-	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: v1Ref}
+	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: factoryHash("v1"), Group: "g", At: testAt, Workflow: v1Ref}
 	if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunch(%q): %v", url, err)
 	}
@@ -163,7 +163,7 @@ func TestWorkflowPass_v0(t *testing.T) {
 		url := f.Tickets[0].URL
 		launch := storepkg.LaunchRequest{
 			Ticket:     url,
-			PromptHash: composeHash(url),
+			PromptHash: factoryHash("v0"),
 			Group:      "g",
 			At:         testAt,
 			Workflow:   reconcile.WorkflowRef{Name: "v0", Revision: 1},
