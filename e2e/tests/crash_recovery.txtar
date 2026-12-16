@@ -45,5 +45,5 @@ exec cc request POST '/api/verb?verb=kill&ticket=https://github.com/sandbox-org/
 exec cc tick --count 1
 exec cc request GET /api/tickets
 ! stdout '"label":"Agent running"'
-stdout -count=2 '"label":"Failed"'
+stdout -count=2 '"label":"Parked"'
 grep -count=1 'sleeps.sh' $WORK/agent.log
