@@ -155,6 +155,24 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				},
 			},
 			{
+				Name:      "trace",
+				Usage:     "print a ticket's trace: launch, steps, factory events, pushes and settling",
+				ArgsUsage: "<url|owner/repo#n>",
+				Flags:     []cli.Flag{jsonFlag},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+						if c.NArg() == 0 {
+							return &client.Error{Code: client.ExitUsage, Message: "trace needs <url|owner/repo#n>"}
+						}
+						if !c.Bool("json") {
+							return &client.Error{Code: client.ExitUsage, Message: "trace needs --json"}
+						}
+						body, err := cl.Trace(ctx, c.Args().First())
+						return printBody(stdout, body, err)
+					})
+				},
+			},
+			{
 				Name:      "schema",
 				Usage:     "print the JSON Schema of a command's --json output",
 				ArgsUsage: "[command]",

@@ -96,6 +96,10 @@ func (c *Client) Ticket(ctx context.Context, ref string, after option.Option[uin
 	return c.get(ctx, "/api/ticket", query)
 }
 
+func (c *Client) Trace(ctx context.Context, ref string) (json.RawMessage, error) {
+	return c.get(ctx, "/api/trace", url.Values{"ref": {ref}})
+}
+
 func (c *Client) Open(ctx context.Context, dir string) (view.RepoMatch, error) {
 	var match view.RepoMatch
 	body, err := c.get(ctx, "/api/repos/match", url.Values{"dir": {dir}})

@@ -363,6 +363,10 @@ func (r *Reader) Session(
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load ticket events: %w", err)
 	}
+	traceRuns, err := r.reconcile.TraceRuns(ctx, ticketURL)
+	if err != nil {
+		return SessionPage{}, fmt.Errorf("load trace runs: %w", err)
+	}
 	current := transcripts.LogSource{
 		Path: row.LogPath, Streaming: row.Alive, TicketURL: ticketURL, Records: records, Checks: row.Checks,
 	}
@@ -431,6 +435,7 @@ func (r *Reader) Session(
 	return SessionPage{
 		Machine:        machine,
 		Settled:        summary,
+		Timeline:       timeline(buildTrace(ticketURL, traceRuns, records).Entries),
 		Launched:       launched,
 		Steps:          steps,
 		Selected:       selected,

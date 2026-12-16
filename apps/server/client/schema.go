@@ -15,6 +15,7 @@ var schemas = map[string]any{
 	"inbox":           view.Inbox{},
 	"ticket":          view.ClientTicket{},
 	"transcript":      view.Transcript{},
+	"trace":           TraceOutput{},
 	"verb":            view.Queued{},
 	"wait":            view.IntentWait{},
 	"launch":          view.Queued{},

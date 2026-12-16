@@ -1449,6 +1449,30 @@ export interface Status {
 }
 
 //////////
+// source: trace.go
+
+export interface Trace {
+  ticket: string;
+  launch_id: number /* int64 */;
+  workflow: string;
+  revision: number /* int */;
+  entries: TraceEntry[];
+}
+export interface TraceEntry {
+  at: string;
+  kind: string;
+  run_id?: number /* int64 */;
+  step?: string;
+  round?: number /* int */;
+  input?: string;
+  input_key?: string;
+  verdict?: string;
+  duration?: string;
+  spend?: number /* float64 */;
+  detail?: string;
+}
+
+//////////
 // source: transcript.go
 
 export const RunEndRunning = "running";

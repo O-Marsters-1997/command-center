@@ -14,6 +14,7 @@ type (
 	Activity         = store.Activity
 	RunDetails       = store.RunDetails
 	SessionRun       = store.SessionRun
+	TraceRun         = store.TraceRun
 	TicketRun        = store.TicketRun
 	BoardTicketSpend = store.BoardTicketSpend
 	PendingRun       = store.PendingRun
