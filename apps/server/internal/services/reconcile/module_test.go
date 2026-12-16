@@ -118,10 +118,10 @@ func TestModule_Frame(t *testing.T) {
 			}
 			return f
 		}
-		wantFor := func(agents, verifies int) reconcile.Frame {
+		wantFor := func(agents, commands int) reconcile.Frame {
 			f := frame()
 			want := reconcile.FrameOf(f.Input, derive.Daemon{
-				MaxAgents: agents, MaxCommands: verifies,
+				MaxAgents: agents, MaxCommands: commands,
 			})
 			want.Settled = f.Settled
 			return want

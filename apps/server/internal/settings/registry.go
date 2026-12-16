@@ -84,8 +84,8 @@ var (
 			Keywords: []string{"concurrency", "parallel", "slots", "agents"},
 		},
 		{
-			Key: MaxCommands, Section: SectionAgents, Group: "Running at once", Label: "Verify runs",
-			Help:    "How many verify runs go at the same time.",
+			Key: MaxCommands, Section: SectionAgents, Group: "Running at once", Label: "Commands",
+			Help:    "How many commands run at the same time.",
 			Control: ControlNumber, Source: SourceOwner, Slider: true, Min: 1, Max: 6,
 			Keywords: []string{"concurrency", "parallel", "verify", "checks"},
 		},
