@@ -191,29 +191,12 @@ func (l *Loop) disposeRun(
 		l.writeHandoff(run, step, lastMessage, outcome == derive.OutcomeFailed)
 		verdict = option.Some(step.Verdict(evidence))
 	}
-	cost := option.Some(0.0)
-	metrics := option.None[harness.RunMetrics]()
-	if m, ok := parseLog(logger, run.LogPath, "run metrics", l.logs.Metrics); ok {
-		cost = option.Some(m.Weight)
-		metrics = option.Some(m)
-	}
 	disposition := reconcile.Disposition{
-		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode, Cost: cost,
-		LastMessage: lastMessage, Metrics: metrics, EndedAt: l.clock.Now(), Commits: commits,
-		Verdict: verdict,
+		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode,
+		LastMessage: lastMessage, EndedAt: l.clock.Now(), Commits: commits, Verdict: verdict,
 	}
-	if err := l.reconcile.RecordDisposition(ctx, disposition); err != nil {
-		return fmt.Errorf("record disposition for run %d: %w", run.ID, err)
-	}
-	var requests []spend.Request
-	if len(agent.Readings) > 0 {
-		requests, err = l.harness.LocalRequests(time.Time{}, l.clock.Now().Add(24*time.Hour))
-		if err != nil {
-			return fmt.Errorf("load requests for run %d: %w", run.ID, err)
-		}
-	}
-	if err := l.usage.RecordRun(ctx, agent.Readings, requests); err != nil {
-		return fmt.Errorf("record readings for run %d: %w", run.ID, err)
+	if err := l.recordRunSpend(ctx, logger, disposition, run.LogPath, agent); err != nil {
+		return err
 	}
 	if err := l.event(ctx, ticket.URL, reconcile.EventRunDisposed, outcome.String()); err != nil {
 		return fmt.Errorf("append run disposed event: %w", err)
@@ -222,6 +205,31 @@ func (l *Loop) disposeRun(
 		if err := l.recordFactoryOutcome(ctx, in, w, run, evidence); err != nil {
 			return fmt.Errorf("record factory outcome for run %d: %w", run.ID, err)
 		}
+	}
+	return nil
+}
+
+func (l *Loop) recordRunSpend(
+	ctx context.Context, logger *slog.Logger, d reconcile.Disposition, logPath string, agent harness.Outcome,
+) error {
+	d.Cost = option.Some(0.0)
+	if m, ok := parseLog(logger, logPath, "run metrics", l.logs.Metrics); ok {
+		d.Cost = option.Some(m.Weight)
+		d.Metrics = option.Some(m)
+	}
+	if err := l.reconcile.RecordDisposition(ctx, d); err != nil {
+		return fmt.Errorf("record disposition for run %d: %w", d.RunID, err)
+	}
+	var requests []spend.Request
+	if len(agent.Readings) > 0 {
+		var err error
+		requests, err = l.harness.LocalRequests(time.Time{}, l.clock.Now().Add(24*time.Hour))
+		if err != nil {
+			return fmt.Errorf("load requests for run %d: %w", d.RunID, err)
+		}
+	}
+	if err := l.usage.RecordRun(ctx, agent.Readings, requests); err != nil {
+		return fmt.Errorf("record readings for run %d: %w", d.RunID, err)
 	}
 	return nil
 }
