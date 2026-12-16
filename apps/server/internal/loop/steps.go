@@ -105,7 +105,7 @@ func (l *Loop) recordFactoryOutcome(
 	var kind reconcile.EventKind
 	var detail string
 	var err error
-	switch next := w.Next(history, reconcile.Input{}); next.Kind {
+	switch next := derive.NextFor(w, history, reconcile.Input{}); next.Kind {
 	case reconcile.NextDone:
 		kind = reconcile.EventFactoryDone
 		detail, err = reconcile.FactoryDonePayload{
@@ -126,10 +126,6 @@ func (l *Loop) recordFactoryOutcome(
 		return fmt.Errorf("record %s for run %d: %w", kind, run.ID, err)
 	}
 	return nil
-}
-
-func finalStep(w reconcile.Workflow, s reconcile.Step) bool {
-	return w.Steps[len(w.Steps)-1].Name == s.Name
 }
 
 func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start, error) {
@@ -170,12 +166,7 @@ func (l *Loop) advancePass(
 		return l.event(ctx, ticket.URL, reconcile.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
 	command := t.obs.Settings[ticket.Repo].VerifyCommand
-	pass := slices.Clone(w.Pass(t.input.Passes[url]))
-	for i := range pass {
-		if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
-			pass[i].Evidence.Handoff = handoff
-		}
-	}
+	pass := l.withHandoffs(w.Pass(t.input.Passes[url]))
 	baseline, err := l.baseline(ctx, ticket)
 	if err != nil {
 		return err
@@ -238,13 +229,8 @@ func (l *Loop) pullRequest(
 	ctx context.Context, tk *tick, t derive.Ticket, repoPath, base string,
 ) (delivery.PullRequest, error) {
 	if w, ok := tk.input.Workflows[tk.input.Runs[t.URL].Workflow]; ok {
-		pass := slices.Clone(w.Pass(tk.input.Passes[t.URL]))
-		for i := range pass {
-			if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
-				pass[i].Evidence.Handoff = handoff
-			}
-		}
-		if pr := w.Next(pass, reconcile.Input{}).PR; pr.IsSome() {
+		pass := l.withHandoffs(w.Pass(tk.input.Passes[t.URL]))
+		if pr := derive.NextFor(w, pass, reconcile.Input{}).PR; pr.IsSome() {
 			return pr.Unwrap(), nil
 		}
 	}

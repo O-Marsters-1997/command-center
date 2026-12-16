@@ -251,29 +251,30 @@ func (l *Loop) outcomeFor(
 		}
 		return derive.OutcomeAsked, 0, nil
 	}
-	baseline := run.BaselineSHA
 	w, step, known := stepOf(in, run)
-	staged := known && len(w.Steps) > 1
-	final := !staged || finalStep(w, step)
-	if staged && final {
+	if !known {
+		return derive.OutcomeFailed, 0, nil
+	}
+	if commits, err = l.commitsFor(ctx, in, w, step, run, ticket, obs); err != nil {
+		return 0, 0, err
+	}
+	evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage, Commits: commits}
+	stepRun := reconcile.StepRun{ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence}
+	return derive.Settled(w, in.Passes[derive.TicketURL(run.TicketID)], stepRun), commits, nil
+}
+
+func (l *Loop) commitsFor(
+	ctx context.Context, in derive.Input, w reconcile.Workflow, step reconcile.Step, run reconcile.PendingRun,
+	ticket reconcile.Ticket, obs derive.Observation,
+) (int, error) {
+	baseline := run.BaselineSHA
+	if step.Command != reconcile.CommandNone || step.Writes {
 		baseline = passBaseline(in, w, run)
 	}
-	if baseline != "" && (final || step.Command == reconcile.CommandNone && !step.Writes) {
-		if commits, err = l.runCommits(ctx, run, ticket, obs, baseline); err != nil {
-			return 0, 0, err
-		}
+	if baseline == "" {
+		return 0, nil
 	}
-	if staged && !final {
-		evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage, Commits: commits}
-		if step.Passed(evidence) {
-			return derive.OutcomePassed, commits, nil
-		}
-		return derive.OutcomeFailed, commits, nil
-	}
-	if known && step.Command != reconcile.CommandNone && exitCode != option.Some(0) {
-		return derive.OutcomeFailed, commits, nil
-	}
-	return derive.Disposition(commits), commits, nil
+	return l.runCommits(ctx, run, ticket, obs, baseline)
 }
 
 func (l *Loop) followUpQueued(in derive.Input, ticketURL string) bool {

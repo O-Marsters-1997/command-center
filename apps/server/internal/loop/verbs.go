@@ -94,7 +94,7 @@ func (l *Loop) followUpOne(
 	if err != nil {
 		return handled{}, err
 	}
-	next := begin.workflow.Next(t.input.Passes[url], in)
+	next := derive.NextFor(begin.workflow, t.input.Passes[url], in)
 	if next.Kind != reconcile.NextRun {
 		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused,
 			cmp.Or(string(next.Reason), "the factory has no step to take this input"))

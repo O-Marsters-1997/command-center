@@ -71,7 +71,7 @@ func newRunFixture(t *testing.T) *runFixture {
 func (f *runFixture) spawn(t *testing.T, pgid int, baseline, logPath string) int64 {
 	t.Helper()
 	runID, _, err := f.store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef,
+		Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef, Step: "check",
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", f.ticket.URL, err)
