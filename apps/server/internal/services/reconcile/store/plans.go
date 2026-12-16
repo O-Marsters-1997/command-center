@@ -154,7 +154,10 @@ func (s *Store) PlanningPlans(ctx context.Context) ([]PlanningPlan, error) {
 		return nil, fmt.Errorf("list plan runs: %w", err)
 	}
 	for _, r := range runs {
-		i := index[r.PlanID.Int64]
+		i, ok := index[r.PlanID.Int64]
+		if !ok {
+			continue
+		}
 		plans[i].Runs = append(plans[i].Runs, PlanRun{
 			ID: r.ID, Step: workflow.StepName(r.Step), Pgid: int(r.Pgid.Int64), StartedAt: r.ProcStartedAt.Time,
 			LogPath: r.LogPath.String, Ended: r.Outcome.Valid,

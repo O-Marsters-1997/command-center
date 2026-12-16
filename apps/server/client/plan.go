@@ -48,9 +48,12 @@ func ReadSpec(ctx context.Context, ref string) (string, error) {
 	if resp.StatusCode != http.StatusOK {
 		return "", &Error{Code: ExitUsage, Message: fmt.Sprintf("fetch spec: %s answered %s", ref, resp.Status)}
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxSpecBytes))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxSpecBytes+1))
 	if err != nil {
 		return "", &Error{Code: ExitUsage, Message: fmt.Sprintf("read spec from %s: %v", ref, err)}
+	}
+	if len(body) > maxSpecBytes {
+		return "", &Error{Code: ExitUsage, Message: fmt.Sprintf("spec at %s is over %d bytes", ref, maxSpecBytes)}
 	}
 	return string(body), nil
 }
