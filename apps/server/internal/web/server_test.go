@@ -159,7 +159,7 @@ func TestServer(t *testing.T) {
 		t.Parallel()
 		st := openStore(t)
 		var logs bytes.Buffer
-		module := reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{}, nil)
+		module := reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{}, reconciletest.BuiltinSource())
 		server := web.NewServer(web.Deps{
 			Logger:    slog.New(slog.NewTextHandler(&logs, nil)),
 			Reconcile: module, Clock: fixedClock(testNow), Board: publishedtest.Board(t, module, testNow),
@@ -262,7 +262,7 @@ func TestServer(t *testing.T) {
 		t.Parallel()
 		server := web.NewServer(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
-			Reconcile: reconcile.New(openStore(t), nil, config.Config{}, nil),
+			Reconcile: reconcile.New(openStore(t), nil, config.Config{}, reconciletest.BuiltinSource()),
 			Assets:    fstest.MapFS{"app.css": {Data: []byte("body{}")}},
 		})
 

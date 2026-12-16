@@ -504,7 +504,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("ticks on the injected clock without sleeping", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, reconciletest.BuiltinSource())
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -536,7 +536,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("a hold expiring before the timer wakes the loop at the expiry", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, reconciletest.BuiltinSource())
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		reconciletest.Verb(t, store, storepkg.VerbRequest{
 			Ticket: "sandbox://1", Verb: derive.VerbRemoveWorktree, At: testAt, HoldUntil: testAt.Add(5 * time.Second),
@@ -566,7 +566,7 @@ func TestLoop_Run(t *testing.T) {
 	t.Run("a nudge ticks at once and mid-tick nudges coalesce", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		rec := reconcile.New(store, noSpend{}, config.Config{}, nil)
+		rec := reconcile.New(store, noSpend{}, config.Config{}, reconciletest.BuiltinSource())
 		rm := repos.Build(repos.Deps{Store: noRepos{}})
 		synctest.Test(t, func(t *testing.T) {
 			var ticks atomic.Int32
@@ -623,7 +623,7 @@ func TestLoop_Run(t *testing.T) {
 		spender := usage.New(cctest.Pool(store), nil)
 		server := web.NewServer(web.Deps{
 			Logger: discardLog, Usage: spender, Clock: clock, Nudger: lp.Nudger(),
-			Reconcile: reconcile.New(store, spender, config.Config{}, nil),
+			Reconcile: reconcile.New(store, spender, config.Config{}, reconciletest.BuiltinSource()),
 		})
 		stop := runLoop(t.Context(), t, lp)
 		t.Cleanup(stop)

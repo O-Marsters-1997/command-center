@@ -60,7 +60,7 @@ func TestLoop_RunOnce_plannerRun(t *testing.T) {
 			if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 				t.Fatalf("ApplyBuiltins() = %v", err)
 			}
-			rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+			rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
 			if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
 				t.Fatalf("StartPlan() = %v", err)
 			}
@@ -114,7 +114,7 @@ func TestLoop_RunOnce_plannerRetriesAStepThatNeverStarted(t *testing.T) {
 	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins() = %v", err)
 	}
-	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
 	if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
 		t.Fatalf("StartPlan() = %v", err)
 	}
@@ -146,7 +146,7 @@ func TestLoop_RunOnce_requestPlanChanges(t *testing.T) {
 	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins() = %v", err)
 	}
-	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
 	id, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt)
 	if err != nil {
 		t.Fatalf("StartPlan() = %v", err)
@@ -197,7 +197,7 @@ func TestLoop_RunOnce_plannerRunSpend(t *testing.T) {
 	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
 		t.Fatalf("ApplyBuiltins() = %v", err)
 	}
-	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconciletest.BuiltinSource())
 	if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
 		t.Fatalf("StartPlan() = %v", err)
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
@@ -122,13 +123,14 @@ func TestAPIPages_unreachable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenStore(framing): %v", err)
 	}
-	board := publishedtest.Board(t, reconcile.New(framing, usage.New(pool, nil), config.Config{}, nil), testNow)
+	framed := reconcile.New(framing, usage.New(pool, nil), config.Config{}, reconciletest.BuiltinSource())
+	board := publishedtest.Board(t, framed, testNow)
 	if err := framing.Close(); err != nil {
 		t.Fatalf("Close(framing): %v", err)
 	}
 	server := web.NewServer(web.Deps{
 		Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
-		Reconcile: reconcile.New(st, nil, config.Config{}, nil),
+		Reconcile: reconcile.New(st, nil, config.Config{}, reconciletest.BuiltinSource()),
 		Board:     board,
 	})
 	if err := drop(); err != nil {

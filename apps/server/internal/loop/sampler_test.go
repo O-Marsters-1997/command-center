@@ -18,6 +18,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream/streamtest"
@@ -61,7 +62,7 @@ func (f *sampleFixture) liveRun(t *testing.T, pgid int) int64 {
 func (f *sampleFixture) sampler(m meter.Meter, clock loop.Clock) *loop.Sampler {
 	return &loop.Sampler{
 		Logger: slog.New(slog.DiscardHandler), Memory: f.memory, Meter: m, Clock: clock,
-		Reconcile: reconcile.New(f.store, nil, config.Config{}, nil),
+		Reconcile: reconcile.New(f.store, nil, config.Config{}, reconciletest.BuiltinSource()),
 	}
 }
 

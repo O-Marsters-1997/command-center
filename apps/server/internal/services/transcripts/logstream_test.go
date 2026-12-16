@@ -45,7 +45,8 @@ func logStreamPath(from int64) string {
 
 func newHandler(st *storepkg.Store) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
-	module := transcripts.New(reconcile.New(st, nil, config.Config{}, nil), claude.Logs{}, logger)
+	rec := reconcile.New(st, nil, config.Config{}, reconciletest.BuiltinSource())
+	module := transcripts.New(rec, claude.Logs{}, logger)
 	mux := http.NewServeMux()
 	module.Routes(mux)
 	return mux
@@ -305,7 +306,7 @@ func unreachableStore(t *testing.T) *storepkg.Store {
 
 func TestModule_Routes_unreachableDatabase(t *testing.T) {
 	t.Parallel()
-	reconciler := reconcile.New(unreachableStore(t), nil, config.Config{}, nil)
+	reconciler := reconcile.New(unreachableStore(t), nil, config.Config{}, reconciletest.BuiltinSource())
 	module := transcripts.New(reconciler, claude.Logs{}, slog.New(slog.DiscardHandler))
 	mux := http.NewServeMux()
 	module.Routes(mux)

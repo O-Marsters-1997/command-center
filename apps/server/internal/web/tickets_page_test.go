@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
@@ -71,7 +72,7 @@ func TestTicketsPage(t *testing.T) {
 		t.Parallel()
 		server := web.NewServer(web.Deps{
 			Logger: slog.New(slog.DiscardHandler), Clock: fixedClock(testNow),
-			Reconcile: reconcile.New(openStore(t), nil, config.Config{}, nil),
+			Reconcile: reconcile.New(openStore(t), nil, config.Config{}, reconciletest.BuiltinSource()),
 		})
 		rec := do(t, server, http.MethodGet, "/api/tickets", req{})
 		if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body, "starting") {

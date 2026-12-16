@@ -35,7 +35,7 @@ func TestReader_RepoPage_Worktrees(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("UpsertRepo: %v", err)
 	}
-	rec := reconcile.New(st, spender, config.Config{}, nil)
+	rec := reconcile.New(st, spender, config.Config{}, reconciletest.BuiltinSource())
 	obs := derive.NewObservation(testNow)
 	obs.Worktrees[derive.BranchRef{Repo: "acme/web", Branch: "cc-1"}] = "/wt/web-cc-1"
 	obs.Worktrees[derive.BranchRef{Repo: "acme/web", Branch: "orphan"}] = "/wt/web-orphan"

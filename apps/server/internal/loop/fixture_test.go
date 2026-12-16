@@ -72,7 +72,7 @@ type observeFn = func(context.Context) (derive.Observation, error)
 func observer(st *storepkg.Store, forge gh.Forge, cfg config.Config) observeFn {
 	observe := loop.NewObserver(reposOf(st), forge, cfg, slog.New(slog.DiscardHandler))
 	return func(ctx context.Context) (derive.Observation, error) {
-		in, err := reconcile.New(st, noSpend{}, cfg, nil).Load(ctx)
+		in, err := reconcile.New(st, noSpend{}, cfg, reconciletest.BuiltinSource()).Load(ctx)
 		if err != nil {
 			return derive.Observation{}, err
 		}
@@ -139,7 +139,7 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 		deps.Repos = reposOf(st)
 	}
 	if deps.Reconcile == nil {
-		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), deps.Config, nil)
+		deps.Reconcile = reconcile.New(st, usage.New(cctest.Pool(st), nil), deps.Config, reconciletest.BuiltinSource())
 	}
 	if deps.Insights == nil {
 		deps.Insights = &lazyInsights{st: st}
