@@ -1,10 +1,9 @@
 import { createRoot, createSignal } from "solid-js";
 
-const [pushed, setPushed] = createRoot(() => createSignal(false, { name: "settings-pushed" }));
-const [pushedSearch, setPushedSearch] = createRoot(() => createSignal("", { name: "settings-pushed-search" }));
+const [settingsPushed, setPushed] = createRoot(() => createSignal(false, { name: "settings-pushed" }));
+const [settingsSearch, setPushedSearch] = createRoot(() => createSignal("", { name: "settings-pushed-search" }));
 
-export const settingsPushed = pushed;
-export const settingsSearch = pushedSearch;
+export { settingsPushed, settingsSearch };
 
 export function openSettings(search = "") {
   window.history.pushState(null, "", `/settings${search}`);
@@ -18,7 +17,7 @@ export function goSettings(search: string) {
 }
 
 export function closeSettings() {
-  if (pushed()) window.history.back();
+  if (settingsPushed()) window.history.back();
 }
 
 export function watchSettings() {

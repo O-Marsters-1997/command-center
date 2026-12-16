@@ -241,7 +241,9 @@ export default function Settings(props: { search: string; onGo: (search: string)
                 e.preventDefault();
                 go({});
               }}
-              aria-label={page.copy.title} class={[iconButton, "hidden max-phone:inline-grid"]}>
+              aria-label={page.copy.title}
+              class={[iconButton, "hidden max-phone:inline-grid"]}
+            >
               <Icon name="back" />
             </a>
             <nav aria-label="Breadcrumb" class="flex min-w-0 flex-1 items-center gap-2 text-ui text-muted">
