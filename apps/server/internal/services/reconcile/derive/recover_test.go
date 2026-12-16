@@ -206,7 +206,8 @@ func TestSnapshot_ParkedLocksItsDependents(t *testing.T) {
 			parked.URL: {Outcome: option.Some(derive.OutcomePush), Workflow: spent.Ref},
 		},
 		Verdict:     derive.VerdictFacts{PushRows: map[derive.TicketURL]derive.PushRow{parked.URL: {PushedTip: "tip"}}},
-		Memberships: map[derive.TicketURL]derive.LaunchTicket{parked.URL: {LaunchID: 1, Workflow: spent.Ref}}, Passes: map[derive.TicketURL][]workflow.StepRun{parked.URL: {
+		Memberships: map[derive.TicketURL]derive.LaunchTicket{parked.URL: {LaunchID: 1, Workflow: spent.Ref}},
+		Passes: map[derive.TicketURL][]workflow.StepRun{parked.URL: {
 			{Step: "fix", Input: workflow.InputCILog, InputKey: "old"},
 		}},
 		Workflows: map[workflow.Ref]workflow.Workflow{spent.Ref: spent},

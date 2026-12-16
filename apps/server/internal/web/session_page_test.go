@@ -427,7 +427,9 @@ func TestSessionPage(t *testing.T) {
 		})
 		page, _ := getSession(t, failed, "/s/acme/web/1")
 		card, ok := page.Card.Get()
-		if !ok || card.Tone != view.ToneAttention || card.Word != "Parked" || strings.TrimSpace(card.Why) == "" || page.AgentRunning {
+		parkedCard := ok && card.Tone == view.ToneAttention && card.Word == "Parked" &&
+			strings.TrimSpace(card.Why) != ""
+		if !parkedCard || page.AgentRunning {
 			t.Errorf("parked card = %+v running = %t, want a parked card with a reason and no run",
 				card, page.AgentRunning)
 		}
