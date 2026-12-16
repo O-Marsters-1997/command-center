@@ -39,7 +39,6 @@ type RunSummary struct {
 	Question      string
 	Step          workflow.StepName
 	Workflow      workflow.Ref
-	Cause         FollowUpCause
 	InFlight      []string
 }
 
@@ -104,7 +103,7 @@ type Input struct {
 	FiveHour     float64
 	LaunchPaused option.Option[time.Time]
 	Passes       map[TicketURL][]workflow.StepRun
-	Auto         map[TicketURL]AutoHistory
+	FedTips      map[TicketURL]SHA
 	Pending      []PendingRun
 	Edits        []EditIntent
 	Taken        map[TicketURL]time.Time
@@ -208,7 +207,7 @@ type Snapshot struct {
 	repos         []RepoStatus
 	obs           Observation
 	refreshes     map[TicketURL]RefreshFact
-	auto          map[TicketURL]AutoHistory
+	fedTips       map[TicketURL]SHA
 	runs          map[TicketURL]RunSummary
 	now           time.Time
 }
@@ -325,7 +324,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		repos:         in.Repos,
 		obs:           in.Obs,
 		refreshes:     in.Refreshes,
-		auto:          in.Auto,
+		fedTips:       in.FedTips,
 		runs:          in.Runs,
 		now:           in.Now,
 	}
@@ -376,7 +375,7 @@ func (r Rules) Derive(in Input) Snapshot {
 			Raise:           raise,
 			RedBlocker:      redBlocker,
 		})
-		state, reason = parkExhausted(state, reason, in.Auto[t.URL])
+		state, reason = parkRedCI(state, reason, wf, in.Passes[t.URL], lastPush)
 		_, taken := in.Taken[t.URL]
 		if !taken {
 			snap.launch = append(snap.launch, LaunchCandidate{
@@ -494,6 +493,20 @@ func (r Rules) nextFor(t Ticket, in Input, pass workflow.Ref) (workflow.Workflow
 		}
 	}
 	return w, w.Next(in.Passes[t.URL], workflow.Input{})
+}
+
+func parkRedCI(
+	state State, reason Reason, w workflow.Workflow, passes []workflow.StepRun, push option.Option[PushRow],
+) (State, Reason) {
+	row, ok := push.Get()
+	if state != CIFailed || !ok {
+		return state, reason
+	}
+	next := w.Next(passes, workflow.Input{Kind: workflow.InputCILog, Key: string(row.PushedTip)})
+	if next.Kind != workflow.NextPark {
+		return state, reason
+	}
+	return Parked, next.Reason
 }
 
 func (r Rules) redBlocker(t Ticket, byURL map[TicketURL]Ticket, in Input) TicketURL {

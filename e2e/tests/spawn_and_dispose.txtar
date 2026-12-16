@@ -43,7 +43,7 @@ cc-wait agent-done.log 'empty.sh repo-cc-2-x'
 # candidate, so cc-2 never reached the remote.
 exec cc tick --count 1
 exec cc request GET /api/tickets
-stdout -count=2 '"label":"Failed"'
+stdout -count=2 '"label":"Parked"'
 stdout 'step implement ended failed'
 ! exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-2-x
 
@@ -73,7 +73,7 @@ exec cc request POST '/api/verb?verb=kill&ticket=https://github.com/sandbox-org/
 exec cc tick --count 1
 exec cc request GET /api/tickets
 ! stdout '"label":"Agent running"'
-stdout -count=4 '"label":"Failed"'
+stdout -count=4 '"label":"Parked"'
 
 # Three tasks, three agents, three spawns -- the agent log is independent of both cut.log's cuts
 # and events' own count.

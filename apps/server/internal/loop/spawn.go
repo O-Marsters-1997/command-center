@@ -31,7 +31,6 @@ type spawnSpec struct {
 	workflow                         reconcile.Workflow
 	step                             reconcile.Step
 	command                          []string
-	cause                            derive.FollowUpCause
 	review                           []derive.ReviewComment
 	input                            reconcile.Input
 	launchID                         int64
@@ -157,8 +156,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	ticket := spec.ticket
 	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, reconcile.RunSkeleton{
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
-		Choice: spec.choice, Session: spec.session(), Cause: spec.cause,
-		Step: spec.step.Name, Workflow: spec.workflow.Ref, Input: spec.input,
+		Choice: spec.choice, Session: spec.session(), Step: spec.step.Name, Workflow: spec.workflow.Ref, Input: spec.input,
 		LaunchID: spec.launchID, Round: spec.round,
 	})
 	if err != nil {

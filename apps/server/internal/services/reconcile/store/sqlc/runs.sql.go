@@ -12,47 +12,6 @@ import (
 	"time"
 )
 
-const autoHistories = `-- name: AutoHistories :many
-SELECT r.ticket_id::text AS ticket_id, COUNT(*)::int AS rounds,
-  (ARRAY_AGG(COALESCE(r.baseline_sha, '') ORDER BY r.id DESC))[1]::text AS last_tip
-FROM runs r
-WHERE r.cause IS NOT NULL
-  AND COALESCE(r.proc_started_at, r.ended_at, 'infinity'::timestamptz) > COALESCE((
-    SELECT MAX(e.at) FROM events e
-    WHERE e.ticket_id = r.ticket_id AND e.kind = 'verdict_transition' AND e.detail LIKE 'review_me:%'
-  ), '-infinity'::timestamptz)
-GROUP BY r.ticket_id
-`
-
-type AutoHistoriesRow struct {
-	TicketID string
-	Rounds   int32
-	LastTip  string
-}
-
-func (q *Queries) AutoHistories(ctx context.Context) ([]AutoHistoriesRow, error) {
-	rows, err := q.db.QueryContext(ctx, autoHistories)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []AutoHistoriesRow
-	for rows.Next() {
-		var i AutoHistoriesRow
-		if err := rows.Scan(&i.TicketID, &i.Rounds, &i.LastTip); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const consumeVerbIntent = `-- name: ConsumeVerbIntent :execrows
 UPDATE intents SET consumed_at = $1, outcome = $2, detail = $3,
   finished_at = $4, run_id = $5, ticket_state = $6
@@ -83,6 +42,45 @@ func (q *Queries) ConsumeVerbIntent(ctx context.Context, arg ConsumeVerbIntentPa
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const fedTips = `-- name: FedTips :many
+SELECT r.ticket_id::text AS ticket_id, (ARRAY_AGG(r.input_key ORDER BY r.id DESC))[1]::text AS tip
+FROM runs r
+WHERE r.input_kind = 'ci_log'
+  AND COALESCE(r.proc_started_at, r.ended_at, 'infinity'::timestamptz) > COALESCE((
+    SELECT MAX(e.at) FROM events e
+    WHERE e.ticket_id = r.ticket_id AND e.kind = 'verdict_transition' AND e.detail LIKE 'review_me:%'
+  ), '-infinity'::timestamptz)
+GROUP BY r.ticket_id
+`
+
+type FedTipsRow struct {
+	TicketID string
+	Tip      string
+}
+
+func (q *Queries) FedTips(ctx context.Context) ([]FedTipsRow, error) {
+	rows, err := q.db.QueryContext(ctx, fedTips)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FedTipsRow
+	for rows.Next() {
+		var i FedTipsRow
+		if err := rows.Scan(&i.TicketID, &i.Tip); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertCutFailedRun = `-- name: InsertCutFailedRun :one
@@ -117,13 +115,13 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 }
 
 const insertRunSkeleton = `-- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key, launch_id, round)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, input_kind, input_key, launch_id, round)
 VALUES (
   $1, $2, $3, $4,
   $5, $6, $7,
   CASE WHEN $8::boolean THEN gen_random_uuid() ELSE $9::text::uuid END,
-  $10, $11, $12, $13,
-  $14, $15, $16, $17
+  $10, $11, $12,
+  $13, $14, $15, $16
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id
 `
 
@@ -140,7 +138,6 @@ type InsertRunSkeletonParams struct {
 	Message          sql.NullString
 	Model            sql.NullString
 	Effort           sql.NullString
-	Cause            sql.NullString
 	InputKind        string
 	InputKey         string
 	LaunchID         sql.NullInt64
@@ -166,7 +163,6 @@ func (q *Queries) InsertRunSkeleton(ctx context.Context, arg InsertRunSkeletonPa
 		arg.Message,
 		arg.Model,
 		arg.Effort,
-		arg.Cause,
 		arg.InputKind,
 		arg.InputKey,
 		arg.LaunchID,
@@ -396,7 +392,7 @@ func (q *Queries) LatestSessionRuns(ctx context.Context, ticketID sql.NullString
 
 const listLatestRunsByTicket = `-- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,
-       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision, cause,
+       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision,
        COALESCE(metrics->'in_flight', '[]'::jsonb)::text AS in_flight
 FROM runs
 WHERE ticket_id IS NOT NULL
@@ -419,7 +415,6 @@ type ListLatestRunsByTicketRow struct {
 	Step             string
 	Workflow         string
 	WorkflowRevision int32
-	Cause            sql.NullString
 	InFlight         string
 }
 
@@ -448,7 +443,6 @@ func (q *Queries) ListLatestRunsByTicket(ctx context.Context) ([]ListLatestRunsB
 			&i.Step,
 			&i.Workflow,
 			&i.WorkflowRevision,
-			&i.Cause,
 			&i.InFlight,
 		); err != nil {
 			return nil, err

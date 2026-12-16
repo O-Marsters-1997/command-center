@@ -182,7 +182,6 @@ type Run struct {
 	Step             string
 	Workflow         string
 	Prompt           pgtype.Text
-	Cause            pgtype.Text
 	WorkflowRevision int32
 	InputKind        string
 	InputKey         string

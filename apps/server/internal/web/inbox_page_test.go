@@ -65,8 +65,8 @@ func TestInboxPage(t *testing.T) {
 		{Verb: derive.VerbReRun, Label: "re-run", Key: "r"},
 		{Verb: derive.VerbFollowUp, Label: "Reply", Key: "n", NeedsNote: true},
 	}
-	if got := inbox.Rows[0]; got.Primary != string(derive.VerbReRun) || !slices.Equal(got.Verbs, wantVerbs) {
-		t.Errorf("primary %q verbs %+v, want re-run and %+v", got.Primary, got.Verbs, wantVerbs)
+	if got := inbox.Rows[0]; got.Primary != "" || !slices.Equal(got.Verbs, wantVerbs) {
+		t.Errorf("primary %q verbs %+v, want none and %+v", got.Primary, got.Verbs, wantVerbs)
 	}
 	if inbox.Counts.NeedYou != 1 || inbox.Counts.Escalate != 1 || inbox.Counts.WithYou != 0 {
 		t.Errorf("counts = %+v, want need_you 1, escalate 1, with_you 0", inbox.Counts)

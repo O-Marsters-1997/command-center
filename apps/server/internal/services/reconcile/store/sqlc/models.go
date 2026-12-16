@@ -182,7 +182,6 @@ type Run struct {
 	Step             string
 	Workflow         string
 	Prompt           sql.NullString
-	Cause            sql.NullString
 	WorkflowRevision int32
 	InputKind        string
 	InputKey         string

@@ -68,13 +68,13 @@ func (l *Loop) applyFollowUpIntents(
 			in.Kind = reconcile.InputReviewComments
 			in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
 		}
-		return l.followUpOne(ctx, snap, t, ticket, picked, in, derive.CauseNone, nil)
+		return l.followUpOne(ctx, snap, t, ticket, picked, in, nil)
 	})
 }
 
 func (l *Loop) followUpOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
-	picked reconcile.FollowUpPayload, in reconcile.Input, cause derive.FollowUpCause,
+	picked reconcile.FollowUpPayload, in reconcile.Input,
 	ciLog func(derive.Entry) (string, error),
 ) (handled, error) {
 	url := derive.TicketURL(ticket.URL)
@@ -108,7 +108,6 @@ func (l *Loop) followUpOne(
 	}
 	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
 		spec.review = picked.Comments
-		spec.cause = cause
 		spec.choice = launched.Ticket.Choice
 		if picked.Model != "" {
 			spec.choice.Model = picked.Model

@@ -247,7 +247,6 @@ func TestMigrations(t *testing.T) {
 		}{
 			{"runs_kind_check", toStrings(derive.AllRunKinds())},
 			{"runs_outcome_check", outcomeNames()},
-			{"runs_cause_check", toStrings(derive.AllFollowUpCauses())},
 			{"intents_verb_check", append(toStrings(derive.AllVerbs()), "edit_ticket")},
 			{"repos_refusal_kind_check", toStrings(derive.AllRefusalKinds())},
 			{"events_kind_check", toStrings(storepkg.AllEventKinds())},
@@ -366,7 +365,7 @@ func TestMigrations(t *testing.T) {
 
 		var verifyRows int
 		err := openRawDB(t, dsn).QueryRowContext(ctx, `SELECT
-			(SELECT count(*) FROM runs WHERE kind = 'verify' OR cause = 'verify_failed')
+			(SELECT count(*) FROM runs WHERE kind = 'verify')
 			+ (SELECT count(*) FROM events WHERE kind = 'verification_failed')`).Scan(&verifyRows)
 		if err != nil {
 			t.Fatalf("count verify rows: %v", err)
