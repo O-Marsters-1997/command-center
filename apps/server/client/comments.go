@@ -34,7 +34,9 @@ func decodeComment(body json.RawMessage, ticket string) (view.ClientComment, err
 	return out, nil
 }
 
-func (c *Client) AddComment(ctx context.Context, ref, path string, line int, side, body string) (view.ClientComment, error) {
+func (c *Client) AddComment(
+	ctx context.Context, ref, path string, line int, side, body string,
+) (view.ClientComment, error) {
 	base, err := sessionPath(ref)
 	if err != nil {
 		return view.ClientComment{}, err
@@ -59,7 +61,9 @@ func (c *Client) RestoreComment(ctx context.Context, id int64) (view.ClientComme
 	return c.commentVerb(ctx, id, "/restore", nil)
 }
 
-func (c *Client) commentVerb(ctx context.Context, id int64, suffix string, form url.Values) (view.ClientComment, error) {
+func (c *Client) commentVerb(
+	ctx context.Context, id int64, suffix string, form url.Values,
+) (view.ClientComment, error) {
 	raw, err := c.postForm(ctx, "/api/comments/"+strconv.FormatInt(id, 10)+suffix, form)
 	if err != nil {
 		return view.ClientComment{}, err
