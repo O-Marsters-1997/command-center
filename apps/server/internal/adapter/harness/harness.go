@@ -180,26 +180,11 @@ type Run struct {
 	End    time.Duration
 }
 
-type RawLine struct {
-	N       int
-	At      time.Time
-	Type    string
-	Tool    string
-	Summary string
-	Failed  bool
-	JSON    string
-}
-
 type RequestUsage struct {
 	At                                    time.Time
 	Model                                 string
 	Input, Output, CacheRead, CacheCreate int64
 	CacheCreate1h                         int64
-}
-
-type ContextUse struct {
-	Used   int64 `json:"used_tokens"`
-	Window int64 `json:"window_tokens"`
 }
 
 type PhaseTokens struct {

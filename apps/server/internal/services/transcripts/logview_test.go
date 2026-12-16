@@ -398,7 +398,8 @@ func TestBuildLogDetail(t *testing.T) {
 
 	t.Run("edit and write counts", func(t *testing.T) {
 		t.Parallel()
-		body, err := os.ReadFile(filepath.Join("..", "..", "adapter", "harness", "claude", "agentlog", "testdata", "edits.jsonl"))
+		path := filepath.Join("..", "..", "adapter", "harness", "claude", "agentlog", "testdata", "edits.jsonl")
+		body, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("os.ReadFile(edits.jsonl): %v", err)
 		}

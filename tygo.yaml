@@ -150,10 +150,10 @@ packages:
     enum_style: union
     frontmatter: |
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
+  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness
     output_path: packages/wire/src/agentlog.ts
     enum_style: union
-    include_files: [raw.go, context.go]
+    include_files: [wire.go]
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git
     output_path: packages/wire/src/git.ts
     enum_style: union

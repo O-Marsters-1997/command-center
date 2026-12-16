@@ -58,11 +58,13 @@ linters:
             - $gostd
             - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel
         agentlog-pure:
-          files: ["**/internal/agentlog/**", "!$test"]
+          files: ["**/internal/adapter/harness/claude/agentlog/**", "!$test"]
           list-mode: strict
           allow:
             - $gostd
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/spend
             - github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option
           deny:
             - pkg: os/exec
@@ -77,7 +79,7 @@ linters:
           allow:
             - $gostd
             - github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog
           deny:
             - pkg: os/exec
               desc: verdict derives from facts without shelling out
@@ -107,7 +109,7 @@ linters:
             - $gostd
             - github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/derive
             - github.com/O-Marsters-1997/command-center/apps/server/internal/spend
-            - github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
+            - github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog
           deny:
             - pkg: database/sql
               desc: usage derives from facts without SQL

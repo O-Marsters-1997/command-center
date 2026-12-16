@@ -14,7 +14,13 @@ type Logs struct{}
 
 var _ harness.Logs = Logs{}
 
-func (Logs) Metrics(path string) (harness.RunMetrics, error) { return agentlog.ParseMetrics(path) }
+func (Logs) Metrics(path string) (harness.RunMetrics, error) {
+	m, err := agentlog.ParseMetrics(path)
+	if err != nil {
+		return harness.RunMetrics{}, fmt.Errorf("parse claude metrics: %w", err)
+	}
+	return m, nil
+}
 
 func (Logs) Run(path string) (harness.Run, error) {
 	return readLog(path, agentlog.Parse)
