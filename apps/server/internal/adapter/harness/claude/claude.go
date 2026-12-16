@@ -98,32 +98,6 @@ func (h Harness) Outcome(run harness.RunFiles) (harness.Outcome, error) {
 	return out, nil
 }
 
-func (h Harness) Transcript(run harness.RunFiles) (harness.Transcript, error) {
-	f, err := openLog(run.LogPath)
-	if err != nil {
-		return harness.Transcript{}, err
-	}
-	parsed, err := agentlog.Parse(f)
-	if closeErr := f.Close(); err == nil && closeErr != nil {
-		err = fmt.Errorf("close claude log: %w", closeErr)
-	}
-	if err != nil {
-		return harness.Transcript{}, fmt.Errorf("parse claude transcript: %w", err)
-	}
-	var t harness.Transcript
-	for _, phase := range parsed.Phases {
-		if phase.Skill != "" {
-			t.Events = append(t.Events, harness.TranscriptEvent{
-				At: phase.At, Kind: harness.KindSkill, Tool: phase.Skill, Detail: phase.Note,
-			})
-		}
-		for _, e := range phase.Events {
-			t.Events = append(t.Events, event(e))
-		}
-	}
-	return t, nil
-}
-
 func (h Harness) LocalRequests(from, to time.Time) ([]spend.Request, error) {
 	usage, err := agentlog.LoadRequests(h.ProjectsDir)
 	if err != nil {
@@ -155,12 +129,4 @@ func requests(usage []agentlog.RequestUsage) []spend.Request {
 		}
 	}
 	return out
-}
-
-func event(e agentlog.Event) harness.TranscriptEvent {
-	return harness.TranscriptEvent{
-		At: e.At, Kind: harness.TranscriptKind(e.Kind.String()), Tool: e.Tool, Detail: e.Detail,
-		CallID: e.CallID, Output: e.Output, OutputLines: e.OutputLines, Diff: e.Diff, Done: e.Done,
-		ExitCode: e.ExitCode, Interrupted: e.Interrupted, Elapsed: e.Elapsed,
-	}
 }
