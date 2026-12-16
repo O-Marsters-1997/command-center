@@ -21,6 +21,7 @@ type_mappings:
   kernel.RunID: "number"
   derive.SHA: "plan.SHA"
   delivery.PathMatch: "plan.PathMatch"
+  delivery.PullRequest: "{ Title: string; Body: string }"
   derive.TicketURL: "plan.TicketURL"
   derive.Stage: "plan.Stage"
   derive.PauseCause: '"owner" | "usage" | ""'
@@ -55,8 +56,8 @@ type_mappings:
   store.Event: "{ ID: number; At: string; TicketURL: string; Kind: store.EventKind; Detail: string }"
   git.FileDiff: "git.FileDiff"
   git.DiffLine: "git.DiffLine"
-  agentlog.RawLine: "agentlog.RawLine"
-  agentlog.ContextUse: "agentlog.ContextUse"
+  harness.RawLine: "agentlog.RawLine"
+  harness.ContextUse: "agentlog.ContextUse"
   derive.RunKind: "plan.RunKind"
   verdict.Predicate: "verdict.Predicate"
   verdict.Result: "verdict.Result"
