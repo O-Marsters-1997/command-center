@@ -566,7 +566,7 @@ Primitive: `DropdownMenu`
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `icon`: `activity`, `agent`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `gauge`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `user`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -650,7 +650,7 @@ Primitive: `IconButton`
 
 Variants:
 
-- `icon`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `icon`: `activity`, `agent`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `gauge`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `user`, `waves`, `wrench`, `x`
 
 Stories:
 
@@ -670,7 +670,7 @@ Primitive: `Icon`
 
 Variants:
 
-- `name`: `activity`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `waves`, `wrench`, `x`
+- `name`: `activity`, `agent`, `arrow`, `back`, `board`, `branch`, `changes`, `chart`, `check`, `checks`, `chev`, `details`, `diff`, `down`, `factory`, `file`, `folder`, `gauge`, `graph`, `home`, `keys`, `launch`, `log`, `machine`, `mic`, `more`, `panel`, `pause`, `pencil`, `plus`, `pr`, `repo`, `right`, `search`, `send`, `settings`, `shield`, `terminal`, `ticket`, `user`, `waves`, `wrench`, `x`
 
 Stories:
 

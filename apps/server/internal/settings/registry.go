@@ -73,9 +73,9 @@ type Def struct {
 
 var (
 	Sections = []Section{
-		{ID: SectionAgents, Label: "Agents", Icon: "machine", NavGroup: "Agents and AI"},
-		{ID: SectionUsage, Label: "Usage limits", Icon: "chart", NavGroup: "Agents and AI"},
-		{ID: SectionAccount, Label: "Account", Icon: "home", NavGroup: "Set up"},
+		{ID: SectionAgents, Label: "Agents", Icon: "agent", NavGroup: "Agents and AI"},
+		{ID: SectionUsage, Label: "Usage limits", Icon: "gauge", NavGroup: "Agents and AI"},
+		{ID: SectionAccount, Label: "Account", Icon: "user", NavGroup: "Set up"},
 	}
 	Registry = []Def{
 		{
@@ -103,8 +103,8 @@ var (
 			Keywords: []string{"follow-up", "effort", "composer", "default"},
 		},
 		{
-			Key: AgentCommand, Section: SectionAgents, Group: "Harness", Label: "Claude Code",
-			Help:    "Set by agent_command in config.toml. Changes apply on restart.",
+			Key: AgentCommand, Section: SectionAgents, Group: "Agent CLIs", Label: "Claude Code",
+			Help:    "From agent_command in config.toml.",
 			Control: ControlReadonly, Source: SourceConfig, Mono: true,
 			Keywords: []string{"harness", "command", "argv", "claude"},
 		},

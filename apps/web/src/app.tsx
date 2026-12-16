@@ -56,13 +56,23 @@ export function createApp(history?: RouterHistory) {
     return (
       <Router>
         {(props) => (
-          <Shell>
-            <main id="main" class={pageContent}>
-              <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
-              {props.children}
-            </main>
-            {previewing() && <PreviewToggle />}
-          </Shell>
+          <Show
+            when={props.location.pathname !== "/settings"}
+            fallback={
+              <>
+                {props.children}
+                {previewing() && <PreviewToggle />}
+              </>
+            }
+          >
+            <Shell>
+              <main id="main" class={pageContent}>
+                <Show when={notice()}>{(n) => <Alert word={n().word}>{n().text}</Alert>}</Show>
+                {props.children}
+              </main>
+              {previewing() && <PreviewToggle />}
+            </Shell>
+          </Show>
         )}
       </Router>
     );

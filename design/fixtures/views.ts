@@ -7,6 +7,7 @@ import { insightsViews } from "./insights.ts";
 import { loadPrototype } from "./prototype.ts";
 import { reposViews } from "./repos.ts";
 import { sessionViews } from "./session.ts";
+import { settingsViews } from "./settings.ts";
 import { ticketsViews } from "./tickets.ts";
 
 const proto = loadPrototype();
@@ -35,6 +36,7 @@ const views: Record<string, unknown> = {
   ...reposViews(proto),
   ...featureViews(proto),
   ...sessionViews(proto),
+  ...settingsViews(proto),
 };
 
 console.log(JSON.stringify(Object.fromEntries(Object.entries(views).map(([path, body]) => [`/api${path}`, body]))));

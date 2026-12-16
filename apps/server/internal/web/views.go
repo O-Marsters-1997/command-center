@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
@@ -174,7 +175,7 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 		defaults[settings.FollowUpModel] = config.AgentModel
 	}
 	if owner.FollowUpEffort.IsSome() {
-		defaults[settings.FollowUpEffort] = "default"
+		defaults[settings.FollowUpEffort] = string(workflow.EffortMedium)
 	}
 	return values, defaults
 }

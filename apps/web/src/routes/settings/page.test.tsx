@@ -15,7 +15,7 @@ const row = (key: string, label: string, text: string, keywords: string[]) => ({
 });
 
 const page = {
-  copy: { search: "Search settings", empty_title: "Nothing matches", empty_hint: "Try again", clear: "Clear the search", result: ["setting", "settings"] },
+  copy: { title: "Settings", back: "Back to app", search_crumb: "Search", search: "Search settings", empty_title: "Nothing matches", empty_hint: "Try again", clear: "Clear the search", result: ["setting", "settings"] },
   nav: [
     { group: "Set up", sections: [
       { id: "account", label: "Account", icon: "home", groups: [{ title: "GitHub", rows: [row("github.login", "Signed in as", "me", ["gh"])] }] },
