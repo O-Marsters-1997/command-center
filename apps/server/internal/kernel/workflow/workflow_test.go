@@ -185,7 +185,7 @@ func TestWorkflow_Next_input(t *testing.T) {
 			})
 		}
 	})
-	t.Run("an answered input is ignored",func(t *testing.T) {
+	t.Run("an answered input is ignored", func(t *testing.T) {
 		t.Parallel()
 		answered := append([]workflow.StepRun{}, history...)
 		answer := workflow.StepRun{Step: "implement", Evidence: ok, InputKey: "m1", Input: workflow.InputMessage}
