@@ -1,6 +1,8 @@
-/implement sandbox://CC-1
-
 ## Ticket
+
+sandbox://CC-1
+
+## Ticket body
 
 fake ticket body
 

@@ -466,7 +466,7 @@ func TestLoop_RunOnce(t *testing.T) {
 		fake.Exit(1, 0)
 		branch := gittest.Run(t, spawns[0].WorktreePath, "branch", "--show-current")
 		forge.Seed(ghtest.Seed{Checkouts: map[string]string{spawns[0].WorktreePath: branch}})
-		tick(4)
+		tick(5)
 		listed, err := forge.List(t.Context(), root, []string{branch})
 		if err != nil {
 			t.Fatalf("List() error = %v", err)

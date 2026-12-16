@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 )
 
@@ -148,4 +149,63 @@ func TestWorkflowPass_skipsCommandStepsWithoutACommand(t *testing.T) {
 	if first.Step != "setup" || !first.Evidence.Skipped || first.Evidence.ExitCode != option.Some(0) {
 		t.Errorf("first run = %+v, want a skipped setup with exit 0", first)
 	}
+}
+
+func TestWorkflowPass_v0(t *testing.T) {
+	t.Parallel()
+
+	run := func(t *testing.T, verify []string, checkExit int) *loopFixture {
+		t.Helper()
+		f := newLoopFixture(t)
+		url := f.Tickets[0].URL
+		launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: "v0"}
+		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
+			t.Fatalf("QueueLaunch(%q): %v", url, err)
+		}
+		obs := derive.Observation{
+			Settings:  map[string]derive.RepoSettings{"repo": {VerifyCommand: verify}},
+			Worktrees: map[derive.BranchRef]string{},
+		}
+		lp := newLoop(f.Store, observing(obs), fixedClock(testAt), f.Cfg, f.WS, f.Fake, loop.WithForge(f.Forge))
+
+		runOnce(t, lp)
+		implement := f.Fake.Spawns()[0]
+		obs.Worktrees[branchRef("repo", "cc-1")] = implement.WorktreePath
+		gittest.Commit(t, implement.WorktreePath, "a.go", "package a\n")
+		f.Fake.Exit(1, 0)
+		runOnce(t, lp)
+		if len(verify) > 0 {
+			f.Fake.Exit(2, checkExit)
+			runOnce(t, lp)
+		}
+		return f
+	}
+
+	t.Run("no verify command records the check skipped", func(t *testing.T) {
+		t.Parallel()
+		f := run(t, nil, 0)
+		if got := len(f.Fake.Spawns()); got != 1 {
+			t.Errorf("spawns = %d, want only the implement step", got)
+		}
+		passes, err := f.Store.PassRuns(t.Context())
+		if err != nil {
+			t.Fatalf("PassRuns: %v", err)
+		}
+		runs := passes[derive.TicketURL(f.Tickets[0].URL)]
+		last := runs[len(runs)-1]
+		if last.Step != "check" || !last.Evidence.Skipped || last.Evidence.ExitCode != option.Some(0) {
+			t.Errorf("last run = %+v, want a skipped check with exit 0", last)
+		}
+		if got := len(reconciletest.Events(t, f.Store, storepkg.EventFactoryDone)); got != 1 {
+			t.Errorf("factory done events = %d, want 1", got)
+		}
+	})
+
+	t.Run("a failing check parks the ticket", func(t *testing.T) {
+		t.Parallel()
+		f := run(t, []string{"false"}, 1)
+		if got := len(reconciletest.Events(t, f.Store, storepkg.EventFactoryParked)); got != 1 {
+			t.Errorf("factory parked events = %d, want 1", got)
+		}
+	})
 }
