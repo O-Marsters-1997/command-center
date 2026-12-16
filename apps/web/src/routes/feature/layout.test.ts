@@ -1,19 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { bounds, edgePath, edgesFor, layoutWaves, stackByColumn, traceChain, waveDepths, waveLabel } from "./layout";
-
-interface Row {
-  url: string;
-}
+import { bounds, edgePath, edgesFor, layoutWaves, stackByColumn, traceChain, waveLabel } from "./layout";
 
 describe("layoutWaves", () => {
   const rows = [
-    { url: "9", blocking: ["7"] },
-    { url: "2", blocking: null },
-    { url: "7", blocking: ["2"] },
-    { url: "3", blocking: ["2", "7"] },
+    { url: "9", wave_depth: 2 },
+    { url: "2", wave_depth: 0 },
+    { url: "7", wave_depth: 1 },
+    { url: "3", wave_depth: 2 },
   ];
 
-  test("places a ticket one wave after its deepest blocker", () => {
+  test("places a ticket in the column its wave depth names", () => {
     const placed = layoutWaves(rows);
     const col = Object.fromEntries(placed.map((p) => [p.url, p.col]));
     expect(col).toEqual({ "2": 0, "7": 1, "9": 2, "3": 2 });
@@ -26,16 +22,6 @@ describe("layoutWaves", () => {
       ["7", 20 + 344, 117],
       ["3", 20 + 2 * 344, 164],
     ]);
-  });
-
-  test("ignores a blocker outside the set and survives a cycle", () => {
-    const depth = waveDepths([
-      { url: "a", blocking: ["gone"] },
-      { url: "b", blocking: ["c"] },
-      { url: "c", blocking: ["b"] },
-    ]);
-    expect(depth.get("a")).toBe(0);
-    expect([...depth.values()].every((d) => Number.isFinite(d))).toBe(true);
   });
 
   test("labels waves from one", () => {

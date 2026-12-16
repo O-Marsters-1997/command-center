@@ -4,24 +4,6 @@ export type { Candidate };
 
 export const REFUSED = "refused";
 
-export function initialTicked(candidates: Candidate[]): Set<string> {
-  return new Set(candidates.filter((c) => c.label !== REFUSED).map((c) => c.url));
-}
-
-export function dependentsOf(candidates: Candidate[], ticked: Set<string>, url: string): Candidate[] {
-  return candidates.filter((c) => c.url !== url && ticked.has(c.url) && (c.blocked_by || []).includes(url));
-}
-
-export function missingBlockersOf(candidates: Candidate[], ticked: Set<string>, url: string): Candidate[] {
-  const byURL = new Map(candidates.map((c) => [c.url, c]));
-  const target = byURL.get(url);
-  const blockers = (target?.blocked_by || []).filter((b) => byURL.has(b));
-  return blockers.flatMap((b) => {
-    const candidate = byURL.get(b);
-    return candidate && !ticked.has(b) ? [candidate] : [];
-  });
-}
-
 type ToggleResult = { ticked: Set<string> } | { refusal: string };
 
 function names(candidates: Candidate[]): string {
@@ -29,15 +11,18 @@ function names(candidates: Candidate[]): string {
 }
 
 export function toggleResult(candidates: Candidate[], ticked: Set<string>, url: string): ToggleResult {
-  const ref = candidates.find((c) => c.url === url)?.ref ?? url;
+  const target = candidates.find((c) => c.url === url);
+  const ref = target?.ref ?? url;
+  const named = (urls: string[], keep: (u: string) => boolean) =>
+    candidates.filter((c) => urls.includes(c.url) && keep(c.url));
   if (!ticked.has(url)) {
-    const missing = missingBlockersOf(candidates, ticked, url);
+    const missing = named(target?.launch_blockers ?? [], (u) => !ticked.has(u));
     if (missing.length > 0) {
       return { refusal: `${ref} is blocked by ${names(missing)} -- tick it first` };
     }
     return { ticked: new Set(ticked).add(url) };
   }
-  const dependents = dependentsOf(candidates, ticked, url);
+  const dependents = named(target?.dependents ?? [], (u) => ticked.has(u));
   if (dependents.length > 0) {
     return { refusal: `${names(dependents)} depends on ${ref} -- clear it first` };
   }
