@@ -33,6 +33,8 @@ type (
 	SettledPage      = store.SettledPage
 	SettledOutcome   = store.SettledOutcome
 
+	Plan        = store.Plan
+	PlanState   = workflow.PlanState
 	Effort      = workflow.Effort
 	AgentChoice = workflow.AgentChoice
 	StepName    = workflow.StepName
@@ -43,12 +45,19 @@ type (
 )
 
 const (
+	PlanProposed  = workflow.PlanProposed
+	PlanApproved  = workflow.PlanApproved
+	PlanFiled     = workflow.PlanFiled
+	PlanDiscarded = workflow.PlanDiscarded
+
 	RunIDPlaceholder = workflow.RunIDPlaceholder
 	TickPeriod       = store.TickPeriod
 )
 
 var (
 	ErrIntentTooLate = store.ErrIntentTooLate
+	ErrNoPlan        = store.ErrNoPlan
+	ErrPlanState     = store.ErrPlanState
 	ParseEffort      = workflow.ParseEffort
 	AllEfforts       = workflow.AllEfforts
 	ClassifyPaths    = delivery.Classify

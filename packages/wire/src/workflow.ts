@@ -91,6 +91,7 @@ export interface Workflow {
   Ref: Ref;
   Hash: string;
   Steps: Step[];
+  Planner?: Step[];
   MaxFixRounds?: number /* int */;
   OnFailure: Option<StepName>;
   Messages?: StepName;
@@ -123,6 +124,6 @@ export interface Next {
   Input: Input;
   Round: number /* int */;
   Reason: Reason;
-  PR: Option<any /* delivery.PullRequest */>;
+  PR: Option<{ Title: string; Body: string }>;
 }
 export const FindingsMarker = "FINDINGS";

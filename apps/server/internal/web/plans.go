@@ -10,6 +10,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
 type planRequest struct {
@@ -43,4 +44,42 @@ func (s *Server) handlePlanStart(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("start plan for %s: %w", in.Feature, err)
 	}
 	return writeJSON(w, planStarted{ID: id, Feature: in.Feature, Version: version})
+}
+
+func (s *Server) handlePlanPage(w http.ResponseWriter, r *http.Request) error {
+	page, err := s.view.PlanPage(r.Context(), r.PathValue("feature"))
+	switch {
+	case errors.Is(err, reconcile.ErrNoPlan):
+		return handlers.Errorf(http.StatusNotFound, "no plan for feature %q", r.PathValue("feature"))
+	case err != nil:
+		return fmt.Errorf("load plan page: %w", err)
+	}
+	return writeView(w, r, page)
+}
+
+func (s *Server) planVerb(verb derive.Verb) func(http.ResponseWriter, *http.Request) error {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		feature := r.PathValue("feature")
+		note := strings.TrimSpace(r.PostForm.Get("note"))
+		if verb == derive.VerbRequestPlanChanges && note == "" {
+			return handlers.Errorf(http.StatusBadRequest, "a note is required to request changes")
+		}
+		if _, err := s.reconcile.LatestPlan(r.Context(), feature); errors.Is(err, reconcile.ErrNoPlan) {
+			return handlers.Errorf(http.StatusNotFound, "no plan for feature %q", feature)
+		} else if err != nil {
+			return fmt.Errorf("load plan of %s: %w", feature, err)
+		}
+		id, err := s.reconcile.Queue(r.Context(), reconcile.VerbRequest{
+			Ticket: feature, Verb: verb, Payload: note, At: s.clock.Now(),
+		})
+		if err != nil {
+			return fmt.Errorf("queue %s intent: %w", verb, err)
+		}
+		s.nudge()
+		if wantsJSON(r) {
+			return s.writeQueued(w, id)
+		}
+		seeOther(w, r, returnPath(r.FormValue("return"), "/", "/"))
+		return nil
+	}
 }

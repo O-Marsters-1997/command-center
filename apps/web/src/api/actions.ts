@@ -38,12 +38,12 @@ export async function fetchLaunchPreview(picks: readonly string[]): Promise<Laun
   return (await res.json()) as LaunchPreviewView;
 }
 
-export function createVerb(fields: () => Record<string, string>, path = "/api/verb") {
+export function createVerb(fields: () => Record<string, string>, path: string | (() => string) = "/api/verb") {
   const [error, setError] = createSignal<string | undefined>(undefined, { name: "verb-error" });
   const run = async () => {
     setError(undefined);
     try {
-      await post(path, fields());
+      await post(typeof path === "function" ? path() : path, fields());
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }

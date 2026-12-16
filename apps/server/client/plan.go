@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
 type PlanOutput struct {
@@ -56,6 +59,10 @@ func ReadSpec(ctx context.Context, ref string) (string, error) {
 		return "", &Error{Code: ExitUsage, Message: fmt.Sprintf("spec at %s is over %d bytes", ref, maxSpecBytes)}
 	}
 	return string(body), nil
+}
+
+func (c *Client) PlanVerb(ctx context.Context, feature, action, note string) (view.Queued, error) {
+	return c.postQueued(ctx, "/api/plans/"+url.PathEscape(feature)+"/"+action, url.Values{"note": {note}})
 }
 
 func (c *Client) StartPlan(ctx context.Context, feature, specRef, workflow string) (PlanOutput, error) {

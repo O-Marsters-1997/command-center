@@ -368,6 +368,11 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 					&cli.StringFlag{Name: "spec", Usage: "path or URL of the spec"},
 					&cli.StringFlag{Name: "workflow", Usage: "workflow whose planner runs"},
 				},
+				Commands: []*cli.Command{
+					planVerbCommand("approve", "approve the proposed plan and file its tickets", stdout, stderr),
+					planVerbCommand("request-changes", "send the proposed plan back to the planner with a note", stdout, stderr),
+					planVerbCommand("discard", "discard the proposed plan", stdout, stderr),
+				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() != 1 || c.String("spec") == "" {
@@ -482,6 +487,42 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 		})
 	}
 	return root
+}
+
+func planVerbCommand(action, usage string, stdout, stderr io.Writer) *cli.Command {
+	return &cli.Command{
+		Name:      action,
+		Usage:     usage,
+		ArgsUsage: "<feature>",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "note", Usage: "what to change (required for request-changes)"},
+			&cli.BoolFlag{Name: "wait", Usage: "wait until the loop has acted"},
+		},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+				needsNote := action == "request-changes"
+				if c.NArg() != 1 || (needsNote && strings.TrimSpace(c.String("note")) == "") {
+					usage := "usage: ccx plan " + action + " <feature>"
+					if needsNote {
+						usage += " --note <text>"
+					}
+					return &client.Error{Code: client.ExitUsage, Message: usage}
+				}
+				queued, err := cl.PlanVerb(ctx, c.Args().First(), action, c.String("note"))
+				if err != nil {
+					return err
+				}
+				if !c.Bool("wait") {
+					return json.NewEncoder(stdout).Encode(queued)
+				}
+				wait, err := cl.Wait(ctx, queued.Intent)
+				if err != nil {
+					return err
+				}
+				return json.NewEncoder(stdout).Encode(wait)
+			})
+		},
+	}
 }
 
 func launchPauseCommand(name, usage string, paused bool, stdout, stderr io.Writer) *cli.Command {

@@ -38,3 +38,6 @@ RETURNING id;
 
 -- name: PlanVersions :many
 SELECT version, state FROM plans WHERE feature = sqlc.arg(feature) ORDER BY version DESC LIMIT 100;
+
+-- name: PlanRunsOf :many
+SELECT id, step, proc_started_at, outcome FROM runs WHERE plan_id = sqlc.arg(plan_id) ORDER BY id LIMIT 100;

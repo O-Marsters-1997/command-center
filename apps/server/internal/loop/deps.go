@@ -29,6 +29,8 @@ type reconciler interface {
 	AppendEvent(ctx context.Context, e reconcile.Event) error
 	Consume(ctx context.Context, id int64, c reconcile.Consumption) error
 	SetLaunchPause(ctx context.Context, paused bool, at time.Time) error
+	LatestPlan(ctx context.Context, feature string) (reconcile.Plan, error)
+	DecidePlan(ctx context.Context, id int64, from, to reconcile.PlanState, at time.Time) error
 	SetTaken(ctx context.Context, ticket derive.TicketURL, at time.Time) error
 	ClearTaken(ctx context.Context, ticket derive.TicketURL) error
 	RecordPush(ctx context.Context, p reconcile.Push) error
@@ -39,6 +41,7 @@ type reconciler interface {
 	RecordQuestion(ctx context.Context, runID derive.RunID, question string) error
 	InsertSessionRunSkeleton(ctx context.Context, r reconcile.RunSkeleton) (derive.RunID, string, error)
 	PlanJobs(ctx context.Context) ([]reconcile.PlanJob, error)
+	StartPlan(ctx context.Context, feature, specRef, spec, workflowName string, now time.Time) (int64, int, error)
 	InsertPlanRun(ctx context.Context, planID int64, step reconcile.StepName, ref reconcile.WorkflowRef) (int64, error)
 	ProposePlan(ctx context.Context, id int64, file reconcile.PlanFile) error
 	RefusePlan(ctx context.Context, id int64, reason string, at time.Time) error
