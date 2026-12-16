@@ -12,7 +12,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -91,19 +90,6 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 	if err != nil {
 		return nil, fmt.Errorf("load repos: %w", err)
 	}
-	if r.factory == nil {
-		_, def, err := r.newModal(ctx)
-		if err != nil {
-			return nil, err
-		}
-		out := make(map[string]factory.Resolution, len(urls))
-		for _, u := range urls {
-			out[u] = factory.Resolution{
-				Workflow: workflow.Ref{Name: def.Name, Revision: def.Revision}, Level: factory.LevelDefault,
-			}
-		}
-		return out, nil
-	}
 	marks := projectMarks(tracked)
 	byURL := make(map[string]reconcile.Ticket, len(tickets))
 	for _, t := range tickets {
@@ -154,7 +140,7 @@ func (r *Reader) pinned(
 	for i := range candidates {
 		candidates[i].Workflow = def
 	}
-	if r.factory == nil || len(candidates) == 0 {
+	if len(candidates) == 0 {
 		return candidates, nil
 	}
 	subjects := make([]factory.Subject, len(candidates))

@@ -230,7 +230,7 @@ var republishers sync.Map
 
 func openServer(st *storepkg.Store, clock loop.Clock, dataDir string, opts ...web.Option) *web.Server {
 	spender := usage.New(cctest.Pool(st), nil)
-	rec := reconcile.New(st, spender, config.Config{}, nil)
+	rec := reconcile.New(st, spender, config.Config{}, reconciletest.BuiltinSource())
 	board := published.New(stream.Discard{})
 	deps := web.Deps{
 		Logger: discardLog, Usage: spender, Reconcile: rec, Board: board,

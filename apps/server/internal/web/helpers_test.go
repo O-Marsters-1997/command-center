@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -20,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -66,7 +68,7 @@ func openTrackedServer(
 	logger := slog.New(slog.DiscardHandler)
 	deps := web.Deps{
 		Logger: logger, Clock: clock, DataDir: dataDir, Hub: stream.NewHub(),
-		Reconcile: reconcile.New(st, nil, config.Config{}, nil),
+		Reconcile: reconcile.New(st, nil, config.Config{}, reconciletest.BuiltinSource()),
 	}
 	board := published.New(deps.Hub)
 	deps.Board = board
@@ -77,7 +79,12 @@ func openTrackedServer(
 		deps.Repos = repos.New(pool, resolve, clock, deps.Hub, logger)
 		module := usage.New(pool, logger)
 		deps.Usage = module
-		deps.Reconcile = reconcile.New(st, module, config.Config{}, nil)
+		fac := factory.New(pool, clock.Now)
+		if err := fac.ApplyBuiltins(context.Background()); err != nil {
+			panic(fmt.Sprintf("apply builtin workflows: %v", err))
+		}
+		deps.Factory = fac
+		deps.Reconcile = reconcile.New(st, module, config.Config{}, fac)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
 		reader := view.NewReader(
@@ -125,9 +132,14 @@ func (f nudgeFunc) Nudge() { f() }
 
 func openNudgingServer(st *store.Store, nudge func(), opts ...web.Option) *web.Server {
 	spender := usage.New(cctest.Pool(st), nil)
+	fac := factory.New(cctest.Pool(st), time.Now)
+	if err := fac.ApplyBuiltins(context.Background()); err != nil {
+		panic(fmt.Sprintf("apply builtin workflows: %v", err))
+	}
 	return serve(web.Deps{
-		Logger: slog.New(slog.DiscardHandler), Usage: spender, Reconcile: reconcile.New(st, spender, config.Config{}, nil),
-		Repos: repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
+		Logger: slog.New(slog.DiscardHandler), Usage: spender, Factory: fac,
+		Reconcile: reconcile.New(st, spender, config.Config{}, fac),
+		Repos:     repos.New(cctest.Pool(st), nil, nil, nil, nil), Clock: fixedClock(testNow), Nudger: nudgeFunc(nudge),
 	}, opts...)
 }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
@@ -63,7 +64,7 @@ func TestReader_Expanded(t *testing.T) {
 	st, dataDir := threeGapsFixture(t)
 	spender := usage.New(cctest.Pool(st), nil)
 	reposModule := repos.New(cctest.Pool(st), nil, nil, nil, nil)
-	rec := reconcile.New(st, spender, config.Config{}, nil)
+	rec := reconcile.New(st, spender, config.Config{}, reconciletest.BuiltinSource())
 	board := publishedtest.Board(t, rec, testNow)
 	reader := view.NewReader(rec, claude.Logs{}, board, spender, nil, reposModule, dataDir, view.ReaderSettings{})
 	ref := view.SessionRef{Owner: "acme", Name: "web", N: "1"}

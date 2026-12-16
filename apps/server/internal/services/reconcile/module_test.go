@@ -110,7 +110,8 @@ func TestModule_Frame(t *testing.T) {
 	t.Run("an owner override takes effect on the next frame and NULL leaves config", func(t *testing.T) {
 		t.Parallel()
 		st := cctest.Store(t)
-		m := reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{MaxAgents: 1, MaxCommands: 2}, nil)
+		cfg := config.Config{MaxAgents: 1, MaxCommands: 2}
+		m := reconcile.New(st, usage.New(cctest.Pool(st), nil), cfg, reconciletest.BuiltinSource())
 		frame := func() reconcile.Frame {
 			f, err := m.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
 			if err != nil {
