@@ -23,14 +23,12 @@ type fileConfig struct {
 	AgentCommand      []string `toml:"agent_command"`
 	MaxTurns          int      `toml:"max_turns"`
 	SpendLimit5h      int      `toml:"spend_limit_5h"`
-	BoardPollSeconds  int      `toml:"board_poll_seconds"`
 }
 
 func decodeFile(path string) (fileConfig, error) {
 	f := fileConfig{
 		Port: defaultPort, MaxAgents: defaultMaxAgents, MaxCommands: defaultMaxCommands,
-		BoardPollSeconds: DefaultBoardPollSeconds,
-		AgentCommand:     slices.Clone(claude.DefaultCommand),
+		AgentCommand: slices.Clone(claude.DefaultCommand),
 	}
 	md, err := toml.DecodeFile(path, &f)
 	switch {
@@ -68,7 +66,6 @@ func resolve(f fileConfig, env Env) (Config, error) {
 		AgentCommand:      argv,
 		MaxTurns:          f.MaxTurns,
 		SpendLimit5h:      f.SpendLimit5h,
-		BoardPollSeconds:  f.BoardPollSeconds,
 	}
 	if err := cfg.validate(); err != nil {
 		return Config{}, err
@@ -135,11 +132,6 @@ func (c Config) validate() error {
 	if c.SpendLimit5h < 0 || c.SpendLimit5h > 100 {
 		errs = append(errs, &InvalidValueError{
 			Key: "spend_limit_5h", Err: fmt.Errorf("must be 0 to 100, got %d", c.SpendLimit5h),
-		})
-	}
-	if c.BoardPollSeconds < 1 {
-		errs = append(errs, &InvalidValueError{
-			Key: "board_poll_seconds", Err: fmt.Errorf("must be at least 1, got %d", c.BoardPollSeconds),
 		})
 	}
 	if c.MaxTurns < 0 {

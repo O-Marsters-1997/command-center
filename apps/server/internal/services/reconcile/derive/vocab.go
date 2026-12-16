@@ -26,11 +26,6 @@ const (
 	VerbRaise          Verb = "raise"
 	VerbAdoptHead      Verb = "adopt-head"
 	VerbRefreshRepo    Verb = "refresh-repo"
-	VerbQuestion       Verb = "question"
-	VerbChecks         Verb = "checks"
-	VerbPush           Verb = "push"
-	VerbMerge          Verb = "merge"
-	VerbArm            Verb = "arm"
 	VerbTakeOver       Verb = "take-over"
 	VerbHandBack       Verb = "hand-back"
 	VerbPauseLaunch    Verb = "pause-launch"
@@ -72,15 +67,12 @@ var (
 		VerbTakeOver, VerbHandBack, VerbPauseLaunch, VerbResumeLaunch,
 		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan,
 	}
-	reportedVerbs = []Verb{VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm}
-	allRunKinds   = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindVerify}
+	allRunKinds = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindVerify}
 )
 
 func AllStages() []Stage { return slices.Clone(allStages) }
 
 func AllVerbs() []Verb { return slices.Clone(allVerbs) }
-
-func ReportedVerbs() []Verb { return slices.Clone(reportedVerbs) }
 
 func AllRunKinds() []RunKind { return slices.Clone(allRunKinds) }
 
@@ -128,8 +120,7 @@ func (v Verb) IsRowVerb() bool {
 		VerbTakeOver, VerbHandBack:
 		return true
 	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack, VerbRefreshRepo, VerbPauseLaunch, VerbResumeLaunch,
-		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan,
-		VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm:
+		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan:
 		return false
 	}
 	return false

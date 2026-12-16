@@ -30,29 +30,28 @@ type StatuslineRecorder interface {
 type Clock interface{ Now() time.Time }
 
 type Deps struct {
-	Logger           *slog.Logger
-	Clock            Clock
-	DataDir          string
-	Build            string
-	Nudger           Nudger
-	SpendLimit5h     int
-	BoardPollSeconds int
-	AgentCommand     []string
-	Hub              *stream.Hub
-	Board            *published.Board
-	Disk             *published.DiskReadings
-	Insights         *insights.Module
-	Usage            view.Spender
-	Statusline       StatuslineRecorder
-	Harness          harness.Harness
-	Logs             harness.Logs
-	Reconcile        *reconcile.Module
-	Factory          *factory.Module
-	Review           *review.Module
-	Memory           *memory.Module
-	Repos            *repos.Module
-	Transcripts      *transcripts.Module
-	Assets           fs.FS
+	Logger       *slog.Logger
+	Clock        Clock
+	DataDir      string
+	Build        string
+	Nudger       Nudger
+	SpendLimit5h int
+	AgentCommand []string
+	Hub          *stream.Hub
+	Board        *published.Board
+	Disk         *published.DiskReadings
+	Insights     *insights.Module
+	Usage        view.Spender
+	Statusline   StatuslineRecorder
+	Harness      harness.Harness
+	Logs         harness.Logs
+	Reconcile    *reconcile.Module
+	Factory      *factory.Module
+	Review       *review.Module
+	Memory       *memory.Module
+	Repos        *repos.Module
+	Transcripts  *transcripts.Module
+	Assets       fs.FS
 }
 
 type Option func(*Server)

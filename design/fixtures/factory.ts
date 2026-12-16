@@ -85,7 +85,6 @@ export function factoryViews(p: Prototype): Record<string, unknown> {
     expand_all: "",
     collapse_all: "",
     floor_path: "",
-    poll_seconds: 0,
     tab: "queue",
     sub: v.sub[scope],
     kpis: (v.kpis[scope] as [string, string, string][]).map(([label, value, sub]) => ({ label, value, sub })),

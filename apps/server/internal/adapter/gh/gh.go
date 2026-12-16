@@ -133,7 +133,6 @@ type Forge interface {
 	CloseIssue(ctx context.Context, repoPath, issueURL string) error
 	FailedLog(ctx context.Context, repoPath, detailsURL string) (string, error)
 	Attempt(ctx context.Context, repoPath, detailsURL string) (int, error)
-	Rerun(ctx context.Context, repoPath, detailsURL string) error
 }
 
 var runIDPattern = regexp.MustCompile(`/actions/runs/(\d+)`)
@@ -172,17 +171,6 @@ func (c CLI) Attempt(ctx context.Context, repoPath, detailsURL string) (int, err
 		return 0, fmt.Errorf("parse attempt of run %s: %w", id, err)
 	}
 	return attempt, nil
-}
-
-func (c CLI) Rerun(ctx context.Context, repoPath, detailsURL string) error {
-	id, err := RunID(detailsURL)
-	if err != nil {
-		return err
-	}
-	if _, err := c.Run(ctx, repoPath, "run", "rerun", "--failed", id); err != nil {
-		return fmt.Errorf("rerun failed jobs of run %s: %w", id, err)
-	}
-	return nil
 }
 
 func (c CLI) CreatePR(ctx context.Context, repoPath string, pr CreatePR) (PR, error) {

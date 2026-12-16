@@ -16,15 +16,13 @@ type Config struct {
 	AgentCommand      []string
 	MaxTurns          int
 	// SpendLimit5h is the five-hour usage percentage that stops new spawns; 0 disables the limit.
-	SpendLimit5h     int
-	BoardPollSeconds int
+	SpendLimit5h int
 }
 
 const (
-	defaultPort             = 7777
-	defaultMaxAgents        = 1
-	defaultMaxCommands      = 1
-	DefaultBoardPollSeconds = 5
+	defaultPort        = 7777
+	defaultMaxAgents   = 1
+	defaultMaxCommands = 1
 )
 
 func Load(env Env) (Config, error) {

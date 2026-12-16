@@ -80,9 +80,6 @@ func (c *pushableCache) get(ctx context.Context, now time.Time) ([]gh.RepoSummar
 }
 
 func NewServer(d Deps, opts ...Option) *Server {
-	if d.BoardPollSeconds == 0 {
-		d.BoardPollSeconds = config.DefaultBoardPollSeconds
-	}
 	d.Logs = cmp.Or[harness.Logs](d.Logs, claude.Logs{})
 	d.Transcripts = cmp.Or(d.Transcripts, transcripts.New(d.Reconcile, d.Logs, d.Logger))
 	s := &Server{
@@ -106,7 +103,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 		s.harness = claude.Harness{Now: d.Clock.Now}
 	}
 	board := cmp.Or(d.Board, published.New(s.hub))
-	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}
+	settings := view.ReaderSettings{SpendLimit5h: d.SpendLimit5h}
 	s.view = view.NewReader(d.Reconcile, d.Logs, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
 	s.view.UseDisk(d.Disk)
