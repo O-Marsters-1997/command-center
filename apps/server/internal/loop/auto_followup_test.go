@@ -25,12 +25,13 @@ func (f *pushFixture) seedAutoCIFailed(t *testing.T, autoRounds int) {
 	for range autoRounds {
 		if _, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: f.Ticket.URL, Kind: derive.RunKindFollowUp, BaselineSHA: "older-tip", PromptHash: "h",
-			Cause: derive.CauseCIFailed, Workflow: defaultRef,
+			Cause: derive.CauseCIFailed, Workflow: fixRef,
 		}); err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
 	}
-	dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
+	dispositionAsPushedUnder(t, f.Store, f.Ticket.URL, testAt, fixRef)
+	pinFixWorkflow(t, f.Store, f.Ticket.URL, testAt)
 	reconciletest.Pushed(t, f.Store, reconciletest.PushedOpts{
 		URL: f.Ticket.URL, Tip: "cc-1-tip", Base: "main", BaseTip: "main-tip", At: testAt,
 	})
