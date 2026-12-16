@@ -264,7 +264,10 @@ func TestLoad(t *testing.T) {
 				name: "all at once",
 				body: "port = 0\nmax_agents = 0\nspend_limit_5h = 200\nboard_poll_seconds = 0\n" +
 					"max_turns = -1\nagent_command = [\"x\"]\n",
-				want: []string{"port", "max_agents", "spend_limit_5h", "board_poll_seconds", "max_turns", claude.RequiredCommandParts[0]},
+				want: []string{
+					"port", "max_agents", "spend_limit_5h", "board_poll_seconds", "max_turns",
+					claude.RequiredCommandParts[0],
+				},
 			},
 		}
 		for _, tt := range tests {
