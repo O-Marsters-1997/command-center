@@ -53,20 +53,14 @@ SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
   COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
-WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id;
+WHERE ticket_id IS NOT NULL ORDER BY id;
 
 -- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,
        outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision, cause,
        COALESCE(metrics->'in_flight', '[]'::jsonb)::text AS in_flight
 FROM runs
-WHERE ticket_id IS NOT NULL AND kind <> 'verify'
-ORDER BY ticket_id, id DESC;
-
--- name: ListLatestVerifyRuns :many
-SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path, outcome
-FROM runs
-WHERE ticket_id IS NOT NULL AND kind = 'verify' AND (pgid IS NOT NULL OR outcome IS NOT NULL)
+WHERE ticket_id IS NOT NULL
 ORDER BY ticket_id, id DESC;
 
 -- name: AutoHistories :many

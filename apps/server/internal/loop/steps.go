@@ -24,7 +24,7 @@ const maxCommandHandoffBytes = 4000
 type start struct {
 	workflow reconcile.Workflow
 	step     reconcile.Step
-	verify   []string
+	command  []string
 	input    reconcile.Input
 	launchID int64
 	round    int
@@ -140,8 +140,8 @@ func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start,
 			return start{}, fmt.Errorf("resolve default workflow: %w", err)
 		}
 	}
-	verify := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.Steps[0], verify: verify, launchID: entry.LaunchID}, nil
+	command := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
+	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
@@ -169,7 +169,7 @@ func (l *Loop) advancePass(
 	if !ok {
 		return l.event(ctx, ticket.URL, reconcile.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
-	verify := t.obs.Settings[ticket.Repo].VerifyCommand
+	command := t.obs.Settings[ticket.Repo].VerifyCommand
 	pass := slices.Clone(w.Pass(t.input.Passes[url]))
 	for i := range pass {
 		if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
@@ -181,7 +181,7 @@ func (l *Loop) advancePass(
 		return err
 	}
 	begin := start{
-		workflow: w, step: entry.Next.Step.Unwrap(), verify: verify, input: entry.Next.Input,
+		workflow: w, step: entry.Next.Step.Unwrap(), command: command, input: entry.Next.Input,
 		launchID: entry.LaunchID, round: entry.Next.Round,
 	}
 	_, err = l.spawnRun(ctx, t, begin.spec(ticket, entry.Ticket, worktree, baseline, summary.PromptHash, pass))

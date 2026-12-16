@@ -215,7 +215,6 @@ func TestSnapshot_Pushable(t *testing.T) {
 	}
 
 	manual := derive.Rules{Raise: map[string]derive.RaiseMode{tk.Repo: derive.RaiseManual}}
-	verify := derive.Rules{Verify: map[string]bool{tk.Repo: true}}
 
 	tests := []struct {
 		name  string
@@ -248,55 +247,6 @@ func TestSnapshot_Pushable(t *testing.T) {
 			in: derive.Input{
 				Runs: run(derive.OutcomePush), Pushes: map[derive.TicketURL]derive.PushFact{tk.URL: {Refused: true}},
 			},
-		},
-		{
-			name:  "verify pending after a refresh",
-			rules: verify,
-			in: derive.Input{
-				Runs:      run(derive.OutcomePush),
-				Refreshes: map[derive.TicketURL]derive.RefreshFact{tk.URL: {Advanced: true}},
-			},
-		},
-		{
-			name:  "verify alive",
-			rules: verify,
-			in: derive.Input{
-				Runs:     run(derive.OutcomePush),
-				Verifies: map[derive.TicketURL]derive.VerifyFact{tk.URL: {Tip: "def", Alive: true}},
-			},
-		},
-		{
-			name:  "verify failed for the tip",
-			rules: verify,
-			in: derive.Input{
-				Runs: run(derive.OutcomePush),
-				Verifies: map[derive.TicketURL]derive.VerifyFact{
-					tk.URL: {Tip: "def", Outcome: option.Some(derive.OutcomeFailed)},
-				},
-			},
-		},
-		{
-			name:  "verify passed for the tip",
-			rules: verify,
-			in: derive.Input{
-				Runs:      run(derive.OutcomePush),
-				Refreshes: map[derive.TicketURL]derive.RefreshFact{tk.URL: {Advanced: true}},
-				Verifies: map[derive.TicketURL]derive.VerifyFact{
-					tk.URL: {Tip: "def", Outcome: option.Some(derive.OutcomePassed)},
-				},
-			},
-			want: []derive.Push{pushed},
-		},
-		{
-			name:  "verify failed for an older tip",
-			rules: verify,
-			in: derive.Input{
-				Runs: run(derive.OutcomePush),
-				Verifies: map[derive.TicketURL]derive.VerifyFact{
-					tk.URL: {Tip: "old", Outcome: option.Some(derive.OutcomeFailed)},
-				},
-			},
-			want: []derive.Push{pushed},
 		},
 		{name: "tip unchanged since last push", in: derive.Input{Runs: run(derive.OutcomePush), Verdict: lastPush("def")}},
 		{

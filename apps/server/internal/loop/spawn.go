@@ -30,7 +30,7 @@ type spawnSpec struct {
 	resumeSessionID, message         string
 	workflow                         reconcile.Workflow
 	step                             reconcile.Step
-	verify                           []string
+	command                          []string
 	cause                            derive.FollowUpCause
 	review                           []derive.ReviewComment
 	input                            reconcile.Input
@@ -55,7 +55,7 @@ func (s start) spec(
 	return spawnSpec{
 		ticket: ticket, worktree: worktree, baseline: baseline, hash: hash,
 		kind: derive.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass), choice: launched.Choice,
-		workflow: s.workflow, step: s.step, verify: s.verify, input: s.input,
+		workflow: s.workflow, step: s.step, command: s.command, input: s.input,
 		launchID: s.launchID, round: s.round,
 	}
 }
@@ -169,7 +169,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 		return id, fmt.Errorf("trace run %d: %w", runID, err)
 	}
 
-	if spec.step.Command != reconcile.CommandNone && len(spec.verify) == 0 {
+	if spec.step.Command != reconcile.CommandNone && len(spec.command) == 0 {
 		return id, l.recordSkipped(ctx, t, spec, id)
 	}
 
@@ -236,9 +236,7 @@ func (l *Loop) withDefaults(ctx context.Context, t *tick, spec spawnSpec) (spawn
 	}
 	switch {
 	case spec.step.Command != reconcile.CommandNone:
-		if spec.kind != derive.RunKindVerify {
-			spec.kind = derive.RunKindCommand
-		}
+		spec.kind = derive.RunKindCommand
 		spec.choice = reconcile.AgentChoice{}
 	case spec.step.Model != "":
 		spec.choice = reconcile.AgentChoice{Model: spec.step.Model}
@@ -253,7 +251,7 @@ func (l *Loop) spawnConfig(
 ) (runner.SpawnConfig, error) {
 	step := spec.step
 	if step.Command != reconcile.CommandNone {
-		return runner.SpawnConfig{AgentCommand: spec.verify, WorktreePath: spec.worktree}, nil
+		return runner.SpawnConfig{AgentCommand: spec.command, WorktreePath: spec.worktree}, nil
 	}
 
 	prompt := spec.prompt

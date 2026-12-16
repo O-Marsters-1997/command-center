@@ -45,7 +45,6 @@ type Rules struct {
 	Checks       map[string]verdict.Predicate
 	MergifySHA   map[string]string
 	CompatCheck  map[string]string
-	Verify       map[string]bool
 	Raise        map[string]RaiseMode
 	MaxAgents    int
 	MaxCommands  int
@@ -69,7 +68,6 @@ func RulesFor(daemon Daemon, obs Observation) Rules {
 		Checks:       make(map[string]verdict.Predicate, n),
 		MergifySHA:   make(map[string]string, n),
 		CompatCheck:  make(map[string]string, n),
-		Verify:       make(map[string]bool, n),
 		Raise:        make(map[string]RaiseMode, n),
 		MaxAgents:    daemon.MaxAgents,
 		MaxCommands:  daemon.MaxCommands,
@@ -80,7 +78,6 @@ func RulesFor(daemon Daemon, obs Observation) Rules {
 		rules.Checks[name] = s.Checks
 		rules.MergifySHA[name] = s.MergifySHA
 		rules.CompatCheck[name] = s.CompatCheck
-		rules.Verify[name] = len(s.VerifyCommand) > 0
 		rules.Raise[name] = cmp.Or(s.Raise, RaiseAuto)
 	}
 	for name := range obs.SettingsErrors {

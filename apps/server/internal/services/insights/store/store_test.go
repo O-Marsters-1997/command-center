@@ -237,7 +237,6 @@ func TestStore_ReworkFacts(t *testing.T) {
 	run("sandbox://CC-1", rderive.CauseCIFailed, at(10, 8, 45), at(10, 9, 10), harness.RunMetrics{Input: 40, Output: 60})
 	event("sandbox://CC-1", store.EventChecksLanded, at(10, 9, 15), "lint passed")
 	event("sandbox://CC-1", store.EventParked, at(10, 9, 0), "verify_command failed; log at /data/1.log")
-	run("sandbox://CC-1", rderive.CauseVerifyFailed, at(10, 9, 20), at(10, 9, 30), harness.RunMetrics{Input: 5})
 
 	event("sandbox://CC-2", store.EventChecksLanded, at(10, 8, 30), "unit tests failed")
 	event("sandbox://CC-2", store.EventParked, at(10, 9, 0), "other repo")

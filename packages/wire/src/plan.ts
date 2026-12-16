@@ -3,7 +3,7 @@ export * from "./workflow";
 export * from "./delivery";
 import type { GlyphWord } from "./workflow";
 import type { Option } from "./option";
-export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed" | "built";
+export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "issue_closed" | "built";
 
 //////////
 // source: attention.go
@@ -153,8 +153,7 @@ export const RunKindUnknown = "";
 export const RunKindAgent = "agent";
 export const RunKindFollowUp = "follow_up";
 export const RunKindCommand = "command";
-export const RunKindVerify = "verify";
-export type RunKind = typeof RunKindUnknown | typeof RunKindAgent | typeof RunKindFollowUp | typeof RunKindCommand | typeof RunKindVerify;
+export type RunKind = typeof RunKindUnknown | typeof RunKindAgent | typeof RunKindFollowUp | typeof RunKindCommand;
 export const StageNone = "";
 export const StageBlocked = "blocked";
 export const StageReady = "ready";

@@ -105,7 +105,6 @@ type Input struct {
 	LaunchPaused option.Option[time.Time]
 	Passes       map[TicketURL][]workflow.StepRun
 	Auto         map[TicketURL]AutoHistory
-	Verifies     map[TicketURL]VerifyFact
 	Pending      []PendingRun
 	Edits        []EditIntent
 	Taken        map[TicketURL]time.Time
@@ -211,8 +210,6 @@ type Snapshot struct {
 	refreshes     map[TicketURL]RefreshFact
 	auto          map[TicketURL]AutoHistory
 	runs          map[TicketURL]RunSummary
-	verifies      []Verify
-	verifyFacts   map[TicketURL]VerifyFact
 	now           time.Time
 }
 
@@ -250,12 +247,6 @@ func (s Snapshot) Skipping() Snapshot {
 	for _, c := range s.launch {
 		if _, ok := out.byURL[c.URL]; ok {
 			out.launch = append(out.launch, c)
-		}
-	}
-	out.verifies = nil
-	for _, v := range s.verifies {
-		if _, ok := out.byURL[v.Ticket]; ok {
-			out.verifies = append(out.verifies, v)
 		}
 	}
 	return out
@@ -336,7 +327,6 @@ func (r Rules) Derive(in Input) Snapshot {
 		refreshes:     in.Refreshes,
 		auto:          in.Auto,
 		runs:          in.Runs,
-		verifyFacts:   in.Verifies,
 		now:           in.Now,
 	}
 	unlocks := Unlocks(in.Tickets)
@@ -351,8 +341,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		if row, ok := in.Verdict.PushRows[t.URL]; ok {
 			lastPush = option.Some(row)
 		}
-		verify := r.verifyPhase(t, in, lastPush)
-		run, elapsed, logPath := r.runFor(t, in, peers[t.URL], verify)
+		run, elapsed, logPath := r.runFor(t, in, peers[t.URL])
 		membership := in.Memberships[t.URL]
 		t.LaunchContext, t.Choice = membership.Context, membership.Choice
 		authorised := membership.LaunchID != 0
@@ -401,12 +390,6 @@ func (r Rules) Derive(in Input) Snapshot {
 		}
 		if in.Runs[t.URL].Pgid.IsSome() && run.IsSome() && run.Unwrap().Outcome.IsNone() {
 			snap.load = snap.load.charge(wf.Command(in.Runs[t.URL].Step))
-		}
-		if in.Verifies[t.URL].Alive {
-			snap.load = snap.load.charge(true)
-		}
-		if verify == VerifyWaiting && !taken {
-			snap.verifies = append(snap.verifies, Verify{Ticket: t.URL, Tip: in.Obs.LocalTips[t.Ref()]})
 		}
 
 		pr := in.Obs.PRs[t.Ref()]
@@ -598,7 +581,7 @@ func draftReason(
 }
 
 func (r Rules) runFor(
-	t Ticket, in Input, peer string, verify VerifyPhase,
+	t Ticket, in Input, peer string,
 ) (run option.Option[RunFact], elapsed option.Option[time.Duration], logPath string) {
 	summary, ok := in.Runs[t.URL]
 	if !ok {
@@ -624,14 +607,6 @@ func (r Rules) runFor(
 			rf := in.Refreshes[t.URL]
 			fact.RefreshRefused = rf.Refused
 			fact.RefreshRefusedReason = Reason(rf.Reason)
-			fact.Verify = verify
-			if verify != VerifyNone {
-				fact.Alive = false
-			}
-			if vf := in.Verifies[t.URL]; verify == VerifyRunning || verify == VerifyFailed {
-				fact.LogPath, summary.LogPath = vf.LogPath, vf.LogPath
-				fact.VerificationFailedReason = Reason(fmt.Sprintf("verify_command failed; log at %s", vf.LogPath))
-			}
 			fact.MidMerge = in.Obs.MidMerge[key]
 			if in.Obs.ConflictsWithBase[key] {
 				fact.ConflictsWithMain = true

@@ -238,12 +238,6 @@ func (l *Loop) outcomeFor(
 	ctx context.Context, in derive.Input, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
 	exitCode option.Option[int], lastMessage option.Option[string],
 ) (outcome derive.Outcome, commits int, err error) {
-	if run.Kind == derive.RunKindVerify {
-		if exitCode == option.Some(0) {
-			return derive.OutcomePassed, 0, nil
-		}
-		return derive.OutcomeFailed, 0, nil
-	}
 	if run.Kind.Steerable() && l.followUpQueued(in, run.TicketID) {
 		return derive.OutcomeContinued, 0, nil
 	}

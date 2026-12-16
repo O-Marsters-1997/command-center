@@ -17,7 +17,6 @@ export const EventRefreshRefused: EventKind = "refresh_refused";
 export const EventRefreshConflicted: EventKind = "refresh_conflicted";
 export const EventRefreshed: EventKind = "refreshed";
 export const EventRestacked: EventKind = "restacked";
-export const EventVerificationFailed: EventKind = "verification_failed";
 export const EventRetargeted: EventKind = "retargeted";
 export const EventRetargetFailed: EventKind = "retarget_failed";
 export const EventPROpened: EventKind = "pr_opened";
