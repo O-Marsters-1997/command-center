@@ -10,6 +10,8 @@ import (
 	"strconv"
 
 	"github.com/BurntSushi/toml"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 )
 
 type fileConfig struct {
@@ -28,7 +30,7 @@ func decodeFile(path string) (fileConfig, error) {
 	f := fileConfig{
 		Port: defaultPort, MaxAgents: defaultMaxAgents, MaxVerifies: defaultMaxVerifies,
 		BoardPollSeconds: DefaultBoardPollSeconds,
-		AgentCommand:     slices.Clone(defaultAgentCommand),
+		AgentCommand:     slices.Clone(claude.DefaultCommand),
 	}
 	md, err := toml.DecodeFile(path, &f)
 	switch {
