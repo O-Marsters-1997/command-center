@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -97,6 +98,46 @@ func (m *Module) ImportOffers(
 		}
 	}
 	return offers, errs
+}
+
+func (m *Module) FilePlan(ctx context.Context, feature string, file reconcile.PlanFile) error {
+	filed := make(map[string]kernel.TicketURL, len(file.Tickets))
+	trackers := make(map[string]tracker.Tracker, len(file.Tickets))
+	for _, t := range file.Tickets {
+		tr, ok := trackers[t.Repo]
+		if !ok {
+			src, found, err := tracker.ForRemote(m.deps.Resolve, tracker.GitHub, "github.com/"+t.Repo)
+			if err != nil {
+				return fmt.Errorf("file %s: %w", t.Key, err)
+			}
+			if !found {
+				return fmt.Errorf("file %s: %s has no tracker", t.Key, t.Repo)
+			}
+			if tr, ok = src.(tracker.Tracker); !ok {
+				return fmt.Errorf("file %s: the tracker for %s cannot create issues", t.Key, t.Repo)
+			}
+			trackers[t.Repo] = tr
+		}
+		url, err := tr.CreateIssue(ctx, tracker.NewIssue{
+			Repo: kernel.Repo(t.Repo), Title: t.Title, Body: t.Body, Labels: []string{feature},
+		})
+		if err != nil {
+			return fmt.Errorf("file %s: %w", t.Key, err)
+		}
+		filed[t.Key] = url
+	}
+	for _, t := range file.Tickets {
+		for _, b := range t.BlockedBy {
+			blocker, ok := filed[b]
+			if !ok {
+				blocker = kernel.TicketURL(b)
+			}
+			if err := trackers[t.Repo].AddBlockedBy(ctx, filed[t.Key], blocker); err != nil {
+				return fmt.Errorf("link %s to %s: %w", t.Key, b, err)
+			}
+		}
+	}
+	return nil
 }
 
 func (m *Module) readyRepos(ctx context.Context) ([]Repo, error) {

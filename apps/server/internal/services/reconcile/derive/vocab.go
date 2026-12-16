@@ -70,6 +70,7 @@ var (
 		VerbRefresh, VerbAbort, VerbFollowUp, VerbImport, VerbTrack,
 		VerbRaise, VerbAdoptHead, VerbRefreshRepo,
 		VerbTakeOver, VerbHandBack, VerbPauseLaunch, VerbResumeLaunch,
+		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan,
 	}
 	reportedVerbs = []Verb{VerbQuestion, VerbChecks, VerbPush, VerbMerge, VerbArm}
 	allRunKinds   = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindVerify}
