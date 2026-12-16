@@ -109,7 +109,7 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 		if !ok {
 			return nil, apperr.NotFound(fmt.Sprintf("unknown ticket %q", u))
 		}
-		subjects[i] = factory.Subject{Feature: t.Feature, Project: marks[t.Repo].Name, Repo: t.Repo}
+		subjects[i] = subjectOf(t.Feature, t.Repo, marks)
 	}
 	resolved, err := r.factory.Resolve(ctx, subjects)
 	if err != nil {
@@ -120,6 +120,10 @@ func (r *Reader) ResolveTickets(ctx context.Context, urls []string) (map[string]
 		out[u] = resolved[i]
 	}
 	return out, nil
+}
+
+func subjectOf(feature, repo string, marks map[string]viewkit.ProjectMark) factory.Subject {
+	return factory.Subject{Feature: feature, Project: marks[repo].Name, Repo: repo}
 }
 
 func launchesOf(candidates []Candidate) []WorkflowRef {
@@ -149,7 +153,7 @@ func (r *Reader) pinned(
 	}
 	subjects := make([]factory.Subject, len(candidates))
 	for i, c := range candidates {
-		subjects[i] = factory.Subject{Feature: c.Feature, Project: marks[c.Repo].Name, Repo: c.Repo}
+		subjects[i] = subjectOf(c.Feature, c.Repo, marks)
 	}
 	resolved, err := r.factory.Resolve(ctx, subjects)
 	if err != nil {

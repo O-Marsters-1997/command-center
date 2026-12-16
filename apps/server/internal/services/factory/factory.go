@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/store/sqlc"
 )
 
 type ApplyInput struct {
@@ -38,7 +39,7 @@ type Store interface {
 	Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error)
 	Bind(ctx context.Context, level, target, workflow string) error
 	Unbind(ctx context.Context, level, target string) (removed bool, err error)
-	Bindings(ctx context.Context) ([]store.Binding, error)
+	Bindings(ctx context.Context) ([]sqlc.Binding, error)
 }
 
 type Module struct {
