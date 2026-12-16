@@ -74,21 +74,36 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 	if err != nil {
 		return 0, false, fmt.Errorf("insert revision: %w", err)
 	}
-	for i, st := range w.Steps {
-		tools := st.Tools
-		if tools == nil {
-			tools = []string{}
-		}
-		err := q.InsertWorkflowStep(ctx, sqlc.InsertWorkflowStepParams{
-			Workflow: w.Ref.Name, Revision: revision, Position: int32(i), Name: string(st.Name),
-			Command: text(string(st.Command)), Model: text(st.Model), Tools: tools, Prompt: text(st.Prompt),
-			Writes: st.Writes, Resumes: st.Resumes,
-		})
-		if err != nil {
-			return 0, false, fmt.Errorf("insert step %s: %w", st.Name, err)
+	for section, steps := range map[string][]workflow.Step{sectionFactory: w.Steps, sectionPlanner: w.Planner} {
+		for i, st := range steps {
+			tools := st.Tools
+			if tools == nil {
+				tools = []string{}
+			}
+			err := q.InsertWorkflowStep(ctx, sqlc.InsertWorkflowStepParams{
+				Workflow: w.Ref.Name, Revision: revision, Section: section, Position: int32(i), Name: string(st.Name),
+				Command: text(string(st.Command)), Model: text(st.Model), Tools: tools, Prompt: text(st.Prompt),
+				Writes: st.Writes, Resumes: st.Resumes,
+			})
+			if err != nil {
+				return 0, false, fmt.Errorf("insert %s step %s: %w", section, st.Name, err)
+			}
 		}
 	}
 	return int(revision), true, nil
+}
+
+const (
+	sectionFactory = "factory"
+	sectionPlanner = "planner"
+)
+
+func addStep(w *workflow.Workflow, section string, step workflow.Step) {
+	if section == sectionPlanner {
+		w.Planner = append(w.Planner, step)
+		return
+	}
+	w.Steps = append(w.Steps, step)
 }
 
 type Binding struct {
@@ -156,7 +171,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 		if len(st.Tools) > 0 {
 			step.Tools = st.Tools
 		}
-		w.Steps = append(w.Steps, step)
+		addStep(&w, st.Section, step)
 		out[st.Workflow] = w
 	}
 	return out, nil
@@ -210,7 +225,7 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 		if len(st.Tools) > 0 {
 			step.Tools = st.Tools
 		}
-		w.Steps = append(w.Steps, step)
+		addStep(&w, st.Section, step)
 		out[ref] = w
 	}
 	return out, nil

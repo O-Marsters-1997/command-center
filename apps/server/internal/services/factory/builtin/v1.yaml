@@ -35,3 +35,15 @@ factory:
       tools: [Read]
       prompt: v1/pr.md
       writes: true
+planner:
+  steps:
+    - name: to-plan
+      model: opus
+      tools: [Read, Grep, Glob, Write]
+      prompt: v1/to-plan.md
+      writes: true
+    - name: to-tickets
+      model: sonnet
+      tools: [Read, Write]
+      prompt: v1/to-tickets.md
+      writes: true

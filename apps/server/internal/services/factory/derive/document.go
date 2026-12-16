@@ -65,7 +65,6 @@ func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
 		Ref:          workflow.Ref{Name: d.Name},
 		MaxFixRounds: d.Factory.MaxFixRounds,
 		OnFailure:    option.None[workflow.StepName](),
-		Steps:        make([]workflow.Step, len(d.Factory.Steps)),
 		Messages:     workflow.StepName(d.Factory.Messages),
 		PullRequest:  option.None[workflow.StepName](),
 	}
@@ -75,7 +74,22 @@ func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
 	if d.Factory.OnFailure != "" {
 		w.OnFailure = option.Some(workflow.StepName(d.Factory.OnFailure))
 	}
-	for i, s := range d.Factory.Steps {
+	var err error
+	if w.Steps, err = buildSteps(d.Factory.Steps, prompts); err != nil {
+		return workflow.Workflow{}, err
+	}
+	if p, ok := d.Planner.Get(); ok {
+		if w.Planner, err = buildSteps(p.Steps, prompts); err != nil {
+			return workflow.Workflow{}, fmt.Errorf("planner: %w", err)
+		}
+	}
+	w.Hash = hash(w)
+	return w, nil
+}
+
+func buildSteps(docs []StepDoc, prompts map[string][]byte) ([]workflow.Step, error) {
+	steps := make([]workflow.Step, len(docs))
+	for i, s := range docs {
 		step := workflow.Step{
 			Name: workflow.StepName(s.Name), Command: workflow.CommandKind(s.Command),
 			Model: s.Model, Tools: s.Tools, Writes: s.Writes, Resumes: s.Resumes,
@@ -83,14 +97,32 @@ func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
 		if s.Prompt != "" {
 			body, ok := prompts[s.Prompt]
 			if !ok {
-				return workflow.Workflow{}, fmt.Errorf("step %s: prompt file %q was not supplied", s.Name, s.Prompt)
+				return nil, fmt.Errorf("step %s: prompt file %q was not supplied", s.Name, s.Prompt)
 			}
 			step.Prompt = string(body)
 		}
-		w.Steps[i] = step
+		steps[i] = step
 	}
-	w.Hash = hash(w)
-	return w, nil
+	return steps, nil
+}
+
+func validatePlanner(steps []StepDoc) error {
+	if len(steps) == 0 {
+		return errors.New("planner.steps is empty")
+	}
+	seen := make(map[string]bool, len(steps))
+	for i, s := range steps {
+		switch {
+		case s.Name == "":
+			return fmt.Errorf("planner step %d has no name", i+1)
+		case seen[s.Name]:
+			return fmt.Errorf("planner step %s is repeated", s.Name)
+		case s.Command != "":
+			return fmt.Errorf("planner step %s: a planner step takes no command", s.Name)
+		}
+		seen[s.Name] = true
+	}
+	return nil
 }
 
 func (d Document) validate() error {
@@ -119,6 +151,11 @@ func (d Document) validate() error {
 			return fmt.Errorf("step %s: a command step takes no prompt, model or tools", s.Name)
 		}
 		seen[s.Name] = true
+	}
+	if p, ok := d.Planner.Get(); ok {
+		if err := validatePlanner(p.Steps); err != nil {
+			return err
+		}
 	}
 	if f := d.Factory.OnFailure; f != "" && !seen[f] {
 		return fmt.Errorf("factory.onFailure names %q, which is not a step", f)
