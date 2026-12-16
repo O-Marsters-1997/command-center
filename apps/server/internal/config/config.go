@@ -18,6 +18,7 @@ type Config struct {
 	// SpendLimit5h is the five-hour usage percentage that stops new spawns; 0 disables the limit.
 	SpendLimit5h     int
 	BoardPollSeconds int
+	Domain           string
 }
 
 const (

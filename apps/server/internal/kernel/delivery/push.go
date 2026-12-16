@@ -88,6 +88,33 @@ func firstMatch(patterns []string, path string) (string, bool) {
 	return "", false
 }
 
+func CheckPattern(pattern string) error {
+	var literal string
+	switch {
+	case strings.HasSuffix(pattern, "/**"):
+		literal = strings.TrimSuffix(pattern, "/**")
+	case strings.HasPrefix(pattern, "**/"):
+		literal = strings.TrimPrefix(pattern, "**/")
+		if strings.Contains(literal, "/") {
+			return fmt.Errorf("pattern %q: **/ takes a file name, not a path", pattern)
+		}
+	case strings.HasSuffix(pattern, "*"):
+		literal = strings.TrimSuffix(pattern, "*")
+		if strings.Contains(literal, "/") {
+			return fmt.Errorf("pattern %q: a trailing * matches a file name prefix, not a path", pattern)
+		}
+		if literal == "" {
+			return nil
+		}
+	default:
+		literal = pattern
+	}
+	if literal == "" || strings.ContainsAny(literal, "*?[") {
+		return fmt.Errorf("pattern %q: want an exact path, dir/**, **/name or a name prefix ending in *", pattern)
+	}
+	return nil
+}
+
 func denyMatch(pattern, path string) bool {
 	switch {
 	case strings.HasSuffix(pattern, "/**"):

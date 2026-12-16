@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +25,7 @@ type fileConfig struct {
 	MaxTurns          int      `toml:"max_turns"`
 	SpendLimit5h      int      `toml:"spend_limit_5h"`
 	BoardPollSeconds  int      `toml:"board_poll_seconds"`
+	Domain            string   `toml:"domain"`
 }
 
 func decodeFile(path string) (fileConfig, error) {
@@ -69,6 +71,7 @@ func resolve(f fileConfig, env Env) (Config, error) {
 		MaxTurns:          f.MaxTurns,
 		SpendLimit5h:      f.SpendLimit5h,
 		BoardPollSeconds:  f.BoardPollSeconds,
+		Domain:            cmp.Or(f.Domain, env.Domain),
 	}
 	if err := cfg.validate(); err != nil {
 		return Config{}, err

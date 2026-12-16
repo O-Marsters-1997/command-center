@@ -112,6 +112,55 @@ func TestPush(t *testing.T) {
 		}
 	})
 
+	t.Run("refuses a denied path whatever its name or history", func(t *testing.T) {
+		t.Parallel()
+		tests := []struct {
+			name   string
+			commit func(t *testing.T, worktree string)
+			want   string
+		}{
+			{
+				name: "non-ASCII name",
+				commit: func(t *testing.T, worktree string) {
+					t.Helper()
+					gittest.Commit(t, worktree, ".envé", "secret\n")
+				},
+				want: ".envé",
+			},
+			{
+				name: "added then deleted",
+				commit: func(t *testing.T, worktree string) {
+					t.Helper()
+					gittest.Commit(t, worktree, ".npmrc", "secret\n")
+					gittest.Run(t, worktree, "rm", "-q", ".npmrc")
+					gittest.Run(t, worktree, "commit", "-q", "-m", "drop secret")
+				},
+				want: ".npmrc",
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				f := newPushFixture(t)
+				tt.commit(t, f.Worktree)
+				f.seedAgentPush(t)
+				f.tick(t)
+
+				if gittest.HasRef(t, f.Origin, "refs/heads/cc-1") {
+					t.Error("origin has cc-1, want nothing pushed")
+				}
+				facts, err := f.Store.PushFacts(t.Context())
+				if err != nil {
+					t.Fatalf("PushFacts: %v", err)
+				}
+				fact := facts[derive.TicketURL(f.Ticket.URL)]
+				if !fact.Refused || len(fact.Denied) != 1 || fact.Denied[0].Path != tt.want {
+					t.Errorf("PushFacts() = %+v, want refused at %s", fact, tt.want)
+				}
+			})
+		}
+	})
+
 	t.Run("pushes a protected path", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
