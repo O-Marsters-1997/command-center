@@ -285,7 +285,11 @@ func TestWorkflow_Next_finalCheck(t *testing.T) {
 		want workflow.NextKind
 	}{
 		{"a passing check is done", check(workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1}), workflow.NextDone},
-		{"a skipped check is done", check(workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1, Skipped: true}), workflow.NextDone},
+		{
+			"a skipped check is done",
+			check(workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1, Skipped: true}),
+			workflow.NextDone,
+		},
 		{"a failing check parks", check(workflow.StepEvidence{ExitCode: option.Some(1), Commits: 1}), workflow.NextPark},
 	}
 	for _, tt := range tests {
