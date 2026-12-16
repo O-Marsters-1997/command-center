@@ -389,7 +389,7 @@ Two independent facts decide where a task sits before it runs: is it **unlocked*
 is it **authorised** (§4b). Neither alone starts anything.
 
 **Status is derived, not stored.** One pure function computes the label from the stored
-facts — launch membership, latest run's `(kind, outcome)`, latest push, verdict, unlock
+facts — launch membership, the factory outcome and its latest run's evidence, latest push, verdict, unlock
 result, base kind — and the page, the tests, and `events` all call it. That is what keeps
 the unlocked × authorised cross a real 2×2, lets `queued` say *why* (waiting on a base is
 hours-or-forever; waiting on a slot is seconds — the page must not render them alike), and
@@ -471,7 +471,7 @@ elapsed time render as plain text so a terminal session is a copy-paste away.
 The page shows **stack depth and merge order**, and — because a localhost page is invisible
 to the reviewer who actually merges — the app also writes the order where the reviewer is:
 **each stacked PR's body carries a "Merge after #N" line** (via `gh pr create --body`
-augmentation of `--fill`). `gh pr create --base` makes an ordinary PR, not a GitHub Stack
+augmentation of the factory's body). `gh pr create --base` makes an ordinary PR, not a GitHub Stack
 (Stacks exist only via the `gh stack` CLI — treepad ADR 0003), so without this line a
 reviewer sees a correct diff against a branch name they don't recognise and no ordering at
 all.
@@ -560,7 +560,7 @@ repo-shaped and a global list cannot cover it. The default set, applied to every
 repo: `.github/**`, **`.mergify.yml`** (repo root — outside `.github/`, and it is the file
 the app's own verdict predicate is transcribed from; an agent edit to it de-syncs invariants
 11–12 silently and its `label=bypass` + body-checkbox rule skips all checks, with the body
-half agent-writable via the app's own `--fill`), `CODEOWNERS`, `**/package.json` (six
+half writable by the factory, which supplies the PR body), `CODEOWNERS`, `**/package.json` (six
 tracked files match in `support-app`, two with postinstall hooks — root-equality misses
 them), lockfiles, `pnpm-workspace.yaml` (carries `patchedDependencies` — code injected into
 `node_modules` at install — and the registry the `.npmrc` token is sent to), `.npmrc`,
