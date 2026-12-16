@@ -223,7 +223,7 @@ export default function Settings() {
                       aria-current={!q() && s.id === current()?.id ? "page" : undefined}
                       class="flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-ui text-fg-2 no-underline hover:bg-hover hover:text-fg aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-fg max-phone:h-11"
                     >
-                      <Icon name={s.icon as IconName} />
+                      <Icon name={s.icon as IconName} class="size-[17px] text-fg-2" />
                       {s.label}
                     </a>
                   )}
@@ -247,7 +247,7 @@ export default function Settings() {
             </a>
           </header>
           <div class="overflow-y-auto">
-          <div data-part="st-content" class="mx-auto flex max-w-[720px] flex-col gap-9 px-8 pt-8 pb-24 max-phone:px-4 max-phone:pt-5 max-phone:pb-16">
+          <div data-part="st-content" class="mx-auto max-w-[720px] *:not-first:mt-9 px-8 pt-8 pb-24 max-phone:px-4 max-phone:pt-5 max-phone:pb-16">
             <Show
               when={q()}
               fallback={
