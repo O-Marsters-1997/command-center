@@ -274,7 +274,7 @@ func TestStore_WithdrawTicket(t *testing.T) {
 		}
 		at := testNow
 		if err := store.QueueLaunch(ctx, storepkg.LaunchRequest{
-			Ticket: ticket.URL, PromptHash: "hash-1", Group: "group-a", At: at,
+			Ticket: ticket.URL, PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: at,
 		}); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}

@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,6 +83,19 @@ func launchMemberHashes(t *testing.T, dsn string) map[string]string {
 	return hashes
 }
 
+func publishRevision(t *testing.T, dsn, name string, revision int) {
+	t.Helper()
+	db := openRawDB(t, dsn)
+	if _, err := db.Exec(`INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, source, created_at)
+		SELECT workflow, $2, hash || '-next', max_fix_rounds, source, created_at
+		FROM workflow_revisions WHERE workflow = $1 AND revision = 1`, name, revision); err != nil {
+		t.Fatalf("insert %s r%d: %v", name, revision, err)
+	}
+	if _, err := db.Exec(`UPDATE workflows SET revision = $2 WHERE name = $1`, name, revision); err != nil {
+		t.Fatalf("publish %s r%d: %v", name, revision, err)
+	}
+}
+
 func TestStore_ApplyLaunchIntents(t *testing.T) {
 	t.Parallel()
 
@@ -91,10 +105,10 @@ func TestStore_ApplyLaunchIntents(t *testing.T) {
 		store := openStoreAt(t, dsn)
 		launchTickets(t, store, "sandbox://CC-1", "sandbox://CC-2")
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testNow,
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: testNow,
 		})
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-2", PromptHash: "hash-2", Group: "group-a", At: testNow,
+			Ticket: "sandbox://CC-2", PromptHash: "hash-2", Group: "group-a", Workflow: defaultRef, At: testNow,
 		})
 		applyLaunches(t, store, testNow.Add(time.Second))
 
@@ -116,10 +130,10 @@ func TestStore_ApplyLaunchIntents(t *testing.T) {
 		store := openStore(t)
 		launchTickets(t, store, "sandbox://CC-1", "sandbox://CC-2")
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testNow,
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: testNow,
 		})
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-2", PromptHash: "hash-2", Group: "group-b", At: testNow,
+			Ticket: "sandbox://CC-2", PromptHash: "hash-2", Group: "group-b", Workflow: defaultRef, At: testNow,
 		})
 		applyLaunches(t, store, testNow.Add(time.Second))
 
@@ -128,12 +142,67 @@ func TestStore_ApplyLaunchIntents(t *testing.T) {
 		}
 	})
 
+	t.Run("pins the confirmed revision though a newer one was applied before the tick", func(t *testing.T) {
+		t.Parallel()
+		dsn := cctest.DSN(t)
+		store := openStoreAt(t, dsn)
+		launchTickets(t, store, "sandbox://CC-1")
+		queueLaunch(t, store, storepkg.LaunchRequest{
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: testNow,
+		})
+		publishRevision(t, dsn, defaultRef.Name, 2)
+		applyLaunches(t, store, testNow.Add(time.Second))
+
+		if got := readMemberships(t, store)["sandbox://CC-1"].Workflow; got != defaultRef {
+			t.Errorf("LaunchMemberships()[CC-1].Workflow = %+v, want the confirmed %+v", got, defaultRef)
+		}
+	})
+
+	t.Run("refuses a group whose revision is not published and launches the rest", func(t *testing.T) {
+		t.Parallel()
+		dsn := cctest.DSN(t)
+		store := openStoreAt(t, dsn)
+		launchTickets(t, store, "sandbox://CC-1", "sandbox://CC-2")
+		queueLaunch(t, store, storepkg.LaunchRequest{
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a",
+			Workflow: workflow.Ref{Name: defaultRef.Name, Revision: 99}, At: testNow,
+		})
+		queueLaunch(t, store, storepkg.LaunchRequest{
+			Ticket: "sandbox://CC-2", PromptHash: "hash-2", Group: "group-b", Workflow: defaultRef, At: testNow,
+		})
+		applyLaunches(t, store, testNow.Add(time.Second))
+
+		memberships := readMemberships(t, store)
+		if got, ok := memberships["sandbox://CC-1"]; ok {
+			t.Errorf("LaunchMemberships()[CC-1] = %+v, want none for an unpublished revision", got)
+		}
+		if memberships["sandbox://CC-2"].LaunchID == 0 {
+			t.Errorf("LaunchMemberships()[CC-2] = %+v, want launched", memberships["sandbox://CC-2"])
+		}
+		var outcome, detail string
+		if err := openRawDB(t, dsn).QueryRow(
+			`SELECT outcome, detail FROM intents WHERE ticket_id = 'sandbox://CC-1'`,
+		).Scan(&outcome, &detail); err != nil {
+			t.Fatalf("read CC-1 launch intent: %v", err)
+		}
+		if outcome != string(derive.IntentFailed) || !strings.Contains(detail, "v0 r99") {
+			t.Errorf("CC-1 launch intent = %s %q, want failed naming v0 r99", outcome, detail)
+		}
+		refused := false
+		for _, e := range readEvents(t, store) {
+			refused = refused || strings.Contains(e.Detail, "v0 r99")
+		}
+		if !refused {
+			t.Errorf("Events() = %+v, want one naming the refused v0 r99", readEvents(t, store))
+		}
+	})
+
 	t.Run("is idempotent once consumed", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		launchTickets(t, store, "sandbox://CC-1")
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testNow,
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: testNow,
 		})
 		applyLaunches(t, store, testNow.Add(time.Second))
 		applyLaunches(t, store, testNow.Add(2*time.Second))
@@ -159,7 +228,7 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		store := openStore(t)
 		launchTickets(t, store, "sandbox://CC-1", "sandbox://CC-2")
 		for _, ticket := range []string{"sandbox://CC-1", "sandbox://CC-2"} {
-			queueLaunch(t, store, storepkg.LaunchRequest{Ticket: ticket, PromptHash: "hash", Group: "group-a", At: testNow})
+			queueLaunch(t, store, storepkg.LaunchRequest{Ticket: ticket, PromptHash: "hash", Group: "group-a", Workflow: defaultRef, At: testNow})
 		}
 		applyLaunches(t, store, testNow.Add(time.Second))
 
@@ -180,10 +249,10 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
 		queueLaunch(t, store, storepkg.LaunchRequest{
 			Ticket: "sandbox://CC-1", PromptHash: "hash", Group: "group-a",
-			Context: "prefer table tests", Choice: choice, Workflow: "v1", At: testNow,
+			Context: "prefer table tests", Choice: choice, Workflow: workflow.Ref{Name: "v1", Revision: 1}, At: testNow,
 		})
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", At: testNow,
+			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", Workflow: defaultRef, At: testNow,
 		})
 		applyLaunches(t, store, testNow.Add(time.Second))
 
@@ -206,13 +275,13 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		store := openStore(t)
 		const ticket = "sandbox://CC-1"
 		launchTickets(t, store, ticket)
-		queueLaunch(t, store, storepkg.LaunchRequest{Ticket: ticket, PromptHash: "hash-1", Group: "group-a", At: testNow})
+		queueLaunch(t, store, storepkg.LaunchRequest{Ticket: ticket, PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: testNow})
 		applyLaunches(t, store, testNow.Add(time.Second))
 		if err := store.DisarmTicket(t.Context(), ticket); err != nil {
 			t.Fatalf("DisarmTicket(%s): %v", ticket, err)
 		}
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: ticket, PromptHash: "hash-2", Group: "group-b", At: testNow.Add(3 * time.Second),
+			Ticket: ticket, PromptHash: "hash-2", Group: "group-b", Workflow: defaultRef, At: testNow.Add(3 * time.Second),
 		})
 		applyLaunches(t, store, testNow.Add(4*time.Second))
 
@@ -232,7 +301,7 @@ func TestStore_DisarmTicket(t *testing.T) {
 		}
 		for _, ticket := range tickets {
 			queueLaunch(t, store, storepkg.LaunchRequest{
-				Ticket: ticket.URL, PromptHash: "hash", Group: "group-a", At: testNow,
+				Ticket: ticket.URL, PromptHash: "hash", Group: "group-a", Workflow: defaultRef, At: testNow,
 			})
 		}
 		applyLaunches(t, store, testNow.Add(time.Second))
@@ -262,7 +331,7 @@ func TestStore_DisarmTicket(t *testing.T) {
 		}
 
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", At: testNow.Add(2 * time.Second),
+			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", Workflow: defaultRef, At: testNow.Add(2 * time.Second),
 		})
 		applyLaunches(t, store, testNow.Add(3*time.Second))
 		if got := readMemberships(t, store)["sandbox://CC-2"]; got.LaunchID == 0 {
@@ -309,7 +378,7 @@ func TestStore_FeatureFirstLaunch(t *testing.T) {
 		at     time.Time
 	}{{"sandbox://CC-2", later}, {"sandbox://CC-1", first}} {
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: launch.ticket, PromptHash: "hash", Group: launch.ticket, At: launch.at,
+			Ticket: launch.ticket, PromptHash: "hash", Group: launch.ticket, Workflow: defaultRef, At: launch.at,
 		})
 		applyLaunches(t, store, launch.at)
 	}

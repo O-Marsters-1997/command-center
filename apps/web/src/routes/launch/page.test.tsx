@@ -127,6 +127,7 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   const body = init?.body as URLSearchParams;
   expect(body.getAll("ticket")).toEqual(["a"]);
   expect(body.getAll("hash")).toEqual(["a hash-a"]);
+  expect(body.getAll("factory")).toEqual(["a v1 3"]);
   expect(body.get("model")).toBe("sonnet");
 });
 

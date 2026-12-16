@@ -250,6 +250,13 @@ func deriveWorkflowPass(t *testing.T) {
 			if inFlight := got.Next.Kind == workflow.NextRun && got.Next.Step.IsSome(); inFlight != tt.wantFlown {
 				t.Errorf("Next runs a step = %t, want %t", inFlight, tt.wantFlown)
 			}
+			wantPass := tt.launched
+			if tt.ran != (workflow.Ref{}) {
+				wantPass = tt.ran
+			}
+			if got.Workflow != wantPass {
+				t.Errorf("Entry.Workflow = %+v, want the pass's %+v", got.Workflow, wantPass)
+			}
 		})
 	}
 }

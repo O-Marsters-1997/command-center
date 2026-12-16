@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -493,31 +492,9 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "%w", err)
 	}
-	heads, err := s.reconcile.CurrentWorkflows(r.Context())
+	workflows, err := s.confirmedWorkflows(ctx, r, requested)
 	if err != nil {
-		return fmt.Errorf("list workflows: %w", err)
-	}
-	workflows := map[string]string{}
-	if override := r.FormValue("workflow"); override != "" {
-		for _, u := range requested {
-			workflows[u] = override
-		}
-	} else {
-		resolved, err := s.view.ResolveTickets(ctx, requested)
-		if err != nil {
-			return fmt.Errorf("resolve workflows: %w", err)
-		}
-		for u, res := range resolved {
-			workflows[u] = res.Workflow.Name
-		}
-	}
-	for _, workflow := range slices.Compact(slices.Sorted(maps.Values(workflows))) {
-		if !slices.ContainsFunc(heads, func(ref reconcile.WorkflowRef) bool { return ref.Name == workflow }) {
-			return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
-		}
-		if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {
-			return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
-		}
+		return err
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
 	base, err := snap.Preview(derive.TicketURLs(requested), "")
@@ -540,20 +517,20 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		hashes[string(row.Ticket.URL)] = row.PromptHash
 	}
 
-	groups := map[string]string{}
+	groups := map[reconcile.WorkflowRef]string{}
 	now := s.clock.Now()
 	for _, ticketURL := range requested {
-		name := workflows[ticketURL]
-		group, ok := groups[name]
+		ref := workflows[ticketURL]
+		group, ok := groups[ref]
 		if !ok {
 			if group, err = randomGroup(); err != nil {
 				return fmt.Errorf("pick launch group: %w", err)
 			}
-			groups[name] = group
+			groups[ref] = group
 		}
 		launch := reconcile.LaunchRequest{
 			Ticket: ticketURL, PromptHash: hashes[ticketURL], Group: group,
-			Context: launchContext, Choice: choice, Workflow: name, At: now,
+			Context: launchContext, Choice: choice, Workflow: ref, At: now,
 		}
 		if err := s.reconcile.QueueLaunch(ctx, launch); err != nil {
 			return fmt.Errorf("queue launch intent: %w", err)

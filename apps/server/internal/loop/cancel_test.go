@@ -15,7 +15,7 @@ func TestCancel(t *testing.T) {
 		withTickets(sandboxTicket("1"), sandboxTicket("2"), sandboxTicket("3"), sandboxTicket("4")))
 	for _, ticket := range f.Tickets {
 		launch := storepkg.LaunchRequest{
-			Ticket: ticket.URL, PromptHash: composeHash(ticket.URL), Group: "group-a", At: testAt,
+			Ticket: ticket.URL, PromptHash: composeHash(ticket.URL), Group: "group-a", Workflow: reconciletest.DefaultRef, At: testAt,
 		}
 		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunchIntent(%s): %v", ticket.URL, err)
