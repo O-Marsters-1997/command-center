@@ -96,7 +96,6 @@ type SessionPage struct {
 	AwaitingInput  bool                   `json:"awaiting_input"`
 	FollowUp       bool                   `json:"follow_up"`
 	FixCI          bool                   `json:"fix_ci"`
-	FixCIPrompt    string                 `json:"fix_ci_prompt"`
 	HasLog         bool                   `json:"has_log"`
 	Worked         transcripts.WorkedLine `json:"worked"`
 	Machine        string                 `json:"machine"`
@@ -441,7 +440,6 @@ func (r *Reader) Session(
 		AwaitingInput:  row.AwaitingInput(),
 		FollowUp:       row.FollowUpAvailable(),
 		FixCI:          row.FixCI(),
-		FixCIPrompt:    row.FixCIPrompt(),
 		HasLog:         row.LogPath != "",
 		Worked:         row.Log.Worked,
 		ProtectedLinks: row.ProtectedLinks(),

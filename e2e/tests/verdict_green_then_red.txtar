@@ -37,12 +37,15 @@ stdout -count=1 'verdict_transition'
 
 cc-fake-gh-head verdict-one-red cc-1-x
 exec cc tick --count 1
-exec cc request GET /api/tickets
-stdout '"label":"Checks failing"'
-stdout 'required check failed: CI'
 exec cc request GET /api/events
 stdout -count=2 'verdict_transition'
 stdout '"Kind":"verdict_transition","Detail":"ci_failed'
+
+# Red CI goes to the factory as input: a second agent run starts on the same ticket, and
+# Command Centre never reruns the check itself.
+cc-wait agent.log 'commits.sh .*repo-cc-1-x' 2
+grep '## Failed CI' $WORK/cc-data/state/runs/2.prompt
+! grep 'run rerun' $WORK/gh.log
 
 cc-fake-gh verdict-foreign-head
 exec cc tick --count 1

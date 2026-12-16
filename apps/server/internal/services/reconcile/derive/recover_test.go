@@ -34,8 +34,9 @@ func TestSnapshot_AutoFollowUps(t *testing.T) {
 		{name: "second round after the first", check: failed(2), history: derive.AutoHistory{Rounds: 1, LastTip: "old"},
 			want:      []derive.AutoFollowUp{{Ticket: first.URL, Cause: derive.CauseCIFailed, Tip: "tip"}},
 			wantState: derive.CIFailed},
-		{name: "failed once is still a rerun", check: failed(1), wantState: derive.CIFailed},
-		{name: "attempt unread", check: failed(0), wantState: derive.CIFailed},
+		{name: "failed once", check: failed(1),
+			want:      []derive.AutoFollowUp{{Ticket: first.URL, Cause: derive.CauseCIFailed, Tip: "tip"}},
+			wantState: derive.CIFailed},
 		{name: "round already run for this tip", check: failed(2),
 			history: derive.AutoHistory{Rounds: 1, LastTip: "tip"}, wantState: derive.CIFailed},
 		{name: "rounds spent park the ticket", check: failed(2),
@@ -236,54 +237,5 @@ func TestSnapshot_ParkedLocksItsDependents(t *testing.T) {
 		if tr.Kind == derive.TransitionParked {
 			t.Errorf("recorded park produced %v, want none", tr)
 		}
-	}
-}
-
-func TestSnapshot_Reruns(t *testing.T) {
-	t.Parallel()
-	first := ticket("1", "cc-1")
-	const lintURL = "https://github.com/o/r/actions/runs/1/job/2"
-	const buildURL = "https://github.com/o/r/actions/runs/3/job/4"
-	failed := func(url string, attempt int) derive.CheckState {
-		return derive.CheckState{Status: "COMPLETED", Conclusion: "FAILURE", DetailsURL: url, Attempt: attempt}
-	}
-
-	tests := []struct {
-		name  string
-		state derive.PRState
-		check map[string]derive.CheckState
-		want  []derive.Rerun
-	}{
-		{name: "failed on attempt 1", state: derive.Open,
-			check: map[string]derive.CheckState{"Lint": failed(lintURL, 1)},
-			want:  []derive.Rerun{{Ticket: first.URL, DetailsURL: lintURL}}},
-		{name: "failed checks list in name order", state: derive.Open,
-			check: map[string]derive.CheckState{"Lint": failed(lintURL, 1), "Build": failed(buildURL, 1)},
-			want: []derive.Rerun{
-				{Ticket: first.URL, DetailsURL: buildURL}, {Ticket: first.URL, DetailsURL: lintURL},
-			}},
-		{name: "failed on attempt 2 is never rerun", state: derive.Open,
-			check: map[string]derive.CheckState{"Lint": failed(lintURL, 2)}},
-		{name: "attempt unread", state: derive.Open,
-			check: map[string]derive.CheckState{"Lint": failed(lintURL, 0)}},
-		{name: "passed on attempt 1", state: derive.Open,
-			check: map[string]derive.CheckState{
-				"Lint": {Status: "COMPLETED", Conclusion: "SUCCESS", DetailsURL: lintURL, Attempt: 1},
-			}},
-		{name: "still running", state: derive.Open,
-			check: map[string]derive.CheckState{"Lint": {Status: "IN_PROGRESS", DetailsURL: lintURL, Attempt: 1}}},
-		{name: "merged PR", state: derive.Merged,
-			check: map[string]derive.CheckState{"Lint": failed(lintURL, 1)}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			obs := derive.NewObservation(time.Time{})
-			obs.PRs[key(first.Branch)] = derive.PR{Number: 1, State: tt.state, Checks: tt.check}
-			snap := deriveSnap(derive.Rules{}, derive.Input{Tickets: []derive.Ticket{first}, Obs: obs})
-			if diff := cmp.Diff(tt.want, snap.Reruns(), cmpopts.EquateEmpty()); diff != "" {
-				t.Errorf("Reruns() mismatch (-want +got):\n%s", diff)
-			}
-		})
 	}
 }

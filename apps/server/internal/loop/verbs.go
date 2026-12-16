@@ -64,13 +64,19 @@ func (l *Loop) applyFollowUpIntents(
 			return failedWith(untrackedTicket), nil
 		}
 		picked := reconcile.DecodeFollowUpPayload(intent.Payload)
-		return l.followUpOne(ctx, snap, t, ticket, picked, derive.CauseNone)
+		in := reconcile.Input{Kind: reconcile.InputMessage, Message: picked.Message}
+		if len(picked.Comments) > 0 {
+			in.Kind = reconcile.InputReviewComments
+			in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
+		}
+		return l.followUpOne(ctx, snap, t, ticket, picked, in, derive.CauseNone, nil)
 	})
 }
 
 func (l *Loop) followUpOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
-	picked reconcile.FollowUpPayload, cause derive.FollowUpCause,
+	picked reconcile.FollowUpPayload, in reconcile.Input, cause derive.FollowUpCause,
+	ciLog func(derive.Entry) (string, error),
 ) (handled, error) {
 	url := derive.TicketURL(ticket.URL)
 	if t.obs.Runs[url].Alive {
@@ -89,18 +95,20 @@ func (l *Loop) followUpOne(
 	if err != nil {
 		return handled{}, err
 	}
-	in := reconcile.Input{Kind: reconcile.InputMessage, Message: picked.Message}
-	if len(picked.Comments) > 0 {
-		in.Kind = reconcile.InputReviewComments
-		in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
-	}
 	next := begin.workflow.Next(t.input.Passes[url], in)
 	if next.Kind != reconcile.NextRun {
 		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused,
 			cmp.Or(string(next.Reason), "the factory has no step to take this input"))
 	}
 	var logs string
-	if launched.State.FailingChecks() {
+	switch {
+	case ciLog != nil:
+		log, err := ciLog(launched)
+		if err != nil {
+			return handled{}, err
+		}
+		next.Input.CILog = option.Some(log)
+	case launched.State.FailingChecks():
 		if logs, err = l.failedLogs(ctx, ticket, launched, t.obs); err != nil {
 			return handled{}, err
 		}
