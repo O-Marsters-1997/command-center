@@ -266,3 +266,34 @@ func TestWorkflow_Next_pullRequest(t *testing.T) {
 		}
 	})
 }
+
+func TestWorkflow_Next_finalCheck(t *testing.T) {
+	t.Parallel()
+
+	w := workflow.Workflow{Steps: []workflow.Step{
+		{Name: "implement"},
+		{Name: "check", Command: workflow.CommandVerify},
+	}}
+	implement := workflow.StepRun{Step: "implement", Evidence: workflow.StepEvidence{Commits: 1}}
+	check := func(e workflow.StepEvidence) []workflow.StepRun {
+		return []workflow.StepRun{implement, {Step: "check", Evidence: e}}
+	}
+
+	tests := []struct {
+		name string
+		pass []workflow.StepRun
+		want workflow.NextKind
+	}{
+		{"a passing check is done", check(workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1}), workflow.NextDone},
+		{"a skipped check is done", check(workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1, Skipped: true}), workflow.NextDone},
+		{"a failing check parks", check(workflow.StepEvidence{ExitCode: option.Some(1), Commits: 1}), workflow.NextPark},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := w.Next(tt.pass, workflow.Input{}); got.Kind != tt.want {
+				t.Errorf("Next kind = %v, want %v", got.Kind, tt.want)
+			}
+		})
+	}
+}

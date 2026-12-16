@@ -113,7 +113,7 @@ func TestDispose(t *testing.T) {
 			wantEvent   storepkg.EventKind
 		}{
 			{name: "no commits parks", wantVerdict: "failed", wantEvent: storepkg.EventFactoryParked},
-			{name: "a commit finishes", commit: true, wantVerdict: "passed", wantEvent: storepkg.EventFactoryDone},
+			{name: "a commit hands on to the check", commit: true, wantVerdict: "passed", wantEvent: storepkg.EventStepQueued},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {

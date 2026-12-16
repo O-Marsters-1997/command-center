@@ -6,6 +6,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
@@ -184,6 +185,14 @@ func statusLatestRunOutcome(t *testing.T) {
 			}),
 			wantState: derive.IssueClosed,
 			reasonHas: []string{"no commits", "issue is closed"},
+		},
+		{
+			name: "a failed step whose issue is closed derives issue closed rather than parked",
+			latestRun: option.Some(derive.RunFact{
+				Alive: false, Outcome: option.Some(derive.OutcomeFailed), IssueClosed: true,
+				Next: option.Some(workflow.Next{Kind: workflow.NextPark, Reason: "step check ended failed"}),
+			}),
+			wantState: derive.IssueClosed,
 		},
 		{
 			name: "a dead run with commits derives push pending",

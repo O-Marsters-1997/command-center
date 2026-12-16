@@ -276,6 +276,9 @@ func (l *Loop) outcomeFor(
 		}
 		return derive.OutcomeFailed, commits, nil
 	}
+	if known && step.Command != reconcile.CommandNone && exitCode != option.Some(0) {
+		return derive.OutcomeFailed, commits, nil
+	}
 	return derive.Disposition(commits), commits, nil
 }
 

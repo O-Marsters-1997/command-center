@@ -170,7 +170,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	switch {
 	case last.Evidence.Asked:
 		return park(last.Step, last.Evidence)
-	case final && last.Evidence.Commits > 0:
+	case final && last.Evidence.Commits > 0 && (cur.Unwrap().Command == CommandNone || passed):
 		return Next{Kind: NextDone, PR: w.pullRequestOf(pass)}
 	case final:
 		return park(last.Step, last.Evidence)
