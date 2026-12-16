@@ -67,6 +67,9 @@ func (l *Loop) requestPlanChanges(ctx context.Context, feature, note string) (ha
 	spec := fmt.Sprintf("%s\n\n## Changes requested on version %d\n\n%s\n\n## Version %d\n\n```json\n%s\n```\n",
 		plan.Spec, plan.Version, note, plan.Version, previous)
 	if _, _, err := l.reconcile.StartPlan(ctx, feature, plan.SpecRef, spec, plan.Workflow, now); err != nil {
+		if restoreErr := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanDiscarded, reconcile.PlanProposed, now); restoreErr != nil {
+			return handled{}, errors.Join(err, restoreErr)
+		}
 		return failedWith(err.Error()), nil
 	}
 	return succeeded, nil
@@ -87,6 +90,9 @@ func (l *Loop) approvePlan(ctx context.Context, in derive.Input, feature string)
 		return handled{}, err
 	}
 	if err := l.repos.FilePlan(ctx, feature, *plan.File); err != nil {
+		if restoreErr := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanApproved, reconcile.PlanProposed, now); restoreErr != nil {
+			return handled{}, errors.Join(err, restoreErr)
+		}
 		return failedWith(err.Error()), nil
 	}
 	if err := l.reconcile.DecidePlan(ctx, plan.ID, reconcile.PlanApproved, reconcile.PlanFiled, now); err != nil {
