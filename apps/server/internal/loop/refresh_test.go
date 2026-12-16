@@ -515,6 +515,7 @@ func TestRefresh(t *testing.T) {
 		}
 
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
+		cfg.MaxAgents = 0
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 		runOnce(t, lp)
 		runOnce(t, lp)
@@ -567,6 +568,7 @@ func TestRefresh(t *testing.T) {
 		}
 
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
+		cfg.MaxAgents = 0
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 		runOnce(t, lp)
 		runOnce(t, lp)
@@ -758,7 +760,7 @@ func TestRefresh(t *testing.T) {
 		t.Parallel()
 		root, repoPath := repoWithOrigin(t)
 		fake := &runnertest.Runner{}
-		c := newConflictFixtureWith(t, root, repoPath, testAt, fake, nil)
+		c := newConflictFixtureWith(t, root, repoPath, testAt, fake, nil, 1)
 		c.tick(t)
 		c.tick(t)
 
@@ -771,8 +773,8 @@ func TestRefresh(t *testing.T) {
 		if hasEvent(reconciletest.Events(t, c.store, ""), storepkg.EventRefreshRefused, "") {
 			t.Error("Events() has refresh_refused, want none: it would hide the recorded conflict")
 		}
-		if got := len(fake.Spawns()); got != 0 {
-			t.Errorf("spawns across the conflict ticks = %d, want 0: conflict feedback is not wired yet", got)
+		if got := len(fake.Spawns()); got != 1 {
+			t.Errorf("spawns across the conflict ticks = %d, want 1: one run per tip pair", got)
 		}
 	})
 }

@@ -44,11 +44,11 @@ type conflictFixture struct {
 
 func newConflictFixture(t *testing.T, root, repoPath string, at time.Time) conflictFixture {
 	t.Helper()
-	return newConflictFixtureWith(t, root, repoPath, at, runner.ProcessRunner{}, nil)
+	return newConflictFixtureWith(t, root, repoPath, at, runner.ProcessRunner{}, nil, 0)
 }
 
 func newConflictFixtureWith(
-	t *testing.T, root, repoPath string, at time.Time, rn runner.Runner, verify []string,
+	t *testing.T, root, repoPath string, at time.Time, rn runner.Runner, verify []string, agents int,
 ) conflictFixture {
 	t.Helper()
 	store := openStore(t)
@@ -77,6 +77,7 @@ func newConflictFixtureWith(
 		return obs, nil
 	}
 	cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
+	cfg.MaxAgents = agents
 	clock := fixedClock(at.Add(time.Minute))
 	return conflictFixture{
 		f: f, aliveRuns: aliveRuns, store: store,
