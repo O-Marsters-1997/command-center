@@ -104,18 +104,19 @@ func (q *Queries) FeatureFirstLaunch(ctx context.Context, feature string) (time.
 
 const insertLaunch = `-- name: InsertLaunch :one
 INSERT INTO launches (created_at, state, context, model, effort, workflow, workflow_revision)
-SELECT $1, 'active', $2, $3, $4, w.name, w.revision
-FROM workflows w
-WHERE w.name = COALESCE(NULLIF($5::text, ''), 'v0')
+SELECT $1, 'active', $2, $3, $4, r.workflow, r.revision
+FROM workflow_revisions r
+WHERE r.workflow = $5 AND r.revision = $6
 RETURNING id
 `
 
 type InsertLaunchParams struct {
-	CreatedAt time.Time
-	Context   string
-	Model     sql.NullString
-	Effort    sql.NullString
-	Workflow  string
+	CreatedAt        time.Time
+	Context          string
+	Model            sql.NullString
+	Effort           sql.NullString
+	Workflow         string
+	WorkflowRevision int32
 }
 
 func (q *Queries) InsertLaunch(ctx context.Context, arg InsertLaunchParams) (int64, error) {
@@ -125,6 +126,7 @@ func (q *Queries) InsertLaunch(ctx context.Context, arg InsertLaunchParams) (int
 		arg.Model,
 		arg.Effort,
 		arg.Workflow,
+		arg.WorkflowRevision,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -216,4 +218,20 @@ func (q *Queries) ListLaunchTickets(ctx context.Context, maxRows int32) ([]ListL
 		return nil, err
 	}
 	return items, nil
+}
+
+const refuseLaunchIntents = `-- name: RefuseLaunchIntents :exec
+UPDATE intents SET outcome = 'failed', detail = $1, finished_at = $2
+WHERE id IN (SELECT jsonb_array_elements_text($3::jsonb)::bigint)
+`
+
+type RefuseLaunchIntentsParams struct {
+	Detail sql.NullString
+	At     sql.NullTime
+	Ids    json.RawMessage
+}
+
+func (q *Queries) RefuseLaunchIntents(ctx context.Context, arg RefuseLaunchIntentsParams) error {
+	_, err := q.db.ExecContext(ctx, refuseLaunchIntents, arg.Detail, arg.At, arg.Ids)
+	return err
 }

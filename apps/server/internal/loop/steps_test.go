@@ -12,16 +12,19 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 )
+
+var v1Ref = reconcile.WorkflowRef{Name: "v1", Revision: 1}
 
 func TestWorkflowPass(t *testing.T) {
 	t.Parallel()
 
 	f := newLoopFixture(t)
 	url := f.Tickets[0].URL
-	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: "v1"}
+	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: v1Ref}
 	if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", url, err)
 	}
@@ -128,7 +131,7 @@ func TestWorkflowPass_skipsCommandStepsWithoutACommand(t *testing.T) {
 
 	f := newLoopFixture(t)
 	url := f.Tickets[0].URL
-	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: "v1"}
+	launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: v1Ref}
 	if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunch(%q): %v", url, err)
 	}

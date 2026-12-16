@@ -9,6 +9,8 @@ type Option func(*Deps)
 
 func WithForge(f forge) Option { return func(d *Deps) { d.Forge = f } }
 
+func WithReconcile(r reconciler) Option { return func(d *Deps) { d.Reconcile = r } }
+
 func WithWorktrees(w worktrees) Option { return func(d *Deps) { d.Worktrees = w } }
 
 func WithNotifier(n notifier) Option { return func(d *Deps) { d.Notifier = n } }

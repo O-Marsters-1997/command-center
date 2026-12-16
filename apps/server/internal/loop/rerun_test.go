@@ -6,16 +6,98 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
-
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
+
+const v0Revised = `apiVersion: ccx/v1
+kind: Workflow
+name: v0
+factory:
+  messages: implement
+  steps:
+    - name: implement
+      resumes: false
+`
+
+func ranOnRevisionOne(t *testing.T) (*pushFixture, *factory.Module) {
+	t.Helper()
+	f := newPushFixture(t)
+	fac := factory.New(cctest.Pool(f.Store), time.Now)
+	runID, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
+		Ticket: f.Ticket.URL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef, Step: "implement",
+	})
+	if err != nil {
+		t.Fatalf("InsertSessionRunSkeleton: %v", err)
+	}
+	if err := f.Store.RecordSpawn(t.Context(), storepkg.Spawn{
+		RunID: derive.RunID(runID), Pgid: 111, StartedAt: testAt, LogPath: "/state/runs/1.jsonl",
+	}); err != nil {
+		t.Fatalf("RecordSpawn: %v", err)
+	}
+	if err := f.Store.RecordDisposition(t.Context(), storepkg.Disposition{
+		RunID: derive.RunID(runID), Outcome: derive.OutcomeFailed, ExitCode: option.Some(1),
+		Cost: option.None[float64](), EndedAt: testAt,
+	}); err != nil {
+		t.Fatalf("RecordDisposition: %v", err)
+	}
+	applied, err := fac.Apply(t.Context(), factory.ApplyInput{Document: []byte(v0Revised)})
+	if err != nil || applied.Revision != 2 {
+		t.Fatalf("Apply(v0 revised) = %+v, %v, want revision 2", applied, err)
+	}
+	return f, fac
+}
+
+func tickWithFactory(t *testing.T, f *pushFixture, fac *factory.Module) workflow.Ref {
+	t.Helper()
+	rec := reconcile.New(f.Store, noSpend{}, f.cfg, fac)
+	f.reset(testAt.Add(time.Second), &runnertest.Runner{}, loop.WithReconcile(rec))
+	f.tick(t)
+	latest, err := f.Store.LatestRunsByTicket(t.Context())
+	if err != nil {
+		t.Fatalf("LatestRunsByTicket: %v", err)
+	}
+	return latest[derive.TicketURL(f.Ticket.URL)].Workflow
+}
 
 func TestReRun(t *testing.T) {
 	t.Parallel()
+
+	t.Run("a re-run after a new apply starts its pass on the current revision", func(t *testing.T) {
+		t.Parallel()
+		f, fac := ranOnRevisionOne(t)
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
+			Ticket: f.Ticket.URL, Verb: derive.VerbReRun, At: testAt.Add(time.Second),
+		})
+		want := workflow.Ref{Name: "v0", Revision: 2}
+		if got := tickWithFactory(t, f, fac); got != want {
+			t.Errorf("re-run workflow = %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("a re-run resolves the ticket's binding afresh", func(t *testing.T) {
+		t.Parallel()
+		f, fac := ranOnRevisionOne(t)
+		toV1 := factory.Binding{Level: factory.LevelRepo, Target: f.Ticket.Repo, Workflow: "v1"}
+		if err := fac.Bind(t.Context(), toV1); err != nil {
+			t.Fatalf("Bind(repo → v1): %v", err)
+		}
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
+			Ticket: f.Ticket.URL, Verb: derive.VerbReRun, At: testAt.Add(time.Second),
+		})
+		if got := tickWithFactory(t, f, fac); got.Name != "v1" {
+			t.Errorf("re-run workflow = %+v, want the newly bound v1", got)
+		}
+	})
+
 	tests := []struct {
 		name     string
 		prepare  func(t *testing.T, f *pushFixture)

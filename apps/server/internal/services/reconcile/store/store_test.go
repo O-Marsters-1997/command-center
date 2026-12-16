@@ -185,7 +185,7 @@ func TestOpenStore(t *testing.T) {
 		q := u.Query()
 		q.Set("statement_timeout", "100")
 		u.RawQuery = q.Encode()
-		store := openStoreAt(t, u.String())
+		store := openStoreAt(t, u.String(), storepkg.SkipMigrate())
 
 		lock, err := openRawDB(t, dsn).BeginTx(context.WithoutCancel(t.Context()), nil)
 		if err != nil {
@@ -274,7 +274,7 @@ func TestStore_WithdrawTicket(t *testing.T) {
 		}
 		at := testNow
 		if err := store.QueueLaunch(ctx, storepkg.LaunchRequest{
-			Ticket: ticket.URL, PromptHash: "hash-1", Group: "group-a", At: at,
+			Ticket: ticket.URL, PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: at,
 		}); err != nil {
 			t.Fatalf("QueueLaunchIntent: %v", err)
 		}

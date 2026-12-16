@@ -64,7 +64,7 @@ type LaunchRequest struct {
 	Group      string
 	Context    string
 	Choice     workflow.AgentChoice
-	Workflow   string
+	Workflow   workflow.Ref
 	At         time.Time
 }
 

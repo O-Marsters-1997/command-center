@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -98,6 +99,17 @@ func followUpAfterAgentRun(t *testing.T, tc followUpCase) followUpResult {
 
 func TestFollowUp(t *testing.T) {
 	t.Parallel()
+
+	t.Run("a follow-up after a new apply keeps the pass's revision", func(t *testing.T) {
+		t.Parallel()
+		f, fac := ranOnRevisionOne(t)
+		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
+			Ticket: f.Ticket.URL, Verb: derive.VerbFollowUp, Payload: "fix the test", At: testAt.Add(time.Second),
+		})
+		if got := tickWithFactory(t, f, fac); got != defaultRef {
+			t.Errorf("follow-up workflow = %+v, want the pass's %+v", got, defaultRef)
+		}
+	})
 
 	t.Run("writes review comments as the run's attachment and names its path", func(t *testing.T) {
 		t.Parallel()

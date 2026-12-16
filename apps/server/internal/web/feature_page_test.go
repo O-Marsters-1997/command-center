@@ -157,7 +157,7 @@ func TestFeaturePage(t *testing.T) {
 		store := threeFeatureStore(t)
 		launchedAt := testNow.Add(-2 * time.Hour)
 		if err := store.QueueLaunch(ctx, storepkg.LaunchRequest{
-			Ticket: "sandbox://ROOT", PromptHash: "hash-1", Group: "group-a", At: launchedAt,
+			Ticket: "sandbox://ROOT", PromptHash: "hash-1", Group: "group-a", Workflow: reconciletest.DefaultRef, At: launchedAt,
 		}); err != nil {
 			t.Fatalf("QueueLaunchIntent(sandbox://ROOT): %v", err)
 		}

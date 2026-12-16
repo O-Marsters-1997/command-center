@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -23,6 +24,7 @@ import (
 type reconciler interface {
 	Load(ctx context.Context) (derive.Input, error)
 	CurrentWorkflow(ctx context.Context, name string) (reconcile.Workflow, error)
+	ResolveWorkflow(ctx context.Context, subject factory.Subject) (reconcile.Workflow, error)
 	Frame(ctx context.Context, now time.Time, obs, prev derive.Observation) (reconcile.Frame, error)
 
 	Absorb(ctx context.Context, a reconcile.Absorption) error
