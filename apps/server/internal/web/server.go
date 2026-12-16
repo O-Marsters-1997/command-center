@@ -140,6 +140,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
 	mux.Handle("GET /api/workflows", s.handle(s.handleWorkflowList))
 	mux.Handle("POST /api/workflows", s.handle(s.handleWorkflowApply))
+	mux.Handle("POST /api/plans", s.handle(s.handlePlanStart))
 	mux.Handle("POST /api/workflows/preview", s.handle(s.handleWorkflowPreview))
 	mux.Handle("POST /api/bindings", s.handle(s.handleBind))
 	mux.Handle("POST /api/bindings/delete", s.handle(s.handleUnbind))

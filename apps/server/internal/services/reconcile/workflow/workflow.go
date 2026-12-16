@@ -39,7 +39,8 @@ type Workflow struct {
 	Ref          Ref
 	Hash         string
 	Steps        []Step
-	MaxFixRounds int `json:",omitempty"`
+	Planner      []Step `json:",omitempty"`
+	MaxFixRounds int    `json:",omitempty"`
 	OnFailure    option.Option[StepName]
 	Messages     StepName `json:",omitempty"`
 	PullRequest  option.Option[StepName]

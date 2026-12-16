@@ -56,16 +56,16 @@ func (q *Queries) CurrentWorkflowRevision(ctx context.Context, name string) (Cur
 }
 
 const currentWorkflowSteps = `-- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
-WHERE s.section = 'factory'
-ORDER BY s.workflow, s.position
+ORDER BY s.workflow, s.section, s.position
 LIMIT 10000
 `
 
 type CurrentWorkflowStepsRow struct {
 	Workflow string
+	Section  string
 	Name     string
 	Command  pgtype.Text
 	Model    pgtype.Text
@@ -86,6 +86,7 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 		var i CurrentWorkflowStepsRow
 		if err := rows.Scan(
 			&i.Workflow,
+			&i.Section,
 			&i.Name,
 			&i.Command,
 			&i.Model,
@@ -201,14 +202,15 @@ func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflow
 }
 
 const insertWorkflowStep = `-- name: InsertWorkflowStep :exec
-INSERT INTO workflow_steps (workflow, revision, position, name, command, model, tools, prompt, writes, resumes)
-VALUES ($1, $2, $3, $4, $5,
-    $6, $7::text[], $8, $9, $10)
+INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, tools, prompt, writes, resumes)
+VALUES ($1, $2, $3, $4, $5, $6,
+    $7, $8::text[], $9, $10, $11)
 `
 
 type InsertWorkflowStepParams struct {
 	Workflow string
 	Revision int32
+	Section  string
 	Position int32
 	Name     string
 	Command  pgtype.Text
@@ -223,6 +225,7 @@ func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStep
 	_, err := q.db.Exec(ctx, insertWorkflowStep,
 		arg.Workflow,
 		arg.Revision,
+		arg.Section,
 		arg.Position,
 		arg.Name,
 		arg.Command,
@@ -267,18 +270,18 @@ func (q *Queries) UpsertWorkflow(ctx context.Context, arg UpsertWorkflowParams) 
 }
 
 const workflowRevisionSteps = `-- name: WorkflowRevisionSteps :many
-SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
-WHERE s.section = 'factory'
-ORDER BY s.workflow, s.revision, s.position
+ORDER BY s.workflow, s.revision, s.section, s.position
 LIMIT 10000
 `
 
 type WorkflowRevisionStepsRow struct {
 	Workflow string
 	Revision int32
+	Section  string
 	Name     string
 	Command  pgtype.Text
 	Model    pgtype.Text
@@ -300,6 +303,7 @@ func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]Wor
 		if err := rows.Scan(
 			&i.Workflow,
 			&i.Revision,
+			&i.Section,
 			&i.Name,
 			&i.Command,
 			&i.Model,

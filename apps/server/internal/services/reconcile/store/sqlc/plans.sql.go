@@ -73,6 +73,31 @@ func (q *Queries) InsertPlan(ctx context.Context, arg InsertPlanParams) (InsertP
 	return i, err
 }
 
+const insertPlanRun = `-- name: InsertPlanRun :one
+INSERT INTO runs (plan_id, kind, prompt_hash, step, workflow, workflow_revision)
+VALUES ($1, 'agent', '', $2, $3, $4)
+RETURNING id
+`
+
+type InsertPlanRunParams struct {
+	PlanID           sql.NullInt64
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+}
+
+func (q *Queries) InsertPlanRun(ctx context.Context, arg InsertPlanRunParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, insertPlanRun,
+		arg.PlanID,
+		arg.Step,
+		arg.Workflow,
+		arg.WorkflowRevision,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const latestPlan = `-- name: LatestPlan :one
 SELECT id, feature, version, spec_ref, spec, workflow, workflow_revision, state,
     COALESCE(plan, 'null'::jsonb)::jsonb AS plan, refusal, created_at, decided_at
@@ -114,6 +139,53 @@ func (q *Queries) LatestPlan(ctx context.Context, feature string) (LatestPlanRow
 	return i, err
 }
 
+const planRuns = `-- name: PlanRuns :many
+SELECT r.id, r.plan_id, r.step, r.pgid, r.proc_started_at, r.log_path, r.outcome
+FROM runs r JOIN plans p ON p.id = r.plan_id
+WHERE p.state = 'planning' ORDER BY r.id LIMIT 1000
+`
+
+type PlanRunsRow struct {
+	ID            int64
+	PlanID        sql.NullInt64
+	Step          string
+	Pgid          sql.NullInt64
+	ProcStartedAt sql.NullTime
+	LogPath       sql.NullString
+	Outcome       sql.NullString
+}
+
+func (q *Queries) PlanRuns(ctx context.Context) ([]PlanRunsRow, error) {
+	rows, err := q.db.QueryContext(ctx, planRuns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlanRunsRow
+	for rows.Next() {
+		var i PlanRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlanID,
+			&i.Step,
+			&i.Pgid,
+			&i.ProcStartedAt,
+			&i.LogPath,
+			&i.Outcome,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const planVersions = `-- name: PlanVersions :many
 SELECT version, state FROM plans WHERE feature = $1 ORDER BY version DESC LIMIT 100
 `
@@ -133,6 +205,52 @@ func (q *Queries) PlanVersions(ctx context.Context, feature string) ([]PlanVersi
 	for rows.Next() {
 		var i PlanVersionsRow
 		if err := rows.Scan(&i.Version, &i.State); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const planningPlans = `-- name: PlanningPlans :many
+SELECT id, feature, version, spec_ref, spec, workflow, workflow_revision
+FROM plans WHERE state = 'planning' ORDER BY id LIMIT 100
+`
+
+type PlanningPlansRow struct {
+	ID               int64
+	Feature          string
+	Version          int32
+	SpecRef          string
+	Spec             string
+	Workflow         string
+	WorkflowRevision int32
+}
+
+func (q *Queries) PlanningPlans(ctx context.Context) ([]PlanningPlansRow, error) {
+	rows, err := q.db.QueryContext(ctx, planningPlans)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlanningPlansRow
+	for rows.Next() {
+		var i PlanningPlansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Feature,
+			&i.Version,
+			&i.SpecRef,
+			&i.Spec,
+			&i.Workflow,
+			&i.WorkflowRevision,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
