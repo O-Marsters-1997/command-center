@@ -38,13 +38,13 @@ exec cc tick --count 1
 exec cc tick --count 1
 cc-wait agent-done.log 'empty.sh repo-cc-2-x'
 
-# Tick: no commits after CC-2's own baseline is failed, decided by the commit count and never by
-# a missing event (inv. 7) -- and a failed run is not a push candidate, so cc-2 never reached
-# the remote.
+# Tick: CC-2's implement step ended with no commits, so the factory run fails the step -- decided
+# by the commit count and never by a missing event (inv. 7) -- and a failed run is not a push
+# candidate, so cc-2 never reached the remote.
 exec cc tick --count 1
 exec cc request GET /api/tickets
 stdout -count=2 '"label":"Failed"'
-stdout 'no commits after this run'
+stdout 'step implement ended failed'
 ! exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-2-x
 
 # Swap to the agent that never exits on its own, and launch CC-3 under it.

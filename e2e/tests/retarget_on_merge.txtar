@@ -23,7 +23,7 @@ grep -count=1 'pr create --base main --head [^ ]+ --label keep-open --title' $WO
 cc-fake-gh root-open-fanout
 exec cc tick --count 1
 cc-wait agent-done.log 'commits.sh repo-cc-[2-5]-x' 4
-exec cc tick --count 1
+exec cc tick --count 5
 grep -count=4 'pr create --base cc-1-x --head [^ ]+ --label keep-open --title .* --body Merge after #42' $WORK/gh.log
 
 # The human merges the root: main carries cc-1-x's commits and GitHub deletes the branch, so

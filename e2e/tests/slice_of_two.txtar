@@ -44,8 +44,9 @@ grep -count=2 'cut cc-' $WORK/cut.log
 
 cc-wait agent-done.log 'commits.sh repo-cc-2-x'
 
-# Tick: the dependent's dead run disposes with commits, pushes and opens its own PR.
-exec cc tick --count 1
+# Two ticks: the first disposes the dependent's implement run and runs the factory's check step to
+# its end; the push reads the snapshot taken before that, so the second pushes and opens its PR.
+exec cc tick --count 2
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-2-x
 grep -count=2 'pr create' $WORK/gh.log
 
