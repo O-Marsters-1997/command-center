@@ -19,10 +19,9 @@ type AutoHistory struct {
 }
 
 type AutoFollowUp struct {
-	Ticket  TicketURL
-	Cause   FollowUpCause
-	Tip     SHA
-	LogPath string
+	Ticket TicketURL
+	Cause  FollowUpCause
+	Tip    SHA
 }
 
 func (s Snapshot) AutoFollowUps() []AutoFollowUp {
