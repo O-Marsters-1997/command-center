@@ -60,7 +60,7 @@ func DeriveStepStats(runs []StepRunFact, parks []StepParkFact) []StepStats {
 		a.rounds += r.Round
 		a.seconds += r.Seconds
 		a.Spend += r.Spend
-		if r.Verdict != "" {
+		if r.Verdict == "passed" || r.Verdict == "failed" {
 			a.judged++
 		}
 		if r.Verdict == "passed" {
@@ -68,6 +68,9 @@ func DeriveStepStats(runs []StepRunFact, parks []StepParkFact) []StepStats {
 		}
 	}
 	for _, p := range parks {
+		if p.Step == "" {
+			continue
+		}
 		get(stepKey{p.Workflow, p.Revision, p.Step}).parks++
 	}
 	out := make([]StepStats, 0, len(byKey))
