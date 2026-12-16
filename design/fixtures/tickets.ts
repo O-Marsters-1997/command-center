@@ -165,7 +165,6 @@ export function ticketsViews(p: Prototype): Record<string, unknown> {
     tabs: filterTabs,
     context: "",
     board_path: "/tickets",
-    board_poll_seconds: 0,
     launched: null,
     ticket_count: count("all"),
     open_count: open.length,

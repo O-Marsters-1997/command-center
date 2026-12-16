@@ -74,7 +74,6 @@ type forge interface {
 	CloseIssue(ctx context.Context, repoPath, issueURL string) error
 	FailedLog(ctx context.Context, repoPath, detailsURL string) (string, error)
 	Attempt(ctx context.Context, repoPath, detailsURL string) (int, error)
-	Rerun(ctx context.Context, repoPath, detailsURL string) error
 }
 
 type worktrees interface {

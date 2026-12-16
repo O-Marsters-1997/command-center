@@ -558,7 +558,6 @@ export interface Factory {
   expand_all: string;
   collapse_all: string;
   floor_path: string;
-  poll_seconds: number /* int */;
   tab: FactoryTab;
   sub: string;
   kpis: FactoryKPI[];
@@ -1044,7 +1043,6 @@ export interface Board extends Chrome {
   tabs: FilterTab[];
   context: RowContext;
   board_path: string;
-  board_poll_seconds: number /* int */;
   launched: Option<Age>;
   ticket_count: number /* int */;
   open_count: number /* int */;
@@ -1068,7 +1066,6 @@ export interface Board extends Chrome {
 export interface Reader {
 }
 export interface ReaderSettings {
-  board_poll_seconds: number /* int */;
   spend_limit5h: number /* int */;
 }
 

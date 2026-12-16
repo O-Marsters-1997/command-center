@@ -59,13 +59,13 @@ func TestParseActivityParams(t *testing.T) {
 		}
 	})
 
-	t.Run("the needs-you outcome and a loop-reported verb are accepted", func(t *testing.T) {
+	t.Run("the needs-you outcome and a known verb are accepted", func(t *testing.T) {
 		t.Parallel()
-		q := url.Values{"outcome": {"attention"}, "verb": {"question"}}
+		q := url.Values{"outcome": {"attention"}, "verb": {"kill"}}
 
 		got := view.ParseActivityParams(q, view.Params{})
-		if got.Outcome != derive.IntentAttention || got.Verb != derive.VerbQuestion {
-			t.Errorf("ParseActivityParams() = %q/%q, want attention/question", got.Outcome, got.Verb)
+		if got.Outcome != derive.IntentAttention || got.Verb != derive.VerbKill {
+			t.Errorf("ParseActivityParams() = %q/%q, want attention/kill", got.Outcome, got.Verb)
 		}
 	})
 }
