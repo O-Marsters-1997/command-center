@@ -319,7 +319,7 @@ func (r *Reader) binder(ctx context.Context, urls []string) (rowBinder, error) {
 	}
 	byRef, err := r.reconcile.WorkflowRevisions(ctx, refs)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("load workflows: %w", err)
 	}
 	return func(row derive.PreviewRow) (derive.PreviewRow, error) {
 		return row.Bind(byRef[resolved[string(row.Ticket.URL)].Workflow], "")

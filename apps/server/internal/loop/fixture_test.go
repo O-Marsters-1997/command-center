@@ -19,9 +19,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory/memorytest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -268,7 +268,7 @@ func newLoopFixture(t *testing.T, opts ...fixtureOption) *loopFixture {
 func (f *loopFixture) AuthoriseAll(t *testing.T) {
 	t.Helper()
 	for _, ticket := range f.Tickets {
-		authoriseTicket(t, f.Store, ticket.URL, composeHash(ticket.URL), testAt)
+		authoriseTicket(t, f.Store, ticket.URL, factoryHash("v0"), testAt)
 	}
 }
 
@@ -290,8 +290,12 @@ func (f *loopFixture) Latest(t *testing.T) map[string]derive.RunSummary {
 	return byURL
 }
 
-func composeHash(ticketURL string) string {
-	return workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(ticketURL)}))
+func factoryHash(name string) string {
+	builtins, err := factory.Builtin()
+	if err != nil {
+		panic(err)
+	}
+	return builtins[name].Hash
 }
 
 type pushFixture struct {

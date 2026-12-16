@@ -208,7 +208,7 @@ func TestReRun(t *testing.T) {
 		f := newLoopFixture(t, withMaxAgents(3), withTickets(tickets...))
 		for i, ticket := range tickets {
 			runID, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-				Ticket: ticket.URL, Kind: "agent", PromptHash: composeHash(ticket.URL), Workflow: defaultRef,
+				Ticket: ticket.URL, Kind: "agent", PromptHash: factoryHash("v0"), Workflow: defaultRef,
 			})
 			if err != nil {
 				t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)

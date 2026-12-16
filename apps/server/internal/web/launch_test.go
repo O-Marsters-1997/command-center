@@ -13,9 +13,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -41,8 +40,12 @@ func activeLaunchHashes(t *testing.T, store *storepkg.Store) map[string]string {
 	return hashes
 }
 
-func composedHash(ticketURL string) string {
-	return workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(ticketURL)}))
+func composedHash(string) string {
+	builtins, err := factory.Builtin()
+	if err != nil {
+		panic(err)
+	}
+	return builtins[config.DefaultWorkflow].Hash
 }
 
 func TestLaunch(t *testing.T) {
@@ -116,7 +119,7 @@ func TestLaunch(t *testing.T) {
 			storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1"},
 			storepkg.Ticket{URL: "sandbox://CC-2", Repo: "cc-sandbox", Branch: "cc-2"},
 		)
-		previewed := workflow.Hash("a prompt sandbox://CC-2 no longer composes to")
+		previewed := "a-factory-hash-since-republished"
 		form := url.Values{
 			"ticket": {"sandbox://CC-1", "sandbox://CC-2"},
 			"hash":   {"sandbox://CC-1 " + composedHash("sandbox://CC-1"), "sandbox://CC-2 " + previewed},
@@ -169,9 +172,7 @@ func TestLaunch(t *testing.T) {
 		if got.Code != http.StatusSeeOther {
 			t.Fatalf("POST /api/launch = %d, want 303", got.Code)
 		}
-		withContext := workflow.Hash(workflow.Compose(derive.Ticket{URL: "sandbox://CC-1",
-			LaunchContext: "prefer table tests"}))
-		want := map[string]string{"sandbox://CC-1": withContext}
+		want := map[string]string{"sandbox://CC-1": composedHash("sandbox://CC-1")}
 		if diff := cmp.Diff(want, activeLaunchHashes(t, store)); diff != "" {
 			t.Errorf("active launch hashes mismatch (-want +got):\n%s", diff)
 		}

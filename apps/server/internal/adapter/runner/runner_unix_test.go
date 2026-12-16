@@ -91,7 +91,7 @@ func readDump(t *testing.T, path string) string {
 func TestProcessRunner_Spawn(t *testing.T) {
 	t.Parallel()
 	const session = "4e1c0a52-0000-4000-8000-000000000001"
-	const prompt = "/implement sandbox://CC-1\n\n## Ticket\n\nMake it work."
+	const prompt = "Build sandbox://CC-1\n\n## Ticket\n\nMake it work."
 
 	argvTests := []struct {
 		name      string
@@ -208,7 +208,7 @@ func TestProcessRunner_Spawn(t *testing.T) {
 		cfg := spawnConfig(t, script, "{worktree}", "{settings}", "{prompt_file}")
 		cfg.WorktreePath = gittest.Init(t)
 		cfg.SettingsPath = writeFile(t, "{}")
-		cfg.PromptPath = writeFile(t, "/implement sandbox://CC-1")
+		cfg.PromptPath = writeFile(t, "Build sandbox://CC-1")
 
 		spawnToExit(t, cfg)
 
