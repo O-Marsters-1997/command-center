@@ -207,6 +207,16 @@ test("the details panel shows the check word and attempt, PR state, week share, 
   expect(panel?.querySelector("ul[aria-label='Stage times']")?.textContent).toBe("Implement31m");
 });
 
+test("the details panel lists the timeline's run with its verdict, duration and spend", async () => {
+  const { container } = await mount(page);
+  const section = container.querySelector("#details-panel section[aria-labelledby='stack-timeline']");
+
+  expect(section?.textContent).toContain("run implement");
+  expect(section?.textContent).toContain("passed");
+  expect(section?.textContent).toContain("3m0s");
+  expect(section?.textContent).toContain("$0.50");
+});
+
 test("the session shows the composer's inert buttons, the machine, message times and the diffstat", async () => {
   const ago = new Date(Date.now() - 125 * 60_000).toISOString();
   const [first, ...rest] = page.turns;
