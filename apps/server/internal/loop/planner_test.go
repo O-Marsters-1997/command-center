@@ -1,8 +1,10 @@
 package loop_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
@@ -131,6 +134,48 @@ func TestLoop_RunOnce_plannerRetriesAStepThatNeverStarted(t *testing.T) {
 	got, err := f.Store.LatestPlan(t.Context(), "feat")
 	if err != nil || got.State != workflow.PlanPlanning {
 		t.Errorf("LatestPlan() = %s, %v, want the plan still planning", got.State, err)
+	}
+}
+
+func TestLoop_RunOnce_requestPlanChanges(t *testing.T) {
+	t.Parallel()
+	f := newLoopFixture(t, withTickets())
+	if err := factory.New(cctest.Pool(f.Store)).ApplyBuiltins(t.Context()); err != nil {
+		t.Fatalf("ApplyBuiltins() = %v", err)
+	}
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+	id, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt)
+	if err != nil {
+		t.Fatalf("StartPlan() = %v", err)
+	}
+	var file workflow.PlanFile
+	if err := json.Unmarshal([]byte(validPlanFile), &file); err != nil {
+		t.Fatalf("decode plan file: %v", err)
+	}
+	if err := f.Store.ProposePlan(t.Context(), id, file); err != nil {
+		t.Fatalf("ProposePlan() = %v", err)
+	}
+	reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
+		Ticket: "feat", Verb: "request-plan-changes", Payload: "split b in two", At: testAt,
+	})
+
+	f.Tick(t)
+
+	got, err := f.Store.LatestPlan(t.Context(), "feat")
+	if err != nil {
+		t.Fatalf("LatestPlan() = %v", err)
+	}
+	if got.Version != 2 || got.State != workflow.PlanPlanning {
+		t.Errorf("latest plan = v%d %s, want v2 planning", got.Version, got.State)
+	}
+	if !strings.Contains(got.Spec, "split b in two") || !strings.Contains(got.Spec, `"key": "a"`) {
+		t.Errorf("spec = %q, want it to carry the note and the previous plan", got.Spec)
+	}
+	versions, err := f.Store.PlanVersions(t.Context(), "feat")
+	if err != nil || len(versions) != 2 || !slices.ContainsFunc(versions, func(v storepkg.PlanVersion) bool {
+		return v.Version == 1 && v.State == workflow.PlanDiscarded
+	}) {
+		t.Errorf("PlanVersions() = %v, %v, want version 1 discarded", versions, err)
 	}
 }
 

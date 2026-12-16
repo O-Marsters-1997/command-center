@@ -41,6 +41,7 @@ type reconciler interface {
 	RecordQuestion(ctx context.Context, runID derive.RunID, question string) error
 	InsertSessionRunSkeleton(ctx context.Context, r reconcile.RunSkeleton) (derive.RunID, string, error)
 	PlanJobs(ctx context.Context) ([]reconcile.PlanJob, error)
+	StartPlan(ctx context.Context, feature, specRef, spec, workflowName string, now time.Time) (int64, int, error)
 	InsertPlanRun(ctx context.Context, planID int64, step reconcile.StepName, ref reconcile.WorkflowRef) (int64, error)
 	ProposePlan(ctx context.Context, id int64, file reconcile.PlanFile) error
 	RefusePlan(ctx context.Context, id int64, reason string, at time.Time) error
