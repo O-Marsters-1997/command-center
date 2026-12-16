@@ -32,7 +32,7 @@ jobs:
       - uses: moonrepo/setup-toolchain@v0
         with:
           auto-install: true
-      - run: moon ci cc:test-race
+      - run: moon run cc:test-race
 
   e2e:
     runs-on: ubuntu-latest
@@ -73,7 +73,13 @@ jobs:
           want=$(cat .golangci-version)
           curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b "$HOME/.local/bin" "$want"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: moon ci cc:lint cc:arch cc:codegen-check cc:tokens-check
+      - run: moon run cc:lint
+      - if: ${{ !cancelled() }}
+        run: moon run cc:arch
+      - if: ${{ !cancelled() }}
+        run: moon run cc:codegen-check
+      - if: ${{ !cancelled() }}
+        run: moon run cc:tokens-check
 
   build:
     runs-on: ubuntu-latest
@@ -84,7 +90,7 @@ jobs:
       - uses: moonrepo/setup-toolchain@v0
         with:
           auto-install: true
-      - run: moon ci cc:build
+      - run: moon run cc:build
 
   tidy:
     runs-on: ubuntu-latest
