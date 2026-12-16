@@ -346,9 +346,6 @@ func (l *Loop) automatic(ctx context.Context, f reconcile.Frame, t *tick) error 
 	if err := l.timed(&t.timing.Cut, func() error { return l.launchEligible(ctx, snap, t, byURL) }); err != nil {
 		return fmt.Errorf("launch: %w", err)
 	}
-	if err := l.spawnVerifies(ctx, pushable, t, byURL); err != nil {
-		return fmt.Errorf("verify: %w", err)
-	}
 	return nil
 }
 

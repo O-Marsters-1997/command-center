@@ -219,26 +219,6 @@ func (s *Store) LatestRunsByTicket(ctx context.Context) (map[derive.TicketURL]de
 	return summaries, nil
 }
 
-func (s *Store) latestVerifyRuns(ctx context.Context) (map[derive.TicketURL]derive.VerifyFact, error) {
-	rows, err := s.q.ListLatestVerifyRuns(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("select latest verify runs: %w", err)
-	}
-	facts := make(map[derive.TicketURL]derive.VerifyFact, len(rows))
-	for _, row := range rows {
-		outcome, err := parseOutcome(row.Outcome)
-		if err != nil {
-			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
-		}
-		fact := derive.VerifyFact{
-			Run: derive.RunID(row.ID), Tip: derive.SHA(row.BaselineSHA.String), Alive: !row.Outcome.Valid,
-			StartedAt: row.ProcStartedAt.Time, LogPath: row.LogPath.String, Outcome: outcome,
-		}
-		facts[derive.TicketURL(row.TicketID)] = fact
-	}
-	return facts, nil
-}
-
 func (s *Store) Queue(ctx context.Context, v VerbRequest) (int64, error) {
 	return queueVerbIntent(ctx, s.q, v)
 }

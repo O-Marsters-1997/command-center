@@ -103,11 +103,6 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		return derive.Input{}, fmt.Errorf("read auto histories: %w", err)
 	}
 
-	verifies, err := s.latestVerifyRuns(ctx)
-	if err != nil {
-		return derive.Input{}, fmt.Errorf("read verify runs: %w", err)
-	}
-
 	pending, err := s.PendingRunsAwaitingDisposition(ctx)
 	if err != nil {
 		return derive.Input{}, fmt.Errorf("read pending runs: %w", err)
@@ -140,12 +135,11 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		Memberships: memberships, Runs: runs, Pushes: pushes, Refreshes: refreshes,
 		Restacked: restacked, Recorded: recorded, LastVerdicts: verdicts,
 		Verdict: verdictFacts, Intents: intents, Latest: latest, Removals: removals,
-		Passes:   passes,
-		Auto:     auto,
-		Verifies: verifies,
-		Pending:  pending,
-		Edits:    edits,
-		Taken:    taken,
+		Passes:  passes,
+		Auto:    auto,
+		Pending: pending,
+		Edits:   edits,
+		Taken:   taken,
 	}, nil
 }
 

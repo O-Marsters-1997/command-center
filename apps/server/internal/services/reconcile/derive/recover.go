@@ -7,12 +7,11 @@ const MaxAutoRounds = 2
 type FollowUpCause string
 
 const (
-	CauseNone         FollowUpCause = ""
-	CauseCIFailed     FollowUpCause = "ci_failed"
-	CauseVerifyFailed FollowUpCause = "verify_failed"
+	CauseNone     FollowUpCause = ""
+	CauseCIFailed FollowUpCause = "ci_failed"
 )
 
-func AllFollowUpCauses() []FollowUpCause { return []FollowUpCause{CauseCIFailed, CauseVerifyFailed} }
+func AllFollowUpCauses() []FollowUpCause { return []FollowUpCause{CauseCIFailed} }
 
 type AutoHistory struct {
 	Rounds  int
@@ -43,10 +42,6 @@ func (s Snapshot) AutoFollowUps() []AutoFollowUp {
 }
 
 func (s Snapshot) autoCandidate(e Entry) (AutoFollowUp, bool) {
-	if e.State == VerificationFailed {
-		fact, ok := s.verifyFacts[e.Ticket.URL]
-		return AutoFollowUp{Ticket: e.Ticket.URL, Cause: CauseVerifyFailed, Tip: fact.Tip, LogPath: fact.LogPath}, ok
-	}
 	push, ok := e.LastPush.Get()
 	if e.State != CIFailed || !ok {
 		return AutoFollowUp{}, false
@@ -58,7 +53,7 @@ func (s Snapshot) autoCandidate(e Entry) (AutoFollowUp, bool) {
 }
 
 func parkExhausted(state State, reason Reason, history AutoHistory) (State, Reason) {
-	if (state != CIFailed && state != VerificationFailed) || history.Rounds < MaxAutoRounds {
+	if state != CIFailed || history.Rounds < MaxAutoRounds {
 		return state, reason
 	}
 	return Parked, Reason(fmt.Sprintf("still failing after %d automatic follow-ups: %s", history.Rounds, reason))

@@ -43,7 +43,6 @@ const (
 	RunKindAgent    RunKind = "agent"
 	RunKindFollowUp RunKind = "follow_up"
 	RunKindCommand  RunKind = "command"
-	RunKindVerify   RunKind = "verify"
 )
 
 type Stage string
@@ -67,7 +66,7 @@ var (
 		VerbTakeOver, VerbHandBack, VerbPauseLaunch, VerbResumeLaunch,
 		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan,
 	}
-	allRunKinds = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand, RunKindVerify}
+	allRunKinds = []RunKind{RunKindAgent, RunKindFollowUp, RunKindCommand}
 )
 
 func AllStages() []Stage { return slices.Clone(allStages) }
@@ -84,7 +83,7 @@ func (k RunKind) StartsSession() bool { return k.Steerable() }
 
 func (k RunKind) TakesSystemPrompt() bool { return k == RunKindAgent }
 
-func (k RunKind) IsCommand() bool { return k == RunKindCommand || k == RunKindVerify }
+func (k RunKind) IsCommand() bool { return k == RunKindCommand }
 
 func ParseVerb(s string) (Verb, error) { return parseMember("verb", s, allVerbs) }
 

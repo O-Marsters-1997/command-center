@@ -64,7 +64,6 @@ const (
 	EventImportRefused         = store.EventImportRefused
 	EventTickError             = store.EventTickError
 	EventRefreshConflicted     = store.EventRefreshConflicted
-	EventVerificationFailed    = store.EventVerificationFailed
 	EventLaunch                = store.EventLaunch
 	EventResolveStarted        = store.EventResolveStarted
 	EventResolveRefused        = store.EventResolveRefused

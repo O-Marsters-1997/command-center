@@ -34,9 +34,6 @@ func (l *Loop) feedRedCI(
 func (l *Loop) failureLog(
 	ctx context.Context, ticket reconcile.Ticket, entry derive.Entry, red derive.AutoFollowUp, obs derive.Observation,
 ) (string, error) {
-	if red.Cause == derive.CauseVerifyFailed {
-		return l.tailOf(red.LogPath), nil
-	}
 	var b strings.Builder
 	for _, c := range entry.RedChecks(obs.PRs[ticket.Ref()].Checks) {
 		log, err := l.forge.FailedLog(ctx, l.checkout(ticket.Repo), c.DetailsURL)
