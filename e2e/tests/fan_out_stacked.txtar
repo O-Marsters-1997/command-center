@@ -43,10 +43,11 @@ grep -count=1 'cut cc-5-x' $WORK/cut.log
 
 cc-wait agent-done.log 'commits.sh repo-cc-[2-5]-x' 4
 
-# Tick: every dependent's dead run disposes, pushes its own branch cut off origin/cc-1-x, and opens
-# a stacked PR whose body carries "Merge after #42" -- the root's real PR number, read off this
-# tick's own observation, no further human step.
-exec cc tick --count 1
+# Five ticks: the factory ends one dependent's check step per tick and a push reads the snapshot
+# before that, so the four dependents need four ticks to finish and a fifth to push the last. Each
+# branch, cut off origin/cc-1-x, opens a stacked PR whose body carries "Merge after #42" -- the
+# root's real PR number, read off that tick's own observation, no further human step.
+exec cc tick --count 5
 exec cc request GET /api/events
 exec cc request GET /api/tickets
 exec git -C $WORK/remote.git rev-parse --verify refs/heads/cc-2-x
