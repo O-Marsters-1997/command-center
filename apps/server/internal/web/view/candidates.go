@@ -20,19 +20,18 @@ import (
 )
 
 type Candidate struct {
-	URL         string      `json:"url"`
-	Ref         string      `json:"ref"`
-	Title       string      `json:"title"`
-	Repo        string      `json:"repo"`
-	Feature     string      `json:"feature"`
-	Label       string      `json:"label"`
-	Reason      string      `json:"reason"`
-	Base        string      `json:"base"`
-	BaseVerdict string      `json:"base_verdict"`
-	PromptHash  string      `json:"prompt_hash"`
-	Meta        string      `json:"meta"`
-	BlockedBy   []string    `json:"blocked_by"`
-
+	URL             string      `json:"url"`
+	Ref             string      `json:"ref"`
+	Title           string      `json:"title"`
+	Repo            string      `json:"repo"`
+	Feature         string      `json:"feature"`
+	Label           string      `json:"label"`
+	Reason          string      `json:"reason"`
+	Base            string      `json:"base"`
+	BaseVerdict     string      `json:"base_verdict"`
+	PromptHash      string      `json:"prompt_hash"`
+	Meta            string      `json:"meta"`
+	BlockedBy       []string    `json:"blocked_by"`
 	InitiallyTicked bool        `json:"initially_ticked"`
 	LaunchBlockers  []string    `json:"launch_blockers"`
 	Dependents      []string    `json:"dependents"`
