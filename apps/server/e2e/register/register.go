@@ -34,7 +34,7 @@ func Commands() map[string]subcommand {
 }
 
 func Seams() server.Seams {
-	return server.Seams{Validate: SandboxValidate, RemoteOf: SandboxRemote}
+	return server.Seams{Validate: SandboxValidate, RemoteOf: SandboxRemote, WrapHarness: WrapHarness}
 }
 
 func tick(ctx context.Context, logger *slog.Logger, env config.Env, args []string) (err error) {

@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/treepad"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -189,7 +190,12 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	spawnCfg.LogFile = logFile
 	spawnCfg.OnExit = l.Nudge
 
-	result, err := l.runner.Spawn(ctx, spawnCfg)
+	var result runner.SpawnResult
+	if spec.step.Command == reconcile.CommandNone {
+		result, err = l.harness.Spawn(ctx, harnessSpec(spawnCfg))
+	} else {
+		result, err = l.runner.Spawn(ctx, spawnCfg)
+	}
 	if err != nil {
 		return id, l.recordSpawnFailure(ctx, ticket.URL, runID, err)
 	}
@@ -296,6 +302,15 @@ func (l *Loop) spawnConfig(
 		cfg.SystemPromptPath = systemPromptPath
 	}
 	return cfg, nil
+}
+
+func harnessSpec(c runner.SpawnConfig) harness.Spec {
+	return harness.Spec{
+		WorktreePath: c.WorktreePath, SettingsPath: c.SettingsPath, SystemPromptPath: c.SystemPromptPath,
+		MCPConfigPath: c.MCPConfigPath, Model: c.Model, Effort: c.Effort, Tools: c.Tools,
+		Prompt: c.Prompt, PromptPath: c.PromptPath, Session: harness.Session{ID: c.SessionID, Resume: c.Resume},
+		LogFile: c.LogFile, Env: c.Env, OnExit: c.OnExit,
+	}
 }
 
 func (l *Loop) reviewAttachmentPath(runID string) string {
