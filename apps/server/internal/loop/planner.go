@@ -98,9 +98,7 @@ func (l *Loop) disposePlanRun(ctx context.Context, run reconcile.PlanRun, exit o
 		outcome = derive.OutcomeFailed
 	}
 	logger := l.logger.With("plan_run_id", run.ID)
-	agent, _ := parseLog(logger, run.LogPath, "run outcome", func(logPath string) (harness.Outcome, error) {
-		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
-	})
+	agent := l.agentOutcome(logger, run.LogPath)
 	d := reconcile.Disposition{RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exit, EndedAt: l.clock.Now()}
 	return l.recordRunSpend(ctx, logger, d, run.LogPath, agent)
 }

@@ -174,9 +174,7 @@ func (l *Loop) disposeRun(
 		exitCode = option.Some(code)
 	}
 	logger := l.ticketLogger(run.TicketID, run.ID, in.Memberships[derive.TicketURL(run.TicketID)].LaunchID)
-	agent, _ := parseLog(logger, run.LogPath, "run outcome", func(logPath string) (harness.Outcome, error) {
-		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
-	})
+	agent := l.agentOutcome(logger, run.LogPath)
 	lastMessage := agent.Handoff
 	outcome, commits, err := l.outcomeFor(ctx, in, run, ticket, obs, exitCode, lastMessage)
 	if err != nil {
@@ -308,6 +306,13 @@ func (l *Loop) readQuestionFile(id derive.RunID) (question string, wrote bool, e
 		return "", false, fmt.Errorf("read question for run %d: %w", id, err)
 	}
 	return string(data), true, nil
+}
+
+func (l *Loop) agentOutcome(logger *slog.Logger, logPath string) harness.Outcome {
+	agent, _ := parseLog(logger, logPath, "run outcome", func(logPath string) (harness.Outcome, error) {
+		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
+	})
+	return agent
 }
 
 func parseLog[T any](logger *slog.Logger, logPath, what string, parse func(string) (T, error)) (T, bool) {

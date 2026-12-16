@@ -194,9 +194,9 @@ type fixtureConfig struct {
 	usage      loop.Usage
 }
 
-func withUsage(u loop.Usage) fixtureOption { return func(c *fixtureConfig) { c.usage = u } }
-
 type fixtureOption func(*fixtureConfig)
+
+func withUsage(u loop.Usage) fixtureOption { return func(c *fixtureConfig) { c.usage = u } }
 
 func withMaxAgents(n int) fixtureOption { return func(c *fixtureConfig) { c.maxAgents = n } }
 
