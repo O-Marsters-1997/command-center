@@ -9,7 +9,7 @@ import (
 	"os"
 	"slices"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 )
@@ -56,7 +56,7 @@ type LogSource struct {
 	Checks    []Check           `json:"checks"`
 }
 
-func BuildLogDetail(src LogSource, mode LogFilter) LogDetail {
+func BuildLogDetail(logs harness.Logs, src LogSource, mode LogFilter) LogDetail {
 	path, streaming, ticketURL, records := src.Path, src.Streaming, src.TicketURL, src.Records
 	detail := LogDetail{Path: path, Streaming: streaming}
 	records = slices.DeleteFunc(slices.Clone(records), func(e reconcile.Event) bool { return !RecordShown(e) })
@@ -70,9 +70,9 @@ func BuildLogDetail(src LogSource, mode LogFilter) LogDetail {
 		return detail
 	}
 
-	var run agentlog.Run
+	var run harness.Run
 	if whole != nil {
-		if run, err = agentlog.Parse(bytes.NewReader(whole)); err != nil {
+		if run, err = logs.Run(bytes.NewReader(whole)); err != nil {
 			return detail
 		}
 	}
@@ -123,10 +123,10 @@ func lastRecordID(records []reconcile.Event) int64 {
 	return last
 }
 
-func mergeRecords(run *agentlog.Run, records []reconcile.Event) {
+func mergeRecords(run *harness.Run, records []reconcile.Event) {
 	for _, r := range records {
 		if len(run.Phases) == 0 {
-			run.Phases = append(run.Phases, agentlog.Phase{})
+			run.Phases = append(run.Phases, harness.Phase{})
 		}
 		record := RecordOf(r)
 		if !run.Start.IsZero() {
@@ -139,7 +139,7 @@ func mergeRecords(run *agentlog.Run, records []reconcile.Event) {
 			}
 		}
 		phase := &run.Phases[phaseIdx]
-		at := slices.IndexFunc(phase.Events, func(e agentlog.Event) bool { return e.At > record.At })
+		at := slices.IndexFunc(phase.Events, func(e harness.Event) bool { return e.At > record.At })
 		if at < 0 {
 			at = len(phase.Events)
 		}
@@ -162,12 +162,12 @@ func wholeLines(path string) ([]byte, int64, error) {
 	return data[:end+1], int64(end + 1), nil
 }
 
-func takeFinalAnswer(run *agentlog.Run) string {
+func takeFinalAnswer(run *harness.Run) string {
 	if run.Result.IsNone() || len(run.Phases) == 0 {
 		return ""
 	}
 	last := &run.Phases[len(run.Phases)-1]
-	if len(last.Events) == 0 || last.Events[len(last.Events)-1].Kind != agentlog.Say {
+	if len(last.Events) == 0 || last.Events[len(last.Events)-1].Kind != harness.EventSay {
 		return ""
 	}
 	final := last.Events[len(last.Events)-1].Detail
@@ -175,7 +175,7 @@ func takeFinalAnswer(run *agentlog.Run) string {
 	return final
 }
 
-func buildPhases(phases []agentlog.Phase, mode LogFilter) []PhaseView {
+func buildPhases(phases []harness.Phase, mode LogFilter) []PhaseView {
 	firstFail := firstFailureIndex(phases)
 	idx := 0
 	var views []PhaseView
@@ -198,23 +198,23 @@ type phaseBuilder struct {
 	pending Pending
 }
 
-func (b *phaseBuilder) add(event agentlog.Event, anchor bool) {
+func (b *phaseBuilder) add(event harness.Event, anchor bool) {
 	switch event.Kind {
-	case agentlog.Say:
+	case harness.EventSay:
 		b.flush()
 		if KindShown(b.mode, event.Kind) {
 			b.items = append(b.items, LogItem{Kind: "say", Line: SayLine(event.Detail)})
 		}
-	case agentlog.Record, agentlog.Commit:
+	case harness.EventRecord, harness.EventCommit:
 		b.flush()
 		if KindShown(b.mode, event.Kind) {
 			b.items = append(b.items, LogItem{Kind: event.Kind.String(), Line: LineOf(event)})
 		}
-	case agentlog.Pass, agentlog.Fail:
+	case harness.EventPass, harness.EventFail:
 		b.pending.Answer(event, anchor)
-	case agentlog.Cmd:
+	case harness.EventCmd:
 		b.pending.Cmd(event, anchor)
-	case agentlog.Skill, agentlog.File, agentlog.Tool:
+	case harness.EventSkill, harness.EventFile, harness.EventTool:
 		b.pending.Call(event)
 	}
 }
@@ -230,7 +230,7 @@ func (b *phaseBuilder) flush() {
 	}
 }
 
-func firstFailureIndex(phases []agentlog.Phase) int {
+func firstFailureIndex(phases []harness.Phase) int {
 	idx := 0
 	for _, phase := range phases {
 		for _, e := range phase.Events {

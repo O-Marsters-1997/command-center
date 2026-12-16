@@ -186,7 +186,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg, logger)
 	}
 	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
-	reader := view.NewReader(reconcileModule, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
+	reader := view.NewReader(reconcileModule, claude.Logs{}, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
 	insightsModule := insights.New(pool, reader, seams.Clock, logger)
 	lp := loop.New(loop.Deps{
 		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
@@ -201,7 +201,7 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
 		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Harness: claude.Harness{Runner: seams.Runner, ProjectsDir: cfg.ClaudeProjectsDir, Now: seams.Clock.Now}, Reconcile: reconcileModule,
-		Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, logger),
+		Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, claude.Logs{}, logger),
 	})
 
 	a.pool = pool

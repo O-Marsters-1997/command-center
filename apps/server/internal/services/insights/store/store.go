@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store/sqlc"
@@ -57,7 +57,7 @@ func (s *Store) MergedTicketFacts(ctx context.Context, q Query) ([]derive.Ticket
 	}
 	runs := make(map[string][]derive.RunFact)
 	for _, row := range metricRows {
-		var m agentlog.RunMetrics
+		var m harness.RunMetrics
 		if err := json.Unmarshal(row.Metrics, &m); err != nil {
 			return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 		}
@@ -106,7 +106,7 @@ func (s *Store) DailySpend(ctx context.Context, q Query) ([]derive.SpendDay, err
 	return days, nil
 }
 
-func phaseLoads(m agentlog.RunMetrics) []derive.SkillLoad {
+func phaseLoads(m harness.RunMetrics) []derive.SkillLoad {
 	var loads []derive.SkillLoad
 	for i, p := range m.Phases {
 		loads = append(loads, derive.SkillLoad{Skill: p.Skill, Order: i, Tokens: p.Tokens})
@@ -131,7 +131,7 @@ func (s *Store) TicketFacts(ctx context.Context, ticketURL string) (derive.Ticke
 
 	var facts derive.TicketFacts
 	for _, row := range runRows {
-		var m agentlog.RunMetrics
+		var m harness.RunMetrics
 		if err := json.Unmarshal(row.Metrics, &m); err != nil {
 			return derive.TicketFacts{}, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 		}

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
@@ -23,7 +23,7 @@ type runStats struct {
 	turns int
 }
 
-func measure(run agentlog.Run) runStats {
+func measure(run harness.Run) runStats {
 	stats := runStats{wall: run.End}
 	for _, phase := range run.Phases {
 		stats.turns += phase.Turns
@@ -36,7 +36,7 @@ func measure(run agentlog.Run) runStats {
 	return stats
 }
 
-func StoredWorked(m option.Option[agentlog.RunMetrics]) (WorkedLine, WorkedSummary, bool) {
+func StoredWorked(m option.Option[harness.RunMetrics]) (WorkedLine, WorkedSummary, bool) {
 	if !m.IsSome() || !m.Unwrap().Wall.IsSome() {
 		return WorkedLine{}, WorkedSummary{}, false
 	}

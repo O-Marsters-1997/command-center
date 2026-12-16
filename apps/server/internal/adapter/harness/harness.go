@@ -2,6 +2,8 @@ package harness
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
 	"time"
 
@@ -106,10 +108,12 @@ type TranscriptEvent struct {
 	Elapsed     time.Duration
 }
 
+var ErrNoParseableLines = errors.New("no parseable lines")
+
 type Logs interface {
 	Metrics(path string) (RunMetrics, error)
-	Run(path string) (Run, error)
-	Raw(path string) ([]RawLine, error)
+	Run(r io.Reader) (Run, error)
+	Raw(r io.Reader) ([]RawLine, error)
 	Tail() LineReader
 	LastContext(requests []RequestUsage) option.Option[ContextUse]
 }

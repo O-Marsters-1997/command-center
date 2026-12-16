@@ -122,6 +122,7 @@ func New(d Deps) *Loop {
 		logger: d.Logger, usage: d.Usage, memory: d.Memory, repos: d.Repos,
 		reconcile: d.Reconcile, insights: d.Insights, observe: d.Observe, clock: d.Clock, runner: d.Runner,
 		harness: claude.Harness{Runner: d.Runner, ProjectsDir: d.Config.ClaudeProjectsDir, Now: d.Clock.Now},
+		logs:    claude.Logs{},
 		forge:   d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
 		validate: d.Validate, remoteOf: d.RemoteOf, board: d.Board,
 		cfg: d.Config, ws: d.Workspace,

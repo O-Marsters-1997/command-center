@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
@@ -20,7 +21,7 @@ import (
 func newReader(t *testing.T, st *store.Store, spender view.Spender, reposModule *repos.Module) *view.Reader {
 	t.Helper()
 	rec := reconcile.New(st, spender, config.Config{}, nil)
-	return view.NewReader(rec, publishedtest.Board(t, rec, testNow), spender, nil, reposModule, "", view.ReaderSettings{})
+	return view.NewReader(rec, claude.Logs{}, publishedtest.Board(t, rec, testNow), spender, nil, reposModule, "", view.ReaderSettings{})
 }
 
 func TestReader_RailCountAgreesWithAllTab(t *testing.T) {

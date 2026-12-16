@@ -1,7 +1,6 @@
 package agentlog
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -10,7 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
-var ErrNoParseableLines = errors.New("no parseable lines")
+var ErrNoParseableLines = harness.ErrNoParseableLines
 
 type (
 	RunMetrics  = harness.RunMetrics

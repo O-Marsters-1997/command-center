@@ -56,7 +56,7 @@ func (r *Reader) ClientTicket(ctx context.Context, now time.Time, ref string, af
 	machine, _ := os.Hostname()
 	for _, row := range rows {
 		if derive.TicketURL(row.URL) == url {
-			return ClientTicket{Seq: seq, InboxRow: inboxRow(f, row, entry, machine)}, nil
+			return ClientTicket{Seq: seq, InboxRow: inboxRow(r.logs, f, row, entry, machine)}, nil
 		}
 	}
 	return ClientTicket{}, apperr.NotFound(fmt.Sprintf("%v: %q has no row", ErrNoTicket, ref))

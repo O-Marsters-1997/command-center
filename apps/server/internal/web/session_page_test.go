@@ -16,7 +16,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
@@ -95,9 +95,9 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 		}
 	}
 	if !opts.Alive {
-		metrics := option.None[agentlog.RunMetrics]()
+		metrics := option.None[harness.RunMetrics]()
 		if opts.Pruned {
-			metrics = option.Some(agentlog.RunMetrics{Wall: option.Some(90 * time.Second), Turns: 3})
+			metrics = option.Some(harness.RunMetrics{Wall: option.Some(90 * time.Second), Turns: 3})
 		}
 		if err := st.RecordDisposition(ctx, storepkg.Disposition{
 			RunID: derive.RunID(runID), Outcome: opts.Outcome, ExitCode: option.Some(0),
@@ -222,7 +222,7 @@ func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Sto
 	})
 	err := st.RecordDisposition(t.Context(), storepkg.Disposition{
 		RunID: derive.RunID(id), Outcome: derive.OutcomePush, Cost: option.Some(4.20),
-		Metrics: option.Some(agentlog.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
+		Metrics: option.Some(harness.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
 		EndedAt: now.Add(-2 * time.Hour),
 	})
 	if err != nil {

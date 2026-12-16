@@ -37,6 +37,7 @@ type Loop struct {
 	remoteOf  RemoteFunc
 	runner    runner.Runner
 	harness   harness.Harness
+	logs      harness.Logs
 	cfg       config.Config
 	ws        config.Workspace
 	repos     *repos.Module

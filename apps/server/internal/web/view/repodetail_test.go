@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
@@ -48,7 +49,7 @@ func TestReader_RepoPage_Worktrees(t *testing.T) {
 	if err := board.Publish(ctx, frame); err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
-	reader := view.NewReader(rec, board, spender, nil, reposModule, "", view.ReaderSettings{})
+	reader := view.NewReader(rec, claude.Logs{}, board, spender, nil, reposModule, "", view.ReaderSettings{})
 	disk := published.NewDiskReadings()
 	disk.Set("/wt/web-cc-1", published.DiskReading{Bytes: 3 << 20, At: testNow.Add(-time.Minute)})
 	reader.UseDisk(disk)

@@ -1,7 +1,6 @@
 package claude
 
 import (
-	"errors"
 	"fmt"
 	"io"
 
@@ -22,32 +21,24 @@ func (Logs) Metrics(path string) (harness.RunMetrics, error) {
 	return m, nil
 }
 
-func (Logs) Run(path string) (harness.Run, error) {
-	return readLog(path, agentlog.Parse)
+func (Logs) Run(r io.Reader) (harness.Run, error) {
+	run, err := agentlog.Parse(r)
+	if err != nil {
+		return harness.Run{}, fmt.Errorf("parse claude log: %w", err)
+	}
+	return run, nil
 }
 
-func (Logs) Raw(path string) ([]harness.RawLine, error) {
-	return readLog(path, agentlog.ParseRaw)
+func (Logs) Raw(r io.Reader) ([]harness.RawLine, error) {
+	lines, err := agentlog.ParseRaw(r)
+	if err != nil {
+		return nil, fmt.Errorf("parse claude raw log: %w", err)
+	}
+	return lines, nil
 }
 
 func (Logs) Tail() harness.LineReader { return &agentlog.Tail{} }
 
 func (Logs) LastContext(requests []harness.RequestUsage) option.Option[harness.ContextUse] {
 	return agentlog.LastContext(requests)
-}
-
-func readLog[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
-	var zero T
-	f, err := openLog(path)
-	if err != nil {
-		return zero, err
-	}
-	out, err := parse(f)
-	if closeErr := f.Close(); closeErr != nil {
-		err = errors.Join(err, fmt.Errorf("close claude log: %w", closeErr))
-	}
-	if err != nil {
-		return zero, fmt.Errorf("parse claude log: %w", err)
-	}
-	return out, nil
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
@@ -80,7 +81,7 @@ func TestSpendCache_Spend(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			path := tt.path(t)
-			if got := spendOf(t, view.NewSpendCache(), path); got != tt.want {
+			if got := spendOf(t, view.NewSpendCache(claude.Logs{}), path); got != tt.want {
 				t.Errorf("Spend(%q) = %d, want %d", path, got, tt.want)
 			}
 		})
@@ -88,7 +89,7 @@ func TestSpendCache_Spend(t *testing.T) {
 
 	t.Run("a settled log is never rescanned", func(t *testing.T) {
 		t.Parallel()
-		cache := view.NewSpendCache()
+		cache := view.NewSpendCache(claude.Logs{})
 		path := writeRunLog(t, aliveLine+resultLine)
 		want := spendOf(t, cache, path)
 		if err := os.Remove(path); err != nil {
@@ -102,7 +103,7 @@ func TestSpendCache_Spend(t *testing.T) {
 
 	t.Run("a rerun's new log path is a new entry", func(t *testing.T) {
 		t.Parallel()
-		cache := view.NewSpendCache()
+		cache := view.NewSpendCache(claude.Logs{})
 		spendOf(t, cache, writeRunLog(t, aliveLine+resultLine))
 		second := writeRunLog(t, aliveLine+aliveLine)
 
@@ -113,7 +114,7 @@ func TestSpendCache_Spend(t *testing.T) {
 
 	t.Run("a live log is reread on every call", func(t *testing.T) {
 		t.Parallel()
-		cache := view.NewSpendCache()
+		cache := view.NewSpendCache(claude.Logs{})
 		path := writeRunLog(t, aliveLine)
 		spendOf(t, cache, path)
 		appended := `{"type":"assistant","request_id":"r2","message":{"usage":{"input_tokens":1,"output_tokens":2}}}` + "\n"
@@ -128,7 +129,7 @@ func TestSpendCache_Spend(t *testing.T) {
 
 	t.Run("a parse in flight does not block a settled read", func(t *testing.T) {
 		t.Parallel()
-		cache := view.NewSpendCache()
+		cache := view.NewSpendCache(claude.Logs{})
 		settled := writeRunLog(t, aliveLine+resultLine)
 		spendOf(t, cache, settled)
 		fifo := filepath.Join(t.TempDir(), "live.jsonl")

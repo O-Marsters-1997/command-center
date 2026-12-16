@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 )
@@ -17,21 +17,21 @@ func TestLineOf(t *testing.T) {
 	t.Run("shape by kind", func(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
-			kind agentlog.Kind
+			kind harness.Kind
 			want transcripts.LineShape
 		}{
-			{kind: agentlog.Say, want: transcripts.LineSay},
-			{kind: agentlog.Skill, want: transcripts.LineSkill},
-			{kind: agentlog.Record, want: transcripts.LineRecord},
-			{kind: agentlog.Commit, want: transcripts.LineCall},
-			{kind: agentlog.Cmd, want: transcripts.LineCall},
-			{kind: agentlog.Fail, want: transcripts.LineCall},
-			{kind: agentlog.Tool, want: transcripts.LineCall},
+			{kind: harness.EventSay, want: transcripts.LineSay},
+			{kind: harness.EventSkill, want: transcripts.LineSkill},
+			{kind: harness.EventRecord, want: transcripts.LineRecord},
+			{kind: harness.EventCommit, want: transcripts.LineCall},
+			{kind: harness.EventCmd, want: transcripts.LineCall},
+			{kind: harness.EventFail, want: transcripts.LineCall},
+			{kind: harness.EventTool, want: transcripts.LineCall},
 		}
 		for _, tt := range tests {
 			t.Run(tt.kind.String(), func(t *testing.T) {
 				t.Parallel()
-				if got := transcripts.LineOf(agentlog.Event{Kind: tt.kind}).Shape; got != tt.want {
+				if got := transcripts.LineOf(harness.Event{Kind: tt.kind}).Shape; got != tt.want {
 					t.Errorf("LineOf(%s).Shape = %q, want %q", tt.kind, got, tt.want)
 				}
 			})
@@ -40,7 +40,7 @@ func TestLineOf(t *testing.T) {
 
 	t.Run("flattens a multi-line argument", func(t *testing.T) {
 		t.Parallel()
-		line := transcripts.LineOf(agentlog.Event{Kind: agentlog.Skill, Tool: "tdd", Detail: "one\ntwo"})
+		line := transcripts.LineOf(harness.Event{Kind: harness.EventSkill, Tool: "tdd", Detail: "one\ntwo"})
 		if line.Arg != "one two" {
 			t.Errorf("LineOf(skill).Arg = %q, want %q", line.Arg, "one two")
 		}
@@ -54,28 +54,28 @@ func TestLineOf(t *testing.T) {
 		}
 		tests := []struct {
 			name  string
-			event agentlog.Event
+			event harness.Event
 			want  result
 		}{
 			{
 				name:  "a pass shows a tick and its duration, and keeps its output",
-				event: agentlog.Event{Kind: agentlog.Cmd, Done: true, Elapsed: 1200 * time.Millisecond, Output: "ok"},
+				event: harness.Event{Kind: harness.EventCmd, Done: true, Elapsed: 1200 * time.Millisecond, Output: "ok"},
 				want:  result{Result: "✓ 1.2s", Output: "ok"},
 			},
 			{
 				name:  "a failure shows its exit code and keeps its output",
-				event: agentlog.Event{Kind: agentlog.Cmd, Done: true, ExitCode: 2, Elapsed: 3 * time.Second, Output: "boom"},
+				event: harness.Event{Kind: harness.EventCmd, Done: true, ExitCode: 2, Elapsed: 3 * time.Second, Output: "boom"},
 				want:  result{Result: "exit 2 3s", Output: "boom", Failed: true},
 			},
 			{
 				name:  "interrupted is not a pass",
-				event: agentlog.Event{Kind: agentlog.Cmd, Done: true, Interrupted: true},
+				event: harness.Event{Kind: harness.EventCmd, Done: true, Interrupted: true},
 				want:  result{Result: "interrupted", Failed: true},
 			},
-			{name: "no result yet is running", event: agentlog.Event{Kind: agentlog.Cmd}, want: result{Result: "running"}},
+			{name: "no result yet is running", event: harness.Event{Kind: harness.EventCmd}, want: result{Result: "running"}},
 			{
 				name:  "a result with no duration shows none",
-				event: agentlog.Event{Kind: agentlog.Cmd, Done: true},
+				event: harness.Event{Kind: harness.EventCmd, Done: true},
 				want:  result{Result: "✓"},
 			},
 		}
@@ -165,7 +165,7 @@ func TestLineOf(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				got := transcripts.LineOf(agentlog.Event{Kind: agentlog.Say, Detail: tt.text}).Blocks
+				got := transcripts.LineOf(harness.Event{Kind: harness.EventSay, Detail: tt.text}).Blocks
 				if diff := cmp.Diff(tt.want, got); diff != "" {
 					t.Errorf("LineOf(say %q).Blocks mismatch (-want +got):\n%s", tt.text, diff)
 				}

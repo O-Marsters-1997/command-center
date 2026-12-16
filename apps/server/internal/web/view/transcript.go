@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -37,10 +37,10 @@ const (
 )
 
 type Transcript struct {
-	Seq      uint64               `json:"seq"`
-	SpendPct float64              `json:"spend_pct"`
-	Ctx      *agentlog.ContextUse `json:"ctx" jsonschema:"nullable"`
-	Runs     []TranscriptRun      `json:"runs"`
+	Seq      uint64              `json:"seq"`
+	SpendPct float64             `json:"spend_pct"`
+	Ctx      *harness.ContextUse `json:"ctx" jsonschema:"nullable"`
+	Runs     []TranscriptRun     `json:"runs"`
 }
 
 type TranscriptRun struct {
@@ -94,13 +94,13 @@ func (r *Reader) Transcript(ctx context.Context, now time.Time, ref SessionRef) 
 			tr.SpendPct = spend.PctWeek(run.Cost.Unwrap(), factor)
 			out.SpendPct += tr.SpendPct
 		}
-		if tr.Turns, err = runTurns(run, tr.End); err != nil {
+		if tr.Turns, err = runTurns(r.logs, run, tr.End); err != nil {
 			return Transcript{}, err
 		}
 		out.Runs[i] = tr
 	}
 	for i := len(runs) - 1; i >= 0 && out.Ctx == nil; i-- {
-		out.Ctx = lastContext(runs[i].LogPath)
+		out.Ctx = lastContext(r.logs, runs[i].LogPath)
 	}
 	return out, nil
 }
@@ -117,7 +117,7 @@ func runEnd(run reconcile.TicketRun, alive bool) RunEnd {
 	return RunEndExitedOK
 }
 
-func runTurns(run reconcile.TicketRun, end RunEnd) ([]Turn, error) {
+func runTurns(logs harness.Logs, run reconcile.TicketRun, end RunEnd) ([]Turn, error) {
 	turns := []Turn{}
 	if note := strings.TrimSpace(run.Message); run.Kind == derive.RunKindFollowUp && note != "" {
 		turns = append(turns, Turn{Who: TurnYou, Body: note})
@@ -129,7 +129,7 @@ func runTurns(run reconcile.TicketRun, end RunEnd) ([]Turn, error) {
 		return nil, fmt.Errorf("read log of run %d: %w", run.ID, err)
 	}
 	if err == nil {
-		parsed, err := agentlog.Parse(bytes.NewReader(data))
+		parsed, err := logs.Run(bytes.NewReader(data))
 		if err != nil {
 			return nil, fmt.Errorf("parse log of run %d: %w", run.ID, err)
 		}
@@ -145,23 +145,23 @@ func runTurns(run reconcile.TicketRun, end RunEnd) ([]Turn, error) {
 	return turns, nil
 }
 
-func eventTurn(e agentlog.Event) Turn {
+func eventTurn(e harness.Event) Turn {
 	body := strings.TrimSpace(e.Tool + " " + e.Detail)
 	switch {
 	case transcripts.FailedEvent(e):
 		return Turn{Who: TurnFail, Body: body}
-	case e.Kind == agentlog.Say:
+	case e.Kind == harness.EventSay:
 		return Turn{Who: TurnAgent, Body: e.Detail}
 	}
 	return Turn{Who: TurnTool, Body: body}
 }
 
-func lastContext(logPath string) *agentlog.ContextUse {
-	metrics, err := agentlog.ParseMetrics(logPath)
+func lastContext(logs harness.Logs, logPath string) *harness.ContextUse {
+	metrics, err := logs.Metrics(logPath)
 	if err != nil {
 		return nil
 	}
-	use, ok := agentlog.LastContext(metrics.Requests).Get()
+	use, ok := logs.LastContext(metrics.Requests).Get()
 	if !ok {
 		return nil
 	}

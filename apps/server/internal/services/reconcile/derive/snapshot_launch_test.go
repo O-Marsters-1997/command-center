@@ -14,7 +14,7 @@ import (
 )
 
 func authorised(t derive.Ticket) derive.LaunchTicket {
-	return derive.LaunchTicket{LaunchID: 1, Tickets: 1,PromptHash: workflow.Hash(workflow.Compose(t))}
+	return derive.LaunchTicket{LaunchID: 1, Tickets: 1, PromptHash: workflow.Hash(workflow.Compose(t))}
 }
 
 func TestSnapshot_LaunchAfter(t *testing.T) {

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -80,25 +80,25 @@ type logFollow struct {
 }
 
 func (m *Module) followLog(ctx context.Context, w io.Writer, flusher *http.ResponseController, f logFollow) error {
-	var tail agentlog.Tail
+	tail := m.logs.Tail()
 	for {
 		path, err := m.latestRunLog(ctx, f.TicketURL)
 		if err != nil {
 			return fmt.Errorf("load latest run log: %w", err)
 		}
 		if path != f.Path {
-			if err := sendLines(w, &tail, &f); err != nil {
+			if err := sendLines(w, tail, &f); err != nil {
 				return fmt.Errorf("drain previous run log: %w", err)
 			}
 			resumed := f.Path != ""
-			f.Path, f.Offset, tail = path, 0, agentlog.Tail{}
+			f.Path, f.Offset, tail = path, 0, m.logs.Tail()
 			if resumed {
 				if err := writeRunBoundary(w); err != nil {
 					return fmt.Errorf("write run boundary: %w", err)
 				}
 			}
 		}
-		if err := sendLines(w, &tail, &f); err != nil {
+		if err := sendLines(w, tail, &f); err != nil {
 			return fmt.Errorf("send lines: %w", err)
 		}
 		if err := m.sendRecords(ctx, w, &f); err != nil {
@@ -174,7 +174,7 @@ func (m *Module) sendRecords(ctx context.Context, w io.Writer, f *logFollow) err
 	return nil
 }
 
-func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (err error) {
+func sendLines(w io.Writer, tail harness.LineReader, follow *logFollow) (err error) {
 	path, mode := follow.Path, follow.Mode
 	f, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -208,7 +208,7 @@ func sendLines(w io.Writer, tail *agentlog.Tail, follow *logFollow) (err error) 
 				continue
 			}
 			logLine := LineOf(event)
-			isCommand := event.Kind == agentlog.Cmd || event.Kind == agentlog.Commit
+			isCommand := event.Kind == harness.EventCmd || event.Kind == harness.EventCommit
 			logLine.Replace = isCommand && event.Done && event.CallID != "" && mode != LogFails
 			if err := writeLine(w, follow.Offset, logLine); err != nil {
 				return fmt.Errorf("write log line: %w", err)

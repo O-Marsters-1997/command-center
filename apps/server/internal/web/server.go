@@ -83,7 +83,8 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.BoardPollSeconds == 0 {
 		d.BoardPollSeconds = config.DefaultBoardPollSeconds
 	}
-	d.Transcripts = cmp.Or(d.Transcripts, transcripts.New(d.Reconcile, d.Logger))
+	d.Logs = cmp.Or[harness.Logs](d.Logs, claude.Logs{})
+	d.Transcripts = cmp.Or(d.Transcripts, transcripts.New(d.Reconcile, d.Logs, d.Logger))
 	s := &Server{
 		logger: d.Logger, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
@@ -106,7 +107,7 @@ func NewServer(d Deps, opts ...Option) *Server {
 	}
 	board := cmp.Or(d.Board, published.New(s.hub))
 	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}
-	s.view = view.NewReader(d.Reconcile, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
+	s.view = view.NewReader(d.Reconcile, d.Logs, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
 	s.view.UseDisk(d.Disk)
 	s.view.UseFactory(d.Factory)

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -19,7 +19,7 @@ type Disposition struct {
 	ExitCode    option.Option[int]
 	Cost        option.Option[float64]
 	LastMessage option.Option[string]
-	Metrics     option.Option[agentlog.RunMetrics]
+	Metrics     option.Option[harness.RunMetrics]
 	EndedAt     time.Time
 	Commits     int
 	Skipped     bool

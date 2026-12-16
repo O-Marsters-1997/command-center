@@ -21,6 +21,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -44,7 +45,7 @@ func logStreamPath(from int64) string {
 
 func newHandler(st *storepkg.Store) http.Handler {
 	logger := slog.New(slog.DiscardHandler)
-	module := transcripts.New(reconcile.New(st, nil, config.Config{}, nil), logger)
+	module := transcripts.New(reconcile.New(st, nil, config.Config{}, nil), claude.Logs{}, logger)
 	mux := http.NewServeMux()
 	module.Routes(mux)
 	return mux
@@ -304,7 +305,7 @@ func unreachableStore(t *testing.T) *storepkg.Store {
 
 func TestModule_Routes_unreachableDatabase(t *testing.T) {
 	t.Parallel()
-	module := transcripts.New(reconcile.New(unreachableStore(t), nil, config.Config{}, nil), slog.New(slog.DiscardHandler))
+	module := transcripts.New(reconcile.New(unreachableStore(t), nil, config.Config{}, nil), claude.Logs{}, slog.New(slog.DiscardHandler))
 	mux := http.NewServeMux()
 	module.Routes(mux)
 
