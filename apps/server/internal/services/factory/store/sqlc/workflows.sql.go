@@ -59,6 +59,7 @@ const currentWorkflowSteps = `-- name: CurrentWorkflowSteps :many
 SELECT s.workflow, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
+WHERE s.section = 'factory'
 ORDER BY s.workflow, s.position
 LIMIT 10000
 `
@@ -270,6 +271,7 @@ SELECT s.workflow, s.revision, s.name, s.command, s.model, s.tools, s.prompt, s.
 FROM workflow_steps s
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
+WHERE s.section = 'factory'
 ORDER BY s.workflow, s.revision, s.position
 LIMIT 10000
 `

@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
+	"gopkg.in/yaml.v3"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
@@ -63,6 +64,35 @@ func TestParse(t *testing.T) {
 	changed, err := derive.Parse([]byte(doc), map[string][]byte{"prompts/read.md": []byte("read it twice")})
 	if err != nil || changed.Hash == got.Hash {
 		t.Errorf("Parse with a changed prompt = hash %q, %v, want a different hash", changed.Hash, err)
+	}
+}
+
+func TestParse_planner(t *testing.T) {
+	t.Parallel()
+
+	withPlanner := doc + `planner:
+  steps:
+    - name: plan
+      model: opus
+      tools: [Read, Write]
+      prompt: prompts/plan.md
+      writes: true
+`
+	var d derive.Document
+	dec := yaml.NewDecoder(strings.NewReader(withPlanner))
+	dec.KnownFields(true)
+	if err := dec.Decode(&d); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	want := derive.PlannerDoc{Steps: []derive.StepDoc{{
+		Name: "plan", Model: "opus", Tools: []string{"Read", "Write"}, Prompt: "prompts/plan.md", Writes: true,
+	}}}
+	got, ok := d.Planner.Get()
+	if !ok {
+		t.Fatal("Planner = None, want Some")
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Planner mismatch (-want +got):\n%s", diff)
 	}
 }
 

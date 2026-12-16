@@ -35,6 +35,10 @@ const (
 	VerbHandBack       Verb = "hand-back"
 	VerbPauseLaunch    Verb = "pause-launch"
 	VerbResumeLaunch   Verb = "resume-launch"
+
+	VerbApprovePlan        Verb = "approve-plan"
+	VerbRequestPlanChanges Verb = "request-plan-changes"
+	VerbDiscardPlan        Verb = "discard-plan"
 )
 
 type RunKind string
@@ -122,7 +126,8 @@ func (v Verb) IsRowVerb() bool {
 		VerbRefresh, VerbAbort, VerbFollowUp, VerbRaise, VerbAdoptHead,
 		VerbTakeOver, VerbHandBack:
 		return true
-	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack, VerbRefreshRepo, VerbPauseLaunch, VerbResumeLaunch:
+	case VerbUnknown, VerbLaunch, VerbImport, VerbTrack, VerbRefreshRepo, VerbPauseLaunch, VerbResumeLaunch,
+		VerbApprovePlan, VerbRequestPlanChanges, VerbDiscardPlan:
 		return false
 	}
 	return false

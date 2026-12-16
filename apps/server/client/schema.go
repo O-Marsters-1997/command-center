@@ -7,6 +7,7 @@ import (
 	"github.com/invopop/jsonschema"
 
 	factoryderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -28,6 +29,7 @@ var schemas = map[string]any{
 	"launch-pause":    LaunchPauseOutput{},
 	"launch-resume":   LaunchPauseOutput{},
 	"workflow":        factoryderive.Document{},
+	"plan":            workflow.PlanFile{},
 }
 
 // Commands lists the commands Schema answers for, sorted.
