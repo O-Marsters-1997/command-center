@@ -291,6 +291,9 @@ func (l *Loop) verbs(ctx context.Context, f reconcile.Frame, t *tick) error {
 	if err := l.applyAutoFollowUps(ctx, snap, t, byURL); err != nil {
 		return fmt.Errorf("auto follow-up: %w", err)
 	}
+	if err := l.applyConflicts(ctx, snap, t, byURL); err != nil {
+		return fmt.Errorf("conflict: %w", err)
+	}
 	if err := l.applyAbortIntents(ctx, snap, t.obs); err != nil {
 		return fmt.Errorf("abort: %w", err)
 	}
