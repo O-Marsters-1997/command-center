@@ -212,10 +212,10 @@ func (w Workflow) answer(pass []StepRun, in Input) Next {
 		return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf("no step takes %s input", in.Kind))}
 	}
 	n := Next{Kind: NextRun, Step: step, Input: in, Resume: option.None[string]()}
-	if in.Kind == InputCILog && w.OnFailure.IsSome() {
+	if in.Kind == InputCILog {
 		rounds := 0
 		for _, r := range pass {
-			if r.Step == target {
+			if r.Input == InputCILog || w.OnFailure.IsSome() && r.Step == target {
 				rounds++
 			}
 		}

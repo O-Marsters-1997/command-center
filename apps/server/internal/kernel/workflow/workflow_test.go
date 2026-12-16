@@ -161,6 +161,7 @@ func TestWorkflow_Next_input(t *testing.T) {
 			name      string
 			maxRounds int
 			fixRuns   int
+			noFix     bool
 			kind      workflow.NextKind
 			round     int
 		}{
@@ -168,12 +169,17 @@ func TestWorkflow_Next_input(t *testing.T) {
 			{name: "last round", maxRounds: 2, fixRuns: 1, kind: workflow.NextRun, round: 2},
 			{name: "budget spent", maxRounds: 2, fixRuns: 2, kind: workflow.NextPark},
 			{name: "no maxFixRounds parks", maxRounds: 0, kind: workflow.NextPark},
+			{name: "no onFailure step parks without maxFixRounds", maxRounds: 0, noFix: true, kind: workflow.NextPark},
+			{name: "no onFailure step runs messages within budget", maxRounds: 1, noFix: true, kind: workflow.NextRun, round: 1},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
 				w := testWorkflow()
 				w.MaxFixRounds = tt.maxRounds
+				if tt.noFix {
+					w.OnFailure = option.None[workflow.StepName]()
+				}
 				h := append([]workflow.StepRun{}, history...)
 				for range tt.fixRuns {
 					h = append(h, fix)
