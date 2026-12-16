@@ -86,7 +86,8 @@ func TestReRun(t *testing.T) {
 	t.Run("a re-run resolves the ticket's binding afresh", func(t *testing.T) {
 		t.Parallel()
 		f, fac := ranOnRevisionOne(t)
-		if err := fac.Bind(t.Context(), factory.Binding{Level: factory.LevelRepo, Target: f.Ticket.Repo, Workflow: "v1"}); err != nil {
+		toV1 := factory.Binding{Level: factory.LevelRepo, Target: f.Ticket.Repo, Workflow: "v1"}
+		if err := fac.Bind(t.Context(), toV1); err != nil {
 			t.Fatalf("Bind(repo → v1): %v", err)
 		}
 		reconciletest.Verb(t, f.Store, storepkg.VerbRequest{

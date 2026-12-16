@@ -228,7 +228,9 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		store := openStore(t)
 		launchTickets(t, store, "sandbox://CC-1", "sandbox://CC-2")
 		for _, ticket := range []string{"sandbox://CC-1", "sandbox://CC-2"} {
-			queueLaunch(t, store, storepkg.LaunchRequest{Ticket: ticket, PromptHash: "hash", Group: "group-a", Workflow: defaultRef, At: testNow})
+			queueLaunch(t, store, storepkg.LaunchRequest{
+				Ticket: ticket, PromptHash: "hash", Group: "group-a", Workflow: defaultRef, At: testNow,
+			})
 		}
 		applyLaunches(t, store, testNow.Add(time.Second))
 
@@ -275,7 +277,9 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		store := openStore(t)
 		const ticket = "sandbox://CC-1"
 		launchTickets(t, store, ticket)
-		queueLaunch(t, store, storepkg.LaunchRequest{Ticket: ticket, PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: testNow})
+		queueLaunch(t, store, storepkg.LaunchRequest{
+			Ticket: ticket, PromptHash: "hash-1", Group: "group-a", Workflow: defaultRef, At: testNow,
+		})
 		applyLaunches(t, store, testNow.Add(time.Second))
 		if err := store.DisarmTicket(t.Context(), ticket); err != nil {
 			t.Fatalf("DisarmTicket(%s): %v", ticket, err)
@@ -331,7 +335,8 @@ func TestStore_DisarmTicket(t *testing.T) {
 		}
 
 		queueLaunch(t, store, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", Workflow: defaultRef, At: testNow.Add(2 * time.Second),
+			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", Workflow: defaultRef,
+			At: testNow.Add(2 * time.Second),
 		})
 		applyLaunches(t, store, testNow.Add(3*time.Second))
 		if got := readMemberships(t, store)["sandbox://CC-2"]; got.LaunchID == 0 {

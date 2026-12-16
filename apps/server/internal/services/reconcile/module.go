@@ -86,7 +86,7 @@ func (s staticWorkflows) Resolve(_ context.Context, subjects []factory.Subject) 
 	for i, subject := range subjects {
 		var err error
 		if out[i], err = factory.Resolve(nil, s, subject); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("resolve builtin workflow: %w", err)
 		}
 	}
 	return out, nil
