@@ -22,7 +22,7 @@ func (m *Module) StartPlan(
 	ctx context.Context, feature, specRef, spec, workflowName string, now time.Time,
 ) (id int64, version int, err error) {
 	if workflowName == "" {
-		workflowName = config.DefaultWorkflow
+		workflowName = config.DefaultPlannerWorkflow
 	}
 	w, err := m.CurrentWorkflow(ctx, workflowName)
 	if err != nil {
