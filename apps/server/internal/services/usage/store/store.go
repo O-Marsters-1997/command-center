@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/store/sqlc"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 const (
@@ -33,15 +33,15 @@ func stamp(t time.Time) pgtype.Timestamptz {
 }
 
 // LatestReadings omits windows with no reading and retains each reading's timestamp.
-func (s *Store) LatestReadings(ctx context.Context) (map[agentlog.Window]agentlog.Reading, error) {
+func (s *Store) LatestReadings(ctx context.Context) (map[spend.Window]spend.Reading, error) {
 	rows, err := s.q.LatestReadingsFull(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("select latest readings: %w", err)
 	}
-	readings := make(map[agentlog.Window]agentlog.Reading, len(rows))
+	readings := make(map[spend.Window]spend.Reading, len(rows))
 	for _, row := range rows {
-		window := agentlog.Window(row.Window)
-		readings[window] = agentlog.Reading{
+		window := spend.Window(row.Window)
+		readings[window] = spend.Reading{
 			Window: window, At: row.At.Time, Utilization: row.Utilization, ResetsAt: row.ResetsAt.Time,
 		}
 	}
@@ -56,7 +56,7 @@ type readingRow struct {
 }
 
 // RecordReadings deduplicates readings from overlapping runs by time and window.
-func (s *Store) RecordReadings(ctx context.Context, readings []agentlog.Reading) error {
+func (s *Store) RecordReadings(ctx context.Context, readings []spend.Reading) error {
 	rows := make([]readingRow, len(readings))
 	for i, r := range readings {
 		rows[i] = readingRow{At: r.At.UTC(), Window: string(r.Window), Utilization: r.Utilization, ResetsAt: r.ResetsAt.UTC()}
@@ -106,7 +106,7 @@ func (s *Store) IntervalsSince(ctx context.Context, since time.Time) ([]derive.I
 	intervals := make([]derive.Interval, len(rows))
 	for i, row := range rows {
 		intervals[i] = derive.Interval{
-			Window: agentlog.Window(row.Window), Start: row.StartAt.Time, End: row.EndAt.Time,
+			Window: spend.Window(row.Window), Start: row.StartAt.Time, End: row.EndAt.Time,
 			UtilizationStart: row.UtilizationStart, UtilizationEnd: row.UtilizationEnd, WeightUSD: row.WeightUsd,
 		}
 	}
@@ -114,7 +114,7 @@ func (s *Store) IntervalsSince(ctx context.Context, since time.Time) ([]derive.I
 }
 
 // CCCostUSD includes only cc's own runs within each window's trailing span.
-func (s *Store) CCCostUSD(ctx context.Context, now time.Time) (map[agentlog.Window]float64, error) {
+func (s *Store) CCCostUSD(ctx context.Context, now time.Time) (map[spend.Window]float64, error) {
 	row, err := s.q.CCCostSince(ctx, sqlc.CCCostSinceParams{
 		FiveHourSince: stamp(now.Add(-fiveHourDuration)),
 		SevenDaySince: stamp(now.Add(-sevenDayDuration)),
@@ -122,9 +122,9 @@ func (s *Store) CCCostUSD(ctx context.Context, now time.Time) (map[agentlog.Wind
 	if err != nil {
 		return nil, fmt.Errorf("select cc cost: %w", err)
 	}
-	return map[agentlog.Window]float64{
-		agentlog.FiveHour: row.FiveHourUsd,
-		agentlog.SevenDay: row.SevenDayUsd,
+	return map[spend.Window]float64{
+		spend.FiveHour: row.FiveHourUsd,
+		spend.SevenDay: row.SevenDayUsd,
 	}, nil
 }
 

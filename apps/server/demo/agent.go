@@ -13,11 +13,10 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
-// Agent simulates a run's stream-json log and commits scenario files with real Git.
 type Agent struct {
 	clock  loop.Clock
 	issues []issue
@@ -78,7 +77,7 @@ func (a *Agent) Spawn(ctx context.Context, cfg runner.SpawnConfig) (runner.Spawn
 		onExit:   cfg.OnExit,
 	}
 	a.runs[a.nextPid] = run
-	if err := run.write(map[string]any{"type": "system", "subtype": "init", "session_id": branch}); err != nil {
+	if err := run.write(entry{At: run.started, Kind: entryInit, Text: branch}); err != nil {
 		return runner.SpawnResult{}, fmt.Errorf("write init line for %s: %w", branch, err)
 	}
 	return runner.SpawnResult{Pid: a.nextPid}, nil
@@ -121,58 +120,51 @@ func (r *agentRun) turn(now time.Time) error {
 	r.turns++
 	r.tokensIn += in
 	r.tokensOut += out
-	content := []map[string]any{{"type": "text", "text": "working on " + r.issue.Title}}
 	files := slices.Sorted(maps.Keys(r.issue.Files))
+	var calls []call
 	for i := range 1 + r.rng.IntN(3) {
-		content = append(content, map[string]any{
-			"type": "tool_use", "id": fmt.Sprintf("tool-%s-%d-%d", r.issue.ID, r.turns, i),
-			"name":  readOnlyTools[r.rng.IntN(len(readOnlyTools))],
-			"input": map[string]string{"file_path": files[r.rng.IntN(len(files))]},
+		calls = append(calls, call{
+			ID:   fmt.Sprintf("tool-%s-%d-%d", r.issue.ID, r.turns, i),
+			Tool: readOnlyTools[r.rng.IntN(len(readOnlyTools))],
+			File: files[r.rng.IntN(len(files))],
 		})
 	}
-	return r.write(map[string]any{
-		"type": "assistant", "timestamp": now, "request_id": fmt.Sprintf("req-%s-%d", r.issue.ID, r.turns),
-		"message": map[string]any{
-			"model":   "claude-sonnet-5",
-			"usage":   map[string]int{"input_tokens": in, "output_tokens": out},
-			"content": content,
-		},
+	return r.write(entry{
+		At: now, Kind: entryTurn, Text: "working on " + r.issue.Title, Calls: calls,
+		Input: int64(in), Output: int64(out),
 	})
 }
 
-func (r *agentRun) rateLimitEvent(now time.Time) map[string]any {
-	window := func(span time.Duration, base, ramp float64) map[string]any {
+func (r *agentRun) readingEntry(now time.Time) entry {
+	window := func(w spend.Window, span time.Duration, base, ramp float64) spend.Reading {
 		into := now.Sub(simStart) % span
-		utilization := base + ramp*into.Hours()/span.Hours() + 0.04*r.rng.Float64()
-		return map[string]any{"utilization": utilization, "resetsAt": now.Add(span - into).Unix()}
+		return spend.Reading{
+			At: now, Window: w, Utilization: base + ramp*into.Hours()/span.Hours() + 0.04*r.rng.Float64(),
+			ResetsAt: now.Add(span - into),
+		}
 	}
-	return map[string]any{
-		"type": "rate_limit_event",
-		"rate_limit_info": map[string]any{"unifiedWindows": map[string]any{
-			string(agentlog.FiveHour): window(5*time.Hour, 0.3, 0.5),
-			string(agentlog.SevenDay): window(7*24*time.Hour, 0.25, 0.4),
-		}},
-	}
+	return entry{At: now, Kind: entryReading, Reading: []spend.Reading{
+		window(spend.FiveHour, 5*time.Hour, 0.3, 0.5),
+		window(spend.SevenDay, 7*24*time.Hour, 0.25, 0.4),
+	}}
 }
 
 func (r *agentRun) finish(ctx context.Context, now time.Time) error {
-	if err := r.write(r.rateLimitEvent(now)); err != nil {
-		return fmt.Errorf("write rate limit event: %w", err)
+	if err := r.write(r.readingEntry(now)); err != nil {
+		return fmt.Errorf("write reading: %w", err)
 	}
 	if r.issue.Result == resultCrash && r.attempt == 1 {
 		r.finished = true
 		r.exitCode = 1
-		return r.write(map[string]any{"type": "result", "subtype": "error_during_execution", "is_error": true})
+		return r.write(entry{At: now, Kind: entryResult, Outcome: "error_during_execution"})
 	}
 	if err := r.commitWork(ctx); err != nil {
 		return fmt.Errorf("commit work: %w", err)
 	}
 	r.finished = true
-	return r.write(map[string]any{
-		"type": "result", "subtype": "success", "num_turns": r.turns,
-		"duration_ms":    now.Sub(r.started).Milliseconds(),
-		"total_cost_usd": float64(r.tokensIn+r.tokensOut) / 1e6,
-		"usage":          map[string]int{"input_tokens": r.tokensIn, "output_tokens": r.tokensOut},
+	return r.write(entry{
+		At: now, Kind: entryResult, Outcome: "success", Turns: r.turns,
+		WallMS: now.Sub(r.started).Milliseconds(), CostUSD: float64(r.tokensIn+r.tokensOut) / 1e6,
 	})
 }
 
@@ -186,7 +178,7 @@ func (r *agentRun) commitWork(ctx context.Context) error {
 	return commitAll(ctx, r.worktree, "implement "+r.issue.Title, files)
 }
 
-func (r *agentRun) write(line map[string]any) error {
+func (r *agentRun) write(line entry) error {
 	encoded, err := json.Marshal(line)
 	if err != nil {
 		return fmt.Errorf("encode log line: %w", err)

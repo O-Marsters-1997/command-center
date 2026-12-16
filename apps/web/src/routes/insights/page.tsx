@@ -43,6 +43,7 @@ import type {
   SkillView,
   StageBarView,
   StageRow,
+  StepView,
   TileView,
 } from "@cc/wire/insights.ts";
 import type { Gauge, ScopeTab } from "@cc/wire/viewkit.ts";
@@ -446,6 +447,53 @@ function Parks(props: { rows: ParkView[]; copy: SectionCopy }) {
   );
 }
 
+function Workflows(props: { rows: StepView[]; copy: SectionCopy }) {
+  return (
+    <Sec id="workflows-h" title={props.copy.title} note={props.copy.note}>
+      <Card class={props.rows.length > 0 ? tableBox : ""}>
+        <Show
+          when={props.rows.length > 0}
+          fallback={<EmptyState class={emptyBox}>{props.copy.empty}</EmptyState>}
+        >
+          <Table label="workflow steps by revision" ledger class={flatTable}>
+            <thead>
+              <tr>
+                <th scope="col">Step</th>
+                <th scope="col" class="text-right">Runs</th>
+                <th scope="col" class="text-right">Pass</th>
+                <th scope="col" class="text-right">Fix rounds</th>
+                <th scope="col" class="text-right">Duration</th>
+                <th scope="col" class="text-right">Spend</th>
+                <th scope="col" class="text-right">Parked</th>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={props.rows}>
+                {(r) => (
+                  <tr>
+                    <th scope="row" class="w-full max-w-0">
+                      <span class="block truncate">{r.step}</span>
+                      <span class="block truncate font-normal text-meta">
+                        {r.workflow} r{r.revision}
+                      </span>
+                    </th>
+                    <td class="text-right tabular-nums">{r.runs}</td>
+                    <td class="text-right tabular-nums">{r.pass_rate}</td>
+                    <td class="text-right tabular-nums">{r.mean_rounds}</td>
+                    <td class="text-right tabular-nums">{r.mean_duration}</td>
+                    <td class="text-right tabular-nums">{r.spend}</td>
+                    <td class="text-right tabular-nums">{r.park_rate}</td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </Table>
+        </Show>
+      </Card>
+    </Sec>
+  );
+}
+
 function Jobs(props: { rows: JobView[]; copy: SectionCopy }) {
   return (
     <Sec id="jobs-h" title={props.copy.title} note={props.copy.note}>
@@ -606,7 +654,7 @@ export function Insights() {
   };
 
   return (
-    <section data-route="insights">
+    <section data-route="insights" data-component="insights-page">
       <ViewBoundary label="Insights">
           <PageBar
             title="Insights"
@@ -718,6 +766,7 @@ export function Insights() {
                 </Sec>
               </Show>
               <Merged rows={page.merged} days={days()} />
+              <Workflows rows={page.workflows} copy={page.copy.workflows} />
               <div class="grid grid-cols-2 items-start gap-8 max-phone:grid-cols-1 max-phone:gap-6">
                 <Parks rows={page.parks} copy={page.copy.parks} />
                 <Jobs rows={page.jobs} copy={page.copy.jobs} />

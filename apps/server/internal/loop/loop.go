@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -35,11 +36,12 @@ type Loop struct {
 	validate  ValidateFunc
 	remoteOf  RemoteFunc
 	runner    runner.Runner
+	harness   harness.Harness
+	logs      harness.Logs
 	cfg       config.Config
 	ws        config.Workspace
 	repos     *repos.Module
 	nudgeCh   chan struct{}
-	workflows map[string]reconcile.Workflow
 	board     *published.Board
 
 	lastObserved time.Time
@@ -222,6 +224,15 @@ func (l *Loop) intake(ctx context.Context, in derive.Input, timing *tickTiming) 
 	if err := l.applyEditTicketIntents(ctx, in); err != nil {
 		return fmt.Errorf("edit ticket: %w", err)
 	}
+	if err := l.applyLaunchPauseIntents(ctx, in); err != nil {
+		return fmt.Errorf("launch pause: %w", err)
+	}
+	if err := l.applyPlanIntents(ctx, in); err != nil {
+		return fmt.Errorf("plan: %w", err)
+	}
+	if err := l.advancePlans(ctx); err != nil {
+		return fmt.Errorf("plans: %w", err)
+	}
 	return nil
 }
 
@@ -277,18 +288,17 @@ func (l *Loop) verbs(ctx context.Context, f reconcile.Frame, t *tick) error {
 	t.input = f.Input
 	snap := f.Snapshot.Skipping()
 	byURL := ticketsByURL(f.Input.Tickets)
-	l.rerunFailedChecks(ctx, snap, byURL)
 	if err := l.applyReRunIntents(ctx, snap, t, byURL); err != nil {
 		return fmt.Errorf("re-run: %w", err)
 	}
 	if err := l.applyFollowUpIntents(ctx, snap, t, byURL); err != nil {
 		return fmt.Errorf("follow-up: %w", err)
 	}
-	if err := l.applyAutoFollowUps(ctx, snap, t, byURL); err != nil {
-		return fmt.Errorf("auto follow-up: %w", err)
+	if err := l.feedRedCI(ctx, snap, t, byURL); err != nil {
+		return fmt.Errorf("red CI: %w", err)
 	}
-	if err := l.applyResolveIntents(ctx, snap, t, byURL); err != nil {
-		return fmt.Errorf("resolve: %w", err)
+	if err := l.applyConflicts(ctx, snap, t, byURL); err != nil {
+		return fmt.Errorf("conflict: %w", err)
 	}
 	if err := l.applyAbortIntents(ctx, snap, t.obs); err != nil {
 		return fmt.Errorf("abort: %w", err)

@@ -1,6 +1,7 @@
 package derive_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -32,7 +33,7 @@ var stateDecisions = []struct {
 	{state: derive.Cancelled, verbs: []derive.Verb{derive.VerbLaunch}},
 	{state: derive.BaseMoved, verbs: []derive.Verb{derive.VerbRefresh, derive.VerbReRun, derive.VerbFollowUp}},
 	{state: derive.CIFailed, verbs: []derive.Verb{derive.VerbReRun, derive.VerbFollowUp, derive.VerbAdoptHead}},
-	{state: derive.RefreshConflicted, verbs: []derive.Verb{derive.VerbResolve, derive.VerbAbort}},
+	{state: derive.RefreshConflicted, verbs: []derive.Verb{derive.VerbAbort}},
 	{state: derive.ConflictsWithMain, verbs: []derive.Verb{derive.VerbRefresh}},
 	{state: derive.VerificationFailed, verbs: []derive.Verb{derive.VerbRetryPush, derive.VerbReRun, derive.VerbFollowUp}},
 	{state: derive.WaitingOnProducerDeploy, verbs: []derive.Verb{derive.VerbReRun, derive.VerbFollowUp}},
@@ -40,6 +41,41 @@ var stateDecisions = []struct {
 	{state: derive.Parked, verbs: []derive.Verb{derive.VerbReRun, derive.VerbFollowUp}},
 	{state: derive.Verifying},
 	{state: derive.WaitingToVerify},
+	{state: derive.Built},
+}
+
+func TestState_Lifecycle(t *testing.T) {
+	t.Parallel()
+
+	want := map[derive.State]derive.Lifecycle{
+		derive.Blocked: derive.LifecycleBlocked,
+		derive.Ready:   derive.LifecycleReady, derive.Queued: derive.LifecycleReady, derive.Cancelled: derive.LifecycleReady,
+		derive.Running: derive.LifecycleBuilding, derive.Failed: derive.LifecycleBuilding,
+		derive.AwaitingInput: derive.LifecycleBuilding, derive.Verifying: derive.LifecycleBuilding,
+		derive.WaitingToVerify: derive.LifecycleBuilding,
+		derive.Built:           derive.LifecycleBuilt, derive.PushPending: derive.LifecycleBuilt,
+		derive.PushFailed: derive.LifecycleBuilt, derive.PushRefused: derive.LifecycleBuilt,
+		derive.VerificationFailed: derive.LifecycleBuilt,
+		derive.AwaitingPR:         derive.LifecycleAwaitingRaise,
+		derive.Checking:           derive.LifecycleInReview, derive.NeedsYou: derive.LifecycleInReview,
+		derive.ReviewMe: derive.LifecycleInReview, derive.BaseMoved: derive.LifecycleInReview,
+		derive.CIFailed: derive.LifecycleInReview, derive.RefreshConflicted: derive.LifecycleInReview,
+		derive.ConflictsWithMain: derive.LifecycleInReview, derive.WaitingOnProducerDeploy: derive.LifecycleInReview,
+		derive.Parked:   derive.LifecycleParked,
+		derive.PRMerged: derive.LifecycleSettled, derive.Withdrawn: derive.LifecycleSettled,
+		derive.IssueClosed: derive.LifecycleSettled,
+	}
+	if len(want) != len(derive.AllStates()) {
+		t.Fatalf("table covers %d states, AllStates() has %d", len(want), len(derive.AllStates()))
+	}
+	for _, s := range derive.AllStates() {
+		if got := s.Lifecycle(); got != want[s] || !slices.Contains(derive.AllLifecycles(), got) || got.Label() == "" {
+			t.Errorf("%s.Lifecycle() = %q, want %q", s, got, want[s])
+		}
+	}
+	if got := derive.AwaitingPR.Label(); got != "Awaiting raise" {
+		t.Errorf("AwaitingPR.Label() = %q", got)
+	}
 }
 
 func TestState_Stage(t *testing.T) {
@@ -72,6 +108,7 @@ func TestState_Stage(t *testing.T) {
 		derive.Withdrawn:               derive.StageNone,
 		derive.IssueClosed:             derive.StageNone,
 		derive.Cancelled:               derive.StageNone,
+		derive.Built:                   derive.StageWorking,
 	}
 	if len(want) != len(derive.AllStates()) {
 		t.Fatalf("table covers %d states, AllStates() has %d", len(want), len(derive.AllStates()))

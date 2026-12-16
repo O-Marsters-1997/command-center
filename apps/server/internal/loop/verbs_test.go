@@ -2,6 +2,7 @@ package loop_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,11 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -51,7 +55,7 @@ func newRemoveWorktreeFixture(t *testing.T, branch string) removeWorktreeFixture
 
 	at := testAt
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1",
+		Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", ticket.URL, err)
@@ -584,6 +588,33 @@ func TestRemoveWorktree(t *testing.T) {
 				t.Errorf("worktree present = %v, refused for unpushed commits = %v, want it kept and refused", kept, refused)
 			}
 		})
+	})
+
+	t.Run("a refusal names the unpushed commits and a removal records the proven tip", func(t *testing.T) {
+		t.Parallel()
+		f := newRemoveWorktreeFixture(t, "cc-1")
+		gittest.Run(t, f.worktreePath, "commit", "-q", "--allow-empty", "-m", "not pushed")
+		unpushed := gittest.Run(t, f.worktreePath, "rev-parse", "HEAD")
+		obs := derive.Observation{
+			Worktrees: map[derive.BranchRef]string{branchRef("repo", "cc-1"): f.worktreePath},
+			PRs:       map[derive.BranchRef]derive.PR{branchRef("repo", "cc-1"): {State: derive.Merged}},
+		}
+		if err := f.requestRemoveWorktree(t, obs); err != nil {
+			t.Fatalf("RunOnce: %v", err)
+		}
+
+		refusals := reconciletest.Events(t, f.store, storepkg.EventRemoveWorktreeRefused)
+		if len(refusals) != 1 {
+			t.Fatalf("remove_worktree_refused events = %d, want 1", len(refusals))
+		}
+		var payload storepkg.RemoveWorktreeRefusedPayload
+		if err := json.Unmarshal([]byte(refusals[0].Detail), &payload); err != nil {
+			t.Fatalf("decode refusal %q: %v", refusals[0].Detail, err)
+		}
+		want := []kernel.SHA{kernel.SHA(unpushed)}
+		if diff := cmp.Diff(want, payload.Unpushed); diff != "" {
+			t.Errorf("refusal unpushed (-want +got):\n%s", diff)
+		}
 	})
 
 	t.Run("refusals", func(t *testing.T) {

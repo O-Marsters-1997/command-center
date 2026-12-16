@@ -282,7 +282,7 @@ func TestStore_WithdrawTicket(t *testing.T) {
 			t.Fatalf("ApplyLaunchIntents: %v", err)
 		}
 		runID, _, err := store.InsertSessionRunSkeleton(
-			ctx, storepkg.RunSkeleton{Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1"})
+			ctx, storepkg.RunSkeleton{Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}

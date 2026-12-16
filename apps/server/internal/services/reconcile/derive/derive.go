@@ -15,14 +15,14 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
-type LaunchMembership struct {
+type LaunchTicket struct {
 	LaunchID   int64
-	Members    int
+	Tickets    int
 	Cancelled  bool
 	PromptHash string
 	Context    string
 	Choice     workflow.AgentChoice
-	Workflow   string
+	Workflow   workflow.Ref
 }
 
 type RunSummary struct {
@@ -38,7 +38,7 @@ type RunSummary struct {
 	Kind          RunKind
 	Question      string
 	Step          workflow.StepName
-	WorkflowHash  string
+	Workflow      workflow.Ref
 	Cause         FollowUpCause
 	InFlight      []string
 }
@@ -89,7 +89,7 @@ type Input struct {
 	Obs          Observation
 	Prev         Observation
 	Repos        []RepoStatus
-	Memberships  map[TicketURL]LaunchMembership
+	Memberships  map[TicketURL]LaunchTicket
 	Runs         map[TicketURL]RunSummary
 	Pushes       map[TicketURL]PushFact
 	Refreshes    map[TicketURL]RefreshFact
@@ -109,6 +109,7 @@ type Input struct {
 	Pending      []PendingRun
 	Edits        []EditIntent
 	Taken        map[TicketURL]time.Time
+	Workflows    map[workflow.Ref]workflow.Workflow
 }
 
 type PendingRun struct {
@@ -120,7 +121,7 @@ type PendingRun struct {
 	BaselineSHA   string
 	LogPath       string
 	Step          workflow.StepName
-	WorkflowHash  string
+	Workflow      workflow.Ref
 }
 
 type EditIntent struct {
@@ -155,7 +156,7 @@ type Entry struct {
 	LastPush       option.Option[PushRow]
 	Restacked      bool
 	Next           workflow.Next
-	Workflow       string
+	Workflow       workflow.Ref
 	Raise          RaiseMode
 	LockedBehind   int
 	RedBlocker     TicketURL
@@ -361,7 +362,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		}
 		redBlocker := r.redBlocker(t, byURL, in)
 		wf, next := r.nextFor(t, in, membership.Workflow)
-		if session := sessionOf(wf, in.Passes[t.URL], r.Verify[t.Repo]); session != "" {
+		if session := sessionOf(wf, in.Passes[t.URL]); session != "" {
 			snap.sessions[t.URL] = session
 		}
 		if run.IsSome() && len(wf.Steps) != 1 {
@@ -394,13 +395,12 @@ func (r Rules) Derive(in Input) Snapshot {
 				ConflictedBase:    conflictedBase,
 				Next:              next,
 				InFlight:          run.IsSome() && next.Kind == workflow.NextRun,
+				LaunchID:          membership.LaunchID,
 				RedBlocker:        redBlocker,
 			})
 		}
 		if in.Runs[t.URL].Pgid.IsSome() && run.IsSome() && run.Unwrap().Outcome.IsNone() {
-			snap.load = snap.load.charge(slices.ContainsFunc(in.Passes[t.URL], func(r workflow.StepRun) bool {
-				return r.Alive && r.Command
-			}))
+			snap.load = snap.load.charge(wf.Command(in.Runs[t.URL].Step))
 		}
 		if in.Verifies[t.URL].Alive {
 			snap.load = snap.load.charge(true)
@@ -479,12 +479,9 @@ func lockedBehind(
 	return locked
 }
 
-func sessionOf(w workflow.Workflow, runs []workflow.StepRun, hasVerify bool) string {
-	if pass := w.Pass(runs, hasVerify); len(pass) > 0 {
-		if r := w.Resumable(pass); r.IsSome() {
-			return r.Unwrap().Session
-		}
-		return ""
+func sessionOf(w workflow.Workflow, runs []workflow.StepRun) string {
+	if pass := w.Pass(runs); len(pass) > 0 {
+		return w.Session(pass).UnwrapOr("")
 	}
 	for i := len(runs) - 1; i >= 0; i-- {
 		if runs[i].Session != "" {
@@ -494,30 +491,26 @@ func sessionOf(w workflow.Workflow, runs []workflow.StepRun, hasVerify bool) str
 	return ""
 }
 
-func (r Rules) nextFor(t Ticket, in Input, launchWorkflow string) (workflow.Workflow, workflow.Next) {
+func (r Rules) nextFor(t Ticket, in Input, launched workflow.Ref) (workflow.Workflow, workflow.Next) {
+	ref := launched
 	summary, hasRun := in.Runs[t.URL]
-	var w workflow.Workflow
-	var found bool
-	switch {
-	case !hasRun:
-		w, found = r.Workflows[launchWorkflow]
-	case summary.WorkflowHash == "":
-		return workflow.Workflow{}, workflow.Next{}
-	default:
-		for _, candidate := range r.Workflows {
-			if candidate.Hash == summary.WorkflowHash {
-				w, found = candidate, true
-			}
-		}
-		if !found {
-			return workflow.Workflow{}, workflow.Next{Kind: workflow.NextPark, Reason: Reason(fmt.Sprintf(
-				"workflow %s is not in this build", summary.WorkflowHash))}
-		}
+	if hasRun {
+		ref = summary.Workflow
 	}
+	w, found := in.Workflows[ref]
 	if !found {
 		return workflow.Workflow{}, workflow.Next{}
 	}
-	return w, w.Next(in.Passes[t.URL], r.Verify[t.Repo])
+	if hasRun {
+		switch summary.Outcome {
+		case option.None[Outcome](), option.Some(OutcomeContinued):
+			return w, workflow.Next{}
+		case option.Some(OutcomeCutFailed):
+			return w, workflow.Next{Kind: workflow.NextPark, Reason: Reason(fmt.Sprintf(
+				"step %s never started: cutting the worktree failed", summary.Step))}
+		}
+	}
+	return w, w.Next(in.Passes[t.URL], workflow.Input{})
 }
 
 func (r Rules) redBlocker(t Ticket, byURL map[TicketURL]Ticket, in Input) TicketURL {
@@ -619,9 +612,6 @@ func (r Rules) runFor(
 	fact.PRMerged = ownState == Merged
 	fact.PRClosedUnmerged = ownState == Closed
 	fact.IssueClosed = in.Obs.ClosedIssues[t.URL]
-	if failedResolveLeftWork(summary, in.Obs, key) {
-		summary.Outcome = option.Some(OutcomePush)
-	}
 	if summary.Outcome.IsSome() {
 		fact.Outcome = summary.Outcome
 		fact.Question = summary.Question
@@ -659,14 +649,6 @@ func (r Rules) runFor(
 		elapsed = option.Some(in.Now.Sub(started.Unwrap()).Round(time.Second))
 	}
 	return option.Some(fact), elapsed, summary.LogPath
-}
-
-func failedResolveLeftWork(summary RunSummary, obs Observation, key BranchRef) bool {
-	if summary.Kind != RunKindResolve || summary.Outcome != option.Some(OutcomeFailed) {
-		return false
-	}
-	tip := obs.LocalTips[key]
-	return obs.MidMerge[key] || (tip != "" && tip != summary.BaselineSHA)
 }
 
 func (r Rules) ApplyVerdict(t Ticket, obs Observation, vf VerdictFacts) option.Option[verdict.Result] {

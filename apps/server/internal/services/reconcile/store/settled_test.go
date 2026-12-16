@@ -35,7 +35,7 @@ func seedSettledTicket(t *testing.T, store *storepkg.Store) {
 
 func seedRunFor(t *testing.T, store *storepkg.Store, ticket string) derive.RunID {
 	t.Helper()
-	skeleton := storepkg.RunSkeleton{Ticket: ticket, Kind: "agent", PromptHash: "h"}
+	skeleton := storepkg.RunSkeleton{Ticket: ticket, Kind: "agent", PromptHash: "h", Workflow: defaultRef}
 	id, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton)
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)

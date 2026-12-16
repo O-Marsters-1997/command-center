@@ -8,11 +8,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	usagestore "github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
-func Readings(tb testing.TB, pool *pgxpool.Pool, readings ...agentlog.Reading) {
+func Readings(tb testing.TB, pool *pgxpool.Pool, readings ...spend.Reading) {
 	tb.Helper()
 	if err := usagestore.New(pool).RecordReadings(tb.Context(), readings); err != nil {
 		tb.Fatalf("seed readings: %v", err)
@@ -20,8 +20,8 @@ func Readings(tb testing.TB, pool *pgxpool.Pool, readings ...agentlog.Reading) {
 }
 
 type RunCall struct {
-	Readings    []agentlog.Reading
-	ProjectsDir string
+	Readings []spend.Reading
+	Requests []spend.Request
 }
 
 type Recorder struct {
@@ -30,10 +30,10 @@ type Recorder struct {
 	prunes []time.Time
 }
 
-func (r *Recorder) RecordRun(_ context.Context, readings []agentlog.Reading, projectsDir string) error {
+func (r *Recorder) RecordRun(_ context.Context, readings []spend.Reading, requests []spend.Request) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.runs = append(r.runs, RunCall{Readings: readings, ProjectsDir: projectsDir})
+	r.runs = append(r.runs, RunCall{Readings: readings, Requests: requests})
 	return nil
 }
 

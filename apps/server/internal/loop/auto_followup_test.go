@@ -25,7 +25,7 @@ func (f *pushFixture) seedAutoCIFailed(t *testing.T, autoRounds int) {
 	for range autoRounds {
 		if _, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: f.Ticket.URL, Kind: derive.RunKindFollowUp, BaselineSHA: "older-tip", PromptHash: "h",
-			Cause: derive.CauseCIFailed,
+			Cause: derive.CauseCIFailed, Workflow: defaultRef,
 		}); err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
@@ -61,6 +61,12 @@ func TestAutoFollowUp_CIFailed(t *testing.T) {
 		}
 		if !strings.Contains(spawns[0].Prompt, "boom") {
 			t.Errorf("prompt = %q, want it to carry the failed log", spawns[0].Prompt)
+		}
+		if !strings.Contains(spawns[0].Prompt, "## Failed CI") {
+			t.Errorf("prompt = %q, want the factory's CI input section", spawns[0].Prompt)
+		}
+		if n := len(f.Forge.Calls("Rerun")); n != 0 {
+			t.Errorf("Rerun calls = %d, want 0", n)
 		}
 		in, err := f.Store.PlanInput(t.Context())
 		if err != nil {

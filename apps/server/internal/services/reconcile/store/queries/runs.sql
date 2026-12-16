@@ -1,10 +1,11 @@
 -- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_hash, session_id, message, model, effort, cause)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key, launch_id, round)
 VALUES (
   sqlc.arg(ticket_id), sqlc.arg(kind), sqlc.arg(baseline_sha), sqlc.arg(prompt_hash),
-  sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_hash),
+  sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_revision),
   CASE WHEN sqlc.arg(new_session)::boolean THEN gen_random_uuid() ELSE sqlc.narg(session_id)::text::uuid END,
-  sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort), sqlc.narg(cause)
+  sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort), sqlc.narg(cause),
+  sqlc.arg(input_kind), sqlc.arg(input_key), sqlc.narg(launch_id), sqlc.arg(round)
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id;
 
 -- name: RecordSpawn :execrows
@@ -21,7 +22,7 @@ WITH closed AS (
 )
 UPDATE runs SET outcome = sqlc.arg(outcome), exit_code = sqlc.arg(exit_code), ended_at = sqlc.arg(ended_at),
     cost_usd = sqlc.arg(cost_usd), last_message = sqlc.narg(last_message),
-    metrics = sqlc.narg(metrics)
+    metrics = sqlc.narg(metrics), commits = sqlc.arg(commits), skipped = sqlc.arg(skipped), verdict = sqlc.narg(verdict)
 WHERE runs.id = sqlc.arg(id) AND runs.outcome IS NULL;
 
 -- name: TicketActivities :many
@@ -38,16 +39,17 @@ GROUP BY e.ticket_id;
 UPDATE runs SET question = sqlc.arg(question) WHERE id = sqlc.arg(id);
 
 -- name: InsertCutFailedRun :one
-INSERT INTO runs (ticket_id, kind, prompt_hash, step, workflow, workflow_hash, outcome, ended_at)
-VALUES (sqlc.arg(ticket_id), 'agent', sqlc.arg(prompt_hash), sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_hash),
+INSERT INTO runs (ticket_id, kind, prompt_hash, step, workflow, workflow_revision, outcome, ended_at)
+VALUES (sqlc.arg(ticket_id), 'agent', sqlc.arg(prompt_hash), sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_revision),
   sqlc.arg(outcome), sqlc.arg(ended_at)) RETURNING id;
 
 -- name: PendingRunsAwaitingDisposition :many
-SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow_hash FROM runs
-WHERE pgid IS NOT NULL AND outcome IS NULL;
+SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow, workflow_revision FROM runs
+WHERE pgid IS NOT NULL AND outcome IS NULL AND plan_id IS NULL;
 
 -- name: ListPassRuns :many
-SELECT id, ticket_id::text AS ticket_id, step, outcome,
+SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last_message,
+  (question IS NOT NULL)::boolean AS asked, input_kind, input_key,
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
   COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
@@ -55,7 +57,7 @@ WHERE ticket_id IS NOT NULL AND kind <> 'verify' ORDER BY id;
 
 -- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,
-       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow_hash, cause,
+       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision, cause,
        COALESCE(metrics->'in_flight', '[]'::jsonb)::text AS in_flight
 FROM runs
 WHERE ticket_id IS NOT NULL AND kind <> 'verify'
@@ -165,3 +167,12 @@ SELECT runs.id, runs.kind,
 FROM runs
 WHERE runs.ticket_id = sqlc.arg(ticket_id)
 ORDER BY runs.id;
+
+-- name: TraceRuns :many
+SELECT id, step, workflow, workflow_revision, round,
+  COALESCE(launch_id, 0)::bigint AS launch_id,
+  COALESCE(verdict, '')::text AS verdict,
+  cost_usd, proc_started_at, ended_at
+FROM runs
+WHERE ticket_id = sqlc.arg(ticket_id) AND kind IN ('agent', 'follow_up') AND proc_started_at IS NOT NULL
+ORDER BY id;

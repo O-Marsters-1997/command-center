@@ -136,7 +136,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
 
   return (
     <Show when={nodes.length > 0} fallback={<p class="px-2 py-3 text-sm text-muted">No tickets match this view.</p>}>
-      <div data-graph class="flex items-start gap-3">
+      <div data-graph data-component="feature-graph" class="flex items-start gap-3">
         <Show
           when={!phone()}
           fallback={

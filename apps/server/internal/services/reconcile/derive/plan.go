@@ -165,6 +165,7 @@ const (
 	Verifying
 	WaitingToVerify
 	IssueClosed
+	Built
 )
 
 type RunFact struct {
@@ -296,7 +297,7 @@ func statusFromNext(next option.Option[workflow.Next]) (State, Reason, bool) {
 			reason += fmt.Sprintf(" (fix round %d)", n.Round)
 		}
 		return Queued, Reason(reason), true
-	case workflow.NextNone, workflow.NextDone:
+	case workflow.NextDone:
 	}
 	return StateUnknown, "", false
 }

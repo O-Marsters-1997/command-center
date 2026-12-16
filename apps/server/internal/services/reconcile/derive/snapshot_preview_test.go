@@ -59,7 +59,7 @@ func TestSnapshot_Preview(t *testing.T) {
 			name: "an already authorised ticket is refused",
 			in: derive.Input{
 				Tickets:     tickets,
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{first.URL: {LaunchID: 7}},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: {LaunchID: 7}},
 			},
 			selection: []derive.TicketURL{first.URL},
 			want:      map[derive.TicketURL]wantRow{first.URL: {derive.Refused, "main"}},

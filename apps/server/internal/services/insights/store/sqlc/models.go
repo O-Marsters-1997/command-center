@@ -10,6 +10,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Binding struct {
+	Level    string
+	Target   string
+	Workflow string
+}
+
 type ConflictPath struct {
 	EventID   int64
 	Path      string
@@ -41,24 +47,25 @@ type Intent struct {
 }
 
 type Launch struct {
-	ID        int64
-	CreatedAt pgtype.Timestamptz
-	State     string
-	Context   string
-	Model     pgtype.Text
-	Effort    pgtype.Text
-	Workflow  string
-}
-
-type LaunchMember struct {
-	LaunchID   int64
-	TicketID   string
-	PromptHash string
+	ID               int64
+	CreatedAt        pgtype.Timestamptz
+	State            string
+	Context          string
+	Model            pgtype.Text
+	Effort           pgtype.Text
+	Workflow         string
+	WorkflowRevision int32
 }
 
 type LaunchPause struct {
 	ID       bool
 	PausedAt pgtype.Timestamptz
+}
+
+type LaunchTicket struct {
+	LaunchID   int64
+	TicketID   string
+	PromptHash string
 }
 
 type MemoryProcess struct {
@@ -90,6 +97,21 @@ type OwnerSetting struct {
 	SpendLimit5h   pgtype.Int2
 	FollowupModel  pgtype.Text
 	FollowupEffort pgtype.Text
+}
+
+type Plan struct {
+	ID               int64
+	Feature          string
+	Version          int32
+	SpecRef          string
+	Spec             string
+	Workflow         string
+	WorkflowRevision int32
+	State            string
+	Plan             json.RawMessage
+	Refusal          pgtype.Text
+	CreatedAt        pgtype.Timestamptz
+	DecidedAt        pgtype.Timestamptz
 }
 
 type Project struct {
@@ -133,34 +155,42 @@ type ReviewComment struct {
 	Hunk      string
 	Body      string
 	CreatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
 }
 
 type Run struct {
-	ID            int64
-	TicketID      pgtype.Text
-	Kind          string
-	Pgid          pgtype.Int8
-	ProcStartedAt pgtype.Timestamptz
-	BaselineSha   pgtype.Text
-	PromptHash    pgtype.Text
-	LogPath       pgtype.Text
-	Outcome       pgtype.Text
-	ExitCode      pgtype.Int8
-	EndedAt       pgtype.Timestamptz
-	CostUsd       pgtype.Float8
-	LaunchID      pgtype.Int8
-	SessionID     pgtype.UUID
-	Message       pgtype.Text
-	Question      pgtype.Text
-	LastMessage   pgtype.Text
-	Model         pgtype.Text
-	Effort        pgtype.Text
-	Metrics       json.RawMessage
-	Step          string
-	Workflow      string
-	WorkflowHash  string
-	Prompt        pgtype.Text
-	Cause         pgtype.Text
+	ID               int64
+	TicketID         pgtype.Text
+	Kind             string
+	Pgid             pgtype.Int8
+	ProcStartedAt    pgtype.Timestamptz
+	BaselineSha      pgtype.Text
+	PromptHash       pgtype.Text
+	LogPath          pgtype.Text
+	Outcome          pgtype.Text
+	ExitCode         pgtype.Int8
+	EndedAt          pgtype.Timestamptz
+	CostUsd          pgtype.Float8
+	LaunchID         pgtype.Int8
+	SessionID        pgtype.UUID
+	Message          pgtype.Text
+	Question         pgtype.Text
+	LastMessage      pgtype.Text
+	Model            pgtype.Text
+	Effort           pgtype.Text
+	Metrics          json.RawMessage
+	Step             string
+	Workflow         string
+	Prompt           pgtype.Text
+	Cause            pgtype.Text
+	WorkflowRevision int32
+	InputKind        string
+	InputKey         string
+	Skipped          bool
+	Commits          int32
+	Round            int32
+	Verdict          pgtype.Text
+	PlanID           pgtype.Int8
 }
 
 type SettledTicket struct {
@@ -206,4 +236,35 @@ type UtilizationReading struct {
 	Window      string
 	Utilization float64
 	ResetsAt    pgtype.Timestamptz
+}
+
+type Workflow struct {
+	Name     string
+	Revision int32
+}
+
+type WorkflowRevision struct {
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    pgtype.Text
+	Source       string
+	CreatedAt    pgtype.Timestamptz
+	Messages     pgtype.Text
+	PullRequest  pgtype.Text
+}
+
+type WorkflowStep struct {
+	Workflow string
+	Revision int32
+	Position int32
+	Name     string
+	Command  pgtype.Text
+	Model    pgtype.Text
+	Tools    []string
+	Prompt   pgtype.Text
+	Writes   bool
+	Resumes  bool
+	Section  string
 }

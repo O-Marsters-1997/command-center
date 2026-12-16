@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -18,10 +19,13 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
@@ -34,8 +38,10 @@ import (
 type Server struct {
 	logger     *slog.Logger
 	reconcile  *reconcile.Module
+	factory    *factory.Module
 	review     *review.Module
 	statusline StatuslineRecorder
+	harness    harness.Harness
 	transcript *transcripts.Module
 	clock      Clock
 	view       *view.Reader
@@ -44,6 +50,7 @@ type Server struct {
 	nudger     Nudger
 	build      string
 	pushable   pushableCache
+	previews   workflowPreviews
 	agentCmd   []string
 	hub        *stream.Hub
 	heartbeat  time.Duration
@@ -76,13 +83,16 @@ func NewServer(d Deps, opts ...Option) *Server {
 	if d.BoardPollSeconds == 0 {
 		d.BoardPollSeconds = config.DefaultBoardPollSeconds
 	}
-	d.Transcripts = cmp.Or(d.Transcripts, transcripts.New(d.Reconcile, d.Logger))
+	d.Logs = cmp.Or[harness.Logs](d.Logs, claude.Logs{})
+	d.Transcripts = cmp.Or(d.Transcripts, transcripts.New(d.Reconcile, d.Logs, d.Logger))
 	s := &Server{
 		logger: d.Logger, clock: d.Clock, nudger: d.Nudger, agentCmd: d.AgentCommand,
 		reconcile:  d.Reconcile,
+		factory:    d.Factory,
 		build:      d.Build,
 		review:     d.Review,
 		statusline: d.Statusline,
+		harness:    d.Harness,
 		transcript: d.Transcripts,
 		repos:      d.Repos,
 		pushable:   pushableCache{list: gh.CLI{}.PushableRepos},
@@ -92,11 +102,15 @@ func NewServer(d Deps, opts ...Option) *Server {
 	for _, opt := range opts {
 		opt(s)
 	}
+	if s.harness == nil {
+		s.harness = claude.Harness{Now: d.Clock.Now}
+	}
 	board := cmp.Or(d.Board, published.New(s.hub))
 	settings := view.ReaderSettings{BoardPollSeconds: d.BoardPollSeconds, SpendLimit5h: d.SpendLimit5h}
-	s.view = view.NewReader(d.Reconcile, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
+	s.view = view.NewReader(d.Reconcile, d.Logs, board, d.Usage, d.Memory, d.Repos, d.DataDir, settings)
 	s.view.UseReview(d.Review)
 	s.view.UseDisk(d.Disk)
+	s.view.UseFactory(d.Factory)
 	mux := http.NewServeMux()
 	mux.Handle("GET /stream", s.handle(s.handleStream))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes/expand", viewRoute(s, s.expand))
@@ -124,11 +138,23 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("GET /api/activity", viewRoute(s, s.activity))
 	mux.Handle("GET /api/activity/tray", viewRoute(s, s.tray))
 	mux.Handle("GET /api/memory", viewRoute(s, s.memory))
+	mux.Handle("GET /api/workflows",s.handle(s.handleWorkflowList))
+	mux.Handle("POST /api/workflows", s.handle(s.handleWorkflowApply))
+	mux.Handle("POST /api/plans", s.handle(s.handlePlanStart))
+	mux.Handle("GET /api/plans/{feature}", s.handle(s.handlePlanPage))
+	mux.Handle("POST /api/plans/{feature}/approve", s.handle(s.planVerb(derive.VerbApprovePlan)))
+	mux.Handle("POST /api/plans/{feature}/request-changes", s.handle(s.planVerb(derive.VerbRequestPlanChanges)))
+	mux.Handle("POST /api/plans/{feature}/discard", s.handle(s.planVerb(derive.VerbDiscardPlan)))
+	mux.Handle("POST /api/workflows/preview", s.handle(s.handleWorkflowPreview))
+	mux.Handle("POST /api/bindings", s.handle(s.handleBind))
+	mux.Handle("POST /api/bindings/delete", s.handle(s.handleUnbind))
+	mux.Handle("GET /api/workflows/preview/{token}", s.handle(s.handleWorkflowPreviewPage))
 	mux.Handle("GET /api/settings", viewRoute(s, s.settings))
 	mux.Handle("GET /api/repos", s.handle(s.handleRepos))
 	mux.Handle("GET /api/repos/match", s.handle(s.handleRepoMatch))
 	mux.Handle("GET /api/repos/{owner}/{name}", viewRoute(s, s.repo))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}", s.handle(s.handleSession))
+	mux.Handle("GET /api/trace", s.handle(s.handleClientTrace))
 	mux.Handle("GET /api/transcript", s.handle(s.handleClientTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/transcript", s.handle(s.handleTranscript))
 	mux.Handle("GET /api/s/{owner}/{name}/{n}/changes", viewRoute(s, s.changes))
@@ -148,6 +174,11 @@ func NewServer(d Deps, opts ...Option) *Server {
 	mux.Handle("POST /api/launch/preview", formRoute(s, s.launchPreview))
 	mux.Handle("POST /api/verb", s.handle(handlers.ServeFunc(handlers.DecodeForm[verbForm], s.verb, s.respondVerb)))
 	mux.Handle("POST /api/verb/undo", formRoute(s, s.verbUndo))
+	mux.Handle("POST /api/intents/{id}/undo", s.handle(s.handleIntentUndo))
+	mux.Handle("POST /api/comments/{id}", s.handle(s.handleClientEditComment))
+	mux.Handle("POST /api/comments/{id}/delete", s.handle(s.handleClientDeleteComment))
+	mux.Handle("POST /api/comments/{id}/restore", s.handle(s.handleClientRestoreComment))
+	mux.Handle("GET /api/launch/feature-preview", s.handle(s.handleFeaturePreview))
 	mux.Handle("POST /api/settings", formRoute(s, s.saveSetting))
 	mux.Handle("POST /api/launch/pause", formRoute(s, s.pauseLaunch))
 	mux.Handle("POST /api/launch/resume", formRoute(s, s.resumeLaunch))
@@ -308,6 +339,14 @@ func (s *Server) handleClientTicket(w http.ResponseWriter, r *http.Request) erro
 	return writeJSON(w, ticket)
 }
 
+func (s *Server) handleClientTrace(w http.ResponseWriter, r *http.Request) error {
+	trace, err := s.view.Trace(r.Context(), s.clock.Now(), r.URL.Query().Get("ref"))
+	if err != nil {
+		return fmt.Errorf("load trace: %w", err)
+	}
+	return writeJSON(w, trace)
+}
+
 func wantsJSON(r *http.Request) bool {
 	return strings.Contains(r.Header.Get("Accept"), "application/json")
 }
@@ -454,12 +493,31 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "%w", err)
 	}
-	workflow := cmp.Or(r.FormValue("workflow"), config.DefaultWorkflow)
-	if _, ok := config.Workflows()[workflow]; !ok {
-		return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
+	heads, err := s.reconcile.CurrentWorkflows(r.Context())
+	if err != nil {
+		return fmt.Errorf("list workflows: %w", err)
 	}
-	if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {
-		return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
+	workflows := map[string]string{}
+	if override := r.FormValue("workflow"); override != "" {
+		for _, u := range requested {
+			workflows[u] = override
+		}
+	} else {
+		resolved, err := s.view.ResolveTickets(ctx, requested)
+		if err != nil {
+			return err
+		}
+		for u, res := range resolved {
+			workflows[u] = res.Workflow.Name
+		}
+	}
+	for _, workflow := range slices.Compact(slices.Sorted(maps.Values(workflows))) {
+		if !slices.ContainsFunc(heads, func(ref reconcile.WorkflowRef) bool { return ref.Name == workflow }) {
+			return handlers.Errorf(http.StatusBadRequest, "unknown workflow %q", workflow)
+		}
+		if workflow != config.DefaultWorkflow && len(s.agentCmd) > 0 && !slices.Contains(s.agentCmd, "{tools}") {
+			return handlers.Errorf(http.StatusBadRequest, "workflow %q needs an agent_command with {tools}", workflow)
+		}
 	}
 	launchContext := strings.TrimSpace(r.FormValue("context"))
 	base, err := snap.Preview(derive.TicketURLs(requested), "")
@@ -482,16 +540,20 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		hashes[string(row.Ticket.URL)] = row.PromptHash
 	}
 
-	group, err := randomGroup()
-	if err != nil {
-		return fmt.Errorf("pick launch group: %w", err)
-	}
-
+	groups := map[string]string{}
 	now := s.clock.Now()
 	for _, ticketURL := range requested {
+		name := workflows[ticketURL]
+		group, ok := groups[name]
+		if !ok {
+			if group, err = randomGroup(); err != nil {
+				return fmt.Errorf("pick launch group: %w", err)
+			}
+			groups[name] = group
+		}
 		launch := reconcile.LaunchRequest{
 			Ticket: ticketURL, PromptHash: hashes[ticketURL], Group: group,
-			Context: launchContext, Choice: choice, Workflow: workflow, At: now,
+			Context: launchContext, Choice: choice, Workflow: name, At: now,
 		}
 		if err := s.reconcile.QueueLaunch(ctx, launch); err != nil {
 			return fmt.Errorf("queue launch intent: %w", err)

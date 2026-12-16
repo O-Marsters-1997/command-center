@@ -163,6 +163,8 @@ export interface Row {
   title: string;
   state: plan.State;
   stage: plan.Stage;
+  lifecycle: string;
+  lifecycle_label: string;
   step: plan.StepName;
   reason: string;
   label: string;
@@ -234,6 +236,7 @@ export interface Candidate {
   prompt_hash: string;
   meta: string;
   blocked_by: string[];
+  workflow: WorkflowRef;
 }
 export interface LaunchSection {
   label: string;
@@ -256,7 +259,13 @@ export interface LaunchModal {
   efforts: Choice[];
   workflows: string[];
   workflow: string;
+  launches: WorkflowRef[];
   candidates: Candidate[];
+}
+export interface WorkflowRef {
+  name: string;
+  revision: number /* int */;
+  bound_by: string;
 }
 export interface LaunchPicker {
   features: viewkit.LaunchFeature[];
@@ -392,6 +401,32 @@ export interface Limit {
 export interface SpendPaused {
   pct: number /* int */;
   limit: number /* int */;
+}
+
+//////////
+// source: clientcommands.go
+
+export interface ClientComment {
+  id: number /* int64 */;
+  ticket: string;
+  tip: plan.SHA;
+  path: string;
+  line: number /* int */;
+  side: plan.Side;
+  body: string;
+  deleted: boolean;
+}
+export interface FeaturePreviewTicket {
+  url: string;
+  title: string;
+}
+export interface FeaturePreview {
+  feature: string;
+  workflow: string;
+  revision: number /* int */;
+  ready_now: FeaturePreviewTicket[];
+  on_unlock: FeaturePreviewTicket[];
+  refusal?: string;
 }
 
 //////////
@@ -911,6 +946,38 @@ export interface Params {
 }
 
 //////////
+// source: plan.go
+
+export interface PlanPage {
+  feature: string;
+  version: number /* int */;
+  state: string;
+  spec_ref: string;
+  planner: WorkflowRef;
+  graph: FeatureGraph;
+  tickets: PlanTicketView[];
+  refusal: string;
+  versions: PlanVersionRef[];
+  timeline: TimelineEntry[];
+  verbs: string[];
+}
+export interface PlanTicketView {
+  key: string;
+  repo: string;
+  title: string;
+  body: string;
+  blocked_by: string[];
+}
+export interface PlanVersionRef {
+  version: number /* int */;
+  state: string;
+}
+export interface FeatureGraph {
+  nodes: string[];
+  edges: string[][];
+}
+
+//////////
 // source: rail.go
 
 export type RailGroupKey = string;
@@ -936,6 +1003,7 @@ export interface RailRow {
   trail: string;
   current: boolean;
   unread: boolean;
+  protected: boolean;
 }
 export interface Rail {
   nav: RailNav;
@@ -1138,7 +1206,6 @@ export interface RequestChanges {
   session_path: string;
   tip: plan.SHA;
   note: string;
-  prompt: plan.FollowUpPrompt;
   preview: PreviewParts;
   comments: PendingComment[]; // sorted by path, then line
   attachment: string; // the review-comments.json the agent receives
@@ -1218,7 +1285,20 @@ export interface Confirm {
   risk: viewkit.Figure[];
   action: string;
 }
+export interface TimelineEntry {
+  at: string;
+  kind: string;
+  run_id: number /* int64 */;
+  step: string;
+  round: number /* int */;
+  input: string;
+  verdict: string;
+  duration: string;
+  spend: string;
+  detail: string;
+}
 export interface SessionPage {
+  timeline: TimelineEntry[];
   row: Row;
   stack: Stack;
   ref: string;
@@ -1252,7 +1332,6 @@ export interface SessionPage {
   awaiting_input: boolean;
   follow_up: boolean;
   fix_ci: boolean;
-  fix_ci_prompt: string;
   has_log: boolean;
   worked: transcripts.WorkedLine;
   machine: string;
@@ -1469,6 +1548,30 @@ export interface Status {
 }
 
 //////////
+// source: trace.go
+
+export interface Trace {
+  ticket: string;
+  launch_id: number /* int64 */;
+  workflow: string;
+  revision: number /* int */;
+  entries: TraceEntry[];
+}
+export interface TraceEntry {
+  at: string;
+  kind: string;
+  run_id?: number /* int64 */;
+  step?: string;
+  round?: number /* int */;
+  input?: string;
+  input_key?: string;
+  verdict?: string;
+  duration?: string;
+  spend?: number /* float64 */;
+  detail?: string;
+}
+
+//////////
 // source: transcript.go
 
 export const RunEndRunning = "running";
@@ -1530,3 +1633,28 @@ export const BannerUntracked: BannerState = "untracked";
 export const BannerCloning: BannerState = "cloning";
 export const BannerReady: BannerState = "ready";
 export const BannerRefused: BannerState = "refused";
+
+//////////
+// source: workflow.go
+
+export interface WorkflowPreview {
+  name: string;
+  revision: number /* int */;
+  steps: WorkflowStepView[];
+  rules: WorkflowRulesView;
+  diff: string;
+}
+export interface WorkflowStepView {
+  name: string;
+  command: string;
+  model: string;
+  tools: string[];
+  prompt: string;
+  writes: boolean;
+  resumes: boolean;
+}
+export interface WorkflowRulesView {
+  max_fix_rounds: number /* int */;
+  on_failure: string;
+  messages: string;
+}

@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 )
 
 type RawFilter struct {
@@ -17,13 +17,13 @@ type RawFilter struct {
 }
 
 type RawLog struct {
-	Filter RawFilter          `json:"filter"`
-	Types  []string           `json:"types"`
-	Lines  []agentlog.RawLine `json:"lines"`
-	Total  int                `json:"total"`
+	Filter RawFilter         `json:"filter"`
+	Types  []string          `json:"types"`
+	Lines  []harness.RawLine `json:"lines"`
+	Total  int               `json:"total"`
 }
 
-func ReadRaw(path string, filter RawFilter) (RawLog, error) {
+func ReadRaw(logs harness.Logs, path string, filter RawFilter) (RawLog, error) {
 	if path == "" {
 		return RawLog{Filter: filter}, nil
 	}
@@ -34,14 +34,14 @@ func ReadRaw(path string, filter RawFilter) (RawLog, error) {
 	if err != nil {
 		return RawLog{}, fmt.Errorf("open log %s: %w", path, err)
 	}
-	lines, err := agentlog.ParseRaw(f)
+	lines, err := logs.Raw(f)
 	if err = errors.Join(err, f.Close()); err != nil {
 		return RawLog{}, fmt.Errorf("parse log %s: %w", path, err)
 	}
 	return filterRaw(lines, filter), nil
 }
 
-func filterRaw(lines []agentlog.RawLine, filter RawFilter) RawLog {
+func filterRaw(lines []harness.RawLine, filter RawFilter) RawLog {
 	log := RawLog{Filter: filter, Total: len(lines)}
 	query := strings.ToLower(filter.Query)
 	for _, line := range lines {

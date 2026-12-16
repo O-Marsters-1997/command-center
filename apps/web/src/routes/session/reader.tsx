@@ -269,7 +269,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
   const expired = (turn: SessionTurn) =>
     props.page.insights.runs.some((r) => r.id === turn.result?.run_id && r.log_expired);
   return (
-    <div data-part="transcript" class="flex flex-col gap-5">
+    <div data-component="reader-transcript" data-part="transcript" class="flex flex-col gap-5">
       <Show when={props.page.prompt.kept}>
         <Bubble meta={youMeta(props.page.copy.you_meta, props.page.prompt.at)}>{props.page.prompt.text}</Bubble>
       </Show>
@@ -338,7 +338,7 @@ export function SessionHeader(props: { page: SessionPage; verbs: Verbs }) {
     { label: "Insights", group: "views", onSelect: () => navigate(props.page.insights_path) },
   ];
   return (
-    <header data-part="sh" class="flex min-h-bar items-center gap-1.5 py-2 pr-3 pl-14 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
+    <header data-component="session-header" data-part="sh" class="flex min-h-bar items-center gap-1.5 py-2 pr-3 pl-14 max-phone:gap-0.5 max-phone:py-1.5 max-phone:pr-1.5 max-phone:pl-1">
       <a data-component="icon-button" class={`${iconButton} min-phone:hidden`} href="/" aria-label="Back to sessions">
         <Icon name="back" />
       </a>
@@ -494,7 +494,7 @@ function Composer(props: { page: SessionPage }) {
 
 export function Dock(props: { page: SessionPage; verbs: Verbs }) {
   return (
-    <div data-part="dock" class="mx-auto flex w-full max-w-col flex-col gap-2.5 px-14 pb-3.5 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
+    <div data-component="dock" data-part="dock" class="mx-auto flex w-full max-w-col flex-col gap-2.5 px-14 pb-3.5 max-phone:px-2.5 max-phone:pb-[calc(10px+env(safe-area-inset-bottom))]">
       <Show when={props.page.card}>
         {(card) => (
           <NeedsCard tone={card().tone} glyph={props.page.row.glyph} word={card().word} title={card().title} why={card().why}>
@@ -551,7 +551,7 @@ export function Dock(props: { page: SessionPage; verbs: Verbs }) {
 }
 
 export function VerbDialogs(props: { page: SessionPage; verbs: Verbs }) {
-  const [fixPrompt, setFixPrompt] = createSignal(() => props.page.fix_ci_prompt, { name: "fix-ci-prompt" });
+  const [fixPrompt, setFixPrompt] = createSignal("", { name: "fix-ci-prompt" });
   return (
     <>
       <Dialog open={props.verbs.confirming() !== null} title={props.verbs.confirming()?.confirm.title ?? "Confirm"} onClose={() => props.verbs.setConfirming(null)}>

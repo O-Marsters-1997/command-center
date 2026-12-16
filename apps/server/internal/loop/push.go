@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -59,7 +60,8 @@ func (l *Loop) pushAtGitTip(
 ) (derive.Push, bool, error) {
 	tip, err := git.BranchTip(ctx, l.checkout(e.Ticket.Repo), e.Ticket.Branch)
 	if err != nil {
-		l.logger.Warn("read branch tip", "repo", e.Ticket.Repo, "branch", e.Ticket.Branch, "err", err)
+		l.ticketLogger(string(e.Ticket.URL), 0, e.LaunchID).
+			Warn("read branch tip", "repo", e.Ticket.Repo, "branch", e.Ticket.Branch, "err", err)
 		return derive.Push{}, false, nil
 	}
 	local := make(map[derive.BranchRef]derive.SHA, len(obs.LocalTips)+1)
@@ -182,18 +184,31 @@ func (l *Loop) pushOne(ctx context.Context, tk *tick, e derive.Entry, p derive.P
 	section := reconcile.ProtectedSection(protected)
 
 	if obs.PRs[t.Ref()].State != derive.Open {
-		body := l.prBody(tk, t.URL, p.Body)
+		pr, err := l.pullRequest(ctx, tk, t, repoPath, base)
+		if err != nil {
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
+		}
+		body := joinBody(p.Body, pr.Body)
 		var labels []string
 		if section != "" {
 			body = strings.TrimSpace(body + "\n\n" + section)
 			labels = []string{reconcile.ProtectedLabel}
 		}
 		worktree := obs.Worktrees[t.Ref()]
-		if err := l.forge.Create(ctx, worktree, base, body, p.OpensAsDraft, labels); err != nil {
+		req := gh.CreatePR{
+			Base: base, Head: t.Branch, Title: pr.Title, Body: body, Draft: p.OpensAsDraft, Labels: labels,
+		}
+		if _, err := l.forge.CreatePR(ctx, worktree, req); err != nil {
 			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	} else if section != "" && !sameProtectedPaths(protected, e.LastPush) {
-		if err := l.forge.Comment(ctx, repoPath, t.Branch, section); err != nil {
+		pr, err := l.pullRequest(ctx, tk, t, repoPath, base)
+		if err != nil {
+			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
+		}
+		body := strings.TrimSpace(joinBody(p.Body, pr.Body) + "\n\n" + section)
+		number := obs.PRs[t.Ref()].Number
+		if err := l.forge.EditPR(ctx, repoPath, number, body, []string{reconcile.ProtectedLabel}); err != nil {
 			return l.refuse(ctx, url, reconcile.EventPushFailed, err.Error())
 		}
 	}

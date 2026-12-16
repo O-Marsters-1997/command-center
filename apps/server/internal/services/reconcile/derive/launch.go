@@ -1,6 +1,7 @@
 package derive
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -191,6 +192,7 @@ type LaunchCandidate struct {
 	Next              workflow.Next
 	InFlight          bool
 	RedBlocker        TicketURL
+	LaunchID          int64
 }
 
 func (c LaunchCandidate) eligible() bool {
@@ -202,7 +204,7 @@ func (c LaunchCandidate) eligible() bool {
 
 func (c LaunchCandidate) command() bool {
 	step, ok := c.Next.Step.Get()
-	return c.Next.Kind == workflow.NextRun && ok && step.Command
+	return c.Next.Kind == workflow.NextRun && ok && step.Command != workflow.CommandNone
 }
 
 func (s Snapshot) LaunchQueue() []TicketURL {
@@ -211,20 +213,32 @@ func (s Snapshot) LaunchQueue() []TicketURL {
 
 func (s Snapshot) Concurrency() (Load, Caps) { return s.load, s.caps }
 
+func partitionInFlight(candidates []LaunchCandidate) (inFlight, fresh []LaunchCandidate) {
+	for _, c := range candidates {
+		if c.InFlight {
+			inFlight = append(inFlight, c)
+		} else {
+			fresh = append(fresh, c)
+		}
+	}
+	return inFlight, fresh
+}
+
 func LaunchPlan(candidates []LaunchCandidate, load Load, caps Caps, spendPaused bool) []TicketURL {
 	if spendPaused {
 		return nil
 	}
 
+	inFlight, fresh := partitionInFlight(candidates)
+	slices.SortStableFunc(fresh, func(a, b LaunchCandidate) int { return cmp.Compare(a.LaunchID, b.LaunchID) })
+
 	var selected []TicketURL
-	for _, inFlight := range []bool{true, false} {
-		for _, c := range candidates {
-			if c.InFlight != inFlight || !c.eligible() || !load.fits(c.command(), caps) {
-				continue
-			}
-			selected = append(selected, c.URL)
-			load = load.charge(c.command())
+	for _, c := range append(inFlight, fresh...) {
+		if !c.eligible() || !load.fits(c.command(), caps) {
+			continue
 		}
+		selected = append(selected, c.URL)
+		load = load.charge(c.command())
 	}
 	return selected
 }

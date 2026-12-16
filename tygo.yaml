@@ -21,6 +21,7 @@ type_mappings:
   kernel.RunID: "number"
   derive.SHA: "plan.SHA"
   delivery.PathMatch: "plan.PathMatch"
+  delivery.PullRequest: "{ Title: string; Body: string }"
   derive.TicketURL: "plan.TicketURL"
   derive.Stage: "plan.Stage"
   derive.PauseCause: '"owner" | "usage" | ""'
@@ -55,8 +56,8 @@ type_mappings:
   store.Event: "{ ID: number; At: string; TicketURL: string; Kind: store.EventKind; Detail: string }"
   git.FileDiff: "git.FileDiff"
   git.DiffLine: "git.DiffLine"
-  agentlog.RawLine: "agentlog.RawLine"
-  agentlog.ContextUse: "agentlog.ContextUse"
+  harness.RawLine: "agentlog.RawLine"
+  harness.ContextUse: "agentlog.ContextUse"
   derive.RunKind: "plan.RunKind"
   verdict.Predicate: "verdict.Predicate"
   verdict.Result: "verdict.Result"
@@ -126,7 +127,7 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow
     output_path: packages/wire/src/workflow.ts
     enum_style: union
-    include_files: [vocab.go, compose.go, workflow.go]
+    include_files: [vocab.go, compose.go, workflow.go, input.go]
     frontmatter: |
       import type { Option } from "./option";
       export type Reason = string;
@@ -144,7 +145,7 @@ packages:
       export * from "./delivery";
       import type { GlyphWord } from "./workflow";
       import type { Option } from "./option";
-      export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
+      export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed" | "built";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive
     output_path: packages/wire/src/insight.ts
     enum_style: union
@@ -155,10 +156,10 @@ packages:
     enum_style: union
     frontmatter: |
       import type { Option } from "./option";
-  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog
+  - path: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness
     output_path: packages/wire/src/agentlog.ts
     enum_style: union
-    include_files: [raw.go, context.go]
+    include_files: [wire.go]
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git
     output_path: packages/wire/src/git.ts
     enum_style: union

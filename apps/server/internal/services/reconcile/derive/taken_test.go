@@ -61,7 +61,7 @@ func TestRules_DeriveTaken(t *testing.T) {
 			}
 			in := derive.Input{
 				Tickets: []derive.Ticket{tk}, Obs: obs,
-				Memberships: map[derive.TicketURL]derive.LaunchMembership{tk.URL: authorised(tk)},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{tk.URL: authorised(tk)},
 			}
 			if run, ok := tt.run.Get(); ok {
 				in.Runs = map[derive.TicketURL]derive.RunSummary{tk.URL: run}

@@ -48,7 +48,7 @@ func readEvents(t *testing.T, store *storepkg.Store) []storepkg.Event {
 	return events
 }
 
-func readMemberships(t *testing.T, store *storepkg.Store) map[derive.TicketURL]derive.LaunchMembership {
+func readMemberships(t *testing.T, store *storepkg.Store) map[derive.TicketURL]derive.LaunchTicket {
 	t.Helper()
 	in, err := store.PlanInput(t.Context())
 	if err != nil {
@@ -59,7 +59,7 @@ func readMemberships(t *testing.T, store *storepkg.Store) map[derive.TicketURL]d
 
 func launchMemberHashes(t *testing.T, dsn string) map[string]string {
 	t.Helper()
-	rows, err := openRawDB(t, dsn).Query(`SELECT ticket_id, prompt_hash FROM launch_members`)
+	rows, err := openRawDB(t, dsn).Query(`SELECT ticket_id, prompt_hash FROM launch_tickets`)
 	if err != nil {
 		t.Fatalf("query launch_members: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestStore_LaunchMemberships(t *testing.T) {
 
 		memberships := readMemberships(t, store)
 		cc1 := memberships["sandbox://CC-1"]
-		if cc1.LaunchID == 0 || cc1.Members != 2 {
+		if cc1.LaunchID == 0 || cc1.Tickets != 2 {
 			t.Errorf("LaunchMemberships()[CC-1] = %+v, want a launch id with 2 members", cc1)
 		}
 		if got := memberships["sandbox://CC-2"].LaunchID; got != cc1.LaunchID {
@@ -180,7 +180,7 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
 		queueLaunch(t, store, storepkg.LaunchRequest{
 			Ticket: "sandbox://CC-1", PromptHash: "hash", Group: "group-a",
-			Context: "prefer table tests", Choice: choice, Workflow: "custom", At: testNow,
+			Context: "prefer table tests", Choice: choice, Workflow: "v1", At: testNow,
 		})
 		queueLaunch(t, store, storepkg.LaunchRequest{
 			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", At: testNow,
@@ -192,12 +192,12 @@ func TestStore_LaunchMemberships(t *testing.T) {
 			t.Errorf("LaunchMemberships()[CC-1] = %+v, want context %q and choice %+v",
 				got, "prefer table tests", choice)
 		}
-		if got := memberships["sandbox://CC-1"].Workflow; got != "custom" {
-			t.Errorf("LaunchMemberships()[CC-1].Workflow = %q, want custom", got)
+		if got, want := memberships["sandbox://CC-1"].Workflow, (workflow.Ref{Name: "v1", Revision: 1}); got != want {
+			t.Errorf("LaunchMemberships()[CC-1].Workflow = %+v, want %+v", got, want)
 		}
 		if got := memberships["sandbox://CC-2"]; got.Context != "" ||
-			got.Choice != (workflow.AgentChoice{}) || got.Workflow != "v0" {
-			t.Errorf("LaunchMemberships()[CC-2] = %+v, want the default choice, no context and workflow v0", got)
+			got.Choice != (workflow.AgentChoice{}) || got.Workflow != (workflow.Ref{Name: "v0", Revision: 1}) {
+			t.Errorf("LaunchMemberships()[CC-2] = %+v, want the default choice, no context and workflow v0 r1", got)
 		}
 	})
 
@@ -256,7 +256,7 @@ func TestStore_DisarmTicket(t *testing.T) {
 			t.Errorf("LaunchMemberships()[CC-2] = %+v, want none after disarm", memberships["sandbox://CC-2"])
 		}
 		for _, ticket := range []derive.TicketURL{"sandbox://CC-1", "sandbox://CC-3"} {
-			if got := memberships[ticket]; got.LaunchID == 0 || got.Cancelled || got.Members != 2 {
+			if got := memberships[ticket]; got.LaunchID == 0 || got.Cancelled || got.Tickets != 2 {
 				t.Errorf("LaunchMemberships()[%s] = %+v, want armed in a launch of 2", ticket, got)
 			}
 		}

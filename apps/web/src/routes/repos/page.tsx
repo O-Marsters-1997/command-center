@@ -482,7 +482,7 @@ export default function ReposPage() {
   };
   const [creating, setCreating] = createSignal(false, { name: "repos-creating" });
   return (
-    <section data-route="repos">
+    <section data-route="repos" data-component="repos-page">
       <PageBar
         title="Projects"
         sub={

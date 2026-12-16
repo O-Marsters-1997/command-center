@@ -48,6 +48,8 @@ type RailRow struct {
 	Trail   string           `json:"trail"`
 	Current bool             `json:"current"`
 	Unread  bool             `json:"unread"`
+
+	Protected bool `json:"protected"`
 }
 
 type Rail struct {
@@ -192,7 +194,6 @@ var intentWords = map[derive.Verb]struct{ action, running string }{
 	derive.VerbCancel:         {"Disarm", "Disarming…"},
 	derive.VerbRefresh:        {"Refresh", "Refreshing…"},
 	derive.VerbAbort:          {"Abort", "Aborting…"},
-	derive.VerbResolve:        {"Resolve conflict", "Resolving…"},
 	derive.VerbFollowUp:       {"Follow-up", "Following up…"},
 	derive.VerbRaise:          {"Raise", "Raising…"},
 	derive.VerbAdoptHead:      {"Adopt head", "Adopting head…"},
@@ -288,6 +289,7 @@ func BuildRailGroups(rows []Row, settled []reconcile.SettledTicket, now time.Tim
 			URL: r.URL, Ref: r.Ticket(), Title: r.Title, Feature: featureTitle(r), Glyph: r.Glyph,
 			Path:  scope.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath)),
 			Trail: railTrail(r, key, now), Unread: updatedSince(r, params.Visit),
+			Protected: len(r.Protected) > 0,
 		}
 		if r.Intent.IsSome() {
 			row.Glyph = r.Intent.Unwrap().Glyph

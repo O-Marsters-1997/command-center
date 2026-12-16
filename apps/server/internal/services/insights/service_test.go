@@ -55,6 +55,10 @@ func (s *cannedStore) ReworkFacts(context.Context, store.Query) (derive.ReworkFa
 	return s.rework, s.err
 }
 
+func (s *cannedStore) StepFacts(context.Context, store.Query) ([]derive.StepRunFact, []derive.StepParkFact, error) {
+	return nil, nil, s.err
+}
+
 func mergedFact() derive.TicketFact {
 	return derive.TicketFact{
 		Ticket: "https://github.com/acme/alpha/issues/7", Title: "Fix it", Repo: "alpha", Feature: "feat-a",

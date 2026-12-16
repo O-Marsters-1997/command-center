@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
@@ -177,12 +176,12 @@ func resetText(now, at time.Time) string {
 
 func deriveGauges(spent usage.Spend, now time.Time) []viewkit.Gauge {
 	return []viewkit.Gauge{
-		deriveGauge("five-hour", agentlog.FiveHour, spent, now),
-		deriveGauge("weekly", agentlog.SevenDay, spent, now),
+		deriveGauge("five-hour", spend.FiveHour, spent, now),
+		deriveGauge("weekly", spend.SevenDay, spent, now),
 	}
 }
 
-func deriveGauge(label string, window agentlog.Window, spent usage.Spend, now time.Time) viewkit.Gauge {
+func deriveGauge(label string, window spend.Window, spent usage.Spend, now time.Time) viewkit.Gauge {
 	reading, ok := spent.Readings[window]
 	gauge := viewkit.Gauge{Label: label, Pct: spend.Pct(reading.Utilization), ResetsAt: reading.ResetsAt, NoReading: !ok}
 	if age := now.Sub(reading.At); ok && age > staleReadingAge {

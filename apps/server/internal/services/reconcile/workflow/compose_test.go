@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
@@ -93,23 +94,6 @@ func TestComposeBase(t *testing.T) {
 	}
 }
 
-func TestComposeFollowUp(t *testing.T) {
-	t.Parallel()
-
-	got := workflow.ComposeFollowUp("fix the flaky assertion in TestThing")
-	for _, want := range []string{"Do not push", "git log -5", "fix the flaky assertion in TestThing"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("ComposeFollowUp(text) = %q, want it to mention %q", got, want)
-		}
-	}
-	if strings.Contains(got, "SKILL.md") {
-		t.Errorf("ComposeFollowUp = %q, want it to name no skill file", got)
-	}
-	if strings.Contains(got, "/implement") {
-		t.Errorf("ComposeFollowUp(text) = %q, want no implement instruction", got)
-	}
-}
-
 func TestComposeCILog(t *testing.T) {
 	t.Parallel()
 
@@ -141,22 +125,34 @@ func TestComposeCILog(t *testing.T) {
 	})
 }
 
-func TestComposeResolve(t *testing.T) {
+func TestInput_Section(t *testing.T) {
 	t.Parallel()
 
-	got := workflow.ComposeResolve(workflow.ResolveBrief{
-		Title: "Add the frontdoor", BaseTitle: "Rewrite the frontdoor", BaseBranch: "pla-1",
-		At:    workflow.ConflictAt{BranchTip: "aaa111", BaseTip: "bbb222"},
-		Paths: []string{"web/frontdoor.go", "web/routes.go"},
-	})
-	for _, want := range []string{
-		"Add the frontdoor", "Rewrite the frontdoor", "origin/pla-1", "aaa111", "bbb222",
-		"- web/frontdoor.go\n- web/routes.go", `"resolve: "`, "do not push", "separate commands",
-		"hook blocks the commit, stop and report",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("ComposeResolve(brief) = %q, want it to mention %q", got, want)
-		}
+	tests := []struct {
+		name string
+		in   workflow.Input
+		want string
+	}{
+		{"message", workflow.Input{Kind: workflow.InputMessage, Message: "use a map"}, "use a map"},
+		{"review comments", workflow.Input{
+			Kind: workflow.InputReviewComments, Attachment: option.Some("/runs/1.review.json"),
+		}, "/runs/1.review.json"},
+		{"ci log", workflow.Input{Kind: workflow.InputCILog, CILog: option.Some("boom")}, "boom"},
+		{"conflict", workflow.Input{
+			Kind:     workflow.InputConflict,
+			Conflict: option.Some(workflow.Conflict{Paths: []string{"a.go", "b.go"}}),
+		}, "- a.go\n- b.go"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := tt.in.Section(); !strings.Contains(got, tt.want) {
+				t.Errorf("Section() = %q, want it to mention %q", got, tt.want)
+			}
+		})
+	}
+	if got := (workflow.Input{}).Section(); got != "" {
+		t.Errorf("Section() with no input = %q, want empty", got)
 	}
 }
 

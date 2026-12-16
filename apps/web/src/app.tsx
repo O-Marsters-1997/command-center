@@ -8,6 +8,7 @@ import { notice, watchOnline } from "./primitives/connection.ts";
 import { initKeys } from "./primitives/keys.ts";
 import { FeaturePage } from "./routes/feature/page.tsx";
 import LaunchPage from "./routes/launch/page.tsx";
+import PlanRoute from "./routes/plan/page.tsx";
 import { Insights } from "./routes/insights/page.tsx";
 import { pageContent } from "./lib/page-styles.ts";
 import { Shell } from "./components/layout/rail.tsx";
@@ -16,6 +17,7 @@ import { PreviewToggle } from "./components/layout/preview-toggle.tsx";
 import Tickets from "./routes/tickets/page.tsx";
 import ReposPage from "./routes/repos/page.tsx";
 import RepoDetail from "./routes/repos/detail.tsx";
+import WorkflowPreviewPage from "./routes/workflows/preview.tsx";
 import Settings from "./routes/settings/page.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 
@@ -36,6 +38,7 @@ const routes = defineRoutes([
       </>
     ),
   },
+  { path: "/f/:feature/plan", component: PlanRoute },
   { path: "/launch", component: LaunchPage },
   { path: "/s/:owner/:name/:n", component: Session },
   { path: "/s/:owner/:name/:n/changes", component: () => <Session review /> },
@@ -44,6 +47,7 @@ const routes = defineRoutes([
   { path: "/settings", component: Settings },
   { path: "/repos", component: ReposPage },
   { path: "/repos/:owner/:name", component: RepoDetail },
+  { path: "/workflows/preview/:token", component: WorkflowPreviewPage },
 ]);
 
 export function createApp(history?: RouterHistory) {

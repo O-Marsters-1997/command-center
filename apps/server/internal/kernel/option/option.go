@@ -19,6 +19,24 @@ func None[T any]() Option[T] {
 	return Option[T]{}
 }
 
+func (o Option[T]) IsZero() bool { return !o.ok }
+
+func (o Option[T]) MarshalYAML() (any, error) {
+	if !o.ok {
+		return nil, nil
+	}
+	return o.value, nil
+}
+
+func (o *Option[T]) UnmarshalYAML(unmarshal func(any) error) error {
+	var v T
+	if err := unmarshal(&v); err != nil {
+		return fmt.Errorf("unmarshal option: %w", err)
+	}
+	*o = Some(v)
+	return nil
+}
+
 func (o Option[T]) IsSome() bool {
 	return o.ok
 }

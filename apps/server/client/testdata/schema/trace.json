@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/client/trace-output",
+  "$ref": "#/$defs/TraceOutput",
+  "$defs": {
+    "TraceEntry": {
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "integer"
+        },
+        "step": {
+          "type": "string"
+        },
+        "round": {
+          "type": "integer"
+        },
+        "input": {
+          "type": "string"
+        },
+        "input_key": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "string"
+        },
+        "spend": {
+          "type": "number"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "at",
+        "kind"
+      ]
+    },
+    "TraceOutput": {
+      "properties": {
+        "ticket": {
+          "type": "string"
+        },
+        "launch_id": {
+          "type": "integer"
+        },
+        "workflow": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/TraceEntry"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "ticket",
+        "launch_id",
+        "workflow",
+        "revision",
+        "entries"
+      ]
+    }
+  }
+}

@@ -44,6 +44,13 @@ func optInt(n sql.NullInt64) option.Option[int] {
 	return option.Some(int(n.Int64))
 }
 
+func optString(s sql.NullString) option.Option[string] {
+	if !s.Valid {
+		return option.None[string]()
+	}
+	return option.Some(s.String)
+}
+
 func optFloat(n sql.NullFloat64) option.Option[float64] {
 	if !n.Valid {
 		return option.None[float64]()

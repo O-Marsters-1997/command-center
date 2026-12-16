@@ -10,6 +10,12 @@ import (
 	"time"
 )
 
+type Binding struct {
+	Level    string
+	Target   string
+	Workflow string
+}
+
 type ConflictPath struct {
 	EventID   int64
 	Path      string
@@ -41,24 +47,25 @@ type Intent struct {
 }
 
 type Launch struct {
-	ID        int64
-	CreatedAt time.Time
-	State     string
-	Context   string
-	Model     sql.NullString
-	Effort    sql.NullString
-	Workflow  string
-}
-
-type LaunchMember struct {
-	LaunchID   int64
-	TicketID   string
-	PromptHash string
+	ID               int64
+	CreatedAt        time.Time
+	State            string
+	Context          string
+	Model            sql.NullString
+	Effort           sql.NullString
+	Workflow         string
+	WorkflowRevision int32
 }
 
 type LaunchPause struct {
 	ID       bool
 	PausedAt time.Time
+}
+
+type LaunchTicket struct {
+	LaunchID   int64
+	TicketID   string
+	PromptHash string
 }
 
 type MemoryProcess struct {
@@ -90,6 +97,21 @@ type OwnerSetting struct {
 	SpendLimit5h   sql.NullInt16
 	FollowupModel  sql.NullString
 	FollowupEffort sql.NullString
+}
+
+type Plan struct {
+	ID               int64
+	Feature          string
+	Version          int32
+	SpecRef          string
+	Spec             string
+	Workflow         string
+	WorkflowRevision int32
+	State            string
+	Plan             json.RawMessage
+	Refusal          sql.NullString
+	CreatedAt        time.Time
+	DecidedAt        sql.NullTime
 }
 
 type Project struct {
@@ -133,34 +155,42 @@ type ReviewComment struct {
 	Hunk      string
 	Body      string
 	CreatedAt time.Time
+	DeletedAt sql.NullTime
 }
 
 type Run struct {
-	ID            int64
-	TicketID      sql.NullString
-	Kind          string
-	Pgid          sql.NullInt64
-	ProcStartedAt sql.NullTime
-	BaselineSHA   sql.NullString
-	PromptHash    sql.NullString
-	LogPath       sql.NullString
-	Outcome       sql.NullString
-	ExitCode      sql.NullInt64
-	EndedAt       sql.NullTime
-	CostUsd       sql.NullFloat64
-	LaunchID      sql.NullInt64
-	SessionID     sql.NullString
-	Message       sql.NullString
-	Question      sql.NullString
-	LastMessage   sql.NullString
-	Model         sql.NullString
-	Effort        sql.NullString
-	Metrics       json.RawMessage
-	Step          string
-	Workflow      string
-	WorkflowHash  string
-	Prompt        sql.NullString
-	Cause         sql.NullString
+	ID               int64
+	TicketID         sql.NullString
+	Kind             string
+	Pgid             sql.NullInt64
+	ProcStartedAt    sql.NullTime
+	BaselineSHA      sql.NullString
+	PromptHash       sql.NullString
+	LogPath          sql.NullString
+	Outcome          sql.NullString
+	ExitCode         sql.NullInt64
+	EndedAt          sql.NullTime
+	CostUsd          sql.NullFloat64
+	LaunchID         sql.NullInt64
+	SessionID        sql.NullString
+	Message          sql.NullString
+	Question         sql.NullString
+	LastMessage      sql.NullString
+	Model            sql.NullString
+	Effort           sql.NullString
+	Metrics          json.RawMessage
+	Step             string
+	Workflow         string
+	Prompt           sql.NullString
+	Cause            sql.NullString
+	WorkflowRevision int32
+	InputKind        string
+	InputKey         string
+	Skipped          bool
+	Commits          int32
+	Round            int32
+	Verdict          sql.NullString
+	PlanID           sql.NullInt64
 }
 
 type SettledTicket struct {
@@ -206,4 +236,35 @@ type UtilizationReading struct {
 	Window      string
 	Utilization float64
 	ResetsAt    time.Time
+}
+
+type Workflow struct {
+	Name     string
+	Revision int32
+}
+
+type WorkflowRevision struct {
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    sql.NullString
+	Source       string
+	CreatedAt    time.Time
+	Messages     sql.NullString
+	PullRequest  sql.NullString
+}
+
+type WorkflowStep struct {
+	Workflow string
+	Revision int32
+	Position int32
+	Name     string
+	Command  sql.NullString
+	Model    sql.NullString
+	Tools    []string
+	Prompt   sql.NullString
+	Writes   bool
+	Resumes  bool
+	Section  string
 }

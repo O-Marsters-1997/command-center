@@ -86,19 +86,19 @@ func (q *Queries) ConsumeVerbIntent(ctx context.Context, arg ConsumeVerbIntentPa
 }
 
 const insertCutFailedRun = `-- name: InsertCutFailedRun :one
-INSERT INTO runs (ticket_id, kind, prompt_hash, step, workflow, workflow_hash, outcome, ended_at)
+INSERT INTO runs (ticket_id, kind, prompt_hash, step, workflow, workflow_revision, outcome, ended_at)
 VALUES ($1, 'agent', $2, $3, $4, $5,
   $6, $7) RETURNING id
 `
 
 type InsertCutFailedRunParams struct {
-	TicketID     sql.NullString
-	PromptHash   sql.NullString
-	Step         string
-	Workflow     string
-	WorkflowHash string
-	Outcome      sql.NullString
-	EndedAt      sql.NullTime
+	TicketID         sql.NullString
+	PromptHash       sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	Outcome          sql.NullString
+	EndedAt          sql.NullTime
 }
 
 func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRunParams) (int64, error) {
@@ -107,7 +107,7 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 		arg.PromptHash,
 		arg.Step,
 		arg.Workflow,
-		arg.WorkflowHash,
+		arg.WorkflowRevision,
 		arg.Outcome,
 		arg.EndedAt,
 	)
@@ -117,29 +117,34 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 }
 
 const insertRunSkeleton = `-- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_hash, session_id, message, model, effort, cause)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, cause, input_kind, input_key, launch_id, round)
 VALUES (
   $1, $2, $3, $4,
   $5, $6, $7,
   CASE WHEN $8::boolean THEN gen_random_uuid() ELSE $9::text::uuid END,
-  $10, $11, $12, $13
+  $10, $11, $12, $13,
+  $14, $15, $16, $17
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id
 `
 
 type InsertRunSkeletonParams struct {
-	TicketID     sql.NullString
-	Kind         string
-	BaselineSHA  sql.NullString
-	PromptHash   sql.NullString
-	Step         string
-	Workflow     string
-	WorkflowHash string
-	NewSession   bool
-	SessionID    sql.NullString
-	Message      sql.NullString
-	Model        sql.NullString
-	Effort       sql.NullString
-	Cause        sql.NullString
+	TicketID         sql.NullString
+	Kind             string
+	BaselineSHA      sql.NullString
+	PromptHash       sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	NewSession       bool
+	SessionID        sql.NullString
+	Message          sql.NullString
+	Model            sql.NullString
+	Effort           sql.NullString
+	Cause            sql.NullString
+	InputKind        string
+	InputKey         string
+	LaunchID         sql.NullInt64
+	Round            int32
 }
 
 type InsertRunSkeletonRow struct {
@@ -155,13 +160,17 @@ func (q *Queries) InsertRunSkeleton(ctx context.Context, arg InsertRunSkeletonPa
 		arg.PromptHash,
 		arg.Step,
 		arg.Workflow,
-		arg.WorkflowHash,
+		arg.WorkflowRevision,
 		arg.NewSession,
 		arg.SessionID,
 		arg.Message,
 		arg.Model,
 		arg.Effort,
 		arg.Cause,
+		arg.InputKind,
+		arg.InputKey,
+		arg.LaunchID,
+		arg.Round,
 	)
 	var i InsertRunSkeletonRow
 	err := row.Scan(&i.ID, &i.SessionID)
@@ -387,7 +396,7 @@ func (q *Queries) LatestSessionRuns(ctx context.Context, ticketID sql.NullString
 
 const listLatestRunsByTicket = `-- name: ListLatestRunsByTicket :many
 SELECT DISTINCT ON (ticket_id) id, ticket_id::text AS ticket_id, pgid, proc_started_at, baseline_sha, log_path,
-       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow_hash, cause,
+       outcome, exit_code, ended_at, prompt_hash, kind, question, step, workflow, workflow_revision, cause,
        COALESCE(metrics->'in_flight', '[]'::jsonb)::text AS in_flight
 FROM runs
 WHERE ticket_id IS NOT NULL AND kind <> 'verify'
@@ -395,22 +404,23 @@ ORDER BY ticket_id, id DESC
 `
 
 type ListLatestRunsByTicketRow struct {
-	ID            int64
-	TicketID      string
-	Pgid          sql.NullInt64
-	ProcStartedAt sql.NullTime
-	BaselineSHA   sql.NullString
-	LogPath       sql.NullString
-	Outcome       sql.NullString
-	ExitCode      sql.NullInt64
-	EndedAt       sql.NullTime
-	PromptHash    sql.NullString
-	Kind          string
-	Question      sql.NullString
-	Step          string
-	WorkflowHash  string
-	Cause         sql.NullString
-	InFlight      string
+	ID               int64
+	TicketID         string
+	Pgid             sql.NullInt64
+	ProcStartedAt    sql.NullTime
+	BaselineSHA      sql.NullString
+	LogPath          sql.NullString
+	Outcome          sql.NullString
+	ExitCode         sql.NullInt64
+	EndedAt          sql.NullTime
+	PromptHash       sql.NullString
+	Kind             string
+	Question         sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	Cause            sql.NullString
+	InFlight         string
 }
 
 func (q *Queries) ListLatestRunsByTicket(ctx context.Context) ([]ListLatestRunsByTicketRow, error) {
@@ -436,7 +446,8 @@ func (q *Queries) ListLatestRunsByTicket(ctx context.Context) ([]ListLatestRunsB
 			&i.Kind,
 			&i.Question,
 			&i.Step,
-			&i.WorkflowHash,
+			&i.Workflow,
+			&i.WorkflowRevision,
 			&i.Cause,
 			&i.InFlight,
 		); err != nil {
@@ -502,7 +513,8 @@ func (q *Queries) ListLatestVerifyRuns(ctx context.Context) ([]ListLatestVerifyR
 }
 
 const listPassRuns = `-- name: ListPassRuns :many
-SELECT id, ticket_id::text AS ticket_id, step, outcome,
+SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last_message,
+  (question IS NOT NULL)::boolean AS asked, input_kind, input_key,
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
   COALESCE(baseline_sha, '')::text AS baseline_sha
 FROM runs
@@ -513,7 +525,13 @@ type ListPassRunsRow struct {
 	ID          int64
 	TicketID    string
 	Step        string
-	Outcome     sql.NullString
+	ExitCode    sql.NullInt64
+	Commits     int32
+	Skipped     bool
+	LastMessage sql.NullString
+	Asked       bool
+	InputKind   string
+	InputKey    string
 	SessionID   string
 	BaselineSHA string
 }
@@ -531,7 +549,13 @@ func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
 			&i.ID,
 			&i.TicketID,
 			&i.Step,
-			&i.Outcome,
+			&i.ExitCode,
+			&i.Commits,
+			&i.Skipped,
+			&i.LastMessage,
+			&i.Asked,
+			&i.InputKind,
+			&i.InputKey,
 			&i.SessionID,
 			&i.BaselineSHA,
 		); err != nil {
@@ -591,20 +615,21 @@ func (q *Queries) PendingIntents(ctx context.Context) ([]PendingIntentsRow, erro
 }
 
 const pendingRunsAwaitingDisposition = `-- name: PendingRunsAwaitingDisposition :many
-SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow_hash FROM runs
-WHERE pgid IS NOT NULL AND outcome IS NULL
+SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow, workflow_revision FROM runs
+WHERE pgid IS NOT NULL AND outcome IS NULL AND plan_id IS NULL
 `
 
 type PendingRunsAwaitingDispositionRow struct {
-	ID            int64
-	TicketID      sql.NullString
-	Kind          string
-	Pgid          sql.NullInt64
-	ProcStartedAt sql.NullTime
-	BaselineSHA   sql.NullString
-	LogPath       sql.NullString
-	Step          string
-	WorkflowHash  string
+	ID               int64
+	TicketID         sql.NullString
+	Kind             string
+	Pgid             sql.NullInt64
+	ProcStartedAt    sql.NullTime
+	BaselineSHA      sql.NullString
+	LogPath          sql.NullString
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
 }
 
 func (q *Queries) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRunsAwaitingDispositionRow, error) {
@@ -625,7 +650,8 @@ func (q *Queries) PendingRunsAwaitingDisposition(ctx context.Context) ([]Pending
 			&i.BaselineSHA,
 			&i.LogPath,
 			&i.Step,
-			&i.WorkflowHash,
+			&i.Workflow,
+			&i.WorkflowRevision,
 		); err != nil {
 			return nil, err
 		}
@@ -713,13 +739,13 @@ func (q *Queries) QueueVerbIntent(ctx context.Context, arg QueueVerbIntentParams
 
 const recordDisposition = `-- name: RecordDisposition :execrows
 WITH closed AS (
-  UPDATE intents SET outcome = $8, finished_at = $3
-  WHERE run_id = $7 AND finished_at IS NULL
+  UPDATE intents SET outcome = $11, finished_at = $3
+  WHERE run_id = $10 AND finished_at IS NULL
 )
 UPDATE runs SET outcome = $1, exit_code = $2, ended_at = $3,
     cost_usd = $4, last_message = $5,
-    metrics = $6
-WHERE runs.id = $7 AND runs.outcome IS NULL
+    metrics = $6, commits = $7, skipped = $8, verdict = $9
+WHERE runs.id = $10 AND runs.outcome IS NULL
 `
 
 type RecordDispositionParams struct {
@@ -729,6 +755,9 @@ type RecordDispositionParams struct {
 	CostUsd       sql.NullFloat64
 	LastMessage   sql.NullString
 	Metrics       json.RawMessage
+	Commits       int32
+	Skipped       bool
+	Verdict       sql.NullString
 	ID            int64
 	IntentOutcome sql.NullString
 }
@@ -741,6 +770,9 @@ func (q *Queries) RecordDisposition(ctx context.Context, arg RecordDispositionPa
 		arg.CostUsd,
 		arg.LastMessage,
 		arg.Metrics,
+		arg.Commits,
+		arg.Skipped,
+		arg.Verdict,
 		arg.ID,
 		arg.IntentOutcome,
 	)
@@ -941,6 +973,63 @@ func (q *Queries) TicketRuns(ctx context.Context, ticketID sql.NullString) ([]Ti
 			&i.Ended,
 			&i.CostUsd,
 			&i.Metrics,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const traceRuns = `-- name: TraceRuns :many
+SELECT id, step, workflow, workflow_revision, round,
+  COALESCE(launch_id, 0)::bigint AS launch_id,
+  COALESCE(verdict, '')::text AS verdict,
+  cost_usd, proc_started_at, ended_at
+FROM runs
+WHERE ticket_id = $1 AND kind IN ('agent', 'follow_up') AND proc_started_at IS NOT NULL
+ORDER BY id
+`
+
+type TraceRunsRow struct {
+	ID               int64
+	Step             string
+	Workflow         string
+	WorkflowRevision int32
+	Round            int32
+	LaunchID         int64
+	Verdict          string
+	CostUsd          sql.NullFloat64
+	ProcStartedAt    sql.NullTime
+	EndedAt          sql.NullTime
+}
+
+func (q *Queries) TraceRuns(ctx context.Context, ticketID sql.NullString) ([]TraceRunsRow, error) {
+	rows, err := q.db.QueryContext(ctx, traceRuns, ticketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TraceRunsRow
+	for rows.Next() {
+		var i TraceRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Step,
+			&i.Workflow,
+			&i.WorkflowRevision,
+			&i.Round,
+			&i.LaunchID,
+			&i.Verdict,
+			&i.CostUsd,
+			&i.ProcStartedAt,
+			&i.EndedAt,
 		); err != nil {
 			return nil, err
 		}

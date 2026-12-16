@@ -87,6 +87,7 @@ func TestStore_PlanInput(t *testing.T) {
 		}
 		_, session, err := st.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: ticket.URL, Kind: derive.RunKindAgent, Session: storepkg.RunSession{StartNew: true},
+			Workflow: defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)

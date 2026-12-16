@@ -4,7 +4,6 @@ import (
 	"cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
@@ -48,7 +47,6 @@ type Rules struct {
 	CompatCheck  map[string]string
 	Verify       map[string]bool
 	Raise        map[string]RaiseMode
-	Workflows    map[string]workflow.Workflow
 	MaxAgents    int
 	MaxVerifies  int
 	SpendLimit5h int
@@ -58,7 +56,6 @@ type Daemon struct {
 	MaxAgents    int
 	MaxVerifies  int
 	SpendLimit5h int
-	Workflows    map[string]workflow.Workflow
 }
 
 func (d Daemon) Derive(in Input) Snapshot {
@@ -74,7 +71,6 @@ func RulesFor(daemon Daemon, obs Observation) Rules {
 		CompatCheck:  make(map[string]string, n),
 		Verify:       make(map[string]bool, n),
 		Raise:        make(map[string]RaiseMode, n),
-		Workflows:    daemon.Workflows,
 		MaxAgents:    daemon.MaxAgents,
 		MaxVerifies:  daemon.MaxVerifies,
 		SpendLimit5h: daemon.SpendLimit5h,

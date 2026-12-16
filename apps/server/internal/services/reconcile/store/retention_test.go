@@ -27,7 +27,7 @@ func TestStore_PruneHistory(t *testing.T) {
 		openIntent     = "INSERT INTO intents (at, ticket_id, verb) VALUES "
 	)
 	const (
-		run  = "INSERT INTO runs (ticket_id, kind, step, workflow, workflow_hash, ended_at) VALUES "
+		run  = "INSERT INTO runs (ticket_id, kind, step, workflow, workflow_revision, ended_at) VALUES "
 		push = "INSERT INTO pushes (ticket_id, pushed_tip, base_branch, base_sha_at_push, pushed_at) VALUES "
 	)
 	for _, stmt := range []string{
@@ -39,7 +39,7 @@ func TestStore_PruneHistory(t *testing.T) {
 		"INSERT INTO events (at, kind) VALUES (" + ago(29*day) + ", 'tick_error')",
 		"INSERT INTO events (at, kind) VALUES (" + ago(400*day) + ", 'pr_merged')",
 
-		run + "('sandbox://CC-1', 'agent', 'implement', 'v0', 'h', " + ago(500*day) + ")",
+		run + "('sandbox://CC-1', 'agent', 'implement', 'v0', 1, " + ago(500*day) + ")",
 		push + "('sandbox://CC-1', 'a', 'main', 'b', " + ago(500*day) + ")",
 	} {
 		mustExec(t.Context(), t, db, stmt)

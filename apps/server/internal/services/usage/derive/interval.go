@@ -5,23 +5,23 @@ import (
 	"slices"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 type Interval struct {
-	Window                           agentlog.Window
+	Window                           spend.Window
 	Start, End                       time.Time
 	UtilizationStart, UtilizationEnd float64
 	WeightUSD                        float64
 }
 
 func Intervals(
-	readings []agentlog.Reading, previous map[agentlog.Window]agentlog.Reading, requests []agentlog.RequestUsage,
+	readings []spend.Reading, previous map[spend.Window]spend.Reading, requests []spend.Request,
 ) []Interval {
 	sorted := slices.Clone(readings)
-	slices.SortFunc(sorted, func(a, b agentlog.Reading) int { return a.At.Compare(b.At) })
+	slices.SortFunc(sorted, func(a, b spend.Reading) int { return a.At.Compare(b.At) })
 
-	latest := make(map[agentlog.Window]agentlog.Reading, len(previous))
+	latest := make(map[spend.Window]spend.Reading, len(previous))
 	maps.Copy(latest, previous)
 
 	var intervals []Interval

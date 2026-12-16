@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -25,7 +25,7 @@ func TestInsightsChart(t *testing.T) {
 	})
 	err := store.RecordDisposition(t.Context(), storepkg.Disposition{
 		RunID: derive.RunID(id), Outcome: derive.OutcomePush, Cost: option.Some(4.20),
-		Metrics: option.Some(agentlog.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
+		Metrics: option.Some(harness.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
 		EndedAt: now.Add(-2 * time.Hour),
 	})
 	if err != nil {

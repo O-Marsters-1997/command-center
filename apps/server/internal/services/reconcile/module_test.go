@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -18,6 +17,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 var exportAll = cmp.Exporter(func(reflect.Type) bool { return true })
@@ -27,7 +27,7 @@ var at = time.Date(2026, 9, 28, 12, 0, 0, 0, time.UTC)
 func open(t *testing.T) (*reconcile.Module, *store.Store) {
 	t.Helper()
 	st := cctest.Store(t)
-	return reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{}, nil), st
+	return reconcile.New(st, usage.New(cctest.Pool(st), nil), config.Config{}, reconcile.StaticWorkflows(reconciletest.Workflows(t))), st
 }
 
 func TestModule_Load(t *testing.T) {
@@ -37,9 +37,9 @@ func TestModule_Load(t *testing.T) {
 	reconciletest.Disposed(t, st, "sandbox://CC-1", derive.RunKind("agent"), at, 2)
 
 	usagetest.Readings(t, cctest.Pool(st),
-		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.10, ResetsAt: at.Add(time.Hour), At: at.Add(-time.Hour)},
-		agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.42, ResetsAt: at.Add(2 * time.Hour), At: at},
-		agentlog.Reading{Window: agentlog.SevenDay, Utilization: 0.19, ResetsAt: at.Add(24 * time.Hour), At: at},
+		spend.Reading{Window: spend.FiveHour, Utilization: 0.10, ResetsAt: at.Add(time.Hour), At: at.Add(-time.Hour)},
+		spend.Reading{Window: spend.FiveHour, Utilization: 0.42, ResetsAt: at.Add(2 * time.Hour), At: at},
+		spend.Reading{Window: spend.SevenDay, Utilization: 0.19, ResetsAt: at.Add(24 * time.Hour), At: at},
 	)
 
 	want, err := st.PlanInput(t.Context())
@@ -47,6 +47,10 @@ func TestModule_Load(t *testing.T) {
 		t.Fatalf("PlanInput: %v", err)
 	}
 	want.FiveHour = 0.42
+	want.Workflows = map[reconcile.WorkflowRef]reconcile.Workflow{}
+	for _, w := range reconciletest.Workflows(t) {
+		want.Workflows[w.Ref] = w
+	}
 	got, err := m.Load(t.Context())
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -86,14 +90,15 @@ func TestModule_Frame(t *testing.T) {
 		t.Parallel()
 		limitedStore := cctest.Store(t)
 		limited := reconcile.New(
-			limitedStore, usage.New(cctest.Pool(limitedStore), nil), config.Config{MaxAgents: 1, MaxVerifies: 1}, nil,
+			limitedStore, usage.New(cctest.Pool(limitedStore), nil), config.Config{MaxAgents: 1, MaxVerifies: 1},
+			reconcile.StaticWorkflows(reconciletest.Workflows(t)),
 		)
 		f, err := limited.Frame(t.Context(), at, derive.Observation{}, derive.Observation{})
 		if err != nil {
 			t.Fatalf("Frame: %v", err)
 		}
 		want := reconcile.FrameOf(f.Input, derive.Daemon{
-			MaxAgents: 1, MaxVerifies: 1, Workflows: reconcile.Workflows(config.Workflows()),
+			MaxAgents: 1, MaxVerifies: 1,
 		})
 		want.Settled = []store.SettledTicket{}
 		if diff := cmp.Diff(want, f, exportAll); diff != "" {
@@ -115,7 +120,7 @@ func TestModule_Frame(t *testing.T) {
 		wantFor := func(agents, verifies int) reconcile.Frame {
 			f := frame()
 			want := reconcile.FrameOf(f.Input, derive.Daemon{
-				MaxAgents: agents, MaxVerifies: verifies, Workflows: reconcile.Workflows(config.Workflows()),
+				MaxAgents: agents, MaxVerifies: verifies,
 			})
 			want.Settled = f.Settled
 			return want

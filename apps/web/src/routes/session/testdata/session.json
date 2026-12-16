@@ -687,6 +687,20 @@
  "review": false,
  "prurl": "",
  "week_share": "",
+ "timeline": [
+  {
+   "at": "2026-12-04T10:00:00Z",
+   "kind": "run",
+   "run_id": 7,
+   "step": "implement",
+   "round": 0,
+   "input": "",
+   "verdict": "passed",
+   "duration": "3m0s",
+   "spend": "$0.50",
+   "detail": ""
+  }
+ ],
  "pending_messages": [
   "Also add a test"
  ],

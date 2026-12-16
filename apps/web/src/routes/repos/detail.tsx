@@ -222,7 +222,7 @@ export default function RepoDetail() {
   const params = useParams();
   const page = useView<RepoPage>(() => `/repos/${params.owner}/${params.name}`, "title");
   return (
-    <section data-route="repo">
+    <section data-route="repo" data-component="repo-detail">
       <ViewBoundary label="This repo">
         <Body page={page} />
       </ViewBoundary>

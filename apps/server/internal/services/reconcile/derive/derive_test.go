@@ -53,55 +53,6 @@ func TestRules_Derive(t *testing.T) {
 	t.Run("workflow pass", deriveWorkflowPass)
 	t.Run("intent", deriveIntent)
 	t.Run("no-commit reason", deriveNoCommitReason)
-	t.Run("failed resolve", deriveFailedResolve)
-}
-
-func deriveFailedResolve(t *testing.T) {
-	t.Parallel()
-
-	tk := ticket("1", "cc-1-first")
-	tests := []struct {
-		name string
-		kind derive.RunKind
-		obs  derive.Observation
-		want derive.State
-	}{
-		{
-			name: "a merge still staged offers resolve again", kind: derive.RunKindResolve,
-			obs:  derive.Observation{MidMerge: map[derive.BranchRef]bool{key(tk.Branch): true}},
-			want: derive.RefreshConflicted,
-		},
-		{
-			name: "a branch that moved past the run leaves failed", kind: derive.RunKindResolve,
-			obs:  derive.Observation{LocalTips: map[derive.BranchRef]derive.SHA{key(tk.Branch): "human"}},
-			want: derive.PushPending,
-		},
-		{
-			name: "an untouched branch stays failed", kind: derive.RunKindResolve,
-			obs:  derive.Observation{LocalTips: map[derive.BranchRef]derive.SHA{key(tk.Branch): "base"}},
-			want: derive.Failed,
-		},
-		{
-			name: "only a resolve run recovers", kind: derive.RunKindAgent,
-			obs:  derive.Observation{MidMerge: map[derive.BranchRef]bool{key(tk.Branch): true}},
-			want: derive.Failed,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			in := derive.Input{
-				Tickets: []derive.Ticket{tk},
-				Obs:     tt.obs,
-				Runs: map[derive.TicketURL]derive.RunSummary{
-					tk.URL: {Kind: tt.kind, BaselineSHA: "base", Outcome: option.Some(derive.OutcomeFailed)},
-				},
-			}
-			if got := entry(t, deriveSnap(derive.Rules{}, in), tk.URL).State; got != tt.want {
-				t.Errorf("state = %v, want %v", got, tt.want)
-			}
-		})
-	}
 }
 
 func deriveNoCommitReason(t *testing.T) {
@@ -150,7 +101,7 @@ func deriveIntent(t *testing.T) {
 	}
 	state := derived(derive.IntentRecord{}).State
 	at := time.Date(2026, 8, 20, 11, 0, 0, 0, time.UTC)
-	queued := derive.IntentRecord{ID: 1, Verb: derive.VerbResolve, At: at}
+	queued := derive.IntentRecord{ID: 1, Verb: derive.VerbAbort, At: at}
 	failed := derive.IntentRecord{
 		ID: 1, Verb: derive.VerbRefresh, At: at, ConsumedAt: option.Some(at), FinishedAt: option.Some(at),
 		Outcome: derive.IntentFailed, Detail: "dirty", TicketState: state,
@@ -191,65 +142,105 @@ func deriveIntent(t *testing.T) {
 func deriveWorkflowPass(t *testing.T) {
 	t.Parallel()
 
-	steps := []workflow.Step{{Name: "read"}, {Name: "check"}, {Name: "fix", OnFail: true}, {Name: "pr"}}
-	v1 := workflow.Workflow{Name: "v1", Hash: "h1", MaxFixRounds: 1, Steps: steps}
-	v0 := workflow.Workflow{Name: "v0", Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
-	rules := derive.Rules{Workflows: map[string]workflow.Workflow{"v0": v0, "v1": v1}}
-	tk := ticket("1", "cc-1-first")
-	passed, failed := option.Some(derive.OutcomePassed), option.Some(derive.OutcomeFailed)
-	run := func(step workflow.StepName, o option.Option[derive.Outcome]) workflow.StepRun {
-		return workflow.StepRun{ID: 1, Step: step, Outcome: o}
+	steps := []workflow.Step{{Name: "read"}, {Name: "check"}, {Name: "fix"}, {Name: "pr"}}
+	v1 := workflow.Workflow{
+		Ref: workflow.Ref{Name: "v1", Revision: 1}, Hash: "h1", MaxFixRounds: 1, Steps: steps,
+		OnFailure: option.Some(workflow.StepName("fix")),
 	}
-	derived := func(hash string, last workflow.StepRun, pass ...workflow.StepRun) derive.Entry {
+	v1r2 := workflow.Workflow{
+		Ref: workflow.Ref{Name: "v1", Revision: 2}, Hash: "h1b", Steps: []workflow.Step{{Name: "scout"}, {Name: "pr"}},
+	}
+	v0 := workflow.Workflow{Ref: workflow.Ref{Name: "v0", Revision: 1}, Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
+	workflows := map[workflow.Ref]workflow.Workflow{v0.Ref: v0, v1.Ref: v1, v1r2.Ref: v1r2}
+	tk := ticket("1", "cc-1-first")
+	passed, failed := 1, 0
+	run := func(step workflow.StepName, commits int) workflow.StepRun {
+		return workflow.StepRun{ID: 1, Step: step, Evidence: workflow.StepEvidence{Commits: commits}}
+	}
+	outcomeOf := func(r workflow.StepRun) option.Option[derive.Outcome] {
+		if r.Evidence.Commits > 0 {
+			return option.Some(derive.OutcomePassed)
+		}
+		return option.Some(derive.OutcomeFailed)
+	}
+	derived := func(
+		ran, launched workflow.Ref, last workflow.StepRun, outcome option.Option[derive.Outcome], pass ...workflow.StepRun,
+	) derive.Entry {
+		if outcome.IsNone() {
+			outcome = outcomeOf(last)
+		}
 		in := derive.Input{
 			Tickets:     []derive.Ticket{tk},
-			Memberships: map[derive.TicketURL]derive.LaunchMembership{tk.URL: {LaunchID: 1, Workflow: "v1"}},
+			Memberships: map[derive.TicketURL]derive.LaunchTicket{tk.URL: {LaunchID: 1, Workflow: launched}},
 			Runs: map[derive.TicketURL]derive.RunSummary{
-				tk.URL: {Outcome: last.Outcome, Step: last.Step, WorkflowHash: hash},
+				tk.URL: {Outcome: outcome, Step: last.Step, Workflow: ran},
 			},
-			Passes: map[derive.TicketURL][]workflow.StepRun{tk.URL: pass},
+			Passes:    map[derive.TicketURL][]workflow.StepRun{tk.URL: pass},
+			Workflows: workflows,
 		}
-		return entry(t, deriveSnap(rules, in), tk.URL)
+		if ran == (workflow.Ref{}) {
+			delete(in.Runs, tk.URL)
+		}
+		return entry(t, deriveSnap(derive.Rules{}, in), tk.URL)
 	}
 
 	tests := []struct {
 		name      string
-		hash      string
+		ran       workflow.Ref
+		launched  workflow.Ref
 		last      workflow.StepRun
+		outcome   option.Option[derive.Outcome]
 		pass      []workflow.StepRun
 		state     derive.State
 		reason    string
 		wantFlown bool
 	}{
 		{
-			name: "a passed step queues the next", hash: "h1", last: run("read", passed),
+			name: "a passed step queues the next", ran: v1.Ref, launched: v1.Ref, last: run("read", passed),
 			pass: []workflow.StepRun{run("read", passed)}, state: derive.Queued, reason: "next step: check", wantFlown: true,
 		},
 		{
-			name: "a failed check queues fix", hash: "h1", last: run("check", failed),
+			name: "a failed check queues fix", ran: v1.Ref, launched: v1.Ref, last: run("check", failed),
 			pass:  []workflow.StepRun{run("read", passed), run("check", failed)},
 			state: derive.Queued, reason: "next step: fix (fix round 1)", wantFlown: true,
 		},
 		{
-			name: "exhausted fix rounds fail naming the step", hash: "h1", last: run("check", failed),
+			name: "exhausted fix rounds fail naming the step", ran: v1.Ref, launched: v1.Ref, last: run("check", failed),
 			pass: []workflow.StepRun{
 				run("read", passed), run("check", failed), run("fix", passed), run("check", failed),
 			},
 			state: derive.Failed, reason: "step check",
 		},
 		{
-			name: "a pass whose workflow left the build fails", hash: "gone", last: run("read", passed),
-			pass: []workflow.StepRun{run("read", passed)}, state: derive.Failed, reason: "not in this build",
+			name: "later steps stay on the pass's first revision after a newer launch pin",
+			ran:  v1.Ref, launched: v1r2.Ref, last: run("read", passed),
+			pass: []workflow.StepRun{run("read", passed)}, state: derive.Queued, reason: "next step: check", wantFlown: true,
 		},
 		{
-			name: "a failed single-step workflow keeps its own reason", hash: "h0", last: run("implement", failed),
+			name: "a failed cut parks instead of queueing fix", ran: v1.Ref, launched: v1.Ref, last: run("check", failed),
+			outcome: option.Some(derive.OutcomeCutFailed),
+			pass:    []workflow.StepRun{run("read", passed), run("check", failed)},
+			state:   derive.Failed, reason: "cutting the worktree failed",
+		},
+		{
+			name: "a continued run waits for its resume instead of queueing fix", ran: v1.Ref, launched: v1.Ref,
+			last: run("check", failed), outcome: option.Some(derive.OutcomeContinued),
+			pass:  []workflow.StepRun{run("read", passed), run("check", failed)},
+			state: derive.Queued, reason: "resuming with your message",
+		},
+		{
+			name:     "a launch with no run starts on the launch's pinned revision",
+			launched: v1r2.Ref, state: derive.Queued, reason: "waiting for a slot", wantFlown: true,
+		},
+		{
+			name: "a failed single-step workflow keeps its own reason", ran: v0.Ref, launched: v1.Ref, last: run("implement", failed),
 			pass: []workflow.StepRun{run("implement", failed)}, state: derive.Failed, reason: "no commits after",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got := derived(tt.hash, tt.last, tt.pass...)
+			got := derived(tt.ran, tt.launched, tt.last, tt.outcome, tt.pass...)
 			if got.State != tt.state || !strings.Contains(string(got.Reason), tt.reason) {
 				t.Errorf("state, reason = %v, %q; want %v containing %q", got.State, got.Reason, tt.state, tt.reason)
 			}

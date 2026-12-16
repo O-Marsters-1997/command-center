@@ -8,11 +8,13 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
+	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 const (
@@ -101,6 +103,66 @@ func TestDispose(t *testing.T) {
 		}
 	})
 
+	t.Run("records the step verdict and one factory event for the pinned workflow", func(t *testing.T) {
+		t.Parallel()
+		tests := []struct {
+			name        string
+			commit      bool
+			wantVerdict string
+			wantEvent   storepkg.EventKind
+		}{
+			{name: "no commits parks", wantVerdict: "failed", wantEvent: storepkg.EventFactoryParked},
+			{name: "a commit finishes", commit: true, wantVerdict: "passed", wantEvent: storepkg.EventFactoryDone},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				f := newRunFixture(t)
+				authoriseTicket(t, f.store, f.ticket.URL, "hash-1", testAt)
+				if err := f.store.ApplyLaunches(t.Context(), testAt); err != nil {
+					t.Fatalf("ApplyLaunches(): %v", err)
+				}
+				var launchID int64
+				pool := cctest.Pool(f.store)
+				if err := pool.QueryRow(t.Context(), `SELECT launch_id FROM launch_tickets`).Scan(&launchID); err != nil {
+					t.Fatalf("select launch_id: %v", err)
+				}
+				runID, _, err := f.store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
+					Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: f.baseline, PromptHash: "hash-1",
+					Workflow: defaultRef, Step: "implement", LaunchID: launchID, Round: 2,
+				})
+				if err != nil {
+					t.Fatalf("InsertSessionRunSkeleton(): %v", err)
+				}
+				spawn := storepkg.Spawn{RunID: runID, Pgid: 999, StartedAt: testAt, LogPath: "/state/runs/1.jsonl"}
+				if err := f.store.RecordSpawn(t.Context(), spawn); err != nil {
+					t.Fatalf("RecordSpawn(): %v", err)
+				}
+				if tt.commit {
+					gittest.Run(t, f.worktreePath, "commit", "-q", "--allow-empty", "-m", "agent work")
+				}
+				fake := &runnertest.Runner{}
+				fake.Exit(999, 0)
+				f.tick(t, f.worktreeObs(), fake)
+
+				var verdict string
+				var round int
+				var gotLaunch int64
+				row := pool.QueryRow(t.Context(), `SELECT verdict, round, launch_id FROM runs WHERE id = $1`, int64(runID))
+				if err := row.Scan(&verdict, &round, &gotLaunch); err != nil {
+					t.Fatalf("select run %d: %v", runID, err)
+				}
+				if verdict != tt.wantVerdict || round != 2 || gotLaunch != launchID {
+					t.Errorf("run = verdict %q round %d launch %d, want %q, 2, %d",
+						verdict, round, gotLaunch, tt.wantVerdict, launchID)
+				}
+				if got := len(reconciletest.Events(t, f.store, tt.wantEvent)); got != 1 {
+					t.Errorf("%s events = %d, want 1", tt.wantEvent, got)
+				}
+			})
+		}
+	})
+
 	t.Run("records the run's utilization readings", func(t *testing.T) {
 		t.Parallel()
 		f := newRunFixture(t)
@@ -116,22 +178,19 @@ func TestDispose(t *testing.T) {
 		if len(runs) != 1 {
 			t.Fatalf("usage.RecordRun calls = %d, want 1", len(runs))
 		}
-		got := map[agentlog.Window]float64{}
+		got := map[spend.Window]float64{}
 		for _, reading := range runs[0].Readings {
 			got[reading.Window] = reading.Utilization
 		}
-		want := map[agentlog.Window]float64{agentlog.FiveHour: 0.05, agentlog.SevenDay: 0.19}
+		want := map[spend.Window]float64{spend.FiveHour: 0.05, spend.SevenDay: 0.19}
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("usage.RecordRun readings utilization mismatch (-want +got):\n%s", diff)
-		}
-		if runs[0].ProjectsDir != f.cfg.ClaudeProjectsDir {
-			t.Errorf("usage.RecordRun projectsDir = %q, want %q", runs[0].ProjectsDir, f.cfg.ClaudeProjectsDir)
 		}
 	})
 
 	disposeKilledRun := func(
 		t *testing.T, log string,
-	) (cost map[agentlog.Window]float64, readings []agentlog.Reading) {
+	) (cost map[spend.Window]float64, readings []spend.Reading) {
 		t.Helper()
 		f := newRunFixture(t)
 		f.spawn(t, 999, f.baseline, writeLog(t, log))
@@ -159,10 +218,10 @@ func TestDispose(t *testing.T) {
 			`{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{`+
 			`"five_hour":{"utilization":0.05,"resetsAt":1787665200}}}}`+"\n"+`{"type":"result","total_cost_usd":`)
 
-		if cost[agentlog.FiveHour] != 0 {
-			t.Errorf("CCCostUSD()[five_hour] = %v, want 0", cost[agentlog.FiveHour])
+		if cost[spend.FiveHour] != 0 {
+			t.Errorf("CCCostUSD()[five_hour] = %v, want 0", cost[spend.FiveHour])
 		}
-		if len(readings) != 1 || readings[0].Window != agentlog.FiveHour || readings[0].Utilization != 0.05 {
+		if len(readings) != 1 || readings[0].Window != spend.FiveHour || readings[0].Utilization != 0.05 {
 			t.Errorf("usage.RecordRun readings = %+v, want one five_hour reading at 0.05", readings)
 		}
 	})
@@ -171,8 +230,8 @@ func TestDispose(t *testing.T) {
 		t.Parallel()
 		cost, _ := disposeKilledRun(t, killedRunAssistantLine+killedRunResultLine)
 
-		if cost[agentlog.FiveHour] != 0.42 {
-			t.Errorf("CCCostUSD()[five_hour] = %v, want 0.42", cost[agentlog.FiveHour])
+		if cost[spend.FiveHour] != 0.42 {
+			t.Errorf("CCCostUSD()[five_hour] = %v, want 0.42", cost[spend.FiveHour])
 		}
 	})
 }

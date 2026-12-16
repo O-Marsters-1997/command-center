@@ -12,6 +12,7 @@ type Copy struct {
 	Rework     SectionCopy `json:"rework"`
 	Stages     SectionCopy `json:"stages"`
 	Parks      SectionCopy `json:"parks"`
+	Workflows  SectionCopy `json:"workflows"`
 	Jobs       SectionCopy `json:"jobs"`
 	Hotspots   SectionCopy `json:"hotspots"`
 	Pairs      SectionCopy `json:"pairs"`
@@ -43,6 +44,11 @@ var pageCopy = Copy{
 		Title: "Why runs parked",
 		Note:  "Reasons agents handed a ticket back to you, with the tokens those runs spent.",
 		Empty: "No runs parked in this range.",
+	},
+	Workflows: SectionCopy{
+		Title: "Workflow steps by revision",
+		Note:  "Each step's runs, pass rate, mean fix rounds, mean duration, spend and park rate, per workflow revision.",
+		Empty: "No workflow runs in this range.",
 	},
 	Jobs: SectionCopy{
 		Title: "Failing jobs",

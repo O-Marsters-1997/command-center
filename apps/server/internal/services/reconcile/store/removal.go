@@ -19,7 +19,7 @@ func (s *Store) RemovalRefusals(ctx context.Context) (map[derive.TicketURL]deriv
 		if !row.TicketID.Valid {
 			continue
 		}
-		refusals[derive.TicketURL(row.TicketID.String)] = derive.RemovalRefusal{Detail: row.Detail, At: row.At}
+		refusals[derive.TicketURL(row.TicketID.String)] = derive.RemovalRefusal{Detail: decodeRefusalReason(row.Detail), At: row.At}
 	}
 	return refusals, nil
 }

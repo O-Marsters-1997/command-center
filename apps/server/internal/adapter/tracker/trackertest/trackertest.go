@@ -12,16 +12,19 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 )
 
 type Source struct {
 	ByFeature map[string][]tracker.Ticket
+	Created   []tracker.NewIssue
+	Blocks    [][2]kernel.TicketURL
 
 	mu          sync.Mutex
 	ticketReads int
 }
 
-var _ tracker.Source = (*Source)(nil)
+var _ tracker.Tracker = (*Source)(nil)
 
 func (s *Source) Features(context.Context) ([]tracker.Feature, error) {
 	features := []tracker.Feature{}
@@ -36,6 +39,20 @@ func (s *Source) Tickets(_ context.Context, feature string) ([]tracker.Ticket, e
 	s.ticketReads++
 	s.mu.Unlock()
 	return slices.Clone(s.ByFeature[feature]), nil
+}
+
+func (s *Source) CreateIssue(_ context.Context, issue tracker.NewIssue) (kernel.TicketURL, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Created = append(s.Created, issue)
+	return kernel.TicketURL(fmt.Sprintf("https://github.com/%s/issues/%d", issue.Repo, len(s.Created))), nil
+}
+
+func (s *Source) AddBlockedBy(_ context.Context, ticket, blocker kernel.TicketURL) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Blocks = append(s.Blocks, [2]kernel.TicketURL{ticket, blocker})
+	return nil
 }
 
 func (s *Source) TicketReads() int {

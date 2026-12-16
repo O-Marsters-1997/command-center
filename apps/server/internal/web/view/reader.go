@@ -9,10 +9,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	memorysvc "github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
@@ -201,6 +202,7 @@ var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
 	reconcile        *reconcile.Module
+	logs             harness.Logs
 	board            *published.Board
 	dataDir          string
 	spendLimit5h     int
@@ -212,7 +214,10 @@ type Reader struct {
 	memory           *memorysvc.Module
 	repos            *repos.Module
 	disk             *published.DiskReadings
+	factory          *factory.Module
 }
+
+func (r *Reader) UseFactory(f *factory.Module) { r.factory = f }
 
 func (r *Reader) UseDisk(d *published.DiskReadings) { r.disk = d }
 
@@ -235,7 +240,7 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 		Features: distinctFeatures(f.tickets),
 		Stages:   settings[f.params.Repo].Insights.Stages,
 		Rollups:  rollupChecks(f.repos, settings),
-		Fit:      f.spent.Fits[agentlog.SevenDay],
+		Fit:      f.spent.Fits[spend.SevenDay],
 		Limits:   deriveGauges(f.spent, f.now),
 	}, nil
 }
@@ -257,11 +262,12 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	rec *reconcile.Module, board *published.Board, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
+	rec *reconcile.Module, logs harness.Logs, board *published.Board, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
 	dataDir string, settings ReaderSettings,
 ) *Reader {
 	return &Reader{
 		reconcile:        rec,
+		logs:             logs,
 		board:            board,
 		usage:            spender,
 		memory:           mem,
@@ -269,7 +275,7 @@ func NewReader(
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,
 		spendLimit5h:     settings.SpendLimit5h,
-		spend:            NewSpendCache(),
+		spend:            NewSpendCache(logs),
 	}
 }
 
@@ -464,7 +470,7 @@ func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
 	if err := applySpend(rows, r.spend); err != nil {
 		return nil, fmt.Errorf("apply spend: %w", err)
 	}
-	ApplyTicketSpend(rows, ticketSpend, f.spent.Fits[agentlog.SevenDay].Factor)
+	ApplyTicketSpend(rows, ticketSpend, f.spent.Fits[spend.SevenDay].Factor)
 	applyViewState(rows, f.params)
 	return rows, nil
 }
@@ -535,7 +541,7 @@ func (r *Reader) buildChrome(f frame) Chrome {
 		},
 	}
 	c.setCurrent(keyTickets)
-	if fiveHour := f.spent.Readings[agentlog.FiveHour].Utilization; spend.Paused(fiveHour, f.spendLimit5h) {
+	if fiveHour := f.spent.Readings[spend.FiveHour].Utilization; spend.Paused(fiveHour, f.spendLimit5h) {
 		c.SpendPaused = option.Some(SpendPaused{Pct: spend.Pct(fiveHour), Limit: f.spendLimit5h})
 	}
 	if observed {

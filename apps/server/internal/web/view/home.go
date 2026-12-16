@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -129,7 +129,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		Usage: Usage{
 			Title:  "Usage",
 			Note:   "Launching pauses when the five-hour limit is spent.",
-			Spent:  UsageSpent{Label: "Spent this window", Value: dollars(f.spent.CCUSD[agentlog.FiveHour])},
+			Spent:  UsageSpent{Label: "Spent this window", Value: dollars(f.spent.CCUSD[spend.FiveHour])},
 			Limits: nonNil(chrome.Limits),
 		},
 		Empty: HomeEmpty{Needs: "Nothing needs you.", Running: "Nothing is running.", Next: "Nothing is queued."},
@@ -164,7 +164,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	if len(f.repos) == 0 {
 		return home, nil
 	}
-	if err := r.homeMerged(ctx, now, &home, f.spent.CCUSD[agentlog.FiveHour]); err != nil {
+	if err := r.homeMerged(ctx, now, &home, f.spent.CCUSD[spend.FiveHour]); err != nil {
 		return Home{}, err
 	}
 	settled, err := r.homeSettled(ctx, now, visit)

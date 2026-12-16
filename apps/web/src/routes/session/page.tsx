@@ -458,6 +458,38 @@ function StackDetails(props: { page: SessionPage }) {
   );
 }
 
+function Timeline(props: { page: SessionPage }) {
+  return (
+    <Show when={props.page.timeline.length}>
+      <section class={pnSection} aria-labelledby="stack-timeline">
+        <h3 id="stack-timeline" class={stackHeading}>
+          Timeline
+        </h3>
+        <table class={tbl}>
+          <tbody>
+            <For each={props.page.timeline}>
+              {(e) => (
+                <tr>
+                  <td class="text-muted">{shortAge(e.at)}</td>
+                  <td>
+                    {e.kind}
+                    {e.step ? ` ${e.step}` : ""}
+                    {e.round ? ` r${e.round}` : ""}
+                    {e.input ? ` ${e.input}` : ""}
+                  </td>
+                  <td class="text-muted">{e.verdict || e.detail}</td>
+                  <td class={tblNum}>{e.duration}</td>
+                  <td class={tblNum}>{e.spend}</td>
+                </tr>
+              )}
+            </For>
+          </tbody>
+        </table>
+      </section>
+    </Show>
+  );
+}
+
 function ChecksTable(props: { page: SessionPage }) {
   return (
     <Show when={props.page.row.checks.length} fallback={<p class="m-0 text-xs text-meta">No checks yet.</p>}>
@@ -742,6 +774,7 @@ function StackPanel(props: { page: SessionPage }) {
         <>
           <SessionFacts page={props.page} />
           <StackDetails page={props.page} />
+          <Timeline page={props.page} />
         </>
       }
       diff={<DiffTab page={props.page} />}
@@ -765,6 +798,7 @@ function SessionBody(props: { page: SessionPage }) {
           ? "flex flex-col"
           : "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]",
       ]}
+      data-component="session-page"
       data-session={props.page.row.url}
     >
       <Show when={!props.page.review}>

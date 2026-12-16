@@ -3,7 +3,7 @@ export * from "./workflow";
 export * from "./delivery";
 import type { GlyphWord } from "./workflow";
 import type { Option } from "./option";
-export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed";
+export type State = "unknown" | "blocked" | "ready" | "queued" | "running" | "failed" | "push_pending" | "awaiting_pr" | "checking" | "needs_you" | "push_failed" | "review_me" | "merged" | "withdrawn" | "cancelled" | "base_moved" | "ci_failed" | "refresh_conflicted" | "conflicts_with_main" | "verification_failed" | "waiting_on_producer_deploy" | "awaiting_input" | "push_refused" | "parked" | "verifying" | "waiting_to_verify" | "issue_closed" | "built";
 
 //////////
 // source: attention.go
@@ -135,7 +135,6 @@ export const VerbRemoveWorktree = "remove-worktree";
 export const VerbCancel = "cancel";
 export const VerbRefresh = "refresh";
 export const VerbAbort = "abort";
-export const VerbResolve = "resolve";
 export const VerbFollowUp = "follow-up";
 export const VerbImport = "import";
 export const VerbTrack = "track";
@@ -149,14 +148,18 @@ export const VerbMerge = "merge";
 export const VerbArm = "arm";
 export const VerbTakeOver = "take-over";
 export const VerbHandBack = "hand-back";
-export type Verb = typeof VerbUnknown | typeof VerbLaunch | typeof VerbKill | typeof VerbReRun | typeof VerbRetryPush | typeof VerbRemoveWorktree | typeof VerbCancel | typeof VerbRefresh | typeof VerbAbort | typeof VerbResolve | typeof VerbFollowUp | typeof VerbImport | typeof VerbTrack | typeof VerbRaise | typeof VerbAdoptHead | typeof VerbRefreshRepo | typeof VerbQuestion | typeof VerbChecks | typeof VerbPush | typeof VerbMerge | typeof VerbArm | typeof VerbTakeOver | typeof VerbHandBack;
+export const VerbPauseLaunch = "pause-launch";
+export const VerbResumeLaunch = "resume-launch";
+export const VerbApprovePlan = "approve-plan";
+export const VerbRequestPlanChanges = "request-plan-changes";
+export const VerbDiscardPlan = "discard-plan";
+export type Verb = typeof VerbUnknown | typeof VerbLaunch | typeof VerbKill | typeof VerbReRun | typeof VerbRetryPush | typeof VerbRemoveWorktree | typeof VerbCancel | typeof VerbRefresh | typeof VerbAbort | typeof VerbFollowUp | typeof VerbImport | typeof VerbTrack | typeof VerbRaise | typeof VerbAdoptHead | typeof VerbRefreshRepo | typeof VerbQuestion | typeof VerbChecks | typeof VerbPush | typeof VerbMerge | typeof VerbArm | typeof VerbTakeOver | typeof VerbHandBack | typeof VerbPauseLaunch | typeof VerbResumeLaunch | typeof VerbApprovePlan | typeof VerbRequestPlanChanges | typeof VerbDiscardPlan;
 export const RunKindUnknown = "";
 export const RunKindAgent = "agent";
 export const RunKindFollowUp = "follow_up";
 export const RunKindCommand = "command";
-export const RunKindResolve = "resolve";
 export const RunKindVerify = "verify";
-export type RunKind = typeof RunKindUnknown | typeof RunKindAgent | typeof RunKindFollowUp | typeof RunKindCommand | typeof RunKindResolve | typeof RunKindVerify;
+export type RunKind = typeof RunKindUnknown | typeof RunKindAgent | typeof RunKindFollowUp | typeof RunKindCommand | typeof RunKindVerify;
 export const StageNone = "";
 export const StageBlocked = "blocked";
 export const StageReady = "ready";

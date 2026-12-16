@@ -27,20 +27,6 @@ const (
 	DefaultBoardPollSeconds = 5
 )
 
-var defaultAgentCommand = []string{
-	"claude", "-p", "{prompt}",
-	"--output-format", "stream-json", "--verbose",
-	"--settings", "{settings}",
-	"--append-system-prompt-file", "{system_prompt}",
-	"--permission-mode", "auto",
-	"--strict-mcp-config",
-	"--mcp-config", "{mcp_config}",
-	"--model", "{model}",
-	"--effort", "{effort}",
-	"{tools}",
-	"{session}",
-}
-
 func Load(env Env) (Config, error) {
 	path, err := Path(env)
 	if err != nil {

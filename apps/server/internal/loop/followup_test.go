@@ -40,7 +40,7 @@ func followUpAfterAgentRun(t *testing.T, tc followUpCase) followUpResult {
 		t.Fatalf("UpsertTickets(%q): %v", ticket.URL, err)
 	}
 	agentRunID, sessionID, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1", Session: storepkg.RunSession{StartNew: tc.startSession},
+		Ticket: ticket.URL, Kind: "agent", PromptHash: "hash-1", Session: storepkg.RunSession{StartNew: tc.startSession}, Workflow: defaultRef, Step: "implement",
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton(%q): %v", ticket.URL, err)

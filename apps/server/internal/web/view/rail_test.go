@@ -153,7 +153,7 @@ func TestBuildRailGroups(t *testing.T) {
 
 	t.Run("a row's intent replaces its glyph and trail", func(t *testing.T) {
 		t.Parallel()
-		queued := derive.IntentRecord{ID: 1, Verb: derive.VerbResolve, At: testNow}
+		queued := derive.IntentRecord{ID: 1, Verb: derive.VerbRefresh, At: testNow}
 		running := queued
 		running.ConsumedAt, running.Run = option.Some(testNow), option.Some(derive.RunID(3))
 		failed := queued
@@ -166,9 +166,9 @@ func TestBuildRailGroups(t *testing.T) {
 			wantGlyph derive.GlyphWord
 			wantTrail string
 		}{
-			{"queued", queued, derive.GlyphPending, "Resolve conflict queued"},
-			{"running", running, derive.GlyphRunning, "Resolving…"},
-			{"failed", failed, derive.GlyphFailed, "Resolve conflict failed"},
+			{"queued", queued, derive.GlyphPending, "Refresh queued"},
+			{"running", running, derive.GlyphRunning, "Refreshing…"},
+			{"failed", failed, derive.GlyphFailed, "Refresh failed"},
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
@@ -315,5 +315,26 @@ func TestBuildRailGroups_unread(t *testing.T) {
 	}
 	if diff := cmp.Diff([]bool{true, false}, got); diff != "" {
 		t.Errorf("rail Unread by row (-want +got):\n%s", diff)
+	}
+}
+
+func TestBuildRailGroups_protected(t *testing.T) {
+	t.Parallel()
+	rows := []view.Row{
+		{
+			URL: "https://github.com/acme/api/issues/1", Repo: "acme/api", Glyph: derive.GlyphRunning,
+			Protected: []reconcile.PathMatch{{Path: ".github/ci.yaml"}},
+		},
+		{URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Glyph: derive.GlyphRunning},
+	}
+	groups := view.BuildRailGroups(rows, nil, testNow, view.RailParams{})
+	var got []bool
+	for _, g := range groups {
+		for _, r := range g.Rows {
+			got = append(got, r.Protected)
+		}
+	}
+	if diff := cmp.Diff([]bool{true, false}, got); diff != "" {
+		t.Errorf("rail Protected by row (-want +got):\n%s", diff)
 	}
 }

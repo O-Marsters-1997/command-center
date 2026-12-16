@@ -11,12 +11,13 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 )
 
 func logDetail(src transcripts.LogSource, mode transcripts.LogFilter) transcripts.LogDetail {
-	return transcripts.BuildLogDetail(src, mode)
+	return transcripts.BuildLogDetail(claude.Logs{}, src, mode)
 }
 
 func lineText(l transcripts.LogLine) string {
@@ -398,7 +399,8 @@ func TestBuildLogDetail(t *testing.T) {
 
 	t.Run("edit and write counts", func(t *testing.T) {
 		t.Parallel()
-		body, err := os.ReadFile(filepath.Join("..", "..", "agentlog", "testdata", "edits.jsonl"))
+		path := filepath.Join("..", "..", "adapter", "harness", "claude", "agentlog", "testdata", "edits.jsonl")
+		body, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("os.ReadFile(edits.jsonl): %v", err)
 		}

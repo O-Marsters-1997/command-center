@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow/plan-file",
+  "$ref": "#/$defs/PlanFile",
+  "$defs": {
+    "PlanFile": {
+      "properties": {
+        "tickets": {
+          "items": {
+            "$ref": "#/$defs/PlannedTicket"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "tickets"
+      ]
+    },
+    "PlannedTicket": {
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "blocked_by": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "key",
+        "repo",
+        "title",
+        "body",
+        "blocked_by"
+      ]
+    }
+  }
+}

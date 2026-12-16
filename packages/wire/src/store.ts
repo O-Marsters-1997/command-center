@@ -42,6 +42,39 @@ export const EventCILogUnavailable: EventKind = "ci_log_unavailable";
 export const EventParked: EventKind = "parked";
 export const EventStageEntered: EventKind = "stage_entered";
 export const EventStateEntered: EventKind = "state_entered";
+export const EventStepQueued: EventKind = "step_queued";
+export const EventFactoryDone: EventKind = "factory_done";
+export const EventFactoryParked: EventKind = "factory_parked";
+export const EventInputReceived: EventKind = "input_received";
+export interface StepQueuedPayload {
+  workflow: string;
+  revision: number /* int */;
+  step: string;
+  round: number /* int */;
+  input_key?: string;
+}
+export interface FactoryDonePayload {
+  workflow: string;
+  revision: number /* int */;
+  pr_from_step: boolean;
+}
+export interface FactoryParkedPayload {
+  workflow: string;
+  revision: number /* int */;
+  reason: string;
+}
+export interface InputReceivedPayload {
+  kind: string;
+  key: string;
+}
+export interface WorktreeRemovedPayload {
+  proof: string;
+  tip: string;
+}
+export interface RemoveWorktreeRefusedPayload {
+  reason: string;
+  unpushed?: string[];
+}
 export interface ConflictPath {
   Path: string;
   Generated: boolean;

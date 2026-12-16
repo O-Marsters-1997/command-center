@@ -162,13 +162,13 @@ func TestSnapshot_Session(t *testing.T) {
 	t.Parallel()
 	first := ticket("1", "cc-1-first")
 	second := ticket("2", "cc-2-second")
-	v1 := workflow.Workflow{Name: "v1", Hash: "h1", Steps: []workflow.Step{
-		{Name: "implement", Tools: []string{"Edit"}}, {Name: "pr", Tools: []string{"Read"}},
+	v1 := workflow.Workflow{Ref: workflow.Ref{Name: "v1", Revision: 1}, Hash: "h1", Steps: []workflow.Step{
+		{Name: "implement", Tools: []string{"Edit"}, Resumes: true}, {Name: "pr", Tools: []string{"Read"}},
 	}}
-	rules := derive.Rules{Workflows: map[string]workflow.Workflow{"v1": v1}}
-	snap := deriveSnap(rules, derive.Input{
-		Tickets: []derive.Ticket{first, second},
-		Runs:    map[derive.TicketURL]derive.RunSummary{first.URL: {WorkflowHash: "h1"}},
+	snap := deriveSnap(derive.Rules{}, derive.Input{
+		Tickets:   []derive.Ticket{first, second},
+		Workflows: map[workflow.Ref]workflow.Workflow{v1.Ref: v1},
+		Runs:      map[derive.TicketURL]derive.RunSummary{first.URL: {Workflow: v1.Ref}},
 		Passes: map[derive.TicketURL][]workflow.StepRun{first.URL: {
 			{ID: 1, Step: "implement", Session: "abc"}, {ID: 2, Step: "pr", Session: "pr-session"},
 		}},
@@ -183,10 +183,11 @@ func TestSnapshot_Session(t *testing.T) {
 
 	t.Run("a v0 ticket resumes its single implement session", func(t *testing.T) {
 		t.Parallel()
-		v0 := workflow.Workflow{Name: "v0", Hash: "h0", Steps: []workflow.Step{{Name: "implement"}}}
-		snap := deriveSnap(derive.Rules{Workflows: map[string]workflow.Workflow{"v0": v0}}, derive.Input{
-			Tickets: []derive.Ticket{first},
-			Runs:    map[derive.TicketURL]derive.RunSummary{first.URL: {WorkflowHash: "h0"}},
+		v0 := workflow.Workflow{Ref: workflow.Ref{Name: "v0", Revision: 1}, Hash: "h0", Steps: []workflow.Step{{Name: "implement", Resumes: true}}}
+		snap := deriveSnap(derive.Rules{}, derive.Input{
+			Tickets:   []derive.Ticket{first},
+			Workflows: map[workflow.Ref]workflow.Workflow{v0.Ref: v0},
+			Runs:      map[derive.TicketURL]derive.RunSummary{first.URL: {Workflow: v0.Ref}},
 			Passes: map[derive.TicketURL][]workflow.StepRun{first.URL: {
 				{ID: 1, Step: "implement", Session: "v0-session"},
 			}},

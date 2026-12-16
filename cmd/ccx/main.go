@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -27,7 +28,10 @@ type command func(ctx context.Context, logger *slog.Logger, env server.Env, args
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	err := newApp(logger, os.Stdout, os.Stderr).Run(ctx, os.Args)
+	err := client.RefuseSpawned(os.Getenv)
+	if err == nil {
+		err = newApp(logger, os.Stdout, os.Stderr).Run(ctx, os.Args)
+	}
 	stop()
 	if err == nil {
 		return
@@ -151,6 +155,24 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				},
 			},
 			{
+				Name:      "trace",
+				Usage:     "print a ticket's trace: launch, steps, factory events, pushes and settling",
+				ArgsUsage: "<url|owner/repo#n>",
+				Flags:     []cli.Flag{jsonFlag},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+						if c.NArg() == 0 {
+							return &client.Error{Code: client.ExitUsage, Message: "trace needs <url|owner/repo#n>"}
+						}
+						if !c.Bool("json") {
+							return &client.Error{Code: client.ExitUsage, Message: "trace needs --json"}
+						}
+						body, err := cl.Trace(ctx, c.Args().First())
+						return printBody(stdout, body, err)
+					})
+				},
+			},
+			{
 				Name:      "schema",
 				Usage:     "print the JSON Schema of a command's --json output",
 				ArgsUsage: "[command]",
@@ -203,6 +225,40 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 					})
 				},
 			},
+			commentsCommand(stdout, stderr),
+			{
+				Name:      "request-changes",
+				Usage:     "send a ticket's pending comments and note to its agent",
+				ArgsUsage: "<owner/repo#n>",
+				Flags:     []cli.Flag{&cli.StringFlag{Name: "note", Usage: "message sent with the comments"}},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+						if c.NArg() != 1 {
+							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx request-changes <owner/repo#n> [--note <text>]"}
+						}
+						body, err := cl.RequestChanges(ctx, c.Args().First(), c.String("note"))
+						return printBody(stdout, append(body, '\n'), err)
+					})
+				},
+			},
+			{
+				Name:      "undo",
+				Usage:     "withdraw a held intent",
+				ArgsUsage: "<intent-id>",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+						id, err := strconv.ParseInt(c.Args().First(), 10, 64)
+						if c.NArg() != 1 || err != nil {
+							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx undo <intent-id>"}
+						}
+						queued, err := cl.Undo(ctx, id)
+						if err != nil {
+							return err
+						}
+						return json.NewEncoder(stdout).Encode(queued)
+					})
+				},
+			},
 			{
 				Name:  "repo",
 				Usage: "manage tracked repos",
@@ -223,6 +279,118 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 						})
 					},
 				}},
+			},
+			{
+				Name:  "workflow",
+				Usage: "manage workflows",
+				Commands: []*cli.Command{{
+					Name:  "apply",
+					Usage: "apply the workflow documents in a directory",
+					Flags: []cli.Flag{&cli.StringFlag{Name: "f", Usage: "directory holding workflow YAML and its prompt files"}},
+					Action: func(ctx context.Context, c *cli.Command) error {
+						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+							if c.String("f") == "" {
+								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx workflow apply -f <dir>"}
+							}
+							inputs, err := client.ReadWorkflowDir(c.String("f"))
+							if err != nil {
+								return err
+							}
+							for _, in := range inputs {
+								out, err := cl.ApplyWorkflow(ctx, in)
+								if err != nil {
+									return err
+								}
+								if err := json.NewEncoder(stdout).Encode(out); err != nil {
+									return fmt.Errorf("print workflow: %w", err)
+								}
+							}
+							return nil
+						})
+					},
+				}, {
+					Name:  "preview",
+					Usage: "validate the workflow documents in a directory and print a preview URL, applying nothing",
+					Flags: []cli.Flag{&cli.StringFlag{Name: "f", Usage: "directory holding workflow YAML and its prompt files"}},
+					Action: func(ctx context.Context, c *cli.Command) error {
+						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+							if c.String("f") == "" {
+								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx workflow preview -f <dir>"}
+							}
+							inputs, err := client.ReadWorkflowDir(c.String("f"))
+							if err != nil {
+								return err
+							}
+							outs := make([]client.WorkflowPreviewOutput, len(inputs))
+							for i, in := range inputs {
+								if outs[i], err = cl.PreviewWorkflow(ctx, in); err != nil {
+									return err
+								}
+							}
+							for _, out := range outs {
+								if err := json.NewEncoder(stdout).Encode(out); err != nil {
+									return fmt.Errorf("print workflow preview: %w", err)
+								}
+							}
+							return nil
+						})
+					},
+				}, {
+					Name:  "list",
+					Usage: "list each workflow's current revision",
+					Flags: []cli.Flag{jsonFlag},
+					Action: func(ctx context.Context, c *cli.Command) error {
+						return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+							list, err := cl.Workflows(ctx)
+							if err != nil {
+								return err
+							}
+							if c.Bool("json") {
+								return json.NewEncoder(stdout).Encode(list)
+							}
+							for _, w := range list.Workflows {
+								if _, err := fmt.Fprintf(stdout, "%s\trevision %d\t%s\n", w.Name, w.Revision, w.Hash); err != nil {
+									return fmt.Errorf("print workflows: %w", err)
+								}
+							}
+							return nil
+						})
+					},
+				}},
+			},
+			bindingCommand("bind", "bind a workflow to a feature, project, repo or the default", stdout, stderr),
+			bindingCommand("unbind", "remove a feature, project or repo binding", stdout, stderr),
+			{
+				Name:      "plan",
+				Usage:     "plan a feature from a spec",
+				ArgsUsage: "<feature>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "spec", Usage: "path or URL of the spec"},
+					&cli.StringFlag{Name: "workflow", Usage: "workflow whose planner runs"},
+				},
+				Commands: []*cli.Command{
+					planVerbCommand("approve", "approve the proposed plan and file its tickets", stdout, stderr),
+					planVerbCommand("request-changes", "send the proposed plan back to the planner with a note", stdout, stderr),
+					planVerbCommand("discard", "discard the proposed plan", stdout, stderr),
+				},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+						if c.NArg() != 1 || c.String("spec") == "" {
+							return &client.Error{
+								Code:    client.ExitUsage,
+								Message: "usage: ccx plan <feature> --spec <path or URL> [--workflow <name>]",
+							}
+						}
+						out, err := cl.StartPlan(ctx, c.Args().First(), c.String("spec"), c.String("workflow"))
+						if err != nil {
+							return err
+						}
+						if err := json.NewEncoder(stdout).Encode(out); err != nil {
+							return fmt.Errorf("print plan: %w", err)
+						}
+						return nil
+					})
+				},
 			},
 			{
 				Name:  "feature",
@@ -261,6 +429,25 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				Usage:     "launch a ticket",
 				ArgsUsage: "<url|owner/repo#n>",
 				Flags:     []cli.Flag{&cli.BoolFlag{Name: "wait", Usage: "wait until the ticket is running"}},
+				Commands: []*cli.Command{
+					launchPauseCommand("pause", "stop launching tickets", true, stdout, stderr),
+					launchPauseCommand("resume", "start launching tickets again", false, stdout, stderr),
+					{
+						Name:      "preview",
+						Usage:     "say what launching a feature would start",
+						ArgsUsage: "<feature>",
+						Flags:     []cli.Flag{&cli.StringFlag{Name: "workflow", Usage: "workflow to preview under"}},
+						Action: func(ctx context.Context, c *cli.Command) error {
+							return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+								if c.NArg() != 1 {
+									return &client.Error{Code: client.ExitUsage, Message: "usage: ccx launch preview <feature> [--workflow <name>]"}
+								}
+								body, err := cl.LaunchPreview(ctx, c.Args().First(), c.String("workflow"))
+								return printBody(stdout, append(body, '\n'), err)
+							})
+						},
+					},
+				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
 						if c.NArg() != 1 {
@@ -300,6 +487,63 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 		})
 	}
 	return root
+}
+
+func planVerbCommand(action, usage string, stdout, stderr io.Writer) *cli.Command {
+	return &cli.Command{
+		Name:      action,
+		Usage:     usage,
+		ArgsUsage: "<feature>",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "note", Usage: "what to change (required for request-changes)"},
+			&cli.BoolFlag{Name: "wait", Usage: "wait until the loop has acted"},
+		},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+				needsNote := action == "request-changes"
+				if c.NArg() != 1 || (needsNote && strings.TrimSpace(c.String("note")) == "") {
+					usage := "usage: ccx plan " + action + " <feature>"
+					if needsNote {
+						usage += " --note <text>"
+					}
+					return &client.Error{Code: client.ExitUsage, Message: usage}
+				}
+				queued, err := cl.PlanVerb(ctx, c.Args().First(), action, c.String("note"))
+				if err != nil {
+					return err
+				}
+				if !c.Bool("wait") {
+					return json.NewEncoder(stdout).Encode(queued)
+				}
+				wait, err := cl.Wait(ctx, queued.Intent)
+				if err != nil {
+					return err
+				}
+				return json.NewEncoder(stdout).Encode(wait)
+			})
+		},
+	}
+}
+
+func launchPauseCommand(name, usage string, paused bool, stdout, stderr io.Writer) *cli.Command {
+	return &cli.Command{
+		Name:  name,
+		Usage: usage,
+		Flags: []cli.Flag{&cli.BoolFlag{Name: "json", Usage: "print JSON"}},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			return withClient(c, stdout, stderr, c.Bool("json"), func(cl *client.Client) error {
+				out, err := cl.SetLaunchPause(ctx, paused)
+				if err != nil {
+					return err
+				}
+				if c.Bool("json") {
+					return json.NewEncoder(stdout).Encode(out)
+				}
+				_, err = fmt.Fprintf(stdout, "launching %sd\n", name)
+				return err
+			})
+		},
+	}
 }
 
 func serve(ctx context.Context, logger *slog.Logger) (err error) {

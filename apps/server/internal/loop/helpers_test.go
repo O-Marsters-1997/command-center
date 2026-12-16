@@ -21,6 +21,7 @@ import (
 	"github.com/O-Marsters-1997/treepad"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
@@ -31,12 +32,15 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published/publishedtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
+
+var defaultRef = reconciletest.DefaultRef
 
 var discardLog = slog.New(slog.DiscardHandler)
 
@@ -95,9 +99,11 @@ var errForge = errors.New("forge refused")
 
 type failingCreate struct{ *ghtest.Forge }
 
-func (f failingCreate) Create(_ context.Context, repo, base, body string, draft bool, labels []string) error {
-	f.Record(ghtest.Call{Method: "Create", Repo: repo, Base: base, Body: body, Draft: draft, Labels: labels})
-	return errForge
+func (f failingCreate) CreatePR(_ context.Context, repo string, req gh.CreatePR) (gh.PR, error) {
+	f.Record(ghtest.Call{
+		Method: "CreatePR", Repo: repo, Base: req.Base, Title: req.Title, Body: req.Body, Draft: req.Draft, Labels: req.Labels,
+	})
+	return gh.PR{}, errForge
 }
 
 type failingReady struct{ *ghtest.Forge }

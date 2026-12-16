@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 )
@@ -27,26 +27,26 @@ func TestKindShown(t *testing.T) {
 
 	tests := []struct {
 		mode transcripts.LogFilter
-		kind agentlog.Kind
+		kind harness.Kind
 		want bool
 	}{
-		{mode: transcripts.LogAll, kind: agentlog.Tool, want: true},
-		{mode: transcripts.LogAll, kind: agentlog.Fail, want: true},
-		{mode: transcripts.LogSkills, kind: agentlog.Skill, want: true},
-		{mode: transcripts.LogSkills, kind: agentlog.Tool},
-		{mode: transcripts.LogSkills, kind: agentlog.Fail},
-		{mode: transcripts.LogTools, kind: agentlog.Tool, want: true},
-		{mode: transcripts.LogTools, kind: agentlog.File, want: true},
-		{mode: transcripts.LogTools, kind: agentlog.Fail},
-		{mode: transcripts.LogFails, kind: agentlog.Fail, want: true},
-		{mode: transcripts.LogFails, kind: agentlog.Pass},
-		{mode: transcripts.LogAll, kind: agentlog.Commit, want: true},
-		{mode: transcripts.LogTools, kind: agentlog.Commit, want: true},
-		{mode: transcripts.LogSkills, kind: agentlog.Commit},
-		{mode: transcripts.LogFails, kind: agentlog.Commit},
-		{mode: transcripts.LogAll, kind: agentlog.Say, want: true},
-		{mode: transcripts.LogTools, kind: agentlog.Say},
-		{mode: transcripts.LogFails, kind: agentlog.Say},
+		{mode: transcripts.LogAll, kind: harness.EventTool, want: true},
+		{mode: transcripts.LogAll, kind: harness.EventFail, want: true},
+		{mode: transcripts.LogSkills, kind: harness.EventSkill, want: true},
+		{mode: transcripts.LogSkills, kind: harness.EventTool},
+		{mode: transcripts.LogSkills, kind: harness.EventFail},
+		{mode: transcripts.LogTools, kind: harness.EventTool, want: true},
+		{mode: transcripts.LogTools, kind: harness.EventFile, want: true},
+		{mode: transcripts.LogTools, kind: harness.EventFail},
+		{mode: transcripts.LogFails, kind: harness.EventFail, want: true},
+		{mode: transcripts.LogFails, kind: harness.EventPass},
+		{mode: transcripts.LogAll, kind: harness.EventCommit, want: true},
+		{mode: transcripts.LogTools, kind: harness.EventCommit, want: true},
+		{mode: transcripts.LogSkills, kind: harness.EventCommit},
+		{mode: transcripts.LogFails, kind: harness.EventCommit},
+		{mode: transcripts.LogAll, kind: harness.EventSay, want: true},
+		{mode: transcripts.LogTools, kind: harness.EventSay},
+		{mode: transcripts.LogFails, kind: harness.EventSay},
 	}
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%s %s", tt.mode, tt.kind), func(t *testing.T) {
@@ -61,13 +61,13 @@ func TestKindShown(t *testing.T) {
 func TestEventShown(t *testing.T) {
 	t.Parallel()
 
-	passed := agentlog.Event{Kind: agentlog.Cmd, Done: true}
-	failed := agentlog.Event{Kind: agentlog.Cmd, Done: true, ExitCode: 1}
-	running := agentlog.Event{Kind: agentlog.Cmd}
+	passed := harness.Event{Kind: harness.EventCmd, Done: true}
+	failed := harness.Event{Kind: harness.EventCmd, Done: true, ExitCode: 1}
+	running := harness.Event{Kind: harness.EventCmd}
 	tests := []struct {
 		name  string
 		mode  transcripts.LogFilter
-		event agentlog.Event
+		event harness.Event
 		want  bool
 	}{
 		{name: "all passed", mode: transcripts.LogAll, event: passed, want: true},

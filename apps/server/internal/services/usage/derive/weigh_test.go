@@ -4,27 +4,24 @@ import (
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func TestSumWeight(t *testing.T) {
 	t.Parallel()
 
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	exact := 123.45
-	cost := option.Some(exact)
-	settled := agentlog.RequestUsage{At: at, Model: "claude-sonnet-5", Input: 1, CostUSD: cost}
-	outside := agentlog.RequestUsage{At: at.Add(time.Hour), Model: "claude-sonnet-5", Input: 1, CostUSD: cost}
+	inside := spend.Request{At: at, Model: "claude-sonnet-5", Input: 1}
+	outside := spend.Request{At: at.Add(time.Hour), Model: "claude-sonnet-5", Input: 1}
 
 	tests := []struct {
 		name     string
-		requests []agentlog.RequestUsage
+		requests []spend.Request
 		want     float64
 	}{
-		{name: "a settled request counts its own exact cost", requests: []agentlog.RequestUsage{settled}, want: exact},
-		{name: "a request outside the window counts nothing", requests: []agentlog.RequestUsage{outside}, want: 0},
+		{name: "a request inside the window counts its token weight", requests: []spend.Request{inside}, want: spend.WeightOf(inside)},
+		{name: "a request outside the window counts nothing", requests: []spend.Request{outside}, want: 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -134,7 +134,7 @@ func advanceParentPastTheConflict(t *testing.T, repoPath string, f stackedFixtur
 func dispositionAs(t *testing.T, store *storepkg.Store, ticketURL string, outcome rderive.Outcome, at time.Time) {
 	t.Helper()
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1",
+		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", ticketURL, err)
@@ -515,6 +515,7 @@ func TestRefresh(t *testing.T) {
 		}
 
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
+		cfg.MaxAgents = 0
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 		runOnce(t, lp)
 		runOnce(t, lp)
@@ -567,6 +568,7 @@ func TestRefresh(t *testing.T) {
 		}
 
 		cfg, ws := testConfigAndWorkspace(t, root, 0, nil)
+		cfg.MaxAgents = 0
 		lp := newLoop(store, observe, fixedClock(at.Add(time.Minute)), cfg, ws, runner.ProcessRunner{})
 		runOnce(t, lp)
 		runOnce(t, lp)
@@ -758,7 +760,7 @@ func TestRefresh(t *testing.T) {
 		t.Parallel()
 		root, repoPath := repoWithOrigin(t)
 		fake := &runnertest.Runner{}
-		c := newConflictFixtureWith(t, root, repoPath, testAt, fake, nil)
+		c := newConflictFixtureWith(t, root, repoPath, testAt, fake, nil, 1)
 		c.tick(t)
 		c.tick(t)
 
@@ -766,14 +768,13 @@ func TestRefresh(t *testing.T) {
 			Ticket: c.f.child.URL, Verb: rderive.VerbRefresh, At: testAt.Add(time.Hour),
 		})
 		c.tick(t)
-		c.queueResolve(t)
 		c.tick(t)
 
 		if hasEvent(reconciletest.Events(t, c.store, ""), storepkg.EventRefreshRefused, "") {
 			t.Error("Events() has refresh_refused, want none: it would hide the recorded conflict")
 		}
 		if got := len(fake.Spawns()); got != 1 {
-			t.Errorf("spawns after refresh then resolve = %d, want 1", got)
+			t.Errorf("spawns across the conflict ticks = %d, want 1: one run per tip pair", got)
 		}
 	})
 }

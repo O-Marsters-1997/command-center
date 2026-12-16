@@ -17,6 +17,7 @@ export interface Copy {
   rework: SectionCopy;
   stages: SectionCopy;
   parks: SectionCopy;
+  workflows: SectionCopy;
   jobs: SectionCopy;
   hotspots: SectionCopy;
   pairs: SectionCopy;
@@ -56,6 +57,7 @@ export interface Page {
   stage_source: string;
   skills: SkillView[];
   bands: BandView[];
+  workflows: StepView[];
   empty: Option<viewkit.EmptyState>;
 }
 export interface MergedView {
@@ -75,6 +77,17 @@ export interface ParkView {
   times: number /* int */;
   tokens: string;
   share: number /* int */;
+}
+export interface StepView {
+  workflow: string;
+  revision: number /* int */;
+  step: string;
+  runs: number /* int */;
+  pass_rate: string;
+  mean_rounds: string;
+  mean_duration: string;
+  spend: string;
+  park_rate: string;
 }
 export interface JobView {
   name: string;

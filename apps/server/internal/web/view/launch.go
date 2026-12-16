@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -95,7 +95,7 @@ func launchPreviewView(snap derive.Snapshot, picks []derive.TicketURL, spent usa
 	if arm > 0 {
 		view.Slots.Note = "Armed tickets take a slot only when they launch."
 	}
-	five := limitOf(deriveGauge("five-hour", agentlog.FiveHour, spent, now), now)
+	five := limitOf(deriveGauge("five-hour", spend.FiveHour, spent, now), now)
 	view.Usage = LaunchMeter{Label: five.Label, Pct: five.Pct, Value: five.Value, Note: five.Reset, Warn: five.Warn}
 	if pause, ok := snap.Pause().Get(); ok {
 		view.Warn = "Launching is paused, so nothing launches until it resumes"

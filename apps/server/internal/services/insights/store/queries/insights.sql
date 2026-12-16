@@ -155,8 +155,34 @@ SELECT (r.proc_started_at AT TIME ZONE sqlc.arg(timezone)::text)::date AS day,
 FROM runs r
 JOIN tickets t ON t.url = r.ticket_id
 WHERE r.proc_started_at IS NOT NULL
+  AND (t.withdrawn_at IS NULL OR EXISTS (SELECT 1 FROM events e WHERE e.ticket_id = t.url AND e.kind = 'pr_merged'))
   AND (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
   AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
   AND (r.proc_started_at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date
 GROUP BY day
 ORDER BY day;
+
+-- name: StepRunFacts :many
+SELECT r.workflow, r.workflow_revision AS revision, r.step, r.round, COALESCE(r.verdict, '')::text AS verdict,
+       COALESCE(EXTRACT(EPOCH FROM (r.ended_at - r.proc_started_at)), 0)::double precision AS seconds,
+       COALESCE(r.cost_usd, 0)::double precision AS spend
+FROM runs r
+JOIN tickets t ON t.url = r.ticket_id
+WHERE r.ended_at IS NOT NULL AND r.proc_started_at IS NOT NULL
+  AND (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
+  AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
+  AND (r.ended_at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date
+ORDER BY r.id;
+
+-- name: StepParkFacts :many
+SELECT (e.detail::jsonb->>'workflow')::text AS workflow, (e.detail::jsonb->>'revision')::int AS revision,
+       COALESCE((SELECT r.step FROM runs r WHERE r.ticket_id = e.ticket_id AND r.ended_at IS NOT NULL AND r.proc_started_at IS NOT NULL AND r.ended_at <= e.at
+                   AND r.workflow = e.detail::jsonb->>'workflow' AND r.workflow_revision = (e.detail::jsonb->>'revision')::int
+                 ORDER BY r.ended_at DESC, r.id DESC LIMIT 1), '')::text AS step
+FROM events e
+JOIN tickets t ON t.url = e.ticket_id
+WHERE e.kind = 'factory_parked'
+  AND (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
+  AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
+  AND (e.at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date
+ORDER BY e.id;

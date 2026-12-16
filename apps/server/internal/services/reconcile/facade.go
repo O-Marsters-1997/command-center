@@ -14,6 +14,7 @@ type (
 	Activity         = store.Activity
 	RunDetails       = store.RunDetails
 	SessionRun       = store.SessionRun
+	TraceRun         = store.TraceRun
 	TicketRun        = store.TicketRun
 	BoardTicketSpend = store.BoardTicketSpend
 	PendingRun       = store.PendingRun
@@ -32,26 +33,33 @@ type (
 	SettledPage      = store.SettledPage
 	SettledOutcome   = store.SettledOutcome
 
-	Effort         = workflow.Effort
-	AgentChoice    = workflow.AgentChoice
-	StepName       = workflow.StepName
-	RedCheck       = workflow.RedCheck
-	FollowUpPrompt = workflow.FollowUpPrompt
+	Plan        = store.Plan
+	PlanState   = workflow.PlanState
+	Effort      = workflow.Effort
+	AgentChoice = workflow.AgentChoice
+	StepName    = workflow.StepName
+	RedCheck    = workflow.RedCheck
 
 	PathMatch      = delivery.PathMatch
 	DeliveryPolicy = delivery.Policy
 )
 
 const (
+	PlanProposed  = workflow.PlanProposed
+	PlanApproved  = workflow.PlanApproved
+	PlanFiled     = workflow.PlanFiled
+	PlanDiscarded = workflow.PlanDiscarded
+
 	RunIDPlaceholder = workflow.RunIDPlaceholder
 	TickPeriod       = store.TickPeriod
 )
 
 var (
 	ErrIntentTooLate = store.ErrIntentTooLate
+	ErrNoPlan        = store.ErrNoPlan
+	ErrPlanState     = store.ErrPlanState
 	ParseEffort      = workflow.ParseEffort
 	AllEfforts       = workflow.AllEfforts
-	ComposeFixCI     = workflow.ComposeFixCI
 	ClassifyPaths    = delivery.Classify
 
 	DecodeFollowUpPayload = store.DecodeFollowUpPayload

@@ -10,12 +10,16 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
+
+var defaultRef = reconciletest.DefaultRef
 
 func readRunCost(t *testing.T, dsn string, runID int64) sql.NullFloat64 {
 	t.Helper()
@@ -37,7 +41,7 @@ func seedOneTicket(t *testing.T, store *storepkg.Store) {
 func insertAgentRun(t *testing.T, store *storepkg.Store) int64 {
 	t.Helper()
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "hash-1",
+		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton: %v", err)
@@ -165,13 +169,13 @@ func TestStore_RecordDisposition(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
 			name    string
-			metrics option.Option[agentlog.RunMetrics]
+			metrics option.Option[harness.RunMetrics]
 			want    map[string]any
 		}{
 			{
 				name: "written alongside the outcome without cost or requests",
-				metrics: option.Some(agentlog.RunMetrics{
-					CostUSD: option.Some(1.5), Requests: []agentlog.RequestUsage{{Output: 9}},
+				metrics: option.Some(harness.RunMetrics{
+					Weight: 1.5, Requests: []harness.RequestUsage{{Output: 9}},
 					Wall: option.Some(2 * time.Second), Turns: 3, Input: 1, CacheWrite: 2, CacheRead: 3, Output: 4,
 					Tools: map[string]int{"Bash": 2},
 				}),
@@ -180,7 +184,7 @@ func TestStore_RecordDisposition(t *testing.T) {
 					"cache_read": 3.0, "output": 4.0, "tools": map[string]any{"Bash": 2.0},
 				},
 			},
-			{name: "NULL when never measured", metrics: option.None[agentlog.RunMetrics]()},
+			{name: "NULL when never measured", metrics: option.None[harness.RunMetrics]()},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -231,7 +235,7 @@ func TestStore_InsertCutFailedRun(t *testing.T) {
 	t.Parallel()
 	store := openStore(t)
 	seedOneTicket(t, store)
-	cut := storepkg.RunSkeleton{Ticket: "sandbox://CC-1", PromptHash: "hash-1"}
+	cut := storepkg.RunSkeleton{Ticket: "sandbox://CC-1", PromptHash: "hash-1", Workflow: defaultRef}
 	if _, err := store.InsertCutFailedRun(t.Context(), cut, testNow); err != nil {
 		t.Fatalf("InsertCutFailedRun: %v", err)
 	}
@@ -242,6 +246,29 @@ func TestStore_InsertCutFailedRun(t *testing.T) {
 	if summary := latestRun(t, store, "sandbox://CC-1"); summary.Outcome != option.Some(derive.OutcomeCutFailed) ||
 		summary.Pgid.IsSome() {
 		t.Errorf("LatestRunsByTicket()[CC-1] = %+v, want cut_failed with no pgid", summary)
+	}
+}
+
+func TestStore_PassRuns_Input(t *testing.T) {
+	t.Parallel()
+	store := openStore(t)
+	seedOneTicket(t, store)
+	skeleton := storepkg.RunSkeleton{
+		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, PromptHash: "hash-1", Workflow: defaultRef, Step: "implement",
+		Session: storepkg.RunSession{StartNew: true},
+		Input:   workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
+	}
+	if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
+		t.Fatalf("InsertSessionRunSkeleton: %v", err)
+	}
+
+	passes, err := store.PassRuns(t.Context())
+	if err != nil {
+		t.Fatalf("PassRuns: %v", err)
+	}
+	got := passes["sandbox://CC-1"]
+	if len(got) != 1 || got[0].Input != workflow.InputReviewComments || got[0].InputKey != "review-1" {
+		t.Errorf("PassRuns()[CC-1] = %+v, want one run with input review_comments keyed review-1", got)
 	}
 }
 
@@ -418,7 +445,7 @@ func TestStore_IntentHistory(t *testing.T) {
 	t.Run("a refusal and a success end with their outcome and detail", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
-		refused := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbResolve})
+		refused := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbRefresh})
 		aborted := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbAbort})
 		consume := func(id int64, c storepkg.Consumption) {
 			t.Helper()
@@ -449,7 +476,7 @@ func TestStore_IntentHistory(t *testing.T) {
 		seedOneTicket(t, store)
 		id := queue(t, store, storepkg.VerbRequest{Verb: derive.VerbReRun})
 		runID, _, err := store.InsertSessionRunSkeleton(
-			t.Context(), storepkg.RunSkeleton{Ticket: ticket, Kind: derive.RunKindAgent})
+			t.Context(), storepkg.RunSkeleton{Ticket: ticket, Kind: derive.RunKindAgent, Workflow: defaultRef})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton: %v", err)
 		}
@@ -520,7 +547,7 @@ func TestStore_LatestRowIntents(t *testing.T) {
 		return id
 	}
 	queue("sandbox://CC-1", derive.VerbAbort)
-	latest := queue("sandbox://CC-1", derive.VerbResolve)
+	latest := queue("sandbox://CC-1", derive.VerbRefresh)
 	queue("sandbox://CC-1", derive.VerbTrack)
 	other := queue("sandbox://CC-2", derive.VerbKill)
 
@@ -640,6 +667,7 @@ func TestStore_InsertSessionRunSkeleton(t *testing.T) {
 
 	_, agentSession, err := store.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 		Ticket: ticket, Kind: "agent", PromptHash: "hash", Session: storepkg.RunSession{StartNew: true},
+		Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton(agent): %v", err)
@@ -649,6 +677,7 @@ func TestStore_InsertSessionRunSkeleton(t *testing.T) {
 	}
 	_, followSession, err := store.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 		Ticket: ticket, Kind: "follow_up", Session: storepkg.RunSession{JoinID: agentSession, Message: "go on"},
+		Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertSessionRunSkeleton(follow-up): %v", err)
@@ -670,7 +699,7 @@ func TestStore_AutoHistories(t *testing.T) {
 	followUp := func(t *testing.T, store *storepkg.Store, tip string, cause derive.FollowUpCause) {
 		t.Helper()
 		runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-			Ticket: string(url), Kind: derive.RunKindFollowUp, BaselineSHA: tip, PromptHash: "h", Cause: cause,
+			Ticket: string(url), Kind: derive.RunKindFollowUp, BaselineSHA: tip, PromptHash: "h", Cause: cause, Workflow: defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
@@ -728,12 +757,14 @@ func TestStore_SessionRunsForTicket(t *testing.T) {
 		}
 		_, oldSession, err := store.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 			Ticket: ticket, Kind: "agent", PromptHash: "hash", Session: storepkg.RunSession{StartNew: true},
+			Workflow: defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton(old session): %v", err)
 		}
 		launchID, session, err := store.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 			Ticket: ticket, Kind: "agent", PromptHash: "hash", Session: storepkg.RunSession{StartNew: true},
+			Workflow: defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton(new session): %v", err)
@@ -743,6 +774,7 @@ func TestStore_SessionRunsForTicket(t *testing.T) {
 		}
 		followID, _, err := store.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 			Ticket: ticket, Kind: "follow_up", Session: storepkg.RunSession{JoinID: session, Message: "go on"},
+			Workflow: defaultRef,
 		})
 		if err != nil {
 			t.Fatalf("InsertSessionRunSkeleton(follow-up): %v", err)

@@ -1,6 +1,7 @@
 package loop
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/treepad"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -62,15 +64,20 @@ func (l *Loop) applyFollowUpIntents(
 			return failedWith(untrackedTicket), nil
 		}
 		picked := reconcile.DecodeFollowUpPayload(intent.Payload)
-		return l.followUpOne(ctx, snap, t, ticket, picked, derive.CauseNone)
+		in := reconcile.Input{Kind: reconcile.InputMessage, Message: picked.Message}
+		if len(picked.Comments) > 0 {
+			in.Kind = reconcile.InputReviewComments
+			in.Attachment = option.Some(l.reviewAttachmentPath(reconcile.RunIDPlaceholder))
+		}
+		return l.followUpOne(ctx, snap, t, ticket, picked, in, derive.CauseNone, nil)
 	})
 }
 
 func (l *Loop) followUpOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket,
-	picked reconcile.FollowUpPayload, cause derive.FollowUpCause,
+	picked reconcile.FollowUpPayload, in reconcile.Input, cause derive.FollowUpCause,
+	ciLog func(derive.Entry) (string, error),
 ) (handled, error) {
-	promptText := picked.Message
 	url := derive.TicketURL(ticket.URL)
 	if t.obs.Runs[url].Alive {
 		return handled{}, errIntentPending
@@ -83,49 +90,41 @@ func (l *Loop) followUpOne(
 		return handled{}, errIntentPending
 	}
 
-	baselineSHA, err := l.baseline(ctx, ticket)
+	launched, _ := snap.Entry(url)
+	begin, err := l.startOf(ctx, t, launched)
 	if err != nil {
 		return handled{}, err
 	}
-	spec := spawnSpec{
-		ticket: ticket, worktree: worktreePath, baseline: baselineSHA,
-		kind: derive.RunKindFollowUp, message: promptText, cause: cause, review: picked.Comments,
+	next := begin.workflow.Next(t.input.Passes[url], in)
+	if next.Kind != reconcile.NextRun {
+		return l.refuse(ctx, ticket.URL, reconcile.EventFollowUpRefused,
+			cmp.Or(string(next.Reason), "the factory has no step to take this input"))
 	}
-	followUp := reconcile.FollowUpPrompt{
-		Message: promptText, Comments: len(picked.Comments),
-		Attachment: l.reviewAttachmentPath(reconcile.RunIDPlaceholder),
-	}
-
-	launched, _ := snap.Entry(url)
-	spec.choice = launched.Ticket.Choice
-	if picked.Model != "" {
-		spec.choice.Model = picked.Model
-	}
-	if picked.Effort != "" {
-		spec.choice.Effort = option.Some(picked.Effort)
-	}
-	session, _ := snap.Session(url)
-	sessionID, err := l.resumableSession(session)
-	if err != nil {
-		return handled{}, fmt.Errorf("find resumable session: %w", err)
-	}
-	if sessionID != "" {
-		outcome := derive.OutcomeFailed
-		if launched.Run.IsSome() {
-			outcome = launched.Run.Unwrap().Outcome.UnwrapOr(derive.OutcomeFailed)
-		}
-		followUp.Resume = option.Some(outcome)
-		spec.resumeSessionID = sessionID
-	}
-	spec.prompt = followUp.Compose()
-	if launched.State.FailingChecks() {
-		logs, err := l.failedLogs(ctx, ticket, launched, t.obs)
+	var logs string
+	switch {
+	case ciLog != nil:
+		log, err := ciLog(launched)
 		if err != nil {
 			return handled{}, err
 		}
-		spec.prompt += logs
+		next.Input.CILog = option.Some(log)
+	case launched.State.FailingChecks():
+		if logs, err = l.failedLogs(ctx, ticket, launched, t.obs); err != nil {
+			return handled{}, err
+		}
 	}
-	runID, err := l.spawnRun(ctx, t, spec)
+	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
+		spec.review = picked.Comments
+		spec.cause = cause
+		spec.prompt += logs
+		spec.choice = launched.Ticket.Choice
+		if picked.Model != "" {
+			spec.choice.Model = picked.Model
+		}
+		if picked.Effort != "" {
+			spec.choice.Effort = option.Some(picked.Effort)
+		}
+	})
 	if err != nil {
 		return handled{}, fmt.Errorf("spawn follow-up: %w", err)
 	}
@@ -152,26 +151,6 @@ func (l *Loop) failedLogs(
 		b.WriteString(reconcile.ComposeCILog(c.Name, log))
 	}
 	return b.String(), nil
-}
-
-func (l *Loop) resumableSession(sessionID string) (string, error) {
-	if sessionID == "" {
-		return "", nil
-	}
-	projects, err := os.ReadDir(l.cfg.ClaudeProjectsDir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("read claude projects dir: %w", err)
-	}
-	for _, project := range projects {
-		transcript := filepath.Join(l.cfg.ClaudeProjectsDir, project.Name(), sessionID+".jsonl")
-		if _, err := os.Stat(transcript); err == nil {
-			return sessionID, nil
-		}
-	}
-	return "", nil
 }
 
 func (l *Loop) applyCancelIntents(ctx context.Context, in derive.Input) error {
@@ -213,8 +192,11 @@ func (l *Loop) reRunOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket, entry derive.Entry, baseBranch string,
 ) (handled, error) {
 	launched, promptHash := entry.Ticket, entry.PromptHash
-	begin := l.startOf(entry, t.obs)
-	if !snap.SlotFree(begin.step.Command, t.started()) {
+	begin, err := l.startOf(ctx, t, entry)
+	if err != nil {
+		return handled{}, err
+	}
+	if !snap.SlotFree(begin.step.Command != reconcile.CommandNone, t.started()) {
 		return handled{}, errIntentPending
 	}
 	worktreePath, ok := t.obs.Worktrees[ticket.Ref()]
@@ -271,13 +253,23 @@ func (l *Loop) queueAutoRemovals(ctx context.Context, snap derive.Snapshot) erro
 	return nil
 }
 
+const (
+	proofAbsent = "absent"
+	proofMerged = "merged"
+	proofForced = "forced"
+)
+
 func (l *Loop) removeWorktreeOne(
 	ctx context.Context, e derive.Entry, removal derive.Removal, obs derive.Observation,
 ) (handled, error) {
 	ticket := e.Ticket
 	url := string(ticket.URL)
-	refuse := func(detail string) (handled, error) {
-		return l.refuse(ctx, url, reconcile.EventRemoveWorktreeRefused, detail)
+	refuse := func(reason string, unpushed ...kernel.SHA) (handled, error) {
+		detail, err := reconcile.RemoveWorktreeRefusedPayload{Reason: reason, Unpushed: unpushed}.Encode()
+		if err != nil {
+			return handled{}, err
+		}
+		return failedWith(reason), l.event(ctx, url, reconcile.EventRemoveWorktreeRefused, detail)
 	}
 
 	if removal.Refusal != "" {
@@ -301,15 +293,16 @@ func (l *Loop) removeWorktreeOne(
 	}
 	repoPath := l.checkout(ticket.Repo)
 
-	forced := false
+	removed := reconcile.WorktreeRemovedPayload{Proof: proofAbsent}
 	if _, present := obs.Worktrees[ticket.Ref()]; present {
 		var refusal string
+		var unpushed []kernel.SHA
 		var err error
-		if forced, refusal, err = l.removeWorktree(ctx, ticket, removal); err != nil {
+		if removed, refusal, unpushed, err = l.removeWorktree(ctx, ticket, removal); err != nil {
 			return handled{}, err
 		}
 		if refusal != "" {
-			return refuse(refusal)
+			return refuse(refusal, unpushed...)
 		}
 	}
 
@@ -319,9 +312,9 @@ func (l *Loop) removeWorktreeOne(
 		}
 	}
 
-	var detail string
-	if forced {
-		detail = "forced: origin ref pruned, branch at a proven tip"
+	detail, err := removed.Encode()
+	if err != nil {
+		return handled{}, err
 	}
 	if err := l.event(ctx, url, reconcile.EventWorktreeRemoved, detail); err != nil {
 		return handled{}, fmt.Errorf("record worktree removed: %w", err)
@@ -334,7 +327,7 @@ func (l *Loop) removeWorktreeOne(
 
 func (l *Loop) removeWorktree(
 	ctx context.Context, ticket derive.Ticket, removal derive.Removal,
-) (forced bool, refusal string, err error) {
+) (removed reconcile.WorktreeRemovedPayload, refusal string, unpushed []kernel.SHA, err error) {
 	url := string(ticket.URL)
 	repoPath := l.checkout(ticket.Repo)
 	provenTips := make([]string, len(removal.ProvenTips))
@@ -343,33 +336,46 @@ func (l *Loop) removeWorktree(
 	}
 	state, err := git.RemovalStateFor(ctx, repoPath, ticket.Branch, provenTips...)
 	if err != nil {
-		return false, "", fmt.Errorf("check unpushed commits for %s: %w", url, err)
+		return removed, "", nil, fmt.Errorf("check unpushed commits for %s: %w", url, err)
 	}
 	switch state {
 	case git.RemovableByMerged:
+		removed.Proof = proofMerged
 	case git.RemovableByForce:
-		forced = true
+		removed.Proof = proofForced
 	case git.NotRemovable:
-		return false, "worktree holds unpushed commits", nil
+		commits, err := git.UnpushedCommits(ctx, repoPath, ticket.Branch)
+		if err != nil {
+			return removed, "", nil, fmt.Errorf("name unpushed commits for %s: %w", url, err)
+		}
+		for _, c := range commits {
+			unpushed = append(unpushed, kernel.SHA(c))
+		}
+		return removed, "worktree holds unpushed commits", unpushed, nil
 	case git.RemovalUnknown:
-		return false, "", fmt.Errorf("check unpushed commits for %s: removal state is unknown", url)
+		return removed, "", nil, fmt.Errorf("check unpushed commits for %s: removal state is unknown", url)
 	}
+	tip, err := git.RevParse(ctx, repoPath, "refs/heads/"+ticket.Branch)
+	if err != nil {
+		return removed, "", nil, fmt.Errorf("read tip of %s: %w", url, err)
+	}
+	removed.Tip = kernel.SHA(tip)
 
 	err = l.worktrees.Remove(ctx, repoPath, ticket.Branch)
 	switch {
 	case errors.Is(err, treepad.ErrPostHook):
 		l.logger.Warn("post hook failed after removing worktree", "ticket", url, "err", err)
 	case errors.Is(err, treepad.ErrDirty):
-		return false, "worktree is dirty", nil
+		return removed, "worktree is dirty", nil, nil
 	case err != nil:
-		return false, err.Error(), nil
+		return removed, err.Error(), nil, nil
 	}
-	return forced, "", nil
+	return removed, "", nil, nil
 }
 
 func (l *Loop) pruneRunLogs(ids []derive.RunID) {
 	for _, id := range ids {
-		for _, ext := range []string{"jsonl", "prompt", "handoff.md", "system.md"} {
+		for _, ext := range []string{"jsonl", "prompt", "handoff.md", "system.md", derive.ReviewAttachmentName} {
 			path := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.%s", id, ext))
 			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 				l.logger.Warn("remove run file", "path", path, "err", err)

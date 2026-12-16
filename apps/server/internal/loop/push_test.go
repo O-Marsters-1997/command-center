@@ -1,6 +1,7 @@
 package loop_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +30,7 @@ func planInput(t *testing.T, store *storepkg.Store) derive.Input {
 func dispositionAsPushed(t *testing.T, store *storepkg.Store, ticketURL string, at time.Time) {
 	t.Helper()
 	runID, _, err := store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1",
+		Ticket: ticketURL, Kind: "agent", PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton: %v", err)
@@ -82,7 +83,7 @@ func TestPush(t *testing.T) {
 		}
 
 		f.tick(t)
-		if got := len(f.Forge.Calls("Create")); got != 1 {
+		if got := len(f.Forge.Calls("CreatePR")); got != 1 {
 			t.Errorf("Create calls after a second tick = %d, want 1", got)
 		}
 	})
@@ -145,7 +146,7 @@ func TestPush(t *testing.T) {
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.tick(t)
 
-		calls := f.Forge.Calls("Create")
+		calls := f.Forge.Calls("CreatePR")
 		if len(calls) != 1 {
 			t.Fatalf("Create calls = %d, want 1", len(calls))
 		}
@@ -163,13 +164,13 @@ func TestPush(t *testing.T) {
 		f.seedAgentPush(t)
 		f.tick(t)
 
-		calls := f.Forge.Calls("Create")
+		calls := f.Forge.Calls("CreatePR")
 		if len(calls) != 1 || len(calls[0].Labels) != 0 || strings.Contains(calls[0].Body, "Protected paths") {
 			t.Errorf("Create calls = %+v, want one with no labels and no protected section", calls)
 		}
 	})
 
-	t.Run("comments the section once when an open PR gains a protected path", func(t *testing.T) {
+	t.Run("rewrites the body and labels once when an open PR gains a protected path", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
 		f.Obs.PRs[branchRef("repo", "cc-1")] = derive.PR{Number: 7, HeadRef: "cc-1", State: derive.Open}
@@ -177,16 +178,20 @@ func TestPush(t *testing.T) {
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt)
 		f.tick(t)
 
-		comments := f.Forge.Calls("Comment")
-		if len(comments) != 1 || !strings.Contains(comments[0].Body, "## Protected paths") {
-			t.Fatalf("Comment calls = %+v, want one protected-paths section", comments)
+		edits := f.Forge.Calls("EditPR")
+		if len(edits) != 1 || edits[0].Number != 7 || !strings.Contains(edits[0].Body, "## Protected paths") ||
+			!slices.Equal(edits[0].Labels, []string{delivery.ProtectedLabel}) {
+			t.Fatalf("EditPR calls = %+v, want one on #7 with the section and label", edits)
+		}
+		if got := len(f.Forge.Calls("Comment")); got != 0 {
+			t.Errorf("Comment calls = %d, want 0", got)
 		}
 
 		gittest.Commit(t, f.Worktree, "agent.txt", "more\n")
 		dispositionAsPushed(t, f.Store, f.Ticket.URL, testAt.Add(time.Minute))
 		f.tick(t)
-		if got := len(f.Forge.Calls("Comment")); got != 1 {
-			t.Errorf("Comment calls after a push with the same set = %d, want 1", got)
+		if got := len(f.Forge.Calls("EditPR")); got != 1 {
+			t.Errorf("EditPR calls after a push with the same set = %d, want 1", got)
 		}
 	})
 
@@ -239,7 +244,7 @@ func TestPush(t *testing.T) {
 				facts[derive.TicketURL(f.Ticket.URL)].Failed, f.pushedTip(t))
 		}
 		f.tick(t)
-		if got := len(f.Forge.Calls("Create")); got != 1 {
+		if got := len(f.Forge.Calls("CreatePR")); got != 1 {
 			t.Errorf("Create calls after an automatic tick = %d, want 1", got)
 		}
 
@@ -249,7 +254,7 @@ func TestPush(t *testing.T) {
 		})
 		f.tick(t)
 
-		if got := len(f.Forge.Calls("Create")); got != 2 {
+		if got := len(f.Forge.Calls("CreatePR")); got != 2 {
 			t.Fatalf("Create calls after retry-push = %d, want 2", got)
 		}
 		if f.pushedTip(t) == "" {

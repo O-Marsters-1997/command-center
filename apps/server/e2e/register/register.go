@@ -1,7 +1,9 @@
 package register
 
 import (
+	"bytes"
 	"context"
+	"encoding/gob"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,16 +12,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
 type subcommand = func(ctx context.Context, logger *slog.Logger, env config.Env, args []string) error
@@ -33,7 +34,7 @@ func Commands() map[string]subcommand {
 }
 
 func Seams() server.Seams {
-	return server.Seams{Validate: SandboxValidate, RemoteOf: SandboxRemote}
+	return server.Seams{Validate: SandboxValidate, RemoteOf: SandboxRemote, WrapHarness: WrapHarness}
 }
 
 func tick(ctx context.Context, logger *slog.Logger, env config.Env, args []string) (err error) {
@@ -54,7 +55,7 @@ func tick(ctx context.Context, logger *slog.Logger, env config.Env, args []strin
 			return fmt.Errorf("run tick: %w", err)
 		}
 	}
-	return nil
+	return saveLastObservation(instance, env)
 }
 
 func importFeature(ctx context.Context, logger *slog.Logger, env config.Env, args []string) error {
@@ -84,60 +85,117 @@ func importFeature(ctx context.Context, logger *slog.Logger, env config.Env, arg
 
 func request(
 	ctx context.Context, logger *slog.Logger, env config.Env, args []string,
-) error {
+) (err error) {
 	flags := flag.NewFlagSet("request", flag.ContinueOnError)
 	origin := flags.String("origin", "", "Origin header to send (default: the server's own URL)")
 	form := flags.String("form", "", "url-encoded body to post as application/x-www-form-urlencoded")
+	jsonBody := flags.String("json", "", "body to post as application/json")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("parse request flags: %w", err)
 	}
 	rest := flags.Args()
-	if len(rest) != 2 {
-		return errors.New("usage: cc request [-origin url] [-form body] <method> <path>")
+	if len(rest) != 2 || (*form != "" && *jsonBody != "") {
+		return errors.New("usage: cc request [-origin url] [-form body | -json body] <method> <path>")
 	}
 	method, path := rest[0], rest[1]
 
-	spec := requestSpec{method: method, path: path, form: *form, origin: *origin}
-	err := server.WithReconcile(ctx, env, logger, func(
-		cfg config.Config, rec *reconcile.Module, spender *usage.Module,
-	) error {
-		return send(ctx, logger, cfg, rec, spender, spec)
-	})
+	spec := requestSpec{method: method, path: path, form: *form, json: *jsonBody, origin: *origin}
+	app, err := server.Attach(logger, env, Seams())
 	if err != nil {
+		return fmt.Errorf("attach app: %w", err)
+	}
+	defer func() { err = errors.Join(err, app.Close()) }()
+	if err := app.Connect(ctx); err != nil {
+		return fmt.Errorf("connect app: %w", err)
+	}
+	if err := publishLastObservation(ctx, app, env); err != nil {
+		return err
+	}
+	if err := send(ctx, app.Handler(), spec); err != nil {
 		return fmt.Errorf("send request: %w", err)
 	}
 	return nil
 }
 
+func observationPath(env config.Env) (string, error) {
+	dir, err := config.ResolveDataDir(env)
+	if err != nil {
+		return "", fmt.Errorf("resolve data dir: %w", err)
+	}
+	return filepath.Join(dir, "e2e-observation.gob"), nil
+}
+
+func saveLastObservation(app *server.App, env config.Env) error {
+	latest, ok := app.Board().Latest()
+	if !ok {
+		return nil
+	}
+	path, err := observationPath(env)
+	if err != nil {
+		return err
+	}
+	var buf bytes.Buffer
+	if err := gob.NewEncoder(&buf).Encode(latest.Frame.Input.Obs); err != nil {
+		return fmt.Errorf("encode observation: %w", err)
+	}
+	if err := os.WriteFile(path, buf.Bytes(), 0o600); err != nil {
+		return fmt.Errorf("write observation: %w", err)
+	}
+	return nil
+}
+
+func publishLastObservation(ctx context.Context, app *server.App, env config.Env) error {
+	path, err := observationPath(env)
+	if err != nil {
+		return err
+	}
+	var obs derive.Observation
+	raw, err := os.ReadFile(path)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return fmt.Errorf("read observation: %w", err)
+	default:
+		if err := gob.NewDecoder(bytes.NewReader(raw)).Decode(&obs); err != nil {
+			return fmt.Errorf("decode observation: %w", err)
+		}
+	}
+	rec := app.Reconcile()
+	frame, err := rec.Frame(ctx, time.Now(), obs, obs)
+	if err != nil {
+		return fmt.Errorf("derive frame: %w", err)
+	}
+	if err := app.Board().Publish(ctx, frame); err != nil {
+		return fmt.Errorf("publish frame: %w", err)
+	}
+	return nil
+}
+
 type requestSpec struct {
-	method, path, form, origin string
+	method, path, form, json, origin string
 }
 
 func send(
-	ctx context.Context, logger *slog.Logger, cfg config.Config, rec *reconcile.Module, spender *usage.Module,
-	spec requestSpec,
+	ctx context.Context, handler http.Handler, spec requestSpec,
 ) (err error) {
 	method, path, form, origin := spec.method, spec.path, spec.form, spec.origin
-	ws, err := config.ResolveWorkspace(cfg.DataDir)
-	if err != nil {
-		return fmt.Errorf("resolve workspace: %w", err)
-	}
-
-	server := httptest.NewServer(web.NewServer(web.Deps{
-		Logger: logger, Usage: spender, Reconcile: rec, Clock: loop.RealClock{}, DataDir: ws.DataDir,
-	}))
+	server := httptest.NewServer(handler)
 	defer server.Close()
 
 	var body io.Reader
-	if form != "" {
+	contentType := "application/x-www-form-urlencoded"
+	switch {
+	case spec.json != "":
+		body, contentType = strings.NewReader(spec.json), "application/json"
+	case form != "":
 		body = strings.NewReader(form)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, server.URL+path, body)
 	if err != nil {
 		return fmt.Errorf("build %s %s request: %w", method, path, err)
 	}
-	if form != "" {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if body != nil {
+		req.Header.Set("Content-Type", contentType)
 	}
 	// No default: http.CrossOriginProtection allows a request carrying neither Origin nor
 	// Sec-Fetch-Site, which is what a real non-browser client sends.

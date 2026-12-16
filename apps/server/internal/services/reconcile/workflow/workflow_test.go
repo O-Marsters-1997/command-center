@@ -5,120 +5,98 @@ import (
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
+
+func testWorkflow() workflow.Workflow {
+	return workflow.Workflow{
+		MaxFixRounds: 2,
+		OnFailure:    option.Some(workflow.StepName("fix")),
+		Messages:     "implement",
+		Steps: []workflow.Step{
+			{Name: "setup", Command: workflow.CommandSetup},
+			{Name: "implement", Resumes: true},
+			{Name: "check", Command: workflow.CommandVerify},
+			{Name: "fix", Resumes: true},
+			{Name: "pr"},
+		},
+	}
+}
 
 func TestWorkflow_Next(t *testing.T) {
 	t.Parallel()
 
-	w := workflow.Workflow{
-		MaxFixRounds: 2,
-		Steps: []workflow.Step{
-			{Name: "setup", Command: true},
-			{Name: "implement"},
-			{Name: "check", Command: true},
-			{Name: "fix", OnFail: true},
-			{Name: "pr"},
-		},
+	w := testWorkflow()
+	ok := workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1}
+	bad := workflow.StepEvidence{ExitCode: option.Some(1)}
+	skipped := workflow.StepEvidence{ExitCode: option.Some(0), Skipped: true}
+	run := func(step workflow.StepName, e workflow.StepEvidence) workflow.StepRun {
+		return workflow.StepRun{Step: step, Evidence: e}
 	}
-	run := func(step workflow.StepName, o workflow.Outcome) workflow.StepRun {
-		return workflow.StepRun{Step: step, Outcome: option.Some(o)}
-	}
-	passed, failed := derive.OutcomePassed, derive.OutcomeFailed
-	live := workflow.StepRun{Step: "implement", Alive: true}
 
 	tests := []struct {
-		name      string
-		pass      []workflow.StepRun
-		hasVerify bool
-		kind      workflow.NextKind
-		step      workflow.StepName
-		round     int
-		reason    string
+		name   string
+		pass   []workflow.StepRun
+		kind   workflow.NextKind
+		step   workflow.StepName
+		round  int
+		reason string
 	}{
-		{name: "empty pass runs the first step", hasVerify: true, kind: workflow.NextRun, step: "setup"},
+		{name: "empty pass runs the first step", kind: workflow.NextRun, step: "setup"},
+		{name: "passed step runs the next", pass: []workflow.StepRun{run("setup", ok)}, kind: workflow.NextRun, step: "implement"},
 		{
-			name: "passed step runs the next", hasVerify: true,
-			pass: []workflow.StepRun{run("setup", passed)},
-			kind: workflow.NextRun, step: "implement",
+			name: "skipped command step passes",
+			pass: []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", skipped)},
+			kind: workflow.NextRun, step: "pr",
 		},
 		{
-			name: "failed check runs fix", hasVerify: true,
-			pass: []workflow.StepRun{run("setup", passed), run("implement", passed), run("check", failed)},
+			name: "failed check runs fix",
+			pass: []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", bad)},
 			kind: workflow.NextRun, step: "fix", round: 1,
 		},
 		{
-			name: "fix re-runs check", hasVerify: true,
-			pass: []workflow.StepRun{
-				run("setup", passed), run("implement", passed), run("check", failed), run("fix", passed),
-			},
+			name: "fix re-runs check",
+			pass: []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", bad), run("fix", ok)},
 			kind: workflow.NextRun, step: "check", round: 1,
 		},
 		{
-			name: "second failure runs a second fix", hasVerify: true,
+			name: "third failure parks naming the step",
 			pass: []workflow.StepRun{
-				run("setup", passed), run("implement", passed),
-				run("check", failed), run("fix", passed), run("check", failed),
-			},
-			kind: workflow.NextRun, step: "fix", round: 2,
-		},
-		{
-			name: "third failure parks naming the step", hasVerify: true,
-			pass: []workflow.StepRun{
-				run("setup", passed), run("implement", passed),
-				run("check", failed), run("fix", passed), run("check", failed), run("fix", passed), run("check", failed),
-			},
-			kind: workflow.NextPark, reason: "step check",
-		},
-		{
-			name: "fix that fails parks naming fix", hasVerify: true,
-			pass: []workflow.StepRun{
-				run("setup", passed), run("implement", passed), run("check", failed), run("fix", failed),
-			},
-			kind: workflow.NextPark, reason: "step fix",
-		},
-		{
-			name: "failed implement exhausting fix rounds says so", hasVerify: true,
-			pass: []workflow.StepRun{
-				run("setup", passed), run("implement", failed), run("fix", passed),
-				run("implement", failed), run("fix", passed), run("implement", failed),
+				run("setup", ok), run("implement", ok),
+				run("check", bad), run("fix", ok), run("check", bad), run("fix", ok), run("check", bad),
 			},
 			kind: workflow.NextPark, reason: "still failing after 2 fix rounds",
 		},
 		{
-			name: "a live run means no next step", hasVerify: true,
-			pass: []workflow.StepRun{run("setup", passed), live},
-			kind: workflow.NextNone,
-		},
-		{name: "empty pass skips command steps without a verify command", kind: workflow.NextRun, step: "implement"},
-		{
-			name: "no verify command skips check",
-			pass: []workflow.StepRun{run("implement", passed)},
-			kind: workflow.NextRun, step: "pr",
+			name: "fix that fails parks naming fix",
+			pass: []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", bad), run("fix", bad)},
+			kind: workflow.NextPark, reason: "step fix",
 		},
 		{
-			name: "final step pushing is done", hasVerify: true,
-			pass: []workflow.StepRun{run("setup", passed), run("pr", derive.OutcomePush)},
+			name: "final step with commits is done",
+			pass: []workflow.StepRun{run("setup", ok), run("pr", ok)},
 			kind: workflow.NextDone,
 		},
 		{
-			name: "final step failing parks", hasVerify: true,
-			pass: []workflow.StepRun{run("setup", passed), run("pr", failed)},
+			name: "final step without commits parks",
+			pass: []workflow.StepRun{run("setup", ok), run("pr", bad)},
 			kind: workflow.NextPark, reason: "step pr",
 		},
 		{
-			name: "a pass starts at the latest first step", hasVerify: true,
-			pass: []workflow.StepRun{
-				run("setup", passed), run("implement", passed), run("check", passed), run("pr", failed), run("setup", passed),
-			},
+			name: "asked step parks",
+			pass: []workflow.StepRun{run("setup", ok), run("implement", workflow.StepEvidence{Asked: true, Commits: 1})},
+			kind: workflow.NextPark, reason: "asked",
+		},
+		{
+			name: "a pass starts at the latest first step",
+			pass: []workflow.StepRun{run("setup", ok), run("pr", bad), run("setup", ok)},
 			kind: workflow.NextRun, step: "implement",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got := w.Next(tt.pass, tt.hasVerify)
+			got := w.Next(tt.pass, workflow.Input{})
 			if got.Kind != tt.kind {
 				t.Fatalf("Next kind = %v, want %v (reason %q)", got.Kind, tt.kind, got.Reason)
 			}
@@ -138,87 +116,83 @@ func TestWorkflow_Next(t *testing.T) {
 	}
 }
 
-func TestResumable(t *testing.T) {
+func TestWorkflow_Next_input(t *testing.T) {
 	t.Parallel()
 
-	w := workflow.Workflow{Steps: []workflow.Step{
-		{Name: "read", Tools: []string{"Read"}},
-		{Name: "implement", Tools: []string{"Read", "Edit"}},
-		{Name: "check", Command: true},
-		{Name: "fix", Tools: []string{"Bash", "Write"}, OnFail: true},
-		{Name: "pr", Tools: []string{"Read"}},
-		{Name: "open"},
-	}}
-	read := workflow.StepRun{ID: 5, Step: "read"}
-	pr := workflow.StepRun{ID: 6, Step: "pr"}
-	implement := workflow.StepRun{ID: 1, Step: "implement"}
-	check := workflow.StepRun{ID: 2, Step: "check", Command: true}
-	fix := workflow.StepRun{ID: 3, Step: "fix"}
+	w := testWorkflow()
+	ok := workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1}
+	history := []workflow.StepRun{
+		{Step: "setup", Evidence: ok},
+		{Step: "implement", Evidence: ok, Session: "s1"},
+		{Step: "check", Evidence: ok},
+	}
+	msg := workflow.Input{Kind: workflow.InputMessage, Key: "m1", Message: "hi"}
 
-	tests := []struct {
-		name string
-		pass []workflow.StepRun
-		want derive.RunID
-	}{
-		{name: "empty pass"},
-		{name: "only a command run", pass: []workflow.StepRun{check}},
-		{name: "skips read-only steps after implement", pass: []workflow.StepRun{implement, read, pr}, want: 1},
-		{name: "a step outside the workflow is skipped", pass: []workflow.StepRun{implement, {ID: 7, Step: "gone"}}, want: 1},
-		{name: "a step with no tool list can edit", pass: []workflow.StepRun{implement, {ID: 8, Step: "open"}}, want: 8},
-		{name: "skips the command run after implement", pass: []workflow.StepRun{implement, check}, want: 1},
-		{name: "prefers the later fix", pass: []workflow.StepRun{implement, check, fix, check}, want: 3},
-		{name: "ignores liveness and outcome", pass: []workflow.StepRun{
-			implement, {ID: 4, Step: "fix", Alive: true, Outcome: option.Some(derive.OutcomeFailed)},
-		}, want: 4},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			var got derive.RunID
-			if r := w.Resumable(tt.pass); r.IsSome() {
-				got = r.Unwrap().ID
-			}
-			if got != tt.want {
-				t.Errorf("Resumable() run = %d, want %d (0 is none)", got, tt.want)
-			}
-		})
-	}
+	t.Run("a message resumes the messages step's session", func(t *testing.T) {
+		t.Parallel()
+		got := w.Next(history, msg)
+		if got.Kind != workflow.NextRun || got.Step.Unwrap().Name != "implement" {
+			t.Fatalf("Next = %+v, want run implement", got)
+		}
+		if got.Resume != option.Some("s1") {
+			t.Errorf("Next resume = %v, want s1", got.Resume)
+		}
+		if got.Input.Key != "m1" {
+			t.Errorf("Next input key = %q, want m1", got.Input.Key)
+		}
+	})
+	t.Run("a red CI log goes to the failure step", func(t *testing.T) {
+		t.Parallel()
+		got := w.Next(history, workflow.Input{Kind: workflow.InputCILog, Key: "c1", CILog: option.Some("boom")})
+		if got.Kind != workflow.NextRun || got.Step.Unwrap().Name != "fix" {
+			t.Fatalf("Next = %+v, want run fix", got)
+		}
+	})
+	t.Run("an answered input is ignored", func(t *testing.T) {
+		t.Parallel()
+		answered := append([]workflow.StepRun{}, history...)
+		answered = append(answered, workflow.StepRun{Step: "implement", Evidence: ok, InputKey: "m1", Input: workflow.InputMessage})
+		got := w.Next(answered, msg)
+		if got.Kind != workflow.NextRun || got.Step.Unwrap().Name != "check" {
+			t.Fatalf("Next = %+v, want run check", got)
+		}
+	})
+	t.Run("a workflow without a messages step parks", func(t *testing.T) {
+		t.Parallel()
+		w := testWorkflow()
+		w.Messages = ""
+		if got := w.Next(history, msg); got.Kind != workflow.NextPark {
+			t.Fatalf("Next kind = %v, want park", got.Kind)
+		}
+	})
 }
 
-func TestStep_StepOutcome(t *testing.T) {
+func TestStep_Passed(t *testing.T) {
 	t.Parallel()
 
+	verify := workflow.Step{Command: workflow.CommandVerify}
 	tests := []struct {
 		name string
 		step workflow.Step
-		ev   workflow.StepEvidence
-		want workflow.Outcome
+		e    workflow.StepEvidence
+		want bool
 	}{
-		{"command exit zero", workflow.Step{Command: true}, workflow.StepEvidence{ExitCode: option.Some(0)},
-			derive.OutcomePassed},
-		{"command exit one", workflow.Step{Command: true}, workflow.StepEvidence{ExitCode: option.Some(1)},
-			derive.OutcomeFailed},
-		{"command never exited", workflow.Step{Command: true}, workflow.StepEvidence{}, derive.OutcomeFailed},
-		{
-			"writer with handoff", workflow.Step{Writes: true},
-			workflow.StepEvidence{Handoff: option.Some("notes")}, derive.OutcomePassed,
-		},
-		{
-			"writer with findings", workflow.Step{Writes: true},
-			workflow.StepEvidence{Handoff: option.Some("FINDINGS\n- a.go:1 wrong")}, derive.OutcomeFailed,
-		},
-		{
-			"writer with blank handoff", workflow.Step{Writes: true},
-			workflow.StepEvidence{Handoff: option.Some(" \n")}, derive.OutcomeFailed,
-		},
-		{"editor with commits", workflow.Step{}, workflow.StepEvidence{Commits: 1}, derive.OutcomePassed},
-		{"editor without commits", workflow.Step{}, workflow.StepEvidence{}, derive.OutcomeFailed},
+		{"command exit zero", verify, workflow.StepEvidence{ExitCode: option.Some(0)}, true},
+		{"command exit non-zero", verify, workflow.StepEvidence{ExitCode: option.Some(1)}, false},
+		{"command without exit", verify, workflow.StepEvidence{}, false},
+		{"command skipped", verify, workflow.StepEvidence{Skipped: true}, true},
+		{"writer with handoff", workflow.Step{Writes: true}, workflow.StepEvidence{Handoff: option.Some("notes")}, true},
+		{"writer with findings", workflow.Step{Writes: true}, workflow.StepEvidence{Handoff: option.Some("FINDINGS: x")}, false},
+		{"writer without handoff", workflow.Step{Writes: true}, workflow.StepEvidence{}, false},
+		{"editor with commits", workflow.Step{}, workflow.StepEvidence{Commits: 1}, true},
+		{"editor without commits", workflow.Step{}, workflow.StepEvidence{}, false},
+		{"asked editor", workflow.Step{}, workflow.StepEvidence{Commits: 1, Asked: true}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if got := tt.step.StepOutcome(tt.ev); got != tt.want {
-				t.Errorf("StepOutcome() = %v, want %v", got, tt.want)
+			if got := tt.step.Passed(tt.e); got != tt.want {
+				t.Errorf("Passed(%+v) = %v, want %v", tt.e, got, tt.want)
 			}
 		})
 	}
@@ -229,9 +203,9 @@ func TestComposeStep(t *testing.T) {
 
 	ticket := workflow.Ticket{URL: "https://example.test/issues/7"}
 	pass := []workflow.StepRun{
-		{Step: "read", Handoff: option.Some("first notes")},
+		{Step: "read", Evidence: workflow.StepEvidence{Handoff: option.Some("first notes")}},
 		{Step: "implement"},
-		{Step: "review", Handoff: option.Some("second notes")},
+		{Step: "review", Evidence: workflow.StepEvidence{Handoff: option.Some("second notes")}},
 	}
 	got := workflow.ComposeStep(ticket, workflow.Step{Prompt: "Do the thing."}, pass)
 
@@ -243,4 +217,44 @@ func TestComposeStep(t *testing.T) {
 		}
 		rest = rest[i+len(want):]
 	}
+}
+
+func TestWorkflow_Next_pullRequest(t *testing.T) {
+	t.Parallel()
+
+	w := testWorkflow()
+	w.PullRequest = option.Some(workflow.StepName("pr"))
+	pass := func(handoff string) []workflow.StepRun {
+		return []workflow.StepRun{
+			{Step: "setup", Evidence: workflow.StepEvidence{ExitCode: option.Some(0)}},
+			{Step: "implement", Evidence: workflow.StepEvidence{ExitCode: option.Some(0)}},
+			{Step: "check", Evidence: workflow.StepEvidence{ExitCode: option.Some(0)}},
+			{Step: "pr", Evidence: workflow.StepEvidence{
+				ExitCode: option.Some(0), Commits: 1, Handoff: option.Some(handoff),
+			}},
+		}
+	}
+
+	t.Run("done carries the PR step's title and body", func(t *testing.T) {
+		t.Parallel()
+		got := w.Next(pass("Add x\n\nWhy x."), workflow.Input{})
+		if got.Kind != workflow.NextDone || got.PR.IsNone() || got.PR.Unwrap().Title != "Add x" || got.PR.Unwrap().Body != "Why x." {
+			t.Errorf("Next() = %+v, want done with PR Add x / Why x.", got)
+		}
+	})
+
+	t.Run("an empty body leaves no PR", func(t *testing.T) {
+		t.Parallel()
+		if got := w.Next(pass("Add x"), workflow.Input{}); got.Kind != workflow.NextDone || got.PR.IsSome() {
+			t.Errorf("Next() = %+v, want done with no PR", got)
+		}
+	})
+
+	t.Run("a factory with no PR step leaves no PR", func(t *testing.T) {
+		t.Parallel()
+		w := testWorkflow()
+		if got := w.Next(pass("Add x\n\nWhy x."), workflow.Input{}); got.Kind != workflow.NextDone || got.PR.IsSome() {
+			t.Errorf("Next() = %+v, want done with no PR", got)
+		}
+	})
 }

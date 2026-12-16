@@ -11,9 +11,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
@@ -23,6 +25,9 @@ type start struct {
 	workflow reconcile.Workflow
 	step     reconcile.Step
 	verify   []string
+	input    reconcile.Input
+	launchID int64
+	round    int
 }
 
 func (l *Loop) handoffPath(id derive.RunID) string {
@@ -41,7 +46,7 @@ func (l *Loop) readHandoff(id derive.RunID) option.Option[string] {
 }
 
 func (l *Loop) systemPromptFor(runID int64, spec spawnSpec) (string, error) {
-	if spec.step.Prompt == "" || spec.step.Command {
+	if spec.step.Prompt == "" || spec.step.Command != reconcile.CommandNone {
 		return l.ws.SystemPromptPath, nil
 	}
 	path := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.system.md", runID))
@@ -51,20 +56,8 @@ func (l *Loop) systemPromptFor(runID int64, spec spawnSpec) (string, error) {
 	return path, nil
 }
 
-func (l *Loop) workflowByHash(hash string) (reconcile.Workflow, bool) {
-	if hash == "" {
-		return reconcile.Workflow{}, false
-	}
-	for _, w := range l.workflows {
-		if w.Hash == hash {
-			return w, true
-		}
-	}
-	return reconcile.Workflow{}, false
-}
-
-func (l *Loop) stepOf(run reconcile.PendingRun) (reconcile.Workflow, reconcile.Step, bool) {
-	w, ok := l.workflowByHash(run.WorkflowHash)
+func stepOf(in derive.Input, run reconcile.PendingRun) (reconcile.Workflow, reconcile.Step, bool) {
+	w, ok := in.Workflows[run.Workflow]
 	if !ok {
 		return reconcile.Workflow{}, reconcile.Step{}, false
 	}
@@ -75,17 +68,80 @@ func (l *Loop) stepOf(run reconcile.PendingRun) (reconcile.Workflow, reconcile.S
 	return w, w.Steps[i], true
 }
 
+func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
+	if spec.launchID == 0 {
+		return nil
+	}
+	url := spec.ticket.URL
+	if spec.input.Kind != reconcile.InputNone {
+		detail, err := reconcile.InputReceivedPayload{Kind: string(spec.input.Kind), Key: spec.input.Key}.Encode()
+		if err != nil {
+			return err
+		}
+		if err := l.event(ctx, url, reconcile.EventInputReceived, detail); err != nil {
+			return err
+		}
+	}
+	detail, err := reconcile.StepQueuedPayload{
+		Workflow: spec.workflow.Ref.Name, Revision: spec.workflow.Ref.Revision,
+		Step: string(spec.step.Name), Round: spec.round, InputKey: spec.input.Key,
+	}.Encode()
+	if err != nil {
+		return err
+	}
+	if err := l.event(ctx, url, reconcile.EventStepQueued, detail); err != nil {
+		return fmt.Errorf("record step queued for %s: %w", url, err)
+	}
+	return nil
+}
+
+func (l *Loop) recordFactoryOutcome(
+	ctx context.Context, in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, evidence reconcile.StepEvidence,
+) error {
+	url := derive.TicketURL(run.TicketID)
+	history := append(slices.Clone(in.Passes[url]), reconcile.StepRun{
+		ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence,
+	})
+	var kind reconcile.EventKind
+	var detail string
+	var err error
+	switch next := w.Next(history, reconcile.Input{}); next.Kind {
+	case reconcile.NextDone:
+		kind = reconcile.EventFactoryDone
+		detail, err = reconcile.FactoryDonePayload{
+			Workflow: w.Ref.Name, Revision: w.Ref.Revision, PRFromStep: next.PR.IsSome(),
+		}.Encode()
+	case reconcile.NextPark:
+		kind = reconcile.EventFactoryParked
+		detail, err = reconcile.FactoryParkedPayload{
+			Workflow: w.Ref.Name, Revision: w.Ref.Revision, Reason: string(next.Reason),
+		}.Encode()
+	default:
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := l.event(ctx, run.TicketID, kind, detail); err != nil {
+		return fmt.Errorf("record %s for run %d: %w", kind, run.ID, err)
+	}
+	return nil
+}
+
 func finalStep(w reconcile.Workflow, s reconcile.Step) bool {
 	return w.Steps[len(w.Steps)-1].Name == s.Name
 }
 
-func (l *Loop) startOf(entry derive.Entry, obs derive.Observation) start {
-	w, ok := l.workflows[entry.Workflow]
+func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start, error) {
+	w, ok := t.input.Workflows[entry.Workflow]
 	if !ok {
-		w = l.workflows[config.DefaultWorkflow]
+		var err error
+		if w, err = l.reconcile.CurrentWorkflow(ctx, config.DefaultWorkflow); err != nil {
+			return start{}, fmt.Errorf("resolve default workflow: %w", err)
+		}
 	}
-	verify := obs.Settings[entry.Ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.First(len(verify) > 0).UnwrapOr(w.Steps[0]), verify: verify}
+	verify := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
+	return start{workflow: w, step: w.Steps[0], verify: verify, launchID: entry.LaunchID}, nil
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
@@ -105,7 +161,7 @@ func (l *Loop) advancePass(
 ) error {
 	url := derive.TicketURL(ticket.URL)
 	summary := t.input.Runs[url]
-	w, ok := l.workflowByHash(summary.WorkflowHash)
+	w, ok := t.input.Workflows[summary.Workflow]
 	if !ok {
 		return nil
 	}
@@ -114,21 +170,26 @@ func (l *Loop) advancePass(
 		return l.event(ctx, ticket.URL, reconcile.EventSpawnFailed, "no worktree to continue the workflow in")
 	}
 	verify := t.obs.Settings[ticket.Repo].VerifyCommand
-	pass := slices.Clone(w.Pass(t.input.Passes[url], len(verify) > 0))
+	pass := slices.Clone(w.Pass(t.input.Passes[url]))
 	for i := range pass {
-		pass[i].Handoff = l.readHandoff(pass[i].ID)
+		if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
+			pass[i].Evidence.Handoff = handoff
+		}
 	}
 	baseline, err := l.baseline(ctx, ticket)
 	if err != nil {
 		return err
 	}
-	begin := start{workflow: w, step: entry.Next.Step.Unwrap(), verify: verify}
+	begin := start{
+		workflow: w, step: entry.Next.Step.Unwrap(), verify: verify, input: entry.Next.Input,
+		launchID: entry.LaunchID, round: entry.Next.Round,
+	}
 	_, err = l.spawnRun(ctx, t, begin.spec(ticket, entry.Ticket, worktree, baseline, summary.PromptHash, pass))
 	return err
 }
 
-func passBaseline(in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, hasVerify bool) string {
-	pass := w.Pass(in.Passes[derive.TicketURL(run.TicketID)], hasVerify)
+func passBaseline(in derive.Input, w reconcile.Workflow, run reconcile.PendingRun) string {
+	pass := w.Pass(in.Passes[derive.TicketURL(run.TicketID)])
 	if len(pass) == 0 {
 		return run.BaselineSHA
 	}
@@ -142,7 +203,7 @@ func (l *Loop) writeHandoff(
 	switch {
 	case step.Writes:
 		body = lastMessage.UnwrapOr("")
-	case step.Command && failed:
+	case step.Command != reconcile.CommandNone && failed:
 		body = "The " + string(step.Name) + " command failed. Its output ended:\n\n" + l.tailOf(run.LogPath)
 	}
 	if strings.TrimSpace(body) == "" {
@@ -173,14 +234,35 @@ func (l *Loop) tailOf(path string) string {
 	return strings.ToValidUTF8(string(buf[:n]), "")
 }
 
-func (l *Loop) prBody(t *tick, url derive.TicketURL, stacked string) string {
-	handoff := strings.TrimSpace(l.readHandoff(t.input.Runs[url].ID).UnwrapOr(""))
-	switch {
-	case handoff == "":
-		return stacked
-	case stacked == "":
-		return handoff
-	default:
-		return stacked + "\n\n" + handoff
+func (l *Loop) pullRequest(
+	ctx context.Context, tk *tick, t derive.Ticket, repoPath, base string,
+) (delivery.PullRequest, error) {
+	if w, ok := tk.input.Workflows[tk.input.Runs[t.URL].Workflow]; ok {
+		pass := slices.Clone(w.Pass(tk.input.Passes[t.URL]))
+		for i := range pass {
+			if handoff := l.readHandoff(pass[i].ID); handoff.IsSome() {
+				pass[i].Evidence.Handoff = handoff
+			}
+		}
+		if pr := w.Next(pass, reconcile.Input{}).PR; pr.IsSome() {
+			return pr.Unwrap(), nil
+		}
 	}
+	subjects, err := git.CommitSubjects(ctx, repoPath, "origin/"+base, t.Branch)
+	if err != nil {
+		return delivery.PullRequest{}, err
+	}
+	commits := make([]delivery.Commit, len(subjects))
+	for i, s := range subjects {
+		commits[i] = delivery.Commit{Subject: s}
+	}
+	title := tk.obs.Titles[t.URL]
+	if title == "" {
+		title = t.Branch
+	}
+	return delivery.DefaultPR(title, commits), nil
+}
+
+func joinBody(stacked, body string) string {
+	return strings.TrimSpace(stacked + "\n\n" + body)
 }

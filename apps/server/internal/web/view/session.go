@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -47,7 +47,21 @@ type Confirm struct {
 	Action string           `json:"action"`
 }
 
+type TimelineEntry struct {
+	At       string `json:"at"`
+	Kind     string `json:"kind"`
+	RunID    int64  `json:"run_id"`
+	Step     string `json:"step"`
+	Round    int    `json:"round"`
+	Input    string `json:"input"`
+	Verdict  string `json:"verdict"`
+	Duration string `json:"duration"`
+	Spend    string `json:"spend"`
+	Detail   string `json:"detail"`
+}
+
 type SessionPage struct {
+	Timeline       []TimelineEntry               `json:"timeline"`
 	Row            Row                           `json:"row"`
 	Stack          Stack                         `json:"stack"`
 	Ref            string                        `json:"ref"`
@@ -83,7 +97,6 @@ type SessionPage struct {
 	AwaitingInput  bool                   `json:"awaiting_input"`
 	FollowUp       bool                   `json:"follow_up"`
 	FixCI          bool                   `json:"fix_ci"`
-	FixCIPrompt    string                 `json:"fix_ci_prompt"`
 	HasLog         bool                   `json:"has_log"`
 	Worked         transcripts.WorkedLine `json:"worked"`
 	Machine        string                 `json:"machine"`
@@ -355,10 +368,14 @@ func (r *Reader) Session(
 	if err != nil {
 		return SessionPage{}, fmt.Errorf("load ticket events: %w", err)
 	}
+	traceRuns, err := r.reconcile.TraceRuns(ctx, ticketURL)
+	if err != nil {
+		return SessionPage{}, fmt.Errorf("load trace runs: %w", err)
+	}
 	current := transcripts.LogSource{
 		Path: row.LogPath, Streaming: row.Alive, TicketURL: ticketURL, Records: records, Checks: row.Checks,
 	}
-	row.Log = transcripts.BuildLogDetail(current, transcripts.LogAll)
+	row.Log = transcripts.BuildLogDetail(r.logs, current, transcripts.LogAll)
 	if len(runs) > 0 && row.Log.PhaseCount == 0 {
 		if line, summary, ok := transcripts.StoredWorked(runs[len(runs)-1].Metrics); ok {
 			row.Log.Worked, row.Log.Summary = line, summary
@@ -370,10 +387,10 @@ func (r *Reader) Session(
 	}
 	turns := []SessionTurn{{Log: row.Log}}
 	if raw.IsNone() {
-		turns = buildTurns(row, runs)
+		turns = buildTurns(r.logs, row, runs)
 	}
 	steps, selected := buildSteps(runs, stepInputs{
-		live: worked, alive: row.Alive, factor: board.spent.Fits[agentlog.SevenDay].Factor, pick: ref.Run,
+		live: worked, alive: row.Alive, factor: board.spent.Fits[spend.SevenDay].Factor, pick: ref.Run,
 	})
 	picked := slices.IndexFunc(runs, func(run reconcile.SessionRun) bool { return rderive.RunID(run.ID) == ref.Run })
 	if picked >= 0 && raw.IsNone() {
@@ -395,7 +412,7 @@ func (r *Reader) Session(
 	}
 	var rawLog transcripts.RawLog
 	if filter, ok := raw.Get(); ok {
-		if rawLog, err = transcripts.ReadRaw(row.LogPath, filter); err != nil {
+		if rawLog, err = transcripts.ReadRaw(r.logs, row.LogPath, filter); err != nil {
 			return SessionPage{}, fmt.Errorf("load raw log: %w", err)
 		}
 	}
@@ -423,6 +440,7 @@ func (r *Reader) Session(
 	return SessionPage{
 		Machine:        machine,
 		Settled:        summary,
+		Timeline:       timeline(buildTrace(ticketURL, traceRuns, records).Entries),
 		Launched:       launched,
 		Steps:          steps,
 		Selected:       selected,
@@ -433,7 +451,6 @@ func (r *Reader) Session(
 		AwaitingInput:  row.AwaitingInput(),
 		FollowUp:       row.FollowUpAvailable(),
 		FixCI:          row.FixCI(),
-		FixCIPrompt:    row.FixCIPrompt(),
 		HasLog:         row.LogPath != "",
 		Worked:         row.Log.Worked,
 		ProtectedLinks: row.ProtectedLinks(),
@@ -511,7 +528,7 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	if err != nil {
 		return SessionInsights{}, err
 	}
-	report, err := r.insights.Ticket(ctx, row.URL, board.spent.Fits[agentlog.SevenDay])
+	report, err := r.insights.Ticket(ctx, row.URL, board.spent.Fits[spend.SevenDay])
 	if err != nil {
 		return SessionInsights{}, fmt.Errorf("load ticket insights: %w", err)
 	}
@@ -634,7 +651,7 @@ func (s SessionInsights) RunRows() []RunRow {
 	return rows
 }
 
-func buildTurns(row Row, runs []reconcile.SessionRun) []SessionTurn {
+func buildTurns(logs harness.Logs, row Row, runs []reconcile.SessionRun) []SessionTurn {
 	if len(runs) < 2 {
 		turn := SessionTurn{Log: row.Log, Ask: row.Question}
 		if len(runs) == 1 {
@@ -650,7 +667,7 @@ func buildTurns(row Row, runs []reconcile.SessionRun) []SessionTurn {
 		turns[i].Ask = run.Question
 		if i != len(runs)-1 || run.LogPath != row.LogPath {
 			src := transcripts.LogSource{Path: run.LogPath, TicketURL: row.URL}
-			turns[i].Log = transcripts.BuildLogDetail(src, transcripts.LogAll)
+			turns[i].Log = transcripts.BuildLogDetail(logs, src, transcripts.LogAll)
 			turns[i].Log.StreamPath = ""
 		}
 		if i > 0 {

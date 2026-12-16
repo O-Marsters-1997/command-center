@@ -15,7 +15,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -25,6 +24,7 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func noOpObserve(context.Context) (derive.Observation, error) { return derive.Observation{}, nil }
@@ -71,7 +71,7 @@ func newRunFixture(t *testing.T) *runFixture {
 func (f *runFixture) spawn(t *testing.T, pgid int, baseline, logPath string) int64 {
 	t.Helper()
 	runID, _, err := f.store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
-		Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1",
+		Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: baseline, PromptHash: "hash-1", Workflow: defaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", f.ticket.URL, err)
@@ -157,9 +157,13 @@ func TestLaunch(t *testing.T) {
 			t.Errorf("run = pgid %v, baseline %q, outcome %v, want pgid 1, a baseline and no outcome",
 				summary.Pgid, summary.BaselineSHA, summary.Outcome)
 		}
-		wantHash := config.Workflows()[config.DefaultWorkflow].Hash
-		if summary.Step != "implement" || summary.WorkflowHash != wantHash {
-			t.Errorf("run step %q hash %q, want implement and %q", summary.Step, summary.WorkflowHash, wantHash)
+		if summary.Step != "implement" || summary.Workflow.Name != config.DefaultWorkflow {
+			t.Errorf("run step %q workflow %q, want implement and %q", summary.Step, summary.Workflow.Name, config.DefaultWorkflow)
+		}
+		queued := reconciletest.Events(t, f.Store, storepkg.EventStepQueued)
+		if len(queued) != 1 || !strings.Contains(queued[0].Detail, `"step":"implement"`) ||
+			!strings.Contains(queued[0].Detail, `"round":0`) {
+			t.Errorf("step_queued events = %+v, want one for implement round 0", queued)
 		}
 	})
 
@@ -340,8 +344,8 @@ func TestLaunch(t *testing.T) {
 		f.AuthoriseAll(t)
 		var got []int
 		for i, utilization := range []float64{0.85, 0.50} {
-			reading := agentlog.Reading{
-				Window: agentlog.FiveHour, Utilization: utilization,
+			reading := spend.Reading{
+				Window: spend.FiveHour, Utilization: utilization,
 				ResetsAt: testAt.Add(time.Duration(i+1) * time.Hour), At: testAt.Add(time.Duration(i) * time.Second),
 			}
 			usagetest.Readings(t, cctest.Pool(f.Store), reading)
@@ -370,11 +374,28 @@ func TestLaunch(t *testing.T) {
 		}
 	})
 
+	t.Run("a queued pause intent stops launching and a resume intent lifts it", func(t *testing.T) {
+		t.Parallel()
+		f := newLoopFixture(t)
+		f.AuthoriseAll(t)
+		var got []int
+		for _, verb := range []derive.Verb{derive.VerbPauseLaunch, derive.VerbResumeLaunch} {
+			if _, err := f.Store.Queue(t.Context(), storepkg.VerbRequest{Ticket: "launch", Verb: verb, At: testAt}); err != nil {
+				t.Fatalf("Queue(%s): %v", verb, err)
+			}
+			f.Tick(t)
+			got = append(got, len(f.Fake.Spawns()))
+		}
+		if diff := cmp.Diff([]int{0, 1}, got); diff != "" {
+			t.Errorf("spawns after pause then resume intents mismatch (-want +got):\n%s", diff)
+		}
+	})
+
 	t.Run("the spend pause leaves a live run running", func(t *testing.T) {
 		t.Parallel()
 		f := newRunFixture(t)
 		f.spawn(t, 4242, f.baseline, "/state/runs/1.jsonl")
-		reading := agentlog.Reading{Window: agentlog.FiveHour, Utilization: 0.95, ResetsAt: testAt.Add(time.Hour), At: testAt}
+		reading := spend.Reading{Window: spend.FiveHour, Utilization: 0.95, ResetsAt: testAt.Add(time.Hour), At: testAt}
 		usagetest.Readings(t, cctest.Pool(f.store), reading)
 		f.cfg.SpendLimit5h = 80
 		fake := &runnertest.Runner{}

@@ -28,6 +28,8 @@ type Row struct {
 	Title          string                             `json:"title"`
 	State          derive.State                       `json:"state"`
 	Stage          derive.Stage                       `json:"stage"`
+	Lifecycle      string                             `json:"lifecycle"`
+	LifecycleLabel string                             `json:"lifecycle_label"`
 	Step           reconcile.StepName                 `json:"step"`
 	Reason         string                             `json:"reason"`
 	Label          string                             `json:"label"`
@@ -126,8 +128,6 @@ func (r Row) FixCI() bool {
 	return r.State.FailingChecks() && r.FollowUpAvailable() && len(r.RedChecks) > 0
 }
 
-func (r Row) FixCIPrompt() string { return reconcile.ComposeFixCI(r.RedChecks) }
-
 func (r Row) AwaitingInput() bool { return r.State == derive.AwaitingInput }
 
 func (r Row) DetailID() string {
@@ -199,6 +199,8 @@ func deriveRows(
 			Title:          cmp.Or(in.Obs.Titles[url], pr.Title),
 			State:          e.State,
 			Stage:          e.State.Stage(),
+			Lifecycle:      string(e.State.Lifecycle()),
+			LifecycleLabel: e.State.Lifecycle().Label(),
 			Step:           latestRun.Step,
 			Reason:         string(e.Reason),
 			Label:          e.State.Label(),

@@ -20,21 +20,29 @@ export interface RedCheck {
   DetailsURL: string;
 }
 export const RunIDPlaceholder = "<run id>";
-export interface FollowUpPrompt {
+
+//////////
+// source: input.go
+
+export type InputKind = string;
+export const InputNone: InputKind = "";
+export const InputMessage: InputKind = "message";
+export const InputReviewComments: InputKind = "review_comments";
+export const InputCILog: InputKind = "ci_log";
+export const InputConflict: InputKind = "conflict";
+export interface Input {
+  Kind: InputKind;
+  Key: string;
   Message: string;
-  Comments: number /* int */;
-  Attachment: string;
-  Resume: Option<Outcome>;
-  AskPath: string;
+  Attachment: Option<string>;
+  CILog: Option<string>;
+  Conflict: Option<Conflict>;
 }
-export interface ResolveBrief {
-  Title: string;
-  BaseTitle: string;
-  BaseBranch: string;
-  At: ConflictAt;
+export interface Conflict {
   Paths: string[];
+  BranchTip: string;
+  BaseTip: string;
 }
-export const ResolveCommitPrefix = "resolve:";
 
 //////////
 // source: vocab.go
@@ -62,45 +70,60 @@ export type Outcome = typeof OutcomeUnknown | typeof OutcomePush | typeof Outcom
 // source: workflow.go
 
 export type StepName = string;
+export type CommandKind = string;
+export const CommandNone: CommandKind = "";
+export const CommandSetup: CommandKind = "setup";
+export const CommandVerify: CommandKind = "verify";
+export interface Ref {
+  Name: string;
+  Revision: number /* int */;
+}
 export interface Step {
   Name: StepName;
-  Command?: boolean;
+  Command?: CommandKind;
   Model?: string;
   Tools?: string[];
   Prompt?: string;
   Writes?: boolean;
-  OnFail?: boolean;
+  Resumes?: boolean;
 }
 export interface Workflow {
-  Name: string;
+  Ref: Ref;
   Hash: string;
   Steps: Step[];
+  Planner?: Step[];
   MaxFixRounds?: number /* int */;
+  OnFailure: Option<StepName>;
+  Messages?: StepName;
+  PullRequest: Option<StepName>;
+}
+export interface StepEvidence {
+  ExitCode: Option<number /* int */>;
+  Commits: number /* int */;
+  Handoff: Option<string>;
+  Asked: boolean;
+  Skipped: boolean;
 }
 export interface StepRun {
   ID: number;
   Step: StepName;
-  Command: boolean;
-  Alive: boolean;
-  Outcome: Option<Outcome>;
-  Handoff: Option<string>;
+  Evidence: StepEvidence;
+  Input: InputKind;
+  InputKey: string;
   Session: string;
   Baseline: string;
 }
 export type NextKind = number /* int */;
-export const NextNone: NextKind = 0;
 export const NextRun: NextKind = 1;
 export const NextDone: NextKind = 2;
 export const NextPark: NextKind = 3;
 export interface Next {
   Kind: NextKind;
   Step: Option<Step>;
+  Resume: Option<string>;
+  Input: Input;
   Round: number /* int */;
   Reason: Reason;
+  PR: Option<{ Title: string; Body: string }>;
 }
 export const FindingsMarker = "FINDINGS";
-export interface StepEvidence {
-  ExitCode: Option<number /* int */>;
-  Commits: number /* int */;
-  Handoff: Option<string>;
-}

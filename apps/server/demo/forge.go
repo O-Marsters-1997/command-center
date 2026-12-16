@@ -206,33 +206,35 @@ func (f *Forge) IssueTitles(ctx context.Context, repoPath string) (map[string]st
 	return titles, nil
 }
 
-func (f *Forge) Create(ctx context.Context, worktreePath, base, _ string, draft bool, _ []string) error {
+func (f *Forge) CreatePR(ctx context.Context, worktreePath string, req gh.CreatePR) (gh.PR, error) {
 	repo, err := f.sb.repoFor(ctx, worktreePath)
 	if err != nil {
-		return fmt.Errorf("find repo for %s: %w", worktreePath, err)
+		return gh.PR{}, fmt.Errorf("find repo for %s: %w", worktreePath, err)
 	}
 	branch, err := git(ctx, worktreePath, "branch", "--show-current")
 	if err != nil {
-		return fmt.Errorf("read current branch of %s: %w", worktreePath, err)
+		return gh.PR{}, fmt.Errorf("read current branch of %s: %w", worktreePath, err)
 	}
 	is, ok := f.issueFor(repo, branch)
 	if !ok {
-		return fmt.Errorf("no scenario ticket owns branch %s", branch)
+		return gh.PR{}, fmt.Errorf("no scenario ticket owns branch %s", branch)
 	}
 	headOid, err := git(ctx, repo.origin, "rev-parse", "refs/heads/"+branch)
 	if err != nil {
-		return fmt.Errorf("resolve head of %s: %w", branch, err)
+		return gh.PR{}, fmt.Errorf("resolve head of %s: %w", branch, err)
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.next++
 	now := f.clock.Now()
 	pr := &pullRequest{
-		issue: is, number: f.next, draft: draft, state: gh.Open, baseRef: base, openedAt: now, headOid: headOid,
+		issue: is, number: f.next, draft: req.Draft, state: gh.Open, baseRef: req.Base, openedAt: now, headOid: headOid,
 	}
 	pr.startRun(now)
 	f.prs[prKey(repo, branch)] = pr
-	return nil
+	return gh.PR{
+		Number: pr.number, HeadRef: branch, BaseRef: req.Base, IsDraft: req.Draft, State: gh.Open, Title: req.Title,
+	}, nil
 }
 
 func (f *Forge) Ready(ctx context.Context, repoPath, branch string) error {
@@ -240,6 +242,8 @@ func (f *Forge) Ready(ctx context.Context, repoPath, branch string) error {
 }
 
 func (f *Forge) Comment(_ context.Context, _, _, _ string) error { return nil }
+
+func (f *Forge) EditPR(_ context.Context, _ string, _ int, _ string, _ []string) error { return nil }
 
 func (f *Forge) Edit(ctx context.Context, repoPath, branch, base string) error {
 	return f.update(ctx, repoPath, branch, func(pr *pullRequest) { pr.baseRef = base })

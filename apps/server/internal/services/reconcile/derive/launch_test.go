@@ -118,7 +118,11 @@ func TestWaves(t *testing.T) {
 }
 
 func runStep(command bool) workflow.Next {
-	return workflow.Next{Kind: workflow.NextRun, Step: option.Some(workflow.Step{Name: "s", Command: command})}
+	step := workflow.Step{Name: "s"}
+	if command {
+		step.Command = workflow.CommandVerify
+	}
+	return workflow.Next{Kind: workflow.NextRun, Step: option.Some(step)}
 }
 
 func TestLaunchPlan(t *testing.T) {
@@ -150,6 +154,16 @@ func TestLaunchPlan(t *testing.T) {
 			candidates: []derive.LaunchCandidate{
 				{URL: "sandbox://CC-2", Unlock: unlocked, Authorised: true, PromptHashMatches: true},
 				{URL: "sandbox://CC-1", Unlock: unlocked, Authorised: true, PromptHashMatches: true},
+			},
+			maxAgents: 2,
+			want:      []derive.TicketURL{"sandbox://CC-2", "sandbox://CC-1"},
+		},
+		{
+			name: "in-flight tickets fill first, then fresh tickets by launch id",
+			candidates: []derive.LaunchCandidate{
+				{URL: "sandbox://CC-3", Unlock: unlocked, Authorised: true, PromptHashMatches: true, LaunchID: 9},
+				{URL: "sandbox://CC-1", Unlock: unlocked, Authorised: true, PromptHashMatches: true, LaunchID: 2},
+				{URL: "sandbox://CC-2", Unlock: unlocked, Authorised: true, PromptHashMatches: true, InFlight: true, LaunchID: 5},
 			},
 			maxAgents: 2,
 			want:      []derive.TicketURL{"sandbox://CC-2", "sandbox://CC-1"},

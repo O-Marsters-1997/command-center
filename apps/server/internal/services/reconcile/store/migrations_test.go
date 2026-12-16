@@ -14,12 +14,12 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pressly/goose/v3"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 const lastIndexMigration = 32
@@ -141,15 +141,10 @@ func TestMigrations(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LatestRunsByTicket: %v", err)
 		}
-		v0 := config.Workflows()[config.DefaultWorkflow]
+		want := workflow.Ref{Name: config.DefaultWorkflow, Revision: 1}
 		got := latest["https://x/1"]
-		if got.Step != "implement" || got.WorkflowHash != v0.Hash {
-			t.Errorf("backfilled run = step %q hash %q, want implement and %q", got.Step, got.WorkflowHash, v0.Hash)
-		}
-		var workflow string
-		row := openRawDB(t, dsn).QueryRowContext(ctx, `SELECT workflow FROM runs`)
-		if err := row.Scan(&workflow); err != nil || workflow != v0.Name {
-			t.Errorf("backfilled workflow = %q, %v, want %q", workflow, err, v0.Name)
+		if got.Step != "implement" || got.Workflow != want {
+			t.Errorf("backfilled run = step %q workflow %+v, want implement and %+v", got.Step, got.Workflow, want)
 		}
 	})
 
@@ -217,7 +212,7 @@ func TestMigrations(t *testing.T) {
 			"events_ticket_id_id_idx",
 			"events_kind_ticket_id_id_idx",
 			"events_tick_error_at_idx",
-			"launch_members_ticket_id_idx",
+			"launch_tickets_ticket_id_idx",
 			"repos_project_id_idx",
 			"intents_pending_idx",
 			"intents_consumed_at_idx",
@@ -245,7 +240,7 @@ func TestMigrations(t *testing.T) {
 
 	t.Run("each check lists exactly its Go set", func(t *testing.T) {
 		t.Parallel()
-		windows := toStrings([]agentlog.Window{agentlog.FiveHour, agentlog.SevenDay})
+		windows := toStrings([]spend.Window{spend.FiveHour, spend.SevenDay})
 		tests := []struct {
 			constraint string
 			want       []string
@@ -304,12 +299,14 @@ func TestMigrations(t *testing.T) {
 			{"run kind", "runs_kind_check", func(ctx context.Context, s *storepkg.Store, _ *sql.DB) error {
 				_, _, err := s.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 					Ticket: "sandbox://CC-1", Kind: derive.RunKind("bogus"), BaselineSHA: "base", PromptHash: "hash",
+					Workflow: defaultRef,
 				})
 				return err
 			}},
 			{"run outcome", "runs_outcome_check", func(ctx context.Context, s *storepkg.Store, db *sql.DB) error {
 				runID, _, err := s.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 					Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, BaselineSHA: "base", PromptHash: "hash",
+					Workflow: defaultRef,
 				})
 				if err != nil {
 					return err

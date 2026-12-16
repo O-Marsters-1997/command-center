@@ -1,17 +1,6 @@
-export interface Candidate {
-  url: string;
-  ref: string;
-  title: string;
-  repo: string;
-  feature: string;
-  label: string;
-  reason: string;
-  base: string;
-  base_verdict: string;
-  prompt_hash: string;
-  meta: string;
-  blocked_by: string[] | null;
-}
+import type { Candidate } from "@cc/wire/view.ts";
+
+export type { Candidate };
 
 export const REFUSED = "refused";
 

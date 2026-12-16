@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
@@ -48,19 +48,23 @@ func (s *Store) InsertSessionRunSkeleton(
 ) (runID derive.RunID, sessionID string, err error) {
 	model, effort := choiceColumns(r.Choice)
 	row, err := s.q.InsertRunSkeleton(ctx, sqlc.InsertRunSkeletonParams{
-		Model:        model,
-		Effort:       effort,
-		TicketID:     notNull(r.Ticket),
-		Kind:         string(r.Kind),
-		BaselineSHA:  notNull(r.BaselineSHA),
-		PromptHash:   notNull(r.PromptHash),
-		Step:         string(r.Step),
-		Workflow:     r.Workflow,
-		WorkflowHash: r.WorkflowHash,
-		NewSession:   r.Session.StartNew,
-		SessionID:    nullIfEmpty(r.Session.JoinID),
-		Message:      nullIfEmpty(r.Session.Message),
-		Cause:        nullIfEmpty(string(r.Cause)),
+		Model:            model,
+		Effort:           effort,
+		TicketID:         notNull(r.Ticket),
+		Kind:             string(r.Kind),
+		BaselineSHA:      notNull(r.BaselineSHA),
+		PromptHash:       notNull(r.PromptHash),
+		Step:             string(r.Step),
+		Workflow:         r.Workflow.Name,
+		WorkflowRevision: int32(r.Workflow.Revision),
+		NewSession:       r.Session.StartNew,
+		SessionID:        nullIfEmpty(r.Session.JoinID),
+		Message:          nullIfEmpty(r.Session.Message),
+		Cause:            nullIfEmpty(string(r.Cause)),
+		InputKind:        string(r.Input.Kind),
+		InputKey:         r.Input.Key,
+		LaunchID:         sql.NullInt64{Int64: r.LaunchID, Valid: r.LaunchID != 0},
+		Round:            int32(r.Round),
 	})
 	if err != nil {
 		return 0, "", fmt.Errorf("insert run skeleton for %s: %w", r.Ticket, err)
@@ -101,6 +105,9 @@ func (s *Store) RecordDisposition(ctx context.Context, d Disposition) error {
 		LastMessage:   nullString(d.LastMessage),
 		ID:            int64(d.RunID),
 		IntentOutcome: notNull(string(derive.OutcomeIntent(d.Outcome))),
+		Commits:       int32(d.Commits),
+		Skipped:       d.Skipped,
+		Verdict:       nullIfEmpty(string(d.Verdict.UnwrapOr(""))),
 	})
 	return matchedRow(n, err, fmt.Sprintf("record disposition for run %d", d.RunID))
 }
@@ -113,13 +120,13 @@ func (s *Store) RecordQuestion(ctx context.Context, runID derive.RunID, question
 // InsertCutFailedRun records a run that never got a worktree, baseline or process.
 func (s *Store) InsertCutFailedRun(ctx context.Context, r RunSkeleton, at time.Time) (derive.RunID, error) {
 	id, err := s.q.InsertCutFailedRun(ctx, sqlc.InsertCutFailedRunParams{
-		TicketID:     notNull(r.Ticket),
-		PromptHash:   notNull(r.PromptHash),
-		Step:         string(r.Step),
-		Workflow:     r.Workflow,
-		WorkflowHash: r.WorkflowHash,
-		Outcome:      notNull(derive.OutcomeCutFailed.String()),
-		EndedAt:      notNullTime(at.UTC()),
+		TicketID:         notNull(r.Ticket),
+		PromptHash:       notNull(r.PromptHash),
+		Step:             string(r.Step),
+		Workflow:         r.Workflow.Name,
+		WorkflowRevision: int32(r.Workflow.Revision),
+		Outcome:          notNull(derive.OutcomeCutFailed.String()),
+		EndedAt:          notNullTime(at.UTC()),
 	})
 	if err != nil {
 		return 0, fmt.Errorf("insert cut-failed run for %s: %w", r.Ticket, err)
@@ -136,12 +143,15 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 	}
 	passes := map[derive.TicketURL][]workflow.StepRun{}
 	for _, row := range rows {
-		outcome, err := parseOutcome(row.Outcome)
-		if err != nil {
-			return nil, fmt.Errorf("read run %d: %w", row.ID, err)
+		run := workflow.StepRun{
+			ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step),
+			Evidence: workflow.StepEvidence{
+				ExitCode: optInt(row.ExitCode), Commits: int(row.Commits), Handoff: optString(row.LastMessage),
+				Asked: row.Asked, Skipped: row.Skipped,
+			},
+			Input: workflow.InputKind(row.InputKind), InputKey: row.InputKey,
+			Session: row.SessionID, Baseline: row.BaselineSHA,
 		}
-		run := workflow.StepRun{ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step), Alive: !row.Outcome.Valid,
-			Session: row.SessionID, Outcome: outcome, Baseline: row.BaselineSHA}
 		url := derive.TicketURL(row.TicketID)
 		passes[url] = append(passes[url], run)
 	}
@@ -166,7 +176,8 @@ func (s *Store) PendingRunsAwaitingDisposition(ctx context.Context) ([]PendingRu
 			ProcStartedAt: row.ProcStartedAt.Time,
 		}
 		p.BaselineSHA, p.LogPath = row.BaselineSHA.String, row.LogPath.String
-		p.Step, p.WorkflowHash = workflow.StepName(row.Step), row.WorkflowHash
+		p.Step = workflow.StepName(row.Step)
+		p.Workflow = workflow.Ref{Name: row.Workflow, Revision: int(row.WorkflowRevision)}
 		pending = append(pending, p)
 	}
 	return pending, nil
@@ -197,7 +208,8 @@ func (s *Store) LatestRunsByTicket(ctx context.Context) (map[derive.TicketURL]de
 		summary.BaselineSHA, summary.LogPath = derive.SHA(row.BaselineSHA.String), row.LogPath.String
 		summary.PromptHash = row.PromptHash.String
 		summary.Question = row.Question.String
-		summary.Step, summary.WorkflowHash = workflow.StepName(row.Step), row.WorkflowHash
+		summary.Step = workflow.StepName(row.Step)
+		summary.Workflow = workflow.Ref{Name: row.Workflow, Revision: int(row.WorkflowRevision)}
 		summary.Cause = derive.FollowUpCause(row.Cause.String)
 		if err := json.Unmarshal([]byte(row.InFlight), &summary.InFlight); err != nil {
 			return nil, fmt.Errorf("decode in-flight tasks of run %d: %w", row.ID, err)
@@ -433,7 +445,7 @@ type SessionRun struct {
 	Model    string
 	Outcome  string
 	Cost     option.Option[float64]
-	Metrics  option.Option[agentlog.RunMetrics]
+	Metrics  option.Option[harness.RunMetrics]
 	Started  option.Option[time.Time]
 }
 
@@ -447,20 +459,49 @@ func (s *Store) SessionRunsForTicket(ctx context.Context, ticketID string) ([]Se
 		run := SessionRun{
 			ID: row.ID, LogPath: row.LogPath, Message: row.Message, Question: row.Question,
 			Prompt: row.Prompt, Step: workflow.StepName(row.Step), Model: row.Model, Outcome: row.Outcome,
-			Cost: optFloat(row.CostUsd), Metrics: option.None[agentlog.RunMetrics](),
+			Cost: optFloat(row.CostUsd), Metrics: option.None[harness.RunMetrics](),
 			Started: option.None[time.Time](),
 		}
 		if row.ProcStartedAt.Valid {
 			run.Started = option.Some(row.ProcStartedAt.Time)
 		}
 		if string(row.Metrics) != "null" {
-			var m agentlog.RunMetrics
+			var m harness.RunMetrics
 			if err := json.Unmarshal(row.Metrics, &m); err != nil {
 				return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 			}
 			run.Metrics = option.Some(m)
 		}
 		runs[i] = run
+	}
+	return runs, nil
+}
+
+type TraceRun struct {
+	ID       int64
+	Step     string
+	Workflow string
+	Revision int
+	Round    int
+	LaunchID int64
+	Verdict  string
+	Cost     option.Option[float64]
+	Started  time.Time
+	Ended    option.Option[time.Time]
+}
+
+func (s *Store) TraceRuns(ctx context.Context, ticketID string) ([]TraceRun, error) {
+	rows, err := s.q.TraceRuns(ctx, notNull(ticketID))
+	if err != nil {
+		return nil, fmt.Errorf("select trace runs for %s: %w", ticketID, err)
+	}
+	runs := make([]TraceRun, len(rows))
+	for i, row := range rows {
+		runs[i] = TraceRun{
+			ID: row.ID, Step: row.Step, Workflow: row.Workflow, Revision: int(row.WorkflowRevision),
+			Round: int(row.Round), LaunchID: row.LaunchID, Verdict: row.Verdict,
+			Cost: optFloat(row.CostUsd), Started: row.ProcStartedAt.Time, Ended: optTime(row.EndedAt),
+		}
 	}
 	return runs, nil
 }
@@ -474,7 +515,7 @@ type TicketRun struct {
 	Outcome string
 	Ended   bool
 	Cost    option.Option[float64]
-	Metrics option.Option[agentlog.RunMetrics]
+	Metrics option.Option[harness.RunMetrics]
 }
 
 func (s *Store) TicketRuns(ctx context.Context, ticketID string) ([]TicketRun, error) {
@@ -490,10 +531,10 @@ func (s *Store) TicketRuns(ctx context.Context, ticketID string) ([]TicketRun, e
 		}
 		run := TicketRun{
 			ID: row.ID, Kind: kind, LogPath: row.LogPath, Message: row.Message, Prompt: row.Prompt,
-			Outcome: row.Outcome, Ended: row.Ended, Cost: optFloat(row.CostUsd), Metrics: option.None[agentlog.RunMetrics](),
+			Outcome: row.Outcome, Ended: row.Ended, Cost: optFloat(row.CostUsd), Metrics: option.None[harness.RunMetrics](),
 		}
 		if string(row.Metrics) != "null" {
-			var m agentlog.RunMetrics
+			var m harness.RunMetrics
 			if err := json.Unmarshal(row.Metrics, &m); err != nil {
 				return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 			}

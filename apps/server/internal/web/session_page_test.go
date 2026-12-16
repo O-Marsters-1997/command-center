@@ -16,7 +16,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
@@ -79,7 +79,7 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 	}
 	runID, _, err := st.InsertSessionRunSkeleton(ctx, storepkg.RunSkeleton{
 		Ticket: sessionTicket, Kind: opts.Kind, PromptHash: "hash", Step: "implement",
-		Session: storepkg.RunSession{StartNew: true},
+		Session: storepkg.RunSession{StartNew: true}, Workflow: reconciletest.DefaultRef,
 	})
 	if err != nil {
 		t.Fatalf("InsertRunSkeleton(%q): %v", sessionTicket, err)
@@ -95,9 +95,9 @@ func sessionStoreInFeature(t *testing.T, opts sessionRunOpts) (*storepkg.Store, 
 		}
 	}
 	if !opts.Alive {
-		metrics := option.None[agentlog.RunMetrics]()
+		metrics := option.None[harness.RunMetrics]()
 		if opts.Pruned {
-			metrics = option.Some(agentlog.RunMetrics{Wall: option.Some(90 * time.Second), Turns: 3})
+			metrics = option.Some(harness.RunMetrics{Wall: option.Some(90 * time.Second), Turns: 3})
 		}
 		if err := st.RecordDisposition(ctx, storepkg.Disposition{
 			RunID: derive.RunID(runID), Outcome: opts.Outcome, ExitCode: option.Some(0),
@@ -222,7 +222,7 @@ func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Sto
 	})
 	err := st.RecordDisposition(t.Context(), storepkg.Disposition{
 		RunID: derive.RunID(id), Outcome: derive.OutcomePush, Cost: option.Some(4.20),
-		Metrics: option.Some(agentlog.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
+		Metrics: option.Some(harness.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
 		EndedAt: now.Add(-2 * time.Hour),
 	})
 	if err != nil {
@@ -761,14 +761,6 @@ func TestSessionPage(t *testing.T) {
 
 		if !page.FixCI || !page.FollowUp {
 			t.Fatalf("fix CI = %t follow-up = %t, want both", page.FixCI, page.FollowUp)
-		}
-		for _, want := range []string{"lint", failingRunURL} {
-			if !strings.Contains(page.FixCIPrompt, want) {
-				t.Errorf("fix CI prompt = %q, want it to contain %q", page.FixCIPrompt, want)
-			}
-		}
-		if strings.Contains(page.FixCIPrompt, "unit") {
-			t.Errorf("fix CI prompt = %q, want only the failing checks", page.FixCIPrompt)
 		}
 		if len(page.Row.RedChecks) != 1 || page.Row.RedChecks[0].DetailsURL != failingRunURL {
 			t.Errorf("red checks = %+v, want the lint run", page.Row.RedChecks)

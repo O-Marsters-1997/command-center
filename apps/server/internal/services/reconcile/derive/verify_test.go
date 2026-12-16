@@ -40,11 +40,10 @@ func TestSnapshot_Overdue(t *testing.T) {
 		},
 		{name: "a finished command run", runs: []derive.RunSummary{finished}},
 		{
-			name: "agent, follow-up and resolve runs never expire",
+			name: "agent and follow-up runs never expire",
 			runs: []derive.RunSummary{
 				run(1, derive.RunKindAgent, time.Hour),
 				run(2, derive.RunKindFollowUp, time.Hour),
-				run(3, derive.RunKindResolve, time.Hour),
 			},
 		},
 		{

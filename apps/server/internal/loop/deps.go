@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
@@ -22,11 +22,15 @@ import (
 
 type reconciler interface {
 	Load(ctx context.Context) (derive.Input, error)
+	CurrentWorkflow(ctx context.Context, name string) (reconcile.Workflow, error)
 	Frame(ctx context.Context, now time.Time, obs, prev derive.Observation) (reconcile.Frame, error)
 
 	Absorb(ctx context.Context, a reconcile.Absorption) error
 	AppendEvent(ctx context.Context, e reconcile.Event) error
 	Consume(ctx context.Context, id int64, c reconcile.Consumption) error
+	SetLaunchPause(ctx context.Context, paused bool, at time.Time) error
+	LatestPlan(ctx context.Context, feature string) (reconcile.Plan, error)
+	DecidePlan(ctx context.Context, id int64, from, to reconcile.PlanState, at time.Time) error
 	SetTaken(ctx context.Context, ticket derive.TicketURL, at time.Time) error
 	ClearTaken(ctx context.Context, ticket derive.TicketURL) error
 	RecordPush(ctx context.Context, p reconcile.Push) error
@@ -36,6 +40,11 @@ type reconciler interface {
 	RecordPrompt(ctx context.Context, runID derive.RunID, prompt string) error
 	RecordQuestion(ctx context.Context, runID derive.RunID, question string) error
 	InsertSessionRunSkeleton(ctx context.Context, r reconcile.RunSkeleton) (derive.RunID, string, error)
+	PlanJobs(ctx context.Context) ([]reconcile.PlanJob, error)
+	StartPlan(ctx context.Context, feature, specRef, spec, workflowName string, now time.Time) (int64, int, error)
+	InsertPlanRun(ctx context.Context, planID int64, step reconcile.StepName, ref reconcile.WorkflowRef) (int64, error)
+	ProposePlan(ctx context.Context, id int64, file reconcile.PlanFile) error
+	RefusePlan(ctx context.Context, id int64, reason string, at time.Time) error
 	InsertCutFailedRun(ctx context.Context, r reconcile.RunSkeleton, at time.Time) (derive.RunID, error)
 	ApplyLaunches(ctx context.Context, now time.Time) error
 	Withdraw(ctx context.Context, ticket derive.TicketURL, now time.Time, settled reconcile.Settlement) error
@@ -57,10 +66,11 @@ type ticketReporter interface {
 type forge interface {
 	List(ctx context.Context, repoPath string, tracked []string) (gh.Snapshot, error)
 	IssueTitles(ctx context.Context, repoPath string) (map[string]string, error)
-	Create(ctx context.Context, repoPath, base, body string, draft bool, labels []string) error
+	CreatePR(ctx context.Context, repoPath string, pr gh.CreatePR) (gh.PR, error)
 	Ready(ctx context.Context, repoPath, branch string) error
 	Edit(ctx context.Context, repoPath, branch, base string) error
 	Comment(ctx context.Context, repoPath, branch, body string) error
+	EditPR(ctx context.Context, repoPath string, number int, body string, addLabels []string) error
 	CloseIssue(ctx context.Context, repoPath, issueURL string) error
 	FailedLog(ctx context.Context, repoPath, detailsURL string) (string, error)
 	Attempt(ctx context.Context, repoPath, detailsURL string) (int, error)
@@ -77,7 +87,7 @@ type notifier interface {
 }
 
 type Usage interface {
-	RecordRun(ctx context.Context, readings []agentlog.Reading, projectsDir string) error
+	RecordRun(ctx context.Context, readings []spend.Reading, requests []spend.Request) error
 	Prune(ctx context.Context, now time.Time) error
 }
 
@@ -95,6 +105,8 @@ type Deps struct {
 	Repos     *repos.Module
 	Clock     Clock
 	Runner    runner.Runner
+	Harness   harness.Harness
+	Logs      harness.Logs
 	Observe   ObserveFunc
 	Forge     forge
 	Worktrees worktrees
@@ -102,7 +114,6 @@ type Deps struct {
 	Validate  ValidateFunc
 	RemoteOf  RemoteFunc
 	Board     *published.Board
-	Workflows map[string]reconcile.Workflow
 	Config    config.Config
 	Workspace config.Workspace
 }
@@ -119,9 +130,11 @@ func New(d Deps) *Loop {
 	return &Loop{
 		logger: d.Logger, usage: d.Usage, memory: d.Memory, repos: d.Repos,
 		reconcile: d.Reconcile, insights: d.Insights, observe: d.Observe, clock: d.Clock, runner: d.Runner,
-		forge: d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
+		harness: d.Harness,
+		logs:    d.Logs,
+		forge:   d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
 		validate: d.Validate, remoteOf: d.RemoteOf, board: d.Board,
-		workflows: d.Workflows, cfg: d.Config, ws: d.Workspace,
+		cfg: d.Config, ws: d.Workspace,
 		nudgeCh: make(chan struct{}, 1),
 	}
 }

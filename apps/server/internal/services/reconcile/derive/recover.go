@@ -1,14 +1,6 @@
 package derive
 
-import (
-	"fmt"
-	"maps"
-	"slices"
-	"time"
-
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
-)
+import "fmt"
 
 const MaxAutoRounds = 2
 
@@ -59,9 +51,7 @@ func (s Snapshot) autoCandidate(e Entry) (AutoFollowUp, bool) {
 	if e.State != CIFailed || !ok {
 		return AutoFollowUp{}, false
 	}
-	checks := s.obs.PRs[e.Ticket.Ref()].Checks
-	red := e.RedChecks(checks)
-	if len(red) == 0 || slices.ContainsFunc(red, func(c workflow.RedCheck) bool { return checks[c.Name].Attempt <= 1 }) {
+	if len(e.RedChecks(s.obs.PRs[e.Ticket.Ref()].Checks)) == 0 {
 		return AutoFollowUp{}, false
 	}
 	return AutoFollowUp{Ticket: e.Ticket.URL, Cause: CauseCIFailed, Tip: push.PushedTip}, true
@@ -74,17 +64,14 @@ func parkExhausted(state State, reason Reason, history AutoHistory) (State, Reas
 	return Parked, Reason(fmt.Sprintf("still failing after %d automatic follow-ups: %s", history.Rounds, reason))
 }
 
-const RemovalRetryAfter = 10 * time.Minute
-
 func (s Snapshot) AutoRemovals() []TicketURL {
 	var out []TicketURL
 	for _, e := range s.Entries {
 		_, present := s.obs.Worktrees[e.Ticket.Ref()]
-		refusal, refused := s.refusals[e.Ticket.URL]
-		backingOff := refused && s.now.Sub(refusal.At) < RemovalRetryAfter
+		_, refused := s.refusals[e.Ticket.URL]
 		queued := len(s.intents[e.Ticket.URL]) + len(s.held[e.Ticket.URL])
 		settled := e.State == PRMerged || e.State == IssueClosed || e.State == Withdrawn
-		if !settled || !present || backingOff || queued > 0 {
+		if !settled || !present || refused || queued > 0 {
 			continue
 		}
 		out = append(out, e.Ticket.URL)
@@ -95,26 +82,4 @@ func (s Snapshot) AutoRemovals() []TicketURL {
 func (s Snapshot) Undoable(url TicketURL) bool {
 	e, ok := s.Entry(url)
 	return ok && e.State != PRMerged
-}
-
-type Rerun struct {
-	Ticket     TicketURL
-	DetailsURL string
-}
-
-func (s Snapshot) Reruns() []Rerun {
-	var out []Rerun
-	for _, e := range s.Entries {
-		pr := s.obs.PRs[e.Ticket.Ref()]
-		if pr.State != Open {
-			continue
-		}
-		for _, name := range slices.Sorted(maps.Keys(pr.Checks)) {
-			c := pr.Checks[name]
-			if c.Attempt == 1 && ToVerdictCheckState(c) == verdict.Failure {
-				out = append(out, Rerun{Ticket: e.Ticket.URL, DetailsURL: c.DetailsURL})
-			}
-		}
-	}
-	return out
 }

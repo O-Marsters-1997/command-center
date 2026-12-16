@@ -14,6 +14,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
@@ -100,6 +101,14 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 	for _, opt := range opts {
 		opt(&deps)
 	}
+	if deps.Harness == nil {
+		deps.Harness = claude.Harness{
+			Runner: deps.Runner, Command: deps.Config.AgentCommand, ProjectsDir: deps.Config.ClaudeProjectsDir, Now: deps.Clock.Now,
+		}
+	}
+	if deps.Logs == nil {
+		deps.Logs = claude.Logs{}
+	}
 	observe := deps.Observe
 	completeObserve := func(ctx context.Context, in derive.Input) (derive.Observation, error) {
 		obs, err := observe(ctx, in)
@@ -151,9 +160,6 @@ func newLoopWithDeps(st *storepkg.Store, deps loop.Deps, opts ...loop.Option) *l
 		deps.Board = published.New(stream.Discard{})
 	}
 	deps.Board.Record(deps.Reconcile, deps.Notifier, deps.Logger)
-	if deps.Workflows == nil {
-		deps.Workflows = reconcile.Workflows(config.Workflows())
-	}
 	deps.Observe = completeObserve
 	return loop.New(deps)
 }

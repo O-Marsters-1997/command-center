@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func TestFit(t *testing.T) {
@@ -22,20 +22,20 @@ func TestFit(t *testing.T) {
 			weight := float64(i) * 10
 			end := start.Add(time.Hour)
 			samples = append(samples, derive.Interval{
-				Window: agentlog.FiveHour, Start: start, End: end,
+				Window: spend.FiveHour, Start: start, End: end,
 				UtilizationEnd: trueFactor * weight, WeightUSD: weight,
 			})
 			start = end
 		}
 		samples = append(samples,
 			derive.Interval{
-				Window: agentlog.FiveHour, Start: start, End: start.Add(time.Hour),
+				Window: spend.FiveHour, Start: start, End: start.Add(time.Hour),
 				WeightUSD: 5, UtilizationEnd: 0.9,
 			},
-			derive.Interval{Window: agentlog.FiveHour, Start: start, End: start.Add(time.Hour), WeightUSD: 400},
+			derive.Interval{Window: spend.FiveHour, Start: start, End: start.Add(time.Hour), WeightUSD: 400},
 		)
 
-		got, ok := derive.Fit(samples, now)[agentlog.FiveHour]
+		got, ok := derive.Fit(samples, now)[spend.FiveHour]
 		if !ok {
 			t.Fatal("Fit() has no five_hour result, want one")
 		}
@@ -47,10 +47,10 @@ func TestFit(t *testing.T) {
 	t.Run("omits a window with only samples older than seven days", func(t *testing.T) {
 		t.Parallel()
 		stale := derive.Interval{
-			Window: agentlog.SevenDay, Start: now.Add(-30 * 24 * time.Hour), End: now.Add(-8 * 24 * time.Hour),
+			Window: spend.SevenDay, Start: now.Add(-30 * 24 * time.Hour), End: now.Add(-8 * 24 * time.Hour),
 			WeightUSD: 100, UtilizationEnd: 0.5,
 		}
-		if got, ok := derive.Fit([]derive.Interval{stale}, now)[agentlog.SevenDay]; ok {
+		if got, ok := derive.Fit([]derive.Interval{stale}, now)[spend.SevenDay]; ok {
 			t.Errorf("Fit(stale) seven_day = %+v, want no result", got)
 		}
 	})

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
@@ -63,7 +63,7 @@ type DiffRow struct {
 	Text string `json:"text"`
 }
 
-func LineOf(e agentlog.Event) LogLine {
+func LineOf(e harness.Event) LogLine {
 	return flattenLine(lineOf(e))
 }
 
@@ -73,35 +73,35 @@ func flattenLine(l LogLine) LogLine {
 	return l
 }
 
-func lineOf(e agentlog.Event) LogLine {
+func lineOf(e harness.Event) LogLine {
 	switch e.Kind {
-	case agentlog.Say:
+	case harness.EventSay:
 		return SayLine(e.Detail)
-	case agentlog.Skill:
+	case harness.EventSkill:
 		return LogLine{Kind: e.Kind.String(), Shape: LineSkill, Verb: e.Tool, Arg: e.Detail}
-	case agentlog.Record:
+	case harness.EventRecord:
 		line := recordLine(e.Tool, e.Detail)
 		if e.At > 0 {
 			line.Result = FormatOffset(e.At)
 		}
 		return line
-	case agentlog.Commit:
+	case harness.EventCommit:
 		result := "✓" + elapsedSuffix(e.Elapsed)
 		return LogLine{
 			Kind: e.Kind.String(), Shape: LineCall, Verb: "commit", Arg: e.Detail, Result: result, CallID: e.CallID,
 		}
-	case agentlog.Pass, agentlog.Fail:
+	case harness.EventPass, harness.EventFail:
 		return callPair{result: e, answered: true}.line()
-	case agentlog.Cmd:
+	case harness.EventCmd:
 		return cmdPair(e, false).line()
-	case agentlog.File, agentlog.Tool:
+	case harness.EventFile, harness.EventTool:
 	}
 	return callPair{call: e, called: true}.line()
 }
 
 func recordLine(kind, detail string) LogLine {
 	line := LogLine{
-		Kind: agentlog.Record.String(), Shape: LineRecord, Verb: kind, Arg: detail, Record: reconcile.EventKind(kind),
+		Kind: harness.EventRecord.String(), Shape: LineRecord, Verb: kind, Arg: detail, Record: reconcile.EventKind(kind),
 	}
 	switch kind {
 	case string(reconcile.EventRunLaunched):
@@ -134,20 +134,20 @@ func recordLine(kind, detail string) LogLine {
 }
 
 type callPair struct {
-	call, result     agentlog.Event
+	call, result     harness.Event
 	called, answered bool
 	anchor           bool
 }
 
-func cmdPair(e agentlog.Event, anchor bool) callPair {
+func cmdPair(e harness.Event, anchor bool) callPair {
 	return callPair{call: e, result: e, called: true, answered: e.Done, anchor: anchor}
 }
 
-func cmdFailed(e agentlog.Event) bool {
-	return e.Kind == agentlog.Cmd && e.Done && (e.ExitCode != 0 || e.Interrupted)
+func cmdFailed(e harness.Event) bool {
+	return e.Kind == harness.EventCmd && e.Done && (e.ExitCode != 0 || e.Interrupted)
 }
 
-func FailedEvent(e agentlog.Event) bool { return e.Kind == agentlog.Fail || cmdFailed(e) }
+func FailedEvent(e harness.Event) bool { return e.Kind == harness.EventFail || cmdFailed(e) }
 
 func (p callPair) failed() bool { return p.answered && FailedEvent(p.result) }
 
@@ -187,10 +187,10 @@ func (p callPair) line() LogLine {
 		line.Arg = p.call.Detail
 		line.Added, line.Removed = p.call.Diff.Added, p.call.Diff.Removed
 		for _, row := range p.call.Diff.Lines {
-			line.Diff = append(line.Diff, DiffRow{Op: row.Op.String(), Text: row.Text})
+			line.Diff = append(line.Diff, DiffRow{Op: string(row.Op), Text: row.Text})
 		}
 	}
-	if p.called && p.call.Kind == agentlog.Cmd {
+	if p.called && p.call.Kind == harness.EventCmd {
 		line.CallID = p.call.CallID
 		line.Result = p.cmdWord()
 		line.Output = p.result.Output
@@ -213,11 +213,11 @@ func (p callPair) line() LogLine {
 func (p callPair) kind() string {
 	switch {
 	case p.failed():
-		return agentlog.Fail.String()
+		return harness.EventFail.String()
 	case p.called:
 		return p.call.Kind.String()
 	default:
-		return agentlog.Pass.String()
+		return harness.EventPass.String()
 	}
 }
 
@@ -342,7 +342,7 @@ func times(n int) string {
 
 func SayLine(text string) LogLine {
 	return LogLine{
-		Kind: agentlog.Say.String(), Shape: LineSay, Blocks: proseBlocks(text),
+		Kind: harness.EventSay.String(), Shape: LineSay, Blocks: proseBlocks(text),
 		Diff: []DiffRow{}, Checks: []Check{},
 	}
 }

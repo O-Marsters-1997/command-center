@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -19,8 +19,11 @@ type Disposition struct {
 	ExitCode    option.Option[int]
 	Cost        option.Option[float64]
 	LastMessage option.Option[string]
-	Metrics     option.Option[agentlog.RunMetrics]
+	Metrics     option.Option[harness.RunMetrics]
 	EndedAt     time.Time
+	Commits     int
+	Skipped     bool
+	Verdict     option.Option[workflow.Verdict]
 }
 
 type Push struct {
@@ -41,9 +44,11 @@ type RunSkeleton struct {
 	Session     RunSession
 	Cause       derive.FollowUpCause
 
-	Step         workflow.StepName
-	Workflow     string
-	WorkflowHash string
+	Step     workflow.StepName
+	Workflow workflow.Ref
+	Input    workflow.Input
+	LaunchID int64
+	Round    int
 }
 
 type Spawn struct {

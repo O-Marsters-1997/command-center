@@ -23,7 +23,8 @@ function candidate(over: Partial<Candidate> & { url: string }): Candidate {
     base_verdict: "",
     prompt_hash: `hash-${over.url}`,
     meta: "",
-    blocked_by: null,
+    blocked_by: [],
+    workflow: { name: "v1", revision: 1, bound_by: "default" },
     ...over,
   };
 }

@@ -244,7 +244,7 @@ export function FactoryPage() {
   const onLaunch = (ticket: string) => void run(postLaunch(new URLSearchParams({ ticket })));
 
   return (
-    <section data-route="factory" class="factory">
+    <section data-route="factory" data-component="factory-page" class="factory">
       <ViewBoundary label="The factory">
           <PageBar
             class="mb-6!"

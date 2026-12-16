@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/tracker/trackertest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
@@ -79,7 +80,7 @@ func openTrackedServer(
 		deps.Reconcile = reconcile.New(st, module, config.Config{}, nil)
 		deps.Review = review.New(pool, logger)
 		deps.Memory = memory.New(pool, logger)
-		reader := view.NewReader(deps.Reconcile, board, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
+		reader := view.NewReader(deps.Reconcile, claude.Logs{}, board, deps.Usage, deps.Memory, deps.Repos, dataDir, view.ReaderSettings{})
 		deps.Insights = insights.New(pool, reader, clock, logger)
 	}
 	return serve(deps, opts...)
