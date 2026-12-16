@@ -3,36 +3,21 @@ package agentlog
 import (
 	"fmt"
 	"strings"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 )
 
-type DiffOp int
+type (
+	DiffOp   = harness.DiffOp
+	DiffLine = harness.DiffLine
+	Diff     = harness.Diff
+)
 
 const (
-	Keep DiffOp = iota
-	Add
-	Remove
+	Keep   = harness.DiffKeep
+	Add    = harness.DiffAdd
+	Remove = harness.DiffRemove
 )
-
-func (op DiffOp) String() string {
-	switch op {
-	case Add:
-		return "add"
-	case Remove:
-		return "del"
-	case Keep:
-	}
-	return "ctx"
-}
-
-type DiffLine struct {
-	Op   DiffOp
-	Text string
-}
-
-type Diff struct {
-	Lines          []DiffLine
-	Added, Removed int
-}
 
 const (
 	diffContext  = 2

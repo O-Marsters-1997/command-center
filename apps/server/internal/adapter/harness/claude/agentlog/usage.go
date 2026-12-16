@@ -4,16 +4,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
-// RequestUsage is a transcript's token spend by category and model.
-type RequestUsage struct {
-	At                                    time.Time
-	Model                                 string
-	Input, Output, CacheRead, CacheCreate int64
-	CacheCreate1h                         int64
-}
+type RequestUsage = harness.RequestUsage
 
 type requestReader struct {
 	seen     map[string]int

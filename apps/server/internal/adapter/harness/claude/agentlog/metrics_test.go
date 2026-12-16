@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
@@ -26,8 +26,8 @@ func TestParseMetrics(t *testing.T) {
 			name:    "a settled run reads cost off the result line",
 			fixture: "run27.jsonl",
 			want: agentlog.RunMetrics{
-				Wall: option.Some(561464 * time.Millisecond),
-				Turns:   4, Input: 82, CacheWrite: 62232, CacheRead: 9858576, Output: 35983,
+				Wall:  option.Some(561464 * time.Millisecond),
+				Turns: 4, Input: 82, CacheWrite: 62232, CacheRead: 9858576, Output: 35983,
 				Tools:  map[string]int{"Bash": 2, "Read": 1, "Skill": 2},
 				Skills: []string{"go-idiomatic", "clean-comments"},
 				Phases: []agentlog.PhaseTokens{{Tokens: 28716}, {Skill: "go-idiomatic", Tokens: 2814}},
@@ -58,7 +58,7 @@ func TestParseMetrics(t *testing.T) {
 			name:    "tasks stopped when the process exits are still in flight at turn end",
 			fixture: "run34.jsonl",
 			want: agentlog.RunMetrics{
-				Wall: option.Some(6187 * time.Millisecond),
+				Wall:     option.Some(6187 * time.Millisecond),
 				InFlight: []string{"implementation subagent", "background command"},
 			},
 		},

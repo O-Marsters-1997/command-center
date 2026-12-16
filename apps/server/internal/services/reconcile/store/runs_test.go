@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -256,7 +256,7 @@ func TestStore_PassRuns_Input(t *testing.T) {
 	skeleton := storepkg.RunSkeleton{
 		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, PromptHash: "hash-1", Workflow: defaultRef, Step: "implement",
 		Session: storepkg.RunSession{StartNew: true},
-		Input: workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
+		Input:   workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
 	}
 	if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
 		t.Fatalf("InsertSessionRunSkeleton: %v", err)

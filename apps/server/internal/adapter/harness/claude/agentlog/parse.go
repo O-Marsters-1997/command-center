@@ -14,88 +14,29 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
-// Kind identifies a rendered stream-json event category.
-type Kind int
-
-const (
-	Skill Kind = iota
-	File
-	Tool
-	Fail
-	Pass
-	Say
-	Cmd
-	Record
-	Commit
+type (
+	Kind   = harness.Kind
+	Event  = harness.Event
+	Phase  = harness.Phase
+	Result = harness.Result
+	Run    = harness.Run
 )
 
-func (k Kind) String() string {
-	switch k {
-	case Skill:
-		return "skill"
-	case File:
-		return "file"
-	case Tool:
-		return "tool"
-	case Fail:
-		return "fail"
-	case Pass:
-		return "pass"
-	case Say:
-		return "say"
-	case Cmd:
-		return "cmd"
-	case Record:
-		return "record"
-	case Commit:
-		return "commit"
-	default:
-		return "unknown"
-	}
-}
-
-type Event struct {
-	At          time.Duration
-	Kind        Kind
-	Tool        string
-	Detail      string
-	CallID      string
-	Output      string
-	OutputLines int
-	Diff        Diff
-	Done        bool
-	ExitCode    int
-	Interrupted bool
-	Elapsed     time.Duration
-}
-
-// Phase groups events between Skill tool uses.
-type Phase struct {
-	Skill  string
-	Note   string
-	At     time.Duration
-	Events []Event
-	Turns  int
-	Spend  float64
-}
-
-type Result struct {
-	Outcome  string
-	Duration time.Duration
-	Turns    int
-	CostUSD  float64
-}
-
-type Run struct {
-	Phases []Phase
-	Result option.Option[Result]
-	Lines  int
-	Start  time.Time
-	End    time.Duration
-}
+const (
+	Skill  = harness.EventSkill
+	File   = harness.EventFile
+	Tool   = harness.EventTool
+	Fail   = harness.EventFail
+	Pass   = harness.EventPass
+	Say    = harness.EventSay
+	Cmd    = harness.EventCmd
+	Record = harness.EventRecord
+	Commit = harness.EventCommit
+)
 
 // Parse reads the complete lines of a stream-json log into phases.
 func Parse(r io.Reader) (Run, error) {
@@ -135,7 +76,7 @@ func Parse(r io.Reader) (Run, error) {
 				if !ok {
 					phase = len(run.Phases) - 1
 				}
-				if phase >= 0 && run.Phases[phase].answerCmd(event) {
+				if phase >= 0 && answerCmd(&run.Phases[phase], event) {
 					continue
 				}
 			}
@@ -143,7 +84,7 @@ func Parse(r io.Reader) (Run, error) {
 				run.Phases[phase].Events = append(run.Phases[phase].Events, event)
 				continue
 			}
-			run.append(event)
+			appendEvent(&run, event)
 			if event.CallID != "" && event.Kind != Skill {
 				callPhase[event.CallID] = len(run.Phases) - 1
 			}
@@ -186,7 +127,7 @@ func ParseLine(line []byte) []Event {
 	return parsed.events()
 }
 
-func (p *Phase) answerCmd(done Event) bool {
+func answerCmd(p *Phase, done Event) bool {
 	for i, e := range p.Events {
 		if e.Kind == Cmd && !e.Done && e.CallID == done.CallID {
 			done.At = e.At
@@ -197,7 +138,7 @@ func (p *Phase) answerCmd(done Event) bool {
 	return false
 }
 
-func (run *Run) append(event Event) {
+func appendEvent(run *Run, event Event) {
 	if event.Kind == Skill {
 		run.Phases = append(run.Phases, Phase{Skill: event.Tool, Note: event.Detail, At: event.At})
 		return

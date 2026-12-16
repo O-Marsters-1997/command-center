@@ -6,25 +6,16 @@ import (
 	"slices"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
 var ErrNoParseableLines = errors.New("no parseable lines")
 
-type RunMetrics struct {
-	Weight     float64                      `json:"-"`
-	Requests   []RequestUsage               `json:"-"`
-	Wall       option.Option[time.Duration] `json:"wall"`
-	Turns      int                          `json:"turns"`
-	Input      int64                        `json:"input"`
-	CacheWrite int64                        `json:"cache_write"`
-	CacheRead  int64                        `json:"cache_read"`
-	Output     int64                        `json:"output"`
-	Tools      map[string]int               `json:"tools"`
-	Skills     []string                     `json:"skills,omitempty"`
-	Phases     []PhaseTokens                `json:"phases,omitempty"`
-	InFlight   []string                     `json:"in_flight,omitempty"`
-}
+type (
+	RunMetrics  = harness.RunMetrics
+	PhaseTokens = harness.PhaseTokens
+)
 
 type taskLedger struct {
 	labels   map[string]string
@@ -66,12 +57,6 @@ func (t *taskLedger) inFlight() []string {
 		}
 	}
 	return labels
-}
-
-type PhaseTokens struct {
-	Skill     string  `json:"skill"`
-	Tokens    int64   `json:"tokens"`
-	WeightUSD float64 `json:"weight"`
 }
 
 func ParseLastMessage(logPath string) (option.Option[string], error) {

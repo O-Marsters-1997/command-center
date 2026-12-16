@@ -40,7 +40,7 @@ Solid app, and `packages/ui` and `packages/wire` are the shared TS
   and the `loop` and `web` shells.
 - `services/reconcile/{derive,delivery,workflow}`: pure decisions. **Only `derive` derives**
   ([ADR 10](docs/adr/0010-only-derive-derives.md)); it imports `delivery` and `workflow`, never the
-  reverse, and otherwise only `spend`, `verdict` and `kernel`. `agentlog` parses agent transcripts.
+  reverse, and otherwise only `spend`, `verdict` and `kernel`. `adapter/harness/claude/agentlog` parses agent transcripts.
   `services/insights/derive` is a leaf deriving the insights page from merged-ticket facts; `services/insights/store` reads those facts.
 - `loop`: the tick loop. **The loop is the only writer of reconciled state**
   ([ADR 8](docs/adr/0008-the-loop-owns-reconciled-state.md)); verbs queue intents for it.
