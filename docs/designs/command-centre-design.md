@@ -9,9 +9,9 @@ and never written.
 
 Product framing lives in `PRODUCT.md`, terms in `CONTEXT.md`; this document is the mechanism.
 Where it disagrees with an ADR, the ADR is the decision. Of
-`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`, the bindings are built and
-the planner and plan gate are planned, so they are not described as built here. A launch pins
-a workflow revision, and each revision carries the content hash ADR 2 calls the bundle's hash.
+`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`, the bindings are built; the
+planner and plan gate are planned and not described as built here. A launch pins a workflow
+revision, and each revision carries the content hash ADR 2 calls the bundle's hash.
 
 A local app that takes a DAG of tickets across several repos and dispatches each to a factory
 inside its own worktree, delivering the result as a reviewable pull request. **The user
@@ -180,7 +180,7 @@ open-blocker dependent to `blocked` in one tick.
 
     This step touches nothing outside an active launch. The tick never adds a task, never
     reads a tracker, never starts a ticket's first run twice; every re-run is a user verb.
-    Later steps are not new launches: they are `Run(step)` outcomes of the same pinned factory.
+    Later steps are `Run(step)` outcomes of the same pinned factory, not new launches.
 
 ### Act — execute the plan
 
@@ -287,9 +287,8 @@ unconditional comparison would make `base moved` the steady state of every root 
    head branches. Not a fast-forward → `needs you`; the app never rewrites history.
 3. `git merge origin/<base_branch>`. **Conflict → `refresh conflicted`**: the worktree is
    left mid-merge, the verb is `abort` (`git merge --abort`), and the worktree path is shown as
-   copy-paste text. The app composes no resolve prompt and has no resolve verb: resolving is
-   the owner's, in that worktree, or the factory's when the conflict reaches it as input
-   (§5a). A commit on the branch afterwards still passes `verify_command` before the push
+   copy-paste text. The app has no resolve verb and composes no resolve prompt: the owner
+   resolves in that worktree, or the factory does when the conflict reaches it as input (§5a). A commit on the branch afterwards still passes `verify_command` before the push
    step sees the tip (item 5).
 4. On success the local tip differs from the pushed tip, so **the push step delivers it**
    (§3.8).
