@@ -227,6 +227,9 @@ func (l *Loop) intake(ctx context.Context, in derive.Input, timing *tickTiming) 
 	if err := l.applyLaunchPauseIntents(ctx, in); err != nil {
 		return fmt.Errorf("launch pause: %w", err)
 	}
+	if err := l.advancePlans(ctx); err != nil {
+		return fmt.Errorf("plans: %w", err)
+	}
 	return nil
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/memory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
@@ -38,6 +39,10 @@ type reconciler interface {
 	RecordPrompt(ctx context.Context, runID derive.RunID, prompt string) error
 	RecordQuestion(ctx context.Context, runID derive.RunID, question string) error
 	InsertSessionRunSkeleton(ctx context.Context, r reconcile.RunSkeleton) (derive.RunID, string, error)
+	PlanJobs(ctx context.Context) ([]reconcile.PlanJob, error)
+	InsertPlanRun(ctx context.Context, planID int64, step workflow.StepName, ref workflow.Ref) (int64, error)
+	ProposePlan(ctx context.Context, id int64, file workflow.PlanFile) error
+	RefusePlan(ctx context.Context, id int64, reason string, at time.Time) error
 	InsertCutFailedRun(ctx context.Context, r reconcile.RunSkeleton, at time.Time) (derive.RunID, error)
 	ApplyLaunches(ctx context.Context, now time.Time) error
 	Withdraw(ctx context.Context, ticket derive.TicketURL, now time.Time, settled reconcile.Settlement) error

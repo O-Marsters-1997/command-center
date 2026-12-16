@@ -616,7 +616,7 @@ func (q *Queries) PendingIntents(ctx context.Context) ([]PendingIntentsRow, erro
 
 const pendingRunsAwaitingDisposition = `-- name: PendingRunsAwaitingDisposition :many
 SELECT id, ticket_id, kind, pgid, proc_started_at, baseline_sha, log_path, step, workflow, workflow_revision FROM runs
-WHERE pgid IS NOT NULL AND outcome IS NULL
+WHERE pgid IS NOT NULL AND outcome IS NULL AND plan_id IS NULL
 `
 
 type PendingRunsAwaitingDispositionRow struct {

@@ -30,6 +30,7 @@ type (
 	Event           = store.Event
 	ConflictPath    = store.ConflictPath
 	RefreshConflict = store.RefreshConflict
+	PlanRun         = store.PlanRun
 
 	ImportedTicket       = store.ImportedTicket
 	FeatureConflictError = store.FeatureConflictError

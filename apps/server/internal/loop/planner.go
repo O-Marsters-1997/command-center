@@ -1,0 +1,190 @@
+package loop
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
+)
+
+const (
+	planSpecFile = "spec.md"
+	planFile     = "plan.json"
+)
+
+func (l *Loop) planDir(planID int64) string {
+	return filepath.Join(l.ws.RunsDir, fmt.Sprintf("plan-%d", planID))
+}
+
+func (l *Loop) advancePlans(ctx context.Context) error {
+	jobs, err := l.reconcile.PlanJobs(ctx)
+	if err != nil {
+		return fmt.Errorf("load planning plans: %w", err)
+	}
+	for _, job := range jobs {
+		if err := l.advancePlan(ctx, job); err != nil {
+			return fmt.Errorf("plan %d of %s: %w", job.ID, job.Feature, err)
+		}
+	}
+	return nil
+}
+
+func (l *Loop) advancePlan(ctx context.Context, job reconcile.PlanJob) error {
+	if n := len(job.Runs); n > 0 && !job.Runs[n-1].Ended {
+		alive, failure, err := l.settlePlanRun(ctx, job.Runs[n-1])
+		switch {
+		case err != nil:
+			return err
+		case alive:
+			return nil
+		case failure != "":
+			return l.refusePlan(ctx, job, failure)
+		}
+	}
+	next := len(job.Runs)
+	switch {
+	case len(job.Planner) == 0:
+		return l.refusePlan(ctx, job, "the pinned workflow revision has no planner")
+	case next < len(job.Planner):
+		return l.spawnPlanStep(ctx, job, job.Planner[next])
+	}
+	return l.concludePlan(ctx, job)
+}
+
+func (l *Loop) settlePlanRun(ctx context.Context, run reconcile.PlanRun) (alive bool, failure string, err error) {
+	exit := option.None[int]()
+	if run.Pgid != 0 {
+		if alive, err = l.harness.Liveness(run.Pgid, run.StartedAt, l.clock.Now()); err != nil {
+			return false, "", fmt.Errorf("liveness for plan run %d: %w", run.ID, err)
+		}
+		if alive {
+			return true, "", nil
+		}
+		if code, ok := l.harness.Reap(run.Pgid); ok {
+			exit = option.Some(code)
+		}
+	}
+	switch {
+	case run.Pgid == 0:
+		failure = fmt.Sprintf("step %s never started", run.Step)
+	case exit.IsSome() && exit.Unwrap() != 0:
+		failure = fmt.Sprintf("step %s exited with code %d", run.Step, exit.Unwrap())
+	}
+	return false, failure, l.disposePlanRun(ctx, run.ID, exit, failure == "")
+}
+
+func (l *Loop) disposePlanRun(ctx context.Context, id int64, exit option.Option[int], passed bool) error {
+	outcome := derive.OutcomePassed
+	if !passed {
+		outcome = derive.OutcomeFailed
+	}
+	err := l.reconcile.RecordDisposition(ctx, reconcile.Disposition{
+		RunID: derive.RunID(id), Outcome: outcome, ExitCode: exit, Cost: option.Some(0.0), EndedAt: l.clock.Now(),
+	})
+	if err != nil {
+		return fmt.Errorf("record disposition for plan run %d: %w", id, err)
+	}
+	return nil
+}
+
+func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step workflow.Step) (err error) {
+	dir := l.planDir(job.ID)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("create scratch directory: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, planSpecFile), []byte(job.Spec), 0o600); err != nil {
+		return fmt.Errorf("write %s: %w", planSpecFile, err)
+	}
+	id, err := l.reconcile.InsertPlanRun(ctx, job.ID, step.Name, workflow.Ref{Name: job.Workflow, Revision: job.WorkflowRevision})
+	if err != nil {
+		return err
+	}
+	prompt := fmt.Sprintf("Plan the feature %s. Do your step now. The spec is %s in this directory.", job.Feature, planSpecFile)
+	promptPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.prompt", id))
+	systemPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.system.md", id))
+	logPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.jsonl", id))
+	for path, body := range map[string]string{promptPath: prompt, systemPath: agentSystemPrompt + "\n" + step.Prompt} {
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			return fmt.Errorf("write %s: %w", filepath.Base(path), err)
+		}
+	}
+	logFile, err := os.Create(logPath)
+	if err != nil {
+		return fmt.Errorf("open log for plan run %d: %w", id, err)
+	}
+	defer func() {
+		if closeErr := logFile.Close(); closeErr != nil {
+			err = errors.Join(err, fmt.Errorf("close log for plan run %d: %w", id, closeErr))
+		}
+	}()
+	model := step.Model
+	if model == "" {
+		model = config.AgentModel
+	}
+	spawned, spawnErr := l.harness.Spawn(ctx, harness.Spec{
+		WorktreePath: dir, SettingsPath: l.ws.SettingsPath, SystemPromptPath: systemPath, Model: model,
+		Tools: step.Tools, Prompt: prompt, PromptPath: promptPath, LogFile: logFile, OnExit: l.Nudge,
+	})
+	if spawnErr != nil {
+		if err := l.disposePlanRun(ctx, id, option.None[int](), false); err != nil {
+			return errors.Join(spawnErr, err)
+		}
+		return l.refusePlan(ctx, job, fmt.Sprintf("step %s did not start: %v", step.Name, spawnErr))
+	}
+	err = l.reconcile.RecordSpawn(ctx, reconcile.Spawn{
+		RunID: derive.RunID(id), Pgid: spawned.Pid, StartedAt: l.clock.Now(), LogPath: logPath,
+	})
+	if err != nil {
+		return fmt.Errorf("record spawn of plan run %d: %w", id, err)
+	}
+	return nil
+}
+
+func (l *Loop) concludePlan(ctx context.Context, job reconcile.PlanJob) error {
+	raw, err := os.ReadFile(filepath.Join(l.planDir(job.ID), planFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return l.refusePlan(ctx, job, "the planner wrote no "+planFile)
+	}
+	if err != nil {
+		return fmt.Errorf("read %s: %w", planFile, err)
+	}
+	var file workflow.PlanFile
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&file); err != nil {
+		return l.refusePlan(ctx, job, fmt.Sprintf("%s does not match the plan schema: %v", planFile, err))
+	}
+	if err := file.Validate(); err != nil {
+		return l.refusePlan(ctx, job, err.Error())
+	}
+	if err := l.reconcile.ProposePlan(ctx, job.ID, file); err != nil {
+		return err
+	}
+	l.removePlanDir(job.ID)
+	return nil
+}
+
+func (l *Loop) refusePlan(ctx context.Context, job reconcile.PlanJob, reason string) error {
+	if err := l.reconcile.RefusePlan(ctx, job.ID, reason, l.clock.Now()); err != nil {
+		return err
+	}
+	l.removePlanDir(job.ID)
+	return nil
+}
+
+func (l *Loop) removePlanDir(planID int64) {
+	if err := os.RemoveAll(l.planDir(planID)); err != nil {
+		l.logger.Warn("remove plan scratch directory", "plan_id", planID, "err", err)
+	}
+}
