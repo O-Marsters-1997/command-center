@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
@@ -102,6 +102,8 @@ type Deps struct {
 	Repos     *repos.Module
 	Clock     Clock
 	Runner    runner.Runner
+	Harness   harness.Harness
+	Logs      harness.Logs
 	Observe   ObserveFunc
 	Forge     forge
 	Worktrees worktrees
@@ -125,8 +127,8 @@ func New(d Deps) *Loop {
 	return &Loop{
 		logger: d.Logger, usage: d.Usage, memory: d.Memory, repos: d.Repos,
 		reconcile: d.Reconcile, insights: d.Insights, observe: d.Observe, clock: d.Clock, runner: d.Runner,
-		harness: claude.Harness{Runner: d.Runner, ProjectsDir: d.Config.ClaudeProjectsDir, Now: d.Clock.Now},
-		logs:    claude.Logs{},
+		harness: d.Harness,
+		logs:    d.Logs,
 		forge:   d.Forge, worktrees: d.Worktrees, notifier: d.Notifier,
 		validate: d.Validate, remoteOf: d.RemoteOf, board: d.Board,
 		cfg: d.Config, ws: d.Workspace,

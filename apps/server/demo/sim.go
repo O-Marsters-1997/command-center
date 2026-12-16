@@ -156,7 +156,7 @@ func NewSim(ctx context.Context, logger *slog.Logger, sc Scenario, assets fs.FS)
 		return nil, fmt.Errorf("write config: %w", err)
 	}
 	instance, err := server.New(logger, config.Env{Home: sb.root, UserConfigDir: sb.root, DataDir: sb.root}, server.Seams{
-		Clock: clock, Forge: forge, Runner: agent, Meter: NewMeter(agent), Resolve: trackerSource(issues),
+		Clock: clock, Forge: forge, Runner: agent, Harness: Harness{agent}, Logs: Logs{}, Meter: NewMeter(agent), Resolve: trackerSource(issues),
 		Assets: assets,
 	})
 	if err != nil {

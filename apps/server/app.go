@@ -20,6 +20,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/meter"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/notify"
@@ -63,15 +64,18 @@ type App struct {
 }
 
 type Seams struct {
-	Resolve  tracker.Resolver
-	Clock    loop.Clock
-	Observe  loop.ObserveFunc
-	Validate loop.ValidateFunc
-	RemoteOf loop.RemoteFunc
-	Forge    gh.Forge
-	Runner   runner.Runner
-	Meter    meter.Meter
-	Assets   fs.FS
+	Resolve     tracker.Resolver
+	Clock       loop.Clock
+	Observe     loop.ObserveFunc
+	Validate    loop.ValidateFunc
+	RemoteOf    loop.RemoteFunc
+	Forge       gh.Forge
+	Runner      runner.Runner
+	Harness     harness.Harness
+	WrapHarness func(harness.Harness) harness.Harness
+	Logs        harness.Logs
+	Meter       meter.Meter
+	Assets      fs.FS
 }
 
 func New(logger *slog.Logger, env config.Env, seams Seams) (*App, error) {
@@ -92,6 +96,9 @@ func open(logger *slog.Logger, env config.Env, seams Seams, locked bool) (app *A
 	if seams.Runner == nil {
 		seams.Runner = runner.ProcessRunner{}
 	}
+	if seams.Logs == nil {
+		seams.Logs = claude.Logs{}
+	}
 	if seams.Meter == nil {
 		seams.Meter = meter.PS{}
 	}
@@ -102,6 +109,14 @@ func open(logger *slog.Logger, env config.Env, seams Seams, locked bool) (app *A
 	cfg, err := config.Load(env)
 	if err != nil {
 		return nil, fmt.Errorf("load config: %w", err)
+	}
+	if seams.Harness == nil {
+		seams.Harness = claude.Harness{
+			Runner: seams.Runner, Command: cfg.AgentCommand, ProjectsDir: cfg.ClaudeProjectsDir, Now: seams.Clock.Now,
+		}
+	}
+	if seams.WrapHarness != nil {
+		seams.Harness = seams.WrapHarness(seams.Harness)
 	}
 	ws, err := config.ResolveWorkspace(cfg.DataDir)
 	if err != nil {
@@ -186,11 +201,11 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		seams.Observe = loop.NewObserver(reposModule, seams.Forge, cfg, logger)
 	}
 	readerSettings := view.ReaderSettings{BoardPollSeconds: cfg.BoardPollSeconds, SpendLimit5h: cfg.SpendLimit5h}
-	reader := view.NewReader(reconcileModule, claude.Logs{}, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
+	reader := view.NewReader(reconcileModule, seams.Logs, board, usageModule, memoryModule, reposModule, ws.DataDir, readerSettings)
 	insightsModule := insights.New(pool, reader, seams.Clock, logger)
 	lp := loop.New(loop.Deps{
 		Logger: logger, Usage: usageModule, Memory: memoryModule, Repos: reposModule, Reconcile: reconcileModule,
-		Insights: insightsModule, Clock: seams.Clock, Runner: seams.Runner, Observe: seams.Observe,
+		Insights: insightsModule, Clock: seams.Clock, Runner: seams.Runner, Harness: seams.Harness, Logs: seams.Logs, Observe: seams.Observe,
 		Forge: seams.Forge, Worktrees: git.Library{}, Notifier: notifier,
 		Validate: seams.Validate, RemoteOf: seams.RemoteOf, Board: board,
 		Config: cfg, Workspace: ws,
@@ -200,8 +215,8 @@ func (a *App) Connect(ctx context.Context) (err error) {
 		Logger: logger, Clock: seams.Clock, DataDir: ws.DataDir, Build: Build(), Nudger: lp.Nudger(), Disk: diskReadings,
 		SpendLimit5h: cfg.SpendLimit5h, BoardPollSeconds: cfg.BoardPollSeconds,
 		AgentCommand: cfg.AgentCommand, Hub: hub, Board: board, Assets: seams.Assets,
-		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Harness: claude.Harness{Runner: seams.Runner, ProjectsDir: cfg.ClaudeProjectsDir, Now: seams.Clock.Now}, Reconcile: reconcileModule,
-		Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, claude.Logs{}, logger),
+		Insights: insightsModule, Usage: usageModule, Statusline: usageModule, Harness: seams.Harness, Logs: seams.Logs, Reconcile: reconcileModule,
+		Factory: factoryModule, Review: reviewModule, Memory: memoryModule, Repos: reposModule, Transcripts: transcripts.New(reconcileModule, seams.Logs, logger),
 	})
 
 	a.pool = pool
