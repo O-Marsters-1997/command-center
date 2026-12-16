@@ -221,7 +221,7 @@ func launchFeatures(f frame) ([]viewkit.LaunchFeature, error) {
 	}
 	features := []viewkit.LaunchFeature{}
 	for feature, urls := range byFeature {
-		candidates, err := previewCandidates(urls, in)
+		candidates, err := previewCandidates(urls, in, unbound)
 		if err != nil {
 			return nil, fmt.Errorf("preview launch of feature %s: %w", feature, err)
 		}
@@ -293,17 +293,48 @@ func (r *Reader) Candidates(ctx context.Context, now time.Time, q url.Values) ([
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
-	candidates, err := previewCandidates(requested, in)
+	bind, err := r.binder(ctx, requested)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidInput, err)
+	}
+	candidates, err := previewCandidates(requested, in, bind)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
 	return candidates, nil
 }
 
-func previewCandidates(requested []string, in candidateInputs) ([]Candidate, error) {
-	rows, err := in.snap.Preview(derive.TicketURLs(requested), "")
+type rowBinder func(derive.PreviewRow) (derive.PreviewRow, error)
+
+func unbound(row derive.PreviewRow) (derive.PreviewRow, error) { return row, nil }
+
+func (r *Reader) binder(ctx context.Context, urls []string) (rowBinder, error) {
+	resolved, err := r.ResolveTickets(ctx, urls)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workflows: %w", err)
+	}
+	refs := make([]workflow.Ref, 0, len(resolved))
+	for _, res := range resolved {
+		refs = append(refs, res.Workflow)
+	}
+	byRef, err := r.reconcile.WorkflowRevisions(ctx, refs)
+	if err != nil {
+		return nil, err
+	}
+	return func(row derive.PreviewRow) (derive.PreviewRow, error) {
+		return row.Bind(byRef[resolved[string(row.Ticket.URL)].Workflow], "")
+	}, nil
+}
+
+func previewCandidates(requested []string, in candidateInputs, bind rowBinder) ([]Candidate, error) {
+	rows, err := in.snap.Preview(derive.TicketURLs(requested))
 	if err != nil {
 		return nil, fmt.Errorf("preview: %w", err)
+	}
+	for i := range rows {
+		if rows[i], err = bind(rows[i]); err != nil {
+			return nil, fmt.Errorf("bind %s: %w", rows[i].Ticket.URL, err)
+		}
 	}
 	stored := make(map[string]reconcile.Ticket, len(in.tickets))
 	for _, t := range in.tickets {
@@ -380,7 +411,11 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load candidate selection: %w", err)
 	}
-	candidates, err := previewCandidates(requested, in)
+	bind, err := r.binder(ctx, requested)
+	if err != nil {
+		return LaunchModal{}, err
+	}
+	candidates, err := previewCandidates(requested, in, bind)
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}
@@ -408,7 +443,11 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("load candidate inputs: %w", err)
 	}
-	candidates, err := previewCandidates(requested, in)
+	bind, err := r.binder(ctx, requested)
+	if err != nil {
+		return LaunchModal{}, err
+	}
+	candidates, err := previewCandidates(requested, in, bind)
 	if err != nil {
 		return LaunchModal{}, fmt.Errorf("preview candidates: %w", err)
 	}

@@ -99,7 +99,6 @@ const (
 var (
 	ErrArmedDependent = store.ErrArmedDependent
 
-	Compose       = workflow.Compose
 	ComposeBase   = workflow.ComposeBase
 	ComposeStep   = workflow.ComposeStep
 	ComposeAsking = workflow.ComposeAsking

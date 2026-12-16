@@ -357,7 +357,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		if session := sessionOf(wf, in.Passes[t.URL]); session != "" {
 			snap.sessions[t.URL] = session
 		}
-		if run.IsSome() && len(wf.Steps) != 1 {
+		if run.IsSome() {
 			fact := run.Unwrap()
 			fact.Next = option.Some(next)
 			run = option.Some(fact)
@@ -382,7 +382,7 @@ func (r Rules) Derive(in Input) Snapshot {
 				URL:               t.URL,
 				Unlock:            unlock,
 				Authorised:        authorised,
-				PromptHashMatches: authorised && membership.PromptHash == workflow.Hash(workflow.Compose(t)),
+				PromptHashMatches: authorised && membership.PromptHash == wf.Hash,
 				HasRun:            run.IsSome(),
 				ConflictedBase:    conflictedBase,
 				Next:              next,

@@ -1,8 +1,6 @@
 package workflow
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -33,19 +31,6 @@ func ParseEffort(s string) (Effort, error) {
 type AgentChoice struct {
 	Model  string
 	Effort option.Option[Effort]
-}
-
-func Compose(t Ticket) string {
-	prompt := "/implement " + string(t.URL)
-	if t.WorkedExampleBranch != "" {
-		prompt += fmt.Sprintf(
-			"\n\n## Worked example: %[1]s\n\nRead the diff:\n\n    git diff %[2]s...%[1]s",
-			t.WorkedExampleBranch, repo.DefaultBaseBranch)
-	}
-	if t.LaunchContext != "" {
-		prompt += "\n\n## Launch context\n\n" + t.LaunchContext
-	}
-	return prompt
 }
 
 func ComposeBase(t Ticket, baseBranch string, blockersMerged bool) string {
@@ -101,9 +86,4 @@ func (in Input) Section() string {
 	case InputNone:
 	}
 	return ""
-}
-
-func Hash(composed string) string {
-	sum := sha256.Sum256([]byte(composed))
-	return hex.EncodeToString(sum[:])
 }

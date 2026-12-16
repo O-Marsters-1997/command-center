@@ -8,6 +8,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/repo"
 )
 
 type StepName string
@@ -278,6 +279,10 @@ func ComposeStep(t Ticket, step Step, pass []StepRun) string {
 	var b strings.Builder
 	b.WriteString(step.Prompt)
 	fmt.Fprintf(&b, "\n\n## Ticket\n\n%s", t.URL)
+	if t.WorkedExampleBranch != "" {
+		fmt.Fprintf(&b, "\n\n## Worked example: %[1]s\n\nRead the diff:\n\n    git diff %[2]s...%[1]s",
+			t.WorkedExampleBranch, repo.DefaultBaseBranch)
+	}
 	if t.LaunchContext != "" {
 		b.WriteString("\n\n## Launch context\n\n" + t.LaunchContext)
 	}
