@@ -161,7 +161,13 @@ func TestWorkflowPass_v0(t *testing.T) {
 		t.Helper()
 		f := newLoopFixture(t)
 		url := f.Tickets[0].URL
-		launch := storepkg.LaunchRequest{Ticket: url, PromptHash: composeHash(url), Group: "g", At: testAt, Workflow: reconcile.WorkflowRef{Name: "v0", Revision: 1}}
+		launch := storepkg.LaunchRequest{
+			Ticket:     url,
+			PromptHash: composeHash(url),
+			Group:      "g",
+			At:         testAt,
+			Workflow:   reconcile.WorkflowRef{Name: "v0", Revision: 1},
+		}
 		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunch(%q): %v", url, err)
 		}
