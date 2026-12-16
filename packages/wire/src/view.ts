@@ -1299,7 +1299,6 @@ export interface SessionPage {
   awaiting_input: boolean;
   follow_up: boolean;
   fix_ci: boolean;
-  fix_ci_prompt: string;
   has_log: boolean;
   worked: transcripts.WorkedLine;
   machine: string;

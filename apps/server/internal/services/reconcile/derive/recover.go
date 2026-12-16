@@ -1,13 +1,6 @@
 package derive
 
-import (
-	"fmt"
-	"maps"
-	"slices"
-
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
-)
+import "fmt"
 
 const MaxAutoRounds = 2
 
@@ -58,9 +51,7 @@ func (s Snapshot) autoCandidate(e Entry) (AutoFollowUp, bool) {
 	if e.State != CIFailed || !ok {
 		return AutoFollowUp{}, false
 	}
-	checks := s.obs.PRs[e.Ticket.Ref()].Checks
-	red := e.RedChecks(checks)
-	if len(red) == 0 || slices.ContainsFunc(red, func(c workflow.RedCheck) bool { return checks[c.Name].Attempt <= 1 }) {
+	if len(e.RedChecks(s.obs.PRs[e.Ticket.Ref()].Checks)) == 0 {
 		return AutoFollowUp{}, false
 	}
 	return AutoFollowUp{Ticket: e.Ticket.URL, Cause: CauseCIFailed, Tip: push.PushedTip}, true
@@ -91,27 +82,4 @@ func (s Snapshot) AutoRemovals() []TicketURL {
 func (s Snapshot) Undoable(url TicketURL) bool {
 	e, ok := s.Entry(url)
 	return ok && e.State != PRMerged
-}
-
-type Rerun struct {
-	Ticket     TicketURL
-	LaunchID   int64
-	DetailsURL string
-}
-
-func (s Snapshot) Reruns() []Rerun {
-	var out []Rerun
-	for _, e := range s.Entries {
-		pr := s.obs.PRs[e.Ticket.Ref()]
-		if pr.State != Open {
-			continue
-		}
-		for _, name := range slices.Sorted(maps.Keys(pr.Checks)) {
-			c := pr.Checks[name]
-			if c.Attempt == 1 && ToVerdictCheckState(c) == verdict.Failure {
-				out = append(out, Rerun{Ticket: e.Ticket.URL, LaunchID: e.LaunchID, DetailsURL: c.DetailsURL})
-			}
-		}
-	}
-	return out
 }

@@ -128,8 +128,6 @@ func (r Row) FixCI() bool {
 	return r.State.FailingChecks() && r.FollowUpAvailable() && len(r.RedChecks) > 0
 }
 
-func (r Row) FixCIPrompt() string { return reconcile.ComposeFixCI(r.RedChecks) }
-
 func (r Row) AwaitingInput() bool { return r.State == derive.AwaitingInput }
 
 func (r Row) DetailID() string {

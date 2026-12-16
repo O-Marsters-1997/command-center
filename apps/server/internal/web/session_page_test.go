@@ -762,14 +762,6 @@ func TestSessionPage(t *testing.T) {
 		if !page.FixCI || !page.FollowUp {
 			t.Fatalf("fix CI = %t follow-up = %t, want both", page.FixCI, page.FollowUp)
 		}
-		for _, want := range []string{"lint", failingRunURL} {
-			if !strings.Contains(page.FixCIPrompt, want) {
-				t.Errorf("fix CI prompt = %q, want it to contain %q", page.FixCIPrompt, want)
-			}
-		}
-		if strings.Contains(page.FixCIPrompt, "unit") {
-			t.Errorf("fix CI prompt = %q, want only the failing checks", page.FixCIPrompt)
-		}
 		if len(page.Row.RedChecks) != 1 || page.Row.RedChecks[0].DetailsURL != failingRunURL {
 			t.Errorf("red checks = %+v, want the lint run", page.Row.RedChecks)
 		}

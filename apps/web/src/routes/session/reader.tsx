@@ -551,7 +551,7 @@ export function Dock(props: { page: SessionPage; verbs: Verbs }) {
 }
 
 export function VerbDialogs(props: { page: SessionPage; verbs: Verbs }) {
-  const [fixPrompt, setFixPrompt] = createSignal(() => props.page.fix_ci_prompt, { name: "fix-ci-prompt" });
+  const [fixPrompt, setFixPrompt] = createSignal("", { name: "fix-ci-prompt" });
   return (
     <>
       <Dialog open={props.verbs.confirming() !== null} title={props.verbs.confirming()?.confirm.title ?? "Confirm"} onClose={() => props.verbs.setConfirming(null)}>

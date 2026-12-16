@@ -62,6 +62,12 @@ func TestAutoFollowUp_CIFailed(t *testing.T) {
 		if !strings.Contains(spawns[0].Prompt, "boom") {
 			t.Errorf("prompt = %q, want it to carry the failed log", spawns[0].Prompt)
 		}
+		if !strings.Contains(spawns[0].Prompt, "## Failed CI") {
+			t.Errorf("prompt = %q, want the factory's CI input section", spawns[0].Prompt)
+		}
+		if n := len(f.Forge.Calls("Rerun")); n != 0 {
+			t.Errorf("Rerun calls = %d, want 0", n)
+		}
 		in, err := f.Store.PlanInput(t.Context())
 		if err != nil {
 			t.Fatalf("PlanInput: %v", err)
