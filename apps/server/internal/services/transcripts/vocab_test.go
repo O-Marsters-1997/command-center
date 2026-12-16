@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 )

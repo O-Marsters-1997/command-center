@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
