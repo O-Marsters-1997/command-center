@@ -24,11 +24,14 @@ const (
 
 // Spawn starts an agent as a process-group leader.
 // Go's exec.CommandContext kills only its leader on cancellation, not its subprocesses.
-func (ProcessRunner) Spawn(_ context.Context, cfg SpawnConfig) (SpawnResult, error) {
+func (r ProcessRunner) Spawn(_ context.Context, cfg SpawnConfig) (SpawnResult, error) {
 	if len(cfg.AgentCommand) == 0 {
 		return SpawnResult{}, errors.New("spawn agent: agent_command is empty")
 	}
-	argv := buildArgv(cfg)
+	argv := cfg.AgentCommand
+	if r.Argv != nil {
+		argv = r.Argv(cfg)
+	}
 	if len(argv) == 0 {
 		return SpawnResult{}, errors.New("spawn agent: agent_command builds an empty argv")
 	}
@@ -36,7 +39,11 @@ func (ProcessRunner) Spawn(_ context.Context, cfg SpawnConfig) (SpawnResult, err
 	cmd.Dir = cfg.WorktreePath
 	cmd.Stdout = cfg.LogFile
 	cmd.Stderr = cfg.LogFile
-	cmd.Env = append(append(stripAPIKey(os.Environ()), SpawnedRunEnv+"=1"), cfg.Env...)
+	environ := os.Environ()
+	if r.Environ != nil {
+		environ = r.Environ(environ)
+	}
+	cmd.Env = append(append(environ, SpawnedRunEnv+"=1"), cfg.Env...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 
 	if err := cmd.Start(); err != nil {
