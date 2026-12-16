@@ -84,6 +84,37 @@ func TestClassify(t *testing.T) {
 	}
 }
 
+func TestCheckPattern(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		pattern string
+		wantOK  bool
+	}{
+		{pattern: "go.mod", wantOK: true},
+		{pattern: "secrets/**", wantOK: true},
+		{pattern: "**/id_rsa", wantOK: true},
+		{pattern: ".env*", wantOK: true},
+		{pattern: "", wantOK: false},
+		{pattern: "*.pem", wantOK: false},
+		{pattern: "**/*.pem", wantOK: false},
+		{pattern: "config/secret*", wantOK: false},
+		{pattern: "**/keys/id_rsa", wantOK: false},
+		{pattern: "src/**/secret", wantOK: false},
+		{pattern: "/**", wantOK: false},
+		{pattern: "key?.txt", wantOK: false},
+		{pattern: "[ab].txt", wantOK: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.pattern, func(t *testing.T) {
+			t.Parallel()
+			if err := delivery.CheckPattern(tt.pattern); (err == nil) != tt.wantOK {
+				t.Errorf("CheckPattern(%q) = %v, want ok %v", tt.pattern, err, tt.wantOK)
+			}
+		})
+	}
+}
+
 func TestProtectedSection(t *testing.T) {
 	t.Parallel()
 

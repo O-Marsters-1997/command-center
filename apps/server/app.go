@@ -309,7 +309,7 @@ func (a *App) Run(ctx context.Context) error {
 
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("127.0.0.1", strconv.Itoa(a.cfg.Port)),
-		Handler:           a.Handler(),
+		Handler:           web.AllowHosts(a.cfg.Domain, a.Handler()),
 		ReadHeaderTimeout: 5 * time.Second,
 		// net/http Shutdown waits for active streams; cancel their request contexts first.
 		BaseContext: func(net.Listener) context.Context { return ctx },

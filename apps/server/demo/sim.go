@@ -24,6 +24,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/web"
 )
 
 const maxAgents = 4
@@ -286,7 +287,7 @@ func Serve(
 	defer cancel()
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           sim.app.Handler(),
+		Handler:           web.AllowHosts("", sim.app.Handler()),
 		ReadHeaderTimeout: 5 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}

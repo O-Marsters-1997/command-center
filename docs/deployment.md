@@ -16,6 +16,11 @@ everything to `127.0.0.1:7777`, the port the daemon binds by default
 story: no certificate handling, no bind-address config and no proxy-header code live in the daemon.
 The daemon always binds `127.0.0.1`, so Caddy is the only thing that listens on a public interface.
 
+The daemon answers only requests whose `Host` is `localhost`, `127.0.0.1`, `[::1]` or the Caddy
+domain, on any port, and refuses the rest with 421 so a DNS-rebound page cannot reach it. It reads
+the domain from the `domain` key in `<data dir>/config.toml`, else from `CC_DOMAIN`. launchd does not
+pass a shell's environment to `ccx serve`, so set the key on a machine running the LaunchAgent.
+
 ## The daemon never trusts the proxy
 
 Nothing in the daemon reads `X-Forwarded-For` or `RemoteAddr`, and there is no login: it trusts the

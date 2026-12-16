@@ -84,6 +84,8 @@ all_of = [{ success = "Lint" }, { any_of = [{ success = "A" }, { author = "bot" 
 			{"unknown insights key", "[insights]\nrollup_checks = [\"a\"]\nrollup = [\"b\"]\n", 3},
 			{"invalid raise", "stacking = true\nraise = \"sometimes\"\n", 2},
 			{"invalid predicate", "stacking = true\n[checks]\nsuccess = \"a\"\nskipped = \"b\"\n", 2},
+			{"unsupported deny pattern", "stacking = true\ndeny = [\"go.mod\", \"*.pem\"]\n", 2},
+			{"unsupported protect pattern", "stacking = true\nprotect = [\"src/**/gen\"]\n", 2},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {

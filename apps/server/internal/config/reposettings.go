@@ -7,6 +7,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
 
@@ -99,6 +100,15 @@ func ParseRepoSettings(body string) (RepoSettings, error) {
 	default:
 		return RepoSettings{}, &SettingsParseError{
 			Line: lineOfKey(body, toml.Key{"raise"}), Err: fmt.Errorf("invalid raise %q: want auto or manual", settings.Raise),
+		}
+	}
+	for key, patterns := range map[string][]string{"deny": settings.Deny, "protect": settings.Protect} {
+		for _, pattern := range patterns {
+			if err := delivery.CheckPattern(pattern); err != nil {
+				return RepoSettings{}, &SettingsParseError{
+					Line: lineOfKey(body, toml.Key{key}), Err: fmt.Errorf("invalid %s: %w", key, err),
+				}
+			}
 		}
 	}
 	if err := validatePredicate(settings.Checks, true); err != nil {
