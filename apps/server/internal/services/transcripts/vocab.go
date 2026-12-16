@@ -3,7 +3,7 @@ package transcripts
 import (
 	"slices"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 )
 
@@ -26,21 +26,21 @@ func ParseLogFilter(s string) LogFilter {
 	return LogAll
 }
 
-func KindShown(mode LogFilter, k agentlog.Kind) bool {
+func KindShown(mode LogFilter, k harness.Kind) bool {
 	switch mode {
 	case LogSkills:
-		return k == agentlog.Skill
+		return k == harness.EventSkill
 	case LogTools:
-		return k == agentlog.Tool || k == agentlog.File || k == agentlog.Cmd || k == agentlog.Commit
+		return k == harness.EventTool || k == harness.EventFile || k == harness.EventCmd || k == harness.EventCommit
 	case LogFails:
-		return k == agentlog.Fail
+		return k == harness.EventFail
 	case LogFilterUnknown, LogAll:
 	}
 	return true
 }
 
-func EventShown(mode LogFilter, e agentlog.Event) bool {
-	if e.Kind == agentlog.Cmd && mode == LogFails {
+func EventShown(mode LogFilter, e harness.Event) bool {
+	if e.Kind == harness.EventCmd && mode == LogFails {
 		return cmdFailed(e)
 	}
 	return KindShown(mode, e.Kind)
@@ -56,6 +56,6 @@ func RecordShown(e reconcile.Event) bool {
 	return slices.Contains(shownRecords, e.Kind)
 }
 
-func RecordOf(e reconcile.Event) agentlog.Event {
-	return agentlog.Event{Kind: agentlog.Record, Tool: string(e.Kind), Detail: e.Detail}
+func RecordOf(e reconcile.Event) harness.Event {
+	return harness.Event{Kind: harness.EventRecord, Tool: string(e.Kind), Detail: e.Detail}
 }

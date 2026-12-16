@@ -45,6 +45,7 @@ type Deps struct {
 	Usage            view.Spender
 	Statusline       StatuslineRecorder
 	Harness          harness.Harness
+	Logs             harness.Logs
 	Reconcile        *reconcile.Module
 	Factory          *factory.Module
 	Review           *review.Module

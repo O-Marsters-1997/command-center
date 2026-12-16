@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -169,13 +169,13 @@ func TestStore_RecordDisposition(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
 			name    string
-			metrics option.Option[agentlog.RunMetrics]
+			metrics option.Option[harness.RunMetrics]
 			want    map[string]any
 		}{
 			{
 				name: "written alongside the outcome without cost or requests",
-				metrics: option.Some(agentlog.RunMetrics{
-					Weight: 1.5, Requests: []agentlog.RequestUsage{{Output: 9}},
+				metrics: option.Some(harness.RunMetrics{
+					Weight: 1.5, Requests: []harness.RequestUsage{{Output: 9}},
 					Wall: option.Some(2 * time.Second), Turns: 3, Input: 1, CacheWrite: 2, CacheRead: 3, Output: 4,
 					Tools: map[string]int{"Bash": 2},
 				}),
@@ -184,7 +184,7 @@ func TestStore_RecordDisposition(t *testing.T) {
 					"cache_read": 3.0, "output": 4.0, "tools": map[string]any{"Bash": 2.0},
 				},
 			},
-			{name: "NULL when never measured", metrics: option.None[agentlog.RunMetrics]()},
+			{name: "NULL when never measured", metrics: option.None[harness.RunMetrics]()},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {

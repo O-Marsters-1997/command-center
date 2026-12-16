@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
@@ -369,7 +370,7 @@ func (r *Reader) Session(
 	current := transcripts.LogSource{
 		Path: row.LogPath, Streaming: row.Alive, TicketURL: ticketURL, Records: records, Checks: row.Checks,
 	}
-	row.Log = transcripts.BuildLogDetail(current, transcripts.LogAll)
+	row.Log = transcripts.BuildLogDetail(r.logs, current, transcripts.LogAll)
 	if len(runs) > 0 && row.Log.PhaseCount == 0 {
 		if line, summary, ok := transcripts.StoredWorked(runs[len(runs)-1].Metrics); ok {
 			row.Log.Worked, row.Log.Summary = line, summary
@@ -381,7 +382,7 @@ func (r *Reader) Session(
 	}
 	turns := []SessionTurn{{Log: row.Log}}
 	if raw.IsNone() {
-		turns = buildTurns(row, runs)
+		turns = buildTurns(r.logs, row, runs)
 	}
 	steps, selected := buildSteps(runs, stepInputs{
 		live: worked, alive: row.Alive, factor: board.spent.Fits[spend.SevenDay].Factor, pick: ref.Run,
@@ -406,7 +407,7 @@ func (r *Reader) Session(
 	}
 	var rawLog transcripts.RawLog
 	if filter, ok := raw.Get(); ok {
-		if rawLog, err = transcripts.ReadRaw(row.LogPath, filter); err != nil {
+		if rawLog, err = transcripts.ReadRaw(r.logs, row.LogPath, filter); err != nil {
 			return SessionPage{}, fmt.Errorf("load raw log: %w", err)
 		}
 	}
@@ -645,7 +646,7 @@ func (s SessionInsights) RunRows() []RunRow {
 	return rows
 }
 
-func buildTurns(row Row, runs []reconcile.SessionRun) []SessionTurn {
+func buildTurns(logs harness.Logs, row Row, runs []reconcile.SessionRun) []SessionTurn {
 	if len(runs) < 2 {
 		turn := SessionTurn{Log: row.Log, Ask: row.Question}
 		if len(runs) == 1 {
@@ -661,7 +662,7 @@ func buildTurns(row Row, runs []reconcile.SessionRun) []SessionTurn {
 		turns[i].Ask = run.Question
 		if i != len(runs)-1 || run.LogPath != row.LogPath {
 			src := transcripts.LogSource{Path: run.LogPath, TicketURL: row.URL}
-			turns[i].Log = transcripts.BuildLogDetail(src, transcripts.LogAll)
+			turns[i].Log = transcripts.BuildLogDetail(logs, src, transcripts.LogAll)
 			turns[i].Log.StreamPath = ""
 		}
 		if i > 0 {

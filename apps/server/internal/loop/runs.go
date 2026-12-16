@@ -14,7 +14,6 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -193,8 +192,8 @@ func (l *Loop) disposeRun(
 		verdict = option.Some(step.Verdict(evidence))
 	}
 	cost := option.Some(0.0)
-	metrics := option.None[agentlog.RunMetrics]()
-	if m, ok := parseLog(logger, run.LogPath, "run metrics", agentlog.ParseMetrics); ok {
+	metrics := option.None[harness.RunMetrics]()
+	if m, ok := parseLog(logger, run.LogPath, "run metrics", l.logs.Metrics); ok {
 		cost = option.Some(m.Weight)
 		metrics = option.Some(m)
 	}

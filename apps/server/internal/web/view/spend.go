@@ -8,19 +8,20 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 type SpendCache struct {
+	logs    harness.Logs
 	mu      sync.Mutex
 	flight  singleflight.Group
 	settled map[string]int
 }
 
-func NewSpendCache() *SpendCache {
-	return &SpendCache{settled: make(map[string]int)}
+func NewSpendCache(logs harness.Logs) *SpendCache {
+	return &SpendCache{logs: logs, settled: make(map[string]int)}
 }
 
 func (c *SpendCache) Spend(path string) (int, error) {
@@ -41,8 +42,8 @@ func (c *SpendCache) Spend(path string) (int, error) {
 			return tokens, nil
 		}
 		c.mu.Unlock()
-		metrics, err := agentlog.ParseMetrics(path)
-		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, agentlog.ErrNoParseableLines) {
+		metrics, err := c.logs.Metrics(path)
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, harness.ErrNoParseableLines) {
 			return 0, nil
 		}
 		if err != nil {
@@ -62,7 +63,7 @@ func (c *SpendCache) Spend(path string) (int, error) {
 	return value.(int), nil
 }
 
-func tokensOf(metrics agentlog.RunMetrics) int {
+func tokensOf(metrics harness.RunMetrics) int {
 	var tokens int
 	for _, r := range metrics.Requests {
 		tokens += int(r.Input + r.CacheCreate + r.CacheRead + r.Output)

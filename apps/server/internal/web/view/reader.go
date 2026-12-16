@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/published"
@@ -201,6 +202,7 @@ var ErrInvalidInput = apperr.Invalid("invalid request")
 
 type Reader struct {
 	reconcile        *reconcile.Module
+	logs             harness.Logs
 	board            *published.Board
 	dataDir          string
 	spendLimit5h     int
@@ -260,11 +262,12 @@ type ReaderSettings struct {
 }
 
 func NewReader(
-	rec *reconcile.Module, board *published.Board, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
+	rec *reconcile.Module, logs harness.Logs, board *published.Board, spender Spender, mem *memorysvc.Module, repoSvc *repos.Module,
 	dataDir string, settings ReaderSettings,
 ) *Reader {
 	return &Reader{
 		reconcile:        rec,
+		logs:             logs,
 		board:            board,
 		usage:            spender,
 		memory:           mem,
@@ -272,7 +275,7 @@ func NewReader(
 		dataDir:          dataDir,
 		boardPollSeconds: settings.BoardPollSeconds,
 		spendLimit5h:     settings.SpendLimit5h,
-		spend:            NewSpendCache(),
+		spend:            NewSpendCache(logs),
 	}
 }
 

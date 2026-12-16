@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
@@ -445,7 +445,7 @@ type SessionRun struct {
 	Model    string
 	Outcome  string
 	Cost     option.Option[float64]
-	Metrics  option.Option[agentlog.RunMetrics]
+	Metrics  option.Option[harness.RunMetrics]
 	Started  option.Option[time.Time]
 }
 
@@ -459,14 +459,14 @@ func (s *Store) SessionRunsForTicket(ctx context.Context, ticketID string) ([]Se
 		run := SessionRun{
 			ID: row.ID, LogPath: row.LogPath, Message: row.Message, Question: row.Question,
 			Prompt: row.Prompt, Step: workflow.StepName(row.Step), Model: row.Model, Outcome: row.Outcome,
-			Cost: optFloat(row.CostUsd), Metrics: option.None[agentlog.RunMetrics](),
+			Cost: optFloat(row.CostUsd), Metrics: option.None[harness.RunMetrics](),
 			Started: option.None[time.Time](),
 		}
 		if row.ProcStartedAt.Valid {
 			run.Started = option.Some(row.ProcStartedAt.Time)
 		}
 		if string(row.Metrics) != "null" {
-			var m agentlog.RunMetrics
+			var m harness.RunMetrics
 			if err := json.Unmarshal(row.Metrics, &m); err != nil {
 				return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 			}
@@ -515,7 +515,7 @@ type TicketRun struct {
 	Outcome string
 	Ended   bool
 	Cost    option.Option[float64]
-	Metrics option.Option[agentlog.RunMetrics]
+	Metrics option.Option[harness.RunMetrics]
 }
 
 func (s *Store) TicketRuns(ctx context.Context, ticketID string) ([]TicketRun, error) {
@@ -531,10 +531,10 @@ func (s *Store) TicketRuns(ctx context.Context, ticketID string) ([]TicketRun, e
 		}
 		run := TicketRun{
 			ID: row.ID, Kind: kind, LogPath: row.LogPath, Message: row.Message, Prompt: row.Prompt,
-			Outcome: row.Outcome, Ended: row.Ended, Cost: optFloat(row.CostUsd), Metrics: option.None[agentlog.RunMetrics](),
+			Outcome: row.Outcome, Ended: row.Ended, Cost: optFloat(row.CostUsd), Metrics: option.None[harness.RunMetrics](),
 		}
 		if string(row.Metrics) != "null" {
-			var m agentlog.RunMetrics
+			var m harness.RunMetrics
 			if err := json.Unmarshal(row.Metrics, &m); err != nil {
 				return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
 			}
