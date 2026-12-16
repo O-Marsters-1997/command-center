@@ -125,6 +125,7 @@ type PlanRun struct {
 	StartedAt time.Time
 	LogPath   string
 	Ended     bool
+	Passed    bool
 }
 
 type PlanningPlan struct {
@@ -160,7 +161,7 @@ func (s *Store) PlanningPlans(ctx context.Context) ([]PlanningPlan, error) {
 		}
 		plans[i].Runs = append(plans[i].Runs, PlanRun{
 			ID: r.ID, Step: workflow.StepName(r.Step), Pgid: int(r.Pgid.Int64), StartedAt: r.ProcStartedAt.Time,
-			LogPath: r.LogPath.String, Ended: r.Outcome.Valid,
+			LogPath: r.LogPath.String, Ended: r.Outcome.Valid, Passed: r.Outcome.String == workflow.OutcomePassed.String(),
 		})
 	}
 	return plans, nil

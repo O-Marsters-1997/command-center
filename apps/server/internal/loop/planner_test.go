@@ -102,6 +102,38 @@ func TestLoop_RunOnce_plannerRun(t *testing.T) {
 	}
 }
 
+func TestLoop_RunOnce_plannerRetriesAStepThatNeverStarted(t *testing.T) {
+	t.Parallel()
+	f := newLoopFixture(t, withTickets())
+	if err := factory.New(cctest.Pool(f.Store)).ApplyBuiltins(t.Context()); err != nil {
+		t.Fatalf("ApplyBuiltins() = %v", err)
+	}
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, nil)
+	if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
+		t.Fatalf("StartPlan() = %v", err)
+	}
+	jobs, err := rec.PlanJobs(t.Context())
+	if err != nil || len(jobs) != 1 {
+		t.Fatalf("PlanJobs() = %d jobs, %v, want 1", len(jobs), err)
+	}
+	job := jobs[0]
+	if _, err := rec.InsertPlanRun(t.Context(), job.ID, job.Planner[0].Name, reconcile.WorkflowRef{
+		Name: job.Workflow, Revision: job.WorkflowRevision,
+	}); err != nil {
+		t.Fatalf("InsertPlanRun() = %v", err)
+	}
+
+	f.Tick(t)
+
+	if got := len(f.Fake.Spawns()); got != 1 {
+		t.Errorf("spawns = %d, want the first step started again once", got)
+	}
+	got, err := f.Store.LatestPlan(t.Context(), "feat")
+	if err != nil || got.State != workflow.PlanPlanning {
+		t.Errorf("LatestPlan() = %s, %v, want the plan still planning", got.State, err)
+	}
+}
+
 func planKeys(p storepkg.Plan) []string {
 	var keys []string
 	for _, tk := range p.File.Tickets {

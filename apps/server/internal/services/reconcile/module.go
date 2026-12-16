@@ -114,7 +114,7 @@ func (m *Module) CurrentWorkflow(ctx context.Context, name string) (workflow.Wor
 	}
 	w, ok := ws[name]
 	if !ok {
-		return workflow.Workflow{}, fmt.Errorf("workflow %q is not registered", name)
+		return workflow.Workflow{}, fmt.Errorf("workflow %q: %w", name, ErrUnknownWorkflow)
 	}
 	return w, nil
 }

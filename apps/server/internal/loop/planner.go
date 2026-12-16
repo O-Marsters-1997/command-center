@@ -40,6 +40,12 @@ func (l *Loop) advancePlans(ctx context.Context) error {
 }
 
 func (l *Loop) advancePlan(ctx context.Context, job reconcile.PlanJob) error {
+	next := 0
+	for _, r := range job.Runs {
+		if r.Passed {
+			next++
+		}
+	}
 	if n := len(job.Runs); n > 0 && !job.Runs[n-1].Ended {
 		alive, failure, err := l.settlePlanRun(ctx, job.Runs[n-1])
 		switch {
@@ -49,9 +55,10 @@ func (l *Loop) advancePlan(ctx context.Context, job reconcile.PlanJob) error {
 			return nil
 		case failure != "":
 			return l.refusePlan(ctx, job, failure)
+		case job.Runs[n-1].Pgid != 0:
+			next++
 		}
 	}
-	next := len(job.Runs)
 	switch {
 	case len(job.Planner) == 0:
 		return l.refusePlan(ctx, job, "the pinned workflow revision has no planner")
@@ -76,8 +83,10 @@ func (l *Loop) settlePlanRun(ctx context.Context, run reconcile.PlanRun) (alive 
 	}
 	switch {
 	case run.Pgid == 0:
-		failure = fmt.Sprintf("step %s never started", run.Step)
-	case exit.IsSome() && exit.Unwrap() != 0:
+		return false, "", l.disposePlanRun(ctx, run.ID, exit, false)
+	case exit.IsNone():
+		failure = fmt.Sprintf("step %s ended without a recorded exit status", run.Step)
+	case exit.Unwrap() != 0:
 		failure = fmt.Sprintf("step %s exited with code %d", run.Step, exit.Unwrap())
 	}
 	return false, failure, l.disposePlanRun(ctx, run.ID, exit, failure == "")
@@ -105,6 +114,9 @@ func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step re
 	if err := os.WriteFile(filepath.Join(dir, planSpecFile), []byte(job.Spec), 0o600); err != nil {
 		return fmt.Errorf("write %s: %w", planSpecFile, err)
 	}
+	if err := os.Remove(filepath.Join(dir, planFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("clear %s: %w", planFile, err)
+	}
 	pinned := reconcile.WorkflowRef{Name: job.Workflow, Revision: job.WorkflowRevision}
 	id, err := l.reconcile.InsertPlanRun(ctx, job.ID, step.Name, pinned)
 	if err != nil {
@@ -114,10 +126,11 @@ func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step re
 	promptPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.prompt", id))
 	systemPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.system.md", id))
 	logPath := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.jsonl", id))
-	for path, body := range map[string]string{promptPath: prompt, systemPath: agentSystemPrompt + "\n" + step.Prompt} {
-		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
-			return fmt.Errorf("write %s: %w", filepath.Base(path), err)
-		}
+	if err := os.WriteFile(promptPath, []byte(prompt), 0o600); err != nil {
+		return fmt.Errorf("write prompt for plan run %d: %w", id, err)
+	}
+	if err := os.WriteFile(systemPath, []byte(agentSystemPrompt+"\n"+step.Prompt), 0o600); err != nil {
+		return fmt.Errorf("write system prompt for plan run %d: %w", id, err)
 	}
 	logFile, err := os.Create(logPath)
 	if err != nil {

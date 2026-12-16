@@ -11,7 +11,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/workflow"
 )
 
-var ErrNoPlanner = errors.New("the workflow has no planner")
+var (
+	ErrNoPlanner       = errors.New("the workflow has no planner")
+	ErrUnknownWorkflow = errors.New("the workflow is not registered")
+)
 
 type PlanJob struct {
 	store.PlanningPlan

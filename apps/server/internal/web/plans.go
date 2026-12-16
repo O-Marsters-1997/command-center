@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -33,11 +34,13 @@ func (s *Server) handlePlanStart(w http.ResponseWriter, r *http.Request) error {
 		return handlers.Errorf(http.StatusBadRequest, "a plan needs a feature, a spec and its reference")
 	}
 	id, version, err := s.reconcile.StartPlan(r.Context(), in.Feature, in.SpecRef, in.Spec, in.Workflow, s.clock.Now())
-	if errors.Is(err, reconcile.ErrNoPlanner) {
+	switch {
+	case errors.Is(err, reconcile.ErrNoPlanner):
 		return handlers.Errorf(http.StatusUnprocessableEntity, "%v", err)
-	}
-	if err != nil {
+	case errors.Is(err, reconcile.ErrUnknownWorkflow):
 		return handlers.Errorf(http.StatusBadRequest, "%v", err)
+	case err != nil:
+		return fmt.Errorf("start plan for %s: %w", in.Feature, err)
 	}
 	return writeJSON(w, planStarted{ID: id, Feature: in.Feature, Version: version})
 }
