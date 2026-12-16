@@ -73,6 +73,11 @@ linters:
               desc: agentlog parses logs without SQL
             - pkg: net/http
               desc: agentlog parses logs without HTTP
+        agentlog-in-claude:
+          files: ["$all", "!**/internal/adapter/harness/claude/**"]
+          deny:
+            - pkg: github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog
+              desc: only adapter/harness/claude parses Claude output (ADR 4)
         verdict-pure:
           files: ["**/internal/verdict/**", "!$test"]
           list-mode: strict

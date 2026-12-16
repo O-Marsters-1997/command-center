@@ -11,24 +11,13 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 )
 
 var testEnv = config.Env{Home: "/home/test", UserConfigDir: "/home/test/.config"}
 
-var defaultAgentCommand = []string{
-	"claude", "-p", "{prompt}",
-	"--output-format", "stream-json", "--verbose",
-	"--settings", "{settings}",
-	"--append-system-prompt-file", "{system_prompt}",
-	"--permission-mode", "auto",
-	"--strict-mcp-config",
-	"--mcp-config", "{mcp_config}",
-	"--model", "{model}",
-	"--effort", "{effort}",
-	"{tools}",
-	"{session}",
-}
+var defaultAgentCommand = claude.DefaultCommand
 
 func writeConfig(t *testing.T, body string, env config.Env) config.Env {
 	t.Helper()
