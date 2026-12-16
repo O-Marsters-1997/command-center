@@ -62,6 +62,7 @@ type Module struct {
 type WorkflowSource interface {
 	Workflows(ctx context.Context) (map[string]workflow.Workflow, error)
 	Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error)
+	Resolve(ctx context.Context, subjects []factory.Subject) ([]factory.Resolution, error)
 }
 
 type staticWorkflows map[string]workflow.Workflow
@@ -76,6 +77,17 @@ func (s staticWorkflows) Revisions(_ context.Context, refs []workflow.Ref) (map[
 	out := make(map[workflow.Ref]workflow.Workflow, len(refs))
 	for _, w := range s {
 		out[w.Ref] = w
+	}
+	return out, nil
+}
+
+func (s staticWorkflows) Resolve(_ context.Context, subjects []factory.Subject) ([]factory.Resolution, error) {
+	out := make([]factory.Resolution, len(subjects))
+	for i, subject := range subjects {
+		var err error
+		if out[i], err = factory.Resolve(nil, s, subject); err != nil {
+			return nil, fmt.Errorf("resolve builtin workflow: %w", err)
+		}
 	}
 	return out, nil
 }
@@ -106,6 +118,23 @@ func (m *Module) CurrentWorkflows(ctx context.Context) ([]workflow.Ref, error) {
 	}
 	slices.SortFunc(refs, func(a, b workflow.Ref) int { return strings.Compare(a.Name, b.Name) })
 	return refs, nil
+}
+
+func (m *Module) ResolveWorkflow(ctx context.Context, subject factory.Subject) (workflow.Workflow, error) {
+	resolved, err := m.workflows.Resolve(ctx, []factory.Subject{subject})
+	if err != nil {
+		return workflow.Workflow{}, fmt.Errorf("resolve workflow binding: %w", err)
+	}
+	ref := resolved[0].Workflow
+	ws, err := m.workflows.Revisions(ctx, []workflow.Ref{ref})
+	if err != nil {
+		return workflow.Workflow{}, fmt.Errorf("read workflow %s r%d: %w", ref.Name, ref.Revision, err)
+	}
+	w, ok := ws[ref]
+	if !ok {
+		return workflow.Workflow{}, fmt.Errorf("workflow %s r%d: %w", ref.Name, ref.Revision, ErrUnknownWorkflow)
+	}
+	return w, nil
 }
 
 func (m *Module) CurrentWorkflow(ctx context.Context, name string) (workflow.Workflow, error) {

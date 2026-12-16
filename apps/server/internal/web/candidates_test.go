@@ -151,7 +151,7 @@ func TestCandidatesJSON(t *testing.T) {
 			URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x",
 		})
 		if err := store.QueueLaunch(ctx, storepkg.LaunchRequest{
-			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", At: testNow,
+			Ticket: "sandbox://CC-1", PromptHash: "hash-1", Group: "group-a", Workflow: reconciletest.DefaultRef, At: testNow,
 		}); err != nil {
 			t.Fatalf("QueueLaunchIntent(sandbox://CC-1): %v", err)
 		}

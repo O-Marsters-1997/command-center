@@ -33,7 +33,7 @@ var fixRef = workflow.Ref{Name: "v1", Revision: 1}
 func pinFixWorkflow(t *testing.T, store *storepkg.Store, ticketURL string, at time.Time) {
 	t.Helper()
 	launch := storepkg.LaunchRequest{
-		Ticket: ticketURL, PromptHash: "hash-1", Group: "group-" + ticketURL, At: at, Workflow: fixRef.Name,
+		Ticket: ticketURL, PromptHash: "hash-1", Group: "group-" + ticketURL, At: at, Workflow: fixRef,
 	}
 	if err := store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunch(%q): %v", ticketURL, err)
@@ -130,6 +130,55 @@ func TestPush(t *testing.T) {
 		f.tick(t)
 		if got := reconciletest.Events(t, f.Store, "push_refused"); len(got) != 1 || got[0].TicketURL != f.Ticket.URL {
 			t.Errorf("push_refused events after two ticks = %+v, want one for %s", got, f.Ticket.URL)
+		}
+	})
+
+	t.Run("refuses a denied path whatever its name or history", func(t *testing.T) {
+		t.Parallel()
+		tests := []struct {
+			name   string
+			commit func(t *testing.T, worktree string)
+			want   string
+		}{
+			{
+				name: "non-ASCII name",
+				commit: func(t *testing.T, worktree string) {
+					t.Helper()
+					gittest.Commit(t, worktree, ".envé", "secret\n")
+				},
+				want: ".envé",
+			},
+			{
+				name: "added then deleted",
+				commit: func(t *testing.T, worktree string) {
+					t.Helper()
+					gittest.Commit(t, worktree, ".npmrc", "secret\n")
+					gittest.Run(t, worktree, "rm", "-q", ".npmrc")
+					gittest.Run(t, worktree, "commit", "-q", "-m", "drop secret")
+				},
+				want: ".npmrc",
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				f := newPushFixture(t)
+				tt.commit(t, f.Worktree)
+				f.seedAgentPush(t)
+				f.tick(t)
+
+				if gittest.HasRef(t, f.Origin, "refs/heads/cc-1") {
+					t.Error("origin has cc-1, want nothing pushed")
+				}
+				facts, err := f.Store.PushFacts(t.Context())
+				if err != nil {
+					t.Fatalf("PushFacts: %v", err)
+				}
+				fact := facts[derive.TicketURL(f.Ticket.URL)]
+				if !fact.Refused || len(fact.Denied) != 1 || fact.Denied[0].Path != tt.want {
+					t.Errorf("PushFacts() = %+v, want refused at %s", fact, tt.want)
+				}
+			})
 		}
 	})
 

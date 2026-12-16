@@ -165,7 +165,7 @@ func (l *Loop) reRunOne(
 	ctx context.Context, snap derive.Snapshot, t *tick, ticket reconcile.Ticket, entry derive.Entry, baseBranch string,
 ) (handled, error) {
 	launched, promptHash := entry.Ticket, entry.PromptHash
-	begin, err := l.startOf(ctx, t, entry)
+	begin, err := l.reRunStart(ctx, t, ticket, entry)
 	if err != nil {
 		return handled{}, err
 	}

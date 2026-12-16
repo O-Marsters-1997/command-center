@@ -24,6 +24,7 @@ type launchPayload struct {
 	Context    string               `json:"context"`
 	Choice     workflow.AgentChoice `json:"choice"`
 	Workflow   string               `json:"workflow"`
+	Revision   int                  `json:"workflow_revision"`
 }
 
 func choiceColumns(c workflow.AgentChoice) (model, effort sql.NullString) {
@@ -41,7 +42,8 @@ func choiceFrom(model, effort sql.NullString) workflow.AgentChoice {
 
 func (s *Store) QueueLaunch(ctx context.Context, l LaunchRequest) error {
 	payload, err := json.Marshal(launchPayload{
-		PromptHash: l.PromptHash, Group: l.Group, Context: l.Context, Choice: l.Choice, Workflow: l.Workflow,
+		PromptHash: l.PromptHash, Group: l.Group, Context: l.Context, Choice: l.Choice,
+		Workflow: l.Workflow.Name, Revision: l.Workflow.Revision,
 	})
 	if err != nil {
 		return fmt.Errorf("encode launch intent payload for %s: %w", l.Ticket, err)
@@ -69,11 +71,12 @@ func (s *Store) ApplyLaunches(ctx context.Context, now time.Time) error {
 }
 
 type pendingIntent struct {
+	id         int64
 	ticketID   string
 	promptHash string
 	context    string
 	choice     workflow.AgentChoice
-	workflow   string
+	workflow   workflow.Ref
 }
 
 func claimLaunchIntents(
@@ -97,8 +100,9 @@ func claimLaunchIntents(
 		}
 		groups[payload.Group] = append(groups[payload.Group],
 			pendingIntent{
-				ticketID: row.TicketID, promptHash: payload.PromptHash,
-				context: payload.Context, choice: payload.Choice, workflow: payload.Workflow,
+				id: row.ID, ticketID: row.TicketID, promptHash: payload.PromptHash,
+				context: payload.Context, choice: payload.Choice,
+				workflow: workflow.Ref{Name: payload.Workflow, Revision: payload.Revision},
 			})
 	}
 	return groups, order, nil
@@ -106,9 +110,14 @@ func claimLaunchIntents(
 
 func insertLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []pendingIntent) error {
 	model, effort := choiceColumns(members[0].choice)
+	ref := members[0].workflow
 	launchID, err := q.InsertLaunch(ctx, sqlc.InsertLaunchParams{
-		CreatedAt: at, Context: members[0].context, Model: model, Effort: effort, Workflow: members[0].workflow,
+		CreatedAt: at, Context: members[0].context, Model: model, Effort: effort,
+		Workflow: ref.Name, WorkflowRevision: int32(ref.Revision),
 	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return refuseLaunch(ctx, q, at, members)
+	}
 	if err != nil {
 		return fmt.Errorf("insert launch: %w", err)
 	}
@@ -134,6 +143,29 @@ func insertLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []
 	detail := fmt.Sprintf("launch %d authorised with %d member(s)", launchID, len(members))
 	if err := q.InsertLaunchEvent(ctx, sqlc.InsertLaunchEventParams{At: at, Detail: detail}); err != nil {
 		return fmt.Errorf("append launch event: %w", err)
+	}
+	return nil
+}
+
+func refuseLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []pendingIntent) error {
+	ref := members[0].workflow
+	detail := fmt.Sprintf("launch refused: workflow %s r%d is not published; launch again to resolve afresh",
+		ref.Name, ref.Revision)
+	ids := make([]int64, len(members))
+	for i, m := range members {
+		ids[i] = m.id
+	}
+	encodedIDs, err := encodeJSON("refused launch intents", ids)
+	if err != nil {
+		return err
+	}
+	if err := q.RefuseLaunchIntents(ctx, sqlc.RefuseLaunchIntentsParams{
+		Detail: notNull(detail), At: notNullTime(at), Ids: encodedIDs,
+	}); err != nil {
+		return fmt.Errorf("refuse %d launch intents: %w", len(members), err)
+	}
+	if err := q.InsertLaunchEvent(ctx, sqlc.InsertLaunchEventParams{At: at, Detail: detail}); err != nil {
+		return fmt.Errorf("append launch refusal event: %w", err)
 	}
 	return nil
 }

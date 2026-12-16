@@ -35,7 +35,9 @@ func noOpObserveIn(context.Context, derive.Input) (derive.Observation, error) {
 
 func authoriseTicket(t *testing.T, store *storepkg.Store, ticketURL, hash string, at time.Time) {
 	t.Helper()
-	launch := storepkg.LaunchRequest{Ticket: ticketURL, PromptHash: hash, Group: "group-" + ticketURL, At: at}
+	launch := storepkg.LaunchRequest{
+		Ticket: ticketURL, PromptHash: hash, Group: "group-" + ticketURL, Workflow: reconciletest.DefaultRef, At: at,
+	}
 	if err := store.QueueLaunch(t.Context(), launch); err != nil {
 		t.Fatalf("QueueLaunchIntent(%q): %v", ticketURL, err)
 	}
@@ -230,7 +232,7 @@ func TestLaunch(t *testing.T) {
 		const launchContext = "prefer table tests"
 		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
 		launch := storepkg.LaunchRequest{
-			Ticket: url, Group: "g", At: testAt, Context: launchContext, Choice: choice,
+			Ticket: url, Group: "g", At: testAt, Context: launchContext, Choice: choice, Workflow: reconciletest.DefaultRef,
 			PromptHash: workflow.Hash(workflow.Compose(derive.Ticket{URL: derive.TicketURL(url), LaunchContext: launchContext})),
 		}
 		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
