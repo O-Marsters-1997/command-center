@@ -3,7 +3,7 @@ layer: 'automation'
 
 tasks:
   test:
-    command: 'go test -tags=e2e ./apps/server/e2e/...'
+    script: 'go test -tags=e2e ./apps/server/e2e'
     deps: ['cc:build']
     inputs:
       - '/apps/server/**/*'
