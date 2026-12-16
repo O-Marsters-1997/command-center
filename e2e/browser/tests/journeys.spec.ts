@@ -40,6 +40,39 @@ test("the rail survives navigation", async ({ page }) => {
   expect(await board.rail.isMarked()).toBe(true);
 });
 
+test("settings opens over the page and closes back to it without remounting either", async ({ page }) => {
+  const board = new BoardPage(page);
+  await board.goto();
+  await expect(board.rail.links.first()).toBeVisible();
+  await board.rail.markNode();
+  const main = page.locator("#main");
+  await main.evaluate((el) => Object.assign(el, { sameNode: true }));
+
+  await page.evaluate(() => {
+    const a = Object.assign(document.createElement("a"), { href: "/settings", textContent: "open settings" });
+    document.body.append(a);
+    a.click();
+  });
+  const overlay = page.locator("[data-component=overlay]");
+  await expect(overlay).toBeVisible();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.keyboard.press("Escape");
+  await expect(overlay).toHaveCount(0);
+  await expect(page).toHaveURL(/\/tickets$/);
+
+  expect(await board.rail.isMarked()).toBe(true);
+  expect(await main.evaluate((el) => "sameNode" in el)).toBe(true);
+});
+
+test("loading /settings directly shows the overlay and Escape leaves it", async ({ page }) => {
+  await page.goto("/settings");
+  const overlay = page.locator("[data-component=overlay]");
+  await expect(overlay).toBeVisible();
+  await expect(new BoardPage(page).rail.root).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(overlay).toHaveCount(0);
+});
+
 test("the rail groups sessions and the collapse survives a reload", async ({ page }) => {
   const board = new BoardPage(page);
   await board.goto();

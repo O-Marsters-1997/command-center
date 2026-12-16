@@ -26,6 +26,9 @@ const candidate = (over: Partial<Candidate> & { url: string }): Candidate => ({
   prompt_hash: `hash-${over.url}`,
   meta: "acme/alpha",
   blocked_by: [],
+  initially_ticked: true,
+  launch_blockers: [],
+  dependents: [],
   workflow: { name: "v1", revision: 3, bound_by: "project" },
   ...over,
 });
@@ -54,9 +57,9 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
   workflow: "default",
   launches: [{ name: "v1", revision: 3, bound_by: "project" }],
   candidates: [
-    candidate({ url: "a" }),
-    candidate({ url: "b", label: "on unlock", blocked_by: ["a"] }),
-    candidate({ url: "c", label: "refused", reason: "base conflicted" }),
+    candidate({ url: "a", dependents: ["b"] }),
+    candidate({ url: "b", label: "on unlock", blocked_by: ["a"], launch_blockers: ["a"] }),
+    candidate({ url: "c", label: "refused", reason: "base conflicted", initially_ticked: false }),
   ],
   ...over,
 });

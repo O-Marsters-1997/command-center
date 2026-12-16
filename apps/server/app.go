@@ -94,7 +94,7 @@ func open(logger *slog.Logger, env config.Env, seams Seams, locked bool) (app *A
 		seams.Forge = gh.CLI{}
 	}
 	if seams.Runner == nil {
-		seams.Runner = runner.ProcessRunner{}
+		seams.Runner = runner.ProcessRunner{Argv: claude.Argv, Environ: claude.Environ}
 	}
 	if seams.Logs == nil {
 		seams.Logs = claude.Logs{}

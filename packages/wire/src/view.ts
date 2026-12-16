@@ -187,6 +187,7 @@ export interface Row {
   merge_order: number /* int */;
   refusal: string;
   blocking: string[];
+  wave_depth: number /* int */;
   locked_behind: number /* int */;
   after: string[];
   unlocks: string[];
@@ -236,6 +237,9 @@ export interface Candidate {
   prompt_hash: string;
   meta: string;
   blocked_by: string[];
+  initially_ticked: boolean;
+  launch_blockers: string[];
+  dependents: string[];
   workflow: WorkflowRef;
 }
 export interface LaunchSection {

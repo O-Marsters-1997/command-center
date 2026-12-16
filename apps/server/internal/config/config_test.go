@@ -31,7 +31,7 @@ func writeConfig(t *testing.T, body string, env config.Env) config.Env {
 func withRequiredParts(head ...string) []string {
 	return append(slices.Clone(head),
 		"--append-system-prompt-file", "{system_prompt}",
-		"--permission-mode", "auto",
+		claude.RequiredCommandParts[0], "auto",
 		"--model", "{model}",
 	)
 }
@@ -192,7 +192,7 @@ func TestLoad(t *testing.T) {
 		without := func(drop string) []string {
 			return slices.DeleteFunc(slices.Clone(complete), func(a string) bool { return a == drop })
 		}
-		for _, missing := range []string{"--permission-mode", "{system_prompt}", "{model}"} {
+		for _, missing := range claude.RequiredCommandParts {
 			t.Run(missing+" in agent_command", func(t *testing.T) {
 				t.Parallel()
 				_, err := config.Load(writeConfig(t, agentCommandLine(t, without(missing)), testEnv))
@@ -258,13 +258,16 @@ func TestLoad(t *testing.T) {
 			{"max_turns negative", "max_turns = -3\n", []string{"max_turns"}},
 			{
 				"argv missing parts", "agent_command = [\"claude\"]\n",
-				[]string{"--permission-mode", "{system_prompt}", "{model}"},
+				claude.RequiredCommandParts,
 			},
 			{
 				name: "all at once",
 				body: "port = 0\nmax_agents = 0\nspend_limit_5h = 200\nboard_poll_seconds = 0\n" +
 					"max_turns = -1\nagent_command = [\"x\"]\n",
-				want: []string{"port", "max_agents", "spend_limit_5h", "board_poll_seconds", "max_turns", "--permission-mode"},
+				want: []string{
+					"port", "max_agents", "spend_limit_5h", "board_poll_seconds", "max_turns",
+					claude.RequiredCommandParts[0],
+				},
 			},
 		}
 		for _, tt := range tests {

@@ -1,14 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  cancelHref,
-  dependentsOf,
-  initialTicked,
-  missingBlockersOf,
-  inFlight,
-  inSection,
-  REFUSED,
-  toggleResult,
-} from "./logic";
+import { cancelHref, inFlight, inSection, REFUSED, toggleResult } from "./logic";
 import type { Candidate } from "./logic";
 
 function candidate(over: Partial<Candidate> & { url: string }): Candidate {
@@ -24,84 +15,13 @@ function candidate(over: Partial<Candidate> & { url: string }): Candidate {
     prompt_hash: `hash-${over.url}`,
     meta: "",
     blocked_by: [],
+    initially_ticked: true,
+    launch_blockers: [],
+    dependents: [],
     workflow: { name: "v1", revision: 1, bound_by: "default" },
     ...over,
   };
 }
-
-describe("initialTicked", () => {
-  test("ticks every candidate except one already refused", () => {
-    const candidates = [candidate({ url: "a" }), candidate({ url: "b", label: REFUSED })];
-    expect(initialTicked(candidates)).toEqual(new Set(["a"]));
-  });
-});
-
-describe("dependentsOf", () => {
-  test("names the ticked candidates blocked by the one being unticked", () => {
-    const candidates = [
-      candidate({ url: "a" }),
-      candidate({ url: "b", blocked_by: ["a"] }),
-      candidate({ url: "c", blocked_by: ["a"] }),
-    ];
-    const ticked = new Set(["a", "b", "c"]);
-    expect(dependentsOf(candidates, ticked, "a").map((c) => c.url)).toEqual(["b", "c"]);
-  });
-
-  test("ignores a dependent that has already been unticked", () => {
-    const candidates = [candidate({ url: "a" }), candidate({ url: "b", blocked_by: ["a"] })];
-    const ticked = new Set(["a"]);
-    expect(dependentsOf(candidates, ticked, "a")).toEqual([]);
-  });
-
-  test("a candidate with no ticked dependents has none", () => {
-    const candidates = [candidate({ url: "a" }), candidate({ url: "b" })];
-    expect(dependentsOf(candidates, new Set(["a", "b"]), "a")).toEqual([]);
-  });
-
-  test("clearing dependents bottom-up eventually frees the blocker in a chain", () => {
-    const candidates = [
-      candidate({ url: "a" }),
-      candidate({ url: "b", blocked_by: ["a"] }),
-      candidate({ url: "c", blocked_by: ["b"] }),
-    ];
-    let ticked = new Set(["a", "b", "c"]);
-    expect(dependentsOf(candidates, ticked, "a").map((c) => c.url)).toEqual(["b"]);
-
-    ticked = new Set(["a", "b"]);
-    expect(dependentsOf(candidates, ticked, "b").map((c) => c.url)).toEqual([]);
-    expect(dependentsOf(candidates, ticked, "a").map((c) => c.url)).toEqual(["b"]);
-
-    ticked = new Set(["a"]);
-    expect(dependentsOf(candidates, ticked, "a")).toEqual([]);
-  });
-});
-
-describe("missingBlockersOf", () => {
-  test("a candidate with every blocker ticked has none missing", () => {
-    const candidates = [candidate({ url: "a" }), candidate({ url: "b", blocked_by: ["a"] })];
-    expect(missingBlockersOf(candidates, new Set(["a", "b"]), "b")).toEqual([]);
-  });
-
-  test("names an unticked blocker", () => {
-    const candidates = [candidate({ url: "a" }), candidate({ url: "b", blocked_by: ["a"] })];
-    expect(missingBlockersOf(candidates, new Set(["b"]), "b").map((c) => c.url)).toEqual(["a"]);
-  });
-
-  test("re-ticking a dependent whose blocker was left unticked stays refused", () => {
-    const candidates = [
-      candidate({ url: "a" }),
-      candidate({ url: "b", blocked_by: ["a"] }),
-      candidate({ url: "c", blocked_by: ["b"] }),
-    ];
-    let ticked = new Set(["a", "b", "c"]);
-    expect(dependentsOf(candidates, ticked, "c")).toEqual([]);
-    ticked = new Set(["a", "b"]);
-    expect(dependentsOf(candidates, ticked, "b")).toEqual([]);
-    ticked = new Set(["a"]);
-
-    expect(missingBlockersOf(candidates, ticked, "c").map((c) => c.url)).toEqual(["b"]);
-  });
-});
 
 describe("inSection and inFlight", () => {
   test("split by the label each section names, keeping order within a section", () => {
@@ -130,8 +50,8 @@ describe("cancelHref", () => {
 
 describe("toggleResult", () => {
   const candidates = [
-    candidate({ url: "x/1", ref: "#1", title: "first" }),
-    candidate({ url: "x/2", ref: "#2", title: "second", blocked_by: ["x/1"] }),
+    candidate({ url: "x/1", ref: "#1", title: "first", dependents: ["x/2"] }),
+    candidate({ url: "x/2", ref: "#2", title: "second", blocked_by: ["x/1"], launch_blockers: ["x/1"] }),
   ];
 
   test("a refused tick leaves the ticked set unchanged and names the blocker", () => {
@@ -148,10 +68,14 @@ describe("toggleResult", () => {
     expect(ticked).toEqual(new Set(["x/1", "x/2"]));
   });
 
+  test("a dependent already cleared does not hold its blocker", () => {
+    expect(toggleResult(candidates, new Set(["x/1"]), "x/1")).toEqual({ ticked: new Set() });
+  });
+
   test("refusals use supplied refs rather than parsing URLs", () => {
     const named = [
       candidate({ url: "opaque-a", ref: "ACME-1", title: "first" }),
-      candidate({ url: "opaque-b", ref: "ACME-2", title: "second", blocked_by: ["opaque-a"] }),
+      candidate({ url: "opaque-b", ref: "ACME-2", title: "second", launch_blockers: ["opaque-a"] }),
     ];
     expect(toggleResult(named, new Set<string>(), "opaque-b")).toEqual({
       refusal: "ACME-2 is blocked by ACME-1 first -- tick it first",
