@@ -573,7 +573,7 @@ func (q *Queries) ParkEvents(ctx context.Context, arg ParkEventsParams) ([]ParkE
 
 const stepParkFacts = `-- name: StepParkFacts :many
 SELECT (e.detail::jsonb->>'workflow')::text AS workflow, (e.detail::jsonb->>'revision')::int AS revision,
-       COALESCE((SELECT r.step FROM runs r WHERE r.ticket_id = e.ticket_id AND r.ended_at IS NOT NULL AND r.ended_at <= e.at
+       COALESCE((SELECT r.step FROM runs r WHERE r.ticket_id = e.ticket_id AND r.ended_at IS NOT NULL AND r.proc_started_at IS NOT NULL AND r.ended_at <= e.at
                    AND r.workflow = e.detail::jsonb->>'workflow' AND r.workflow_revision = (e.detail::jsonb->>'revision')::int
                  ORDER BY r.ended_at DESC, r.id DESC LIMIT 1), '')::text AS step
 FROM events e

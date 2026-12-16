@@ -68,10 +68,9 @@ func DeriveStepStats(runs []StepRunFact, parks []StepParkFact) []StepStats {
 		}
 	}
 	for _, p := range parks {
-		if p.Step == "" {
-			continue
+		if a := byKey[stepKey{p.Workflow, p.Revision, p.Step}]; a != nil {
+			a.parks++
 		}
-		get(stepKey{p.Workflow, p.Revision, p.Step}).parks++
 	}
 	out := make([]StepStats, 0, len(byKey))
 	for _, a := range byKey {
