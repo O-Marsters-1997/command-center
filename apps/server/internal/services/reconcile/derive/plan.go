@@ -259,7 +259,7 @@ func statusFromRun(latest option.Option[RunFact], unlock Unlock, raise RaiseMode
 	case OutcomeCutFailed:
 		return Failed, "cutting the worktree failed", true
 	case OutcomeFailed:
-		if state, reason, ok := statusFromNext(run.Next); ok {
+		if state, reason, ok := statusFromNext(run.Next); ok && !run.IssueClosed {
 			return state, reason, true
 		}
 		fallthrough

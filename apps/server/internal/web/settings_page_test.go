@@ -74,7 +74,7 @@ func TestSaveSetting(t *testing.T) {
 		}{
 			{"read-only key", url.Values{"key": {"agent_command"}, "value": {"4"}}},
 			{"above the range", url.Values{"key": {"max_agents"}, "value": {"13"}}},
-			{"below the range", url.Values{"key": {"max_verifies"}, "value": {"0"}}},
+			{"below the range", url.Values{"key": {"max_commands"}, "value": {"0"}}},
 			{"not a number", url.Values{"key": {"max_agents"}, "value": {"many"}}},
 		}
 		for _, tt := range tests {
@@ -85,7 +85,7 @@ func TestSaveSetting(t *testing.T) {
 					t.Errorf("POST /api/settings %v = %d, want 400", tt.form, rec.Code)
 				}
 				owner, err := st.OwnerSettings(t.Context())
-				if err != nil || owner.MaxAgents.IsSome() || owner.MaxVerifies.IsSome() {
+				if err != nil || owner.MaxAgents.IsSome() || owner.MaxCommands.IsSome() {
 					t.Errorf("OwnerSettings() = %+v, %v, want no override", owner, err)
 				}
 			})

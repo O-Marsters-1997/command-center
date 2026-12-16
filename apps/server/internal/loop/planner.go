@@ -83,27 +83,26 @@ func (l *Loop) settlePlanRun(ctx context.Context, run reconcile.PlanRun) (alive 
 	}
 	switch {
 	case run.Pgid == 0:
-		return false, "", l.disposePlanRun(ctx, run.ID, exit, false)
+		return false, "", l.disposePlanRun(ctx, run, exit, false)
 	case exit.IsNone():
 		failure = fmt.Sprintf("step %s ended without a recorded exit status", run.Step)
 	case exit.Unwrap() != 0:
 		failure = fmt.Sprintf("step %s exited with code %d", run.Step, exit.Unwrap())
 	}
-	return false, failure, l.disposePlanRun(ctx, run.ID, exit, failure == "")
+	return false, failure, l.disposePlanRun(ctx, run, exit, failure == "")
 }
 
-func (l *Loop) disposePlanRun(ctx context.Context, id int64, exit option.Option[int], passed bool) error {
+func (l *Loop) disposePlanRun(ctx context.Context, run reconcile.PlanRun, exit option.Option[int], passed bool) error {
 	outcome := derive.OutcomePassed
 	if !passed {
 		outcome = derive.OutcomeFailed
 	}
-	err := l.reconcile.RecordDisposition(ctx, reconcile.Disposition{
-		RunID: derive.RunID(id), Outcome: outcome, ExitCode: exit, Cost: option.Some(0.0), EndedAt: l.clock.Now(),
+	logger := l.logger.With("plan_run_id", run.ID)
+	agent, _ := parseLog(logger, run.LogPath, "run outcome", func(logPath string) (harness.Outcome, error) {
+		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
 	})
-	if err != nil {
-		return fmt.Errorf("record disposition for plan run %d: %w", id, err)
-	}
-	return nil
+	d := reconcile.Disposition{RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exit, EndedAt: l.clock.Now()}
+	return l.recordRunSpend(ctx, logger, d, run.LogPath, agent)
 }
 
 func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step reconcile.Step) (err error) {
@@ -150,7 +149,7 @@ func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step re
 		Tools: step.Tools, Prompt: prompt, PromptPath: promptPath, LogFile: logFile, OnExit: l.Nudge,
 	})
 	if spawnErr != nil {
-		if err := l.disposePlanRun(ctx, id, option.None[int](), false); err != nil {
+		if err := l.disposePlanRun(ctx, reconcile.PlanRun{ID: id}, option.None[int](), false); err != nil {
 			return errors.Join(spawnErr, err)
 		}
 		return l.refusePlan(ctx, job, fmt.Sprintf("step %s did not start: %v", step.Name, spawnErr))

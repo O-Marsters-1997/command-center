@@ -139,7 +139,7 @@ func TestLaunch(t *testing.T) {
 		if got := gittest.Run(t, spawned.WorktreePath, "branch", "--show-current"); got != "cc-1" {
 			t.Errorf("spawn worktree %q is on branch %q, want cc-1", spawned.WorktreePath, got)
 		}
-		want := [2]string{f.WS.SettingsPath, f.WS.SystemPromptPath}
+		want := [2]string{f.WS.SettingsPath, filepath.Join(f.WS.RunsDir, "1.system.md")}
 		if got := [2]string{spawned.SettingsPath, spawned.SystemPromptPath}; got != want {
 			t.Errorf("spawn settings and system prompt = %q, want %q", got, want)
 		}

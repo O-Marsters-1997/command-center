@@ -346,6 +346,22 @@ func TestMigrations(t *testing.T) {
 		}
 	})
 
+	t.Run("an owner max_verifies value survives the rename to max_commands", func(t *testing.T) {
+		t.Parallel()
+		dsn := cctest.UnmigratedDSN(t)
+		db := migrateTo(t, dsn, 86)
+		mustExec(t.Context(), t, db,
+			`INSERT INTO owner_settings (id, max_verifies, updated_at) VALUES (true, 4, now())`)
+
+		got, err := openStoreAt(t, dsn).OwnerSettings(t.Context())
+		if err != nil {
+			t.Fatalf("OwnerSettings: %v", err)
+		}
+		if v, ok := got.MaxCommands.Get(); !ok || v != 4 {
+			t.Errorf("OwnerSettings().MaxCommands = %v, %v, want 4, true", v, ok)
+		}
+	})
+
 	t.Run("tickets.blocked_by rejects invalid JSON", func(t *testing.T) {
 		t.Parallel()
 		dsn := cctest.DSN(t)

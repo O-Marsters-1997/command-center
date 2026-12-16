@@ -157,7 +157,7 @@ func TestSnapshot_VerifyAfter(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			rules := derive.Rules{Verify: map[string]bool{"r": true}, MaxVerifies: 2}
+			rules := derive.Rules{Verify: map[string]bool{"r": true}, MaxCommands: 2}
 			snap := deriveSnap(rules, derive.Input{
 				Now: now, Tickets: []derive.Ticket{first, second}, Obs: obs, Runs: pushRun,
 				Refreshes: advanced, Verifies: tt.verifies,
@@ -198,7 +198,7 @@ func TestRules_Derive_VerifyState(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			snap := deriveSnap(derive.Rules{Verify: map[string]bool{"r": true}, MaxVerifies: 1}, derive.Input{
+			snap := deriveSnap(derive.Rules{Verify: map[string]bool{"r": true}, MaxCommands: 1}, derive.Input{
 				Now: now, Tickets: []derive.Ticket{tk}, Obs: obs, Refreshes: pending,
 				Runs:     map[derive.TicketURL]derive.RunSummary{tk.URL: {Outcome: option.Some(derive.OutcomePush)}},
 				Verifies: map[derive.TicketURL]derive.VerifyFact{tk.URL: tt.fact},
@@ -211,7 +211,7 @@ func TestRules_Derive_VerifyState(t *testing.T) {
 
 	t.Run("a pending verify is waiting to verify", func(t *testing.T) {
 		t.Parallel()
-		snap := deriveSnap(derive.Rules{Verify: map[string]bool{"r": true}, MaxVerifies: 1}, derive.Input{
+		snap := deriveSnap(derive.Rules{Verify: map[string]bool{"r": true}, MaxCommands: 1}, derive.Input{
 			Now: now, Tickets: []derive.Ticket{tk}, Obs: obs, Refreshes: pending,
 			Runs: map[derive.TicketURL]derive.RunSummary{tk.URL: {Outcome: option.Some(derive.OutcomePush)}},
 		})

@@ -83,8 +83,8 @@ func TestReRun(t *testing.T) {
 			if got != want {
 				t.Errorf("re-run worktree = %q, want %q", got, want)
 			}
-			if spawns[0].SystemPromptPath != f.ws.SystemPromptPath {
-				t.Errorf("system prompt path = %q, want %q", spawns[0].SystemPromptPath, f.ws.SystemPromptPath)
+			if want := filepath.Join(f.ws.RunsDir, "2.system.md"); spawns[0].SystemPromptPath != want {
+				t.Errorf("system prompt path = %q, want %q", spawns[0].SystemPromptPath, want)
 			}
 			latest, err := f.Store.LatestRunsByTicket(t.Context())
 			if err != nil {

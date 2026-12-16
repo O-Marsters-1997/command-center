@@ -13,7 +13,7 @@ import (
 
 const commentsAddUsage = "usage: ccx comments add <owner/repo#n> --path <p> --line <n> --side <old|new> --body <text>"
 
-type commentByID func(context.Context, *client.Client, int64, *cli.Command) (client.CommentOutput, error)
+type commentByID func(context.Context, *client.Client, int64, *cli.Command) (any, error)
 
 func commentsCommand(stdout, stderr io.Writer) *cli.Command {
 	byID := func(name, usage string, flags []cli.Flag, do commentByID) *cli.Command {
@@ -73,15 +73,15 @@ func commentsCommand(stdout, stderr io.Writer) *cli.Command {
 				},
 			},
 			byID("edit", "change a comment's text", []cli.Flag{bodyFlag},
-				func(ctx context.Context, cl *client.Client, id int64, c *cli.Command) (client.CommentOutput, error) {
+				func(ctx context.Context, cl *client.Client, id int64, c *cli.Command) (any, error) {
 					return cl.EditComment(ctx, id, c.String("body"))
 				}),
 			byID("delete", "delete a comment", nil,
-				func(ctx context.Context, cl *client.Client, id int64, _ *cli.Command) (client.CommentOutput, error) {
+				func(ctx context.Context, cl *client.Client, id int64, _ *cli.Command) (any, error) {
 					return cl.DeleteComment(ctx, id)
 				}),
 			byID("restore", "restore a deleted comment", nil,
-				func(ctx context.Context, cl *client.Client, id int64, _ *cli.Command) (client.CommentOutput, error) {
+				func(ctx context.Context, cl *client.Client, id int64, _ *cli.Command) (any, error) {
 					return cl.RestoreComment(ctx, id)
 				}),
 		},

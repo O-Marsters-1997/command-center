@@ -11,7 +11,7 @@ type Config struct {
 	ClaudeProjectsDir string
 	ClaudeUserConfig  string
 	MaxAgents         int
-	MaxVerifies       int
+	MaxCommands       int
 	Port              int
 	AgentCommand      []string
 	MaxTurns          int
@@ -22,7 +22,7 @@ type Config struct {
 const (
 	defaultPort        = 7777
 	defaultMaxAgents   = 1
-	defaultMaxVerifies = 1
+	defaultMaxCommands = 1
 )
 
 func Load(env Env) (Config, error) {

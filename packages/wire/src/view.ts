@@ -422,8 +422,6 @@ export interface FeaturePreviewTicket {
 }
 export interface FeaturePreview {
   feature: string;
-  workflow: string;
-  revision: number /* int */;
   ready_now: FeaturePreviewTicket[];
   on_unlock: FeaturePreviewTicket[];
   refusal?: string;

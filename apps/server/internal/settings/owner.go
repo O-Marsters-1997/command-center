@@ -14,7 +14,7 @@ import (
 // Owner holds the owner's overrides; None means config.toml applies.
 type Owner struct {
 	MaxAgents      option.Option[int]
-	MaxVerifies    option.Option[int]
+	MaxCommands    option.Option[int]
 	SpendLimit5h   option.Option[int]
 	FollowUpModel  option.Option[string]
 	FollowUpEffort option.Option[workflow.Effort]
@@ -39,7 +39,7 @@ func (o Owner) With(k Key, raw string) (Owner, error) {
 		}
 		o.FollowUpEffort = option.Some(e)
 		return o, nil
-	case MaxAgents, MaxVerifies, SpendLimit5h:
+	case MaxAgents, MaxCommands, SpendLimit5h:
 		n, err := strconv.Atoi(raw)
 		if err != nil {
 			return o, apperr.Invalid(fmt.Sprintf("%s must be a whole number", d.Label))
@@ -59,7 +59,7 @@ func (o Owner) Without(k Key) Owner {
 		o.FollowUpModel = option.None[string]()
 	case FollowUpEffort:
 		o.FollowUpEffort = option.None[workflow.Effort]()
-	case MaxAgents, MaxVerifies, SpendLimit5h:
+	case MaxAgents, MaxCommands, SpendLimit5h:
 		o = o.setInt(k, option.None[int]())
 	case AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
 	}
@@ -70,8 +70,8 @@ func (o Owner) Get(k Key) option.Option[string] {
 	switch k {
 	case MaxAgents:
 		return intText(o.MaxAgents)
-	case MaxVerifies:
-		return intText(o.MaxVerifies)
+	case MaxCommands:
+		return intText(o.MaxCommands)
 	case SpendLimit5h:
 		return intText(o.SpendLimit5h)
 	case FollowUpModel:
@@ -96,8 +96,8 @@ func (o Owner) setInt(k Key, v option.Option[int]) Owner {
 	switch k {
 	case MaxAgents:
 		o.MaxAgents = v
-	case MaxVerifies:
-		o.MaxVerifies = v
+	case MaxCommands:
+		o.MaxCommands = v
 	case SpendLimit5h:
 		o.SpendLimit5h = v
 	case FollowUpModel, FollowUpEffort, AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:

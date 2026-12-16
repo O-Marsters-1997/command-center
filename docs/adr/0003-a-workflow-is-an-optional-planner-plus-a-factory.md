@@ -1,6 +1,6 @@
 # 3. A workflow is an optional planner plus a factory, bound to a repo, project or feature
 
-**Date:** 2026-12-15 · **Status:** planned
+**Date:** 2026-12-15 · **Status:** accepted
 
 ## Context
 

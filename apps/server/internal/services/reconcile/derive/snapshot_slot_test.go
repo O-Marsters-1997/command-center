@@ -40,7 +40,7 @@ func TestSnapshot_SlotFree(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			tt.in.Tickets = []derive.Ticket{first, second}
-			snap := derive.Rules{MaxAgents: 2, MaxVerifies: 1}.Derive(tt.in)
+			snap := derive.Rules{MaxAgents: 2, MaxCommands: 1}.Derive(tt.in)
 			if got := snap.SlotFree(tt.command, tt.started); got != tt.want {
 				t.Errorf("SlotFree(command=%t, %+v) = %t, want %t", tt.command, tt.started, got, tt.want)
 			}

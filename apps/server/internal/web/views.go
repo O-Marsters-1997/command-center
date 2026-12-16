@@ -156,7 +156,7 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 	followUp := owner.FollowUp()
 	values = map[settings.Key]string{
 		settings.MaxAgents:      strconv.Itoa(effective.MaxAgents),
-		settings.MaxVerifies:    strconv.Itoa(effective.MaxVerifies),
+		settings.MaxCommands:    strconv.Itoa(effective.MaxCommands),
 		settings.SpendLimit5h:   strconv.Itoa(effective.SpendLimit5h),
 		settings.FollowUpModel:  followUp.Model,
 		settings.FollowUpEffort: string(followUp.Effort),
@@ -165,8 +165,8 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 	if owner.MaxAgents.IsSome() {
 		defaults[settings.MaxAgents] = strconv.Itoa(cfg.MaxAgents)
 	}
-	if owner.MaxVerifies.IsSome() {
-		defaults[settings.MaxVerifies] = strconv.Itoa(cfg.MaxVerifies)
+	if owner.MaxCommands.IsSome() {
+		defaults[settings.MaxCommands] = strconv.Itoa(cfg.MaxCommands)
 	}
 	if owner.SpendLimit5h.IsSome() {
 		defaults[settings.SpendLimit5h] = strconv.Itoa(cfg.SpendLimit5h)
