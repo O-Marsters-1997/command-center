@@ -281,7 +281,7 @@ func statusFromNext(next option.Option[workflow.Next]) (State, Reason, bool) {
 	}
 	switch n.Kind {
 	case workflow.NextPark:
-		return Failed, n.Reason, true
+		return Parked, n.Reason, true
 	case workflow.NextRun:
 		step, ok := n.Step.Get()
 		if !ok {

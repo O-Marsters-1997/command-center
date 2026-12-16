@@ -2,16 +2,20 @@ package loop_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 )
+
+const fixRounds = 2
 
 type recordingNotifier struct{ titles []string }
 
@@ -22,10 +26,10 @@ func (n *recordingNotifier) Notify(_ context.Context, title, _ string) error {
 
 func (f *pushFixture) seedAutoCIFailed(t *testing.T, autoRounds int) {
 	t.Helper()
-	for range autoRounds {
+	for i := range autoRounds {
 		if _, _, err := f.Store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
 			Ticket: f.Ticket.URL, Kind: derive.RunKindFollowUp, BaselineSHA: "older-tip", PromptHash: "h",
-			Cause: derive.CauseCIFailed, Workflow: fixRef,
+			Workflow: fixRef, Input: workflow.Input{Kind: workflow.InputCILog, Key: fmt.Sprintf("older-%d", i)},
 		}); err != nil {
 			t.Fatalf("InsertRunSkeleton: %v", err)
 		}
@@ -70,15 +74,15 @@ func TestAutoFollowUp_CIFailed(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PlanInput: %v", err)
 		}
-		if got := in.Auto[derive.TicketURL(f.Ticket.URL)]; got.Rounds != 1 || got.LastTip == "" {
-			t.Errorf("auto history = %+v, want one round with a tip", got)
+		if got := in.FedTips[derive.TicketURL(f.Ticket.URL)]; got != "cc-1-tip" {
+			t.Errorf("fed tip = %q, want cc-1-tip", got)
 		}
 	})
 
 	t.Run("notifies once on parking, across ticks and a restart", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		f.seedAutoCIFailed(t, derive.MaxAutoRounds)
+		f.seedAutoCIFailed(t, fixRounds)
 		notes := &recordingNotifier{}
 		f.reset(testAt, &runnertest.Runner{}, loop.WithNotifier(notes))
 		f.tick(t)
@@ -97,7 +101,7 @@ func TestAutoFollowUp_CIFailed(t *testing.T) {
 	t.Run("starts nothing once the rounds are spent", func(t *testing.T) {
 		t.Parallel()
 		f := newPushFixture(t)
-		f.seedAutoCIFailed(t, derive.MaxAutoRounds)
+		f.seedAutoCIFailed(t, fixRounds)
 		fake := &runnertest.Runner{}
 		f.reset(testAt, fake)
 		f.tick(t)

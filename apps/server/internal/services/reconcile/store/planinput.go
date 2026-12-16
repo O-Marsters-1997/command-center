@@ -10,14 +10,14 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 )
 
-func (s *Store) autoHistories(ctx context.Context) (map[derive.TicketURL]derive.AutoHistory, error) {
-	rows, err := s.q.AutoHistories(ctx)
+func (s *Store) fedTips(ctx context.Context) (map[derive.TicketURL]derive.SHA, error) {
+	rows, err := s.q.FedTips(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("select auto histories: %w", err)
+		return nil, fmt.Errorf("select fed tips: %w", err)
 	}
-	out := make(map[derive.TicketURL]derive.AutoHistory, len(rows))
+	out := make(map[derive.TicketURL]derive.SHA, len(rows))
 	for _, row := range rows {
-		out[derive.TicketURL(row.TicketID)] = derive.AutoHistory{Rounds: int(row.Rounds), LastTip: derive.SHA(row.LastTip)}
+		out[derive.TicketURL(row.TicketID)] = derive.SHA(row.Tip)
 	}
 	return out, nil
 }
@@ -98,9 +98,9 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		return derive.Input{}, fmt.Errorf("read pass runs: %w", err)
 	}
 
-	auto, err := s.autoHistories(ctx)
+	fed, err := s.fedTips(ctx)
 	if err != nil {
-		return derive.Input{}, fmt.Errorf("read auto histories: %w", err)
+		return derive.Input{}, fmt.Errorf("read fed tips: %w", err)
 	}
 
 	pending, err := s.PendingRunsAwaitingDisposition(ctx)
@@ -136,7 +136,7 @@ func (s *Store) PlanInput(ctx context.Context) (derive.Input, error) {
 		Restacked: restacked, Recorded: recorded, LastVerdicts: verdicts,
 		Verdict: verdictFacts, Intents: intents, Latest: latest, Removals: removals,
 		Passes:  passes,
-		Auto:    auto,
+		FedTips: fed,
 		Pending: pending,
 		Edits:   edits,
 		Taken:   taken,

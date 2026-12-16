@@ -22,7 +22,7 @@ func (l *Loop) feedRedCI(
 			continue
 		}
 		in := reconcile.Input{Kind: reconcile.InputCILog, Key: string(red.Tip)}
-		_, err := l.followUpOne(ctx, snap, t, ticket, reconcile.FollowUpPayload{}, in, red.Cause,
+		_, err := l.followUpOne(ctx, snap, t, ticket, reconcile.FollowUpPayload{}, in,
 			func(entry derive.Entry) (string, error) { return l.failureLog(ctx, ticket, entry, t.obs) })
 		if err != nil && !errors.Is(err, errIntentPending) {
 			return fmt.Errorf("%s/%s: %w", ticket.Repo, ticket.Branch, err)

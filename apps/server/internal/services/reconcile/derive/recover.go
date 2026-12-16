@@ -1,26 +1,7 @@
 package derive
 
-import "fmt"
-
-const MaxAutoRounds = 2
-
-type FollowUpCause string
-
-const (
-	CauseNone     FollowUpCause = ""
-	CauseCIFailed FollowUpCause = "ci_failed"
-)
-
-func AllFollowUpCauses() []FollowUpCause { return []FollowUpCause{CauseCIFailed} }
-
-type AutoHistory struct {
-	Rounds  int
-	LastTip SHA
-}
-
 type AutoFollowUp struct {
 	Ticket TicketURL
-	Cause  FollowUpCause
 	Tip    SHA
 }
 
@@ -31,8 +12,7 @@ func (s Snapshot) AutoFollowUps() []AutoFollowUp {
 		if !ok {
 			continue
 		}
-		history := s.auto[e.Ticket.URL]
-		if history.Rounds >= MaxAutoRounds || history.LastTip == auto.Tip || len(s.intents[e.Ticket.URL]) > 0 {
+		if s.fedTips[e.Ticket.URL] == auto.Tip || len(s.intents[e.Ticket.URL]) > 0 {
 			continue
 		}
 		out = append(out, auto)
@@ -48,14 +28,7 @@ func (s Snapshot) autoCandidate(e Entry) (AutoFollowUp, bool) {
 	if len(e.RedChecks(s.obs.PRs[e.Ticket.Ref()].Checks)) == 0 {
 		return AutoFollowUp{}, false
 	}
-	return AutoFollowUp{Ticket: e.Ticket.URL, Cause: CauseCIFailed, Tip: push.PushedTip}, true
-}
-
-func parkExhausted(state State, reason Reason, history AutoHistory) (State, Reason) {
-	if state != CIFailed || history.Rounds < MaxAutoRounds {
-		return state, reason
-	}
-	return Parked, Reason(fmt.Sprintf("still failing after %d automatic follow-ups: %s", history.Rounds, reason))
+	return AutoFollowUp{Ticket: e.Ticket.URL, Tip: push.PushedTip}, true
 }
 
 func (s Snapshot) AutoRemovals() []TicketURL {

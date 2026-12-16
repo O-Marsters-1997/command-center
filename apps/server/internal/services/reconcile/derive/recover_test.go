@@ -1,6 +1,7 @@
 package derive_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
 )
@@ -20,27 +22,43 @@ func TestSnapshot_AutoFollowUps(t *testing.T) {
 		return derive.CheckState{Status: "COMPLETED", Conclusion: "FAILURE", Attempt: attempt}
 	}
 
+	fix := workflow.Workflow{
+		Ref: workflow.Ref{Name: "v1", Revision: 1}, Hash: "h", MaxFixRounds: 2,
+		Steps:     []workflow.Step{{Name: "implement"}, {Name: "fix"}},
+		OnFailure: option.Some(workflow.StepName("fix")),
+	}
+	fedRounds := func(n int) []workflow.StepRun {
+		var runs []workflow.StepRun
+		for i := range n {
+			runs = append(runs, workflow.StepRun{
+				Step: "fix", Input: workflow.InputCILog, InputKey: fmt.Sprintf("old-%d", i),
+			})
+		}
+		return runs
+	}
+
 	tests := []struct {
-		name      string
-		check     derive.CheckState
-		history   derive.AutoHistory
-		intents   []derive.Intent
-		want      []derive.AutoFollowUp
-		wantState derive.State
+		name       string
+		check      derive.CheckState
+		fedTip     derive.SHA
+		passes     []workflow.StepRun
+		intents    []derive.Intent
+		want       []derive.AutoFollowUp
+		wantState  derive.State
+		wantReason derive.Reason
 	}{
 		{name: "failed twice", check: failed(2),
-			want:      []derive.AutoFollowUp{{Ticket: first.URL, Cause: derive.CauseCIFailed, Tip: "tip"}},
+			want:      []derive.AutoFollowUp{{Ticket: first.URL, Tip: "tip"}},
 			wantState: derive.CIFailed},
-		{name: "second round after the first", check: failed(2), history: derive.AutoHistory{Rounds: 1, LastTip: "old"},
-			want:      []derive.AutoFollowUp{{Ticket: first.URL, Cause: derive.CauseCIFailed, Tip: "tip"}},
+		{name: "second round after the first", check: failed(2), passes: fedRounds(1),
+			want:      []derive.AutoFollowUp{{Ticket: first.URL, Tip: "tip"}},
 			wantState: derive.CIFailed},
 		{name: "failed once", check: failed(1),
-			want:      []derive.AutoFollowUp{{Ticket: first.URL, Cause: derive.CauseCIFailed, Tip: "tip"}},
+			want:      []derive.AutoFollowUp{{Ticket: first.URL, Tip: "tip"}},
 			wantState: derive.CIFailed},
-		{name: "round already run for this tip", check: failed(2),
-			history: derive.AutoHistory{Rounds: 1, LastTip: "tip"}, wantState: derive.CIFailed},
-		{name: "rounds spent park the ticket", check: failed(2),
-			history: derive.AutoHistory{Rounds: derive.MaxAutoRounds, LastTip: "old"}, wantState: derive.Parked},
+		{name: "round already run for this tip", check: failed(2), fedTip: "tip", wantState: derive.CIFailed},
+		{name: "rounds spent park the ticket with the factory's reason", check: failed(2), passes: fedRounds(2),
+			wantState: derive.Parked, wantReason: "CI still failing after 2 fix rounds"},
 		{name: "operator intent pending", check: failed(2), wantState: derive.CIFailed,
 			intents: []derive.Intent{{ID: 1, Ticket: first.URL, Verb: derive.VerbFollowUp}}},
 	}
@@ -53,13 +71,22 @@ func TestSnapshot_AutoFollowUps(t *testing.T) {
 			}
 			snap := deriveSnap(rules, derive.Input{
 				Tickets: []derive.Ticket{first}, Obs: obs,
-				Runs:    map[derive.TicketURL]derive.RunSummary{first.URL: {Outcome: option.Some(derive.OutcomePush)}},
-				Verdict: derive.VerdictFacts{PushRows: map[derive.TicketURL]derive.PushRow{first.URL: {PushedTip: "tip"}}},
-				Auto:    map[derive.TicketURL]derive.AutoHistory{first.URL: tt.history},
-				Intents: map[derive.TicketURL][]derive.Intent{first.URL: tt.intents},
+				Memberships: map[derive.TicketURL]derive.LaunchTicket{first.URL: {LaunchID: 1, Workflow: fix.Ref}},
+				Runs: map[derive.TicketURL]derive.RunSummary{
+					first.URL: {Outcome: option.Some(derive.OutcomePush), Workflow: fix.Ref},
+				},
+				Verdict:   derive.VerdictFacts{PushRows: map[derive.TicketURL]derive.PushRow{first.URL: {PushedTip: "tip"}}},
+				Passes:    map[derive.TicketURL][]workflow.StepRun{first.URL: tt.passes},
+				Workflows: map[workflow.Ref]workflow.Workflow{fix.Ref: fix},
+				FedTips:   map[derive.TicketURL]derive.SHA{first.URL: tt.fedTip},
+				Intents:   map[derive.TicketURL][]derive.Intent{first.URL: tt.intents},
 			})
-			if got := entry(t, snap, first.URL).State; got != tt.wantState {
-				t.Errorf("state = %s, want %s", got, tt.wantState)
+			got := entry(t, snap, first.URL)
+			if got.State != tt.wantState {
+				t.Errorf("state = %s, want %s", got.State, tt.wantState)
+			}
+			if tt.wantReason != "" && got.Reason != tt.wantReason {
+				t.Errorf("reason = %q, want %q", got.Reason, tt.wantReason)
 			}
 			if diff := cmp.Diff(tt.want, snap.AutoFollowUps(), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("AutoFollowUps() mismatch (-want +got):\n%s", diff)
@@ -168,12 +195,22 @@ func TestSnapshot_ParkedLocksItsDependents(t *testing.T) {
 		Checks: map[string]derive.CheckState{"CI": {Status: "COMPLETED", Conclusion: "FAILURE", Attempt: 2}},
 	}
 	obs.PRs[key(merged.Branch)] = derive.PR{Number: 4, State: derive.Merged}
+	spent := workflow.Workflow{
+		Ref: workflow.Ref{Name: "v1", Revision: 1}, Hash: "h", MaxFixRounds: 1,
+		Steps:     []workflow.Step{{Name: "implement"}, {Name: "fix"}},
+		OnFailure: option.Some(workflow.StepName("fix")),
+	}
 	in := derive.Input{
 		Tickets: []derive.Ticket{parked, child, grandchild, merged}, Obs: obs,
-		Runs:    map[derive.TicketURL]derive.RunSummary{parked.URL: {Outcome: option.Some(derive.OutcomePush)}},
-		Verdict: derive.VerdictFacts{PushRows: map[derive.TicketURL]derive.PushRow{parked.URL: {PushedTip: "tip"}}},
-		Auto:    map[derive.TicketURL]derive.AutoHistory{parked.URL: {Rounds: derive.MaxAutoRounds, LastTip: "old"}},
+		Runs:        map[derive.TicketURL]derive.RunSummary{parked.URL: {Outcome: option.Some(derive.OutcomePush)}},
+		Verdict:     derive.VerdictFacts{PushRows: map[derive.TicketURL]derive.PushRow{parked.URL: {PushedTip: "tip"}}},
+		Memberships: map[derive.TicketURL]derive.LaunchTicket{parked.URL: {LaunchID: 1, Workflow: spent.Ref}},
+		Passes: map[derive.TicketURL][]workflow.StepRun{parked.URL: {
+			{Step: "fix", Input: workflow.InputCILog, InputKey: "old"},
+		}},
+		Workflows: map[workflow.Ref]workflow.Workflow{spent.Ref: spent},
 	}
+	in.Runs[parked.URL] = derive.RunSummary{Outcome: option.Some(derive.OutcomePush), Workflow: spent.Ref}
 	rules := derive.Rules{Checks: map[string]verdict.Predicate{"r": {Success: "CI"}}}
 
 	snap := deriveSnap(rules, in)
