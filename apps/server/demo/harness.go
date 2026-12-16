@@ -126,8 +126,12 @@ func (Harness) Transcript(run harness.RunFiles) (harness.Transcript, error) {
 	var t harness.Transcript
 	for _, e := range entries {
 		for _, ev := range e.events(entries[0].At) {
+			kind := harness.KindFile
+			if ev.Kind == harness.EventSay {
+				kind = harness.KindSay
+			}
 			t.Events = append(t.Events, harness.TranscriptEvent{
-				At: ev.At, Kind: harness.KindFile, Tool: ev.Tool, Detail: ev.Detail, CallID: ev.CallID,
+				At: ev.At, Kind: kind, Tool: ev.Tool, Detail: ev.Detail, CallID: ev.CallID,
 			})
 		}
 	}
