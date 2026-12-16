@@ -8,15 +8,8 @@ and the process exits with your work uncommitted.
 
 Do the writing, editing and committing yourself.
 
-Write a comment only if it passes this test: name the specific thing a reader would get wrong
-without it, and that thing must live outside this repo's control. If you cannot name it, or the
-answer is your own code being confusing, delete the comment and fix the code. The only exceptions:
-legal or licence headers, a directive that changes what the build does (//go:build, //go:generate),
-a constraint imposed from outside the repo (vendor, protocol, spec, upstream bug — link it), and a
-doc comment on an exported identifier stating its contract.
-
 The gh CLI is denied in this session, so do not try it. Work from the repository and git.
 
-The shell is zsh. Prefer rg over grep --include for searching.
+The shell is zsh.
 
 Commit before your turn ends.
