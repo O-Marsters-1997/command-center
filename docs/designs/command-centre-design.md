@@ -7,23 +7,28 @@ code: where the two disagree, read the code and fix whichever is wrong. A launch
 state (`docs/adr/0011-launches-fill-slots-oldest-first.md`); exhaustion is derived every tick
 and never written.
 
-Product framing lives in `PRODUCT.md`; this document is the mechanism. Where it disagrees with an
-ADR, the ADR is the decision. It does not yet describe the factory contract and ticket lifecycle of
-`docs/adr/0001-command-centre-dispatches-factories-implement.md` to
-`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`.
+Product framing lives in `PRODUCT.md`, terms in `CONTEXT.md`; this document is the mechanism.
+Where it disagrees with an ADR, the ADR is the decision. Of
+`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`, the bindings are built; the
+planner and plan gate are planned and not described as built here. A launch pins a workflow
+revision, and each revision carries the content hash ADR 2 calls the bundle's hash.
 
-A local app that takes a DAG of tickets across several repos and drives them to reviewable
-pull requests using agents, one worktree per ticket. **The user authorises a slice of work
-and reviews the resulting PRs; everything between those two acts is the app's job.**
+A local app that takes a DAG of tickets across several repos and dispatches each to a factory
+inside its own worktree, delivering the result as a reviewable pull request. **The user
+authorises a slice of work and reviews the resulting PRs; everything between those two acts is
+the app's job.** Command Centre has opinions about dispatch and none about implementation: how a
+ticket is implemented, checked and reviewed is its factory's business
+(`docs/adr/0001-command-centre-dispatches-factories-implement.md`).
 
 The purpose is a *backlog of reviewable pull requests produced without being blocked between
 them*. A ticket's dependency is satisfied when its blocker's PR is **open**, not merged, so
 throughput is decoupled from review latency. If unlock waited for merge, the app would be a
 more elaborate way to run one agent at a time.
 
-It does not decide *what* to build (planning skills do) and it does not perform git or
-GitHub mechanics (`treepad` and `gh` do). It launches agents inside an authorised slice,
-watches them, pushes what they produced, reads CI, and shows one page.
+It does not decide *what* to build (planning skills do), it does not decide *how* a ticket is
+implemented (the factory does) and it does not perform git or GitHub mechanics (`treepad` and
+`gh` do). It launches each ticket's factory inside an authorised slice, watches the runs,
+delivers what they produced as a pull request, reads CI, and shows one page.
 
 **Non-goals.** It never merges, never rebases, never runs tests, never repairs a stack, and
 never decides a ticket is done. CI decides whether work is sound; the user decides done by
@@ -36,9 +41,11 @@ started.
 
 | Layer | Singularly responsible for | Must never |
 |---|---|---|
-| `to-plan` → `to-tickets` | Above-ticket knowledge: which repos, which **edges** (`blocked_by[]`) | Execute anything, or express chain semantics |
+| Planning (`to-plan` → `to-tickets` today, the planner of ADR 3 later) | Above-ticket knowledge: which repos, which **edges** (`blocked_by[]`) | Execute anything, or express chain semantics |
 | **User** | Which work exists, which slice to authorise, review, merge | — |
-| **App** | Launching agents *inside an authorised slice*, liveness, pushing, PR draft state, CI reading, retargeting a child PR when its parent merges, one status page | Merge, run tests, choose work, hold tracker or domain knowledge |
+| **Factory** (a YAML step list in the registry, interpreted by `Next`) | How one ticket is implemented, checked and reviewed: which step runs, whether a step passed, fix rounds, parking, the pull request's title and body | Push, open a PR, call the forge or reread CI (ADR 1) |
+| **App** | Dispatch: unlock, launch and pin the factory, liveness, delivery (pushing, PR draft state, CI reading, retargeting a child PR when its parent merges), one status page | Merge, run tests, choose work, hold tracker or domain knowledge, decide how a ticket is implemented |
+| Harness (`adapter/harness`, Claude Code behind one interface) | Spawning an agent step, resuming a session, liveness, and yielding the run's transcript, logs and usage | Anything outside that interface parsing Claude's output or naming its flags (ADR 4) |
 | treepad (Go library) | Cutting, removing and listing one repo's worktrees | Know that a workspace or a second repo exists |
 | Mergify's merge queue | Integrating at merge time — merges `main` into the branch (`update_method: merge`, both repos) and re-runs CI. **Only PRs based on `main` enter it** (`base=main` is the first `common_checks` condition in both files), which is why the app owns the retarget step above |
 | CI | Whether the work is sound | — |
@@ -72,7 +79,8 @@ docs/plans/<feature>.md
 app task table
   (ticket_url, repo, blocked_by[])
   │
-  │  USER selects a slice, reads the preview, authorises  → launch + members (with prompt hashes)
+  │  USER selects a slice, reads the preview, authorises
+  │  → launch + launch_tickets (prompt hashes), workflow revision pinned
   ▼
   │  app tick, every ~15s:
   ▼
@@ -80,13 +88,14 @@ OBSERVE   git fetch origin --prune · PR snapshot (§3) · pid liveness · workt
   │       any read fails → the tick stops here: no transitions, no launches (inv. 10)
   ▼
 DECIDE    unlock(edges, PRs) → {unlocked, base_branch, reason}   (pure)
-          disposition of dead runs → (outcome)                    (pure)
+          Next(history, input?) → Run(step) | Done | Park        (pure, per ticket)
           push plan · verdicts · draft state · launch plan        (pure)
   ▼
-ACT       push + gh pr create --base <branch> --fill --label keep-open
-          treepad.New(Branch, Base: origin/<base_branch>) · spawn agent
+ACT       treepad.New(Branch, Base: origin/<base_branch>) · harness.Spawn(step)
+          on Done: push + gh pr create --base <branch> --label keep-open
           gh pr edit --base main when a parent merged
-  │  agent runs /implement → runs the repo's tests → commits → exits
+  │  each step is a fresh-context run: agent or command → handoff → exits
+  │  the next tick calls Next again with the new run in history
   ▼
 required checks green (stacked base unmoved) → "review me"
 stacked base moved                           → "base moved"  (verb: refresh)
@@ -150,9 +159,13 @@ open-blocker dependent to `blocked` in one tick.
 6. **Unlock** (§4): `(edges, PR snapshot) → {unlocked, base_branch, reason}` per task. Pure;
    "would this launch, and off what, and why is it waiting?" is a table-driven test. The
    `reason` is what the page renders on `queued` rows.
-7. **Disposition** of each dead run, as data: commits since *that run's* baseline →
-   `outcome: push`; none → `outcome: failed`. A branch in the loop is not extensible; a
-   `(kind, outcome)` pair is — a future local-verify run is a new row kind, not an edit.
+7. **The factory outcome** of each ticket: derive calls the ticket's factory `Next(history,
+   input?)`, where `history` is its step runs with the evidence the app recorded (exit code,
+   commits since *that run's* baseline, handoff text, skipped) and `input` is none, an owner
+   message, review comments, a red CI log or a conflict (§5a). The result is `Run(step)`,
+   `Done(title, body)` or `Park(reason)`. No current step is stored, and `Next` is never called
+   while the ticket has a live run. The app records evidence and never interprets it; whether a
+   step passed is the factory's call.
 8. **The push plan** (§7): every app-owned branch whose local tip differs from its last
    pushed tip, whose diff against its base clears the repo's push policy. This is deliberately
    a *reconciliation*, not an event: it delivers a dead run's commits, a `re-run`'s new
@@ -162,26 +175,32 @@ open-blocker dependent to `blocked` in one tick.
     recomposed prompt hash matches the hash recorded at authorisation (§4b), has no prior
     run, and fits under `max_agents`. **`max_agents` is global, applied after all repos'
     unlock results are in** — inside a per-repo loop it would deterministically starve every
-    repo after the first.
+    repo after the first. In-flight tickets whose factory wants another step take slots
+    before fresh tickets (`docs/adr/0011-launches-fill-slots-oldest-first.md`).
 
     This step touches nothing outside an active launch. The tick never adds a task, never
-    reads a tracker, never launches the same task twice; every relaunch is a user verb.
+    reads a tracker, never starts a ticket's first run twice; every re-run is a user verb.
+    Later steps are `Run(step)` outcomes of the same pinned factory, not new launches.
 
 ### Act — execute the plan
 
-11. Pushes and `gh pr create --base <base_branch> --fill --label keep-open`. **If an open PR
-    already exists for the branch, it is adopted, never duplicated** — that makes a crash
-    between create and record a non-event. `keep-open` because both repos auto-close PRs
+11. Delivery (`docs/adr/0013-cc-owns-delivery.md`): when a factory returns `Done(title, body)`,
+    the app pushes and runs `gh pr create --base <base_branch> --label keep-open` with the
+    factory's title and body (the output of the step the factory declares as its pull request
+    step; an empty body gets the ticket title and commit list, and a factory with none gets
+    the same default). **If an open PR already exists for the branch, it is adopted, never
+    duplicated** — that makes a crash between create and record a non-event. `keep-open` because both repos auto-close PRs
     after 14 days of inactivity (`.mergify.yml`, both), which would otherwise close a parked
     row and cascade its dependents.
 12. Retargets: for each child whose parent merged, `gh pr edit --base main` (idempotent if
     GitHub's own retarget-on-branch-delete already did it) — §4a.
-13. Cuts and spawns per the launch plan: `treepad.New` with `Base: origin/<base_branch>`,
-    spawn. Intent is recorded before each outward effect (invariant 20), and worktree
+13. Cuts and spawns per the launch plan and each `Run(step)` outcome: `treepad.New` with
+    `Base: origin/<base_branch>`, then the harness spawns the step (an agent step) or the app
+    runs it in the worktree (a command step). Intent is recorded before each outward effect (invariant 20), and worktree
     existence is re-read from git, not inferred from run rows — so a crash between cut and
     record is also a non-event.
 
-Goroutines: **the loop and HTTP — two, not five.** Agent processes are polled by the tick
+Goroutines: **the loop and HTTP — two, not five.** Step processes are polled by the tick
 (a re-attached process after a crash is not a child, so `Wait` was never available in the
 recovery path anyway; one mechanism for both cases). HTTP handlers write only the intent
 queue. If tick duration becomes visible, the deferred tune is "at most one PR read in flight
@@ -267,14 +286,10 @@ unconditional comparison would make `base moved` the steady state of every root 
    "commit suggestion" clicks and Mergify's own `update_method: merge` push to the app's
    head branches. Not a fast-forward → `needs you`; the app never rewrites history.
 3. `git merge origin/<base_branch>`. **Conflict → `refresh conflicted`**: the worktree is
-   left mid-merge, verbs `resolve` and `abort` (`git merge --abort`), and the worktree path as
-   copy-paste text. `resolve` is manual only: it launches an agent in that worktree with a
-   prompt `plan` composes from the conflicted paths, both tips from the conflict event and both
-   sides' ticket titles. A resolve that fails with the merge still staged leaves the card in
-   refresh conflicted, so it can be tried again; a branch that moves past a failed resolve's
-   baseline leaves Failed. The agent commits with a `resolve:` subject and still cannot push or
-   run `gh`. When it ends with a commit, `verify_command` runs before the push step sees the
-   tip (item 5).
+   left mid-merge, the verb is `abort` (`git merge --abort`), and the worktree path is shown as
+   copy-paste text. The app has no resolve verb and composes no resolve prompt: the owner
+   resolves in that worktree, or the factory does when the conflict reaches it as input (§5a). A commit on the branch afterwards still passes `verify_command` before the push
+   step sees the tip (item 5).
 4. On success the local tip differs from the pushed tip, so **the push step delivers it**
    (§3.8).
 5. **A clean merge or restack is not proof the result compiles** (issue #110): two chain-mates
@@ -306,7 +321,7 @@ and the page warns on any non-`main`-based row that carries it** (invariant 2).
 ### 4b · A launch is the unit of consent
 
 The user selects a set of tasks and authorises it. That set — a `launches` row plus its
-`launch_members` — is the **entire scope within which the tick may spawn anything**.
+`launch_tickets` — is the **entire scope within which the tick may spawn anything**.
 
 The preview shown before authorising lists what starts now, what starts on unlock and off
 what base, and what is refused and why. It is where a wrong base or an unexpected chain
@@ -315,9 +330,20 @@ the base's verdict** where the base is a blocker's branch — "you are about to 
 parent" is a line to read, not a rule to enforce.
 
 **Consent is bound to content.** The preview composes each task's prompt to render it;
-`hash(composed)` is stored on the member row at authorisation. At launch time (§3.10) the
-tick recomposes and refuses to spawn on mismatch. A launch can sit `queued` for hours;
+`hash(composed)` is stored on the `launch_tickets` row at authorisation. At launch time (§3.10)
+the tick recomposes and refuses to spawn on mismatch. A launch can sit `queued` for hours;
 without the hash, the user's yes would attach to whatever the ticket says *later*.
+
+**The factory is pinned the same way** (`docs/adr/0002-a-factory-is-a-step-list-fixed-at-launch.md`).
+At confirm, each ticket's binding resolves feature, then project, then repo, then the default
+(`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`) to a workflow, and the
+launch records that workflow and its current **revision**. Each run records the revision it
+ran under. A later apply adds a revision only when the content hash changes and never edits
+an existing one, so a publish or a rebinding affects only later launches. Derive gives a
+pass's later steps, follow-ups and resumes the revision of the pass's first run; a re-run
+starts a new pass and picks up the current revision. The launch preview shows the factory
+each ticket will run beside model and effort. A binding is configuration and is never part
+of reconciling (§8).
 
 A launch is `active` until the user cancels it. It is never marked finished: a launch is
 **exhausted** once every ticket it covers has a pull request, and the tick derives that fresh
@@ -328,7 +354,7 @@ the tick still pushes and reads CI for work already in flight — cancel withdra
 cancelled member that never launched reads `cancelled` (verbs: `remove worktree` if one was
 cut, `launch` to re-authorise).
 
-`launches` and `launch_members` record decisions no amount of reading the world can
+`launches` and `launch_tickets` record decisions no amount of reading the world can
 reconstruct — as does `runs` (§8).
 
 ### 4c · One conflicting peer proceeds at a time
@@ -352,8 +378,9 @@ be held. Sweeping in ref order while carrying the ready set leaves A ready, hold
 A, and lets C go, because C's only conflict is no longer ready.
 
 **Everything else is the owner's.** `conflicts_with_main` offers `refresh`; a conflicting
-refresh leaves the worktree mid-merge for the owner to resolve there or abort. No agent
-resolves a conflict.
+refresh leaves the worktree mid-merge for the owner to resolve there or abort. The app never
+launches an agent of its own to resolve one; a conflict reaches a factory only as input to
+`Next` (§5a).
 
 ## 5 · State machine
 
@@ -361,7 +388,7 @@ Two independent facts decide where a task sits before it runs: is it **unlocked*
 is it **authorised** (§4b). Neither alone starts anything.
 
 **Status is derived, not stored.** One pure function computes the label from the stored
-facts — launch membership, latest run's `(kind, outcome)`, latest push, verdict, unlock
+facts — launch membership, the factory outcome and its latest run's evidence, latest push, verdict, unlock
 result, base kind — and the page, the tests, and `events` all call it. That is what keeps
 the unlocked × authorised cross a real 2×2, lets `queued` say *why* (waiting on a base is
 hours-or-forever; waiting on a slot is seconds — the page must not render them alike), and
@@ -396,7 +423,7 @@ own or parent PR closed unmerged:  a member that has RUN  ──► withdrawn
 | `blocked` | a stacking blocker has no OPEN or MERGED PR, or its base conflicts; unauthorised | launch (authorises; starts on unlock) |
 | `queued` | authorised, waiting — the row says for what: its base, or a slot under `max_agents` | cancel |
 | `ready` | unlocked, unauthorised — the row a human acts on | **launch** |
-| `running` | agent process alive | kill, follow-up |
+| `running` | a step's process is alive | kill, follow-up |
 | `awaiting input` | the agent asked a question and stopped | follow-up, re-run |
 | `awaiting PR` | the repo's `raise` is `manual`, the agent finished with commits and nothing is pushed; the loop holds the first push (ADR 24); **raise** carries the reviewed SHA and pushes only while the local tip still equals it, else records `raise_refused` | raise, follow-up, re-run |
 | `push pending` | the agent finished with commits and the push is held: a blocker is unmerged, or a conflicting lower-ref peer goes first (§4c) | none |
@@ -404,12 +431,15 @@ own or parent PR closed unmerged:  a member that has RUN  ──► withdrawn
 | `review me` | PR open, every gating check green (stacked base unmoved) | none |
 | `ci failed` | a gating check is red | re-run, follow-up |
 | `base moved` | stacked base advanced past the recorded base SHA, or the parent merged (base now `main`) | **refresh**, re-run, follow-up |
-| `refresh conflicted` | `refresh`'s merge conflicted; worktree left mid-merge | resolve, abort |
+| `refresh conflicted` | `refresh`'s merge conflicted; worktree left mid-merge | abort |
 | `conflicts with main` | this branch's own merge-tree read against `origin/main` conflicts (ADR 3) | **refresh** |
 | `verification failed` | a clean merge or restack's configured `verify_command` failed (issue #110) | retry push, re-run, follow-up |
 | `waiting on producer deploy` | every gating check green except the cross-repo compat one | re-run, follow-up |
 | `needs you` | a verdict that needs a human, or a refresh the app declined | re-run, follow-up, kill |
-| `failed` | dead run with no commits since its baseline, or `treepad.New` failed (hooks, disk, base unresolvable) | re-run, follow-up |
+| `failed` | `treepad.New` failed (hooks, disk, base unresolvable), or a run died with nothing for the factory to continue from | re-run, follow-up |
+| `verifying` / `waiting to verify` | the factory's command step (the repo's `verify_command`) is running, or queued for a slot | none |
+| `built` | the factory returned `Done` and delivery has not yet pushed | none |
+| `parked` | the factory returned `Park(reason)`: it is out of fix rounds or cannot continue | re-run, follow-up |
 | `push failed` | push or `gh pr create` failed | **retry push** (no agent), re-run, follow-up |
 | `push refused` | the push touched a protected path (ADR 23) | retry push, re-run, follow-up |
 | `withdrawn` | this row ran, and either its own PR or its parent's was closed unmerged; the label reads "PR closed" | re-run, follow-up, remove worktree |
@@ -429,10 +459,10 @@ must not walk every in-flight row to `needs you` at once), and clocked from `pus
 agent stuck inside a 40-minute tool call is indistinguishable from one working. The page
 shows each running row's elapsed time and pgid, and `kill` is one click.
 
-Verbs: `launch` · `re-run` (relaunch in the same worktree, incremental) · `refresh` (§4a) ·
+Verbs: `launch` · `re-run` (a new pass in the same worktree, under the current factory revision) · `refresh` (§4a) ·
 `retry push` (re-run the push step alone — a push failure is auth or non-fast-forward, and
-relaunching an agent to retry a network operation spends the wall for nothing) ·
-`follow-up` · `resolve` · `abort` · `cancel` ·
+re-running a step to retry a network operation spends the wall for nothing) ·
+`follow-up` (a message to the factory, §5a) · `abort` · `cancel` ·
 `kill` (`-pgid` SIGTERM → SIGKILL) · `remove worktree` (`treepad.Remove` with `Force`, only with MERGED
 PR state or on a `withdrawn` row the user clears). Worktree path, pgid, base and
 elapsed time render as plain text so a terminal session is a copy-paste away.
@@ -440,10 +470,66 @@ elapsed time render as plain text so a terminal session is a copy-paste away.
 The page shows **stack depth and merge order**, and — because a localhost page is invisible
 to the reviewer who actually merges — the app also writes the order where the reviewer is:
 **each stacked PR's body carries a "Merge after #N" line** (via `gh pr create --body`
-augmentation of `--fill`). `gh pr create --base` makes an ordinary PR, not a GitHub Stack
+augmentation of the factory's body). `gh pr create --base` makes an ordinary PR, not a GitHub Stack
 (Stacks exist only via the `gh stack` CLI — treepad ADR 0003), so without this line a
 reviewer sees a correct diff against a branch name they don't recognise and no ordering at
 all.
+
+### 5a · The lifecycle and the factory
+
+Every finer state above refines exactly one **lifecycle** state, mapped in derive's state table
+beside its glyph. The lifecycle is dispatch's, and the factory owns only what happens inside
+Building (`docs/adr/0001-command-centre-dispatches-factories-implement.md`):
+
+```
+Blocked → Ready → Building ⟲ → Built ─┬─ auto repo ───→ In review → Settled
+                     │                 └─ manual repo → Awaiting raise ─┘
+                     └→ Parked ⇄ (re-run, message)
+          In review → Building   (feedback: red CI, review comments, a conflict)
+```
+
+`awaiting_pr` keeps its wire name because stored `state_entered` events carry it; its label is
+"Awaiting raise". `Stage` stays beside `Lifecycle` for Insights' stage timing.
+
+**`Next(history, input?) → Run(step) | Done(title, body) | Park(reason)`** is the whole
+factory interface, and one generic interpreter implements it over a revision's steps and
+rules. It is pure and deterministic, so derive calls it every tick and stores no current step.
+The factory decides whether a step passed, how many fix rounds remain, which step takes a
+message and which step's output is the pull request. The app guarantees one worktree per
+ticket on its base branch, at most one live step per ticket, runs that survive a restart and
+handoffs passed forward. It never reruns CI, composes a fix prompt or picks the step that
+takes a message.
+
+**Input** reaches `Next` from dispatch: an owner message, review comments, a red CI log or a
+conflict. A message to a live step cancels that run first. The factory resumes a session or
+starts a fresh run (`docs/adr/0018-a-conversation-continues-by-resume.md`), and each input is
+recorded on its run (`input_kind`, `input_key`). Feedback after the PR opens returns the
+ticket from In review to Building.
+
+**Steps and runs.** A step is a command step (`setup` or `verify`, run in the worktree; an
+unset command records a skipped run with exit 0, so the step list never changes with repo
+settings) or an agent step (model, tools, prompt, whether it writes a handoff and whether it
+resumes). Each execution is one run. An agent step starts from a fresh context: the ticket plus
+the handoffs before it, files at a path the app names outside the git tree.
+
+**Registry and configuration.** The factory service owns `workflows`, `workflow_revisions`,
+`workflow_steps` and bindings, and writes them directly as configuration, never through the
+loop (`docs/adr/0008-the-loop-owns-reconciled-state.md`). `ccx workflow apply` validates a
+bundle and adds a revision only when its content hash changes. The reconcile service owns
+`launches`, `launch_tickets`, `runs` and `events`, which only the loop writes.
+`workflow_revisions` are kept because traces and Insights read them
+(`docs/adr/0017-history-is-kept-only-where-something-reads-it.md`).
+
+**Harness.** Agent steps run through `adapter/harness`, one interface that spawns a step,
+resumes a session, reports liveness and yields the run's outcome, transcript and usage
+(`docs/adr/0004-claude-code-is-the-one-harness-behind-a-seam.md`). Only
+`adapter/harness/claude` parses Claude's output or names its flags; the demo implements the
+same interface.
+
+**Traces.** A ticket's trace is the domain record of its runs: each run's step, revision,
+input kind and evidence, plus the `step_queued`, `factory_done`, `factory_parked` and
+`input_received` events. The session page, `ccx` and Insights read it from Postgres. Spans,
+logs and metrics for an external collector are a separate concern.
 
 ## 6 · Reserved
 
@@ -451,10 +537,10 @@ Section numbers are stable, so this one stays empty.
 
 ## 7 · What "done enough to push" means, and who can push at all
 
-The app runs no tests. `/implement` already does — "run the full test suite once at the
-end" (`~/.agents/skills/implement/SKILL.md:11`) — so local testing exists; the app simply
-does not check the result. CI is the correctness gate, and the app's contribution is to read
-it precisely (§8) rather than to duplicate it.
+The app runs no tests of its own. Local testing is the factory's business: its steps may run
+the suite, and a command step runs the repo's `verify_command`, with the factory deciding
+whether the step passed (§5a). CI is the correctness gate, and the app's contribution is to
+read it precisely (§8) rather than to duplicate it.
 
 **Two boundaries, not one.** The push denylist alone does not confine an agent: agents arrive
 with their own pre-approved push. `support-app/.claude/settings.json` is *tracked* (in every
@@ -462,8 +548,8 @@ worktree via git) and allows `Bash(git:*)`, `Bash(gh pr:*)` — which includes `
 and `.claude/settings.local.json` is in treepad's `[sync] include` and allows `Bash(node *)`.
 The app "never merges" is worthless while an agent it launched can.
 
-**Boundary 1 — the run.** Every spawn passes an **app-owned settings file** via
-`claude -p --settings <path>` whose `permissions.deny` blocks `git push`, all of `gh`, and
+**Boundary 1 — the run.** Every agent step the harness spawns passes an **app-owned settings
+file** (`Spec.SettingsPath`, which the Claude adapter passes as `--settings`) whose `permissions.deny` blocks `git push`, all of `gh`, and
 network fetch tools. Deny rules take precedence over the repo's allows, so the tracked and
 synced settings become harmless without breaking the human's own worktree workflow. The
 app owns pushing; the agent has no legitimate need for either. (Invariant 17.)
@@ -473,7 +559,7 @@ repo-shaped and a global list cannot cover it. The default set, applied to every
 repo: `.github/**`, **`.mergify.yml`** (repo root — outside `.github/`, and it is the file
 the app's own verdict predicate is transcribed from; an agent edit to it de-syncs invariants
 11–12 silently and its `label=bypass` + body-checkbox rule skips all checks, with the body
-half agent-writable via the app's own `--fill`), `CODEOWNERS`, `**/package.json` (six
+half writable by the factory, which supplies the PR body), `CODEOWNERS`, `**/package.json` (six
 tracked files match in `support-app`, two with postinstall hooks — root-equality misses
 them), lockfiles, `pnpm-workspace.yaml` (carries `patchedDependencies` — code injected into
 `node_modules` at install — and the registry the `.npmrc` token is sent to), `.npmrc`,
@@ -513,10 +599,11 @@ The run logs are **not** under the workspace directory because the worktrees are
 siblings: from any worktree, `../.claude/` is a same-uid writable path to every composed
 prompt and every other agent's tree.
 
-`internal/plan` and `internal/verdict` import no `os/exec`, no `database/sql`, no
-`net/http` — guarded the way treepad guards `batch/`: an `api_test.go` that fails the build
-on a forbidden import. In Go a package is the unit of dependency; a pure *file* in an impure
-package stays pure only by convention.
+The pure packages (`services/reconcile/derive`, `delivery`, `workflow` and `verdict`) import no
+`os/exec`, no `database/sql`, no `net/http`, and `derive` imports only `delivery`, `workflow`,
+`spend`, `verdict` and `kernel` (`docs/adr/0010-only-derive-derives.md`), enforced by depguard.
+In Go a package is the unit of dependency; a pure *file* in an impure package stays pure only by
+convention.
 
 **The predicate grammar** is `all_of` / `any_of` / **`not`** / `success` / `skipped` /
 `absent_ok`. Verified against both files:
@@ -597,11 +684,15 @@ Numbered so each can become a test.
    liveness must report false — and BSD `ps` has no `etimes` keyword at all, only the `etime`
    format GNU and BSD `ps` share. A `Z` stat from the same `ps` call also means dead, zombie
    or not (`internal/loop/runner_unix.go`). No timing rule ever marks a run dead.
-7. A dead run's disposition comes from artifacts — commits since **that run's** recorded
-   baseline SHA — recorded as data (`kind`, `outcome`), never from the absence of events.
-8. The tick spawns a process only for a task that is unlocked, belongs to an `active`
-   launch, whose recomposed prompt hash matches the hash recorded at authorisation, and has
-   no prior run. Every relaunch is a user verb.
+7. A run's evidence comes from artifacts — exit code, commits since **that run's** recorded
+   baseline SHA and handoff text — recorded as data, never from the absence of events. The
+   app records evidence and the factory's `Next` interprets it; `Next` is not called while
+   the ticket has a live run.
+8. The tick starts a ticket's first run only for a ticket that is unlocked, belongs to an
+   `active` launch, whose recomposed prompt hash matches the hash recorded at authorisation,
+   and has no prior run. Later steps come from the pinned factory's `Next`; every re-run is a
+   user verb. A launch pins one workflow revision and a pass keeps the revision of its first
+   run (§4b).
 9. One app instance per workspace (flock on a lock file in the state dir; the database is a
    server, so there is no file to lock); within it, only the loop goroutine writes the DB —
    verbs are queued intents.
@@ -630,7 +721,7 @@ Numbered so each can become a test.
     yields base = `main` (the branch is deleted on merge); a task with two or more stacking
     blockers launches only when every one is MERGED, base = `main`. Gating (cross-repo)
     edges never affect unlock or the base.
-17. Every run is spawned with an app-owned `--settings` file denying `git push`, all of
+17. Every agent step is spawned with an app-owned `--settings` file denying `git push`, all of
     `gh`, and network fetch tools; no run inherits `ANTHROPIC_API_KEY`; no run uses
     `--bare`.
 18. The HTTP surface binds `127.0.0.1`; every mutating verb is POST-only; a request whose
@@ -713,15 +804,15 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
   `linear-issue` ones (a required check) — no *test* workflow re-runs on retarget, which is
   why a stacked verdict must expire on base movement. A `refresh` push fires `synchronize`
   and re-runs everything.
-- `/implement` runs the suite and `/code-review`; `git push`/`gh pr create` appear nowhere
-  in implement, code-review or tdd — the app genuinely owns pushing.
+- `git push`/`gh pr create` appear nowhere in implement, code-review or tdd, so a factory built
+  from them never pushes — the app genuinely owns pushing (ADR 13).
 
 ## 12 · Deferred, with re-entry triggers
 
 | Deferred | Re-enter when |
 |---|---|
-| Local verify (a real pre-push test gate) | work reaches `review me` that `/implement`'s own suite should have caught. Disposition-as-data (inv. 7) makes it a new run kind, not a loop edit |
-| CI retry with the failing log | you click `re-run` on CI-red rows often enough to want it automated — then only on a *terminal* failure, capped log as a file, never auto-pushing a denylisted diff |
+| The planner and plan gate (ADR 3, planned) | a spec-first feature is worth breaking into tickets inside the app; until then tickets are imported from the tracker |
+| A configurable model per step, as the set each harness approves (ADR 4) | a second harness is added |
 | Detecting producer deploys automatically | `waiting on producer deploy` rows sit unnoticed |
 | Automating the retry-pending distinction (`services` itest) | red-that-self-heals parks rows often enough to annoy; mechanism is `gh run view <id> --json attempt,status` per red row — a priced second call, not a free field |
 | Scope containment / `quarantined` | you reject PRs for drive-by edits often enough to notice |
@@ -791,7 +882,7 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
     never merged contributes only to the one waste total, never its own point, because
     remove-worktree withdraws a merged-and-tidied ticket too and the `pr_merged` event, not
     `withdrawn_at`, is what tells the two apart. Not quality or hallucination rate — nothing exists
-    yet that can score a run, so those judgements stay out (plan preamble, `docs/plans/run-insights.md`).
+    yet that can score a run, so those judgements stay out (the run-insights plan preamble).
     The page does not poll: a ticket merging while it is open shows up only on reload, deliberately,
     since the underlying data changes at most a few times a minute and a five-second poll would buy
     nothing. There is no breakdown by task or feature yet, only the fleet-wide series. More panels
