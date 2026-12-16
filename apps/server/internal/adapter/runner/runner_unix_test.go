@@ -17,7 +17,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
 func writeFile(t *testing.T, content string) string {
@@ -90,125 +89,20 @@ func readDump(t *testing.T, path string) string {
 
 func TestProcessRunner_Spawn(t *testing.T) {
 	t.Parallel()
-	const session = "4e1c0a52-0000-4000-8000-000000000001"
-	const prompt = "/implement sandbox://CC-1\n\n## Ticket\n\nMake it work."
 
-	argvTests := []struct {
-		name      string
-		command   []string
-		configure func(t *testing.T, cfg *runner.SpawnConfig)
-		want      func(cfg runner.SpawnConfig) string
-	}{
-		{
-			name:      "substitutes the prompt text",
-			command:   []string{"{prompt}"},
-			configure: func(_ *testing.T, cfg *runner.SpawnConfig) { cfg.Prompt = prompt },
-			want:      func(runner.SpawnConfig) string { return prompt },
-		},
-		{
-			name:      "substitutes the model",
-			command:   []string{"{model}"},
-			configure: func(_ *testing.T, cfg *runner.SpawnConfig) { cfg.Model = "claude-haiku-5-5" },
-			want:      func(runner.SpawnConfig) string { return "claude-haiku-5-5" },
-		},
-		{
-			name:      "substitutes the effort",
-			command:   []string{"before", "--effort", "{effort}", "after"},
-			configure: func(_ *testing.T, cfg *runner.SpawnConfig) { cfg.Effort = option.Some(runner.Effort("high")) },
-			want:      func(runner.SpawnConfig) string { return "before --effort high after" },
-		},
-		{
-			name:    "drops the effort flag when no effort is chosen",
-			command: []string{"before", "--effort", "{effort}", "after"},
-			want:    func(runner.SpawnConfig) string { return "before after" },
-		},
-		{
-			name:      "expands the tools element to --tools and each tool",
-			command:   []string{"before", "{tools}", "after"},
-			configure: func(_ *testing.T, cfg *runner.SpawnConfig) { cfg.Tools = []string{"Read", "Bash"} },
-			want:      func(runner.SpawnConfig) string { return "before --tools Read Bash after" },
-		},
-		{
-			name:    "drops the tools element when no tools are chosen",
-			command: []string{"before", "{tools}", "after"},
-			want:    func(runner.SpawnConfig) string { return "before after" },
-		},
-		{
-			name:    "substitutes the system prompt path",
-			command: []string{"{system_prompt}"},
-			configure: func(t *testing.T, cfg *runner.SpawnConfig) {
-				t.Helper()
-				cfg.SystemPromptPath = writeFile(t, "{}")
-			},
-			want: func(cfg runner.SpawnConfig) string { return cfg.SystemPromptPath },
-		},
-		{
-			name:    "substitutes the mcp config path",
-			command: []string{"--mcp-config", "{mcp_config}"},
-			configure: func(t *testing.T, cfg *runner.SpawnConfig) {
-				t.Helper()
-				cfg.MCPConfigPath = writeFile(t, "{}")
-			},
-			want: func(cfg runner.SpawnConfig) string { return "--mcp-config " + cfg.MCPConfigPath },
-		},
-		{
-			name:    "drops the mcp config flag when the path is empty",
-			command: []string{"before", "--mcp-config", "{mcp_config}", "after"},
-			want:    func(runner.SpawnConfig) string { return "before after" },
-		},
-		{
-			name:    "drops the system prompt flag when the path is empty",
-			command: []string{"before", "--append-system-prompt-file", "{system_prompt}", "after"},
-			want:    func(runner.SpawnConfig) string { return "before after" },
-		},
-		{
-			name:      "expands the session element to --session-id for a new session",
-			command:   []string{"before", "{session}", "after"},
-			configure: func(_ *testing.T, cfg *runner.SpawnConfig) { cfg.SessionID = session },
-			want:      func(runner.SpawnConfig) string { return "before --session-id " + session + " after" },
-		},
-		{
-			name:    "expands the session element to --resume for a resumed session",
-			command: []string{"before", "{session}", "after"},
-			configure: func(_ *testing.T, cfg *runner.SpawnConfig) {
-				cfg.SessionID = session
-				cfg.Resume = true
-			},
-			want: func(runner.SpawnConfig) string { return "before --resume " + session + " after" },
-		},
-		{
-			name:    "drops the session element when there is no session",
-			command: []string{"before", "{session}", "after"},
-			want:    func(runner.SpawnConfig) string { return "before after" },
-		},
-	}
-	for _, tt := range argvTests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			dump := filepath.Join(t.TempDir(), "argv.txt")
-			cfg := spawnConfig(t, append([]string{agentScript(t, `printf '%s' "$*" > `+dump+"\n")}, tt.command...)...)
-			if tt.configure != nil {
-				tt.configure(t, &cfg)
-			}
-
-			spawnToExit(t, cfg)
-
-			if got, want := readDump(t, dump), tt.want(cfg); got != want {
-				t.Errorf("Spawn(%q) passed argv %q, want %q", tt.command, got, want)
-			}
-		})
-	}
-
-	t.Run("substitutes worktree, settings and prompt file, and the agent commits in the worktree", func(t *testing.T) {
+	t.Run("runs the command verbatim and the agent commits in the worktree", func(t *testing.T) {
 		t.Parallel()
 		script, err := filepath.Abs("../../../../../testdata/agents/commits.sh")
 		if err != nil {
 			t.Fatalf("Abs(commits.sh): %v", err)
 		}
-		cfg := spawnConfig(t, script, "{worktree}", "{settings}", "{prompt_file}")
-		cfg.WorktreePath = gittest.Init(t)
-		cfg.SettingsPath = writeFile(t, "{}")
-		cfg.PromptPath = writeFile(t, "/implement sandbox://CC-1")
+		worktree := gittest.Init(t)
+		settings := writeFile(t, "{}")
+		prompt := writeFile(t, "/implement sandbox://CC-1")
+		cfg := spawnConfig(t, script, worktree, settings, prompt)
+		cfg.WorktreePath = worktree
+		cfg.SettingsPath = settings
+		cfg.PromptPath = prompt
 
 		spawnToExit(t, cfg)
 
@@ -260,44 +154,47 @@ func TestProcessRunner_Spawn(t *testing.T) {
 		}
 	})
 
-	t.Run("strips ANTHROPIC_API_KEY", func(t *testing.T) {
+	t.Run("applies the Argv and Environ hooks", func(t *testing.T) {
 		t.Parallel()
-		if os.Getenv("RUNNER_SECRET_CHILD") != "1" {
-			cmd := exec.Command(os.Args[0], "-test.run=^TestProcessRunner_Spawn$/^strips_ANTHROPIC_API_KEY$")
-			cmd.Env = append(os.Environ(), "RUNNER_SECRET_CHILD=1", "ANTHROPIC_API_KEY=test-secret-key")
-			if out, err := cmd.CombinedOutput(); err != nil {
-				t.Fatalf("Spawn with secret: %v: %s", err, out)
-			}
-			return
+		dump := filepath.Join(t.TempDir(), "out.txt")
+		script := agentScript(t, `printf '%s %s' "$1" "$HOOKED" > `+dump+"\n")
+		r := runner.ProcessRunner{
+			Argv:    func(runner.SpawnConfig) []string { return []string{script, "hooked-arg"} },
+			Environ: func(environ []string) []string { return append(environ, "HOOKED=hooked-env") },
 		}
-		if os.Getenv("ANTHROPIC_API_KEY") != "test-secret-key" {
-			t.Fatal("secret fixture was not installed in the isolated process")
+
+		result, err := r.Spawn(t.Context(), spawnConfig(t, "ignored"))
+		if err != nil {
+			t.Fatalf("Spawn: %v", err)
 		}
-		dump := filepath.Join(t.TempDir(), "env.txt")
-		cfg := spawnConfig(t, agentScript(t, "env > "+dump+"\n"))
+		if code, ok := r.Reap(result.Pid); !ok || code != 0 {
+			t.Fatalf("Reap(%d) = %d, %v, want a clean exit", result.Pid, code, ok)
+		}
 
-		spawnToExit(t, cfg)
-
-		if got := readDump(t, dump); strings.Contains(got, "ANTHROPIC_API_KEY=") {
-			t.Errorf("Spawn() environment carries ANTHROPIC_API_KEY:\n%s", got)
+		if got, want := readDump(t, dump), "hooked-arg hooked-env"; got != want {
+			t.Errorf("Spawn() agent saw %q, want %q", got, want)
 		}
 	})
 
 	t.Run("errors", func(t *testing.T) {
 		t.Parallel()
 		tests := []struct {
-			name    string
-			command []string
+			name   string
+			runner runner.ProcessRunner
+			config runner.SpawnConfig
 		}{
-			{name: "empty agent command", command: nil},
-			{name: "a command that builds an empty argv", command: []string{"{session}"}},
+			{name: "empty agent command", config: runner.SpawnConfig{WorktreePath: t.TempDir()}},
+			{
+				name:   "a command that builds an empty argv",
+				runner: runner.ProcessRunner{Argv: func(runner.SpawnConfig) []string { return nil }},
+				config: runner.SpawnConfig{AgentCommand: []string{"x"}, WorktreePath: t.TempDir()},
+			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				cfg := runner.SpawnConfig{AgentCommand: tt.command, WorktreePath: t.TempDir()}
-				if _, err := (runner.ProcessRunner{}).Spawn(t.Context(), cfg); err == nil {
-					t.Errorf("Spawn(%q) error = nil, want one", tt.command)
+				if _, err := tt.runner.Spawn(t.Context(), tt.config); err == nil {
+					t.Errorf("Spawn(%q) error = nil, want one", tt.config.AgentCommand)
 				}
 			})
 		}
