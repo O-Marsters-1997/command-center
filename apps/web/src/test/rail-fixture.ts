@@ -30,6 +30,7 @@ export function row(over: Partial<RailRow>): RailRow {
     title: "Export",
     feature: "billing",
     glyph: "running",
+    alive: over.glyph === undefined || over.glyph === "running",
     trail: "12m",
     current: false,
     unread: false,

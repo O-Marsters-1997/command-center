@@ -45,6 +45,7 @@ type RailRow struct {
 	Title   string           `json:"title"`
 	Feature string           `json:"feature"`
 	Glyph   derive.GlyphWord `json:"glyph"`
+	Alive   bool             `json:"alive"`
 	Trail   string           `json:"trail"`
 	Current bool             `json:"current"`
 	Unread  bool             `json:"unread"`
@@ -286,13 +287,13 @@ func BuildRailGroups(rows []Row, settled []reconcile.SettledTicket, now time.Tim
 			continue
 		}
 		row := RailRow{
-			URL: r.URL, Ref: r.Ticket(), Title: r.Title, Feature: featureTitle(r), Glyph: r.Glyph,
-			Path:  scope.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath)),
+			URL: r.URL, Ref: r.Ticket(), Title: r.Title, Feature: featureTitle(r), Glyph: r.Glyph, Alive: r.Alive,
+			Path: scope.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath)),
 			Trail: railTrail(r, key, now), Unread: updatedSince(r, params.Visit),
 			Protected: len(r.Protected) > 0,
 		}
 		if r.Intent.IsSome() {
-			row.Glyph = r.Intent.Unwrap().Glyph
+			row.Glyph, row.Alive = r.Intent.Unwrap().Glyph, false
 		}
 		row.Current = params.Sel != "" && params.Sel == viewkit.SessionPath(r.URL)
 		byGroup[key] = append(byGroup[key], ranked{repo: r.Repo, row: row})

@@ -9,6 +9,7 @@ function candidate(over: Partial<Candidate> & { url: string }): Candidate {
     repo: "",
     feature: "",
     label: "now",
+    launchable: over.label !== "refused",
     reason: "",
     base: "",
     base_verdict: "",

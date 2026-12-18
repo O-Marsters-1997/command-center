@@ -20,6 +20,7 @@ const candidate = (over: Partial<Candidate> & { url: string }): Candidate => ({
   repo: "acme/alpha",
   feature: "x",
   label: "now",
+  launchable: over.label !== "refused",
   reason: "",
   base: "origin/main",
   base_verdict: "",
@@ -46,6 +47,7 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
   ticket_query: "",
   pending: false,
   refused: "",
+  launchable: true,
   empty: false,
   models: [
     { value: "opus", label: "Opus" },

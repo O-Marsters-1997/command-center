@@ -59,7 +59,7 @@ function Row(props: { row: RailRow }) {
       aria-current={props.row.current ? "page" : undefined}
       title={`${props.row.title || props.row.ref} · ${props.row.feature}`}
     >
-      <StatusDot word={props.row.glyph} pulse={props.row.glyph === "running"} />
+      <StatusDot word={props.row.glyph} pulse={props.row.alive} />
       <span class={`${railTitle} ${railText}`} data-rail="title">
         {props.row.title !== "" ? props.row.title : props.row.ref}
       </span>

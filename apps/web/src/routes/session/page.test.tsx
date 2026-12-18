@@ -76,6 +76,7 @@ const settledPage = (expired: boolean): SessionPage => ({
     settled: { stamp: "2026-12-04T13:00:00Z" },
   },
   actions: [],
+  turns: page.turns.map((t) => ({ ...t, live: false, expired })),
   insights: {
     ...page.insights,
     runs: [{ id: 1, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", glyph: "running", run_group: "", tool_calls: 7, mix: "", log_expired: expired }],

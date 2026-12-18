@@ -25,7 +25,8 @@ type Candidate struct {
 	Repo            string      `json:"repo"`
 	Feature         string      `json:"feature"`
 	Label           string      `json:"label"`
-	Reason          string      `json:"reason"`
+	Launchable      bool        `json:"launchable"`
+	Reason         string      `json:"reason"`
 	Base            string      `json:"base"`
 	BaseVerdict     string      `json:"base_verdict"`
 	PromptHash      string      `json:"prompt_hash"`
@@ -54,6 +55,7 @@ type LaunchModal struct {
 	TicketQuery  string              `json:"ticket_query"`
 	Pending      bool                `json:"pending"`
 	Refused      string              `json:"refused"`
+	Launchable   bool                `json:"launchable"`
 	Empty        bool                `json:"empty"`
 	Models       []Choice            `json:"models"`
 	DefaultModel string              `json:"default_model"`
@@ -344,7 +346,7 @@ func previewCandidates(requested []string, in candidateInputs, bind rowBinder) (
 		t := stored[string(row.Ticket.URL)]
 		candidates = append(candidates, Candidate{
 			URL: t.URL, Ref: ticketRef(t.URL), Title: t.Title, Repo: t.Repo, Feature: t.Feature,
-			Label: row.Label.String(), Reason: string(row.Reason),
+			Label: row.Label.String(), Launchable: !row.Label.Refused(), Reason: string(row.Reason),
 			Base:        "origin/" + row.Base,
 			BaseVerdict: runVerdictLabel(row.BaseRun),
 			PromptHash:  row.PromptHash, BlockedBy: t.BlockedBy, Prompt: row.Prompt,
@@ -437,7 +439,12 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 			modal.Empty = true
 		}
 	}
+	modal.Launchable = canLaunch(modal)
 	return modal, nil
+}
+
+func canLaunch(m LaunchModal) bool {
+	return !m.Pending && m.Refused == "" && slices.ContainsFunc(m.Candidates, func(c Candidate) bool { return c.Launchable })
 }
 
 func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []string) (LaunchModal, error) {
@@ -462,6 +469,7 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	}
 	modal.Launches = launchesOf(modal.Candidates)
 	modal.TicketQuery = candidateQuery(requested)
+	modal.Launchable = canLaunch(modal)
 	return modal, nil
 }
 
