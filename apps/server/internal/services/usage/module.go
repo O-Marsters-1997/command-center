@@ -27,7 +27,9 @@ func New(pool *pgxpool.Pool, logger *slog.Logger) *Module {
 	return Build(Deps{Store: store.New(pool), Logger: logger})
 }
 
-func (m *Module) RecordRun(ctx context.Context, readings []spend.Reading, requests []spend.Request) error {
+func (m *Module) RecordRun(
+	ctx context.Context, readings []spend.Reading, requests func(from, to time.Time) ([]spend.Request, error),
+) error {
 	if len(readings) == 0 {
 		return nil
 	}
@@ -35,18 +37,13 @@ func (m *Module) RecordRun(ctx context.Context, readings []spend.Reading, reques
 	if err != nil {
 		return fmt.Errorf("read previous readings: %w", err)
 	}
-	intervals := derive.Intervals(readings, previous, requests)
-	if err := m.deps.Store.RecordReadings(ctx, readings); err != nil {
-		return fmt.Errorf("record readings: %w", err)
-	}
-	if err := m.deps.Store.RecordIntervals(ctx, intervals); err != nil {
-		return fmt.Errorf("record intervals: %w", err)
-	}
-	return nil
+	return m.record(ctx, readings, previous, requests)
 }
 
 // RecordStatusline records the readings that differ from the latest per window.
-func (m *Module) RecordStatusline(ctx context.Context, readings []spend.Reading) error {
+func (m *Module) RecordStatusline(
+	ctx context.Context, readings []spend.Reading, requests func(from, to time.Time) ([]spend.Request, error),
+) error {
 	latest, err := m.deps.Store.LatestReadings(ctx)
 	if err != nil {
 		return fmt.Errorf("read latest readings: %w", err)
@@ -58,8 +55,23 @@ func (m *Module) RecordStatusline(ctx context.Context, readings []spend.Reading)
 	if len(readings) == 0 {
 		return nil
 	}
-	if err := m.deps.Store.RecordReadings(ctx, readings); err != nil {
-		return fmt.Errorf("record readings: %w", err)
+	return m.record(ctx, readings, latest, requests)
+}
+
+func (m *Module) record(
+	ctx context.Context, readings []spend.Reading, previous map[spend.Window]spend.Reading,
+	requests func(from, to time.Time) ([]spend.Request, error),
+) error {
+	intervals := derive.Intervals(readings, previous, nil)
+	if from, to, ok := derive.Span(intervals); ok {
+		weighed, err := requests(from, to)
+		if err != nil {
+			return fmt.Errorf("load requests: %w", err)
+		}
+		intervals = derive.Intervals(readings, previous, weighed)
+	}
+	if err := m.deps.Store.RecordUsage(ctx, readings, intervals); err != nil {
+		return fmt.Errorf("record usage: %w", err)
 	}
 	return nil
 }

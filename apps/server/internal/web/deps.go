@@ -24,7 +24,9 @@ import (
 type Nudger interface{ Nudge() }
 
 type StatuslineRecorder interface {
-	RecordStatusline(ctx context.Context, readings []spend.Reading) error
+	RecordStatusline(
+		ctx context.Context, readings []spend.Reading, requests func(from, to time.Time) ([]spend.Request, error),
+	) error
 }
 
 type Clock interface{ Now() time.Time }

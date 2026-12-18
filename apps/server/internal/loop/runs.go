@@ -17,7 +17,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func (l *Loop) cancelRun(t *tick, ticketURL string, pgid int) error {
@@ -220,15 +219,7 @@ func (l *Loop) recordRunSpend(
 	if err := l.reconcile.RecordDisposition(ctx, d); err != nil {
 		return fmt.Errorf("record disposition for run %d: %w", d.RunID, err)
 	}
-	var requests []spend.Request
-	if len(agent.Readings) > 0 {
-		var err error
-		requests, err = l.harness.LocalRequests(time.Time{}, l.clock.Now().Add(24*time.Hour))
-		if err != nil {
-			return fmt.Errorf("load requests for run %d: %w", d.RunID, err)
-		}
-	}
-	if err := l.usage.RecordRun(ctx, agent.Readings, requests); err != nil {
+	if err := l.usage.RecordRun(ctx, agent.Readings, l.harness.LocalRequests); err != nil {
 		return fmt.Errorf("record readings for run %d: %w", d.RunID, err)
 	}
 	return nil

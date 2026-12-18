@@ -99,7 +99,7 @@ func (h Harness) Outcome(run harness.RunFiles) (harness.Outcome, error) {
 }
 
 func (h Harness) LocalRequests(from, to time.Time) ([]spend.Request, error) {
-	usage, err := agentlog.LoadRequests(h.ProjectsDir)
+	usage, err := agentlog.LoadRequests(h.ProjectsDir, from)
 	if err != nil {
 		return nil, fmt.Errorf("load claude requests: %w", err)
 	}

@@ -15,6 +15,19 @@ type Interval struct {
 	WeightUSD                        float64
 }
 
+func Span(intervals []Interval) (from, to time.Time, ok bool) {
+	for _, iv := range intervals {
+		if !ok || iv.Start.Before(from) {
+			from = iv.Start
+		}
+		if iv.End.After(to) {
+			to = iv.End
+		}
+		ok = true
+	}
+	return from, to, ok
+}
+
 func Intervals(
 	readings []spend.Reading, previous map[spend.Window]spend.Reading, requests []spend.Request,
 ) []Interval {

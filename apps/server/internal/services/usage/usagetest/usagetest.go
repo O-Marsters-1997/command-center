@@ -21,7 +21,6 @@ func Readings(tb testing.TB, pool *pgxpool.Pool, readings ...spend.Reading) {
 
 type RunCall struct {
 	Readings []spend.Reading
-	Requests []spend.Request
 }
 
 type Recorder struct {
@@ -30,10 +29,12 @@ type Recorder struct {
 	prunes []time.Time
 }
 
-func (r *Recorder) RecordRun(_ context.Context, readings []spend.Reading, requests []spend.Request) error {
+func (r *Recorder) RecordRun(
+	_ context.Context, readings []spend.Reading, _ func(from, to time.Time) ([]spend.Request, error),
+) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.runs = append(r.runs, RunCall{Readings: readings, Requests: requests})
+	r.runs = append(r.runs, RunCall{Readings: readings})
 	return nil
 }
 

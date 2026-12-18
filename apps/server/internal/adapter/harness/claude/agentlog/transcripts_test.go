@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude/agentlog"
 )
@@ -39,12 +40,37 @@ func TestLoadRequests(t *testing.T) {
 			}
 		}
 
-		requests, err := agentlog.LoadRequests(dir)
+		requests, err := agentlog.LoadRequests(dir, time.Time{})
 		if err != nil {
 			t.Fatalf("LoadRequests() error = %v", err)
 		}
 		if len(requests) != 3 {
 			t.Errorf("LoadRequests(dir) = %d requests, want 3", len(requests))
+		}
+	})
+
+	t.Run("skips a transcript last written before writtenSince", func(t *testing.T) {
+		t.Parallel()
+		dir := t.TempDir()
+		since := time.Now()
+		files := map[string]time.Time{"old.jsonl": since.Add(-time.Hour), "fresh.jsonl": since.Add(time.Minute)}
+		for name, mtime := range files {
+			path := filepath.Join(dir, name)
+			body := oneMillionInputTokensLine("2026-01-01T00:00:00.000Z", name) + "\n"
+			if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+				t.Fatalf("WriteFile(%s): %v", name, err)
+			}
+			if err := os.Chtimes(path, mtime, mtime); err != nil {
+				t.Fatalf("Chtimes(%s): %v", name, err)
+			}
+		}
+
+		requests, err := agentlog.LoadRequests(dir, since)
+		if err != nil {
+			t.Fatalf("LoadRequests() error = %v", err)
+		}
+		if len(requests) != 1 {
+			t.Errorf("LoadRequests(dir, since) = %d requests, want only fresh.jsonl's 1", len(requests))
 		}
 	})
 
@@ -59,7 +85,7 @@ func TestLoadRequests(t *testing.T) {
 			t.Fatalf("WriteFile(session.jsonl): %v", err)
 		}
 
-		requests, err := agentlog.LoadRequests(dir)
+		requests, err := agentlog.LoadRequests(dir, time.Time{})
 		if err != nil {
 			t.Fatalf("LoadRequests() error = %v", err)
 		}
@@ -73,7 +99,7 @@ func TestLoadRequests(t *testing.T) {
 
 	t.Run("a missing dir is empty", func(t *testing.T) {
 		t.Parallel()
-		requests, err := agentlog.LoadRequests(filepath.Join(t.TempDir(), "nothing"))
+		requests, err := agentlog.LoadRequests(filepath.Join(t.TempDir(), "nothing"), time.Time{})
 		if err != nil || len(requests) != 0 {
 			t.Errorf("LoadRequests(missing) = %d requests, %v, want 0, nil", len(requests), err)
 		}

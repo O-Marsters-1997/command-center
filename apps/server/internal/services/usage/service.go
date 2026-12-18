@@ -12,8 +12,7 @@ const fitSpan = 7 * 24 * time.Hour
 
 type Store interface {
 	LatestReadings(ctx context.Context) (map[spend.Window]spend.Reading, error)
-	RecordReadings(ctx context.Context, readings []spend.Reading) error
-	RecordIntervals(ctx context.Context, intervals []derive.Interval) error
+	RecordUsage(ctx context.Context, readings []spend.Reading, intervals []derive.Interval) error
 	IntervalsSince(ctx context.Context, since time.Time) ([]derive.Interval, error)
 	CCCostUSD(ctx context.Context, now time.Time) (map[spend.Window]float64, error)
 	Prune(ctx context.Context, now time.Time) error
