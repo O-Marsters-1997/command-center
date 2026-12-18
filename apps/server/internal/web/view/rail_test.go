@@ -342,8 +342,8 @@ func TestBuildRailGroups_protected(t *testing.T) {
 func TestBuildRailGroups_alive(t *testing.T) {
 	t.Parallel()
 	rows := []view.Row{
-		{URL: "https://github.com/acme/api/issues/1", Repo: "acme/api", Glyph: derive.GlyphRunning, Alive: true},
-		{URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Glyph: derive.GlyphRunning},
+		{URL: "https://github.com/acme/api/issues/1", Repo: "acme/api", Glyph: derive.GlyphRunning},
+		{URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Glyph: derive.GlyphReady},
 	}
 	var got []bool
 	for _, g := range view.BuildRailGroups(rows, nil, testNow, view.RailParams{}) {
