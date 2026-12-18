@@ -11,6 +11,7 @@ import { ToggleGroup } from "@cc/ui/toggle-group.tsx";
 import { Badge } from "@cc/ui/badge.tsx";
 import { sectionCount } from "../../lib/page-styles.ts";
 import { Dialog } from "@cc/ui/dialog.tsx";
+import { SpendFigure } from "@cc/ui/spend-figure.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { Progress } from "@cc/ui/progress.tsx";
@@ -154,12 +155,10 @@ function Card(props: {
         </p>
       </Show>
       <Subline card={props.card} />
-      <Show when={props.card.pr_url || props.card.spend_pct_week > 0}>
+      <Show when={props.card.pr_url || props.card.spend}>
         <span class="flex items-center gap-2">
-          <Show when={props.card.spend_pct_week > 0}>
-            <Tooltip content="Share of this week's usage" class="font-mono text-xs text-meta">
-              {props.card.spend_pct_week.toFixed(1)}% wk
-            </Tooltip>
+          <Show when={props.card.spend}>
+            {(s) => <SpendFigure spend={s()} class="font-mono text-xs text-meta" />}
           </Show>
           <Show when={props.card.pr_url}>
             <a class="ml-auto text-xs text-muted" href={props.card.pr_url} target="_blank" rel="noopener">

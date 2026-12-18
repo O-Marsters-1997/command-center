@@ -1,4 +1,5 @@
 import type { LedgerRow as LedgerRowView } from "@cc/wire/view.ts";
+import { SpendFigure } from "./spend-figure.tsx";
 import { StatusDot } from "./status-dot.tsx";
 
 export type LedgerRowProps = { row: LedgerRowView };
@@ -31,7 +32,7 @@ export function LedgerRow(props: LedgerRowProps & { age?: string }) {
         <span class="truncate">{props.row.feature_title}</span>
         <span class="truncate text-meta">{props.row.repo}</span>
       </span>
-      <span class="hidden justify-self-end font-mono text-xs text-fg-2 md:inline">{props.row.cost}</span>
+      <SpendFigure spend={props.row.spend} class="hidden justify-self-end font-mono text-xs text-fg-2 md:inline-flex" />
       <time class="justify-self-end font-mono text-xs text-fg-2" datetime={props.row.age.stamp}>
         {props.age}
       </time>

@@ -133,7 +133,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		KPIs:  buildKPIs(p, derive.DeriveTotals(c.facts), derive.DeriveTotals(c.prior), cost, reworkView),
 		Repos: repos, Features: features, Ranges: tabs, Views: viewTabs(p),
 		Tiles: buildTiles(p, cost, sc.Week), Cost: cost, Limits: limitsWithReset(sc.Limits, localNow(s.clock)),
-		Merged:   mergedViews(derive.MergedTickets(c.facts)),
+		Merged:   mergedViews(derive.MergedTickets(c.facts), sc.Week),
 		ChartSrc: p.path(chartPath, func(*Params) {}),
 		SpendSrc: p.path(spendPath, func(*Params) {}), Copy: pageCopy,
 		Hotspots: hotspotViews(derive.Hotspots(conflicts.Conflicts)), Pairs: pairViews(derive.StackPairs(conflicts)),
@@ -149,7 +149,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		StageSource: stageSource(stages.Source),
 		Skills:      skillViews(stages.Skills),
 		Bands:       bandViews(c.rework.Columns),
-		Workflows:   stepViews(derive.DeriveStepStats(stepRuns, stepParks)),
+		Workflows:   stepViews(derive.DeriveStepStats(stepRuns, stepParks), sc.Week),
 	}, nil
 }
 
@@ -205,9 +205,17 @@ func (s *Service) SpendChart(ctx context.Context, sc Scope, p Params) (SpendWire
 			first = days[0].Day
 		}
 	}
-	wire := SpendWire{Unit: metricUnits[derive.MetricSpend], Days: []SpendDayWire{}}
+	metric := derive.MetricSpend
+	if sc.Week.Known() {
+		metric = derive.MetricPct
+	}
+	wire := SpendWire{Unit: metricUnits[metric], Days: []SpendDayWire{}}
 	for _, d := range derive.SpendSeries(days, first, q.Until) {
-		wire.Days = append(wire.Days, SpendDayWire{Start: d.Day.UTC().Format(time.RFC3339), USD: d.USD})
+		day := SpendDayWire{Start: d.Day.UTC().Format(time.RFC3339), Value: d.USD, USD: d.USD}
+		if metric == derive.MetricPct {
+			day.Value = spend.PctWeek(d.USD, sc.Week.Value)
+		}
+		wire.Days = append(wire.Days, day)
 	}
 	return wire, nil
 }

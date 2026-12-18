@@ -27,6 +27,7 @@ import (
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/verdict"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -862,7 +863,7 @@ func TestSessionInsightsTab(t *testing.T) {
 		page, _ := getSessionAt(t, insightsTicketStore(t, now, true), now, "/s/acme/alpha/7?log=insights")
 		want := map[string]string{
 			"Launch to merge": "2h 00m", "Agents working": "1h 00m", "Tokens": "1.5k",
-			"% of week": "Calibrating", "Tool calls": "7", "Pushes to green": "—",
+			"Spend": "$4.20 (calibrating)", "Tool calls": "7", "Pushes to green": "—",
 		}
 		if diff := cmp.Diff(want, figures(page)); diff != "" {
 			t.Errorf("figures mismatch (-want +got):\n%s", diff)
@@ -914,7 +915,8 @@ func TestSessionInsightsTab(t *testing.T) {
 		page, _ := getSessionAt(t, st, now.Add(time.Hour), "/s/acme/alpha/7?log=insights")
 		want := view.SettledSummary{
 			Outcome: "Merged", PR: "#12", PRPath: "https://github.com/acme/alpha/pull/12",
-			LaunchToMerge: "2h 00m", PushesToGreen: "1", Cost: "$4.20",
+			LaunchToMerge: "2h 00m", PushesToGreen: "1",
+			Spend:   viewkit.Spend{Pct: "Calibrating", USD: "$4.20", Calibrating: true},
 			Settled: view.Age{Stamp: now.UTC().Format(time.RFC3339)},
 		}
 		if diff := cmp.Diff(want, page.Settled.UnwrapOr(view.SettledSummary{})); diff != "" {

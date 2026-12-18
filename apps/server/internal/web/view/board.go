@@ -71,7 +71,7 @@ type Row struct {
 	Checks         []transcripts.Check                `json:"checks"`
 	RedChecks      []reconcile.RedCheck               `json:"red_checks"`
 	SpendPctWeek   float64                            `json:"spend_pct_week"`
-	Cost           string                             `json:"cost"`
+	Spend          option.Option[viewkit.Spend]       `json:"spend"`
 	Protected      []reconcile.PathMatch              `json:"protected"`
 
 	Launchable   bool         `json:"launchable"`

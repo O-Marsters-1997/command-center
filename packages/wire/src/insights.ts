@@ -66,7 +66,7 @@ export interface MergedView {
   href: string;
   feature: string;
   merged_at: string;
-  spend: string;
+  spend: viewkit.Spend;
   tokens: string;
   wall: string;
   pushes: number /* int */;
@@ -86,7 +86,7 @@ export interface StepView {
   pass_rate: string;
   mean_rounds: string;
   mean_duration: string;
-  spend: string;
+  spend: viewkit.Spend;
   park_rate: string;
 }
 export interface JobView {
@@ -179,6 +179,7 @@ export interface SpendWire {
 }
 export interface SpendDayWire {
   start: string;
+  value: number /* float64 */;
   usd: number /* float64 */;
 }
 export interface DotWire {

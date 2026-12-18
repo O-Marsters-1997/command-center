@@ -204,7 +204,7 @@ export interface Row {
   checks: transcripts.Check[];
   red_checks: plan.RedCheck[];
   spend_pct_week: number /* float64 */;
-  cost: string;
+  spend: Option<viewkit.Spend>;
   protected: plan.PathMatch[];
   launchable: boolean;
   selectable: boolean;
@@ -670,7 +670,7 @@ export interface RunningItem {
   title: string;
   tail: string;
   elapsed: string;
-  cost: string;
+  spend: Option<viewkit.Spend>;
   unread: boolean;
 }
 export interface HomeCounts {
@@ -686,7 +686,7 @@ export interface MergedItem {
 }
 export interface UsageSpent {
   label: string;
-  value: string;
+  spend: viewkit.Spend;
   sub: string;
 }
 export interface NextItem {
@@ -819,7 +819,7 @@ export interface LedgerRow {
   facts: string;
   feature_title: string;
   repo: string;
-  cost: string;
+  spend: viewkit.Spend;
   age: Age;
 }
 export interface SettledSummary {
@@ -828,7 +828,7 @@ export interface SettledSummary {
   pr_path: string;
   launch_to_merge: string;
   pushes_to_green: string;
-  cost: string;
+  spend: viewkit.Spend;
   settled: Age;
 }
 export interface Pager {
@@ -1296,7 +1296,7 @@ export interface TimelineEntry {
   input: string;
   verdict: string;
   duration: string;
-  spend: string;
+  spend: Option<viewkit.Spend>;
   detail: string;
 }
 export interface SessionPage {
@@ -1419,7 +1419,7 @@ export interface RunRow {
   start: string;
   duration: string;
   tokens: string;
-  cost: string;
+  spend: Option<viewkit.Spend>;
   outcome: string;
   glyph: plan.GlyphWord;
   run_group: string;

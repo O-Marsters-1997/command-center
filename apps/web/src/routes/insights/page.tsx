@@ -3,6 +3,7 @@ import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Kpi } from "@cc/ui/kpi.tsx";
+import { SpendFigure } from "@cc/ui/spend-figure.tsx";
 import { KpiStrip } from "@cc/ui/kpi-strip.tsx";
 import { Alert } from "@cc/ui/alert.tsx";
 import { Card } from "@cc/ui/card.tsx";
@@ -389,7 +390,9 @@ function Merged(props: { rows: MergedView[]; days: number }) {
                     <td class="text-muted">
                       <time datetime={r.merged_at}>{shortAge(r.merged_at)}</time>
                     </td>
-                    <td class="text-right tabular-nums">{r.spend}</td>
+                    <td class="text-right tabular-nums">
+                      <SpendFigure spend={r.spend} />
+                    </td>
                     <td class="text-right tabular-nums">{r.tokens}</td>
                     <td class="text-right tabular-nums">{r.wall}</td>
                     <td class="text-right tabular-nums">{r.pushes}</td>
@@ -481,7 +484,9 @@ function Workflows(props: { rows: StepView[]; copy: SectionCopy }) {
                     <td class="text-right tabular-nums">{r.pass_rate}</td>
                     <td class="text-right tabular-nums">{r.mean_rounds}</td>
                     <td class="text-right tabular-nums">{r.mean_duration}</td>
-                    <td class="text-right tabular-nums">{r.spend}</td>
+                    <td class="text-right tabular-nums">
+                      <SpendFigure spend={r.spend} />
+                    </td>
                     <td class="text-right tabular-nums">{r.park_rate}</td>
                   </tr>
                 )}

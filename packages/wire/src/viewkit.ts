@@ -54,6 +54,16 @@ export interface EmptyState {
 }
 
 //////////
+// source: spend.go
+
+export interface Spend {
+  pct: string;
+  usd: string;
+  estimated: boolean;
+  calibrating: boolean;
+}
+
+//////////
 // source: viewkit.go
 
 export interface ScopeTab {

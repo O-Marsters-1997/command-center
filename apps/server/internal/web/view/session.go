@@ -47,16 +47,16 @@ type Confirm struct {
 }
 
 type TimelineEntry struct {
-	At       string `json:"at"`
-	Kind     string `json:"kind"`
-	RunID    int64  `json:"run_id"`
-	Step     string `json:"step"`
-	Round    int    `json:"round"`
-	Input    string `json:"input"`
-	Verdict  string `json:"verdict"`
-	Duration string `json:"duration"`
-	Spend    string `json:"spend"`
-	Detail   string `json:"detail"`
+	At       string                       `json:"at"`
+	Kind     string                       `json:"kind"`
+	RunID    int64                        `json:"run_id"`
+	Step     string                       `json:"step"`
+	Round    int                          `json:"round"`
+	Input    string                       `json:"input"`
+	Verdict  string                       `json:"verdict"`
+	Duration string                       `json:"duration"`
+	Spend    option.Option[viewkit.Spend] `json:"spend"`
+	Detail   string                       `json:"detail"`
 }
 
 type SessionPage struct {
@@ -181,7 +181,7 @@ func buildCard(row Row) option.Option[NeedsCard] {
 	return option.Some(card)
 }
 
-func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCard] {
+func resultOf(row Row, r reconcile.SessionRun, live bool, week spend.Factor) option.Option[ResultCard] {
 	m, ok := r.Metrics.Get()
 	if !ok || live {
 		return option.None[ResultCard]()
@@ -195,8 +195,8 @@ func resultOf(row Row, r reconcile.SessionRun, live bool) option.Option[ResultCa
 		worked = "Worked for " + transcripts.FormatShort(wall)
 	}
 	stats := []string{strconv.Itoa(calls) + " tool calls"}
-	if cost, ok := r.Cost.Get(); ok && formatUSD(cost) != "" {
-		stats = append(stats, formatUSD(cost))
+	if s, ok := spendIfAny(r.Cost.UnwrapOr(0), week).Get(); ok {
+		stats = append(stats, s.Line())
 	}
 	label := ""
 	if row.PRNumber > 0 {
@@ -328,7 +328,7 @@ func (r *Reader) Session(
 	ticketURL := row.URL
 	summary := option.None[SettledSummary]()
 	if s, ok := settled.Get(); ok {
-		summary = option.Some(settledSummary(s, now))
+		summary = option.Some(settledSummary(s, now, board.week))
 	}
 
 	intents, err := r.reconcile.PendingIntents(ctx, rderive.VerbFollowUp)
@@ -389,7 +389,7 @@ func (r *Reader) Session(
 	}
 	turns := []SessionTurn{{Log: row.Log}}
 	if raw.IsNone() {
-		turns = buildTurns(r.logs, row, runs)
+		turns = buildTurns(r.logs, row, runs, board.week)
 	}
 	steps, selected := buildSteps(runs, stepInputs{
 		live: worked, alive: row.Alive, factor: board.week.Value, pick: ref.Run,
@@ -443,7 +443,7 @@ func (r *Reader) Session(
 	return SessionPage{
 		Machine:        machine,
 		Settled:        summary,
-		Timeline:       timeline(buildTrace(ticketURL, traceRuns, records).Entries),
+		Timeline:       timeline(buildTrace(ticketURL, traceRuns, records).Entries, board.week),
 		Launched:       launched,
 		Steps:          steps,
 		Selected:       selected,
@@ -461,7 +461,7 @@ func (r *Reader) Session(
 		Card:           buildCard(row),
 		Copy:           sessionCopy(row.State == rderive.Running, row.AwaitingInput()),
 		PRURL:          row.PRURL,
-		WeekShare:      weekShare(row.SpendPctWeek),
+		WeekShare:      weekShare(row.Spend),
 		Row:            row,
 		Stack:          buildStack(board, row),
 		Ref:            ticketRef(ticketURL),
@@ -482,11 +482,11 @@ func (r *Reader) Session(
 	}, nil
 }
 
-func weekShare(pct float64) string {
-	if pct <= 0 {
-		return ""
+func weekShare(s option.Option[viewkit.Spend]) string {
+	if v, ok := s.Get(); ok {
+		return v.Line()
 	}
-	return insights.FormatMetric(insights.MetricPct, pct) + " of the week"
+	return ""
 }
 
 type StageTime struct {
@@ -507,18 +507,18 @@ type SessionInsights struct {
 }
 
 type RunRow struct {
-	ID         int64             `json:"id"`
-	Step       string            `json:"step"`
-	Start      string            `json:"start"`
-	Duration   string            `json:"duration"`
-	Tokens     string            `json:"tokens"`
-	Cost       string            `json:"cost"`
-	Outcome    string            `json:"outcome"`
-	Glyph      rderive.GlyphWord `json:"glyph"`
-	RunGroup   string            `json:"run_group"`
-	ToolCalls  int               `json:"tool_calls"`
-	Mix        string            `json:"mix"`
-	LogExpired bool              `json:"log_expired"`
+	ID         int64                        `json:"id"`
+	Step       string                       `json:"step"`
+	Start      string                       `json:"start"`
+	Duration   string                       `json:"duration"`
+	Tokens     string                       `json:"tokens"`
+	Spend      option.Option[viewkit.Spend] `json:"spend"`
+	Outcome    string                       `json:"outcome"`
+	Glyph      rderive.GlyphWord            `json:"glyph"`
+	RunGroup   string                       `json:"run_group"`
+	ToolCalls  int                          `json:"tool_calls"`
+	Mix        string                       `json:"mix"`
+	LogExpired bool                         `json:"log_expired"`
 }
 
 type ToolBar struct {
@@ -537,10 +537,10 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 		return SessionInsights{}, fmt.Errorf("load ticket insights: %w", err)
 	}
 	tab := SessionInsights{
-		Report: report, Figures: ticketFigures(report), ChartSrc: "/api" + ref.Path() + "/insights/chart",
+		Report: report, Figures: ticketFigures(report, board.week), ChartSrc: "/api" + ref.Path() + "/insights/chart",
 		Spent: len(report.Cumulative) > 0,
 	}
-	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows()
+	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows(board.week)
 	tab.StageTimes = tab.StageTimeRows()
 	for _, t := range report.Tools {
 		tab.ToolCalls += t.Calls
@@ -553,14 +553,10 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	return tab, nil
 }
 
-func ticketFigures(r insights.TicketReport) []viewkit.Figure {
+func ticketFigures(r insights.TicketReport, week spend.Factor) []viewkit.Figure {
 	suffix := ""
 	if !r.Merged {
 		suffix = " so far"
-	}
-	pct := "Calibrating"
-	if v, ok := r.PctWeek.Get(); ok {
-		pct = insights.FormatMetric(insights.MetricPct, v)
 	}
 	launch, pushes := "—", "—"
 	if d, ok := r.LaunchToMerge.Get(); ok {
@@ -573,7 +569,7 @@ func ticketFigures(r insights.TicketReport) []viewkit.Figure {
 		{Label: "Launch to merge", Value: launch},
 		{Label: "Agents working" + suffix, Value: insights.FormatMetric(insights.MetricWall, r.AgentsWorking.Seconds())},
 		{Label: "Tokens" + suffix, Value: insights.FormatMetric(insights.MetricTokens, float64(r.Tokens))},
-		{Label: "% of week" + suffix, Value: pct},
+		{Label: "Spend" + suffix, Value: viewkit.SpendOf(r.CostUSD, week).Line()},
 		{Label: "Tool calls" + suffix, Value: strconv.Itoa(r.ToolCalls)},
 		{Label: "Pushes to green" + suffix, Value: pushes},
 	}
@@ -611,7 +607,7 @@ func (s SessionInsights) StageTimeRows() []StageTime {
 
 func (s SessionInsights) StageRows() []insights.StageRow { return insights.StageRows(s.Report.Stages) }
 
-func (s SessionInsights) RunRows() []RunRow {
+func (s SessionInsights) RunRows(week spend.Factor) []RunRow {
 	rows := make([]RunRow, len(s.Report.Runs))
 	multiTurn := slices.ContainsFunc(s.Report.Runs, func(r insights.RunFact) bool {
 		return r.Kind == string(rderive.RunKindFollowUp)
@@ -621,7 +617,7 @@ func (s SessionInsights) RunRows() []RunRow {
 		row := RunRow{
 			ID: run.ID, Step: cmp.Or(run.Step, run.Kind), Start: "—", Duration: "—",
 			Tokens:  insights.FormatMetric(insights.MetricTokens, float64(run.Tokens)),
-			Cost:    formatUSD(run.WeightUSD),
+			Spend:   spendIfAny(run.WeightUSD, week),
 			Outcome: cmp.Or(run.Outcome, "running"),
 			Glyph:   rderive.GlyphRunning,
 		}
@@ -669,18 +665,18 @@ func markTurns(turns []SessionTurn, running bool, settled option.Option[reconcil
 	return streamPath
 }
 
-func buildTurns(logs harness.Logs, row Row, runs []reconcile.SessionRun) []SessionTurn {
+func buildTurns(logs harness.Logs, row Row, runs []reconcile.SessionRun, week spend.Factor) []SessionTurn {
 	if len(runs) < 2 {
 		turn := SessionTurn{Log: row.Log, Ask: row.Question}
 		if len(runs) == 1 {
-			turn.Result = resultOf(row, runs[0], row.Alive)
+			turn.Result = resultOf(row, runs[0], row.Alive, week)
 		}
 		return []SessionTurn{turn}
 	}
 	turns := make([]SessionTurn, len(runs))
 	for i, run := range runs {
 		turns[i].Run = "Run " + strconv.Itoa(i+1)
-		turns[i].Result = resultOf(row, run, i == len(runs)-1 && row.Alive)
+		turns[i].Result = resultOf(row, run, i == len(runs)-1 && row.Alive, week)
 		turns[i].Log = row.Log
 		turns[i].Ask = run.Question
 		if i != len(runs)-1 || run.LogPath != row.LogPath {

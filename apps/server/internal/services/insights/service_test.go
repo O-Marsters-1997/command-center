@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -148,7 +149,8 @@ func TestService_Page(t *testing.T) {
 		}
 		want := []insights.MergedView{{
 			Ticket: "#7", Title: "Fix it", Href: "/s/acme/alpha/7", Feature: "feat-a",
-			MergedAt: "2026-06-18T12:00:00Z", Spend: "$0.00", Tokens: "1.5k", Wall: "2h 00m",
+			MergedAt: "2026-06-18T12:00:00Z", Tokens: "1.5k", Wall: "2h 00m",
+			Spend: viewkit.Spend{Pct: "Calibrating", USD: "$0.00", Calibrating: true},
 		}}
 		if diff := cmp.Diff(want, page.Merged); diff != "" {
 			t.Errorf("Page merged mismatch (-want +got):\n%s", diff)
@@ -235,23 +237,44 @@ func TestService_CostChart(t *testing.T) {
 func TestService_SpendChart(t *testing.T) {
 	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 6, d, 0, 0, 0, 0, time.UTC) }
-	spend := []derive.SpendDay{{Day: day(18), USD: 1.5}, {Day: day(20), USD: 2}}
-	svc := insights.NewService(&cannedStore{spend: spend}, fixedClock{now})
-
+	days := []derive.SpendDay{{Day: day(18), USD: 1.5}, {Day: day(20), USD: 2}}
+	svc := insights.NewService(&cannedStore{spend: days}, fixedClock{now})
 	params := insights.ParseParams(map[string][]string{"range": {"7d"}})
-	got, err := svc.SpendChart(t.Context(), cannedScope(), params)
-	if err != nil {
-		t.Fatalf("SpendChart: %v", err)
+	tests := []struct {
+		name      string
+		week      spend.Factor
+		wantUnit  string
+		wantValue []float64
+	}{
+		{"calibrating plots dollars", spend.Factor{Basis: spend.Calibrating}, "usd", []float64{0, 0, 0, 0, 1.5, 0, 2}},
+		{
+			"a known factor plots the weekly share", spend.Factor{Value: 0.01, Basis: spend.Estimated},
+			"pct", []float64{0, 0, 0, 0, 1.5, 0, 2},
+		},
 	}
-	if got.Unit != "usd" {
-		t.Errorf("SpendChart unit = %q, want usd", got.Unit)
-	}
-	var usd []float64
-	for _, d := range got.Days {
-		usd = append(usd, d.USD)
-	}
-	if diff := cmp.Diff([]float64{0, 0, 0, 0, 1.5, 0, 2}, usd); diff != "" {
-		t.Errorf("SpendChart days mismatch (-want +got):\n%s", diff)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			sc := cannedScope()
+			sc.Week = tt.week
+			got, err := svc.SpendChart(t.Context(), sc, params)
+			if err != nil {
+				t.Fatalf("SpendChart: %v", err)
+			}
+			if got.Unit != tt.wantUnit {
+				t.Errorf("SpendChart unit = %q, want %q", got.Unit, tt.wantUnit)
+			}
+			var values, usd []float64
+			for _, d := range got.Days {
+				values, usd = append(values, d.Value), append(usd, d.USD)
+			}
+			if diff := cmp.Diff(tt.wantValue, values); diff != "" {
+				t.Errorf("SpendChart values mismatch (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff([]float64{0, 0, 0, 0, 1.5, 0, 2}, usd); diff != "" {
+				t.Errorf("SpendChart dollars mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 

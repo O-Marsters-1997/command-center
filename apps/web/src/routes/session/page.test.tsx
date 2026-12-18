@@ -72,14 +72,14 @@ const settledPage = (expired: boolean): SessionPage => ({
     pr_path: "https://github.com/acme/api/pull/9",
     launch_to_merge: "2h 00m",
     pushes_to_green: "1",
-    cost: "$4.20",
+    spend: { pct: "8.4%", usd: "$4.20", estimated: false, calibrating: false },
     settled: { stamp: "2026-12-04T13:00:00Z" },
   },
   actions: [],
   turns: page.turns.map((t) => ({ ...t, live: false, expired })),
   insights: {
     ...page.insights,
-    runs: [{ id: 1, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", glyph: "running", run_group: "", tool_calls: 7, mix: "", log_expired: expired }],
+    runs: [{ id: 1, step: "implement", start: "now", duration: "1m", tokens: "9k", spend: null, outcome: "", glyph: "running", run_group: "", tool_calls: 7, mix: "", log_expired: expired }],
   },
 });
 
@@ -111,7 +111,7 @@ test("the details panel lists the figures, checks, runs and tool calls", async (
       ...page.insights,
       figures: [{ label: "Tool calls", value: "7" }],
       tools: [{ name: "Read", calls: 7, pct: 100 }],
-      runs: [{ id: 3, step: "implement", start: "now", duration: "1m", tokens: "9k", cost: "", outcome: "", glyph: "running", run_group: "", tool_calls: 7, mix: "", log_expired: false }],
+      runs: [{ id: 3, step: "implement", start: "now", duration: "1m", tokens: "9k", spend: null, outcome: "", glyph: "running", run_group: "", tool_calls: 7, mix: "", log_expired: false }],
     },
   };
   const { container } = await mount(shown);
@@ -125,7 +125,7 @@ test("the details panel lists the figures, checks, runs and tool calls", async (
 
 test("the checks and runs tables show the server's glyph words and one heading per run", async () => {
   const run = (id: number, glyph: string, run_group: string) => ({
-    id, step: `step ${id}`, start: "now", duration: "1m", tokens: "9k", cost: "", outcome: glyph, glyph, run_group,
+    id, step: `step ${id}`, start: "now", duration: "1m", tokens: "9k", spend: null, outcome: glyph, glyph, run_group,
     tool_calls: 1, mix: "", log_expired: false,
   });
   const shown = {

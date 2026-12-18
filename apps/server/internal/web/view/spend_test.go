@@ -10,6 +10,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -172,14 +174,19 @@ func TestApplyTicketSpend(t *testing.T) {
 		"sandbox://CC-2": {AgentUSD: 2},
 	}
 
-	view.ApplyTicketSpend(rows, byURL, 0.1)
+	view.ApplyTicketSpend(rows, byURL, spend.Factor{Value: 0.1, Basis: spend.Estimated})
 
 	want := []float64{12.5, 20, 0}
 	got := make([]float64, len(rows))
+	shown := make([]string, len(rows))
 	for i, row := range rows {
 		got[i] = row.SpendPctWeek
+		shown[i] = row.Spend.UnwrapOr(viewkit.Spend{}).Pct
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("ApplyTicketSpend() rows mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"~12.5%", "~20.0%", ""}, shown); diff != "" {
+		t.Errorf("ApplyTicketSpend() shown spend mismatch (-want +got):\n%s", diff)
 	}
 }

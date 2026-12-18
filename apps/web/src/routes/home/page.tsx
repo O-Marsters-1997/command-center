@@ -4,6 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { Button } from "@cc/ui/button.tsx";
 import { Card } from "@cc/ui/card.tsx";
 import { ListRow } from "@cc/ui/list-row.tsx";
+import { SpendFigure } from "@cc/ui/spend-figure.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
 import { Icon } from "@cc/ui/icon.tsx";
 import { LedgerRow } from "@cc/ui/ledger-row.tsx";
@@ -173,9 +174,7 @@ function Running(props: { home: HomeView }) {
                           <span class="sr-only">New output</span>
                         </span>
                       </Show>
-                      <Show when={item.cost}>
-                        <span>{item.cost}</span>
-                      </Show>
+                      <Show when={item.spend}>{(s) => <SpendFigure spend={s()} />}</Show>
                       <span>{item.elapsed}</span>
                     </>
                   }
@@ -258,7 +257,7 @@ function Usage(props: { home: HomeView }) {
           class="mt-3.5 grid grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 border-t border-border-soft pt-3 text-fg-2"
         >
           <span>{props.home.usage.spent.label}</span>
-          <b class="font-medium text-fg tabular-nums">{props.home.usage.spent.value}</b>
+          <SpendFigure spend={props.home.usage.spent.spend} class="font-medium text-fg" />
           <span class="col-span-full text-sm text-meta">{props.home.usage.spent.sub}</span>
         </div>
         <p class="m-0 mt-3 text-sm leading-normal text-muted">{props.home.usage.note}</p>

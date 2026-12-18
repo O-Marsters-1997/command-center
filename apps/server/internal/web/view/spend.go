@@ -9,8 +9,10 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
 type SpendCache struct {
@@ -82,20 +84,20 @@ func applySpend(rows []Row, cache *SpendCache) error {
 	return nil
 }
 
-func ApplyTicketSpend(rows []Row, byURL map[string]reconcile.BoardTicketSpend, factor float64) {
+func ApplyTicketSpend(rows []Row, byURL map[string]reconcile.BoardTicketSpend, week spend.Factor) {
 	for i := range rows {
 		ts, ok := byURL[rows[i].URL]
 		if !ok {
 			continue
 		}
-		_, _, rows[i].SpendPctWeek = spend.KindPctWeek(ts.AgentUSD, ts.FollowUpUSD, factor)
-		rows[i].Cost = formatUSD(ts.TotalUSD())
+		_, _, rows[i].SpendPctWeek = spend.KindPctWeek(ts.AgentUSD, ts.FollowUpUSD, week.Value)
+		rows[i].Spend = spendIfAny(ts.TotalUSD(), week)
 	}
 }
 
-func formatUSD(v float64) string {
-	if s := fmt.Sprintf("$%.2f", v); v > 0 && s != "$0.00" {
-		return s
+func spendIfAny(usd float64, week spend.Factor) option.Option[viewkit.Spend] {
+	if usd < 0.005 {
+		return option.None[viewkit.Spend]()
 	}
-	return ""
+	return option.Some(viewkit.SpendOf(usd, week))
 }

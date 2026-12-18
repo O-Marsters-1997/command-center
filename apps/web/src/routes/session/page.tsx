@@ -16,6 +16,7 @@ import { Input } from "@cc/ui/input.tsx";
 import { SearchInput } from "@cc/ui/search-input.tsx";
 import { Select } from "@cc/ui/select.tsx";
 import { SettledSummary } from "@cc/ui/settled-summary.tsx";
+import { SpendFigure } from "@cc/ui/spend-figure.tsx";
 import { StatusDot } from "@cc/ui/status-dot.tsx";
 import { shortAge } from "../../primitives/clock.ts";
 import { button } from "@cc/ui/button.tsx";
@@ -304,7 +305,11 @@ function Insights(props: { page: SessionPage }) {
                     <td class="font-mono">{r.start}</td>
                     <td class="font-mono">{r.duration}</td>
                     <td class="font-mono">{r.tokens}</td>
-                    <td class="font-mono">{r.cost || "—"}</td>
+                    <td class="font-mono">
+                      <Show when={r.spend} fallback="—">
+                        {(s) => <SpendFigure spend={s()} />}
+                      </Show>
+                    </td>
                     <td class="font-mono">{r.tool_calls}</td>
                     <td>{r.outcome}</td>
                   </tr>
@@ -479,7 +484,9 @@ function Timeline(props: { page: SessionPage }) {
                   </td>
                   <td class="text-muted">{e.verdict || e.detail}</td>
                   <td class={tblNum}>{e.duration}</td>
-                  <td class={tblNum}>{e.spend}</td>
+                  <td class={tblNum}>
+                    <Show when={e.spend}>{(s) => <SpendFigure spend={s()} />}</Show>
+                  </td>
                 </tr>
               )}
             </For>

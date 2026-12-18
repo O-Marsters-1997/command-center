@@ -82,8 +82,9 @@ func TestReader_DoneTab(t *testing.T) {
 		if diff := cmp.Diff(want, got); diff != "" {
 			t.Errorf("Done rows (ref, outcome, facts) (-want +got):\n%s", diff)
 		}
-		if want := "1 merged · 1 closed without merging · $1.50 · median 1h 40m launch to merge"; tab.Summary != want {
-			t.Errorf("Done summary = %q, want %q", tab.Summary, want)
+		wantSummary := "1 merged · 1 closed without merging · $1.50 (calibrating) · median 1h 40m launch to merge"
+		if tab.Summary != wantSummary {
+			t.Errorf("Done summary = %q, want %q", tab.Summary, wantSummary)
 		}
 		if board.Done.IsSome() && board.Empty.IsSome() {
 			t.Errorf("Board.Empty = %+v with rows listed, want none", board.Empty.Unwrap())

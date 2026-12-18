@@ -400,7 +400,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		for _, row := range scoped {
 			total += ticketSpend[row.URL].TotalUSD()
 		}
-		facts = append(facts, viewkit.Figure{Label: "Spent", Value: dollars(total)})
+		facts = append(facts, viewkit.Figure{Label: "Spent", Value: viewkit.SpendOf(total, f.week).Line()})
 		features = featureChoices(homeFeatures(rows, f.snap), params.Feature, merged, pct, len(scoped))
 		recent = featureRecent(f.history, f.in.Runs, scoped, now)
 	}
@@ -472,7 +472,7 @@ func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
 	if err := applySpend(rows, r.spend); err != nil {
 		return nil, fmt.Errorf("apply spend: %w", err)
 	}
-	ApplyTicketSpend(rows, ticketSpend, f.week.Value)
+	ApplyTicketSpend(rows, ticketSpend, f.week)
 	applyViewState(rows, f.params)
 	return rows, nil
 }

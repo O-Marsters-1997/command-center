@@ -17,6 +17,7 @@ type SpendWire struct {
 
 type SpendDayWire struct {
 	Start string  `json:"start"`
+	Value float64 `json:"value"`
 	USD   float64 `json:"usd"`
 }
 

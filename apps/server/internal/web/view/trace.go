@@ -8,7 +8,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
 type Trace struct {
@@ -157,7 +160,7 @@ func buildTrace(ticket string, runs []reconcile.TraceRun, events []reconcile.Eve
 
 func stamp(at time.Time) string { return at.UTC().Format(time.RFC3339) }
 
-func timeline(entries []TraceEntry) []TimelineEntry {
+func timeline(entries []TraceEntry, week spend.Factor) []TimelineEntry {
 	out := make([]TimelineEntry, len(entries))
 	for i, e := range entries {
 		te := TimelineEntry{
@@ -170,7 +173,7 @@ func timeline(entries []TraceEntry) []TimelineEntry {
 			te.Duration = *e.Duration
 		}
 		if e.Spend != nil {
-			te.Spend = dollars(*e.Spend)
+			te.Spend = option.Some(viewkit.SpendOf(*e.Spend, week))
 		}
 		out[i] = te
 	}

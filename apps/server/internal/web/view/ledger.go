@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -56,23 +57,23 @@ type LedgerRow struct {
 	Facts        string           `json:"facts"`
 	FeatureTitle string           `json:"feature_title"`
 	Repo         string           `json:"repo"`
-	Cost         string           `json:"cost"`
+	Spend        viewkit.Spend    `json:"spend"`
 	Age          Age              `json:"age"`
 }
 
 type SettledSummary struct {
-	Outcome       string `json:"outcome"`
-	PR            string `json:"pr"`
-	PRPath        string `json:"pr_path"`
-	LaunchToMerge string `json:"launch_to_merge"`
-	PushesToGreen string `json:"pushes_to_green"`
-	Cost          string `json:"cost"`
-	Settled       Age    `json:"settled"`
+	Outcome       string        `json:"outcome"`
+	PR            string        `json:"pr"`
+	PRPath        string        `json:"pr_path"`
+	LaunchToMerge string        `json:"launch_to_merge"`
+	PushesToGreen string        `json:"pushes_to_green"`
+	Spend         viewkit.Spend `json:"spend"`
+	Settled       Age           `json:"settled"`
 }
 
-func settledSummary(s reconcile.SettledTicket, now time.Time) SettledSummary {
+func settledSummary(s reconcile.SettledTicket, now time.Time, week spend.Factor) SettledSummary {
 	summary := SettledSummary{
-		Outcome: "Closed, not merged", LaunchToMerge: "—", PushesToGreen: "—", Cost: fmt.Sprintf("$%.2f", s.CostUSD),
+		Outcome: "Closed, not merged", LaunchToMerge: "—", PushesToGreen: "—", Spend: viewkit.SpendOf(s.CostUSD, week),
 		Settled: Age{Age: shortAge(now.Sub(s.SettledAt)), Stamp: s.SettledAt.UTC().Format(time.RFC3339)},
 	}
 	if s.Outcome == reconcile.SettledMerged {
@@ -152,7 +153,7 @@ func clockSpan(d time.Duration) string {
 	return fmt.Sprintf("%dh %02dm", minutes/60, minutes%60)
 }
 
-func ledgerRow(s reconcile.SettledTicket, params Params, now time.Time) LedgerRow {
+func ledgerRow(s reconcile.SettledTicket, params Params, now time.Time, week spend.Factor) LedgerRow {
 	outcome, facts := "Closed, not merged", "PR closed without merging · worktree freed"
 	if s.Outcome == reconcile.SettledMerged {
 		outcome = "Merged"
@@ -172,12 +173,12 @@ func ledgerRow(s reconcile.SettledTicket, params Params, now time.Time) LedgerRo
 	return LedgerRow{
 		Ref: ticketRef(s.URL), Title: s.Title, Glyph: derive.GlyphDone, Outcome: outcome, Facts: facts,
 		Path:         params.withScope(cmp.Or(viewkit.SessionPath(s.URL), ticketsPath)),
-		FeatureTitle: featureTitle(row), Repo: s.Repo, Cost: fmt.Sprintf("$%.2f", s.CostUSD),
+		FeatureTitle: featureTitle(row), Repo: s.Repo, Spend: viewkit.SpendOf(s.CostUSD, week),
 		Age: Age{Age: shortAge(now.Sub(s.SettledAt)), Stamp: s.SettledAt.UTC().Format(time.RFC3339)},
 	}
 }
 
-func doneSummary(p reconcile.SettledPage) string {
+func doneSummary(p reconcile.SettledPage, week spend.Factor) string {
 	line := fmt.Sprintf("%d merged", p.Merged)
 	if p.Closed > 0 {
 		line += fmt.Sprintf(" · %d closed without merging", p.Closed)
@@ -186,7 +187,7 @@ func doneSummary(p reconcile.SettledPage) string {
 	if d, ok := p.MedianLaunchToMerge.Get(); ok {
 		median = clockSpan(d)
 	}
-	return fmt.Sprintf("%s · $%.2f · median %s launch to merge", line, p.CostUSD, median)
+	return fmt.Sprintf("%s · %s · median %s launch to merge", line, viewkit.SpendOf(p.CostUSD, week).Line(), median)
 }
 
 func doneRangeTabs(params Params) []viewkit.ScopeTab {
@@ -355,7 +356,7 @@ func (r *Reader) doneView(
 	dv.total = latest.Total
 	switch {
 	case onDone:
-		tab, empty, err := r.doneTab(ctx, f.now, params, sc, features)
+		tab, empty, err := r.doneTab(ctx, f.now, f.week, params, sc, features)
 		if err != nil {
 			return doneView{}, err
 		}
@@ -370,7 +371,7 @@ func (r *Reader) doneView(
 }
 
 func (r *Reader) doneTab(
-	ctx context.Context, now time.Time, params Params, sc settledScope, features []string,
+	ctx context.Context, now time.Time, week spend.Factor, params Params, sc settledScope, features []string,
 ) (DoneTab, option.Option[viewkit.EmptyState], error) {
 	params.Feature = sc.feature
 	query := reconcile.SettledQuery{Since: params.Range.since(now), Search: params.Q, Limit: donePageSize}
@@ -388,14 +389,14 @@ func (r *Reader) doneTab(
 		}
 	}
 	tab := DoneTab{
-		Summary:  doneSummary(got),
+		Summary:  doneSummary(got, week),
 		Rows:     make([]LedgerRow, len(got.Tickets)),
 		Ranges:   doneRangeTabs(params),
 		Features: doneFeatureTabs(params, sc.feature, features),
 		Pager:    donePager(params, page, got.Total),
 	}
 	for i, s := range got.Tickets {
-		tab.Rows[i] = ledgerRow(s, params, now)
+		tab.Rows[i] = ledgerRow(s, params, now, week)
 	}
 	if len(tab.Rows) > 0 {
 		return tab, option.None[viewkit.EmptyState](), nil

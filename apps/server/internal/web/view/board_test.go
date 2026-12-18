@@ -262,13 +262,3 @@ func TestPRStateLabel(t *testing.T) {
 		})
 	}
 }
-
-func TestWeekShare(t *testing.T) {
-	t.Parallel()
-	if got := view.WeekShare(0); got != "" {
-		t.Errorf("WeekShare(0) = %q, want empty", got)
-	}
-	if got := view.WeekShare(6); got == "" {
-		t.Error("WeekShare(6) is empty, want a share")
-	}
-}

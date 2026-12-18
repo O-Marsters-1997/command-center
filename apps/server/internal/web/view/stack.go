@@ -1,7 +1,6 @@
 package view
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -42,8 +41,8 @@ func (r Row) stackMetric() string {
 	switch {
 	case r.Alive && r.Elapsed != "":
 		return r.Elapsed
-	case r.SpendPctWeek > 0:
-		return fmt.Sprintf("%.2f%%", r.SpendPctWeek)
+	case r.Spend.IsSome() && !r.Spend.Unwrap().Calibrating:
+		return r.Spend.Unwrap().Pct
 	}
 	return ""
 }

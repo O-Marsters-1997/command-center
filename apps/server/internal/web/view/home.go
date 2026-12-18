@@ -35,15 +35,15 @@ type InboxItem struct {
 }
 
 type RunningItem struct {
-	Ref     string           `json:"ref"`
-	Path    string           `json:"path"`
-	Glyph   derive.GlyphWord `json:"glyph"`
-	Word    string           `json:"word"`
-	Title   string           `json:"title"`
-	Tail    string           `json:"tail"`
-	Elapsed string           `json:"elapsed"`
-	Cost    string           `json:"cost"`
-	Unread  bool             `json:"unread"`
+	Ref     string                       `json:"ref"`
+	Path    string                       `json:"path"`
+	Glyph   derive.GlyphWord             `json:"glyph"`
+	Word    string                       `json:"word"`
+	Title   string                       `json:"title"`
+	Tail    string                       `json:"tail"`
+	Elapsed string                       `json:"elapsed"`
+	Spend   option.Option[viewkit.Spend] `json:"spend"`
+	Unread  bool                         `json:"unread"`
 }
 
 type HomeCounts struct {
@@ -60,9 +60,9 @@ type MergedItem struct {
 }
 
 type UsageSpent struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
-	Sub   string `json:"sub"`
+	Label string        `json:"label"`
+	Spend viewkit.Spend `json:"spend"`
+	Sub   string        `json:"sub"`
 }
 
 type NextItem struct {
@@ -129,7 +129,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		Usage: Usage{
 			Title:  "Usage",
 			Note:   "Launching pauses when the five-hour limit is spent.",
-			Spent:  UsageSpent{Label: "Spent this window", Value: dollars(f.spent.CCUSD[spend.FiveHour])},
+			Spent:  UsageSpent{Label: "Spent this window", Spend: viewkit.SpendOf(f.spent.CCUSD[spend.FiveHour], f.week)},
 			Limits: nonNil(chrome.Limits),
 		},
 		Empty: HomeEmpty{Needs: "Nothing needs you.", Running: "Nothing is running.", Next: "Nothing is queued."},
@@ -144,7 +144,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	for _, row := range homeRows(f.rows, RailRunning) {
 		home.Running = append(home.Running, RunningItem{
 			Ref: row.Ticket(), Path: sessionPath(row), Glyph: row.Glyph, Word: row.Label, Title: row.Title, Tail: row.Last,
-			Elapsed: shortAge(time.Duration(row.ElapsedSeconds) * time.Second), Cost: row.Cost,
+			Elapsed: shortAge(time.Duration(row.ElapsedSeconds) * time.Second), Spend: row.Spend,
 			Unread: updatedSince(row, visit),
 		})
 	}
@@ -164,7 +164,7 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 	if len(f.repos) == 0 {
 		return home, nil
 	}
-	if err := r.homeMerged(ctx, now, &home, f.spent.CCUSD[spend.FiveHour]); err != nil {
+	if err := r.homeMerged(ctx, now, &home, f.spent.CCUSD[spend.FiveHour], f.week); err != nil {
 		return Home{}, err
 	}
 	settled, err := r.homeSettled(ctx, now, visit)
@@ -177,11 +177,13 @@ func (r *Reader) Home(ctx context.Context, now time.Time) (Home, error) {
 		home.Sub = settled.caughtUpSub()
 		home.LaunchInPage = true
 	}
-	home.Recap = settled.recap(now, caughtUp)
+	home.Recap = settled.recap(now, caughtUp, f.week)
 	return home, nil
 }
 
-func (r *Reader) homeMerged(ctx context.Context, now time.Time, home *Home, windowSpend float64) error {
+func (r *Reader) homeMerged(
+	ctx context.Context, now time.Time, home *Home, windowSpend float64, week spend.Factor,
+) error {
 	recent, err := r.reconcile.SettledTickets(ctx, reconcile.SettledQuery{Limit: homeMerged})
 	if err != nil {
 		return fmt.Errorf("load recently merged: %w", err)
@@ -205,7 +207,7 @@ func (r *Reader) homeMerged(ctx context.Context, now time.Time, home *Home, wind
 	}
 	home.Usage.Spent.Sub = fmt.Sprintf("%d merged", window.Merged)
 	if window.Merged > 0 {
-		home.Usage.Spent.Sub += " · " + dollars(windowSpend/float64(window.Merged)) + " per merge"
+		home.Usage.Spent.Sub += " · " + viewkit.SpendOf(windowSpend/float64(window.Merged), week).Line() + " per merge"
 	}
 	return nil
 }
@@ -213,8 +215,6 @@ func (r *Reader) homeMerged(ctx context.Context, now time.Time, home *Home, wind
 func homeSub(needs, running int) string {
 	return fmt.Sprintf("%d need you, %d running.", needs, running)
 }
-
-func dollars(v float64) string { return fmt.Sprintf("$%.2f", v) }
 
 func sessionPath(r Row) string { return cmp.Or(viewkit.SessionPath(r.URL), ticketsPath) }
 
@@ -335,7 +335,7 @@ func (r *Reader) homeSettled(ctx context.Context, now time.Time, visit option.Op
 	return homeSettled{since: got, all: all, label: since.In(now.Location()).Format("Mon 15:04")}, nil
 }
 
-func (h homeSettled) recap(now time.Time, caughtUp bool) option.Option[Recap] {
+func (h homeSettled) recap(now time.Time, caughtUp bool, week spend.Factor) option.Option[Recap] {
 	if h.since.Total == 0 {
 		return option.None[Recap]()
 	}
@@ -349,11 +349,11 @@ func (h homeSettled) recap(now time.Time, caughtUp bool) option.Option[Recap] {
 	}
 	rows := make([]LedgerRow, len(h.since.Tickets))
 	for i, s := range h.since.Tickets {
-		rows[i] = ledgerRow(s, Params{}, now)
+		rows[i] = ledgerRow(s, Params{}, now, week)
 	}
 	return option.Some(Recap{
 		Title:        title,
-		Meta:         fmt.Sprintf("%s · %s · since %s", meta, dollars(h.since.CostUSD), h.label),
+		Meta:         fmt.Sprintf("%s · %s · since %s", meta, viewkit.SpendOf(h.since.CostUSD, week).Line(), h.label),
 		Since:        h.label,
 		Rows:         rows,
 		DoneLine:     "See all " + counted(h.all.Total, "done ticket", "done tickets"),

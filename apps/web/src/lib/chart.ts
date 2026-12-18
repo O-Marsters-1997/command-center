@@ -248,7 +248,7 @@ export function weekChart(wire: ChartWire, color: string) {
   });
 }
 
-export type DailySpendWire = { unit: string; days: { start: string; usd: number }[] };
+export type DailySpendWire = { unit: string; days: { start: string; value: number; usd: number }[] };
 
 export function parseDailySpendWire(raw: unknown): DailySpendWire {
   if (!isRecord(raw) || !Array.isArray(raw.days) || typeof raw.unit !== "string") {
@@ -258,7 +258,7 @@ export function parseDailySpendWire(raw: unknown): DailySpendWire {
 }
 
 export function dailySpendChart(wire: DailySpendWire) {
-  const rows = wire.days.map((d) => ({ label: formatDay(new Date(d.start)), value: d.usd }));
+  const rows = wire.days.map((d) => ({ label: formatDay(new Date(d.start)), value: d.value, usd: d.usd }));
   return defineChart({
     marks: [barY(rows, { x: "label", y1: 0, y2: "value", fill: token("chart-1"), inset: 26 })],
     scales: { x: { scale: scaleBand, axis: axisText }, y: scales(wire.unit).y },
@@ -268,6 +268,9 @@ export function dailySpendChart(wire: DailySpendWire) {
       sticky: false,
       format: (p) => {
         const d = p.datum as (typeof rows)[number];
+        if (wire.unit === "pct") {
+          return `${d.label}\n${formatValue("pct", d.value)} of the week · ${formatValue("usd", d.usd)}`;
+        }
         return `${d.label}\n${formatValue(wire.unit, d.value)} spent`;
       },
     },
