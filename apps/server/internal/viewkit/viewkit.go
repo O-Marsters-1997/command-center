@@ -35,6 +35,7 @@ type Gauge struct {
 	Label       string    `json:"label"`
 	Pct         int       `json:"pct"`
 	Calibrating bool      `json:"calibrating"`
+	Estimated   bool      `json:"estimated"`
 	CCPct       int       `json:"cc_pct"`
 	ResetsAt    time.Time `json:"resets_at"`
 	ResetsIn    string    `json:"resets_in"`

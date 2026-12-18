@@ -61,7 +61,7 @@ type reconciler interface {
 }
 
 type ticketReporter interface {
-	Ticket(ctx context.Context, ticketURL string, fit spend.Result) (insights.TicketReport, error)
+	Ticket(ctx context.Context, ticketURL string, week spend.Factor) (insights.TicketReport, error)
 }
 
 type forge interface {

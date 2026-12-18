@@ -20,12 +20,12 @@ func TestDeriveTicket(t *testing.T) {
 	runB := derive.RunFact{
 		ID: 2, StartedAt: at(20), EndedAt: at(50), WeightUSD: 2, Tokens: 50, Tools: map[string]int{"Bash": 1, "Edit": 3},
 	}
-	calibrating := spend.Result{Factor: 0.01, Samples: spend.MinSamples - 1}
+	calibrating := spend.Factor{Value: 0.01, Basis: spend.Calibrating, Samples: spend.MinSamples - 1}
 
 	tests := []struct {
 		name  string
 		facts derive.TicketFacts
-		fit   spend.Result
+		fit   spend.Factor
 		want  derive.TicketReport
 	}{
 		{
@@ -36,7 +36,7 @@ func TestDeriveTicket(t *testing.T) {
 			fit: calibrate,
 			want: derive.TicketReport{
 				AgentsWorking: 10 * time.Minute, Tokens: 100, ToolCalls: 3, CostUSD: 1,
-				PctWeek:    option.Some(spend.PctWeek(1, calibrate.Factor)),
+				PctWeek:    option.Some(spend.PctWeek(1, calibrate.Value)),
 				Cumulative: []derive.SpendStep{{At: at(10), Tokens: 100}},
 				Tools:      []derive.ToolCount{{Name: "Bash", Calls: 2}, {Name: "Read", Calls: 1}},
 				Runs:       []derive.RunFact{runA},
@@ -57,7 +57,7 @@ func TestDeriveTicket(t *testing.T) {
 			want: derive.TicketReport{
 				Merged: true, LaunchToMerge: option.Some(60 * time.Minute),
 				AgentsWorking: 40 * time.Minute, Tokens: 150, ToolCalls: 7, CostUSD: 3,
-				PctWeek:       option.Some(spend.PctWeek(3, calibrate.Factor)),
+				PctWeek:       option.Some(spend.PctWeek(3, calibrate.Value)),
 				PushesToGreen: option.Some(2),
 				Cumulative:    []derive.SpendStep{{At: at(10), Tokens: 100}, {At: at(50), Tokens: 150}},
 				Tools: []derive.ToolCount{

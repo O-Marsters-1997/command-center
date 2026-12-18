@@ -74,6 +74,7 @@ export interface Gauge {
   label: string;
   pct: number /* int */;
   calibrating: boolean;
+  estimated: boolean;
   cc_pct: number /* int */;
   resets_at: string;
   resets_in: string;

@@ -136,12 +136,10 @@ type Limit struct {
 const limitWarnPct = 80
 
 func deriveLimits(spent usage.Spend, now time.Time) []Limit {
-	gauges := deriveGauges(spent, now)
-	limits := make([]Limit, len(gauges))
-	for i, g := range gauges {
-		limits[i] = limitOf(g, now)
+	return []Limit{
+		limitOf(deriveGauge("five-hour", spend.FiveHour, spent, now), now),
+		limitOf(deriveGauge("weekly", spend.SevenDay, spent, now), now),
 	}
-	return limits
 }
 
 func limitOf(g viewkit.Gauge, now time.Time) Limit {
@@ -174,11 +172,18 @@ func resetText(now, at time.Time) string {
 	return fmt.Sprintf("Resets in %dh %02dm", int(d.Hours()), int(d.Minutes())%60)
 }
 
-func deriveGauges(spent usage.Spend, now time.Time) []viewkit.Gauge {
+func deriveGauges(spent usage.Spend, week spend.Factor, now time.Time) []viewkit.Gauge {
+	fiveHour := spend.FactorFor(spend.FiveHour, spent.Fits[spend.FiveHour], option.None[spend.Plan]())
 	return []viewkit.Gauge{
-		deriveGauge("five-hour", spend.FiveHour, spent, now),
-		deriveGauge("weekly", spend.SevenDay, spent, now),
+		withShare(deriveGauge("five-hour", spend.FiveHour, spent, now), fiveHour, spent.CCUSD[spend.FiveHour]),
+		withShare(deriveGauge("weekly", spend.SevenDay, spent, now), week, spent.CCUSD[spend.SevenDay]),
 	}
+}
+
+func withShare(g viewkit.Gauge, f spend.Factor, ccUSD float64) viewkit.Gauge {
+	g.CCPct = spend.Share(g.Pct, f, ccUSD)
+	g.Calibrating, g.Estimated = !f.Known(), f.Basis == spend.Estimated
+	return g
 }
 
 func deriveGauge(label string, window spend.Window, spent usage.Spend, now time.Time) viewkit.Gauge {
@@ -187,7 +192,6 @@ func deriveGauge(label string, window spend.Window, spent usage.Spend, now time.
 	if age := now.Sub(reading.At); ok && age > staleReadingAge {
 		gauge.Stale, gauge.ReadAgo, gauge.ReadAt = true, "read "+shortAge(age)+" ago", reading.At
 	}
-	gauge.CCPct, gauge.Calibrating = spend.Share(gauge.Pct, spent.Fits[window], spent.CCUSD[window])
 	return gauge
 }
 

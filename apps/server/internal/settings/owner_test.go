@@ -9,6 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func TestOwner_FollowUp(t *testing.T) {
@@ -46,12 +47,20 @@ func TestOwner_With(t *testing.T) {
 	if err != nil || got.FollowUpEffort != option.Some(workflow.EffortMedium) {
 		t.Errorf("With(effort, medium) = %v, %v, want medium", got.FollowUpEffort, err)
 	}
+	withPlan, err := settings.Owner{}.With(settings.SubscriptionPlan, "Max 20x")
+	if err != nil || withPlan.Plan != option.Some(spend.Max20x) {
+		t.Errorf("With(plan, Max 20x) = %v, %v, want Max 20x", withPlan.Plan, err)
+	}
+	if got := withPlan.Without(settings.SubscriptionPlan); got.Plan.IsSome() {
+		t.Errorf("Without(plan) left %v", got.Plan)
+	}
 	for _, tt := range []struct {
 		key settings.Key
 		raw string
 	}{
 		{settings.FollowUpEffort, "extreme"},
 		{settings.FollowUpModel, "retired"},
+		{settings.SubscriptionPlan, "Team"},
 	} {
 		if _, err := (settings.Owner{}).With(tt.key, tt.raw); err == nil {
 			t.Errorf("With(%s, %q) succeeded, want an error", tt.key, tt.raw)

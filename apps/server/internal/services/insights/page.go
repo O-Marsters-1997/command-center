@@ -448,7 +448,7 @@ func scopeLine(p Params, cost derive.Cost, repos int) string {
 	return line
 }
 
-func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
+func buildTiles(p Params, cost derive.Cost, week spend.Factor) []TileView {
 	populated := 0
 	for _, b := range cost.Buckets {
 		if b.N > 0 {
@@ -465,7 +465,7 @@ func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
 		switch {
 		case t.N == 0:
 		case t.Metric == derive.MetricPct && cost.Calibrating:
-			tv.Figure = fmt.Sprintf("Calibrating (%d intervals)", fit.Samples)
+			tv.Figure = fmt.Sprintf("Calibrating (%d intervals)", week.Samples)
 		default:
 			tv.Figure = FormatMetric(t.Metric, t.Median)
 			if populated >= sparkMinPoints {

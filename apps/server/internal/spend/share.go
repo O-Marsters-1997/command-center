@@ -7,11 +7,11 @@ func Paused(fiveHourUtilization float64, limit5h int) bool {
 }
 
 // Share returns cc's portion of a window's utilization, clamped to [0, totalPct].
-func Share(totalPct int, fit Result, ccUSD float64) (pct int, calibrating bool) {
-	if fit.Samples < MinSamples {
-		return 0, true
+func Share(totalPct int, f Factor, ccUSD float64) int {
+	if !f.Known() {
+		return 0
 	}
-	return max(0, min(Pct(ccUSD*fit.Factor), totalPct)), false
+	return max(0, min(Pct(ccUSD*f.Value), totalPct))
 }
 
 func PctWeek(usd, factor float64) float64 { return usd * factor * 100 }

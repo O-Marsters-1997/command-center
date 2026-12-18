@@ -83,7 +83,7 @@ func (r *Reader) Transcript(ctx context.Context, now time.Time, ref SessionRef) 
 	if err != nil {
 		return Transcript{}, fmt.Errorf("load ticket runs: %w", err)
 	}
-	factor := board.spent.Fits[spend.SevenDay].Factor
+	factor := board.week.Value
 	out := Transcript{Runs: make([]TranscriptRun, len(runs))}
 	for i, run := range runs {
 		tr := TranscriptRun{Index: i + 1, Kind: run.Kind, End: runEnd(run, row.Alive && i == len(runs)-1)}

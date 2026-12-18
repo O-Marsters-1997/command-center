@@ -26,7 +26,7 @@ func TestBuildTiles(t *testing.T) {
 		},
 	}
 
-	tiles := insights.BuildTiles(p, cost, spend.Result{})
+	tiles := insights.BuildTiles(p, cost, spend.Factor{})
 	figures := make([]string, len(tiles))
 	chips := make([]string, len(tiles))
 	current := make([]bool, len(tiles))
@@ -47,13 +47,13 @@ func TestBuildTiles(t *testing.T) {
 	}
 
 	cost.Buckets = []derive.Bucket{{N: 3}, {N: 0}, {N: 0}}
-	if got := insights.BuildTiles(p, cost, spend.Result{})[0].Spark; got != "" {
+	if got := insights.BuildTiles(p, cost, spend.Factor{})[0].Spark; got != "" {
 		t.Errorf("BuildTiles(one populated bucket) spark = %q, want it hidden", got)
 	}
 
 	cost.Calibrating = true
 	cost.Tiles = []derive.Tile{{Metric: derive.MetricPct, Median: 0, N: 4}}
-	got := insights.BuildTiles(p, cost, spend.Result{Samples: 3})[0].Figure
+	got := insights.BuildTiles(p, cost, spend.Factor{Basis: spend.Calibrating, Samples: 3})[0].Figure
 	if want := "Calibrating (3 intervals)"; got != want {
 		t.Errorf("BuildTiles(calibrating) pct figure = %q, want %q", got, want)
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 // Owner holds the owner's overrides; None means config.toml applies.
@@ -18,6 +19,7 @@ type Owner struct {
 	SpendLimit5h   option.Option[int]
 	FollowUpModel  option.Option[string]
 	FollowUpEffort option.Option[workflow.Effort]
+	Plan           option.Option[spend.Plan]
 }
 
 func (o Owner) With(k Key, raw string) (Owner, error) {
@@ -39,6 +41,13 @@ func (o Owner) With(k Key, raw string) (Owner, error) {
 		}
 		o.FollowUpEffort = option.Some(e)
 		return o, nil
+	case SubscriptionPlan:
+		p, ok := spend.ParsePlan(raw)
+		if !ok {
+			return o, apperr.Invalid(fmt.Sprintf("%s must be Pro, Max 5x or Max 20x", d.Label))
+		}
+		o.Plan = option.Some(p)
+		return o, nil
 	case MaxAgents, MaxCommands, SpendLimit5h:
 		n, err := strconv.Atoi(raw)
 		if err != nil {
@@ -59,6 +68,8 @@ func (o Owner) Without(k Key) Owner {
 		o.FollowUpModel = option.None[string]()
 	case FollowUpEffort:
 		o.FollowUpEffort = option.None[workflow.Effort]()
+	case SubscriptionPlan:
+		o.Plan = option.None[spend.Plan]()
 	case MaxAgents, MaxCommands, SpendLimit5h:
 		o = o.setInt(k, option.None[int]())
 	case AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
@@ -80,6 +91,10 @@ func (o Owner) Get(k Key) option.Option[string] {
 		if e, ok := o.FollowUpEffort.Get(); ok {
 			return option.Some(string(e))
 		}
+	case SubscriptionPlan:
+		if p, ok := o.Plan.Get(); ok {
+			return option.Some(string(p))
+		}
 	case AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
 	}
 	return option.None[string]()
@@ -100,7 +115,7 @@ func (o Owner) setInt(k Key, v option.Option[int]) Owner {
 		o.MaxCommands = v
 	case SpendLimit5h:
 		o.SpendLimit5h = v
-	case FollowUpModel, FollowUpEffort, AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
+	case FollowUpModel, FollowUpEffort, SubscriptionPlan, AgentCommand, GitHubLogin, SpendFiveHour, SpendWeekly:
 	}
 	return o
 }

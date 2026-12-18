@@ -65,7 +65,7 @@ type TicketReport struct {
 	Stages        []StageShare
 }
 
-func DeriveTicket(f TicketFacts, fit spend.Result) TicketReport {
+func DeriveTicket(f TicketFacts, week spend.Factor) TicketReport {
 	r := TicketReport{Merged: f.MergedAt.IsSome(), Runs: f.Runs}
 	var weight float64
 	var first time.Time
@@ -89,8 +89,8 @@ func DeriveTicket(f TicketFacts, fit spend.Result) TicketReport {
 	if r.Merged && !first.IsZero() {
 		r.LaunchToMerge = option.Some(f.MergedAt.Unwrap().Sub(first))
 	}
-	if fit.Samples >= spend.MinSamples {
-		r.PctWeek = option.Some(spend.PctWeek(weight, fit.Factor))
+	if week.Known() {
+		r.PctWeek = option.Some(spend.PctWeek(weight, week.Value))
 	}
 	if i := slices.IndexFunc(f.Pushes, func(p PushFact) bool { return p.Verdict == PushGreen }); i >= 0 {
 		r.PushesToGreen = option.Some(i + 1)

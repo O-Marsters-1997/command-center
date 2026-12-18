@@ -31,7 +31,7 @@ type Scope struct {
 	Features []string
 	Stages   []string
 	Rollups  map[string][]string
-	Fit      spend.Result
+	Week     spend.Factor
 	Limits   []viewkit.Gauge
 }
 
@@ -78,7 +78,7 @@ func (s *Service) costData(ctx context.Context, sc Scope, p Params) (costData, e
 	}
 	return costData{
 		params: p, loc: loc, current: current, facts: currentFacts, prior: priorFacts,
-		cost:   derive.DeriveCost(currentFacts, priorFacts, p.Range, p.Metric, sc.Fit),
+		cost:   derive.DeriveCost(currentFacts, priorFacts, p.Range, p.Metric, sc.Week),
 		rework: derive.DeriveRework(currentFacts, priorFacts, p.Range, p.Rework),
 	}, nil
 }
@@ -132,7 +132,7 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		Params: p, Scope: scopeLine(p, cost, len(repos)),
 		KPIs:  buildKPIs(p, derive.DeriveTotals(c.facts), derive.DeriveTotals(c.prior), cost, reworkView),
 		Repos: repos, Features: features, Ranges: tabs, Views: viewTabs(p),
-		Tiles: buildTiles(p, cost, sc.Fit), Cost: cost, Limits: limitsWithReset(sc.Limits, localNow(s.clock)),
+		Tiles: buildTiles(p, cost, sc.Week), Cost: cost, Limits: limitsWithReset(sc.Limits, localNow(s.clock)),
 		Merged:   mergedViews(derive.MergedTickets(c.facts)),
 		ChartSrc: p.path(chartPath, func(*Params) {}),
 		SpendSrc: p.path(spendPath, func(*Params) {}), Copy: pageCopy,

@@ -254,6 +254,7 @@ func TestMigrations(t *testing.T) {
 			{"runs_effort_check", toStrings(workflow.AllEfforts())},
 			{"utilization_readings_window_check", windows},
 			{"utilization_intervals_window_check", windows},
+			{"owner_settings_subscription_plan_check", toStrings(spend.Plans())},
 		}
 		dsn := cctest.DSN(t)
 		openStoreAt(t, dsn)

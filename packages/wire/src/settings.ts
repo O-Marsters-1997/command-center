@@ -12,6 +12,7 @@ export const MaxAgents: Key = "max_agents";
 export const MaxCommands: Key = "max_commands";
 export const GitHubLogin: Key = "github.login";
 export const SpendLimit5h: Key = "spend_limit_5h";
+export const SubscriptionPlan: Key = "subscription_plan";
 export const SpendFiveHour: Key = "spend.five_hour";
 export const SpendWeekly: Key = "spend.weekly";
 export const ControlToggle = "toggle";
