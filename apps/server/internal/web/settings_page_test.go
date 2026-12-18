@@ -66,6 +66,32 @@ func TestSaveSetting(t *testing.T) {
 		}
 	})
 
+	t.Run("the subscription plan is stored, shown and can be cleared", func(t *testing.T) {
+		t.Parallel()
+		st := seededStore(t, testNow)
+		rec := post(st, url.Values{"key": {"subscription_plan"}, "value": {"Max 5x"}})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("POST /api/settings = %d %s, want 200", rec.Code, rec.Body)
+		}
+		var saved struct {
+			Row struct {
+				Text     string `json:"text"`
+				CanReset bool   `json:"can_reset"`
+			} `json:"row"`
+		}
+		if err := json.Unmarshal([]byte(rec.Body), &saved); err != nil {
+			t.Fatalf("decode saved: %v", err)
+		}
+		if saved.Row.Text != "Max 5x" || !saved.Row.CanReset {
+			t.Errorf("saved row = %+v, want text Max 5x and can_reset", saved.Row)
+		}
+		post(st, url.Values{"key": {"subscription_plan"}, "reset": {"true"}})
+		owner, err := st.OwnerSettings(t.Context())
+		if err != nil || owner.Plan.IsSome() {
+			t.Errorf("OwnerSettings() after reset = %+v, %v, want no plan", owner, err)
+		}
+	})
+
 	t.Run("a refused write stores nothing", func(t *testing.T) {
 		t.Parallel()
 		tests := []struct {

@@ -89,7 +89,7 @@ export function formatValue(unit: string, v: number): string {
     case "usd":
       return `$${v.toFixed(2)}`;
     case "pct":
-      return `${v.toFixed(1)}%`;
+      return `${v > 0 && v < 1 ? v.toFixed(2) : v.toFixed(1)}%`;
     case "seconds": {
       const s = Math.round(v);
       if (s >= 3600)

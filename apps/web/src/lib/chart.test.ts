@@ -71,6 +71,7 @@ describe("formatValue", () => {
   test("formats each unit", () => {
     expect(formatValue("tokens", 1500)).toBe("1.5k");
     expect(formatValue("pct", 4.25)).toBe("4.3%");
+    expect(formatValue("pct", 0.142)).toBe("0.14%");
     expect(formatValue("seconds", 7200)).toBe("2h 00m");
     expect(formatValue("seconds", 90)).toBe("1m");
     expect(formatValue("calls", 7.4)).toBe("7");
