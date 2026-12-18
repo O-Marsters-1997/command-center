@@ -444,7 +444,8 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 }
 
 func canLaunch(m LaunchModal) bool {
-	return !m.Pending && m.Refused == "" && slices.ContainsFunc(m.Candidates, func(c Candidate) bool { return c.Launchable })
+	launchable := func(c Candidate) bool { return c.Launchable }
+	return !m.Pending && m.Refused == "" && slices.ContainsFunc(m.Candidates, launchable)
 }
 
 func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []string) (LaunchModal, error) {
