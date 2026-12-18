@@ -288,7 +288,7 @@ func BuildRailGroups(rows []Row, settled []reconcile.SettledTicket, now time.Tim
 		}
 		row := RailRow{
 			URL: r.URL, Ref: r.Ticket(), Title: r.Title, Feature: featureTitle(r), Glyph: r.Glyph, Alive: r.Alive,
-			Path: scope.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath)),
+			Path:  scope.withScope(cmp.Or(viewkit.SessionPath(r.URL), ticketsPath)),
 			Trail: railTrail(r, key, now), Unread: updatedSince(r, params.Visit),
 			Protected: len(r.Protected) > 0,
 		}

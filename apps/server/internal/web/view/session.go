@@ -274,12 +274,12 @@ func buildSteps(runs []reconcile.SessionRun, in stepInputs) ([]StepCell, option.
 }
 
 type SessionTurn struct {
-	Run    string                    `json:"run"`
-	You    string                    `json:"you"`
-	YouAt  string                    `json:"you_at"`
-	Log    transcripts.LogDetail     `json:"log"`
-	Ask    string                    `json:"ask"`
-	Result option.Option[ResultCard] `json:"result"`
+	Run     string                    `json:"run"`
+	You     string                    `json:"you"`
+	YouAt   string                    `json:"you_at"`
+	Log     transcripts.LogDetail     `json:"log"`
+	Ask     string                    `json:"ask"`
+	Result  option.Option[ResultCard] `json:"result"`
 	Live    bool                      `json:"live"`
 	Expired bool                      `json:"expired"`
 }

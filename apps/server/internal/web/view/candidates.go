@@ -26,7 +26,7 @@ type Candidate struct {
 	Feature         string      `json:"feature"`
 	Label           string      `json:"label"`
 	Launchable      bool        `json:"launchable"`
-	Reason         string      `json:"reason"`
+	Reason          string      `json:"reason"`
 	Base            string      `json:"base"`
 	BaseVerdict     string      `json:"base_verdict"`
 	PromptHash      string      `json:"prompt_hash"`

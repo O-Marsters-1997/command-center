@@ -338,3 +338,20 @@ func TestBuildRailGroups_protected(t *testing.T) {
 		t.Errorf("rail Protected by row (-want +got):\n%s", diff)
 	}
 }
+
+func TestBuildRailGroups_alive(t *testing.T) {
+	t.Parallel()
+	rows := []view.Row{
+		{URL: "https://github.com/acme/api/issues/1", Repo: "acme/api", Glyph: derive.GlyphRunning, Alive: true},
+		{URL: "https://github.com/acme/api/issues/2", Repo: "acme/api", Glyph: derive.GlyphRunning},
+	}
+	var got []bool
+	for _, g := range view.BuildRailGroups(rows, nil, testNow, view.RailParams{}) {
+		for _, r := range g.Rows {
+			got = append(got, r.Alive)
+		}
+	}
+	if diff := cmp.Diff([]bool{true, false}, got); diff != "" {
+		t.Errorf("rail Alive by row (-want +got):\n%s", diff)
+	}
+}
