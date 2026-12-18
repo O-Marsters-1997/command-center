@@ -18,29 +18,37 @@ Command Centre would be an opinion about the SDLC, which
 - **A workflow is an optional planner plus a factory.** A user may define several workflows and
   choose between them. Workflows are YAML applied into the registry, as factories are
   ([ADR 2](0002-a-factory-is-a-step-list-fixed-at-launch.md)).
-- **A planner turns a spec into a ticket DAG.** A planner is a list of steps like a factory's, run
-  through the harness in a scratch worktree of the spec's repo. Its last step writes a plan file
-  against `ccx schema plan`: tickets with their repos, bodies and `blocked_by` edges.
+- **A planner turns a spec into a ticket DAG.** A planner is a list of agent steps like a factory's,
+  run by the loop through the harness, one step at a time, in a scratch directory under the runs
+  directory with the spec written beside it. Its last step writes `plan.json` against
+  `ccx schema plan`: tickets with keys, repos, titles, bodies and `blocked_by` edges, each edge a key
+  in the plan or an existing ticket's URL. A plan with a missing key, an unknown blocker or a
+  cycle is refused, as is a step that exits non-zero.
 - **The spec travels with the plan.** `ccx plan <feature> --spec <path or URL>` uploads the spec's
-  text, and the plan stores it beside the planner's hash.
-- **A plan waits for a human.** It passes the same closure check as an import, then shows under
-  attention as a feature graph with each ticket's body. Its verbs are approve, request changes and
-  discard, in the app and in `ccx`. Request changes reaches the planner as input, as a message reaches
-  a factory ([ADR 18](0018-a-conversation-continues-by-resume.md)). A bad breakdown is copied into
-  every later wave, so the plan gate is the cheapest place to catch it.
-- **Only an approved plan reaches the tracker.** On approval Command Centre files the issues with
-  their feature label and `blocked_by` links, then imports them through the usual intent. A planner
-  that filed issues itself was rejected, because a discarded plan would leave them behind.
-- **Hand-written tickets skip the planner.** They are imported as today. Dispatch only ever sees a
+  text, and the plan stores it beside the workflow and revision whose planner ran. `--workflow` names
+  that workflow; without it the built-in `planner` runs. Bindings do not choose a planner.
+- **A plan waits for a human.** A proposed plan shows on its plan page as a feature graph with each
+  ticket's body. Its verbs are approve, request changes and discard, in the app and as
+  `ccx plan approve`, `request-changes` and `discard`, queued as intents the loop applies. Request
+  changes discards the proposed version and starts a new one from the spec, the owner's note and the
+  previous plan. A bad breakdown is copied into every later wave, so the plan gate is the cheapest
+  place to catch it.
+- **Only an approved plan reaches the tracker.** On approval Command Centre files each ticket as a
+  GitHub issue labelled with the feature, links the `blocked_by` edges, marks the plan filed and
+  imports the feature through the usual path. If filing fails the plan returns to proposed. A
+  planner that filed issues itself was rejected, because a discarded plan would leave them behind.
+- **Hand-written tickets skip the planner.** They are imported from the tracker directly. Dispatch only ever sees a
   validated ticket DAG and does not know which path produced it.
 - **A workflow is bound to a repo, a project or a feature.** A binding is applied as a
-  `kind: Binding` document or with `ccx bind`, and stored as configuration
+  `kind: Binding` document or with `ccx bind` and `ccx unbind`, and stored as configuration
   ([ADR 8](0008-the-loop-owns-reconciled-state.md)). Resolution runs feature, then project, then
-  repo, then the default, per ticket, at launch
+  repo, then the default, per ticket, at launch and again at re-run
   ([ADR 2](0002-a-factory-is-a-step-list-fixed-at-launch.md)). A project is a named set of repos, so
-  a polyrepo setup binds once.
-- **A planner is fixed when it runs**, and the plan records its hash.
-- The owner's `to-plan` and `to-tickets` skills become the default planner.
+  a polyrepo setup binds once. The default binding can be rebound but never removed.
+- **A planner is fixed when it starts**: the plan pins the workflow revision, and every planner run
+  records it.
+- The built-in `planner` workflow has two steps modelled on the owner's skills: `to-plan` writes a
+  sliced plan from the spec, and `to-tickets` turns it into `plan.json`.
 
 ## Consequences
 

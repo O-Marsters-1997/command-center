@@ -15,7 +15,7 @@ with a handoff pays one harness startup and drops everything the earlier steps r
 
 Factories change far more often than Command Centre does, and an owner or an agent should be able to
 write one, preview it and use it without a release. They are bound to a repo, project or feature
-([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)), so a publish or a rebinding
+([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)), so an apply or a rebinding
 could otherwise change a ticket's factory while it is in flight.
 
 ## Decision
@@ -38,27 +38,32 @@ could otherwise change a ticket's factory while it is in flight.
 Markdown files referenced by path. The user keeps the source wherever they like: their own repo with
 its own CI, a dotfiles repo, or no file at all when a builder writes it. `ccx workflow apply`
 validates a bundle (the YAML plus every prompt it references) against `ccx schema workflow` and stores
-it in Postgres, content-addressed by hash. `ccx workflow preview` stores a draft and renders it in the
-browser beside a diff against the published version, and `publish` moves the workflow name's pointer
-to it. The built-in factories ship as YAML embedded in the binary and are seeded as published
-versions. The default, `v0`, is a real factory of two steps: an `implement` agent step with its own
-prompt, then a `check` command step that runs the repo's `verify_command`, or records a skipped run
+it in Postgres, and the new version is live at once. Each apply whose content hash differs from the
+current one adds a numbered revision and moves the workflow name to it; an apply with the same hash
+changes nothing, and no revision is ever edited. `ccx workflow preview` applies nothing: the daemon
+validates the bundle, holds the rendered page in memory behind a random token for 15 minutes, and
+prints its URL, where the steps show beside a diff against the current revision. The built-in
+factories ship as YAML embedded in the binary and are applied at startup like any other. The
+default, `v0`, is a real factory of two steps: an `implement` agent step with its own prompt, then a `check` command step that runs the repo's `verify_command`, or records a skipped run
 when none is set. A failing check parks the ticket. Reading a config repo directly and storing
 bundles in object storage were rejected: the first forces every user to keep one, and a bundle is
 kilobytes that a launch must pin in the same transaction.
 
 **A launch fixes each ticket's factory, and nothing re-resolves it.** At launch confirm each ticket
-resolves its binding ([ADR 11](0011-launches-fill-slots-oldest-first.md)) to a published version, and
-the ticket's membership stores that bundle's hash. The launch modal shows it, as it shows model and
-effort. Follow-ups, feedback rounds and resumes use the pinned bundle, so a publish or a rebinding
-affects only later launches. Re-run re-resolves, because it is a new authorisation. Every
-authorisation binds a hash: the launch binds its prompt and its factory, and a raise binds its SHA.
+resolves its binding ([ADR 11](0011-launches-fill-slots-oldest-first.md)) to a workflow's current
+revision, and the launch row stores the workflow and that revision. Each run records the revision it
+ran under. The launch modal shows the factory, as it shows model and effort. Follow-ups, feedback
+rounds and resumes use the pinned revision, so an apply or a rebinding affects only later launches.
+Re-run re-resolves, because it is a new authorisation. Every authorisation binds something that
+cannot change under it: the launch binds its prompt's hash and an immutable revision, and a raise
+binds its SHA.
 
 ## Consequences
 
 Each extra step costs about one startup and buys a context that does not carry the steps before it.
 One feature can hold two factories when its tickets live in repos bound differently. Changing a
-factory's prompt, steps or handoff shape changes its hash, so runs always say which factory they ran
-under. Spend is captured per run, and so per step
+factory's prompt, steps or handoff shape changes its hash and so adds a revision, and runs always say
+which revision they ran under. A preview lives only as long as the daemon process, so a restart loses
+an open preview link. Spend is captured per run, and so per step
 ([ADR 19](0019-spend-is-a-share-of-the-subscription-windows.md)). A visual builder later writes
 through the same apply path.

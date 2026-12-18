@@ -31,4 +31,4 @@ compares them, and the second merge fights the first's conflict by hand.
 Conflicts still stop the line: `rerere` removes the thinking, not the stop. Only one of a conflicting
 pair reaches review, so the second is resolved once and not at a surprise merge. A resolution the
 factory produces is delivered like any other commit
-([ADR 13](0013-cc-owns-delivery.md)).
+([ADR 13](0013-command-centre-owns-delivery.md)).

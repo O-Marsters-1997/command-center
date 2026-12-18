@@ -73,8 +73,7 @@ reads each of them. It never merges: a human always does. See
   (ADR 7). It is the third scope axis after feature and repo, chosen from the rail's scope
   menu or with `G 0`–`G 9`. It is not the tracker's `project:` label, which marks a feature.
 - **Terminology** follows `CONTEXT.md`.
-- **Not built yet**: the planner that turns a spec into tickets and the binding of workflows to a
-  repo, project or feature (ADR 3). In `DESIGN.md` as target UI: the composer's model, effort and
+- **Not built yet**, in `DESIGN.md` as target UI: the composer's model, effort and
   worktree pickers; Undo on every verb; the peek panel; the merged-tickets table on Insights; and
   graph nodes that open their session.
 
