@@ -1,8 +1,9 @@
 # The end-to-end harness
 
-Twenty
+Thirty-nine
 [testscript](https://pkg.go.dev/github.com/rogpeppe/go-internal/testscript)
-scripts drive the real `cc` binary against a real git repository, and a fake `gh`.
+scripts drive the real `ccx` binary, installed on the scripts' `PATH` as `cc`, against a real git
+repository and a fake `gh`.
 Worktrees are cut by the real treepad library. Each one asserts a behaviour the unit tests cannot reach,
 because it needs the binary, the filesystem, the database and the process
 runner all at once.
@@ -17,7 +18,7 @@ the fake agent scripts directly.
 
 ## How the substitution works
 
-`TestMain` builds two binaries into one temp directory and puts it first on
+`TestMain` in `apps/server/e2e/testscript_test.go` builds two binaries into one temp directory and puts it first on
 `PATH`:
 
 | Built from | Installed as |
@@ -37,7 +38,7 @@ tests/*.txtar             one script per behaviour
 testdata/config/*.toml    the config a script installs with cc-config
 testdata/gh/*.json        the fixture the fake gh answers from
 fakegh/                   the fake gh: fixture in, stdout and exit code out
-register/                 the e2e-only cc subcommands
+../apps/server/e2e/register/  the e2e-only cc subcommands
 ../testdata/agents/*.sh   the fake agents a config's agent_command points at
 ```
 

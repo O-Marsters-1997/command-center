@@ -53,10 +53,14 @@ Solid app, and `packages/ui` and `packages/wire` are the shared TS
   applied migration. Every migration from 0020 starts transactional files with `SET lock_timeout = '5s';`
   (a `NO TRANSACTION` file holds one statement) and ends with a real Down or the irreversible
   marker `SELECT 'irreversible: <why>'::int;` inside `-- +goose StatementBegin`/`StatementEnd`.
+  Migrations 0033 to 0038 have no Down section; they are applied, so leave them as they are.
+- `kernel`: the shared vocabulary, the ID types in its root, `kernel/delivery`, `kernel/option`,
+  `kernel/repo` and `kernel/workflow`. It imports nothing else in `internal/`.
 - `web`: the JSON view-model endpoints under `/api`, `/stream` and the shell for every other GET. It derives nothing:
   views read the Frame the loop published.
-- `adapter`: the edges to the outside world, `command`, `gh`, `git`, `tracker` and
-  `runner`, with each test double beside its adapter (`gh/ghtest`, `git/gittest` and so on).
+- `adapter`: the edges to the outside world, `command`, `gh`, `git`, `harness` (Claude Code behind
+  one interface), `meter` (machine and process memory), `notify`, `tracker` and `runner`, with each test double
+  beside its adapter (`gh/ghtest`, `git/gittest` and so on).
 - `config` sits beside the root package, which composes the tiers, and `apps/server/demo` runs it
   on fixtures.
 

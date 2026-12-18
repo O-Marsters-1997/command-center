@@ -1,4 +1,4 @@
-# Crash recovery (docs/prd-command-centre.md § Crash recovery): an agent spawned by one instance
+# Crash recovery (docs/designs/command-centre-design.md § 8): an agent spawned by one instance
 # is still running, and still owned, after that instance is gone. Every `cc tick` here is a
 # whole app lifecycle -- take the flock, upsert, tick, release -- so the gap between two of them
 # is exactly the gap a crash leaves. ProcessRunner.Spawn skips exec.CommandContext for this

@@ -15,7 +15,8 @@ sample to copy there; `docs/command-centre.sample.toml` is a read-only variant t
 |---|---|---|
 | `database_url` | `CC_DATABASE_URL`, else the `compose.yaml` server | The Postgres the store runs on. |
 | `claude_projects_dir` | `~/.claude/projects` | Where the Claude CLI writes session transcripts, read to weigh actual spend. |
-| `max_agents` | 1 | How many agents may run at once. |
+| `max_agents` | 1 | How many agents may run at once. The owner's Settings value, 1 to 12, overrides it. |
+| `max_commands` | 1 | How many command steps may run at once. The owner's Settings value, 1 to 6, overrides it. |
 | `port` | 7777 | The page's port. It always binds `127.0.0.1`. |
 | `agent_command` | the `claude` argv below | The argv each run spawns. `[]` disables spawning. |
 | `max_turns` | no cap | Appended to `agent_command` as `--max-turns`. |

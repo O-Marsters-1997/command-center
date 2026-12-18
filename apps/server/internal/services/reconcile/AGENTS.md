@@ -46,7 +46,7 @@ is who may call it: `anyone` or `loop` only
 | `Effort`, `AgentChoice`, `StepName`, `RedCheck`, `PathMatch`, `DeliveryPolicy`, `RunIDPlaceholder`, `TickPeriod`, `ErrIntentTooLate`, `ParseEffort`, `AllEfforts`, `ClassifyPaths`, `DecodeFollowUpPayload`, `Unreachable` | anyone |
 | `ImportTickets(ctx, feature, repo, tickets, now)`, `RecordImportRefusal(ctx, feature, ticketURL, message, now)` | loop |
 | `PushedTips(ctx) (map[derive.TicketURL]derive.SHA, error)` | anyone |
-| `Workflow`, `Step`, `StepRun`, `StepEvidence`, `AgentChoice`, `Effort`, `ResolveBrief`, `Compose*`, `PathMatch`, `PathPolicy`, `ClassifyPaths`, `DeniedPaths`, `ProtectedPaths`, `ProtectedSection`, `ProtectedLabel`, `RunSession`, `TickPeriod`, the `Event*` kinds, `ErrArmedDependent`, `DecodeFollowUpPayload` | aliases in `loopapi.go`: the loop reaches `workflow`, `delivery` and `store` names through the root |
+| `Workflow`, `Step`, `StepRun`, `StepEvidence`, `AgentChoice`, `Effort`, `Compose*`, `PathMatch`, `PathPolicy`, `ClassifyPaths`, `DeniedPaths`, `ProtectedPaths`, `ProtectedSection`, `ProtectedLabel`, `RunSession`, `TickPeriod`, the `Event*` kinds, `ErrArmedDependent`, `DecodeFollowUpPayload` | aliases in `loopapi.go`: the loop reaches `workflow`, `delivery` and `store` names through the root |
 | `PendingRunsAwaitingDisposition`, `RecordPrompt`, `RecordQuestion`, `InsertSessionRunSkeleton`, `InsertCutFailedRun` | loop |
 
 Types the facade returns (`ImportError`, `ImportedTicket`, `FeatureConflictError`,

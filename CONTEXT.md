@@ -27,20 +27,20 @@ What `Next(history, input?)` returns for a ticket: `Run(step)`, `Done(title, bod
 _Avoid_: Result, decision
 
 **Registry**:
-Command Centre's store of workflow bundles in Postgres: the YAML plus the prompts it references,
-content-addressed by hash, with each name pointing at its latest published version. Users keep the
-source wherever they like and apply it with `ccx workflow apply` (ADR 2).
+Command Centre's store of workflow bundles in Postgres: the YAML plus the prompts it references. An
+apply whose content hash changed adds a numbered revision, and each name points at its latest. Users
+keep the source wherever they like and apply it with `ccx workflow apply` (ADR 2).
 _Avoid_: Repository (that is a git repo), library, catalogue
 
 **Planner**:
 The optional half of a workflow that turns a spec into a ticket DAG, which a human approves before
-anything launches (ADR 3, planned).
+anything launches (ADR 3).
 _Avoid_: Breakdown, decomposer
 
 **Plan**:
 A planner's output for one feature: tickets with their repos, bodies and `blocked_by` edges, stored
-with its spec and the planner's hash. Nothing reaches the tracker until the owner approves it
-(ADR 3, planned).
+with its spec and the workflow revision whose planner ran. Nothing reaches the tracker until the
+owner approves it (ADR 3).
 _Avoid_: Breakdown, draft tickets
 
 **Spec**:
@@ -53,7 +53,7 @@ _Avoid_: Factory (only the per-ticket half), pipeline
 
 **Binding**:
 The link from a repo, project or feature to a workflow. A launch resolves it per ticket, feature
-then project then repo then the default, and stores the factory it picked.
+then project then repo then the default, and stores the workflow and revision it picked.
 _Avoid_: Scope (that is a view filter), assignment
 
 **Harness**:
@@ -127,15 +127,14 @@ Its glyph is `done`, including for a ticket closed without merging.
 _Avoid_: Finished, completed, closed (closed is one outcome)
 
 **Settle**:
-The verb the loop queues on its own for merged work and the operator can still press
+The verb the loop queues on its own for merged, closed and withdrawn work and the operator can still press
 ([ADR 16](docs/adr/0016-a-merged-ticket-settles.md)). It withdraws the ticket and writes its
 settled snapshot. `derive.VerbRemoveWorktree` keeps its name.
 _Avoid_: Remove worktree (the worktree is a detail), archive, close
 
 **Settled snapshot**:
 The frozen row in `settled_tickets` that the loop writes in `Withdraw`'s transaction: the ticket's
-last derived state, its outcome and the facts the ledger and the settled page show. Re-importing the
-ticket deletes it.
+outcome and the facts the ledger and the settled page show. Re-importing the ticket deletes it.
 _Avoid_: Archive, history row, tombstone
 
 ### State
@@ -162,7 +161,7 @@ you reviewed, so any later commit voids it. In a repo that gates on it, a finish
 _Avoid_: Approve (GitHub's word for a review on an open PR), publish, ship
 
 **Tick**:
-One pass of the reconcile loop, in phases: intake, observe and absorb, operator verbs, then
+One pass of the reconcile loop, in phases: prune, intake, observe and absorb, operator verbs, then
 automatic steps. Each phase reads one load of the store made at its start, and the two act phases
 each read one Frame.
 
@@ -196,9 +195,10 @@ it, and none derives of its own. Before the first publish there is none and the 
 _Avoid_: Cache, board state
 
 **Absorb**:
-The phase after observe: fold into the store everything that already happened. Cancels, kills,
-follow-up interrupts, disposed runs (with their spend readings), verdict transitions, merge and
-first-CI events. It reads the load made at observe's start and derives nothing. Absorb spawns
+The phase after observe: fold into the store everything that already happened. Repo states,
+checking waits, launch intents, cancels, kills, take-over and hand-back, follow-up interrupts,
+disposed runs (with their spend readings), verdict transitions, merge and first-CI events, and the
+observation itself. It reads the load made at observe's start and derives nothing. Absorb spawns
 and pushes nothing, so the Frame built after it sees every fact the tick can learn.
 _Avoid_: Reconcile (the whole tick), ingest
 
@@ -324,9 +324,11 @@ product phase.
 _Avoid_: Section, stage, step
 
 **Spend**:
-What a run or ticket cost, as a percentage of the five-hour and weekly subscription windows. A
-ticket's spend sums its runs until its PR merges (ADR 19).
-_Avoid_: Usage, price. "Cost" is admitted only as the `cost_usd` figure, the API-equivalent weight in dollars that the settled ledger, Home's usage box and the session page show.
+What a run or ticket cost, as a percentage of the weekly subscription window, with its `cost_usd`
+on a second line. The five-hour window is the pause gauge, not a spend figure. A ticket's spend sums
+its runs until its PR merges. Until the factor fit is calibrated, the percentage is an estimate from
+the owner's plan setting and says so (ADR 19).
+_Avoid_: Usage, price. "Cost" is admitted only as the `cost_usd` figure, the API-equivalent weight in dollars shown beside a percentage, never as the headline.
 
 **Utilization reading**:
 One `rate_limit_event`'s account-wide utilization of a window, stored with its time.
@@ -422,8 +424,8 @@ _Avoid_: Header, nav
   Resolved: the log sense is always **run phase**, never bare "phase". The other two collision
   remains, and the operator-surface PRD's rule stands — name a phase, do not number it.
 - **"cost"** was used for both the live token count and the settled dollar figure. Resolved: **spend**
-  is a token count on a run and a percentage of the windows on a ticket. **Cost** is only the
-  `cost_usd` dollar figure.
+  is a percentage of the weekly window, on a run and on a ticket. **Cost** is only the `cost_usd`
+  dollar figure, the secondary line beside it.
 - **"group"** named three things at once: the board's layout of a blocker and the tickets waiting
   on it, the tracker's own grouping that the import page lists, and an internal key tying one
   authorisation's intents together. Resolved: the board no longer lays out groups (ADR 22), so

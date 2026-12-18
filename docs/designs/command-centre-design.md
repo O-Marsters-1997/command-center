@@ -8,10 +8,10 @@ state (`docs/adr/0011-launches-fill-slots-oldest-first.md`); exhaustion is deriv
 and never written.
 
 Product framing lives in `PRODUCT.md`, terms in `CONTEXT.md`; this document is the mechanism.
-Where it disagrees with an ADR, the ADR is the decision. Of
-`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`, the bindings are built; the
-planner and plan gate are planned and not described as built here. A launch pins a workflow
-revision, and each revision carries the content hash ADR 2 calls the bundle's hash.
+Where it disagrees with an ADR, the ADR is the decision. The planner, the plan gate and the
+bindings of `docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md` are described
+there, not here. A launch pins a workflow revision, and each revision carries its bundle's content
+hash.
 
 A local app that takes a DAG of tickets across several repos and dispatches each to a factory
 inside its own worktree, delivering the result as a reviewable pull request. **The user
@@ -30,8 +30,10 @@ implemented (the factory does) and it does not perform git or GitHub mechanics (
 `gh` do). It launches each ticket's factory inside an authorised slice, watches the runs,
 delivers what they produced as a pull request, reads CI, and shows one page.
 
-**Non-goals.** It never merges, never rebases, never runs tests, never repairs a stack, and
-never decides a ticket is done. CI decides whether work is sound; the user decides done by
+**Non-goals.** It never merges, never runs tests, and never decides a ticket is done. It
+rewrites history only inside `refresh`: an unpushed branch is rebased onto its base, and a branch
+whose parent was squash-merged is restacked onto its new base and pushed with `--force-with-lease`
+(§4a). CI decides whether work is sound; the user decides done by
 merging. **It also never chooses work**: nothing outside an authorised launch is ever
 started.
 
@@ -41,7 +43,7 @@ started.
 
 | Layer | Singularly responsible for | Must never |
 |---|---|---|
-| Planning (`to-plan` → `to-tickets` today, the planner of ADR 3 later) | Above-ticket knowledge: which repos, which **edges** (`blocked_by[]`) | Execute anything, or express chain semantics |
+| Planning (a workflow's planner, by default `to-plan` → `to-tickets`, behind the plan gate of ADR 3; or tickets written by hand) | Above-ticket knowledge: which repos, which **edges** (`blocked_by[]`) | Execute anything, or express chain semantics |
 | **User** | Which work exists, which slice to authorise, review, merge | — |
 | **Factory** (a YAML step list in the registry, interpreted by `Next`) | How one ticket is implemented, checked and reviewed: which step runs, whether a step passed, fix rounds, parking, the pull request's title and body | Push, open a PR, call the forge or reread CI (ADR 1) |
 | **App** | Dispatch: unlock, launch and pin the factory, liveness, delivery (pushing, PR draft state, CI reading, retargeting a child PR when its parent merges), one status page | Merge, run tests, choose work, hold tracker or domain knowledge, decide how a ticket is implemented |
@@ -110,10 +112,14 @@ merge → dependents' unlock re-derived
 ## 3 · The tick
 
 One reconcile loop, level-triggered — it never branches on why it woke. **Sleep-after-work,
-never overlapping**: the next tick starts ~15s after the previous one finishes. The tick has
-three phases; the split is the design's central structural property, because it is what
-makes a failed read safe (the tick simply does not act) and what makes every decision a
-table test.
+never overlapping**: the next tick starts ~15s after the previous one finishes, sooner on a
+nudge or a Frame deadline. The tick runs in the phases of
+`docs/adr/0009-the-tick-runs-in-phases.md`: prune, intake, observe and absorb, the operator's
+verbs, a local re-observe, then the automatic steps, publishing a Frame after absorb, before the
+automatic steps and at the end. Below, the tick is cut the other way, by what each part does:
+it observes, decides and acts. Keeping those apart is the design's central structural property,
+because it is what makes a failed read safe (the tick simply does not act) and what makes every
+decision a table test.
 
 ### Observe — all I/O that reads the world
 
@@ -184,7 +190,7 @@ open-blocker dependent to `blocked` in one tick.
 
 ### Act — execute the plan
 
-11. Delivery (`docs/adr/0013-cc-owns-delivery.md`): when a factory returns `Done(title, body)`,
+11. Delivery (`docs/adr/0013-command-centre-owns-delivery.md`): when a factory returns `Done(title, body)`,
     the app pushes and runs `gh pr create --base <base_branch> --label keep-open` with the
     factory's title and body (the output of the step the factory declares as its pull request
     step; an empty body gets the ticket title and commit list, and a factory with none gets
@@ -202,8 +208,8 @@ open-blocker dependent to `blocked` in one tick.
 
 Goroutines: **the loop and HTTP — two, not five.** Step processes are polled by the tick
 (a re-attached process after a crash is not a child, so `Wait` was never available in the
-recovery path anyway; one mechanism for both cases). HTTP handlers write only the intent
-queue. If tick duration becomes visible, the deferred tune is "at most one PR read in flight
+recovery path anyway; one mechanism for both cases). HTTP handlers write the intent queue and
+configuration (§8), never reconciled state. If tick duration becomes visible, the deferred tune is "at most one PR read in flight
 per repo; the loop reads the last snapshot plus its age" (§12) — measured, observe costs ~6s
 on one repo, which fits the 15s period with room.
 
@@ -296,13 +302,16 @@ unconditional comparison would make `base moved` the steady state of every root 
    conflict at all, and only a real build catches the redeclaration. Command Centre runs no
    verification of its own: the factory's `check` step does (ADR 1).
 
-The repair is a merge, not a rebase: squash is **server-enforced** in both repos
+For a pushed branch the repair is a merge. An unpushed branch is rebased onto its base instead,
+and a branch whose parent was squash-merged is restacked with `rebase --onto`, dropping the
+parent's commits, then pushed with `--force-with-lease` on the last recorded tip. Squash is
+**server-enforced** in both repos
 (`allow_merge_commit: false`, `allow_rebase_merge: false` — verified via API, and **asserted
 at startup**, `internal/loop/repocheck.go`), so there is no history to preserve, and a
 descendant PR's three-dot diff stays clean under repeated refreshes (verified — merge
 commits from the parent do not pollute the review).
 
-There is no `rebase --onto`, no patch-equivalence check, no `gh stack link`, and no
+There is no patch-equivalence check, no `gh stack link`, and no
 `stack-stale` state. Mergify's queue does not rebase (`update_method: merge`), and **it never
 sees a stacked PR at all** — `base=main` is the first `common_checks` condition in both
 repos, so a child enters the queue only after the retarget above. The genuinely untested
@@ -418,21 +427,21 @@ own or parent PR closed unmerged:  a member that has RUN  ──► withdrawn
 | `ready` | unlocked, unauthorised — the row a human acts on | **launch** |
 | `running` | a step's process is alive | kill, follow-up |
 | `awaiting input` | the agent asked a question and stopped | follow-up, re-run |
-| `awaiting PR` | the repo's `raise` is `manual`, the agent finished with commits and nothing is pushed; the loop holds the first push (ADR 24); **raise** carries the reviewed SHA and pushes only while the local tip still equals it, else records `raise_refused` | raise, follow-up, re-run |
+| `awaiting PR` | the repo's `raise` is `manual`, the agent finished with commits and nothing is pushed; the loop holds the first push (ADR 15); **raise** carries the reviewed SHA and pushes only while the local tip still equals it, else records `raise_refused` | raise, follow-up, re-run |
 | `push pending` | the agent finished with commits and the push is held: a blocker is unmerged, or a conflicting lower-ref peer goes first (§4c) | none |
 | `checking` | pushed, PR open, CI running or not yet reporting | re-run, follow-up |
 | `review me` | PR open, every gating check green (stacked base unmoved) | none |
 | `ci failed` | a gating check is red | re-run, follow-up |
 | `base moved` | stacked base advanced past the recorded base SHA, or the parent merged (base now `main`) | **refresh**, re-run, follow-up |
 | `refresh conflicted` | `refresh`'s merge conflicted; worktree left mid-merge | abort |
-| `conflicts with main` | this branch's own merge-tree read against `origin/main` conflicts (ADR 3) | **refresh** |
+| `conflicts with main` | this branch's own merge-tree read against `origin/main` conflicts (ADR 12) | **refresh** |
 | `waiting on producer deploy` | every gating check green except the cross-repo compat one | re-run, follow-up |
 | `needs you` | a verdict that needs a human, or a refresh the app declined | re-run, follow-up, kill |
 | `failed` | `treepad.New` failed (hooks, disk, base unresolvable), or a run died with nothing for the factory to continue from | re-run, follow-up |
 | `built` | the factory returned `Done` and delivery has not yet pushed | none |
 | `parked` | the factory returned `Park(reason)`: it is out of fix rounds or cannot continue | re-run, follow-up |
 | `push failed` | push or `gh pr create` failed | **retry push** (no agent), re-run, follow-up |
-| `push refused` | the push touched a protected path (ADR 23) | retry push, re-run, follow-up |
+| `push refused` | the push touched a protected path (ADR 14) | retry push, re-run, follow-up |
 | `withdrawn` | this row ran, and either its own PR or its parent's was closed unmerged; the label reads "PR closed" | re-run, follow-up, remove worktree |
 | `cancelled` | authorised then cancelled before launching | launch |
 | `merged` | PR merged | remove worktree |
@@ -576,7 +585,7 @@ the base SHA.)
 
 ## 8 · Config and on-disk layout
 
-Code layout is in `AGENTS.md`. The daemon config (`cc/config.toml`) holds `max_agents` and `port`; each
+Code layout is in `AGENTS.md`. The daemon config (`cc/config.toml`) holds `max_agents`, `max_commands` and `port`; each
 repo's stacking flag, CI predicate and push-policy additions live in `.command-centre.toml`
 ([ADR 5](../adr/0005-repos-are-tracked-and-carry-their-own-settings.md)).
 
@@ -629,13 +638,16 @@ with live data: it reports FAILURE on PRs whose every gating check is green, bec
 folds in `#approved-reviews-by>=1`, `-draft`, `-label=WIP` — each false exactly when the app
 wants to say `review me`.
 
-Tables and columns are defined by `internal/store/migrations`; the generated access layer is
-`internal/store/ccdb` ([ADR 21](../adr/0021-services-around-a-reconcile-core.md)). Status is
+Tables and columns are defined by `apps/server/internal/db/migrations`; each service's generated
+access layer is its own `services/<ctx>/store/sqlc`
+([ADR 21](../adr/0021-services-around-a-reconcile-core.md)). Status is
 **derived** (§5); there is no status column to go stale. Truth is DB ∪ worktrees ∪ the PR
 snapshot, re-derived each tick.
 
-**Postgres**: **only the loop goroutine writes** — HTTP verbs
-insert `intents` the next tick consumes. That closes the race where a `cancel` lands between
+**Postgres**: **only the loop goroutine writes reconciled state** — HTTP verbs insert `intents`
+the next tick consumes. Configuration is the exception, and the loop only reads it: handlers and
+their services write owner settings, workflows and bindings, projects, review comments and the
+`last_visit` meta key directly. That closes the race where a `cancel` lands between
 unlock and launch and the tick spawns from a launch the user had just cancelled (the flock is
 per-process and both writers shared the process), makes every verb idempotent, and is why a
 per-agent exit-collecting goroutine is not needed (§3).
@@ -667,14 +679,14 @@ Numbered so each can become a test.
 4. The app never performs a git write (merge, reset, branch move) in a worktree with a live
    run or an unresolved merge.
 5. The app's treepad surface is `treepad.New`, `treepad.Remove` and `treepad.List`; it never
-   calls `tp batch sync`, `gh stack init/add/submit/modify/rebase/sync`, or any rebase;
+   calls `tp batch sync`, `gh stack init/add/submit/modify/rebase/sync`, or treepad's restack;
    worktree paths come from the worktree list, never from a reimplemented derivation.
 6. Liveness is `ps -o stat=,etime= -p <pgid>` plus a start-time identity check, not
    `kill(-pgid, 0)`: on Darwin, `kill(-pgid, 0)` against a process
    group whose leader has become a zombie returns `EPERM`, not `ESRCH` — exactly the moment
    liveness must report false — and BSD `ps` has no `etimes` keyword at all, only the `etime`
    format GNU and BSD `ps` share. A `Z` stat from the same `ps` call also means dead, zombie
-   or not (`internal/loop/runner_unix.go`). No timing rule ever marks a run dead.
+   or not (`apps/server/internal/adapter/runner/runner_unix.go`). No timing rule ever marks a run dead.
 7. A run's evidence comes from artifacts — exit code, commits since **that run's** recorded
    baseline SHA and handoff text — recorded as data, never from the absence of events. The
    app records evidence and the factory's `Next` interprets it; `Next` is not called while
@@ -685,8 +697,10 @@ Numbered so each can become a test.
    user verb. A launch pins one workflow revision and a pass keeps the revision of its first
    run (§4b).
 9. One app instance per workspace (flock on a lock file in the state dir; the database is a
-   server, so there is no file to lock); within it, only the loop goroutine writes the DB —
-   verbs are queued intents.
+   server, so there is no file to lock); within it, only the loop goroutine writes reconciled
+   state — verbs are queued intents. HTTP handlers write configuration (owner settings, workflows,
+   bindings, projects) and review comments directly, and no decision about a ticket's state is
+   ever written outside the loop.
 10. A tick whose `git fetch` or `gh` read exited non-zero applies no GitHub-derived
     transition and launches nothing; the failure is recorded and the page shows tick age.
     An empty PR list is data only from a zero-exit call. `checking`'s bounded wait advances
@@ -802,7 +816,6 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
 
 | Deferred | Re-enter when |
 |---|---|
-| The planner and plan gate (ADR 3, planned) | a spec-first feature is worth breaking into tickets inside the app; until then tickets are imported from the tracker |
 | A configurable model per step, as the set each harness approves (ADR 4) | a second harness is added |
 | Detecting producer deploys automatically | `waiting on producer deploy` rows sit unnoticed |
 | Automating the retry-pending distinction (`services` itest) | red-that-self-heals parks rows often enough to annoy; mechanism is `gh run view <id> --json attempt,status` per red row — a priced second call, not a free field |
@@ -814,7 +827,6 @@ Verified 2026-08-22 against source, config, live PRs and the GitHub API.
 | Adaptive rate-limit governor | you hit rate limits often enough to notice. Until then `max_agents` is the knob |
 | `POST /tasks` | you want to add a ticket without re-running `to-tickets` |
 | Slack / OTel / Datadog egress | a localhost page is not enough. Tick-age and last-error are already page fields; `GET /insights` (docs/adr/0019-spend-is-a-share-of-the-subscription-windows.md) answers the same question for mechanical run spend without leaving the box, so this row is only the external-egress half — a ping or a trace leaving the process — not observability in general |
-| An inbox — one channel for a decision the agent cannot make: a `waiting on you` state, the question and the reply as rows, answering resumes the run | an agent guesses wrong, or a `failed` run turns out to have been an unanswerable question, more than once. It is the app's **first tool grant**, so invariant 17 flips from a denylist to an explicit allowlist on the same change; it removes one *cause* of an apparently-wedged run (limit 2) without detecting one |
 | MCP permission-prompt loop | denied permissions become a common failure mode |
 | TUI | the HTTP page is demonstrably the wrong shape |
 | Chain depth cap or warning | rebase churn from deep chains shows up in practice (a ~4-deep flag already ships in `to-tickets`' guidance; the page shows depth as information) |

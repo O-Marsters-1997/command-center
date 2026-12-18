@@ -33,7 +33,7 @@ Blocked → Ready → Building ⟲ → Built ─┬─ auto repo ───→ In
 
 Dispatch owns every arrow and the factory owns what happens inside Building. Other ADRs each own one
 arrow: Ready to Building is the launch ([ADR 11](0011-launches-fill-slots-oldest-first.md)), Built to
-In review is delivery ([ADR 13](0013-cc-owns-delivery.md)), the manual branch is raise
+In review is delivery ([ADR 13](0013-command-centre-owns-delivery.md)), the manual branch is raise
 ([ADR 15](0015-a-pr-opens-on-raise-in-a-manual-repo.md)) and the arrow into Settled is settling
 ([ADR 16](0016-a-merged-ticket-settles.md)).
 
@@ -56,7 +56,7 @@ Next(history, input?) → Run(step) | Done(title, body) | Park(reason)
   it resumes a session.
 - `Done(title, body)` hands the ticket to delivery and moves it to Built. The title and body come
   from the step the factory declares as its pull request step. A factory with none, or an empty
-  body, gets delivery's default ([ADR 13](0013-cc-owns-delivery.md)).
+  body, gets delivery's default ([ADR 13](0013-command-centre-owns-delivery.md)).
 - `Park(reason)` shows the ticket under attention, with the re-run and message verbs.
 
 Rules that hold for every factory:
