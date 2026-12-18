@@ -16,6 +16,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	insderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -25,6 +26,32 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
+
+func TestMarkTurns(t *testing.T) {
+	t.Parallel()
+	turns := func() []view.SessionTurn {
+		first := view.SessionTurn{Result: option.Some(view.ResultCard{})}
+		first.Log.StreamPath = "/stream/1"
+		return []view.SessionTurn{first, {}}
+	}
+
+	t.Run("a running ticket marks only the last turn live and names the stream", func(t *testing.T) {
+		t.Parallel()
+		got := turns()
+		stream := view.MarkTurns(got, true, option.None[reconcile.SettledTicket]())
+		if stream != "/stream/1" || got[0].Live || !got[1].Live || got[0].Expired {
+			t.Errorf("MarkTurns = stream %q, turns %+v", stream, got)
+		}
+	})
+	t.Run("a settled ticket with expired logs marks result turns expired and none live", func(t *testing.T) {
+		t.Parallel()
+		got := turns()
+		view.MarkTurns(got, false, option.Some(reconcile.SettledTicket{LogsExpired: true}))
+		if got[0].Live || got[1].Live || !got[0].Expired || got[1].Expired {
+			t.Errorf("MarkTurns turns = %+v", got)
+		}
+	})
+}
 
 func TestParseSessionRef_AgreesWithSessionPath(t *testing.T) {
 	t.Parallel()

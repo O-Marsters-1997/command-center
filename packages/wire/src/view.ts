@@ -231,6 +231,7 @@ export interface Candidate {
   repo: string;
   feature: string;
   label: string;
+  launchable: boolean;
   reason: string;
   base: string;
   base_verdict: string;
@@ -257,6 +258,7 @@ export interface LaunchModal {
   ticket_query: string;
   pending: boolean;
   refused: string;
+  launchable: boolean;
   empty: boolean;
   models: Choice[];
   default_model: string;
@@ -1001,6 +1003,7 @@ export interface RailRow {
   title: string;
   feature: string;
   glyph: plan.GlyphWord;
+  alive: boolean;
   trail: string;
   current: boolean;
   unread: boolean;
@@ -1303,6 +1306,7 @@ export interface SessionPage {
   ref: string;
   prompt: Prompt;
   turns: SessionTurn[];
+  stream_path: string;
   raw: boolean;
   raw_log: transcripts.RawLog;
   transcript_path: string;
@@ -1380,6 +1384,8 @@ export interface SessionTurn {
   log: transcripts.LogDetail;
   ask: string;
   result: Option<ResultCard>;
+  live: boolean;
+  expired: boolean;
 }
 export interface Prompt {
   text: string;

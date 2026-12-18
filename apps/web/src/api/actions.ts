@@ -16,14 +16,13 @@ export const postLaunch = async (body: URLSearchParams) => void (await post("/ap
 
 export async function launchWithDefaults(feature: string) {
   const modal = await get<LaunchModal>(`/api/launch/candidates?feature=${encodeURIComponent(feature)}`);
-  const launchable = modal.candidates.filter((c) => c.label !== "refused");
-  if (modal.pending || modal.refused || launchable.length === 0) throw new Error(`${feature} has nothing to launch.`);
+  if (!modal.launchable) throw new Error(`${feature} has nothing to launch.`);
   const body = new URLSearchParams([
     ["model", modal.default_model],
     ["effort", ""],
     ["workflow", ""],
   ]);
-  for (const c of launchable) {
+  for (const c of modal.candidates.filter((c) => c.launchable)) {
     body.append("ticket", c.url);
     body.append("hash", `${c.url} ${c.prompt_hash}`);
     body.append("factory", `${c.url} ${c.workflow.name} ${c.workflow.revision}`);

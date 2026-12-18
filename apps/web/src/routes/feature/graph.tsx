@@ -1,5 +1,5 @@
 import { createMemo, createProjection, createSignal, For, onSettled, Show } from "solid-js";
-import { subline, waveSubtitle } from "./graph-card.ts";
+import { subline } from "./graph-card.ts";
 import { NodeBody, nodeCard } from "./node-card.tsx";
 import { button } from "@cc/ui/button.tsx";
 import { SectionHead } from "@cc/ui/section-head.tsx";
@@ -145,7 +145,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
                 {(col) => (
                   <section class="grid gap-2">
                     <h3 class="text-xs text-muted">
-                      <b class="font-medium text-fg-2">{waveLabel(col)}</b> {waveSubtitle(col, inCol(col))}
+                      <b class="font-medium text-fg-2">{waveLabel(col)}</b> {props.waves[col]?.line}
                     </h3>
                     <For each={inCol(col)}>{(node) => card(node, true)}</For>
                   </section>
@@ -202,7 +202,7 @@ export function FeatureGraph(props: { groups: Group[]; waves: WaveView[] }) {
                         {(wave) => <StatusDot word={wave().glyph}>{wave().word}</StatusDot>}
                       </Show>
                       <span class="basis-full truncate text-meta">
-                        {props.waves[col]?.line ?? waveSubtitle(col, inCol(col))}
+                        {props.waves[col]?.line}
                       </span>
                     </div>
                   )}

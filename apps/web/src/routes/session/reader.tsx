@@ -259,15 +259,6 @@ function TurnResult(props: { turn: SessionTurn; expired: boolean }) {
 }
 
 export function ReaderTranscript(props: { page: SessionPage; live: (path: string) => JSX.Element }) {
-  const stream = () =>
-    props.page.turns
-      .slice()
-      .reverse()
-      .find((t) => t.log.stream_path)?.log.stream_path ?? "";
-  const latest = (turn: SessionTurn) => props.page.turns[props.page.turns.length - 1] === turn;
-  const live = (turn: SessionTurn) => latest(turn) && props.page.agent_running && !props.page.settled;
-  const expired = (turn: SessionTurn) =>
-    props.page.insights.runs.some((r) => r.id === turn.result?.run_id && r.log_expired);
   return (
     <div data-component="reader-transcript" data-part="transcript" class="flex flex-col gap-5">
       <Show when={props.page.prompt.kept}>
@@ -283,10 +274,10 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
               <Bubble meta={youMeta(props.page.copy.you_meta, turn.you_at)}>{turn.you}</Bubble>
             </Show>
             <Show
-              when={live(turn)}
+              when={turn.live}
               fallback={
                 <Show when={turn.result || turn.log.phases.length}>
-                  <TurnResult turn={turn} expired={expired(turn)} />
+                  <TurnResult turn={turn} expired={turn.expired} />
                 </Show>
               }
             >
@@ -301,7 +292,7 @@ export function ReaderTranscript(props: { page: SessionPage; live: (path: string
           </>
         )}
       </For>
-      <Show when={stream()} keyed>
+      <Show when={props.page.stream_path} keyed>
         {(path) => props.live(path)}
       </Show>
       <For each={props.page.pending_messages}>

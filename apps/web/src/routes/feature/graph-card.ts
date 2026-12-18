@@ -16,9 +16,3 @@ export function subline(row: Card): string {
   const checks = row.checks_total ? ` · ${row.checks_passed}/${row.checks_total} checks` : "";
   return `PR #${row.pr_number}${checks}`;
 }
-
-export function waveSubtitle(col: number, rows: Pick<Card, "glyph">[]): string {
-  if (col > 0 && rows.every((r) => r.glyph === "blocked")) return `unlocks as wave ${col} merges`;
-  const live = rows.filter((r) => r.glyph === "running" || r.glyph === "pending" || r.glyph === "checking");
-  return `${live.length} in progress`;
-}

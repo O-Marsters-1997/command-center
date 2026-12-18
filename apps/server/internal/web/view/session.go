@@ -66,6 +66,7 @@ type SessionPage struct {
 	Ref            string                        `json:"ref"`
 	Prompt         Prompt                        `json:"prompt"`
 	Turns          []SessionTurn                 `json:"turns"`
+	StreamPath     string                        `json:"stream_path"`
 	Raw            bool                          `json:"raw"`
 	RawLog         transcripts.RawLog            `json:"raw_log"`
 	TranscriptPath string                        `json:"transcript_path"`
@@ -273,12 +274,14 @@ func buildSteps(runs []reconcile.SessionRun, in stepInputs) ([]StepCell, option.
 }
 
 type SessionTurn struct {
-	Run    string                    `json:"run"`
-	You    string                    `json:"you"`
-	YouAt  string                    `json:"you_at"`
-	Log    transcripts.LogDetail     `json:"log"`
-	Ask    string                    `json:"ask"`
-	Result option.Option[ResultCard] `json:"result"`
+	Run     string                    `json:"run"`
+	You     string                    `json:"you"`
+	YouAt   string                    `json:"you_at"`
+	Log     transcripts.LogDetail     `json:"log"`
+	Ask     string                    `json:"ask"`
+	Result  option.Option[ResultCard] `json:"result"`
+	Live    bool                      `json:"live"`
+	Expired bool                      `json:"expired"`
 }
 
 type Prompt struct {
@@ -395,6 +398,7 @@ func (r *Reader) Session(
 	if picked >= 0 && raw.IsNone() {
 		turns = turns[picked : picked+1]
 	}
+	streamPath := markTurns(turns, row.State == rderive.Running && settled.IsNone(), settled)
 	promptLog := row.LogPath
 	if len(runs) > 0 {
 		promptLog = runs[0].LogPath
@@ -444,6 +448,7 @@ func (r *Reader) Session(
 		Steps:          steps,
 		Selected:       selected,
 		Turns:          turns,
+		StreamPath:     streamPath,
 		Actions:        actions,
 		Empty:          !slices.ContainsFunc(turns, func(t SessionTurn) bool { return len(t.Log.Phases) > 0 }),
 		AgentRunning:   row.State == rderive.Running,
@@ -648,6 +653,20 @@ func (s SessionInsights) RunRows() []RunRow {
 		rows[i] = row
 	}
 	return rows
+}
+
+func markTurns(turns []SessionTurn, running bool, settled option.Option[reconcile.SettledTicket]) string {
+	streamPath := ""
+	for i := range turns {
+		turns[i].Live = running && i == len(turns)-1
+		if s, ok := settled.Get(); ok {
+			turns[i].Expired = s.LogsExpired && turns[i].Result.IsSome()
+		}
+		if p := turns[i].Log.StreamPath; p != "" {
+			streamPath = p
+		}
+	}
+	return streamPath
 }
 
 func buildTurns(logs harness.Logs, row Row, runs []reconcile.SessionRun) []SessionTurn {
