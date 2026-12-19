@@ -61,7 +61,7 @@ type reconciler interface {
 }
 
 type ticketReporter interface {
-	Ticket(ctx context.Context, ticketURL string, fit spend.Result) (insights.TicketReport, error)
+	Ticket(ctx context.Context, ticketURL string, week spend.Factor) (insights.TicketReport, error)
 }
 
 type forge interface {
@@ -87,7 +87,9 @@ type notifier interface {
 }
 
 type Usage interface {
-	RecordRun(ctx context.Context, readings []spend.Reading, requests []spend.Request) error
+	RecordRun(
+		ctx context.Context, readings []spend.Reading, requests func(from, to time.Time) ([]spend.Request, error),
+	) error
 	Prune(ctx context.Context, now time.Time) error
 }
 

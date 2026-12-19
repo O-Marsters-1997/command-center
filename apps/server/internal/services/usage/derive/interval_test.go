@@ -60,3 +60,27 @@ func TestIntervals(t *testing.T) {
 		})
 	}
 }
+
+func TestSpan(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 9, 28, 8, 0, 0, 0, time.UTC)
+
+	t.Run("covers every interval", func(t *testing.T) {
+		t.Parallel()
+		intervals := []derive.Interval{
+			{Window: spend.SevenDay, Start: at.Add(time.Hour), End: at.Add(3 * time.Hour)},
+			{Window: spend.FiveHour, Start: at, End: at.Add(2 * time.Hour)},
+		}
+		from, to, ok := derive.Span(intervals)
+		if !ok || !from.Equal(at) || !to.Equal(at.Add(3*time.Hour)) {
+			t.Errorf("Span() = %s, %s, %v, want %s, %s, true", from, to, ok, at, at.Add(3*time.Hour))
+		}
+	})
+
+	t.Run("no intervals has no span", func(t *testing.T) {
+		t.Parallel()
+		if _, _, ok := derive.Span(nil); ok {
+			t.Error("Span(nil) ok = true, want false")
+		}
+	})
+}

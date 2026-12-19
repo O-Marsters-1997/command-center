@@ -164,8 +164,8 @@ func DeriveTotals(facts []TicketFact) Totals {
 
 var metrics = []Metric{MetricSpend, MetricTokens, MetricPct, MetricWall, MetricTools}
 
-func DeriveCost(current, prior []TicketFact, r Range, metric Metric, fit spend.Result) Cost {
-	calibrating := fit.Samples < spend.MinSamples
+func DeriveCost(current, prior []TicketFact, r Range, metric Metric, week spend.Factor) Cost {
+	calibrating := !week.Known()
 	valueOf := func(m Metric) func(TicketFact) float64 {
 		return func(f TicketFact) float64 {
 			switch m {
@@ -177,7 +177,7 @@ func DeriveCost(current, prior []TicketFact, r Range, metric Metric, fit spend.R
 				if calibrating {
 					return 0
 				}
-				return spend.PctWeek(f.WeightUSD, fit.Factor)
+				return spend.PctWeek(f.WeightUSD, week.Value)
 			case MetricWall:
 				return f.MergedAt.Sub(f.FirstRunAt).Seconds()
 			case MetricTools:

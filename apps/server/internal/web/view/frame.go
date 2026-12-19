@@ -11,6 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
 
@@ -26,6 +27,7 @@ type frame struct {
 	rows     []Row
 	lastErr  option.Option[reconcile.TickError]
 	spent    usage.Spend
+	week     spend.Factor
 
 	spendLimit5h int
 	chrome       Chrome
@@ -65,6 +67,7 @@ func (r *Reader) loadFrame(ctx context.Context, now time.Time, p Params) (frame,
 		return frame{}, fmt.Errorf("load owner settings: %w", err)
 	}
 	f.spendLimit5h = owner.SpendLimit5h.UnwrapOr(r.spendLimit5h)
+	f.week = spend.FactorFor(spend.SevenDay, f.spent.Fits[spend.SevenDay], owner.Plan)
 	p, f.project = p.Scoped(f.repos, projects, f.tickets)
 	f.params = p
 	f.projects = projectMarks(f.repos)

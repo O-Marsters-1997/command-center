@@ -50,26 +50,23 @@ func TestPaused(t *testing.T) {
 func TestShare(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name            string
-		totalPct        int
-		fit             spend.Result
-		ccUSD           float64
-		wantPct         int
-		wantCalibrating bool
+		name     string
+		totalPct int
+		factor   spend.Factor
+		ccUSD    float64
+		want     int
 	}{
-		{"no fit is calibrating", 40, spend.Result{}, 5, 0, true},
-		{"below MinSamples is calibrating", 40, spend.Result{Factor: 0.01, Samples: spend.MinSamples - 1}, 5, 0, true},
-		{"trusted fit scales cc dollars", 40, spend.Result{Factor: 0.02, Samples: spend.MinSamples}, 5, 10, false},
-		{"share clamps to the window total", 40, spend.Result{Factor: 0.02, Samples: spend.MinSamples}, 100, 40, false},
-		{"negative factor clamps to zero", 40, spend.Result{Factor: -0.02, Samples: spend.MinSamples}, 5, 0, false},
+		{"calibrating shows no share", 40, spend.Factor{Value: 0.02, Basis: spend.Calibrating}, 5, 0},
+		{"an estimate scales cc dollars", 40, spend.Factor{Value: 0.02, Basis: spend.Estimated}, 5, 10},
+		{"a fit scales cc dollars", 40, spend.Factor{Value: 0.02, Basis: spend.Fitted}, 5, 10},
+		{"share clamps to the window total", 40, spend.Factor{Value: 0.02, Basis: spend.Fitted}, 100, 40},
+		{"negative factor clamps to zero", 40, spend.Factor{Value: -0.02, Basis: spend.Fitted}, 5, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			gotPct, gotCal := spend.Share(tt.totalPct, tt.fit, tt.ccUSD)
-			if gotPct != tt.wantPct || gotCal != tt.wantCalibrating {
-				t.Errorf("Share(%d, %+v, %v) = (%d, %v), want (%d, %v)",
-					tt.totalPct, tt.fit, tt.ccUSD, gotPct, gotCal, tt.wantPct, tt.wantCalibrating)
+			if got := spend.Share(tt.totalPct, tt.factor, tt.ccUSD); got != tt.want {
+				t.Errorf("Share(%d, %+v, %v) = %d, want %d", tt.totalPct, tt.factor, tt.ccUSD, got, tt.want)
 			}
 		})
 	}

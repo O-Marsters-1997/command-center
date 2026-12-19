@@ -12,6 +12,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
 
@@ -20,6 +21,7 @@ var testNow = time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
 var equateRows = cmp.Options{
 	cmpopts.EquateComparable(option.Option[derive.IntentStatus]{}),
 	cmpopts.EquateComparable(option.Option[view.Age]{}),
+	cmpopts.EquateComparable(option.Option[viewkit.Spend]{}),
 	cmp.AllowUnexported(option.Option[transcripts.LogLine]{}),
 }
 

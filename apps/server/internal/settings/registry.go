@@ -4,6 +4,7 @@ package settings
 import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 type Key string
@@ -14,9 +15,10 @@ const (
 	MaxCommands  Key = "max_commands"
 	GitHubLogin  Key = "github.login"
 
-	SpendLimit5h  Key = "spend_limit_5h"
-	SpendFiveHour Key = "spend.five_hour"
-	SpendWeekly   Key = "spend.weekly"
+	SpendLimit5h     Key = "spend_limit_5h"
+	SubscriptionPlan Key = "subscription_plan"
+	SpendFiveHour    Key = "spend.five_hour"
+	SpendWeekly      Key = "spend.weekly"
 )
 
 type Control string
@@ -108,6 +110,12 @@ var (
 			Keywords: []string{"harness", "command", "argv", "claude"},
 		},
 		{
+			Key: SubscriptionPlan, Section: SectionUsage, Group: "Subscription", Label: "Plan",
+			Help:    "Estimates the weekly share of spend until enough readings have been fitted.",
+			Control: ControlSelect, Source: SourceOwner, Options: planOptions(),
+			Keywords: []string{"plan", "subscription", "pro", "max", "weekly", "spend"},
+		},
+		{
 			Key: SpendFiveHour, Section: SectionUsage, Group: "Usage windows", Label: "Five-hour window",
 			Help:    "How much of the five-hour window is used.",
 			Control: ControlMeter, Source: SourceLive, Unit: "%",
@@ -138,6 +146,14 @@ func effortOptions() []string {
 	var out []string
 	for _, e := range workflow.AllEfforts() {
 		out = append(out, string(e))
+	}
+	return out
+}
+
+func planOptions() []string {
+	var out []string
+	for _, p := range spend.Plans() {
+		out = append(out, string(p))
 	}
 	return out
 }

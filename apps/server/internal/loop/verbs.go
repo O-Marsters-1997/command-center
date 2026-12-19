@@ -248,7 +248,7 @@ func (l *Loop) removeWorktreeOne(
 		return refuse(removal.Refusal)
 	}
 
-	report, err := l.insights.Ticket(ctx, url, spend.Result{})
+	report, err := l.insights.Ticket(ctx, url, spend.Factor{})
 	if err != nil {
 		return handled{}, fmt.Errorf("report %s: %w", url, err)
 	}

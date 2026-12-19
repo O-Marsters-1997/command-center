@@ -28,7 +28,6 @@ var (
 	ReposSummary    = reposSummary
 	SortedChecks    = sortedChecks
 	PRStateLabel    = prStateLabel
-	WeekShare       = weekShare
 	MarkTurns       = markTurns
 	CanLaunch       = canLaunch
 )

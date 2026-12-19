@@ -90,13 +90,14 @@ type Meta struct {
 }
 
 type OwnerSetting struct {
-	ID             bool
-	MaxAgents      pgtype.Int2
-	MaxCommands    pgtype.Int2
-	UpdatedAt      pgtype.Timestamptz
-	SpendLimit5h   pgtype.Int2
-	FollowupModel  pgtype.Text
-	FollowupEffort pgtype.Text
+	ID               bool
+	MaxAgents        pgtype.Int2
+	MaxCommands      pgtype.Int2
+	UpdatedAt        pgtype.Timestamptz
+	SpendLimit5h     pgtype.Int2
+	FollowupModel    pgtype.Text
+	FollowupEffort   pgtype.Text
+	SubscriptionPlan pgtype.Text
 }
 
 type Plan struct {

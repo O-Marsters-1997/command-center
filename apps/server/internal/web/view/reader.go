@@ -20,7 +20,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/review"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
@@ -62,7 +61,7 @@ type Board struct {
 	in    derive.Input
 	snap  derive.Snapshot
 	repos []repos.Repo
-	spent usage.Spend
+	week  spend.Factor
 }
 
 func (r *Reader) sessionRow(ctx context.Context, now time.Time, ref SessionRef) (Board, Row, error) {
@@ -238,8 +237,8 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 		Features: distinctFeatures(f.tickets),
 		Stages:   settings[f.params.Repo].Insights.Stages,
 		Rollups:  rollupChecks(f.repos, settings),
-		Fit:      f.spent.Fits[spend.SevenDay],
-		Limits:   deriveGauges(f.spent, f.now),
+		Week:     f.week,
+		Limits:   deriveGauges(f.spent, f.week, f.now),
 	}, nil
 }
 
@@ -401,7 +400,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		for _, row := range scoped {
 			total += ticketSpend[row.URL].TotalUSD()
 		}
-		facts = append(facts, viewkit.Figure{Label: "Spent", Value: dollars(total)})
+		facts = append(facts, viewkit.Figure{Label: "Spent", Value: viewkit.SpendOf(total, f.week).Line()})
 		features = featureChoices(homeFeatures(rows, f.snap), params.Feature, merged, pct, len(scoped))
 		recent = featureRecent(f.history, f.in.Runs, scoped, now)
 	}
@@ -436,7 +435,7 @@ func (r *Reader) Board(ctx context.Context, now time.Time, params Params) (Board
 		in:           f.in,
 		snap:         f.snap,
 		repos:        f.repos,
-		spent:        f.spent,
+		week:         f.week,
 	}, nil
 }
 
@@ -473,7 +472,7 @@ func (r *Reader) spentRows(ctx context.Context, f frame) ([]Row, error) {
 	if err := applySpend(rows, r.spend); err != nil {
 		return nil, fmt.Errorf("apply spend: %w", err)
 	}
-	ApplyTicketSpend(rows, ticketSpend, f.spent.Fits[spend.SevenDay].Factor)
+	ApplyTicketSpend(rows, ticketSpend, f.week)
 	applyViewState(rows, f.params)
 	return rows, nil
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
 )
@@ -386,7 +387,7 @@ func TestSessionInsights_RunRowsGlyphAndGroup(t *testing.T) {
 			t.Parallel()
 			tab := view.SessionInsights{Report: insderive.TicketReport{Runs: tt.runs}}
 			var got []cell
-			for _, r := range tab.RunRows() {
+			for _, r := range tab.RunRows(spend.Factor{}) {
 				got = append(got, cell{r.Glyph, r.RunGroup})
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
@@ -402,11 +403,15 @@ func TestSessionInsights_RunRowsCost(t *testing.T) {
 		{ID: 1, WeightUSD: 2.614},
 		{ID: 2},
 	}}}
-	var got []string
-	for _, r := range tab.RunRows() {
-		got = append(got, r.Cost)
+	week := spend.Factor{Value: 0.01, Basis: spend.Fitted}
+	var got []option.Option[viewkit.Spend]
+	for _, r := range tab.RunRows(week) {
+		got = append(got, r.Spend)
 	}
-	if diff := cmp.Diff([]string{"$2.61", ""}, got); diff != "" {
-		t.Errorf("RunRows() costs mismatch (-want +got):\n%s", diff)
+	want := []option.Option[viewkit.Spend]{
+		option.Some(viewkit.Spend{Pct: "2.6%", USD: "$2.61"}), option.None[viewkit.Spend](),
+	}
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(option.Option[viewkit.Spend]{})); diff != "" {
+		t.Errorf("RunRows() spend mismatch (-want +got):\n%s", diff)
 	}
 }

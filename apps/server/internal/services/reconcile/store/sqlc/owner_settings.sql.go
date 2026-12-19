@@ -12,15 +12,16 @@ import (
 )
 
 const getOwnerSettings = `-- name: GetOwnerSettings :one
-SELECT max_agents, max_commands, spend_limit_5h, followup_model, followup_effort FROM owner_settings
+SELECT max_agents, max_commands, spend_limit_5h, followup_model, followup_effort, subscription_plan FROM owner_settings
 `
 
 type GetOwnerSettingsRow struct {
-	MaxAgents      sql.NullInt16
-	MaxCommands    sql.NullInt16
-	SpendLimit5h   sql.NullInt16
-	FollowupModel  sql.NullString
-	FollowupEffort sql.NullString
+	MaxAgents        sql.NullInt16
+	MaxCommands      sql.NullInt16
+	SpendLimit5h     sql.NullInt16
+	FollowupModel    sql.NullString
+	FollowupEffort   sql.NullString
+	SubscriptionPlan sql.NullString
 }
 
 func (q *Queries) GetOwnerSettings(ctx context.Context) (GetOwnerSettingsRow, error) {
@@ -32,15 +33,18 @@ func (q *Queries) GetOwnerSettings(ctx context.Context) (GetOwnerSettingsRow, er
 		&i.SpendLimit5h,
 		&i.FollowupModel,
 		&i.FollowupEffort,
+		&i.SubscriptionPlan,
 	)
 	return i, err
 }
 
 const putOwnerSettings = `-- name: PutOwnerSettings :exec
-INSERT INTO owner_settings (id, max_agents, max_commands, spend_limit_5h, followup_model, followup_effort, updated_at)
+INSERT INTO owner_settings (
+    id, max_agents, max_commands, spend_limit_5h, followup_model, followup_effort, subscription_plan, updated_at
+)
 VALUES (
     true, $1, $2, $3,
-    $4, $5, $6
+    $4, $5, $6, $7
 )
 ON CONFLICT (id) DO UPDATE SET
     max_agents = EXCLUDED.max_agents,
@@ -48,16 +52,18 @@ ON CONFLICT (id) DO UPDATE SET
     spend_limit_5h = EXCLUDED.spend_limit_5h,
     followup_model = EXCLUDED.followup_model,
     followup_effort = EXCLUDED.followup_effort,
+    subscription_plan = EXCLUDED.subscription_plan,
     updated_at = EXCLUDED.updated_at
 `
 
 type PutOwnerSettingsParams struct {
-	MaxAgents      sql.NullInt16
-	MaxCommands    sql.NullInt16
-	SpendLimit5h   sql.NullInt16
-	FollowupModel  sql.NullString
-	FollowupEffort sql.NullString
-	UpdatedAt      time.Time
+	MaxAgents        sql.NullInt16
+	MaxCommands      sql.NullInt16
+	SpendLimit5h     sql.NullInt16
+	FollowupModel    sql.NullString
+	FollowupEffort   sql.NullString
+	SubscriptionPlan sql.NullString
+	UpdatedAt        time.Time
 }
 
 func (q *Queries) PutOwnerSettings(ctx context.Context, arg PutOwnerSettingsParams) error {
@@ -67,6 +73,7 @@ func (q *Queries) PutOwnerSettings(ctx context.Context, arg PutOwnerSettingsPara
 		arg.SpendLimit5h,
 		arg.FollowupModel,
 		arg.FollowupEffort,
+		arg.SubscriptionPlan,
 		arg.UpdatedAt,
 	)
 	return err

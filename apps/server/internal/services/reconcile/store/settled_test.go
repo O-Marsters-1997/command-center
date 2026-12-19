@@ -195,16 +195,16 @@ func TestStore_SettledTickets(t *testing.T) {
 		wantMedian option.Option[time.Duration]
 	}{
 		{
-			name:      "newest first with the summary over every match",
+			name:      "newest first with the summary over every match, costing only merges",
 			query:     storepkg.SettledQuery{Limit: 50},
 			wantURLs:  []string{"sandbox://CC-3", "sandbox://CC-2", "sandbox://CC-1"},
-			wantTotal: 3, wantMerged: 2, wantCost: 4, wantMedian: option.Some(2 * time.Hour),
+			wantTotal: 3, wantMerged: 2, wantCost: 3.5, wantMedian: option.Some(2 * time.Hour),
 		},
 		{
 			name:      "paging keeps the totals",
 			query:     storepkg.SettledQuery{Limit: 1, Offset: 1},
 			wantURLs:  []string{"sandbox://CC-2"},
-			wantTotal: 3, wantMerged: 2, wantCost: 4, wantMedian: option.Some(2 * time.Hour),
+			wantTotal: 3, wantMerged: 2, wantCost: 3.5, wantMedian: option.Some(2 * time.Hour),
 		},
 		{
 			name:      "repo and feature narrow together",
@@ -216,13 +216,13 @@ func TestStore_SettledTickets(t *testing.T) {
 			name:      "since drops older settlements",
 			query:     storepkg.SettledQuery{Since: option.Some(testNow.Add(30 * time.Minute)), Limit: 50},
 			wantURLs:  []string{"sandbox://CC-3", "sandbox://CC-2"},
-			wantTotal: 2, wantMerged: 1, wantCost: 2.5, wantMedian: option.Some(3 * time.Hour),
+			wantTotal: 2, wantMerged: 1, wantCost: 2, wantMedian: option.Some(3 * time.Hour),
 		},
 		{
-			name:      "search matches title case-insensitively",
+			name:      "search matches title case-insensitively; a closed ticket costs nothing",
 			query:     storepkg.SettledQuery{Search: "KEYS", Limit: 50},
 			wantURLs:  []string{"sandbox://CC-3"},
-			wantTotal: 1, wantCost: 0.5, wantMedian: option.None[time.Duration](),
+			wantTotal: 1, wantCost: 0, wantMedian: option.None[time.Duration](),
 		},
 		{
 			name:       "no match leaves an empty summary",

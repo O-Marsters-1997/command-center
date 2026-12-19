@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import type { SettledSummary as SettledSummaryView } from "@cc/wire/view.ts";
+import { SpendFigure } from "./spend-figure.tsx";
 import { StatusDot } from "./status-dot.tsx";
 
 export type SettledSummaryProps = { summary: SettledSummaryView; age?: string };
@@ -12,7 +13,6 @@ export function SettledSummary(props: SettledSummaryProps) {
   const figures = () => [
     { label: "Launch to merge", value: props.summary.launch_to_merge },
     { label: "Pushes to green", value: props.summary.pushes_to_green },
-    { label: "Cost", value: props.summary.cost },
   ];
   return (
     <section
@@ -42,6 +42,12 @@ export function SettledSummary(props: SettledSummaryProps) {
             </div>
           )}
         </For>
+        <div class="flex flex-col gap-0.5 rounded-lg bg-surface-2 px-3 py-2">
+          <dt class="text-xs text-muted">Spend</dt>
+          <dd class="m-0 font-mono text-md font-semibold">
+            <SpendFigure spend={props.summary.spend} />
+          </dd>
+        </div>
       </dl>
     </section>
   );

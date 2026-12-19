@@ -20,7 +20,7 @@ func (s *Server) handleUsage(w http.ResponseWriter, r *http.Request) error {
 		return handlers.Errorf(http.StatusBadRequest, "parse statusline: %v", err)
 	}
 	if len(readings) > 0 {
-		if err := s.statusline.RecordStatusline(r.Context(), readings); err != nil {
+		if err := s.statusline.RecordStatusline(r.Context(), readings, s.harness.LocalRequests); err != nil {
 			return fmt.Errorf("record usage readings: %w", err)
 		}
 		s.nudge()

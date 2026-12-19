@@ -57,7 +57,7 @@
   "checks": [],
   "red_checks": [],
   "spend_pct_week": 0,
-  "cost": "",
+  "spend": null,
   "protected": [],
   "launchable": true,
   "selectable": true,
@@ -697,7 +697,7 @@
    "input": "",
    "verdict": "passed",
    "duration": "3m0s",
-   "spend": "$0.50",
+   "spend": { "pct": "1.0%", "usd": "$0.50", "estimated": false, "calibrating": false },
    "detail": ""
   }
  ],

@@ -13,7 +13,7 @@ func TestModule_Ticket(t *testing.T) {
 	facts := derive.TicketFacts{Runs: []derive.RunFact{{ID: 1, Kind: "agent", Tokens: 1500}}}
 	mod := insights.Build(insights.Deps{Store: &cannedStore{ticket: facts}, Clock: fixedClock{now}})
 
-	report, err := mod.Ticket(t.Context(), "https://github.com/acme/alpha/issues/7", spend.Result{})
+	report, err := mod.Ticket(t.Context(), "https://github.com/acme/alpha/issues/7", spend.Factor{})
 	if err != nil {
 		t.Fatalf("Ticket: %v", err)
 	}

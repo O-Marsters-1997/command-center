@@ -13,6 +13,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 var exportOption = cmp.Exporter(func(reflect.Type) bool { return true })
@@ -65,6 +66,17 @@ func TestStore_OwnerSettings(t *testing.T) {
 		t.Errorf("OwnerSettings() follow-up defaults mismatch (-want +got):\n%s", diff)
 	}
 
+	want = settings.Owner{Plan: option.Some(spend.Max5x)}
+	if err := store.SaveOwnerSettings(t.Context(), want, now); err != nil {
+		t.Fatalf("SaveOwnerSettings: %v", err)
+	}
+	if got, err = store.OwnerSettings(t.Context()); err != nil {
+		t.Fatalf("OwnerSettings: %v", err)
+	}
+	if diff := cmp.Diff(want, got, exportOption); diff != "" {
+		t.Errorf("OwnerSettings() plan mismatch (-want +got):\n%s", diff)
+	}
+
 	want = settings.Owner{MaxCommands: option.Some(2)}
 	if err := store.SaveOwnerSettings(t.Context(), want, now); err != nil {
 		t.Fatalf("SaveOwnerSettings: %v", err)
@@ -90,6 +102,11 @@ func TestStore_OwnerSettings(t *testing.T) {
 			"followup_effort outside the four",
 			"UPDATE owner_settings SET followup_effort = 'extreme'",
 			"owner_settings_followup_effort_check",
+		},
+		{
+			"subscription_plan outside the three",
+			"UPDATE owner_settings SET subscription_plan = 'Team'",
+			"owner_settings_subscription_plan_check",
 		},
 		{"max_agents below 1", "UPDATE owner_settings SET max_agents = 0", "owner_settings_max_agents_check"},
 	}

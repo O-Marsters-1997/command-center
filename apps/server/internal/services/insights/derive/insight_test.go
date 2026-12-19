@@ -14,7 +14,7 @@ import (
 
 var (
 	day0      = time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	calibrate = spend.Result{Factor: 0.01, Samples: spend.MinSamples}
+	calibrate = spend.Factor{Value: 0.01, Basis: spend.Fitted, Samples: spend.MinSamples}
 )
 
 func fact(merged time.Time, tokens int64, tools int, wall time.Duration, usd float64) derive.TicketFact {
@@ -208,8 +208,8 @@ func TestDeriveCost_Rolling(t *testing.T) {
 func TestDeriveCost_Calibrating(t *testing.T) {
 	t.Parallel()
 	cur := facts(3, 100)
-	fit := spend.Result{Factor: 1, Samples: spend.MinSamples - 1}
-	c := derive.DeriveCost(cur, nil, derive.Range7d, derive.MetricPct, fit)
+	week := spend.Factor{Basis: spend.Calibrating, Samples: spend.MinSamples - 1}
+	c := derive.DeriveCost(cur, nil, derive.Range7d, derive.MetricPct, week)
 	if !c.Calibrating {
 		t.Error("Calibrating = false, want true under MinSamples")
 	}

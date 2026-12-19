@@ -47,9 +47,9 @@ type lazyInsights struct {
 	mod  *insights.Module
 }
 
-func (l *lazyInsights) Ticket(ctx context.Context, url string, fit spend.Result) (insights.TicketReport, error) {
+func (l *lazyInsights) Ticket(ctx context.Context, url string, week spend.Factor) (insights.TicketReport, error) {
 	l.once.Do(func() { l.mod = insights.New(cctest.Pool(l.st), nil, nil, discardLog) })
-	return l.mod.Ticket(ctx, url, fit)
+	return l.mod.Ticket(ctx, url, week)
 }
 
 type noSpend struct{}

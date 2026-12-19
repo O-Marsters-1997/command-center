@@ -36,16 +36,16 @@ func New(pool *pgxpool.Pool, scoper Scoper, clock Clock, logger *slog.Logger) *M
 	return Build(Deps{Store: store.New(pool), Scoper: scoper, Clock: clock, Logger: logger})
 }
 
-func (m *Module) Ticket(ctx context.Context, ticketURL string, fit spend.Result) (derive.TicketReport, error) {
+func (m *Module) Ticket(ctx context.Context, ticketURL string, week spend.Factor) (derive.TicketReport, error) {
 	facts, err := m.deps.Store.TicketFacts(ctx, ticketURL)
 	if err != nil {
 		return derive.TicketReport{}, fmt.Errorf("load ticket facts: %w", err)
 	}
-	return derive.DeriveTicket(facts, fit), nil
+	return derive.DeriveTicket(facts, week), nil
 }
 
 func (m *Module) TicketChart(ctx context.Context, ticketURL string) (TicketChartWire, error) {
-	report, err := m.Ticket(ctx, ticketURL, spend.Result{})
+	report, err := m.Ticket(ctx, ticketURL, spend.Factor{})
 	if err != nil {
 		return TicketChartWire{}, err
 	}

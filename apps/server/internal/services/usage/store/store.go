@@ -3,9 +3,11 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -22,10 +24,13 @@ const (
 	pruneBatch        = 1000
 )
 
-type Store struct{ q *sqlc.Queries }
+type Store struct {
+	pool *pgxpool.Pool
+	q    *sqlc.Queries
+}
 
 func New(pool *pgxpool.Pool) *Store {
-	return &Store{q: sqlc.New(pool)}
+	return &Store{pool: pool, q: sqlc.New(pool)}
 }
 
 func stamp(t time.Time) pgtype.Timestamptz {
@@ -57,6 +62,32 @@ type readingRow struct {
 
 // RecordReadings deduplicates readings from overlapping runs by time and window.
 func (s *Store) RecordReadings(ctx context.Context, readings []spend.Reading) error {
+	return recordReadings(ctx, s.q, readings)
+}
+
+func (s *Store) RecordUsage(ctx context.Context, readings []spend.Reading, intervals []derive.Interval) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	q := s.q.WithTx(tx)
+	err = recordReadings(ctx, q, readings)
+	if err == nil {
+		err = recordIntervals(ctx, q, intervals)
+	}
+	if err != nil {
+		if rbErr := tx.Rollback(ctx); rbErr != nil && !errors.Is(rbErr, pgx.ErrTxClosed) {
+			err = errors.Join(err, rbErr)
+		}
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	return nil
+}
+
+func recordReadings(ctx context.Context, q *sqlc.Queries, readings []spend.Reading) error {
 	rows := make([]readingRow, len(readings))
 	for i, r := range readings {
 		rows[i] = readingRow{At: r.At.UTC(), Window: string(r.Window), Utilization: r.Utilization, ResetsAt: r.ResetsAt.UTC()}
@@ -65,7 +96,7 @@ func (s *Store) RecordReadings(ctx context.Context, readings []spend.Reading) er
 	if err != nil {
 		return fmt.Errorf("encode readings: %w", err)
 	}
-	if err := s.q.RecordReadings(ctx, encoded); err != nil {
+	if err := q.RecordReadings(ctx, encoded); err != nil {
 		return fmt.Errorf("record %d readings: %w", len(readings), err)
 	}
 	return nil
@@ -80,7 +111,7 @@ type intervalRow struct {
 	WeightUSD        float64   `json:"weight_usd"`
 }
 
-func (s *Store) RecordIntervals(ctx context.Context, intervals []derive.Interval) error {
+func recordIntervals(ctx context.Context, q *sqlc.Queries, intervals []derive.Interval) error {
 	rows := make([]intervalRow, len(intervals))
 	for i, iv := range intervals {
 		rows[i] = intervalRow{
@@ -92,7 +123,7 @@ func (s *Store) RecordIntervals(ctx context.Context, intervals []derive.Interval
 	if err != nil {
 		return fmt.Errorf("encode intervals: %w", err)
 	}
-	if err := s.q.RecordIntervals(ctx, encoded); err != nil {
+	if err := q.RecordIntervals(ctx, encoded); err != nil {
 		return fmt.Errorf("record %d intervals: %w", len(intervals), err)
 	}
 	return nil

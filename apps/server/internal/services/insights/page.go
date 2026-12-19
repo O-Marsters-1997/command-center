@@ -91,24 +91,24 @@ func emptyConsole(p Params, facts int) option.Option[viewkit.EmptyState] {
 }
 
 type MergedView struct {
-	Ticket   string `json:"ticket"`
-	Title    string `json:"title"`
-	Href     string `json:"href"`
-	Feature  string `json:"feature"`
-	MergedAt string `json:"merged_at"`
-	Spend    string `json:"spend"`
-	Tokens   string `json:"tokens"`
-	Wall     string `json:"wall"`
-	Pushes   int    `json:"pushes"`
+	Ticket   string        `json:"ticket"`
+	Title    string        `json:"title"`
+	Href     string        `json:"href"`
+	Feature  string        `json:"feature"`
+	MergedAt string        `json:"merged_at"`
+	Spend    viewkit.Spend `json:"spend"`
+	Tokens   string        `json:"tokens"`
+	Wall     string        `json:"wall"`
+	Pushes   int           `json:"pushes"`
 }
 
-func mergedViews(rows []derive.MergedTicket) []MergedView {
+func mergedViews(rows []derive.MergedTicket, week spend.Factor) []MergedView {
 	views := make([]MergedView, len(rows))
 	for i, r := range rows {
 		views[i] = MergedView{
 			Ticket: ticketName(r.Ticket), Title: r.Title, Href: viewkit.SessionPath(r.Ticket), Feature: r.Feature,
 			MergedAt: r.MergedAt.UTC().Format(time.RFC3339),
-			Spend:    fmt.Sprintf("$%.2f", r.SpendUSD),
+			Spend:    viewkit.SpendOf(r.SpendUSD, week),
 			Tokens:   FormatMetric(derive.MetricTokens, float64(r.Tokens)),
 			Wall:     FormatMetric(derive.MetricWall, r.Wall.Seconds()),
 			Pushes:   r.Pushes,
@@ -142,18 +142,18 @@ type ParkView struct {
 }
 
 type StepView struct {
-	Workflow    string `json:"workflow"`
-	Revision    int    `json:"revision"`
-	Step        string `json:"step"`
-	Runs        int    `json:"runs"`
-	PassRate    string `json:"pass_rate"`
-	MeanRounds  string `json:"mean_rounds"`
-	MeanSeconds string `json:"mean_duration"`
-	Spend       string `json:"spend"`
-	ParkRate    string `json:"park_rate"`
+	Workflow    string        `json:"workflow"`
+	Revision    int           `json:"revision"`
+	Step        string        `json:"step"`
+	Runs        int           `json:"runs"`
+	PassRate    string        `json:"pass_rate"`
+	MeanRounds  string        `json:"mean_rounds"`
+	MeanSeconds string        `json:"mean_duration"`
+	Spend       viewkit.Spend `json:"spend"`
+	ParkRate    string        `json:"park_rate"`
 }
 
-func stepViews(stats []derive.StepStats) []StepView {
+func stepViews(stats []derive.StepStats, week spend.Factor) []StepView {
 	views := make([]StepView, len(stats))
 	for i, s := range stats {
 		views[i] = StepView{
@@ -161,7 +161,7 @@ func stepViews(stats []derive.StepStats) []StepView {
 			PassRate:    fmt.Sprintf("%.0f%%", s.PassRate*100),
 			MeanRounds:  fmt.Sprintf("%.1f", s.MeanRounds),
 			MeanSeconds: time.Duration(s.MeanSeconds * float64(time.Second)).Round(time.Second).String(),
-			Spend:       fmt.Sprintf("$%.2f", s.Spend),
+			Spend:       viewkit.SpendOf(s.Spend, week),
 			ParkRate:    fmt.Sprintf("%.0f%%", s.ParkRate*100),
 		}
 	}
@@ -448,7 +448,7 @@ func scopeLine(p Params, cost derive.Cost, repos int) string {
 	return line
 }
 
-func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
+func buildTiles(p Params, cost derive.Cost, week spend.Factor) []TileView {
 	populated := 0
 	for _, b := range cost.Buckets {
 		if b.N > 0 {
@@ -465,7 +465,7 @@ func buildTiles(p Params, cost derive.Cost, fit spend.Result) []TileView {
 		switch {
 		case t.N == 0:
 		case t.Metric == derive.MetricPct && cost.Calibrating:
-			tv.Figure = fmt.Sprintf("Calibrating (%d intervals)", fit.Samples)
+			tv.Figure = fmt.Sprintf("Calibrating (%d intervals)", week.Samples)
 		default:
 			tv.Figure = FormatMetric(t.Metric, t.Median)
 			if populated >= sparkMinPoints {

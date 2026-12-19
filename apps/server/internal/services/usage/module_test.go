@@ -39,10 +39,22 @@ func hourlyRequests(n int) []spend.Request {
 	return requests
 }
 
+func local(requests []spend.Request) func(from, to time.Time) ([]spend.Request, error) {
+	return func(from, to time.Time) ([]spend.Request, error) {
+		var out []spend.Request
+		for _, r := range requests {
+			if !r.At.Before(from) && r.At.Before(to) {
+				out = append(out, r)
+			}
+		}
+		return out, nil
+	}
+}
+
 func recordRuns(t *testing.T, m *usage.Module, n int, requests []spend.Request) {
 	t.Helper()
 	for i := range n {
-		if err := m.RecordRun(t.Context(), []spend.Reading{fiveHourReading(i)}, requests); err != nil {
+		if err := m.RecordRun(t.Context(), []spend.Reading{fiveHourReading(i)}, local(requests)); err != nil {
 			t.Fatalf("RecordRun(reading %d): %v", i, err)
 		}
 	}
@@ -83,7 +95,7 @@ func TestModule_RecordRun(t *testing.T) {
 	t.Run("no readings records nothing", func(t *testing.T) {
 		t.Parallel()
 		m, pool := openModule(t)
-		if err := m.RecordRun(t.Context(), nil, nil); err != nil {
+		if err := m.RecordRun(t.Context(), nil, local(nil)); err != nil {
 			t.Fatalf("RecordRun: %v", err)
 		}
 		if n := countRows(t, pool, "utilization_readings"); n != 0 {
@@ -101,22 +113,36 @@ func TestModule_RecordStatusline(t *testing.T) {
 	changed.At = first.At.Add(2 * time.Minute)
 	changed.Utilization += 0.01
 
+	requests := local([]spend.Request{{At: first.At.Add(time.Minute), Model: "claude-sonnet-5", Input: 1_000_000}})
+
 	for _, step := range []struct {
-		name    string
-		reading spend.Reading
-		wantRow int
-		wantAt  time.Time
+		name          string
+		reading       spend.Reading
+		wantRow       int
+		wantIntervals int
+		wantAt        time.Time
 	}{
-		{"first reading is recorded", first, 1, first.At},
-		{"a repeat is skipped", repeat, 1, first.At},
-		{"a changed utilization is recorded", changed, 2, changed.At},
+		{"first reading is recorded", first, 1, 0, first.At},
+		{"a repeat is skipped", repeat, 1, 0, first.At},
+		{"a changed utilization closes an interval the fit can weigh", changed, 2, 1, changed.At},
 	} {
 		t.Run(step.name, func(t *testing.T) {
-			if err := m.RecordStatusline(t.Context(), []spend.Reading{step.reading}); err != nil {
+			if err := m.RecordStatusline(t.Context(), []spend.Reading{step.reading}, requests); err != nil {
 				t.Fatalf("RecordStatusline: %v", err)
 			}
 			if n := countRows(t, pool, "utilization_readings"); n != step.wantRow {
 				t.Errorf("readings = %d, want %d", n, step.wantRow)
+			}
+			var weighed float64
+			err := pool.QueryRow(t.Context(), "SELECT COALESCE(sum(weight_usd), 0) FROM utilization_intervals").Scan(&weighed)
+			if err != nil {
+				t.Fatalf("read interval weight: %v", err)
+			}
+			if n := countRows(t, pool, "utilization_intervals"); n != step.wantIntervals {
+				t.Errorf("intervals = %d, want %d", n, step.wantIntervals)
+			}
+			if step.wantIntervals > 0 && weighed <= 0 {
+				t.Errorf("interval weight = %v, want the request inside it weighed", weighed)
 			}
 			got, err := m.Spend(t.Context(), start)
 			if err != nil {
@@ -141,7 +167,7 @@ func TestModule_Prune(t *testing.T) {
 	t.Run("keeps the newest reading per window however old", func(t *testing.T) {
 		t.Parallel()
 		m, pool := openModule(t)
-		if err := m.RecordStatusline(t.Context(), []spend.Reading{reading(200 * day)}); err != nil {
+		if err := m.RecordStatusline(t.Context(), []spend.Reading{reading(200 * day)}, local(nil)); err != nil {
 			t.Fatalf("RecordStatusline: %v", err)
 		}
 		if err := m.Prune(t.Context(), now); err != nil {
@@ -157,7 +183,7 @@ func TestModule_Prune(t *testing.T) {
 		m, pool := openModule(t)
 		old, mid, recent := reading(200*day), reading(80*day), reading(day)
 		mid.Utilization, recent.Utilization = 0.2, 0.3
-		if err := m.RecordStatusline(t.Context(), []spend.Reading{old, mid, recent}); err != nil {
+		if err := m.RecordStatusline(t.Context(), []spend.Reading{old, mid, recent}, local(nil)); err != nil {
 			t.Fatalf("RecordStatusline: %v", err)
 		}
 		if err := m.Prune(t.Context(), now); err != nil {

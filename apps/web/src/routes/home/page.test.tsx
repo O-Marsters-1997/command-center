@@ -31,7 +31,7 @@ const view = (needs: InboxItem[]): Home =>
     usage: {
       title: "Usage",
       note: "Launching pauses when the five-hour limit is spent.",
-      spent: { label: "Spent this window", value: "$4.20", sub: "2 merged · $2.10 per merge" },
+      spent: { label: "Spent this window", spend: { pct: "~8.4%", usd: "$4.20", estimated: true, calibrating: false }, sub: "2 merged · $2.10 per merge" },
       limits: [{ label: "Five-hour", pct: 40, value: "40%", reset: "Resets in 1h", warn: false }],
     },
     features: [],
@@ -81,7 +81,7 @@ const recap = (title: string): Recap => ({
       facts: "2 runs",
       feature_title: "talk",
       repo: "acme/web",
-      cost: "$2.10",
+      spend: { pct: "4.2%", usd: "$2.10", estimated: false, calibrating: false },
       age: { stamp: "2026-12-07T13:00:00Z" },
     },
   ],
@@ -138,7 +138,7 @@ test("a running row shows the unread dot only when the server says so", async ()
     title: `Ticket ${ref}`,
     tail: "reading",
     elapsed: "2m",
-    cost: "$0.10",
+    spend: { pct: "0.20%", usd: "$0.10", estimated: false, calibrating: false },
     unread,
   });
   runningRows = [row("#7", true), row("#8", false)];

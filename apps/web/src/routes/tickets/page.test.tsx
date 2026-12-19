@@ -157,7 +157,7 @@ const ledgerRow = {
   facts: "1h 40m launch to merge · 1 run",
   feature_title: "alpha",
   repo: "acme/web",
-  cost: "$1.50",
+  spend: { pct: "3.0%", usd: "$1.50", estimated: false, calibrating: false },
   age: { stamp: "2026-12-07T13:00:00Z" },
 };
 

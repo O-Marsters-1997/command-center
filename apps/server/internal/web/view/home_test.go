@@ -26,7 +26,7 @@ func TestReader_HomeRecap(t *testing.T) {
 		if want := testNow.AddDate(0, 0, -7).Format("Mon 15:04"); recap.Since != want {
 			t.Errorf("Recap.Since = %q, want %q", recap.Since, want)
 		}
-		if want := "1 merged, 1 closed · $2.00 · since " + recap.Since; recap.Meta != want {
+		if want := "1 merged, 1 closed · $1.50 (calibrating) · since " + recap.Since; recap.Meta != want {
 			t.Errorf("Recap.Meta = %q, want %q", recap.Meta, want)
 		}
 		if len(recap.Rows) != 2 || recap.DoneLine != "See all 2 done tickets" || recap.DonePath != "/tickets?filter=done" {
@@ -98,7 +98,7 @@ func TestReader_HomeMerged(t *testing.T) {
 	if len(home.Merged) != 1 || home.Merged[0].Title != "Merged one" || !strings.HasSuffix(home.Merged[0].Meta, "2h ago") {
 		t.Errorf("Home.Merged = %+v, want only the merged ticket, settled 2h ago", home.Merged)
 	}
-	if want := "1 merged · $0.00 per merge"; home.Usage.Spent.Sub != want {
+	if want := "1 merged · $0.00 (calibrating) per merge"; home.Usage.Spent.Sub != want {
 		t.Errorf("Usage.Spent.Sub = %q, want %q", home.Usage.Spent.Sub, want)
 	}
 }

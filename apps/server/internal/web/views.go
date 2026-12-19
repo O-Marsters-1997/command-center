@@ -155,11 +155,12 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 	effective := reconcile.ApplyOwner(cfg, owner)
 	followUp := owner.FollowUp()
 	values = map[settings.Key]string{
-		settings.MaxAgents:      strconv.Itoa(effective.MaxAgents),
-		settings.MaxCommands:    strconv.Itoa(effective.MaxCommands),
-		settings.SpendLimit5h:   strconv.Itoa(effective.SpendLimit5h),
-		settings.FollowUpModel:  followUp.Model,
-		settings.FollowUpEffort: string(followUp.Effort),
+		settings.MaxAgents:        strconv.Itoa(effective.MaxAgents),
+		settings.MaxCommands:      strconv.Itoa(effective.MaxCommands),
+		settings.SpendLimit5h:     strconv.Itoa(effective.SpendLimit5h),
+		settings.FollowUpModel:    followUp.Model,
+		settings.FollowUpEffort:   string(followUp.Effort),
+		settings.SubscriptionPlan: string(owner.Plan.UnwrapOr("")),
 	}
 	defaults = map[settings.Key]string{}
 	if owner.MaxAgents.IsSome() {
@@ -176,6 +177,9 @@ func (s *Server) ownerValues(owner settings.Owner) (values, defaults map[setting
 	}
 	if owner.FollowUpEffort.IsSome() {
 		defaults[settings.FollowUpEffort] = string(workflow.EffortMedium)
+	}
+	if owner.Plan.IsSome() {
+		defaults[settings.SubscriptionPlan] = "Not set"
 	}
 	return values, defaults
 }

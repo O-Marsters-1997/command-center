@@ -53,7 +53,7 @@ LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 SELECT count(*)::int AS total,
        (count(*) FILTER (WHERE s.outcome = 'merged'))::int AS merged,
        (count(*) FILTER (WHERE s.outcome = 'closed'))::int AS closed,
-       COALESCE(sum(s.cost_usd), 0)::float8 AS cost_usd,
+       COALESCE(sum(s.cost_usd) FILTER (WHERE s.outcome = 'merged'), 0)::float8 AS cost_usd,
        (count(s.launch_to_merge) > 0)::bool AS has_median,
        COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM s.launch_to_merge)), 0)::float8 AS median_secs
 FROM settled_tickets s JOIN tickets t ON t.url = s.ticket_url

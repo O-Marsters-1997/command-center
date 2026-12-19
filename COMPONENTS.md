@@ -1119,6 +1119,24 @@ Stories:
 - `skeleton--default` (Default): a view is fetching, and the layout should not jump when it arrives.
 - `skeleton--narrow` (Narrow): a small region loads, so its placeholder matches its width.
 
+## SpendFigure
+
+Spend as its share of the weekly window, with the API-equivalent dollars beside it.
+
+Source: `packages/ui/src/spend-figure.tsx`
+Primitive: `SpendFigure`
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `spend` | `Spend` | yes |  |
+| `class` | `string` | no |  |
+
+Stories:
+
+- `spend-figure--fitted` (Fitted): the weekly share is the figure; dollars are secondary.
+- `spend-figure--estimated` (Estimated): a share estimated from the plan is marked until the fit has enough readings.
+- `spend-figure--calibrating` (Calibrating): with no plan and no fit, the dollars are the only number shown.
+
 ## StatusDot
 
 The state mark for a glyph word, coloured through the glyph class family.
