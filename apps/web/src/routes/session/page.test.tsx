@@ -23,7 +23,7 @@ async function mount(shown: SessionPage = page, path = "/s/acme/api/5") {
       "/api/keymap": [],
       "/api/rail": emptyRail,
       "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
-      [`/api${path}`]: shown,
+      "/api/s/acme/api/5": shown,
     }),
   );
   const App = createApp(memoryHistory(path));
