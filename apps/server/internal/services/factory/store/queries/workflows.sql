@@ -27,7 +27,7 @@ VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(step), sqlc.arg(positio
     sqlc.narg(to_step), sqlc.arg(commits));
 
 -- name: CurrentWorkflows :many
-SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
+SELECT w.name AS workflow, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
     r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
@@ -35,14 +35,14 @@ ORDER BY w.name
 LIMIT 1000;
 
 -- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.section, s.position
 LIMIT 10000;
 
 -- name: CurrentWorkflowRoutes :many
-SELECT t.workflow, t.step, t.verdict, t.kind, t.to_step, t.commits
+SELECT t.workflow, t.revision, t.step, t.verdict, t.kind, t.to_step, t.commits
 FROM workflow_routes t
 JOIN workflows w ON w.name = t.workflow AND w.revision = t.revision
 ORDER BY t.workflow, t.step, t.position

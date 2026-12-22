@@ -126,28 +126,21 @@ func addStep(w *workflow.Workflow, section string, step workflow.Step) {
 	w.Steps = append(w.Steps, step)
 }
 
-type headRow struct {
-	hash                                     string
-	maxFixRounds                             int32
-	onFailure, messages, pullRequest         pgtype.Text
-	format                                   string
-	redCIStep, reviewCommentsStep, conflicts pgtype.Text
-}
-
-func head(ref workflow.Ref, h headRow) workflow.Workflow {
+func head(h sqlc.CurrentWorkflowsRow) workflow.Workflow {
 	w := workflow.Workflow{
-		Ref: ref, Hash: h.hash, MaxFixRounds: int(h.maxFixRounds), OnFailure: option.None[workflow.StepName](),
-		Messages: workflow.StepName(h.messages.String), PullRequest: pullRequest(h.pullRequest),
-		Format: workflow.Format(h.format),
+		Ref:  workflow.Ref{Name: h.Workflow, Revision: int(h.Revision)},
+		Hash: h.Hash, MaxFixRounds: int(h.MaxFixRounds), OnFailure: option.None[workflow.StepName](),
+		Messages: workflow.StepName(h.Messages.String), PullRequest: pullRequest(h.PullRequest),
+		Format: workflow.Format(h.Format),
 	}
-	if h.onFailure.Valid {
-		w.OnFailure = option.Some(workflow.StepName(h.onFailure.String))
+	if h.OnFailure.Valid {
+		w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
 	}
 	if w.Format == workflow.FormatRoutes {
 		w.Inputs = workflow.Inputs{
-			RedCI:          workflow.StepName(h.redCIStep.String),
-			ReviewComments: workflow.StepName(h.reviewCommentsStep.String),
-			Conflicts:      workflow.StepName(h.conflicts.String),
+			RedCI:          workflow.StepName(h.RedCiStep.String),
+			ReviewComments: workflow.StepName(h.ReviewCommentsStep.String),
+			Conflicts:      workflow.StepName(h.ConflictsStep.String),
 			Messages:       w.Messages,
 		}
 		w.Messages = ""
@@ -167,8 +160,8 @@ func step(st sqlc.CurrentWorkflowStepsRow) workflow.Step {
 	return out
 }
 
-func addRoute(w *workflow.Workflow, step string, r sqlc.CurrentWorkflowRoutesRow) {
-	i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == workflow.StepName(step) })
+func addRoute(w *workflow.Workflow, r sqlc.CurrentWorkflowRoutesRow) {
+	i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == workflow.StepName(r.Step) })
 	if i < 0 {
 		return
 	}
@@ -213,12 +206,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 	}
 	out := make(map[string]workflow.Workflow, len(heads))
 	for _, h := range heads {
-		ref := workflow.Ref{Name: h.Name, Revision: int(h.Revision)}
-		out[h.Name] = head(ref, headRow{
-			hash: h.Hash, maxFixRounds: h.MaxFixRounds, onFailure: h.OnFailure, messages: h.Messages,
-			pullRequest: h.PullRequest, format: h.Format, redCIStep: h.RedCiStep,
-			reviewCommentsStep: h.ReviewCommentsStep, conflicts: h.ConflictsStep,
-		})
+		out[h.Workflow] = head(h)
 	}
 	for _, st := range steps {
 		w := out[st.Workflow]
@@ -231,7 +219,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 	}
 	for _, r := range routes {
 		w := out[r.Workflow]
-		addRoute(&w, r.Step, r)
+		addRoute(&w, r)
 	}
 	return out, nil
 }
@@ -262,20 +250,13 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 	}
 	out := make(map[workflow.Ref]workflow.Workflow, len(heads))
 	for _, h := range heads {
-		ref := workflow.Ref{Name: h.Workflow, Revision: int(h.Revision)}
-		out[ref] = head(ref, headRow{
-			hash: h.Hash, maxFixRounds: h.MaxFixRounds, onFailure: h.OnFailure, messages: h.Messages,
-			pullRequest: h.PullRequest, format: h.Format, redCIStep: h.RedCiStep,
-			reviewCommentsStep: h.ReviewCommentsStep, conflicts: h.ConflictsStep,
-		})
+		w := head(sqlc.CurrentWorkflowsRow(h))
+		out[w.Ref] = w
 	}
 	for _, st := range steps {
 		ref := workflow.Ref{Name: st.Workflow, Revision: int(st.Revision)}
 		w := out[ref]
-		addStep(&w, st.Section, step(sqlc.CurrentWorkflowStepsRow{
-			Workflow: st.Workflow, Section: st.Section, Name: st.Name, Command: st.Command, Model: st.Model,
-			Tools: st.Tools, Prompt: st.Prompt, Writes: st.Writes, Resumes: st.Resumes, Judges: st.Judges,
-		}))
+		addStep(&w, st.Section, step(sqlc.CurrentWorkflowStepsRow(st)))
 		out[ref] = w
 	}
 	routes, err := s.q.WorkflowRevisionRoutes(ctx, encoded)
@@ -284,9 +265,7 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 	}
 	for _, r := range routes {
 		w := out[workflow.Ref{Name: r.Workflow, Revision: int(r.Revision)}]
-		addRoute(&w, r.Step, sqlc.CurrentWorkflowRoutesRow{
-			Workflow: r.Workflow, Step: r.Step, Verdict: r.Verdict, Kind: r.Kind, ToStep: r.ToStep, Commits: r.Commits,
-		})
+		addRoute(&w, sqlc.CurrentWorkflowRoutesRow(r))
 	}
 	return out, nil
 }

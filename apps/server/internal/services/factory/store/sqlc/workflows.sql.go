@@ -56,7 +56,7 @@ func (q *Queries) CurrentWorkflowRevision(ctx context.Context, name string) (Cur
 }
 
 const currentWorkflowRoutes = `-- name: CurrentWorkflowRoutes :many
-SELECT t.workflow, t.step, t.verdict, t.kind, t.to_step, t.commits
+SELECT t.workflow, t.revision, t.step, t.verdict, t.kind, t.to_step, t.commits
 FROM workflow_routes t
 JOIN workflows w ON w.name = t.workflow AND w.revision = t.revision
 ORDER BY t.workflow, t.step, t.position
@@ -65,6 +65,7 @@ LIMIT 100000
 
 type CurrentWorkflowRoutesRow struct {
 	Workflow string
+	Revision int32
 	Step     string
 	Verdict  string
 	Kind     string
@@ -83,6 +84,7 @@ func (q *Queries) CurrentWorkflowRoutes(ctx context.Context) ([]CurrentWorkflowR
 		var i CurrentWorkflowRoutesRow
 		if err := rows.Scan(
 			&i.Workflow,
+			&i.Revision,
 			&i.Step,
 			&i.Verdict,
 			&i.Kind,
@@ -100,7 +102,7 @@ func (q *Queries) CurrentWorkflowRoutes(ctx context.Context) ([]CurrentWorkflowR
 }
 
 const currentWorkflowSteps = `-- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.section, s.position
@@ -109,6 +111,7 @@ LIMIT 10000
 
 type CurrentWorkflowStepsRow struct {
 	Workflow string
+	Revision int32
 	Section  string
 	Name     string
 	Command  pgtype.Text
@@ -131,6 +134,7 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 		var i CurrentWorkflowStepsRow
 		if err := rows.Scan(
 			&i.Workflow,
+			&i.Revision,
 			&i.Section,
 			&i.Name,
 			&i.Command,
@@ -152,7 +156,7 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 }
 
 const currentWorkflows = `-- name: CurrentWorkflows :many
-SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
+SELECT w.name AS workflow, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
     r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
@@ -161,7 +165,7 @@ LIMIT 1000
 `
 
 type CurrentWorkflowsRow struct {
-	Name               string
+	Workflow           string
 	Revision           int32
 	Hash               string
 	MaxFixRounds       int32
@@ -184,7 +188,7 @@ func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, 
 	for rows.Next() {
 		var i CurrentWorkflowsRow
 		if err := rows.Scan(
-			&i.Name,
+			&i.Workflow,
 			&i.Revision,
 			&i.Hash,
 			&i.MaxFixRounds,
