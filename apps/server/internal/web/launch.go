@@ -47,9 +47,9 @@ func stepChoices(
 	}
 	out := make(map[reconcile.WorkflowRef][]reconcile.StepChoice, len(revisions))
 	for ref, w := range revisions {
-		for _, step := range w.Steps {
+		for _, step := range w.AgentSteps() {
 			raw, ok := submitted[key{ref.Name, string(step.Name)}]
-			if !ok || step.Command != reconcile.CommandNone {
+			if !ok {
 				continue
 			}
 			model, effort := cmp.Or(step.Model, raw[0]), string(step.Effort.UnwrapOr(reconcile.Effort(raw[1])))

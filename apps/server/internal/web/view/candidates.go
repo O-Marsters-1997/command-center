@@ -115,10 +115,7 @@ func (r *Reader) NamedLaunchWorkflows(ctx context.Context, name string) ([]Launc
 
 func launchSteps(w workflow.Workflow) []LaunchStep {
 	out := []LaunchStep{}
-	for _, s := range w.Steps {
-		if s.Command != workflow.CommandNone {
-			continue
-		}
+	for _, s := range w.AgentSteps() {
 		out = append(out, LaunchStep{
 			Step:        string(s.Name),
 			Model:       cmp.Or(s.Model, config.AgentModel),

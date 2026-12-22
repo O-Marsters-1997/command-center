@@ -50,6 +50,7 @@ type bindingDoc struct {
 	Level      string `yaml:"level"`
 	Target     string `yaml:"target"`
 	Workflow   string `yaml:"workflow"`
+	Factory    string `yaml:"factory"`
 }
 
 func sniffKind(doc []byte) string {
@@ -69,10 +70,22 @@ func ParseBinding(doc []byte) (Binding, error) {
 	if err := dec.Decode(&d); err != nil && !errors.Is(err, io.EOF) {
 		return Binding{}, fmt.Errorf("decode binding document: %w", err)
 	}
-	if d.APIVersion != derive.APIVersion || d.Kind != bindingKind {
-		return Binding{}, fmt.Errorf("binding document wants apiVersion %s and kind %s", derive.APIVersion, bindingKind)
+	if d.Kind != bindingKind {
+		return Binding{}, fmt.Errorf("binding document wants kind %s", bindingKind)
 	}
-	return NewBinding(Level(d.Level), d.Target, d.Workflow)
+	name, other := d.Factory, d.Workflow
+	switch d.APIVersion {
+	case string(workflow.FormatRoutes):
+	case derive.APIVersion:
+		name, other = d.Workflow, d.Factory
+	default:
+		return Binding{}, fmt.Errorf("binding document wants apiVersion %s", workflow.FormatRoutes)
+	}
+	if other != "" {
+		return Binding{}, fmt.Errorf("a %s binding names its factory with factory, %s with workflow",
+			workflow.FormatRoutes, derive.APIVersion)
+	}
+	return NewBinding(Level(d.Level), d.Target, name)
 }
 
 func checkScope(level Level, target string) error {
@@ -136,7 +149,7 @@ func (m *Module) Bind(ctx context.Context, b Binding) error {
 		return err
 	}
 	if _, ok := heads[b.Workflow]; !ok {
-		return apperr.Invalid(fmt.Sprintf("workflow %q is not registered", b.Workflow))
+		return apperr.Invalid(fmt.Sprintf("factory %q is not registered", b.Workflow))
 	}
 	if err := m.store.Bind(ctx, string(b.Level), b.Target, b.Workflow); err != nil {
 		return fmt.Errorf("bind %s %q to %s: %w", b.Level, b.Target, b.Workflow, err)

@@ -351,6 +351,33 @@ func TestMigrations(t *testing.T) {
 		}
 	})
 
+	t.Run("the routes migration splits planner heads from factory heads", func(t *testing.T) {
+		t.Parallel()
+		ctx := t.Context()
+		dsn := cctest.UnmigratedDSN(t)
+		db := migrateTo(t, dsn, 93)
+		mustExec(ctx, t, db, `INSERT INTO workflows (name, revision) VALUES ('planner', 1), ('v0', 1), ('dual', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at)
+			VALUES ('planner', 1, 'h', 's', now()), ('v0', 1, 'h', 's', now()), ('dual', 1, 'h', 's', now())`)
+		mustExec(ctx, t, db, `INSERT INTO workflow_steps (workflow, revision, section, position, name)
+			VALUES ('planner', 1, 'factory', 0, 'implement'), ('planner', 1, 'planner', 0, 'to-plan'),
+				('v0', 1, 'factory', 0, 'implement'),
+				('dual', 1, 'factory', 0, 'review'), ('dual', 1, 'planner', 0, 'review')`)
+
+		migrateTo(t, dsn, 94)
+
+		var got string
+		err := db.QueryRowContext(ctx, `SELECT string_agg(
+			concat(name, ':', coalesce(revision, 0), ':', coalesce(planner_revision, 0)), ' ' ORDER BY name)
+			FROM workflows`).Scan(&got)
+		if err != nil {
+			t.Fatalf("read heads: %v", err)
+		}
+		if want := "dual:1:1 planner:0:1 v0:1:0"; got != want {
+			t.Errorf("heads after migrating = %q, want %q", got, want)
+		}
+	})
+
 	t.Run("dropping the verify gate leaves no verify rows", func(t *testing.T) {
 		t.Parallel()
 		ctx := t.Context()

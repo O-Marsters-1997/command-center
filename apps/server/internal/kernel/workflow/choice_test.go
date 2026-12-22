@@ -1,11 +1,31 @@
 package workflow_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
+
+func TestWorkflow_AgentSteps(t *testing.T) {
+	t.Parallel()
+	w := workflow.Workflow{
+		Steps: []workflow.Step{{Name: "setup", Command: workflow.CommandSetup}, {Name: "implement"}},
+		Events: []workflow.Step{
+			{Name: workflow.EventRedCI, Routes: []workflow.Route{{Verdict: "fixed", Kind: workflow.RouteDone}}},
+			{Name: workflow.EventMessages, Routes: []workflow.Route{{Kind: workflow.RouteStep, Step: "implement"}}},
+		},
+	}
+
+	var got []workflow.StepName
+	for _, s := range w.AgentSteps() {
+		got = append(got, s.Name)
+	}
+	if want := []workflow.StepName{"implement", workflow.EventRedCI}; !slices.Equal(got, want) {
+		t.Errorf("AgentSteps() = %v, want %v", got, want)
+	}
+}
 
 func TestStep_Resolve(t *testing.T) {
 	t.Parallel()

@@ -1,6 +1,6 @@
 package config
 
 const (
-	DefaultWorkflow        = "v0"
-	DefaultPlannerWorkflow = "planner"
+	DefaultWorkflow = "v0"
+	DefaultPlanner  = "planner"
 )

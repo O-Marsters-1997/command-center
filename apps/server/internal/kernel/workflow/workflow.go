@@ -49,7 +49,7 @@ type Workflow struct {
 	Messages     StepName `json:",omitempty"`
 	PullRequest  option.Option[StepName]
 	Format       Format `json:",omitempty"`
-	Inputs       Inputs `json:",omitzero"`
+	Events       []Step `json:",omitempty"`
 }
 
 type StepEvidence struct {

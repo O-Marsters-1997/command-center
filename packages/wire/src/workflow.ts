@@ -79,12 +79,10 @@ export const JudgesNothing = "";
 export const JudgesCommit = "commit"; // this exact commit, e.g. check
 export const JudgesChange = "change"; // the ticket's own change, e.g. review
 export type Judges = typeof JudgesNothing | typeof JudgesCommit | typeof JudgesChange;
-export interface Inputs {
-  RedCI: StepName;
-  ReviewComments: StepName;
-  Conflicts: StepName;
-  Messages: StepName;
-}
+export const EventConflicts: StepName = "conflicts";
+export const EventRedCI: StepName = "redCI";
+export const EventReviewComments: StepName = "reviewComments";
+export const EventMessages: StepName = "messages";
 
 //////////
 // source: verdict.go
@@ -150,7 +148,7 @@ export interface Workflow {
   Messages?: StepName;
   PullRequest: Option<StepName>;
   Format?: Format;
-  Inputs?: Inputs;
+  Events?: Step[];
 }
 export interface StepEvidence {
   ExitCode: Option<number /* int */>;

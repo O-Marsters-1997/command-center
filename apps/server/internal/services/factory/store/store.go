@@ -1,7 +1,6 @@
 package store
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -60,30 +59,36 @@ func (s *Store) Apply(
 }
 
 func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source string, now time.Time) (int, bool, error) {
-	cur, err := q.CurrentWorkflowRevision(ctx, w.Ref.Name)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-	case err != nil:
-		return 0, false, fmt.Errorf("select current revision: %w", err)
-	case cur.Hash == w.Hash:
-		return int(cur.Revision), false, nil
+	if _, err := q.LockWorkflow(ctx, w.Ref.Name); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, fmt.Errorf("lock workflow: %w", err)
 	}
-	revision := int32(cur.Revision) + 1
-	if err := q.UpsertWorkflow(ctx, sqlc.UpsertWorkflowParams{Name: w.Ref.Name, Revision: revision}); err != nil {
+	cur, err := q.CurrentWorkflowRevision(ctx, w.Ref.Name)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, fmt.Errorf("select current revision: %w", err)
+	}
+	isFactory := len(w.Steps) > 0
+	held, heldHash := cur.Revision, cur.FactoryHash
+	if !isFactory {
+		held, heldHash = cur.PlannerRevision, cur.PlannerHash
+	}
+	if held.Valid && heldHash.String == w.Hash {
+		return int(held.Int32), false, nil
+	}
+	revision := cur.Latest + 1
+	if err := q.UpsertWorkflow(ctx, heads(w, cur, revision)); err != nil {
 		return 0, false, fmt.Errorf("upsert workflow: %w", err)
 	}
 	err = q.InsertWorkflowRevision(ctx, sqlc.InsertWorkflowRevisionParams{
 		Workflow: w.Ref.Name, Revision: revision, Hash: w.Hash, MaxFixRounds: int32(w.MaxFixRounds),
-		OnFailure: text(string(w.OnFailure.UnwrapOr(""))), Messages: text(string(cmp.Or(w.Messages, w.Inputs.Messages))),
+		OnFailure: text(string(w.OnFailure.UnwrapOr(""))), Messages: text(string(w.Messages)),
 		PullRequest: text(string(w.PullRequest.UnwrapOr(""))), Source: source,
-		CreatedAt: pgtype.Timestamptz{Time: now.UTC(), Valid: true},
-		Format:    string(w.Format), RedCiStep: text(string(w.Inputs.RedCI)),
-		ReviewCommentsStep: text(string(w.Inputs.ReviewComments)), ConflictsStep: text(string(w.Inputs.Conflicts)),
+		CreatedAt: pgtype.Timestamptz{Time: now.UTC(), Valid: true}, Format: string(w.Format),
 	})
 	if err != nil {
 		return 0, false, fmt.Errorf("insert revision: %w", err)
 	}
-	for section, steps := range map[string][]workflow.Step{sectionFactory: w.Steps, sectionPlanner: w.Planner} {
+	sections := map[string][]workflow.Step{sectionFactory: w.Steps, sectionPlanner: w.Planner, sectionEvent: w.Events}
+	for section, steps := range sections {
 		for i, st := range steps {
 			tools := st.Tools
 			if tools == nil {
@@ -100,31 +105,53 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 			}
 		}
 	}
-	for _, st := range w.Steps {
-		for i, r := range st.Routes {
-			err := q.InsertWorkflowRoute(ctx, sqlc.InsertWorkflowRouteParams{
-				Workflow: w.Ref.Name, Revision: revision, Step: string(st.Name), Position: int32(i),
-				Verdict: string(r.Verdict), Kind: string(r.Kind), ToStep: text(string(r.Step)), Commits: r.Commits,
-			})
-			if err != nil {
-				return 0, false, fmt.Errorf("insert step %s route %s: %w", st.Name, r.Verdict, err)
+	for _, section := range []string{sectionFactory, sectionEvent} {
+		for _, st := range sections[section] {
+			for i, r := range st.Routes {
+				err := q.InsertWorkflowRoute(ctx, sqlc.InsertWorkflowRouteParams{
+					Workflow: w.Ref.Name, Revision: revision, Section: section, Step: string(st.Name), Position: int32(i),
+					Verdict: string(r.Verdict), Kind: string(r.Kind), ToStep: text(string(r.Step)), Commits: r.Commits,
+				})
+				if err != nil {
+					return 0, false, fmt.Errorf("insert %s step %s route %s: %w", section, st.Name, r.Verdict, err)
+				}
 			}
 		}
 	}
 	return int(revision), true, nil
 }
 
+func heads(w workflow.Workflow, cur sqlc.CurrentWorkflowRevisionRow, revision int32) sqlc.UpsertWorkflowParams {
+	out := sqlc.UpsertWorkflowParams{Name: w.Ref.Name, Revision: cur.Revision, PlannerRevision: cur.PlannerRevision}
+	next := pgtype.Int4{Int32: revision, Valid: true}
+	if len(w.Steps) > 0 {
+		droppedOwnPlanner := w.Format == workflow.FormatPassFail && cur.PlannerRevision == cur.Revision
+		if droppedOwnPlanner {
+			out.PlannerRevision = pgtype.Int4{}
+		}
+		out.Revision = next
+	}
+	if len(w.Planner) > 0 {
+		out.PlannerRevision = next
+	}
+	return out
+}
+
 const (
 	sectionFactory = "factory"
 	sectionPlanner = "planner"
+	sectionEvent   = "event"
 )
 
 func addStep(w *workflow.Workflow, section string, step workflow.Step) {
-	if section == sectionPlanner {
+	switch section {
+	case sectionPlanner:
 		w.Planner = append(w.Planner, step)
-		return
+	case sectionEvent:
+		w.Events = append(w.Events, step)
+	default:
+		w.Steps = append(w.Steps, step)
 	}
-	w.Steps = append(w.Steps, step)
 }
 
 func head(h sqlc.CurrentWorkflowsRow) workflow.Workflow {
@@ -136,15 +163,6 @@ func head(h sqlc.CurrentWorkflowsRow) workflow.Workflow {
 	}
 	if h.OnFailure.Valid {
 		w.OnFailure = option.Some(workflow.StepName(h.OnFailure.String))
-	}
-	if w.Format == workflow.FormatRoutes {
-		w.Inputs = workflow.Inputs{
-			RedCI:          workflow.StepName(h.RedCiStep.String),
-			ReviewComments: workflow.StepName(h.ReviewCommentsStep.String),
-			Conflicts:      workflow.StepName(h.ConflictsStep.String),
-			Messages:       w.Messages,
-		}
-		w.Messages = ""
 	}
 	return w
 }
@@ -165,14 +183,16 @@ func step(st sqlc.CurrentWorkflowStepsRow) workflow.Step {
 }
 
 func addRoute(w *workflow.Workflow, r sqlc.CurrentWorkflowRoutesRow) {
-	i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == workflow.StepName(r.Step) })
-	if i < 0 {
-		return
+	for _, steps := range [][]workflow.Step{w.Steps, w.Events} {
+		i := slices.IndexFunc(steps, func(s workflow.Step) bool { return s.Name == workflow.StepName(r.Step) })
+		if i < 0 {
+			continue
+		}
+		steps[i].Routes = append(steps[i].Routes, workflow.Route{
+			Verdict: workflow.Verdict(r.Verdict), Kind: workflow.RouteKind(r.Kind),
+			Step: workflow.StepName(r.ToStep.String), Commits: r.Commits,
+		})
 	}
-	w.Steps[i].Routes = append(w.Steps[i].Routes, workflow.Route{
-		Verdict: workflow.Verdict(r.Verdict), Kind: workflow.RouteKind(r.Kind),
-		Step: workflow.StepName(r.ToStep.String), Commits: r.Commits,
-	})
 }
 
 func (s *Store) Bind(ctx context.Context, level, target, workflow string) error {
@@ -225,6 +245,26 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 		w := out[r.Workflow]
 		addRoute(&w, r)
 		out[r.Workflow] = w
+	}
+	return out, nil
+}
+
+func (s *Store) CurrentPlanners(ctx context.Context) (map[string]workflow.Workflow, error) {
+	rows, err := s.q.CurrentPlannerRefs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("select planners: %w", err)
+	}
+	refs := make([]workflow.Ref, len(rows))
+	for i, r := range rows {
+		refs[i] = workflow.Ref{Name: r.Name, Revision: int(r.Revision)}
+	}
+	revisions, err := s.Revisions(ctx, refs)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]workflow.Workflow, len(revisions))
+	for ref, w := range revisions {
+		out[ref.Name] = w
 	}
 	return out, nil
 }

@@ -21,10 +21,10 @@ type PlanOutput struct {
 }
 
 type planRequest struct {
-	Feature  string `json:"feature"`
-	SpecRef  string `json:"spec_ref"`
-	Spec     string `json:"spec"`
-	Workflow string `json:"workflow,omitempty"`
+	Feature string `json:"feature"`
+	SpecRef string `json:"spec_ref"`
+	Spec    string `json:"spec"`
+	Planner string `json:"planner,omitempty"`
 }
 
 const maxSpecBytes = 1 << 20
@@ -65,12 +65,12 @@ func (c *Client) PlanVerb(ctx context.Context, feature, action, note string) (vi
 	return c.postQueued(ctx, "/api/plans/"+url.PathEscape(feature)+"/"+action, url.Values{"note": {note}})
 }
 
-func (c *Client) StartPlan(ctx context.Context, feature, specRef, workflow string) (PlanOutput, error) {
+func (c *Client) StartPlan(ctx context.Context, feature, specRef, planner string) (PlanOutput, error) {
 	spec, err := ReadSpec(ctx, specRef)
 	if err != nil {
 		return PlanOutput{}, err
 	}
-	payload, err := json.Marshal(planRequest{Feature: feature, SpecRef: specRef, Spec: spec, Workflow: workflow})
+	payload, err := json.Marshal(planRequest{Feature: feature, SpecRef: specRef, Spec: spec, Planner: planner})
 	if err != nil {
 		return PlanOutput{}, &Error{Code: ExitUsage, Message: fmt.Sprintf("encode plan request: %v", err)}
 	}

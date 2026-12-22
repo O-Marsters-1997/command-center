@@ -13,8 +13,8 @@ import (
 
 func bindingCommand(name, usage string, stdout, stderr io.Writer) *cli.Command {
 	unbind := name == "unbind"
-	argsUsage := "<workflow>"
-	defaultUsage := "bind the default workflow"
+	argsUsage := "<factory>"
+	defaultUsage := "bind the default factory"
 	if unbind {
 		argsUsage = ""
 	}
@@ -24,7 +24,7 @@ func bindingCommand(name, usage string, stdout, stderr io.Writer) *cli.Command {
 		&cli.StringFlag{Name: "repo", Usage: "owner/name"},
 	}
 	if !unbind {
-		flags = append(flags, &cli.StringFlag{Name: "default", Usage: defaultUsage + " (the flag's value is the workflow)"})
+		flags = append(flags, &cli.StringFlag{Name: "default", Usage: defaultUsage + " (the flag's value is the factory)"})
 	}
 	return &cli.Command{
 		Name: name, Usage: usage, ArgsUsage: argsUsage, Flags: flags,
@@ -53,8 +53,8 @@ func bindingCommand(name, usage string, stdout, stderr io.Writer) *cli.Command {
 
 const (
 	bindOneLevel = "give exactly one of --feature, --project, --repo or --default"
-	bindUsage    = "usage: ccx bind --feature <slug> | --project <slug> | --repo <owner/name> <workflow>, " +
-		"or --default <workflow>"
+	bindUsage    = "usage: ccx bind --feature <slug> | --project <slug> | --repo <owner/name> <factory>, " +
+		"or --default <factory>"
 )
 
 func bindingInput(c *cli.Command, unbind bool) (client.BindingOutput, error) {
@@ -79,7 +79,7 @@ func bindingInput(c *cli.Command, unbind bool) (client.BindingOutput, error) {
 	case in.Level != "default" && !unbind:
 		in.Workflow = c.Args().First()
 		if in.Workflow == "" {
-			return in, &client.Error{Code: client.ExitUsage, Message: "ccx bind needs a workflow name"}
+			return in, &client.Error{Code: client.ExitUsage, Message: "ccx bind needs a factory name"}
 		}
 	}
 	return in, nil

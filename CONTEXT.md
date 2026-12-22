@@ -14,7 +14,7 @@ the language of the app and its operator surface. It is a glossary only. Decisio
 The SDLC for one ticket: a list of steps plus declarative rules, written as YAML, applied into the
 **registry** and interpreted by one generic `Next`. It owns how a ticket is implemented, checked and reviewed, and
 never pushes or calls the forge (ADR 1, ADR 2).
-_Avoid_: Pipeline, workflow (a workflow also holds a planner), agent
+_Avoid_: Pipeline, workflow, agent
 
 **Step**:
 One unit of a factory: a command step or an agent step with its harness, model, tools and prompt.
@@ -39,6 +39,11 @@ A step whose verdict is about the work itself, such as check or review.
 **Format**:
 The rule set a revision runs under. `ccx/v1` is pass or fail; `ccx/v2` is routes.
 
+**Event**:
+Something from outside that a factory answers: `conflicts`, `redCI`, `reviewComments` or `messages`.
+It runs a step of its own or carries on in one of the factory's steps.
+_Avoid_: Input (what the event carries), trigger
+
 **Factory outcome**:
 What `Next(history, input?)` returns for a ticket: `Run(step)`, `Done(title, body)` or
 `Park(reason)`. Derive calls `Next` each tick; no current step is stored.
@@ -54,19 +59,19 @@ Why a step ran. A repeat run carries the judging verdict that opened its fix rou
 A run whose cause is a fix round, a stale verdict or an input.
 
 **Registry**:
-Command Centre's store of workflow bundles in Postgres: the YAML plus the prompts it references. An
-apply whose content hash changed adds a numbered revision, and each name points at its latest. Users
-keep the source wherever they like and apply it with `ccx workflow apply` (ADR 2).
+Command Centre's store of factory and planner bundles in Postgres: the YAML plus the prompts it
+references. An apply whose content hash changed adds a numbered revision, and each name points at its
+latest of each kind. Users keep the source wherever they like and apply it with `ccx apply` (ADR 2).
 _Avoid_: Repository (that is a git repo), library, catalogue
 
 **Planner**:
-The optional half of a workflow that turns a spec into a ticket DAG, which a human approves before
-anything launches (ADR 3).
+A list of agent steps that turns a spec into a ticket DAG, which a human approves before anything
+launches. It is chosen when a plan starts, apart from any factory (ADR 3).
 _Avoid_: Breakdown, decomposer
 
 **Plan**:
 A planner's output for one feature: tickets with their repos, bodies and `blocked_by` edges, stored
-with its spec and the workflow revision whose planner ran. Nothing reaches the tracker until the
+with its spec and the planner revision that ran. Nothing reaches the tracker until the
 owner approves it (ADR 3).
 _Avoid_: Breakdown, draft tickets
 
@@ -75,12 +80,13 @@ The document a planner starts from, such as a PRD.
 _Avoid_: Brief, ticket (a ticket is what a planner produces)
 
 **Workflow**:
-An optional planner plus a factory. A user may keep several.
-_Avoid_: Factory (only the per-ticket half), pipeline
+The `ccx/v1` document holding a factory and an optional planner. The code and API still call any
+registry entry a workflow.
+_Avoid_: Pipeline
 
 **Binding**:
-The link from a repo, project or feature to a workflow. A launch resolves it per ticket, feature
-then project then repo then the default, and stores the workflow and revision it picked.
+The link from a repo, project or feature to a factory. A launch resolves it per ticket, feature
+then project then repo then the default, and stores the factory and revision it picked.
 _Avoid_: Scope (that is a view filter), assignment
 
 **Harness**:

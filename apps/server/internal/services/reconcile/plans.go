@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	ErrNoPlanner       = errors.New("the workflow has no planner")
+	ErrUnknownPlanner  = errors.New("the planner is not registered")
 	ErrUnknownWorkflow = errors.New("the workflow is not registered")
 )
 
@@ -22,17 +22,18 @@ type PlanJob struct {
 }
 
 func (m *Module) StartPlan(
-	ctx context.Context, feature, specRef, spec, workflowName string, now time.Time,
+	ctx context.Context, feature, specRef, spec, planner string, now time.Time,
 ) (id int64, version int, err error) {
-	if workflowName == "" {
-		workflowName = config.DefaultPlannerWorkflow
+	if planner == "" {
+		planner = config.DefaultPlanner
 	}
-	w, err := m.CurrentWorkflow(ctx, workflowName)
+	planners, err := m.workflows.Planners(ctx)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, fmt.Errorf("read current planners: %w", err)
 	}
-	if len(w.Planner) == 0 {
-		return 0, 0, fmt.Errorf("workflow %s: %w", workflowName, ErrNoPlanner)
+	w, ok := planners[planner]
+	if !ok {
+		return 0, 0, fmt.Errorf("planner %q: %w", planner, ErrUnknownPlanner)
 	}
 	id, version, err = m.InsertPlan(ctx, store.NewPlan{
 		Feature: feature, SpecRef: specRef, Spec: spec,
