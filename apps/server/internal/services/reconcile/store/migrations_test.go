@@ -252,6 +252,8 @@ func TestMigrations(t *testing.T) {
 			{"events_kind_check", toStrings(storepkg.AllEventKinds())},
 			{"launches_effort_check", toStrings(workflow.AllEfforts())},
 			{"runs_effort_check", toStrings(workflow.AllEfforts())},
+			{"workflow_steps_effort_check", toStrings(workflow.AllEfforts())},
+			{"launch_step_choices_effort_check", toStrings(workflow.AllEfforts())},
 			{"utilization_readings_window_check", windows},
 			{"utilization_intervals_window_check", windows},
 			{"owner_settings_subscription_plan_check", toStrings(spend.Plans())},

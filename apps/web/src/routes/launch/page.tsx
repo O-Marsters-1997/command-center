@@ -349,17 +349,23 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   const label = () => (ticked().size === 0 ? "Select tickets to launch" : (preview()?.button ?? "Launch"));
   const shown = () => (ticked().size === 0 ? null : preview());
   const [override, setOverride] = createSignal<LaunchWorkflow[] | null>(null, { name: "launch-override" });
-  const launches = () => override() ?? props.modal.launches;
+  const launches = () =>
+    (override() ?? props.modal.launches).filter((w, i, all) => all.findIndex((o) => o.name === w.name) === i);
+  const [stale, setStale] = createSignal(false, { name: "launch-steps-stale" });
+  const blocked = () => ticked().size === 0 || sending() || stale();
   let overrideSeq = 0;
 
   async function overrideWorkflow(name: string) {
     const seq = ++overrideSeq;
     setFailure(null);
+    setStale(Boolean(name));
     if (!name) return setOverride(null);
     const query = props.modal.feature ? `feature=${props.modal.feature_query}` : props.modal.ticket_query;
     try {
       const next = await fetchLaunchWorkflows(query, name);
-      if (seq === overrideSeq) setOverride(next);
+      if (seq !== overrideSeq) return;
+      setOverride(next);
+      setStale(false);
     } catch {
       if (seq === overrideSeq) setFailure(`could not load the steps of ${name}`);
     }
@@ -410,7 +416,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   }
 
   function submitOnChord(e: KeyboardEvent & { currentTarget: HTMLFormElement }) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && ticked().size > 0) {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !blocked()) {
       e.preventDefault();
       e.currentTarget.requestSubmit();
     }
@@ -468,7 +474,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
         >
           Cancel
         </a>
-        <Button type="submit" variant="primary" disabled={ticked().size === 0 || sending()}>
+        <Button type="submit" variant="primary" disabled={blocked()}>
           {label()} <Kbd>⌘↵</Kbd>
         </Button>
       </div>
