@@ -152,6 +152,7 @@ function StepPick(props: {
   value: string;
   fixed: boolean;
   options: LaunchModal["models"];
+  suffix?: string;
 }) {
   return (
     <Show
@@ -159,11 +160,19 @@ function StepPick(props: {
       fallback={
         <span class={composerChip} title="Set by the factory">
           {props.options.find((o) => o.value === props.value)?.label ?? props.value}
+          {props.suffix}
         </span>
       }
     >
       <span class={picker}>
-        <Select variant="bare" name={props.name} label={props.label} value={props.value} options={props.options} />
+        <Select
+          variant="bare"
+          name={props.name}
+          label={props.label}
+          value={props.value}
+          valueSuffix={props.suffix}
+          options={props.options}
+        />
       </span>
     </Show>
   );
@@ -193,6 +202,7 @@ function Steps(props: { modal: LaunchModal; launches: LaunchWorkflow[] }) {
                   value={s().effort}
                   fixed={s().effort_fixed}
                   options={props.modal.efforts}
+                  suffix=" effort"
                 />
               </li>
             )}
