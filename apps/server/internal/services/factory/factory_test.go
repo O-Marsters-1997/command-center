@@ -154,8 +154,9 @@ factory:
 	if err != nil {
 		t.Fatalf("Revisions: %v", err)
 	}
+	optional := cmpopts.EquateComparable(option.Option[workflow.StepName]{}, option.Option[workflow.Effort]{})
 	for read, got := range map[string]workflow.Workflow{"Workflows": current["routed"], "Revisions": revisions[ref]} {
-		if diff := cmp.Diff(want, got, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
+		if diff := cmp.Diff(want, got, optional); diff != "" {
 			t.Errorf("%s mismatch (-want +got):\n%s", read, diff)
 		}
 	}

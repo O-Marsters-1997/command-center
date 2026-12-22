@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
 )
@@ -60,7 +62,7 @@ func TestParse_routes(t *testing.T) {
 			}},
 			{Name: "fix", Routes: []workflow.Route{{Verdict: "fixed", Kind: workflow.RouteStep, Step: "check"}}},
 		}
-		if diff := cmp.Diff(want, got.Steps); diff != "" {
+		if diff := cmp.Diff(want, got.Steps, cmpopts.EquateComparable(option.Option[workflow.Effort]{})); diff != "" {
 			t.Errorf("Parse().Steps mismatch (-want +got):\n%s", diff)
 		}
 	})
