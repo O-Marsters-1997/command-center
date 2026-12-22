@@ -220,6 +220,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 	for _, r := range routes {
 		w := out[r.Workflow]
 		addRoute(&w, r)
+		out[r.Workflow] = w
 	}
 	return out, nil
 }
@@ -264,8 +265,10 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 		return nil, fmt.Errorf("select workflow revision routes: %w", err)
 	}
 	for _, r := range routes {
-		w := out[workflow.Ref{Name: r.Workflow, Revision: int(r.Revision)}]
+		ref := workflow.Ref{Name: r.Workflow, Revision: int(r.Revision)}
+		w := out[ref]
 		addRoute(&w, sqlc.CurrentWorkflowRoutesRow(r))
+		out[ref] = w
 	}
 	return out, nil
 }
