@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
 import { useLocation, useParams } from "@solidjs/router";
+import type { JSX } from "@solidjs/web";
 import { Table } from "@cc/ui/table.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
@@ -28,6 +29,7 @@ import { openLogStream } from "../../api/log-stream.ts";
 import { appendBoundary, appendLive, isPinned, type LiveItem } from "./session-log.ts";
 import { createVerbs, Dock, LogLineView, ReaderTranscript, SessionHeader, VerbDialogs } from "./reader.tsx";
 import type { LogLine } from "@cc/wire/transcripts.ts";
+import type { BreakdownView } from "@cc/wire/insights.ts";
 import type { ChangesPage as ChangesView, SessionPage, StackLink } from "@cc/wire/view.ts";
 
 const detailsMarker = "list-none [&::-webkit-details-marker]:hidden";
@@ -197,6 +199,59 @@ function SpendChart(props: { src: string }) {
   );
 }
 
+function TimeRow(props: { label: string; value: JSX.Element; aside?: JSX.Element; width: string }) {
+  return (
+    <li class={pulseLimit}>
+      <span class="flex items-baseline justify-between gap-2">
+        <span class="truncate">{props.label}</span>
+        <b class="whitespace-nowrap tabular-nums">
+          {props.value} <span class="font-normal text-muted">{props.aside}</span>
+        </b>
+      </span>
+      <span class="meter" aria-hidden="true">
+        <span class="meter-fill" style={{ width: `${props.width}%` }} />
+      </span>
+    </li>
+  );
+}
+
+function Breakdown(props: { breakdown: BreakdownView }) {
+  return (
+    <Show when={!props.breakdown.note} fallback={<EmptyState>{props.breakdown.note}</EmptyState>}>
+      <ul class={pulseLimits} aria-label="time by stage">
+        <For each={props.breakdown.stages}>
+          {(s) => <TimeRow label={s.label} value={s.time} width={s.width} />}
+        </For>
+      </ul>
+      <p class="mt-3 mb-0 flex justify-between text-sm text-muted">
+        <span>Launch to merge</span>
+        <span class="tabular-nums">{props.breakdown.total}</span>
+      </p>
+      <h3 class="mt-4 mb-0 border-t border-border-soft pt-3 text-sm font-medium text-muted">Steps while building</h3>
+      <ul class={pulseLimits} aria-label="time by step">
+        <For each={props.breakdown.steps}>
+          {(s) => (
+            <TimeRow
+              label={s.step}
+              value={s.time}
+              aside={
+                <>
+                  <SpendFigure spend={s.spend} /> · {s.runs === 1 ? "1 run" : `${s.runs} runs`}
+                </>
+              }
+              width={s.width}
+            />
+          )}
+        </For>
+      </ul>
+      <p class="mt-3 mb-0 flex justify-between text-sm text-muted">
+        <span>Between steps</span>
+        <span class="tabular-nums">{props.breakdown.between_steps}</span>
+      </p>
+    </Show>
+  );
+}
+
 function Insights(props: { page: SessionPage }) {
   return (
     <section aria-label="Ticket insights" class="flex flex-col gap-4">
@@ -219,32 +274,12 @@ function Insights(props: { page: SessionPage }) {
         </Show>
       </div>
       <div class={pulseCard}>
-        <h2>Stage share</h2>
+        <h2>Where the time went</h2>
         <Show
-          when={props.page.insights.stages.length}
-          fallback={<EmptyState>Not recorded: this ticket's runs carry no skill phases.</EmptyState>}
+          when={props.page.insights.breakdown}
+          fallback={<EmptyState>Shown once this ticket merges.</EmptyState>}
         >
-          <ul class={pulseLimits} aria-label="stage share">
-            <For each={props.page.insights.stages}>
-              {(s) => (
-                <li class={pulseLimit}>
-                  <span class="flex items-baseline justify-between gap-2">
-                    <span data-stage={s.hue}>{s.label}</span>
-                    <b class="tabular-nums">
-                      {s.pct} <span class="text-muted font-normal">{s.tokens}</span>
-                    </b>
-                  </span>
-                  <span class="meter" aria-hidden="true">
-                    <span
-                      class="meter-fill"
-                      data-top={s.top ? "" : undefined}
-                      style={{ width: `${s.width}%` }}
-                    />
-                  </span>
-                </li>
-              )}
-            </For>
-          </ul>
+          {(b) => <Breakdown breakdown={b()} />}
         </Show>
       </div>
       <div class={pulseCard}>
@@ -668,13 +703,13 @@ function SessionFacts(props: { page: SessionPage }) {
               )}
             </For>
           </ul>
-          <Show when={page().insights.stage_times.length}>
-            <h4 class={stackSubhead}>Stages</h4>
-            <ul aria-label="Stage times" class="m-0 grid list-none gap-1.5 p-0 text-sm">
-              <For each={page().insights.stage_times}>
+          <Show when={page().insights.breakdown?.steps.length}>
+            <h4 class={stackSubhead}>Steps</h4>
+            <ul aria-label="Step times" class="m-0 grid list-none gap-1.5 p-0 text-sm">
+              <For each={page().insights.breakdown?.steps}>
                 {(s) => (
                   <li class="flex justify-between">
-                    <span class="truncate">{s.name}</span>
+                    <span class="truncate">{s.step}</span>
                     <span class="text-muted tabular-nums">{s.time}</span>
                   </li>
                 )}

@@ -15,9 +15,9 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 func (l *Loop) applyAbortIntents(ctx context.Context, snap derive.Snapshot, obs derive.Observation) error {
@@ -248,7 +248,7 @@ func (l *Loop) removeWorktreeOne(
 		return refuse(removal.Refusal)
 	}
 
-	report, err := l.insights.Ticket(ctx, url, spend.Factor{})
+	report, err := l.insights.Ticket(ctx, url, insights.Scope{})
 	if err != nil {
 		return handled{}, fmt.Errorf("report %s: %w", url, err)
 	}

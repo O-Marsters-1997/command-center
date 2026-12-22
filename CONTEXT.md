@@ -78,6 +78,13 @@ Dispatch owns every arrow; the factory owns what happens inside Building (ADR 1)
 **state** refines exactly one lifecycle state.
 _Avoid_: Status, workflow state
 
+**Stage time**:
+How long a ticket spent in one lifecycle stage (Blocked, Building, In review and so on), between its
+launch and its merge.
+
+**Between steps**:
+Time in Building when no step was running, including time spent failed.
+
 ### The work
 
 **Ticket**:

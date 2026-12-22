@@ -1,0 +1,139 @@
+package derive
+
+import (
+	"cmp"
+	"slices"
+	"time"
+
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+)
+
+const BuildingStageKey = "building"
+
+type Stage struct {
+	Key   string
+	Label string
+}
+
+type StateFact struct {
+	State     string
+	EnteredAt time.Time
+}
+
+type StageTime struct {
+	Stage Stage
+	Time  time.Duration
+}
+
+type StepTime struct {
+	Step     string
+	Runs     int
+	Time     time.Duration
+	SpendUSD float64
+}
+
+type Breakdown struct {
+	Tickets      int
+	Stages       []StageTime
+	Steps        []StepTime
+	BetweenSteps time.Duration
+	Unrecorded   int // merged tickets with no stage history
+}
+
+type span struct{ from, to time.Time }
+
+func (s span) within(o span) span {
+	if o.from.After(s.from) {
+		s.from = o.from
+	}
+	if o.to.Before(s.to) {
+		s.to = o.to
+	}
+	return s
+}
+
+func (s span) length() time.Duration { return max(s.to.Sub(s.from), 0) }
+
+func deriveBreakdown(f TicketFacts, stageOf map[string]Stage) option.Option[Breakdown] {
+	merged, ok := f.MergedAt.Get()
+	if !ok {
+		return option.None[Breakdown]()
+	}
+	launched, ok := f.LaunchedAt.Get()
+	if !ok || len(f.States) == 0 {
+		return option.Some(Breakdown{Unrecorded: 1})
+	}
+	b := Breakdown{Tickets: 1}
+	building := b.addStages(f.States, span{launched, merged}, stageOf)
+	b.addSteps(f.Runs, building)
+	return option.Some(b)
+}
+
+func (b *Breakdown) addStages(history []StateFact, life span, stageOf map[string]Stage) []span {
+	states := slices.Clone(history)
+	slices.SortStableFunc(states, func(a, c StateFact) int { return a.EnteredAt.Compare(c.EnteredAt) })
+
+	var building []span
+	for i, s := range states {
+		held := span{s.EnteredAt, life.to}
+		if i == 0 && life.from.Before(held.from) {
+			held.from = life.from
+		}
+		if i+1 < len(states) {
+			held.to = states[i+1].EnteredAt
+		}
+		held = held.within(life)
+		if held.length() == 0 {
+			continue
+		}
+		stage, known := stageOf[s.State]
+		if !known {
+			stage = Stage{Key: s.State, Label: s.State}
+		}
+		if stage.Key == BuildingStageKey {
+			building = append(building, held)
+		}
+		at := slices.IndexFunc(b.Stages, func(t StageTime) bool { return t.Stage.Key == stage.Key })
+		if at < 0 {
+			at = len(b.Stages)
+			b.Stages = append(b.Stages, StageTime{Stage: stage})
+		}
+		b.Stages[at].Time += held.length()
+	}
+	return building
+}
+
+func (b *Breakdown) addSteps(all []RunFact, building []span) {
+	runs := slices.Clone(all)
+	slices.SortStableFunc(runs, func(a, c RunFact) int { return a.StartedAt.Compare(c.StartedAt) })
+
+	for _, s := range building {
+		b.BetweenSteps += s.length()
+	}
+	var counted time.Time
+	for _, run := range runs {
+		name := cmp.Or(run.Step, run.Kind)
+		at := slices.IndexFunc(b.Steps, func(t StepTime) bool { return t.Step == name })
+		if at < 0 {
+			at = len(b.Steps)
+			b.Steps = append(b.Steps, StepTime{Step: name})
+		}
+		b.Steps[at].Runs++
+		b.Steps[at].SpendUSD += run.WeightUSD
+		if run.StartedAt.IsZero() {
+			continue
+		}
+		ran := span{run.StartedAt, run.EndedAt}
+		if counted.After(ran.from) {
+			ran.from = counted
+		}
+		for _, s := range building {
+			spent := ran.within(s).length()
+			b.Steps[at].Time += spent
+			b.BetweenSteps -= spent
+		}
+		if run.EndedAt.After(counted) {
+			counted = run.EndedAt
+		}
+	}
+}

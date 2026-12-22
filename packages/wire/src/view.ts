@@ -1400,18 +1400,13 @@ export interface SessionRef {
   n: string;
   run: plan.RunID;
 }
-export interface StageTime {
-  name: string;
-  time: string;
-}
 export interface SessionInsights {
   figures: viewkit.Figure[];
   chart_src: string;
   spent: boolean;
   tools: ToolBar[];
   tool_calls: number /* int */;
-  stages: insights.StageRow[];
-  stage_times: StageTime[];
+  breakdown: Option<insights.BreakdownView>;
   runs: RunRow[];
 }
 export interface RunRow {

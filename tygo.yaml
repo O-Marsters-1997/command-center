@@ -70,6 +70,7 @@ type_mappings:
   viewkit.EmptyState: "viewkit.EmptyState"
   viewkit.LaunchFeature: "viewkit.LaunchFeature"
   insights.StageRow: "insights.StageRow"
+  insights.BreakdownView: "insights.BreakdownView"
   transcripts.LogLine: "transcripts.LogLine"
   transcripts.Check: "transcripts.Check"
   transcripts.LogFilter: "transcripts.LogFilter"
