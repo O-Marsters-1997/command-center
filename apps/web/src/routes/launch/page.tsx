@@ -170,7 +170,7 @@ function StepPick(props: {
           name={props.name}
           label={props.label}
           value={props.value}
-          valueSuffix={props.suffix}
+          valueSuffix={props.suffix ?? ""}
           options={props.options}
         />
       </span>
