@@ -15,6 +15,22 @@ const (
 	toPark = "park"
 )
 
+type RouteError struct {
+	Step, Route, Reason string
+	Planner             bool
+}
+
+func (e *RouteError) Error() string {
+	msg := "step " + e.Step
+	if e.Planner {
+		msg = "planner " + msg
+	}
+	if e.Route != "" {
+		msg += ": route " + e.Route
+	}
+	return msg + ": " + e.Reason
+}
+
 type documentV2 struct {
 	APIVersion string                      `yaml:"apiVersion"`
 	Kind       string                      `yaml:"kind"`
@@ -156,10 +172,12 @@ func (d documentV2) validate() error {
 		for _, s := range p.Steps {
 			if len(s.Verdicts) > 0 {
 				v := s.Verdicts[0]
-				return fmt.Errorf("planner step %s: route %s -> %s: a planner step takes no verdicts", s.Name, v.Name, v.To)
+				return &RouteError{
+					Step: s.Name, Route: v.Name + " -> " + v.To, Reason: "a planner step takes no verdicts", Planner: true,
+				}
 			}
 			if s.Judges != "" {
-				return fmt.Errorf("planner step %s: a planner step judges nothing", s.Name)
+				return &RouteError{Step: s.Name, Reason: "a planner step judges nothing", Planner: true}
 			}
 		}
 	}
@@ -181,13 +199,13 @@ func (d documentV2) validate() error {
 func (s StepDocV2) validate(steps map[string]bool) error {
 	switch {
 	case s.Name == toDone || s.Name == toPark:
-		return fmt.Errorf("step %s: %s is a reserved word", s.Name, s.Name)
+		return &RouteError{Step: s.Name, Reason: s.Name + " is a reserved word"}
 	case !slices.Contains([]workflow.Judges{
 		workflow.JudgesNothing, workflow.JudgesCommit, workflow.JudgesChange,
 	}, workflow.Judges(s.Judges)):
-		return fmt.Errorf("step %s: judges %q is not commit or change", s.Name, s.Judges)
+		return &RouteError{Step: s.Name, Reason: fmt.Sprintf("judges %q is not commit or change", s.Judges)}
 	case len(s.Verdicts) == 0:
-		return fmt.Errorf("step %s lists no verdicts", s.Name)
+		return &RouteError{Step: s.Name, Reason: "lists no verdicts"}
 	}
 	listed := make(map[string]bool, len(s.Verdicts))
 	routes := make([]string, len(s.Verdicts))
@@ -195,18 +213,20 @@ func (s StepDocV2) validate(steps map[string]bool) error {
 		routes[i] = v.Name + " -> " + v.To
 		switch {
 		case v.Name == "":
-			return fmt.Errorf("step %s: route %s has no verdict name", s.Name, routes[i])
+			return &RouteError{Step: s.Name, Route: routes[i], Reason: "has no verdict name"}
 		case listed[v.Name]:
-			return fmt.Errorf("step %s: route %s repeats verdict %s", s.Name, routes[i], v.Name)
+			return &RouteError{Step: s.Name, Route: routes[i], Reason: "repeats verdict " + v.Name}
 		case v.To != toDone && v.To != toPark && !steps[v.To]:
-			return fmt.Errorf("step %s: route %s names no step", s.Name, routes[i])
+			return &RouteError{Step: s.Name, Route: routes[i], Reason: "names no step"}
 		}
 		listed[v.Name] = true
 	}
 	passFail := len(listed) == 2 && listed[string(workflow.VerdictPassed)] && listed[string(workflow.VerdictFailed)]
 	if s.Command != "" && !passFail {
-		return fmt.Errorf("step %s: a command step lists exactly the verdicts passed and failed, got routes %s",
-			s.Name, strings.Join(routes, ", "))
+		return &RouteError{
+			Step: s.Name, Route: strings.Join(routes, ", "),
+			Reason: "a command step lists exactly the verdicts passed and failed",
+		}
 	}
 	return nil
 }
@@ -232,7 +252,7 @@ func (f FactoryDocV2) validateReachable() error {
 	}
 	for _, s := range f.Steps {
 		if !reached[s.Name] {
-			return fmt.Errorf("step %s: no route or input reaches it", s.Name)
+			return &RouteError{Step: s.Name, Reason: "no route or input reaches it"}
 		}
 	}
 	return nil

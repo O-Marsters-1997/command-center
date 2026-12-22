@@ -1,6 +1,7 @@
 package derive_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -64,53 +65,61 @@ func TestParse_routes(t *testing.T) {
 		}
 	})
 
-	t.Run("refusals name the step and the route", func(t *testing.T) {
+	t.Run("a step only a route reaches is not refused", func(t *testing.T) {
 		t.Parallel()
+		if _, err := derive.Parse([]byte(strings.Replace(docV2, "redCI: fix", "redCI: check", 1)), nil); err != nil {
+			t.Errorf("Parse() = %v, want nil", err)
+		}
+	})
 
+	t.Run("a step refusal names the step and the route", func(t *testing.T) {
+		t.Parallel()
+		planner := "planner:\n  steps:\n    - name: plan\n      verdicts: [{name: ok, to: done}]\nfactory:"
+		cycle := "{name: fixed, to: check}\n    - name: a\n      verdicts: [{name: ok, to: b}]\n" +
+			"    - name: b\n      verdicts: [{name: ok, to: a}]"
 		tests := []struct {
-			name, old, new string
-			want           []string
+			name, old, new, step, route string
 		}{
-			{"unknown step", "to: fix}", "to: nope}", []string{"step check", "failed -> nope"}},
-			{"unreached step", "redCI: fix", "redCI: check", nil},
+			{"unknown step", "to: fix}", "to: nope}", "check", "failed -> nope"},
+			{"unreached cycle", "{name: fixed, to: check}", cycle, "a", ""},
+			{"command missing failed", "        - {name: failed, to: fix}\n", "", "check", "passed -> done"},
 			{
-				"unreached cycle", "{name: fixed, to: check}",
-				"{name: fixed, to: check}\n    - name: a\n      verdicts: [{name: ok, to: b}]\n" +
-					"    - name: b\n      verdicts: [{name: ok, to: a}]",
-				[]string{"step a"},
+				"command extra verdict", "to: fix}", "to: fix}\n        - {name: odd, to: park}",
+				"check", "passed -> done, failed -> fix, odd -> park",
 			},
-			{"command missing failed", "        - {name: failed, to: fix}\n", "", []string{"step check", "passed -> done"}},
-			{"command extra verdict", "to: fix}", "to: fix}\n        - {name: odd, to: park}", []string{"step check", "odd -> park"}},
-			{
-				"planner verdicts", "factory:", "planner:\n  steps:\n    - name: plan\n" +
-					"      verdicts: [{name: ok, to: done}]\nfactory:",
-				[]string{"planner step plan", "ok -> done"},
-			},
-			{"repeated verdict", "name: blocked", "name: done", []string{"step implement", "done -> park"}},
-			{"no verdicts", "      verdicts:\n        - {name: fixed, to: check}\n", "", []string{"step fix"}},
-			{"reserved step name", "name: implement\n", "name: park\n", []string{"step park"}},
-			{"bad judges", "judges: commit", "judges: vibes", []string{"step check", "vibes"}},
-			{"unknown input", "messages: implement", "messages: nope", []string{"inputs.messages", "nope"}},
-			{"v1 field", "  pullRequest: implement\n", "  onFailure: fix\n", []string{"onFailure"}},
+			{"planner verdicts", "factory:", planner, "plan", "ok -> done"},
+			{"repeated verdict", "name: blocked", "name: done", "implement", "done -> park"},
+			{"no verdicts", "      verdicts:\n        - {name: fixed, to: check}\n", "", "fix", ""},
+			{"reserved step name", "name: implement\n", "name: park\n", "park", ""},
+			{"bad judges", "judges: commit", "judges: vibes", "check", ""},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()
-				doc := strings.Replace(docV2, tt.old, tt.new, 1)
-				_, err := derive.Parse([]byte(doc), nil)
-				if tt.want == nil {
-					if err != nil {
-						t.Errorf("Parse() = %v, want nil: fix is still reached by check's route", err)
-					}
-					return
+				_, err := derive.Parse([]byte(strings.Replace(docV2, tt.old, tt.new, 1)), nil)
+				var refused *derive.RouteError
+				if !errors.As(err, &refused) {
+					t.Fatalf("Parse() = %v, want a *RouteError", err)
 				}
-				if err == nil {
-					t.Fatal("Parse() = nil error, want a refusal")
+				if refused.Step != tt.step || refused.Route != tt.route {
+					t.Errorf("Parse() names step %q, route %q, want %q, %q", refused.Step, refused.Route, tt.step, tt.route)
 				}
-				for _, part := range tt.want {
-					if !strings.Contains(err.Error(), part) {
-						t.Errorf("Parse() = %q, want it to name %q", err, part)
-					}
+			})
+		}
+	})
+
+	t.Run("other invalid documents are refused", func(t *testing.T) {
+		t.Parallel()
+		tests := []struct{ name, old, new string }{
+			{"unknown input", "messages: implement", "messages: nope"},
+			{"unknown pull request step", "pullRequest: implement", "pullRequest: nope"},
+			{"v1 field", "  pullRequest: implement\n", "  onFailure: fix\n"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				if _, err := derive.Parse([]byte(strings.Replace(docV2, tt.old, tt.new, 1)), nil); err == nil {
+					t.Error("Parse() = nil error, want a refusal")
 				}
 			})
 		}
