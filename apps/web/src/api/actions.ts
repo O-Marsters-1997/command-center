@@ -1,4 +1,4 @@
-import type { LaunchModal, LaunchPreviewView, SettingSaved, SettingWrite } from "@cc/wire/view.ts";
+import type { LaunchModal, LaunchPreviewView, LaunchStep, SettingSaved, SettingWrite } from "@cc/wire/view.ts";
 import { createSignal } from "solid-js";
 import { verbFailure } from "../lib/failure.ts";
 import { get, post, postJson, request } from "./client.ts";
@@ -14,14 +14,21 @@ export const postUndo = async (fields: Record<string, string>) => void (await po
 
 export const postLaunch = async (body: URLSearchParams) => void (await post("/api/launch", body));
 
+export const choiceField = (workflow: string, step: LaunchStep, model = step.model, effort = step.effort) =>
+  `${workflow} ${model} ${effort} ${step.step}`;
+
+export async function fetchLaunchWorkflows(query: string, workflow: string) {
+  const modal = await get<LaunchModal>(`/api/launch/candidates?${query}&workflow=${encodeURIComponent(workflow)}`);
+  return modal.launches;
+}
+
 export async function launchWithDefaults(feature: string) {
   const modal = await get<LaunchModal>(`/api/launch/candidates?feature=${encodeURIComponent(feature)}`);
   if (!modal.launchable) throw new Error(`${feature} has nothing to launch.`);
-  const body = new URLSearchParams([
-    ["model", modal.default_model],
-    ["effort", ""],
-    ["workflow", ""],
-  ]);
+  const body = new URLSearchParams([["workflow", ""]]);
+  for (const w of modal.launches) {
+    for (const step of w.steps) body.append("choice", choiceField(w.name, step));
+  }
   for (const c of modal.candidates.filter((c) => c.launchable)) {
     body.append("ticket", c.url);
     body.append("hash", `${c.url} ${c.prompt_hash}`);
