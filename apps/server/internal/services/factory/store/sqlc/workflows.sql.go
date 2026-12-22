@@ -55,8 +55,52 @@ func (q *Queries) CurrentWorkflowRevision(ctx context.Context, name string) (Cur
 	return i, err
 }
 
+const currentWorkflowRoutes = `-- name: CurrentWorkflowRoutes :many
+SELECT t.workflow, t.step, t.verdict, t.kind, t.to_step, t.commits
+FROM workflow_routes t
+JOIN workflows w ON w.name = t.workflow AND w.revision = t.revision
+ORDER BY t.workflow, t.step, t.position
+LIMIT 100000
+`
+
+type CurrentWorkflowRoutesRow struct {
+	Workflow string
+	Step     string
+	Verdict  string
+	Kind     string
+	ToStep   pgtype.Text
+	Commits  bool
+}
+
+func (q *Queries) CurrentWorkflowRoutes(ctx context.Context) ([]CurrentWorkflowRoutesRow, error) {
+	rows, err := q.db.Query(ctx, currentWorkflowRoutes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CurrentWorkflowRoutesRow
+	for rows.Next() {
+		var i CurrentWorkflowRoutesRow
+		if err := rows.Scan(
+			&i.Workflow,
+			&i.Step,
+			&i.Verdict,
+			&i.Kind,
+			&i.ToStep,
+			&i.Commits,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const currentWorkflowSteps = `-- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.section, s.position
@@ -73,6 +117,7 @@ type CurrentWorkflowStepsRow struct {
 	Prompt   pgtype.Text
 	Writes   bool
 	Resumes  bool
+	Judges   pgtype.Text
 }
 
 func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowStepsRow, error) {
@@ -94,6 +139,7 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 			&i.Prompt,
 			&i.Writes,
 			&i.Resumes,
+			&i.Judges,
 		); err != nil {
 			return nil, err
 		}
@@ -106,7 +152,8 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 }
 
 const currentWorkflows = `-- name: CurrentWorkflows :many
-SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request
+SELECT w.name, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
+    r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
 ORDER BY w.name
@@ -114,13 +161,17 @@ LIMIT 1000
 `
 
 type CurrentWorkflowsRow struct {
-	Name         string
-	Revision     int32
-	Hash         string
-	MaxFixRounds int32
-	OnFailure    pgtype.Text
-	Messages     pgtype.Text
-	PullRequest  pgtype.Text
+	Name               string
+	Revision           int32
+	Hash               string
+	MaxFixRounds       int32
+	OnFailure          pgtype.Text
+	Messages           pgtype.Text
+	PullRequest        pgtype.Text
+	Format             string
+	RedCiStep          pgtype.Text
+	ReviewCommentsStep pgtype.Text
+	ConflictsStep      pgtype.Text
 }
 
 func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, error) {
@@ -140,6 +191,10 @@ func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, 
 			&i.OnFailure,
 			&i.Messages,
 			&i.PullRequest,
+			&i.Format,
+			&i.RedCiStep,
+			&i.ReviewCommentsStep,
+			&i.ConflictsStep,
 		); err != nil {
 			return nil, err
 		}
@@ -169,21 +224,27 @@ func (q *Queries) DeleteBinding(ctx context.Context, arg DeleteBindingParams) (i
 }
 
 const insertWorkflowRevision = `-- name: InsertWorkflowRevision :exec
-INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, pull_request, source, created_at)
+INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, pull_request, source, created_at,
+    format, red_ci_step, review_comments_step, conflicts_step)
 VALUES ($1, $2, $3, $4,
-    $5, $6, $7, $8, $9)
+    $5, $6, $7, $8, $9,
+    $10, $11, $12, $13)
 `
 
 type InsertWorkflowRevisionParams struct {
-	Workflow     string
-	Revision     int32
-	Hash         string
-	MaxFixRounds int32
-	OnFailure    pgtype.Text
-	Messages     pgtype.Text
-	PullRequest  pgtype.Text
-	Source       string
-	CreatedAt    pgtype.Timestamptz
+	Workflow           string
+	Revision           int32
+	Hash               string
+	MaxFixRounds       int32
+	OnFailure          pgtype.Text
+	Messages           pgtype.Text
+	PullRequest        pgtype.Text
+	Source             string
+	CreatedAt          pgtype.Timestamptz
+	Format             string
+	RedCiStep          pgtype.Text
+	ReviewCommentsStep pgtype.Text
+	ConflictsStep      pgtype.Text
 }
 
 func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflowRevisionParams) error {
@@ -197,14 +258,49 @@ func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflow
 		arg.PullRequest,
 		arg.Source,
 		arg.CreatedAt,
+		arg.Format,
+		arg.RedCiStep,
+		arg.ReviewCommentsStep,
+		arg.ConflictsStep,
+	)
+	return err
+}
+
+const insertWorkflowRoute = `-- name: InsertWorkflowRoute :exec
+INSERT INTO workflow_routes (workflow, revision, step, position, verdict, kind, to_step, commits)
+VALUES ($1, $2, $3, $4, $5, $6,
+    $7, $8)
+`
+
+type InsertWorkflowRouteParams struct {
+	Workflow string
+	Revision int32
+	Step     string
+	Position int32
+	Verdict  string
+	Kind     string
+	ToStep   pgtype.Text
+	Commits  bool
+}
+
+func (q *Queries) InsertWorkflowRoute(ctx context.Context, arg InsertWorkflowRouteParams) error {
+	_, err := q.db.Exec(ctx, insertWorkflowRoute,
+		arg.Workflow,
+		arg.Revision,
+		arg.Step,
+		arg.Position,
+		arg.Verdict,
+		arg.Kind,
+		arg.ToStep,
+		arg.Commits,
 	)
 	return err
 }
 
 const insertWorkflowStep = `-- name: InsertWorkflowStep :exec
-INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, tools, prompt, writes, resumes)
+INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, tools, prompt, writes, resumes, judges)
 VALUES ($1, $2, $3, $4, $5, $6,
-    $7, $8::text[], $9, $10, $11)
+    $7, $8::text[], $9, $10, $11, $12)
 `
 
 type InsertWorkflowStepParams struct {
@@ -219,6 +315,7 @@ type InsertWorkflowStepParams struct {
 	Prompt   pgtype.Text
 	Writes   bool
 	Resumes  bool
+	Judges   pgtype.Text
 }
 
 func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStepParams) error {
@@ -234,6 +331,7 @@ func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStep
 		arg.Prompt,
 		arg.Writes,
 		arg.Resumes,
+		arg.Judges,
 	)
 	return err
 }
@@ -269,8 +367,55 @@ func (q *Queries) UpsertWorkflow(ctx context.Context, arg UpsertWorkflowParams) 
 	return err
 }
 
+const workflowRevisionRoutes = `-- name: WorkflowRevisionRoutes :many
+SELECT t.workflow, t.revision, t.step, t.verdict, t.kind, t.to_step, t.commits
+FROM workflow_routes t
+JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
+  ON t.workflow = q.name AND t.revision = q.revision
+ORDER BY t.workflow, t.revision, t.step, t.position
+LIMIT 100000
+`
+
+type WorkflowRevisionRoutesRow struct {
+	Workflow string
+	Revision int32
+	Step     string
+	Verdict  string
+	Kind     string
+	ToStep   pgtype.Text
+	Commits  bool
+}
+
+func (q *Queries) WorkflowRevisionRoutes(ctx context.Context, refs []byte) ([]WorkflowRevisionRoutesRow, error) {
+	rows, err := q.db.Query(ctx, workflowRevisionRoutes, refs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkflowRevisionRoutesRow
+	for rows.Next() {
+		var i WorkflowRevisionRoutesRow
+		if err := rows.Scan(
+			&i.Workflow,
+			&i.Revision,
+			&i.Step,
+			&i.Verdict,
+			&i.Kind,
+			&i.ToStep,
+			&i.Commits,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const workflowRevisionSteps = `-- name: WorkflowRevisionSteps :many
-SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
 FROM workflow_steps s
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
@@ -289,6 +434,7 @@ type WorkflowRevisionStepsRow struct {
 	Prompt   pgtype.Text
 	Writes   bool
 	Resumes  bool
+	Judges   pgtype.Text
 }
 
 func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]WorkflowRevisionStepsRow, error) {
@@ -311,6 +457,7 @@ func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]Wor
 			&i.Prompt,
 			&i.Writes,
 			&i.Resumes,
+			&i.Judges,
 		); err != nil {
 			return nil, err
 		}
@@ -323,7 +470,8 @@ func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]Wor
 }
 
 const workflowRevisions = `-- name: WorkflowRevisions :many
-SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request
+SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
+    r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
 FROM workflow_revisions r
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON r.workflow = q.name AND r.revision = q.revision
@@ -331,13 +479,17 @@ LIMIT 1000
 `
 
 type WorkflowRevisionsRow struct {
-	Workflow     string
-	Revision     int32
-	Hash         string
-	MaxFixRounds int32
-	OnFailure    pgtype.Text
-	Messages     pgtype.Text
-	PullRequest  pgtype.Text
+	Workflow           string
+	Revision           int32
+	Hash               string
+	MaxFixRounds       int32
+	OnFailure          pgtype.Text
+	Messages           pgtype.Text
+	PullRequest        pgtype.Text
+	Format             string
+	RedCiStep          pgtype.Text
+	ReviewCommentsStep pgtype.Text
+	ConflictsStep      pgtype.Text
 }
 
 func (q *Queries) WorkflowRevisions(ctx context.Context, refs []byte) ([]WorkflowRevisionsRow, error) {
@@ -357,6 +509,10 @@ func (q *Queries) WorkflowRevisions(ctx context.Context, refs []byte) ([]Workflo
 			&i.OnFailure,
 			&i.Messages,
 			&i.PullRequest,
+			&i.Format,
+			&i.RedCiStep,
+			&i.ReviewCommentsStep,
+			&i.ConflictsStep,
 		); err != nil {
 			return nil, err
 		}

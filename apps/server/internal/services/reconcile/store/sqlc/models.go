@@ -244,15 +244,30 @@ type Workflow struct {
 }
 
 type WorkflowRevision struct {
-	Workflow     string
-	Revision     int32
-	Hash         string
-	MaxFixRounds int32
-	OnFailure    sql.NullString
-	Source       string
-	CreatedAt    time.Time
-	Messages     sql.NullString
-	PullRequest  sql.NullString
+	Workflow           string
+	Revision           int32
+	Hash               string
+	MaxFixRounds       int32
+	OnFailure          sql.NullString
+	Source             string
+	CreatedAt          time.Time
+	Messages           sql.NullString
+	PullRequest        sql.NullString
+	Format             string
+	RedCiStep          sql.NullString
+	ReviewCommentsStep sql.NullString
+	ConflictsStep      sql.NullString
+}
+
+type WorkflowRoute struct {
+	Workflow string
+	Revision int32
+	Step     string
+	Position int32
+	Verdict  string
+	Kind     string
+	ToStep   sql.NullString
+	Commits  bool
 }
 
 type WorkflowStep struct {
@@ -267,4 +282,5 @@ type WorkflowStep struct {
 	Writes   bool
 	Resumes  bool
 	Section  string
+	Judges   sql.NullString
 }

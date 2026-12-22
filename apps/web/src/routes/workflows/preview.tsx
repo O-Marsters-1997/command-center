@@ -24,8 +24,14 @@ function Body(props: { page: WorkflowPreview }) {
         <DescriptionList>
           <dt>Max fix rounds</dt>
           <dd>{props.page.rules.max_fix_rounds}</dd>
-          <dt>On failure</dt>
-          <dd>{props.page.rules.on_failure || "none"}</dd>
+          <dt>Red CI</dt>
+          <dd>{props.page.rules.red_ci || "none"}</dd>
+          <dt>Review comments</dt>
+          <dd>{props.page.rules.review_comments || "none"}</dd>
+          <dt>Conflicts</dt>
+          <dd>{props.page.rules.conflicts || "none"}</dd>
+          <dt>Messages</dt>
+          <dd>{props.page.rules.messages || "none"}</dd>
         </DescriptionList>
       </section>
       <section class="mb-6" aria-labelledby="wf-steps">
@@ -38,10 +44,24 @@ function Body(props: { page: WorkflowPreview }) {
               <li class="px-3.5 py-2 text-sm not-first:border-t not-first:border-border-soft" data-step={step().name}>
                 <span class="font-medium">{step().name}</span>
                 <span class="ml-2 text-xs text-muted">
-                  {[step().command, step().model, step().tools.join(", "), step().writes ? "writes" : ""]
+                  {[step().command, step().model, step().tools.join(", "), step().judges && `judges ${step().judges}`]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
+                <Show when={step().routes.length}>
+                  <ul class="m-0 mt-1 list-none p-0 text-xs" aria-label={`Routes of ${step().name}`}>
+                    <For each={step().routes} keyed={false}>
+                      {(route) => (
+                        <li data-verdict={route().verdict}>
+                          {route().verdict} → {route().to}
+                          <Show when={route().commits}>
+                            <span class="text-muted"> · commits</span>
+                          </Show>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
               </li>
             )}
           </For>

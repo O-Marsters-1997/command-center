@@ -1649,17 +1649,25 @@ export interface WorkflowPreview {
   rules: WorkflowRulesView;
   diff: string;
 }
+export interface RouteView {
+  verdict: string;
+  to: string;
+  commits: boolean;
+}
 export interface WorkflowStepView {
   name: string;
   command: string;
   model: string;
   tools: string[];
   prompt: string;
-  writes: boolean;
   resumes: boolean;
+  judges: string;
+  routes: RouteView[];
 }
 export interface WorkflowRulesView {
   max_fix_rounds: number /* int */;
-  on_failure: string;
+  red_ci: string;
+  review_comments: string;
+  conflicts: string;
   messages: string;
 }

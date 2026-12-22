@@ -34,6 +34,8 @@ type Step struct {
 	Prompt  string      `json:",omitempty"`
 	Writes  bool        `json:",omitempty"`
 	Resumes bool        `json:",omitempty"`
+	Judges  Judges      `json:",omitempty"`
+	Routes  []Route     `json:",omitempty"`
 }
 
 type Workflow struct {
@@ -45,6 +47,8 @@ type Workflow struct {
 	OnFailure    option.Option[StepName]
 	Messages     StepName `json:",omitempty"`
 	PullRequest  option.Option[StepName]
+	Format       Format `json:",omitempty"`
+	Inputs       Inputs `json:",omitzero"`
 }
 
 type StepEvidence struct {
