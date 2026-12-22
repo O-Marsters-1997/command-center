@@ -253,54 +253,52 @@ func TestStore_InsertCutFailedRun(t *testing.T) {
 	}
 }
 
-func TestStore_PassRuns_Input(t *testing.T) {
+func TestStore_PassRuns(t *testing.T) {
 	t.Parallel()
-	store := openStore(t)
-	seedOneTicket(t, store)
-	skeleton := storepkg.RunSkeleton{
-		Ticket: "sandbox://CC-1", Kind: derive.RunKindAgent, PromptHash: "hash-1", Workflow: defaultRef, Step: "implement",
-		Session: storepkg.RunSession{StartNew: true},
-		Input:   workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
-	}
-	if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
-		t.Fatalf("InsertSessionRunSkeleton: %v", err)
-	}
-
-	passes, err := store.PassRuns(t.Context())
-	if err != nil {
-		t.Fatalf("PassRuns: %v", err)
-	}
-	got := passes["sandbox://CC-1"]
-	if len(got) != 1 || got[0].Input != workflow.InputReviewComments || got[0].InputKey != "review-1" {
-		t.Errorf("PassRuns()[CC-1] = %+v, want one run with input review_comments keyed review-1", got)
-	}
-}
-
-func TestStore_PassRuns_Cause(t *testing.T) {
-	t.Parallel()
-	store := openStore(t)
-	seedOneTicket(t, store)
-	red := workflow.Cause{Kind: workflow.CauseInput, Input: workflow.InputCILog}
-	for _, skeleton := range []storepkg.RunSkeleton{
-		{Step: "fix", Input: workflow.Input{Kind: workflow.InputCILog, Key: "tip"}, Cause: red},
-		{Step: "check", Cause: red},
-		{Step: "review", Cause: red},
-	} {
-		skeleton.Ticket, skeleton.Kind, skeleton.Workflow = "sandbox://CC-1", derive.RunKindAgent, defaultRef
-		if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
-			t.Fatalf("InsertSessionRunSkeleton(%s): %v", skeleton.Step, err)
+	passRuns := func(t *testing.T, skeletons ...storepkg.RunSkeleton) []workflow.StepRun {
+		t.Helper()
+		store := openStore(t)
+		seedOneTicket(t, store)
+		for _, skeleton := range skeletons {
+			skeleton.Ticket, skeleton.Kind, skeleton.Workflow = "sandbox://CC-1", derive.RunKindAgent, defaultRef
+			if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
+				t.Fatalf("InsertSessionRunSkeleton(%s): %v", skeleton.Step, err)
+			}
 		}
+		passes, err := store.PassRuns(t.Context())
+		if err != nil {
+			t.Fatalf("PassRuns: %v", err)
+		}
+		return passes["sandbox://CC-1"]
 	}
 
-	passes, err := store.PassRuns(t.Context())
-	if err != nil {
-		t.Fatalf("PassRuns: %v", err)
-	}
-	for _, run := range passes["sandbox://CC-1"] {
-		if run.Cause != red {
-			t.Errorf("PassRuns() %s cause = %+v, want %+v", run.Step, run.Cause, red)
+	t.Run("input", func(t *testing.T) {
+		t.Parallel()
+		got := passRuns(t, storepkg.RunSkeleton{
+			Step: "implement", Input: workflow.Input{Kind: workflow.InputReviewComments, Key: "review-1"},
+		})
+		if len(got) != 1 || got[0].Input != workflow.InputReviewComments || got[0].InputKey != "review-1" {
+			t.Errorf("PassRuns()[CC-1] = %+v, want one run with input review_comments keyed review-1", got)
 		}
-	}
+	})
+
+	t.Run("later runs keep the input that caused them", func(t *testing.T) {
+		t.Parallel()
+		red := workflow.Cause{Kind: workflow.CauseInput, Input: workflow.InputCILog}
+		got := passRuns(t,
+			storepkg.RunSkeleton{Step: "fix", Input: workflow.Input{Kind: workflow.InputCILog, Key: "tip"}, Cause: red},
+			storepkg.RunSkeleton{Step: "check", Cause: red},
+			storepkg.RunSkeleton{Step: "review", Cause: red},
+		)
+		if len(got) != 3 {
+			t.Fatalf("PassRuns()[CC-1] = %d runs, want 3", len(got))
+		}
+		for _, run := range got {
+			if run.Cause != red {
+				t.Errorf("PassRuns() %s cause = %+v, want %+v", run.Step, run.Cause, red)
+			}
+		}
+	})
 }
 
 func TestStore_ConsumeVerbIntent(t *testing.T) {
