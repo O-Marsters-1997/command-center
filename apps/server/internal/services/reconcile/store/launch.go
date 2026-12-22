@@ -16,7 +16,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
 )
 
-const maxLaunchMemberships = 5000
+const (
+	maxLaunchMemberships = 5000
+	maxLaunchStepChoices = 10 * maxLaunchMemberships
+)
 
 type launchPayload struct {
 	PromptHash string                `json:"prompt_hash"`
@@ -179,7 +182,7 @@ func insertStepChoices(ctx context.Context, q *sqlc.Queries, launchID int64, cho
 }
 
 func (s *Store) stepChoices(ctx context.Context) (map[int64][]workflow.StepChoice, error) {
-	rows, err := s.q.ListLaunchStepChoices(ctx, maxLaunchMemberships)
+	rows, err := s.q.ListLaunchStepChoices(ctx, maxLaunchStepChoices)
 	if err != nil {
 		return nil, fmt.Errorf("select launch step choices: %w", err)
 	}
