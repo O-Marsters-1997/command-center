@@ -11,6 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/git/gittest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -124,6 +125,29 @@ func TestWorkflowPass(t *testing.T) {
 	creates := f.Forge.Calls("CreatePR")
 	if len(creates) != 1 || creates[0].Title != "Add a and b" || creates[0].Body != "Adds a.go and b.go." {
 		t.Errorf("CreatePR calls = %+v, want one titled and bodied from the pr handoff", creates)
+	}
+	passes, err := f.Store.PassRuns(t.Context())
+	if err != nil {
+		t.Fatalf("PassRuns(): %v", err)
+	}
+	round := reconcile.Cause{Kind: workflow.CauseRound, Step: "check", Verdict: reconcile.VerdictFailed}
+	for _, i := range []int{4, 5} {
+		if run := passes[derive.TicketURL(url)][i]; run.Cause != round {
+			t.Errorf("run %d (%s) cause = %+v, want %+v", i+1, run.Step, run.Cause, round)
+		}
+	}
+
+	reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
+		Ticket: url, Verb: derive.VerbFollowUp, Payload: "rename b", At: testAt,
+	})
+	tick(t)
+	runs, err := f.Store.TraceRuns(t.Context(), url)
+	if err != nil {
+		t.Fatalf("TraceRuns(): %v", err)
+	}
+	first, last := runs[0], runs[len(runs)-1]
+	if last.Cause.Kind != workflow.CauseInput || last.LaunchID != first.LaunchID {
+		t.Errorf("follow-up cause %q launch %d, want input on launch %d", last.Cause.Kind, last.LaunchID, first.LaunchID)
 	}
 }
 

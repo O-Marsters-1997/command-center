@@ -48,6 +48,7 @@ type RunSkeleton struct {
 	Input    workflow.Input
 	LaunchID int64
 	Round    int
+	Cause    workflow.Cause
 }
 
 type Spawn struct {

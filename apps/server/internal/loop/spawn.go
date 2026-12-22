@@ -36,6 +36,7 @@ type spawnSpec struct {
 	input                            reconcile.Input
 	launchID                         int64
 	round                            int
+	cause                            reconcile.Cause
 }
 
 func (spec spawnSpec) session() reconcile.RunSession {
@@ -56,7 +57,7 @@ func (s start) spec(
 		ticket: ticket, worktree: worktree, baseline: baseline, hash: hash,
 		kind: derive.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass),
 		workflow: s.workflow, step: s.step, command: s.command, input: s.input,
-		launchID: s.launchID, round: s.round,
+		launchID: s.launchID, round: s.round, cause: s.cause,
 	}
 }
 
@@ -150,7 +151,7 @@ func (l *Loop) spawnRun(ctx context.Context, t *tick, spec spawnSpec) (id derive
 	id, sessionID, err := l.reconcile.InsertSessionRunSkeleton(ctx, reconcile.RunSkeleton{
 		Ticket: ticket.URL, Kind: spec.kind, BaselineSHA: spec.baseline, PromptHash: spec.hash,
 		Choice: spec.choice, Session: spec.session(), Step: spec.step.Name, Workflow: spec.workflow.Ref, Input: spec.input,
-		LaunchID: spec.launchID, Round: spec.round,
+		LaunchID: spec.launchID, Round: spec.round, Cause: spec.cause,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("insert run skeleton for %s: %w", ticket.URL, err)

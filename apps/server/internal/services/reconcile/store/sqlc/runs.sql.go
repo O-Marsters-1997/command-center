@@ -115,13 +115,14 @@ func (q *Queries) InsertCutFailedRun(ctx context.Context, arg InsertCutFailedRun
 }
 
 const insertRunSkeleton = `-- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, input_kind, input_key, launch_id, round)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, input_kind, input_key, launch_id, round, cause_kind, cause_step, cause_verdict)
 VALUES (
   $1, $2, $3, $4,
   $5, $6, $7,
   CASE WHEN $8::boolean THEN gen_random_uuid() ELSE $9::text::uuid END,
   $10, $11, $12,
-  $13, $14, $15, $16
+  $13, $14, $15, $16,
+  $17, $18, $19
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id
 `
 
@@ -142,6 +143,9 @@ type InsertRunSkeletonParams struct {
 	InputKey         string
 	LaunchID         sql.NullInt64
 	Round            int32
+	CauseKind        sql.NullString
+	CauseStep        sql.NullString
+	CauseVerdict     sql.NullString
 }
 
 type InsertRunSkeletonRow struct {
@@ -167,6 +171,9 @@ func (q *Queries) InsertRunSkeleton(ctx context.Context, arg InsertRunSkeletonPa
 		arg.InputKey,
 		arg.LaunchID,
 		arg.Round,
+		arg.CauseKind,
+		arg.CauseStep,
+		arg.CauseVerdict,
 	)
 	var i InsertRunSkeletonRow
 	err := row.Scan(&i.ID, &i.SessionID)
@@ -462,24 +469,30 @@ const listPassRuns = `-- name: ListPassRuns :many
 SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last_message,
   (question IS NOT NULL)::boolean AS asked, input_kind, input_key,
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
-  COALESCE(baseline_sha, '')::text AS baseline_sha
+  COALESCE(baseline_sha, '')::text AS baseline_sha,
+  COALESCE(cause_kind, '')::text AS cause_kind,
+  COALESCE(cause_step, '')::text AS cause_step,
+  COALESCE(cause_verdict, '')::text AS cause_verdict
 FROM runs
 WHERE ticket_id IS NOT NULL ORDER BY id
 `
 
 type ListPassRunsRow struct {
-	ID          int64
-	TicketID    string
-	Step        string
-	ExitCode    sql.NullInt64
-	Commits     int32
-	Skipped     bool
-	LastMessage sql.NullString
-	Asked       bool
-	InputKind   string
-	InputKey    string
-	SessionID   string
-	BaselineSHA string
+	ID           int64
+	TicketID     string
+	Step         string
+	ExitCode     sql.NullInt64
+	Commits      int32
+	Skipped      bool
+	LastMessage  sql.NullString
+	Asked        bool
+	InputKind    string
+	InputKey     string
+	SessionID    string
+	BaselineSHA  string
+	CauseKind    string
+	CauseStep    string
+	CauseVerdict string
 }
 
 func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
@@ -504,6 +517,9 @@ func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
 			&i.InputKey,
 			&i.SessionID,
 			&i.BaselineSHA,
+			&i.CauseKind,
+			&i.CauseStep,
+			&i.CauseVerdict,
 		); err != nil {
 			return nil, err
 		}
@@ -937,7 +953,10 @@ const traceRuns = `-- name: TraceRuns :many
 SELECT id, step, workflow, workflow_revision, round,
   COALESCE(launch_id, 0)::bigint AS launch_id,
   COALESCE(verdict, '')::text AS verdict,
-  cost_usd, proc_started_at, ended_at
+  cost_usd, proc_started_at, ended_at, input_kind,
+  COALESCE(cause_kind, '')::text AS cause_kind,
+  COALESCE(cause_step, '')::text AS cause_step,
+  COALESCE(cause_verdict, '')::text AS cause_verdict
 FROM runs
 WHERE ticket_id = $1 AND kind IN ('agent', 'follow_up') AND proc_started_at IS NOT NULL
 ORDER BY id
@@ -954,6 +973,10 @@ type TraceRunsRow struct {
 	CostUsd          sql.NullFloat64
 	ProcStartedAt    sql.NullTime
 	EndedAt          sql.NullTime
+	InputKind        string
+	CauseKind        string
+	CauseStep        string
+	CauseVerdict     string
 }
 
 func (q *Queries) TraceRuns(ctx context.Context, ticketID sql.NullString) ([]TraceRunsRow, error) {
@@ -976,6 +999,10 @@ func (q *Queries) TraceRuns(ctx context.Context, ticketID sql.NullString) ([]Tra
 			&i.CostUsd,
 			&i.ProcStartedAt,
 			&i.EndedAt,
+			&i.InputKind,
+			&i.CauseKind,
+			&i.CauseStep,
+			&i.CauseVerdict,
 		); err != nil {
 			return nil, err
 		}

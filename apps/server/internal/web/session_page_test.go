@@ -218,9 +218,17 @@ func insightsTicketStore(t *testing.T, now time.Time, merged bool) *storepkg.Sto
 	const url = "https://github.com/acme/alpha/issues/7"
 	st := openStore(t)
 	reconciletest.FeatureTicket(t, st, url, "alpha", "feat-a")
+	launch := reconciletest.FirstLaunch(t, st, url, now.Add(-3*time.Hour))
 	id := reconciletest.Run(t, st, reconciletest.RunOpts{
 		TicketURL: url, Kind: "agent", BaselineSHA: "deadbeef", PromptHash: "h", StartedAt: now.Add(-3 * time.Hour),
+		LaunchID: launch,
 	})
+	running := storepkg.Event{
+		At: now.Add(-3 * time.Hour), TicketURL: url, Kind: storepkg.EventStateEntered, Detail: "running: ",
+	}
+	if err := st.AppendEvent(t.Context(), running); err != nil {
+		t.Fatalf("AppendEvent: %v", err)
+	}
 	err := st.RecordDisposition(t.Context(), storepkg.Disposition{
 		RunID: derive.RunID(id), Outcome: derive.OutcomePush, Cost: option.Some(4.20),
 		Metrics: option.Some(harness.RunMetrics{Input: 1000, Output: 500, Tools: map[string]int{"Bash": 7}}),
@@ -888,8 +896,19 @@ func TestSessionInsightsTab(t *testing.T) {
 		if diff := cmp.Diff(want, figures(page)); diff != "" {
 			t.Errorf("figures mismatch (-want +got):\n%s", diff)
 		}
-		if !page.InsightsOn || !page.Insights.Spent || len(page.Insights.Runs) != 1 || len(page.Insights.Stages) != 0 {
-			t.Errorf("insights = %+v, want one run, spend and no stage share", page.Insights)
+		if !page.InsightsOn || !page.Insights.Spent || len(page.Insights.Runs) != 1 {
+			t.Errorf("insights = %+v, want one run and spend", page.Insights)
+		}
+		breakdown := page.Insights.Breakdown.UnwrapOr(insights.BreakdownView{})
+		got := []string{breakdown.Total, breakdown.BetweenSteps}
+		for _, s := range breakdown.Stages {
+			got = append(got, s.Label+" "+s.Time)
+		}
+		for _, s := range breakdown.Steps {
+			got = append(got, s.Step+" "+s.Time)
+		}
+		if diff := cmp.Diff([]string{"2h 00m", "1h 00m", "Building 2h 00m", "agent 1h 00m"}, got); diff != "" {
+			t.Errorf("breakdown mismatch (-want +got):\n%s", diff)
 		}
 		if page.Insights.ChartSrc != "/api/s/acme/alpha/7/insights/chart" {
 			t.Errorf("chart src = %q, want the ticket chart route", page.Insights.ChartSrc)

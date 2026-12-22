@@ -35,9 +35,11 @@ type RunFact struct {
 }
 
 type TicketFacts struct {
-	Runs     []RunFact
-	Pushes   []PushFact
-	MergedAt option.Option[time.Time]
+	Runs       []RunFact
+	Pushes     []PushFact
+	States     []StateFact
+	LaunchedAt option.Option[time.Time] // the launch its first run belongs to
+	MergedAt   option.Option[time.Time]
 }
 
 type SpendStep struct {
@@ -62,13 +64,12 @@ type TicketReport struct {
 	Cumulative    []SpendStep
 	Tools         []ToolCount
 	Runs          []RunFact
-	Stages        []StageShare
+	Breakdown     option.Option[Breakdown] // none until the ticket merges
 }
 
-func DeriveTicket(f TicketFacts, week spend.Factor) TicketReport {
+func DeriveTicket(f TicketFacts, week spend.Factor, stageOf map[string]Stage) TicketReport {
 	r := TicketReport{Merged: f.MergedAt.IsSome(), Runs: f.Runs}
 	var weight float64
-	var first time.Time
 	tools := make(map[string]int)
 	for _, run := range f.Runs {
 		weight += run.WeightUSD
@@ -77,17 +78,13 @@ func DeriveTicket(f TicketFacts, week spend.Factor) TicketReport {
 			tools[name] += n
 			r.ToolCalls += n
 		}
-		if run.StartedAt.IsZero() {
-			continue
-		}
-		r.AgentsWorking += run.EndedAt.Sub(run.StartedAt)
-		if first.IsZero() || run.StartedAt.Before(first) {
-			first = run.StartedAt
+		if !run.StartedAt.IsZero() {
+			r.AgentsWorking += run.EndedAt.Sub(run.StartedAt)
 		}
 	}
 	r.CostUSD = weight
-	if r.Merged && !first.IsZero() {
-		r.LaunchToMerge = option.Some(f.MergedAt.Unwrap().Sub(first))
+	if launched, ok := f.LaunchedAt.Get(); ok && r.Merged {
+		r.LaunchToMerge = option.Some(f.MergedAt.Unwrap().Sub(launched))
 	}
 	if week.Known() {
 		r.PctWeek = option.Some(spend.PctWeek(weight, week.Value))
@@ -104,16 +101,12 @@ func DeriveTicket(f TicketFacts, week spend.Factor) TicketReport {
 		r.Cumulative = append(r.Cumulative, SpendStep{At: run.EndedAt, Tokens: total})
 	}
 
-	loads, followUp, resolve, recorded := StageFacts(f.Runs)
-	r.Stages = ticketStages(TicketFact{
-		Tokens: r.Tokens, Recorded: recorded, Loads: loads, FollowUpTokens: followUp, ResolveTokens: resolve,
-	})
-
 	for name, n := range tools {
 		r.Tools = append(r.Tools, ToolCount{Name: name, Calls: n})
 	}
 	slices.SortFunc(r.Tools, func(a, b ToolCount) int {
 		return cmp.Or(cmp.Compare(b.Calls, a.Calls), cmp.Compare(a.Name, b.Name))
 	})
+	r.Breakdown = deriveBreakdown(f, stageOf)
 	return r
 }

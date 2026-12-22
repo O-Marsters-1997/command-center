@@ -15,6 +15,7 @@ type (
 	Input        = workflow.Input
 	Conflict     = workflow.Conflict
 	Next         = workflow.Next
+	Cause        = workflow.Cause
 	StepEvidence = workflow.StepEvidence
 
 	PathPolicy = delivery.Policy

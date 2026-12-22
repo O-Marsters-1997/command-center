@@ -254,6 +254,9 @@ func TestMigrations(t *testing.T) {
 			{"runs_effort_check", toStrings(workflow.AllEfforts())},
 			{"workflow_steps_effort_check", toStrings(workflow.AllEfforts())},
 			{"launch_step_choices_effort_check", toStrings(workflow.AllEfforts())},
+			{"runs_cause_kind_check", toStrings([]workflow.CauseKind{
+				workflow.CauseStart, workflow.CauseRound, workflow.CauseStale, workflow.CauseInput,
+			})},
 			{"utilization_readings_window_check", windows},
 			{"utilization_intervals_window_check", windows},
 			{"owner_settings_subscription_plan_check", toStrings(spend.Plans())},

@@ -44,6 +44,18 @@ func Merged(tb testing.TB, st *store.Store, url string, at time.Time) {
 	}
 }
 
+func FirstLaunch(tb testing.TB, st *store.Store, url string, at time.Time) (launchID int64) {
+	tb.Helper()
+	req := store.LaunchRequest{Ticket: url, PromptHash: "h", Workflow: DefaultRef, At: at}
+	if err := st.QueueLaunch(tb.Context(), req); err != nil {
+		tb.Fatalf("QueueLaunch: %v", err)
+	}
+	if err := st.ApplyLaunches(tb.Context(), at); err != nil {
+		tb.Fatalf("ApplyLaunches: %v", err)
+	}
+	return 1
+}
+
 func Verb(tb testing.TB, st *store.Store, v store.VerbRequest) int64 {
 	tb.Helper()
 	id, err := st.Queue(tb.Context(), v)
@@ -102,6 +114,7 @@ type RunOpts struct {
 	BaselineSHA string
 	Step        workflow.StepName
 	Workflow    workflow.Ref
+	LaunchID    int64
 
 	Alive      bool
 	ObservedAt time.Time
@@ -117,7 +130,7 @@ func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 	}
 	id, _, err := st.InsertSessionRunSkeleton(tb.Context(), store.RunSkeleton{
 		Ticket: o.TicketURL, Kind: o.Kind, Session: o.Session, PromptHash: o.PromptHash,
-		BaselineSHA: o.BaselineSHA, Step: o.Step, Workflow: ref,
+		BaselineSHA: o.BaselineSHA, Step: o.Step, Workflow: ref, LaunchID: o.LaunchID,
 	})
 	if err != nil {
 		tb.Fatalf("InsertSessionRunSkeleton: %v", err)

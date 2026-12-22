@@ -784,6 +784,33 @@ func (q *Queries) TicketInsightRuns(ctx context.Context, ticket pgtype.Text) ([]
 	return items, nil
 }
 
+const ticketLaunchedAt = `-- name: TicketLaunchedAt :many
+SELECT l.created_at FROM runs r
+JOIN launches l ON l.id = r.launch_id
+WHERE r.ticket_id = $1
+ORDER BY r.id LIMIT 1
+`
+
+func (q *Queries) TicketLaunchedAt(ctx context.Context, ticket pgtype.Text) ([]pgtype.Timestamptz, error) {
+	rows, err := q.db.Query(ctx, ticketLaunchedAt, ticket)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.Timestamptz
+	for rows.Next() {
+		var created_at pgtype.Timestamptz
+		if err := rows.Scan(&created_at); err != nil {
+			return nil, err
+		}
+		items = append(items, created_at)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ticketMergedAt = `-- name: TicketMergedAt :many
 SELECT at FROM events WHERE ticket_id = $1 AND kind = 'pr_merged' ORDER BY at LIMIT 1
 `
@@ -801,6 +828,37 @@ func (q *Queries) TicketMergedAt(ctx context.Context, ticket pgtype.Text) ([]pgt
 			return nil, err
 		}
 		items = append(items, at)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ticketStateEvents = `-- name: TicketStateEvents :many
+SELECT at, COALESCE(detail, '')::text AS detail FROM events
+WHERE ticket_id = $1 AND kind = 'state_entered'
+ORDER BY at, id
+`
+
+type TicketStateEventsRow struct {
+	At     pgtype.Timestamptz
+	Detail string
+}
+
+func (q *Queries) TicketStateEvents(ctx context.Context, ticket pgtype.Text) ([]TicketStateEventsRow, error) {
+	rows, err := q.db.Query(ctx, ticketStateEvents, ticket)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TicketStateEventsRow
+	for rows.Next() {
+		var i TicketStateEventsRow
+		if err := rows.Scan(&i.At, &i.Detail); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

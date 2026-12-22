@@ -14,6 +14,7 @@ type_mappings:
   derive.IntentOutcome: "plan.IntentOutcome"
   derive.IntentPhase: "plan.IntentPhase"
   workflow.Effort: "plan.Effort"
+  workflow.Cause: "workflow.Cause"
   workflow.GlyphWord: "plan.GlyphWord"
   kernel.TicketURL: "string"
   kernel.SHA: "string"
@@ -69,6 +70,7 @@ type_mappings:
   viewkit.EmptyState: "viewkit.EmptyState"
   viewkit.LaunchFeature: "viewkit.LaunchFeature"
   insights.StageRow: "insights.StageRow"
+  insights.BreakdownView: "insights.BreakdownView"
   transcripts.LogLine: "transcripts.LogLine"
   transcripts.Check: "transcripts.Check"
   transcripts.LogFilter: "transcripts.LogFilter"
@@ -128,7 +130,7 @@ packages:
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow
     output_path: packages/wire/src/workflow.ts
     enum_style: union
-    include_files: [vocab.go, compose.go, workflow.go, input.go]
+    include_files: [vocab.go, compose.go, workflow.go, input.go, branch.go, verdict.go]
     frontmatter: |
       import type { Option } from "./option";
       export type Reason = string;
@@ -171,6 +173,7 @@ packages:
     include_files: [events.go]
     frontmatter: |
       import type * as plan from "./plan";
+      import type * as workflow from "./workflow";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
     output_path: packages/wire/src/verdict.ts
     enum_style: union

@@ -348,12 +348,22 @@ func TestStore_TicketFacts(t *testing.T) {
 	reconciletest.FeatureTicket(t, seed, url, "cc-sandbox", "feat-a")
 	reconciletest.FeatureTicket(t, seed, "sandbox://CC-2", "cc-sandbox", "feat-a")
 
+	launch := reconciletest.FirstLaunch(t, seed, url, at(-5))
+	entered := store.Event{At: at(0), TicketURL: url, Kind: store.EventStateEntered, Detail: "running: agent alive"}
+	if err := seed.AppendEvent(t.Context(), entered); err != nil {
+		t.Fatalf("AppendEvent: %v", err)
+	}
+
 	run := func(ticket string, started, ended time.Time, usd float64, m harness.RunMetrics) int64 {
 		t.Helper()
-		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
+		opts := reconciletest.RunOpts{
 			TicketURL: ticket, Kind: "agent", Step: "implement", BaselineSHA: "deadbeef",
 			PromptHash: "h" + ended.String(), StartedAt: started,
-		})
+		}
+		if ticket == url {
+			opts.LaunchID = launch
+		}
+		id := reconciletest.Run(t, seed, opts)
 		err := seed.RecordDisposition(t.Context(), store.Disposition{
 			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(usd),
 			Metrics: option.Some(m), EndedAt: ended,
@@ -392,6 +402,12 @@ func TestStore_TicketFacts(t *testing.T) {
 		}
 		if got.MergedAt.IsSome() {
 			t.Errorf("MergedAt = %v, want none", got.MergedAt)
+		}
+		if launched, ok := got.LaunchedAt.Get(); !ok || !launched.Equal(at(-5)) {
+			t.Errorf("LaunchedAt = %v, want %v", got.LaunchedAt, at(-5))
+		}
+		if diff := cmp.Diff([]derive.StateFact{{State: "running", EnteredAt: at(0)}}, got.States); diff != "" {
+			t.Errorf("TicketFacts states mismatch (-want +got):\n%s", diff)
 		}
 		wantPushes := []derive.PushFact{
 			{At: at(11), Verdict: derive.PushRed},

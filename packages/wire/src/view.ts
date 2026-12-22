@@ -1308,6 +1308,7 @@ export interface TimelineEntry {
   duration: string;
   spend: Option<viewkit.Spend>;
   detail: string;
+  cause: string;
 }
 export interface SessionPage {
   timeline: TimelineEntry[];
@@ -1409,18 +1410,13 @@ export interface SessionRef {
   n: string;
   run: plan.RunID;
 }
-export interface StageTime {
-  name: string;
-  time: string;
-}
 export interface SessionInsights {
   figures: viewkit.Figure[];
   chart_src: string;
   spent: boolean;
   tools: ToolBar[];
   tool_calls: number /* int */;
-  stages: insights.StageRow[];
-  stage_times: StageTime[];
+  breakdown: Option<insights.BreakdownView>;
   runs: RunRow[];
 }
 export interface RunRow {
@@ -1584,6 +1580,7 @@ export interface TraceEntry {
   duration?: string;
   spend?: number /* float64 */;
   detail?: string;
+  cause: string;
 }
 
 //////////

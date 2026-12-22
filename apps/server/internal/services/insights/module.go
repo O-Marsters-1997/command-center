@@ -13,7 +13,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
 type Deps struct {
@@ -36,16 +35,16 @@ func New(pool *pgxpool.Pool, scoper Scoper, clock Clock, logger *slog.Logger) *M
 	return Build(Deps{Store: store.New(pool), Scoper: scoper, Clock: clock, Logger: logger})
 }
 
-func (m *Module) Ticket(ctx context.Context, ticketURL string, week spend.Factor) (derive.TicketReport, error) {
+func (m *Module) Ticket(ctx context.Context, ticketURL string, sc Scope) (derive.TicketReport, error) {
 	facts, err := m.deps.Store.TicketFacts(ctx, ticketURL)
 	if err != nil {
 		return derive.TicketReport{}, fmt.Errorf("load ticket facts: %w", err)
 	}
-	return derive.DeriveTicket(facts, week), nil
+	return derive.DeriveTicket(facts, sc.Week, sc.StageOf), nil
 }
 
 func (m *Module) TicketChart(ctx context.Context, ticketURL string) (TicketChartWire, error) {
-	report, err := m.Ticket(ctx, ticketURL, spend.Factor{})
+	report, err := m.Ticket(ctx, ticketURL, Scope{})
 	if err != nil {
 		return TicketChartWire{}, err
 	}
