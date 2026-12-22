@@ -1,6 +1,7 @@
 package factory_test
 
 import (
+	"fmt"
 	"maps"
 	"strings"
 	"testing"
@@ -243,40 +244,43 @@ func TestModule_Apply_sharedName(t *testing.T) {
 
 func TestModule_Apply_concurrent(t *testing.T) {
 	t.Parallel()
-	const document = "apiVersion: ccx/v2\nkind: Planner\nname: w\nsteps: [{name: draft}]\n"
-	const appliers = 8
+	const appliers, rounds = 8, 10
 	m := open(t)
-	first := factory.ApplyInput{Document: []byte(strings.Replace(document, "draft", "plan", 1))}
-	if _, err := m.Apply(t.Context(), first); err != nil {
+	document := func(round int) factory.ApplyInput {
+		return factory.ApplyInput{Document: []byte(
+			fmt.Sprintf("apiVersion: ccx/v2\nkind: Planner\nname: w\nsteps: [{name: draft%d}]\n", round))}
+	}
+	if _, err := m.Apply(t.Context(), document(0)); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
 	type result struct {
 		applied factory.Applied
 		err     error
 	}
-	results := make(chan result, appliers)
-	for range appliers {
-		go func() {
-			applied, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(document)})
-			results <- result{applied, err}
-		}()
-	}
-
-	changed := 0
-	for range appliers {
-		r := <-results
-		if r.err != nil {
-			t.Errorf("Apply: %v", r.err)
+	for round := 1; round <= rounds; round++ {
+		results := make(chan result, appliers)
+		for range appliers {
+			go func() {
+				applied, err := m.Apply(t.Context(), document(round))
+				results <- result{applied, err}
+			}()
 		}
-		if r.applied.Revision != 2 {
-			t.Errorf("Apply() revision = %d, want 2", r.applied.Revision)
+		changed := 0
+		for range appliers {
+			r := <-results
+			if r.err != nil {
+				t.Fatalf("round %d: Apply: %v", round, r.err)
+			}
+			if r.applied.Revision != round+1 {
+				t.Errorf("round %d: Apply() revision = %d, want %d", round, r.applied.Revision, round+1)
+			}
+			if r.applied.Changed {
+				changed++
+			}
 		}
-		if r.applied.Changed {
-			changed++
+		if changed != 1 {
+			t.Fatalf("round %d: applies reporting a change = %d, want 1", round, changed)
 		}
-	}
-	if changed != 1 {
-		t.Errorf("applies reporting a change = %d, want 1", changed)
 	}
 }
 
