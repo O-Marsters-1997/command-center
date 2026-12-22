@@ -236,10 +236,13 @@ func (d PlannerDocV2) validate() error {
 	if d.Name == "" {
 		return errors.New("name is empty")
 	}
-	if err := validatePlanner(commonSteps(d.Steps), nil); err != nil {
+	if err := validatePlanner(commonSteps(d.Steps)); err != nil {
 		return err
 	}
 	for _, s := range d.Steps {
+		if isReserved(s.Name) {
+			return &RouteError{Step: s.Name, Reason: s.Name + " is a reserved word", Planner: true}
+		}
 		if len(s.Verdicts) > 0 {
 			v := s.Verdicts[0]
 			return &RouteError{
@@ -279,13 +282,16 @@ func (d FactoryDocV2) validate() error {
 	return d.validateReachable()
 }
 
-func (s StepDocV2) validate(steps map[string]bool) error {
-	reserved := []string{
+func isReserved(step string) bool {
+	return slices.Contains([]string{
 		toDone, toPark, string(workflow.EventConflicts), string(workflow.EventRedCI),
 		string(workflow.EventReviewComments), string(workflow.EventMessages),
-	}
+	}, step)
+}
+
+func (s StepDocV2) validate(steps map[string]bool) error {
 	switch {
-	case slices.Contains(reserved, s.Name):
+	case isReserved(s.Name):
 		return &RouteError{Step: s.Name, Reason: s.Name + " is a reserved word"}
 	case s.Name == pullRequestStep && s.Command != "":
 		return &RouteError{Step: s.Name, Reason: "a step named pr writes the pull request, so it must be an agent step"}

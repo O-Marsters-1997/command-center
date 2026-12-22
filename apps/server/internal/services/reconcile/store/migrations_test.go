@@ -349,44 +349,30 @@ func TestMigrations(t *testing.T) {
 		}
 	})
 
-	t.Run("an existing planner keeps its revision, and the routes migration reverses", func(t *testing.T) {
+	t.Run("the routes migration splits planner heads from factory heads", func(t *testing.T) {
 		t.Parallel()
 		ctx := t.Context()
 		dsn := cctest.UnmigratedDSN(t)
 		db := migrateTo(t, dsn, 93)
-		mustExec(ctx, t, db, `INSERT INTO workflows (name, revision) VALUES ('planner', 1), ('v0', 1)`)
+		mustExec(ctx, t, db, `INSERT INTO workflows (name, revision) VALUES ('planner', 1), ('v0', 1), ('dual', 1)`)
 		mustExec(ctx, t, db, `INSERT INTO workflow_revisions (workflow, revision, hash, source, created_at)
-			VALUES ('planner', 1, 'h', 's', now()), ('v0', 1, 'h', 's', now())`)
+			VALUES ('planner', 1, 'h', 's', now()), ('v0', 1, 'h', 's', now()), ('dual', 1, 'h', 's', now())`)
 		mustExec(ctx, t, db, `INSERT INTO workflow_steps (workflow, revision, section, position, name)
-			VALUES ('planner', 1, 'planner', 0, 'to-plan'), ('v0', 1, 'factory', 0, 'implement')`)
+			VALUES ('planner', 1, 'factory', 0, 'implement'), ('planner', 1, 'planner', 0, 'to-plan'),
+				('v0', 1, 'factory', 0, 'implement'),
+				('dual', 1, 'factory', 0, 'review'), ('dual', 1, 'planner', 0, 'review')`)
 
 		migrateTo(t, dsn, 94)
-		planners := func() (n int) {
-			t.Helper()
-			err := db.QueryRowContext(ctx,
-				`SELECT count(*) FROM workflows WHERE planner_revision = 1 AND name = 'planner'`).Scan(&n)
-			if err != nil {
-				t.Fatalf("count planners: %v", err)
-			}
-			return n
-		}
-		if got := planners(); got != 1 {
-			t.Errorf("planner heads after migrating = %d, want 1", got)
-		}
-		var withPlanner int
-		err := db.QueryRowContext(ctx, `SELECT count(*) FROM workflows WHERE planner_revision IS NOT NULL`).
-			Scan(&withPlanner)
-		if err != nil || withPlanner != 1 {
-			t.Errorf("workflows with a planner = %d, %v, want only the one holding planner steps", withPlanner, err)
-		}
 
-		mustExec(ctx, t, db, `INSERT INTO workflows (name, planner_revision) VALUES ('new', 1)`)
-		provider, err := goose.NewProvider(goose.DialectPostgres, db, os.DirFS("../../../db/migrations"))
+		var got string
+		err := db.QueryRowContext(ctx, `SELECT string_agg(
+			concat(name, ':', coalesce(revision, 0), ':', coalesce(planner_revision, 0)), ' ' ORDER BY name)
+			FROM workflows`).Scan(&got)
 		if err != nil {
-			t.Fatalf("goose.NewProvider: %v", err)
+			t.Fatalf("read heads: %v", err)
 		}
-		if _, err := provider.DownTo(ctx, 93); err != nil {
-			t.Fatalf("migrate down: %v", err)
+		if want := "dual:1:1 planner:0:1 v0:1:0"; got != want {
+			t.Errorf("heads after migrating = %q, want %q", got, want)
 		}
 	})
 

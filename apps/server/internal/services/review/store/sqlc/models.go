@@ -259,14 +259,16 @@ type WorkflowRevision struct {
 }
 
 type WorkflowRoute struct {
-	Workflow string
-	Revision int32
-	Step     string
-	Position int32
-	Verdict  string
-	Kind     string
-	ToStep   pgtype.Text
-	Commits  bool
+	Workflow  string
+	Revision  int32
+	Section   string
+	Step      string
+	Position  int32
+	Verdict   string
+	Kind      string
+	ToSection string
+	ToStep    pgtype.Text
+	Commits   bool
 }
 
 type WorkflowStep struct {

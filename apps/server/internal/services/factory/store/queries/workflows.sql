@@ -1,11 +1,13 @@
+-- name: LockWorkflow :one
+SELECT name FROM workflows WHERE name = sqlc.arg(name) FOR UPDATE;
+
 -- name: CurrentWorkflowRevision :one
 SELECT w.revision, w.planner_revision, f.hash AS factory_hash, p.hash AS planner_hash,
     GREATEST(w.revision, w.planner_revision)::int AS latest
 FROM workflows w
 LEFT JOIN workflow_revisions f ON f.workflow = w.name AND f.revision = w.revision
 LEFT JOIN workflow_revisions p ON p.workflow = w.name AND p.revision = w.planner_revision
-WHERE w.name = sqlc.arg(name)
-FOR UPDATE OF w;
+WHERE w.name = sqlc.arg(name);
 
 -- name: UpsertWorkflow :exec
 INSERT INTO workflows (name, revision, planner_revision)
@@ -32,9 +34,9 @@ VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(section), sqlc.arg(posi
     sqlc.narg(model), sqlc.arg(tools)::text[], sqlc.narg(prompt), sqlc.arg(writes), sqlc.arg(resumes), sqlc.narg(judges));
 
 -- name: InsertWorkflowRoute :exec
-INSERT INTO workflow_routes (workflow, revision, step, position, verdict, kind, to_step, commits)
-VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(step), sqlc.arg(position), sqlc.arg(verdict), sqlc.arg(kind),
-    sqlc.narg(to_step), sqlc.arg(commits));
+INSERT INTO workflow_routes (workflow, revision, section, step, position, verdict, kind, to_step, commits)
+VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(section), sqlc.arg(step), sqlc.arg(position), sqlc.arg(verdict),
+    sqlc.arg(kind), sqlc.narg(to_step), sqlc.arg(commits));
 
 -- name: CurrentWorkflows :many
 SELECT w.name AS workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,

@@ -80,8 +80,9 @@ func (m *Module) Preview(ctx context.Context, in ApplyInput) (Previewed, error) 
 	if err != nil {
 		return Previewed{}, fmt.Errorf("parse workflow: %w", err)
 	}
+	isPlanner := len(next.Steps) == 0
 	read := m.Workflows
-	if len(next.Steps) == 0 {
+	if isPlanner {
 		read = m.Planners
 	}
 	all, err := read(ctx)
@@ -89,6 +90,9 @@ func (m *Module) Preview(ctx context.Context, in ApplyInput) (Previewed, error) 
 		return Previewed{}, err
 	}
 	current, ok := all[next.Ref.Name]
+	if isPlanner {
+		current = workflow.Workflow{Ref: current.Ref, Hash: current.Hash, Planner: current.Planner}
+	}
 	return Previewed{Next: next, Current: current, HasCurrent: ok}, nil
 }
 

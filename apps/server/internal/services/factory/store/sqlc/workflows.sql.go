@@ -75,7 +75,6 @@ FROM workflows w
 LEFT JOIN workflow_revisions f ON f.workflow = w.name AND f.revision = w.revision
 LEFT JOIN workflow_revisions p ON p.workflow = w.name AND p.revision = w.planner_revision
 WHERE w.name = $1
-FOR UPDATE OF w
 `
 
 type CurrentWorkflowRevisionRow struct {
@@ -303,14 +302,15 @@ func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflow
 }
 
 const insertWorkflowRoute = `-- name: InsertWorkflowRoute :exec
-INSERT INTO workflow_routes (workflow, revision, step, position, verdict, kind, to_step, commits)
+INSERT INTO workflow_routes (workflow, revision, section, step, position, verdict, kind, to_step, commits)
 VALUES ($1, $2, $3, $4, $5, $6,
-    $7, $8)
+    $7, $8, $9)
 `
 
 type InsertWorkflowRouteParams struct {
 	Workflow string
 	Revision int32
+	Section  string
 	Step     string
 	Position int32
 	Verdict  string
@@ -323,6 +323,7 @@ func (q *Queries) InsertWorkflowRoute(ctx context.Context, arg InsertWorkflowRou
 	_, err := q.db.Exec(ctx, insertWorkflowRoute,
 		arg.Workflow,
 		arg.Revision,
+		arg.Section,
 		arg.Step,
 		arg.Position,
 		arg.Verdict,
@@ -370,6 +371,17 @@ func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStep
 		arg.Judges,
 	)
 	return err
+}
+
+const lockWorkflow = `-- name: LockWorkflow :one
+SELECT name FROM workflows WHERE name = $1 FOR UPDATE
+`
+
+func (q *Queries) LockWorkflow(ctx context.Context, name string) (string, error) {
+	row := q.db.QueryRow(ctx, lockWorkflow, name)
+	var name_2 string
+	err := row.Scan(&name_2)
+	return name_2, err
 }
 
 const upsertBinding = `-- name: UpsertBinding :exec

@@ -213,6 +213,7 @@ func TestModule_Apply_sharedName(t *testing.T) {
 			1, 2,
 		},
 		{"a v1 document holds both", []string{both}, []int{1}, 1, 1},
+		{"a v1 document may repeat a step name", []string{strings.Replace(both, "plan}", "implement}", 1)}, []int{1}, 1, 1},
 		{"a v2 factory leaves the v1 planner", []string{both, aFactory}, []int{1, 2}, 2, 1},
 		{
 			"dropping a v1 planner section drops that planner",
@@ -237,6 +238,66 @@ func TestModule_Apply_sharedName(t *testing.T) {
 					gotFactory, gotPlanner, tt.wantFactory, tt.wantPlanner)
 			}
 		})
+	}
+}
+
+func TestModule_Apply_concurrent(t *testing.T) {
+	t.Parallel()
+	const document = "apiVersion: ccx/v2\nkind: Planner\nname: w\nsteps: [{name: draft}]\n"
+	const appliers = 8
+	m := open(t)
+	first := factory.ApplyInput{Document: []byte(strings.Replace(document, "draft", "plan", 1))}
+	if _, err := m.Apply(t.Context(), first); err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	type result struct {
+		applied factory.Applied
+		err     error
+	}
+	results := make(chan result, appliers)
+	for range appliers {
+		go func() {
+			applied, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(document)})
+			results <- result{applied, err}
+		}()
+	}
+
+	changed := 0
+	for range appliers {
+		r := <-results
+		if r.err != nil {
+			t.Errorf("Apply: %v", r.err)
+		}
+		if r.applied.Revision != 2 {
+			t.Errorf("Apply() revision = %d, want 2", r.applied.Revision)
+		}
+		if r.applied.Changed {
+			changed++
+		}
+	}
+	if changed != 1 {
+		t.Errorf("applies reporting a change = %d, want 1", changed)
+	}
+}
+
+func TestModule_Preview_plannerOverOldDocument(t *testing.T) {
+	t.Parallel()
+	const (
+		old = "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps: [{name: implement}]\n" +
+			"planner:\n  steps: [{name: plan}]\n"
+		next = "apiVersion: ccx/v2\nkind: Planner\nname: w\nsteps: [{name: plan}]\n"
+	)
+	m := open(t)
+	if _, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(old)}); err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+
+	got, err := m.Preview(t.Context(), factory.ApplyInput{Document: []byte(next)})
+	if err != nil {
+		t.Fatalf("Preview: %v", err)
+	}
+	if !got.HasCurrent || len(got.Current.Steps) != 0 || len(got.Current.Planner) != 1 {
+		t.Errorf("Preview().Current = %+v, want only the old document's planner", got.Current)
 	}
 }
 

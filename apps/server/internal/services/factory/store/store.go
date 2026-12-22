@@ -59,6 +59,9 @@ func (s *Store) Apply(
 }
 
 func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source string, now time.Time) (int, bool, error) {
+	if _, err := q.LockWorkflow(ctx, w.Ref.Name); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, fmt.Errorf("lock workflow: %w", err)
+	}
 	cur, err := q.CurrentWorkflowRevision(ctx, w.Ref.Name)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return 0, false, fmt.Errorf("select current revision: %w", err)
@@ -101,14 +104,16 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 			}
 		}
 	}
-	for _, st := range slices.Concat(w.Steps, w.Events) {
-		for i, r := range st.Routes {
-			err := q.InsertWorkflowRoute(ctx, sqlc.InsertWorkflowRouteParams{
-				Workflow: w.Ref.Name, Revision: revision, Step: string(st.Name), Position: int32(i),
-				Verdict: string(r.Verdict), Kind: string(r.Kind), ToStep: text(string(r.Step)), Commits: r.Commits,
-			})
-			if err != nil {
-				return 0, false, fmt.Errorf("insert step %s route %s: %w", st.Name, r.Verdict, err)
+	for _, section := range []string{sectionFactory, sectionEvent} {
+		for _, st := range sections[section] {
+			for i, r := range st.Routes {
+				err := q.InsertWorkflowRoute(ctx, sqlc.InsertWorkflowRouteParams{
+					Workflow: w.Ref.Name, Revision: revision, Section: section, Step: string(st.Name), Position: int32(i),
+					Verdict: string(r.Verdict), Kind: string(r.Kind), ToStep: text(string(r.Step)), Commits: r.Commits,
+				})
+				if err != nil {
+					return 0, false, fmt.Errorf("insert %s step %s route %s: %w", section, st.Name, r.Verdict, err)
+				}
 			}
 		}
 	}
