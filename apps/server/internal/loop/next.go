@@ -19,7 +19,8 @@ func (l *Loop) spawnNext(
 	}
 	pass := l.withHandoffs(w.Pass(t.input.Passes[derive.TicketURL(ticket.URL)]))
 	step := next.Step.Unwrap()
-	begin := start{workflow: w, step: step, command: t.obs.Settings[ticket.Repo].VerifyCommand, input: next.Input, cause: next.Cause}
+	command := t.obs.Settings[ticket.Repo].VerifyCommand
+	begin := start{workflow: w, step: step, command: command, input: next.Input, cause: next.Cause}
 	spec := begin.spec(ticket, entry.Ticket, worktree, baseline, entry.PromptHash, pass)
 	spec.kind = derive.RunKindFollowUp
 	spec.message = next.Input.Message
