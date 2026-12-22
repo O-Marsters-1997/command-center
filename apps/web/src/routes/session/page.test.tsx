@@ -16,7 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mount(shown: SessionPage = page) {
+async function mount(shown: SessionPage = page, path = "/s/acme/api/5") {
   vi.stubGlobal(
     "fetch",
     stubApi({
@@ -26,7 +26,7 @@ async function mount(shown: SessionPage = page) {
       "/api/s/acme/api/5": shown,
     }),
   );
-  const App = createApp(memoryHistory("/s/acme/api/5"));
+  const App = createApp(memoryHistory(path));
   const view = render(() => <App />);
   await new Promise((r) => setTimeout(r, 0));
   flush();
@@ -179,7 +179,7 @@ test("the verbs live behind the actions menu with their reasons", async () => {
   expect(items).toMatchObject({ Kill: null, "Retry pushnot offered while Blocked": "true" });
 });
 
-test("the details panel shows the check word and attempt, PR state, week share, tool calls total and stage times", async () => {
+test("the details panel shows the check word and attempt, PR state, week share, tool calls total and step times", async () => {
   const shown = {
     ...page,
     prurl: "https://github.com/acme/api/pull/9",
@@ -195,7 +195,7 @@ test("the details panel shows the check word and attempt, PR state, week share, 
       ...page.insights,
       tools: [{ name: "Read", calls: 7, pct: 100 }],
       tool_calls: 7,
-      stage_times: [{ name: "Implement", time: "31m" }],
+      breakdown: { steps: [{ step: "Implement", time: "31m" }] },
     },
   } as unknown as SessionPage;
   const { container } = await mount(shown);
@@ -205,7 +205,38 @@ test("the details panel shows the check word and attempt, PR state, week share, 
   expect(panel?.textContent).toContain("6% of the week");
   expect(panel?.querySelector("section[aria-label='Checks'] tbody")?.textContent).toContain("PassedlintRerun");
   expect(panel?.querySelector("section[aria-label='Tool calls by kind'] h3")?.textContent).toContain("7");
-  expect(panel?.querySelector("ul[aria-label='Stage times']")?.textContent).toBe("Implement31m");
+  expect(panel?.querySelector("ul[aria-label='Step times']")?.textContent).toBe("Implement31m");
+});
+
+test("the insights tab shows time by stage, time by step with spend, and the time between steps", async () => {
+  const shown = {
+    ...page,
+    insights_on: true,
+    insights: {
+      ...page.insights,
+      breakdown: {
+        stages: [{ label: "Building", time: "50m", width: "100.00" }],
+        steps: [
+          {
+            step: "implement",
+            runs: 2,
+            time: "35m",
+            spend: { pct: "", usd: "$2.50", estimated: false, calibrating: false },
+            width: "70.00",
+          },
+        ],
+        between_steps: "15m",
+        total: "50m",
+        note: "",
+      },
+    },
+  } as unknown as SessionPage;
+  const { container } = await mount(shown, "/s/acme/api/5?log=insights");
+  const tab = container.querySelector("section[aria-label='Ticket insights']");
+
+  expect(tab?.querySelector("ul[aria-label='time by stage']")?.textContent).toContain("Building50m");
+  expect(tab?.querySelector("ul[aria-label='time by step']")?.textContent).toMatch(/implement35m .*\$2\.50.*2 runs/);
+  expect(tab?.textContent).toContain("Between steps15m");
 });
 
 test("the details panel lists the timeline's run with its verdict, duration and spend", async () => {

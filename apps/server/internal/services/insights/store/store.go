@@ -129,7 +129,23 @@ func (s *Store) TicketFacts(ctx context.Context, ticketURL string) (derive.Ticke
 		return derive.TicketFacts{}, fmt.Errorf("select ticket merge: %w", err)
 	}
 
+	stateRows, err := s.q.TicketStateEvents(ctx, key)
+	if err != nil {
+		return derive.TicketFacts{}, fmt.Errorf("select ticket states: %w", err)
+	}
+	launched, err := s.q.TicketLaunchedAt(ctx, key)
+	if err != nil {
+		return derive.TicketFacts{}, fmt.Errorf("select ticket launch: %w", err)
+	}
+
 	var facts derive.TicketFacts
+	for _, row := range stateRows {
+		state, _, _ := strings.Cut(row.Detail, ":")
+		facts.States = append(facts.States, derive.StateFact{State: state, EnteredAt: row.At.Time})
+	}
+	if len(launched) > 0 {
+		facts.LaunchedAt = option.Some(launched[0].Time)
+	}
 	for _, row := range runRows {
 		var m harness.RunMetrics
 		if err := json.Unmarshal(row.Metrics, &m); err != nil {

@@ -57,6 +57,7 @@ type TimelineEntry struct {
 	Duration string                       `json:"duration"`
 	Spend    option.Option[viewkit.Spend] `json:"spend"`
 	Detail   string                       `json:"detail"`
+	Cause    string                       `json:"cause"`
 }
 
 type SessionPage struct {
@@ -489,21 +490,15 @@ func weekShare(s option.Option[viewkit.Spend]) string {
 	return ""
 }
 
-type StageTime struct {
-	Name string `json:"name"`
-	Time string `json:"time"`
-}
-
 type SessionInsights struct {
-	Report     insights.TicketReport `json:"-"`
-	Figures    []viewkit.Figure      `json:"figures"`
-	ChartSrc   string                `json:"chart_src"`
-	Spent      bool                  `json:"spent"`
-	Tools      []ToolBar             `json:"tools"`
-	ToolCalls  int                   `json:"tool_calls"`
-	Stages     []insights.StageRow   `json:"stages"`
-	StageTimes []StageTime           `json:"stage_times"`
-	Runs       []RunRow              `json:"runs"`
+	Report    insights.TicketReport                 `json:"-"`
+	Figures   []viewkit.Figure                      `json:"figures"`
+	ChartSrc  string                                `json:"chart_src"`
+	Spent     bool                                  `json:"spent"`
+	Tools     []ToolBar                             `json:"tools"`
+	ToolCalls int                                   `json:"tool_calls"`
+	Breakdown option.Option[insights.BreakdownView] `json:"breakdown"`
+	Runs      []RunRow                              `json:"runs"`
 }
 
 type RunRow struct {
@@ -532,7 +527,7 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 	if err != nil {
 		return SessionInsights{}, err
 	}
-	report, err := r.insights.Ticket(ctx, row.URL, board.week)
+	report, err := r.insights.Ticket(ctx, row.URL, insights.Scope{Week: board.week, StageOf: stageOf()})
 	if err != nil {
 		return SessionInsights{}, fmt.Errorf("load ticket insights: %w", err)
 	}
@@ -540,8 +535,10 @@ func (r *Reader) SessionInsights(ctx context.Context, now time.Time, ref Session
 		Report: report, Figures: ticketFigures(report, board.week), ChartSrc: "/api" + ref.Path() + "/insights/chart",
 		Spent: len(report.Cumulative) > 0,
 	}
-	tab.Tools, tab.Stages, tab.Runs = tab.ToolBars(), tab.StageRows(), tab.RunRows(board.week)
-	tab.StageTimes = tab.StageTimeRows()
+	tab.Tools, tab.Runs = tab.ToolBars(), tab.RunRows(board.week)
+	if b, ok := report.Breakdown.Get(); ok {
+		tab.Breakdown = option.Some(insights.BreakdownViewOf(b, board.week))
+	}
 	for _, t := range report.Tools {
 		tab.ToolCalls += t.Calls
 	}
@@ -585,27 +582,6 @@ func (s SessionInsights) ToolBars() []ToolBar {
 	}
 	return bars
 }
-
-func (s SessionInsights) StageTimeRows() []StageTime {
-	rows := []StageTime{}
-	byName := map[string]time.Duration{}
-	for _, run := range s.Report.Runs {
-		if run.StartedAt.IsZero() || run.EndedAt.IsZero() {
-			continue
-		}
-		name := cmp.Or(run.Step, run.Kind)
-		if _, seen := byName[name]; !seen {
-			rows = append(rows, StageTime{Name: name})
-		}
-		byName[name] += run.EndedAt.Sub(run.StartedAt)
-	}
-	for i := range rows {
-		rows[i].Time = insights.FormatMetric(insights.MetricWall, byName[rows[i].Name].Seconds())
-	}
-	return rows
-}
-
-func (s SessionInsights) StageRows() []insights.StageRow { return insights.StageRows(s.Report.Stages) }
 
 func (s SessionInsights) RunRows(week spend.Factor) []RunRow {
 	rows := make([]RunRow, len(s.Report.Runs))

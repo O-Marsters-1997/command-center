@@ -51,11 +51,12 @@ func TestDeriveTicket(t *testing.T) {
 					{At: at(30), Verdict: derive.PushGreen},
 					{At: at(40), Verdict: derive.PushGreen},
 				},
-				MergedAt: option.Some(at(60)),
+				LaunchedAt: option.Some(at(0)), MergedAt: option.Some(at(60)),
 			},
 			fit: calibrate,
 			want: derive.TicketReport{
 				Merged: true, LaunchToMerge: option.Some(60 * time.Minute),
+				Breakdown:     option.Some(derive.Breakdown{Unrecorded: 1}),
 				AgentsWorking: 40 * time.Minute, Tokens: 150, ToolCalls: 7, CostUSD: 3,
 				PctWeek:       option.Some(spend.PctWeek(3, calibrate.Value)),
 				PushesToGreen: option.Some(2),
@@ -81,50 +82,22 @@ func TestDeriveTicket(t *testing.T) {
 			},
 		},
 		{
-			name: "recorded runs split into stage shares",
-			facts: derive.TicketFacts{Runs: []derive.RunFact{
-				{
-					ID: 1, Kind: "agent", StartedAt: at(0), EndedAt: at(10), Tokens: 80,
-					Phases: []derive.SkillLoad{{Skill: "", Tokens: 20}, {Skill: "tdd", Order: 1, Tokens: 60}},
-				},
-				{
-					ID: 2, Kind: "follow_up", StartedAt: at(20), EndedAt: at(30), Tokens: 20,
-					Phases: []derive.SkillLoad{{Skill: "", Tokens: 20}},
-				},
-			}},
-			fit: calibrating,
-			want: derive.TicketReport{
-				AgentsWorking: 20 * time.Minute, Tokens: 100,
-				Cumulative: []derive.SpendStep{{At: at(10), Tokens: 80}, {At: at(30), Tokens: 100}},
-				Stages: []derive.StageShare{
-					{Stage: derive.Stage{Kind: derive.StageSetup}, Tokens: 20, Share: 0.2},
-					{Stage: derive.Stage{Kind: derive.StageSkill, Skill: "tdd"}, Tokens: 60, Share: 0.6},
-					{Stage: derive.Stage{Kind: derive.StageFollowUps}, Tokens: 20, Share: 0.2},
-				},
-				Runs: []derive.RunFact{
-					{
-						ID: 1, Kind: "agent", StartedAt: at(0), EndedAt: at(10), Tokens: 80,
-						Phases: []derive.SkillLoad{{Skill: "", Tokens: 20}, {Skill: "tdd", Order: 1, Tokens: 60}},
-					},
-					{
-						ID: 2, Kind: "follow_up", StartedAt: at(20), EndedAt: at(30), Tokens: 20,
-						Phases: []derive.SkillLoad{{Skill: "", Tokens: 20}},
-					},
-				},
-			},
-		},
-		{
 			name:  "no runs",
 			facts: derive.TicketFacts{MergedAt: option.Some(at(60))},
 			fit:   calibrate,
-			want:  derive.TicketReport{Merged: true, PctWeek: option.Some(0.0)},
+			want: derive.TicketReport{
+				Merged: true, PctWeek: option.Some(0.0), Breakdown: option.Some(derive.Breakdown{Unrecorded: 1}),
+			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got := derive.DeriveTicket(tt.facts, tt.fit)
-			opts := cmp.AllowUnexported(option.Option[time.Duration]{}, option.Option[float64]{}, option.Option[int]{})
+			got := derive.DeriveTicket(tt.facts, tt.fit, nil)
+			opts := cmp.AllowUnexported(
+				option.Option[time.Duration]{}, option.Option[float64]{},
+				option.Option[int]{}, option.Option[derive.Breakdown]{},
+			)
 			if diff := cmp.Diff(tt.want, got, opts); diff != "" {
 				t.Errorf("DeriveTicket mismatch (-want +got):\n%s", diff)
 			}

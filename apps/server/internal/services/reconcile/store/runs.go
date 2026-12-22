@@ -64,6 +64,9 @@ func (s *Store) InsertSessionRunSkeleton(
 		InputKey:         r.Input.Key,
 		LaunchID:         sql.NullInt64{Int64: r.LaunchID, Valid: r.LaunchID != 0},
 		Round:            int32(r.Round),
+		CauseKind:        nullIfEmpty(string(r.Cause.Kind)),
+		CauseStep:        nullIfEmpty(string(r.Cause.Step)),
+		CauseVerdict:     nullIfEmpty(string(r.Cause.Verdict)),
 	})
 	if err != nil {
 		return 0, "", fmt.Errorf("insert run skeleton for %s: %w", r.Ticket, err)
@@ -142,6 +145,11 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 	}
 	passes := map[derive.TicketURL][]workflow.StepRun{}
 	for _, row := range rows {
+		url := derive.TicketURL(row.TicketID)
+		input := row.InputKind
+		if prior := passes[url]; input == "" && len(prior) > 0 {
+			input = string(prior[len(prior)-1].Cause.Input)
+		}
 		run := workflow.StepRun{
 			ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step),
 			Evidence: workflow.StepEvidence{
@@ -150,8 +158,8 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 			},
 			Input: workflow.InputKind(row.InputKind), InputKey: row.InputKey,
 			Session: row.SessionID, Baseline: row.BaselineSHA,
+			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, input),
 		}
-		url := derive.TicketURL(row.TicketID)
 		passes[url] = append(passes[url], run)
 	}
 	return passes, nil
@@ -466,6 +474,15 @@ type TraceRun struct {
 	Cost     option.Option[float64]
 	Started  time.Time
 	Ended    option.Option[time.Time]
+	Cause    workflow.Cause
+}
+
+func causeOf(kind, step, verdict, input string) workflow.Cause {
+	c := workflow.Cause{Kind: workflow.CauseKind(kind), Step: workflow.StepName(step), Verdict: workflow.Verdict(verdict)}
+	if c.Kind == workflow.CauseInput {
+		c.Input = workflow.InputKind(input)
+	}
+	return c
 }
 
 func (s *Store) TraceRuns(ctx context.Context, ticketID string) ([]TraceRun, error) {
@@ -475,10 +492,15 @@ func (s *Store) TraceRuns(ctx context.Context, ticketID string) ([]TraceRun, err
 	}
 	runs := make([]TraceRun, len(rows))
 	for i, row := range rows {
+		input := row.InputKind
+		if input == "" && i > 0 {
+			input = string(runs[i-1].Cause.Input)
+		}
 		runs[i] = TraceRun{
 			ID: row.ID, Step: row.Step, Workflow: row.Workflow, Revision: int(row.WorkflowRevision),
 			Round: int(row.Round), LaunchID: row.LaunchID, Verdict: row.Verdict,
 			Cost: optFloat(row.CostUsd), Started: row.ProcStartedAt.Time, Ended: optTime(row.EndedAt),
+			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, input),
 		}
 	}
 	return runs, nil

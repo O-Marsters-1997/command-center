@@ -2,6 +2,36 @@
 import type { Option } from "./option";
 
 //////////
+// source: breakdown.go
+
+export const BuildingStageKey = "building";
+export interface Stage {
+  Key: string;
+  Label: string;
+}
+export interface StateFact {
+  State: string;
+  EnteredAt: string;
+}
+export interface StageTime {
+  Stage: Stage;
+  Time: number;
+}
+export interface StepTime {
+  Step: string;
+  Runs: number /* int */;
+  Time: number;
+  SpendUSD: number /* float64 */;
+}
+export interface Breakdown {
+  Tickets: number /* int */;
+  Stages: StageTime[];
+  Steps: StepTime[];
+  BetweenSteps: number;
+  Unrecorded: number /* int */; // merged tickets with no stage history
+}
+
+//////////
 // source: conflicts.go
 
 export interface ConflictPath {
@@ -212,7 +242,7 @@ export const StageSkill: StageKind = "skill";
 export const StageOtherSkills: StageKind = "other_skills";
 export const StageFollowUps: StageKind = "follow_ups";
 export const StageResolve: StageKind = "resolve";
-export interface Stage {
+export interface SkillStage {
   Kind: StageKind;
   Skill: string;
 }
@@ -226,7 +256,7 @@ export interface SkillLoad {
   Tokens: number /* int64 */;
 }
 export interface StageShare {
-  Stage: Stage;
+  Stage: SkillStage;
   Tokens: number /* int64 */;
   Share: number /* float64 */;
 }
@@ -241,7 +271,7 @@ export interface SkillRow {
   Tokens: number /* int64 */;
 }
 export interface Stages {
-  Order: Stage[];
+  Order: SkillStage[];
   Source: StageSource;
   Share: StageShare[];
   Bars: StageBar[];
@@ -275,6 +305,8 @@ export interface RunFact {
 export interface TicketFacts {
   Runs: RunFact[];
   Pushes: PushFact[];
+  States: StateFact[];
+  LaunchedAt: Option<string>; // the launch its first run belongs to
   MergedAt: Option<string>;
 }
 export interface SpendStep {
@@ -297,7 +329,7 @@ export interface TicketReport {
   Cumulative: SpendStep[];
   Tools: ToolCount[];
   Runs: RunFact[];
-  Stages: StageShare[];
+  Breakdown: Option<Breakdown>; // none until the ticket merges
 }
 
 //////////

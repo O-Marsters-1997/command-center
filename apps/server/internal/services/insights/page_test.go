@@ -85,10 +85,10 @@ func TestBuildKPIs(t *testing.T) {
 func TestStageRanked(t *testing.T) {
 	t.Parallel()
 	flow := insights.StageRows([]derive.StageShare{
-		{Stage: derive.Stage{Kind: derive.StageSetup}, Tokens: 1000, Share: 0.1},
-		{Stage: derive.Stage{Kind: derive.StageSkill, Skill: "tdd"}, Tokens: 6000, Share: 0.6},
-		{Stage: derive.Stage{Kind: derive.StageSkill, Skill: "review"}, Tokens: 2000, Share: 0.2},
-		{Stage: derive.Stage{Kind: derive.StageResolve}, Tokens: 1000, Share: 0.1},
+		{Stage: derive.SkillStage{Kind: derive.StageSetup}, Tokens: 1000, Share: 0.1},
+		{Stage: derive.SkillStage{Kind: derive.StageSkill, Skill: "tdd"}, Tokens: 6000, Share: 0.6},
+		{Stage: derive.SkillStage{Kind: derive.StageSkill, Skill: "review"}, Tokens: 2000, Share: 0.2},
+		{Stage: derive.SkillStage{Kind: derive.StageResolve}, Tokens: 1000, Share: 0.1},
 	})
 
 	var got []string

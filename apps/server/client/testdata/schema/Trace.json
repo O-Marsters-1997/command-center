@@ -68,13 +68,17 @@
         },
         "detail": {
           "type": "string"
+        },
+        "cause": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
         "at",
-        "kind"
+        "kind",
+        "cause"
       ]
     }
   }

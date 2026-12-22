@@ -31,7 +31,6 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/repos"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/usage/usagetest"
-	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/stream"
 )
 
@@ -47,9 +46,9 @@ type lazyInsights struct {
 	mod  *insights.Module
 }
 
-func (l *lazyInsights) Ticket(ctx context.Context, url string, week spend.Factor) (insights.TicketReport, error) {
+func (l *lazyInsights) Ticket(ctx context.Context, url string, sc insights.Scope) (insights.TicketReport, error) {
 	l.once.Do(func() { l.mod = insights.New(cctest.Pool(l.st), nil, nil, discardLog) })
-	return l.mod.Ticket(ctx, url, week)
+	return l.mod.Ticket(ctx, url, sc)
 }
 
 type noSpend struct{}

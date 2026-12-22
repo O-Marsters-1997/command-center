@@ -145,6 +145,25 @@ export interface TileView extends insight.Tile {
   spark: string;
   current: boolean;
 }
+export interface StageTimeView {
+  label: string;
+  time: string;
+  width: string;
+}
+export interface StepTimeView {
+  step: string;
+  runs: number /* int */;
+  time: string;
+  spend: viewkit.Spend;
+  width: string;
+}
+export interface BreakdownView {
+  stages: StageTimeView[];
+  steps: StepTimeView[];
+  between_steps: string;
+  total: string;
+  note: string;
+}
 export interface KPIView {
   label: string;
   value: string;

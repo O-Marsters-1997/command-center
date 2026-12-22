@@ -191,6 +191,9 @@ type Run struct {
 	Round            int32
 	Verdict          pgtype.Text
 	PlanID           pgtype.Int8
+	CauseKind        pgtype.Text
+	CauseStep        pgtype.Text
+	CauseVerdict     pgtype.Text
 }
 
 type SettledTicket struct {

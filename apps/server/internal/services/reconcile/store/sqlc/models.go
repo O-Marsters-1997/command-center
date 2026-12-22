@@ -191,6 +191,9 @@ type Run struct {
 	Round            int32
 	Verdict          sql.NullString
 	PlanID           sql.NullInt64
+	CauseKind        sql.NullString
+	CauseStep        sql.NullString
+	CauseVerdict     sql.NullString
 }
 
 type SettledTicket struct {

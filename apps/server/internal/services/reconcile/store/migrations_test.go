@@ -252,6 +252,9 @@ func TestMigrations(t *testing.T) {
 			{"events_kind_check", toStrings(storepkg.AllEventKinds())},
 			{"launches_effort_check", toStrings(workflow.AllEfforts())},
 			{"runs_effort_check", toStrings(workflow.AllEfforts())},
+			{"runs_cause_kind_check", toStrings([]workflow.CauseKind{
+				workflow.CauseStart, workflow.CauseRound, workflow.CauseStale, workflow.CauseInput,
+			})},
 			{"utilization_readings_window_check", windows},
 			{"utilization_intervals_window_check", windows},
 			{"owner_settings_subscription_plan_check", toStrings(spend.Plans())},

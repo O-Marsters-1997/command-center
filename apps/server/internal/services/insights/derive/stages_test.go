@@ -11,9 +11,11 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 )
 
-func skill(name string) derive.Stage { return derive.Stage{Kind: derive.StageSkill, Skill: name} }
+func skill(name string) derive.SkillStage {
+	return derive.SkillStage{Kind: derive.StageSkill, Skill: name}
+}
 
-func kind(k derive.StageKind) derive.Stage { return derive.Stage{Kind: k} }
+func kind(k derive.StageKind) derive.SkillStage { return derive.SkillStage{Kind: k} }
 
 func recorded(repo string, tokens int64, loads ...derive.SkillLoad) derive.TicketFact {
 	return derive.TicketFact{Ticket: repo, Repo: repo, Feature: "f-" + repo, Recorded: true, Tokens: tokens, Loads: loads}
@@ -32,7 +34,7 @@ func TestDeriveStages(t *testing.T) {
 		f.FollowUpTokens, f.ResolveTokens = 30, 20
 		got := derive.DeriveStages([]derive.TicketFact{f}, []string{"grill", "tdd"}, false)
 
-		wantOrder := []derive.Stage{
+		wantOrder := []derive.SkillStage{
 			kind(derive.StageSetup), skill("grill"), skill("tdd"),
 			kind(derive.StageOtherSkills), kind(derive.StageFollowUps), kind(derive.StageResolve),
 		}
@@ -63,7 +65,7 @@ func TestDeriveStages(t *testing.T) {
 			recorded("c", 30, load("late", 1, 10), load("early", 0, 10)),
 		}
 		got := derive.DeriveStages(tickets, nil, false)
-		want := []derive.Stage{kind(derive.StageSetup), skill("early"), skill("late")}
+		want := []derive.SkillStage{kind(derive.StageSetup), skill("early"), skill("late")}
 		if diff := cmp.Diff(want, got.Order); diff != "" {
 			t.Errorf("DeriveStages().Order mismatch (-want +got):\n%s", diff)
 		}

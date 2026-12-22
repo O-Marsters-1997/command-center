@@ -4,6 +4,21 @@ export type Reason = string;
 export type ConflictAt = string;
 
 //////////
+// source: branch.go
+
+export type CauseKind = string;
+export const CauseStart: CauseKind = "start"; // first run of the step in this pass
+export const CauseRound: CauseKind = "round"; // a fix round
+export const CauseStale: CauseKind = "stale"; // its last verdict went stale
+export const CauseInput: CauseKind = "input"; // red CI, comments, a conflict or a message
+export interface Cause {
+  Kind: CauseKind;
+  Step: StepName; // CauseRound: the judging step
+  Verdict: Verdict; // CauseRound: what it reported
+  Input: InputKind; // CauseInput
+}
+
+//////////
 // source: compose.go
 
 export const EffortLow = "low";
@@ -151,6 +166,7 @@ export interface StepRun {
   InputKey: string;
   Session: string;
   Baseline: string;
+  Cause: Cause;
 }
 export type NextKind = number /* int */;
 export const NextRun: NextKind = 1;
@@ -164,5 +180,6 @@ export interface Next {
   Round: number /* int */;
   Reason: Reason;
   PR: Option<{ Title: string; Body: string }>;
+  Cause: Cause; // set when Kind is NextRun
 }
 export const FindingsMarker = "FINDINGS";

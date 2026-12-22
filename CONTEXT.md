@@ -40,6 +40,15 @@ What `Next(history, input?)` returns for a ticket: `Run(step)`, `Done(title, bod
 `Park(reason)`. Derive calls `Next` each tick; no current step is stored.
 _Avoid_: Result, decision
 
+**Fix round**:
+A judging step's verdict leading to a step that can commit.
+
+**Cause**:
+Why a step ran. A repeat run carries the judging verdict that opened its fix round.
+
+**Repeat run**:
+A run whose cause is a fix round, a stale verdict or an input.
+
 **Registry**:
 Command Centre's store of workflow bundles in Postgres: the YAML plus the prompts it references. An
 apply whose content hash changed adds a numbered revision, and each name points at its latest. Users
@@ -82,6 +91,13 @@ The states dispatch moves a ticket through: Blocked, Ready, **Building** (the fa
 Dispatch owns every arrow; the factory owns what happens inside Building (ADR 1). Each finer
 **state** refines exactly one lifecycle state.
 _Avoid_: Status, workflow state
+
+**Stage time**:
+How long a ticket spent in one lifecycle stage (Blocked, Building, In review and so on), between its
+launch and its merge.
+
+**Between steps**:
+Time in Building when no step was running, including time spent failed.
 
 ### The work
 

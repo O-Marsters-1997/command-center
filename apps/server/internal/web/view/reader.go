@@ -239,7 +239,17 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 		Rollups:  rollupChecks(f.repos, settings),
 		Week:     f.week,
 		Limits:   deriveGauges(f.spent, f.week, f.now),
+		StageOf:  stageOf(),
 	}, nil
+}
+
+func stageOf() map[string]insights.Stage {
+	stages := map[string]insights.Stage{}
+	for _, state := range derive.AllStates() {
+		life := state.Lifecycle()
+		stages[state.String()] = insights.Stage{Key: string(life), Label: life.Label()}
+	}
+	return stages
 }
 
 func rollupChecks(repos []repos.Repo, settings map[string]derive.RepoSettings) map[string][]string {

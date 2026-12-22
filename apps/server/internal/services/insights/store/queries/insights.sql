@@ -125,6 +125,17 @@ ORDER BY s.pushed_at, s.id;
 -- name: TicketMergedAt :many
 SELECT at FROM events WHERE ticket_id = sqlc.arg(ticket) AND kind = 'pr_merged' ORDER BY at LIMIT 1;
 
+-- name: TicketStateEvents :many
+SELECT at, COALESCE(detail, '')::text AS detail FROM events
+WHERE ticket_id = sqlc.arg(ticket) AND kind = 'state_entered'
+ORDER BY at, id;
+
+-- name: TicketLaunchedAt :many
+SELECT l.created_at FROM runs r
+JOIN launches l ON l.id = r.launch_id
+WHERE r.ticket_id = sqlc.arg(ticket)
+ORDER BY r.id LIMIT 1;
+
 -- name: ConflictPathEvents :many
 SELECT e.id AS event_id, t.url AS ticket_id, t.repo, t.feature, e.at, c.path, c.generated
 FROM events e
