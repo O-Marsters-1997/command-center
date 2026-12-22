@@ -86,7 +86,7 @@ func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
 	}
 	detail, err := reconcile.StepQueuedPayload{
 		Workflow: spec.workflow.Ref.Name, Revision: spec.workflow.Ref.Revision,
-		Step: string(spec.step.Name), Round: spec.round, InputKey: spec.input.Key,
+		Step: string(spec.step.Name), Round: spec.round, InputKey: spec.input.Key, Cause: spec.cause,
 	}.Encode()
 	if err != nil {
 		return fmt.Errorf("encode step queued payload: %w", err)

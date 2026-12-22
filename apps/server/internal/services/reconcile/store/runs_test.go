@@ -276,6 +276,33 @@ func TestStore_PassRuns_Input(t *testing.T) {
 	}
 }
 
+func TestStore_PassRuns_Cause(t *testing.T) {
+	t.Parallel()
+	store := openStore(t)
+	seedOneTicket(t, store)
+	red := workflow.Cause{Kind: workflow.CauseInput, Input: workflow.InputCILog}
+	for _, skeleton := range []storepkg.RunSkeleton{
+		{Step: "fix", Input: workflow.Input{Kind: workflow.InputCILog, Key: "tip"}, Cause: red},
+		{Step: "check", Cause: red},
+		{Step: "review", Cause: red},
+	} {
+		skeleton.Ticket, skeleton.Kind, skeleton.Workflow = "sandbox://CC-1", derive.RunKindAgent, defaultRef
+		if _, _, err := store.InsertSessionRunSkeleton(t.Context(), skeleton); err != nil {
+			t.Fatalf("InsertSessionRunSkeleton(%s): %v", skeleton.Step, err)
+		}
+	}
+
+	passes, err := store.PassRuns(t.Context())
+	if err != nil {
+		t.Fatalf("PassRuns: %v", err)
+	}
+	for _, run := range passes["sandbox://CC-1"] {
+		if run.Cause != red {
+			t.Errorf("PassRuns() %s cause = %+v, want %+v", run.Step, run.Cause, red)
+		}
+	}
+}
+
 func TestStore_ConsumeVerbIntent(t *testing.T) {
 	t.Parallel()
 	queueKill := func(t *testing.T, store *storepkg.Store) derive.Intent {

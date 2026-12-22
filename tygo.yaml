@@ -14,6 +14,7 @@ type_mappings:
   derive.IntentOutcome: "plan.IntentOutcome"
   derive.IntentPhase: "plan.IntentPhase"
   workflow.Effort: "plan.Effort"
+  workflow.Cause: "workflow.Cause"
   workflow.GlyphWord: "plan.GlyphWord"
   kernel.TicketURL: "string"
   kernel.SHA: "string"
@@ -171,6 +172,7 @@ packages:
     include_files: [events.go]
     frontmatter: |
       import type * as plan from "./plan";
+      import type * as workflow from "./workflow";
   - path: github.com/O-Marsters-1997/command-center/apps/server/internal/verdict
     output_path: packages/wire/src/verdict.ts
     enum_style: union

@@ -136,6 +136,19 @@ func TestWorkflowPass(t *testing.T) {
 			t.Errorf("run %d (%s) cause = %+v, want %+v", i+1, run.Step, run.Cause, round)
 		}
 	}
+
+	reconciletest.Verb(t, f.Store, storepkg.VerbRequest{
+		Ticket: url, Verb: derive.VerbFollowUp, Payload: "rename b", At: testAt,
+	})
+	tick(t)
+	runs, err := f.Store.TraceRuns(t.Context(), url)
+	if err != nil {
+		t.Fatalf("TraceRuns(): %v", err)
+	}
+	first, last := runs[0], runs[len(runs)-1]
+	if last.Cause.Kind != workflow.CauseInput || last.LaunchID != first.LaunchID {
+		t.Errorf("follow-up cause %q launch %d, want input on launch %d", last.Cause.Kind, last.LaunchID, first.LaunchID)
+	}
 }
 
 func TestWorkflowPass_skipsCommandStepsWithoutACommand(t *testing.T) {

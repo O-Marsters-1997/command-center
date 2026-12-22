@@ -88,10 +88,12 @@ func buildTrace(ticket string, runs []reconcile.TraceRun, events []reconcile.Eve
 			}
 			entry.Step, entry.Round, entry.InputKey = p.Step, p.Round, p.InputKey
 			entry.Detail = fmt.Sprintf("%s r%d", p.Workflow, p.Revision)
+			entry.Cause = causeLabel(p.Cause)
 			i := slices.IndexFunc(runs, func(r reconcile.TraceRun) bool { return r.Step == p.Step && r.Round == p.Round })
 			for j := i; j >= 0 && j < len(runs); j++ {
 				if !used[j] && runs[j].Step == p.Step && runs[j].Round == p.Round {
 					used[j] = true
+					entry.Cause = ""
 					if lastInput >= 0 {
 						items[lastInput].entry.RunID = &runs[j].ID
 					}

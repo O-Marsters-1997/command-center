@@ -145,6 +145,11 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 	}
 	passes := map[derive.TicketURL][]workflow.StepRun{}
 	for _, row := range rows {
+		url := derive.TicketURL(row.TicketID)
+		input := row.InputKind
+		if prior := passes[url]; input == "" && len(prior) > 0 {
+			input = string(prior[len(prior)-1].Cause.Input)
+		}
 		run := workflow.StepRun{
 			ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step),
 			Evidence: workflow.StepEvidence{
@@ -153,9 +158,8 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 			},
 			Input: workflow.InputKind(row.InputKind), InputKey: row.InputKey,
 			Session: row.SessionID, Baseline: row.BaselineSHA,
-			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, row.InputKind),
+			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, input),
 		}
-		url := derive.TicketURL(row.TicketID)
 		passes[url] = append(passes[url], run)
 	}
 	return passes, nil
@@ -488,11 +492,15 @@ func (s *Store) TraceRuns(ctx context.Context, ticketID string) ([]TraceRun, err
 	}
 	runs := make([]TraceRun, len(rows))
 	for i, row := range rows {
+		input := row.InputKind
+		if input == "" && i > 0 {
+			input = string(runs[i-1].Cause.Input)
+		}
 		runs[i] = TraceRun{
 			ID: row.ID, Step: row.Step, Workflow: row.Workflow, Revision: int(row.WorkflowRevision),
 			Round: int(row.Round), LaunchID: row.LaunchID, Verdict: row.Verdict,
 			Cost: optFloat(row.CostUsd), Started: row.ProcStartedAt.Time, Ended: optTime(row.EndedAt),
-			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, row.InputKind),
+			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, input),
 		}
 	}
 	return runs, nil

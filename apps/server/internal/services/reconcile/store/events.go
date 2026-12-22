@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store/sqlc"
 )
@@ -69,11 +70,12 @@ var allEventKinds = []EventKind{
 }
 
 type StepQueuedPayload struct {
-	Workflow string `json:"workflow"`
-	Revision int    `json:"revision"`
-	Step     string `json:"step"`
-	Round    int    `json:"round"`
-	InputKey string `json:"input_key,omitempty"`
+	Workflow string         `json:"workflow"`
+	Revision int            `json:"revision"`
+	Step     string         `json:"step"`
+	Round    int            `json:"round"`
+	InputKey string         `json:"input_key,omitempty"`
+	Cause    workflow.Cause `json:"cause,omitzero"`
 }
 
 type FactoryDonePayload struct {
