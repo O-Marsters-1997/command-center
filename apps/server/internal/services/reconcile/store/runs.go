@@ -64,6 +64,9 @@ func (s *Store) InsertSessionRunSkeleton(
 		InputKey:         r.Input.Key,
 		LaunchID:         sql.NullInt64{Int64: r.LaunchID, Valid: r.LaunchID != 0},
 		Round:            int32(r.Round),
+		CauseKind:        nullIfEmpty(string(r.Cause.Kind)),
+		CauseStep:        nullIfEmpty(string(r.Cause.Step)),
+		CauseVerdict:     nullIfEmpty(string(r.Cause.Verdict)),
 	})
 	if err != nil {
 		return 0, "", fmt.Errorf("insert run skeleton for %s: %w", r.Ticket, err)
@@ -150,6 +153,7 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 			},
 			Input: workflow.InputKind(row.InputKind), InputKey: row.InputKey,
 			Session: row.SessionID, Baseline: row.BaselineSHA,
+			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, row.InputKind),
 		}
 		url := derive.TicketURL(row.TicketID)
 		passes[url] = append(passes[url], run)
@@ -466,6 +470,15 @@ type TraceRun struct {
 	Cost     option.Option[float64]
 	Started  time.Time
 	Ended    option.Option[time.Time]
+	Cause    workflow.Cause
+}
+
+func causeOf(kind, step, verdict, input string) workflow.Cause {
+	c := workflow.Cause{Kind: workflow.CauseKind(kind), Step: workflow.StepName(step), Verdict: workflow.Verdict(verdict)}
+	if c.Kind == workflow.CauseInput {
+		c.Input = workflow.InputKind(input)
+	}
+	return c
 }
 
 func (s *Store) TraceRuns(ctx context.Context, ticketID string) ([]TraceRun, error) {
@@ -479,6 +492,7 @@ func (s *Store) TraceRuns(ctx context.Context, ticketID string) ([]TraceRun, err
 			ID: row.ID, Step: row.Step, Workflow: row.Workflow, Revision: int(row.WorkflowRevision),
 			Round: int(row.Round), LaunchID: row.LaunchID, Verdict: row.Verdict,
 			Cost: optFloat(row.CostUsd), Started: row.ProcStartedAt.Time, Ended: optTime(row.EndedAt),
+			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, row.InputKind),
 		}
 	}
 	return runs, nil

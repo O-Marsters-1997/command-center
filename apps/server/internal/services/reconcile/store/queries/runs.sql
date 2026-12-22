@@ -1,11 +1,12 @@
 -- name: InsertRunSkeleton :one
-INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, input_kind, input_key, launch_id, round)
+INSERT INTO runs (ticket_id, kind, baseline_sha, prompt_hash, step, workflow, workflow_revision, session_id, message, model, effort, input_kind, input_key, launch_id, round, cause_kind, cause_step, cause_verdict)
 VALUES (
   sqlc.arg(ticket_id), sqlc.arg(kind), sqlc.arg(baseline_sha), sqlc.arg(prompt_hash),
   sqlc.arg(step), sqlc.arg(workflow), sqlc.arg(workflow_revision),
   CASE WHEN sqlc.arg(new_session)::boolean THEN gen_random_uuid() ELSE sqlc.narg(session_id)::text::uuid END,
   sqlc.narg(message), sqlc.narg(model), sqlc.narg(effort),
-  sqlc.arg(input_kind), sqlc.arg(input_key), sqlc.narg(launch_id), sqlc.arg(round)
+  sqlc.arg(input_kind), sqlc.arg(input_key), sqlc.narg(launch_id), sqlc.arg(round),
+  sqlc.narg(cause_kind), sqlc.narg(cause_step), sqlc.narg(cause_verdict)
 ) RETURNING id, COALESCE(session_id::text, '')::text AS session_id;
 
 -- name: RecordSpawn :execrows
@@ -51,7 +52,10 @@ WHERE pgid IS NOT NULL AND outcome IS NULL AND plan_id IS NULL;
 SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last_message,
   (question IS NOT NULL)::boolean AS asked, input_kind, input_key,
   CASE WHEN kind IN ('agent', 'follow_up') THEN COALESCE(session_id::text, '') ELSE '' END::text AS session_id,
-  COALESCE(baseline_sha, '')::text AS baseline_sha
+  COALESCE(baseline_sha, '')::text AS baseline_sha,
+  COALESCE(cause_kind, '')::text AS cause_kind,
+  COALESCE(cause_step, '')::text AS cause_step,
+  COALESCE(cause_verdict, '')::text AS cause_verdict
 FROM runs
 WHERE ticket_id IS NOT NULL ORDER BY id;
 
@@ -165,7 +169,10 @@ ORDER BY runs.id;
 SELECT id, step, workflow, workflow_revision, round,
   COALESCE(launch_id, 0)::bigint AS launch_id,
   COALESCE(verdict, '')::text AS verdict,
-  cost_usd, proc_started_at, ended_at
+  cost_usd, proc_started_at, ended_at, input_kind,
+  COALESCE(cause_kind, '')::text AS cause_kind,
+  COALESCE(cause_step, '')::text AS cause_step,
+  COALESCE(cause_verdict, '')::text AS cause_verdict
 FROM runs
 WHERE ticket_id = sqlc.arg(ticket_id) AND kind IN ('agent', 'follow_up') AND proc_started_at IS NOT NULL
 ORDER BY id;

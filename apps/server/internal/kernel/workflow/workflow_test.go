@@ -225,6 +225,59 @@ func TestWorkflow_Next_input(t *testing.T) {
 	})
 }
 
+func TestWorkflow_Next_cause(t *testing.T) {
+	t.Parallel()
+
+	w := testWorkflow()
+	ok := workflow.StepEvidence{ExitCode: option.Some(0), Commits: 1}
+	bad := workflow.StepEvidence{ExitCode: option.Some(1)}
+	run := func(step workflow.StepName, e workflow.StepEvidence) workflow.StepRun {
+		return workflow.StepRun{Step: step, Evidence: e}
+	}
+	failedCheck := []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", bad)}
+	start := workflow.Cause{Kind: workflow.CauseStart}
+	round := workflow.Cause{Kind: workflow.CauseRound, Step: "check", Verdict: workflow.VerdictFailed}
+	red := workflow.Cause{Kind: workflow.CauseInput, Input: workflow.InputCILog}
+	ciFix := workflow.StepRun{Step: "fix", Evidence: ok, Input: workflow.InputCILog, Cause: red}
+	message := workflow.StepRun{
+		Step: "implement", Evidence: ok, Input: workflow.InputMessage,
+		Cause: workflow.Cause{Kind: workflow.CauseInput, Input: workflow.InputMessage},
+	}
+
+	tests := []struct {
+		name string
+		pass []workflow.StepRun
+		in   workflow.Input
+		want workflow.Cause
+	}{
+		{name: "first step", want: start},
+		{name: "next step", pass: failedCheck[:2], want: start},
+		{name: "fix step", pass: failedCheck, want: round},
+		{name: "check after the fix", pass: append(failedCheck[:3:3], run("fix", ok)), want: round},
+		{
+			name: "step not yet run after a round",
+			pass: append(failedCheck[:3:3], run("fix", ok), run("check", ok)),
+			want: start,
+		},
+		{name: "input", pass: failedCheck[:2], in: workflow.Input{Kind: workflow.InputConflict, Key: "k"},
+			want: workflow.Cause{Kind: workflow.CauseInput, Input: workflow.InputConflict}},
+		{name: "check after a red CI fix", pass: append(failedCheck[:2:2], run("check", ok), ciFix), want: red},
+		{
+			name: "check repeated after a message",
+			pass: []workflow.StepRun{run("setup", ok), run("implement", ok), run("check", ok), message},
+			want: message.Cause,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := w.Next(tt.pass, tt.in).Cause; got != tt.want {
+				t.Errorf("Next cause = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestStep_Passed(t *testing.T) {
 	t.Parallel()
 

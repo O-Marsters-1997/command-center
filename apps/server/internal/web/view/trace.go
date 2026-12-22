@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
@@ -34,6 +36,7 @@ type TraceEntry struct {
 	Duration *string  `json:"duration,omitempty"`
 	Spend    *float64 `json:"spend,omitempty"`
 	Detail   string   `json:"detail,omitempty"`
+	Cause    string   `json:"cause"`
 }
 
 func (r *Reader) Trace(ctx context.Context, now time.Time, ref string) (Trace, error) {
@@ -142,6 +145,7 @@ func buildTrace(ticket string, runs []reconcile.TraceRun, events []reconcile.Eve
 	for _, r := range runs {
 		entry := TraceEntry{
 			At: stamp(r.Started), Kind: "run", RunID: new(r.ID), Step: r.Step, Round: r.Round, Verdict: r.Verdict,
+			Cause: causeLabel(r.Cause),
 		}
 		if ended, ok := r.Ended.Get(); ok {
 			entry.Duration = new(ended.Sub(r.Started).Round(time.Second).String())
@@ -158,6 +162,20 @@ func buildTrace(ticket string, runs []reconcile.TraceRun, events []reconcile.Eve
 	return t
 }
 
+func causeLabel(c reconcile.Cause) string {
+	switch c.Kind {
+	case workflow.CauseStart:
+		return "start"
+	case workflow.CauseRound:
+		return fmt.Sprintf("fix round: %s %s", c.Step, c.Verdict)
+	case workflow.CauseStale:
+		return "stale verdict"
+	case workflow.CauseInput:
+		return strings.TrimSpace("input " + string(c.Input))
+	}
+	return "cause not recorded"
+}
+
 func stamp(at time.Time) string { return at.UTC().Format(time.RFC3339) }
 
 func timeline(entries []TraceEntry, week spend.Factor) []TimelineEntry {
@@ -165,6 +183,7 @@ func timeline(entries []TraceEntry, week spend.Factor) []TimelineEntry {
 	for i, e := range entries {
 		te := TimelineEntry{
 			At: e.At, Kind: e.Kind, Step: e.Step, Round: e.Round, Input: e.Input, Verdict: e.Verdict, Detail: e.Detail,
+			Cause: e.Cause,
 		}
 		if e.RunID != nil {
 			te.RunID = *e.RunID

@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 )
 
@@ -23,7 +24,8 @@ func TestBuildTrace(t *testing.T) {
 	runs := []reconcile.TraceRun{
 		{ID: 7, Step: "implement", Workflow: "v1", Revision: 2, LaunchID: 4, Verdict: "passed",
 			Cost: option.Some(0.5), Started: at(1), Ended: option.Some(at(4))},
-		{ID: 8, Step: "implement", Workflow: "v1", Revision: 2, LaunchID: 4, Started: at(6)},
+		{ID: 8, Step: "implement", Workflow: "v1", Revision: 2, LaunchID: 4, Started: at(6),
+			Cause: reconcile.Cause{Kind: workflow.CauseRound, Step: "check", Verdict: workflow.VerdictFailed}},
 	}
 	events := []reconcile.Event{
 		{At: at(1), Kind: reconcile.EventStepQueued, Detail: encode(reconcile.StepQueuedPayload{
@@ -43,10 +45,11 @@ func TestBuildTrace(t *testing.T) {
 	dur, spend := "3m0s", 0.5
 	want := Trace{Ticket: "t", Launch: 4, Workflow: "v1", Revision: 2, Entries: []TraceEntry{
 		{At: stamp(at(1)), Kind: "step_queued", Step: "implement", Detail: "v1 r2"},
-		{At: stamp(at(1)), Kind: "run", RunID: &run7, Step: "implement", Verdict: "passed", Duration: &dur, Spend: &spend},
+		{At: stamp(at(1)), Kind: "run", RunID: &run7, Step: "implement", Verdict: "passed", Duration: &dur, Spend: &spend,
+			Cause: "cause not recorded"},
 		{At: stamp(at(5)), Kind: "input_received", RunID: &run8, Input: "message", InputKey: "m1"},
 		{At: stamp(at(5)), Kind: "step_queued", Step: "implement", InputKey: "m1", Detail: "v1 r2"},
-		{At: stamp(at(6)), Kind: "run", RunID: &run8, Step: "implement"},
+		{At: stamp(at(6)), Kind: "run", RunID: &run8, Step: "implement", Cause: "fix round: check failed"},
 		{At: stamp(at(9)), Kind: "factory_done", Detail: "v1 r2, PR from step"},
 		{At: stamp(at(10)), Kind: "settled", Detail: "merged"},
 	}}

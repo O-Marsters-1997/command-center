@@ -481,6 +481,7 @@ function Timeline(props: { page: SessionPage }) {
                     {e.step ? ` ${e.step}` : ""}
                     {e.round ? ` r${e.round}` : ""}
                     {e.input ? ` ${e.input}` : ""}
+                    {e.cause ? <span class="text-muted">{` · ${e.cause}`}</span> : null}
                   </td>
                   <td class="text-muted">{e.verdict || e.detail}</td>
                   <td class={tblNum}>{e.duration}</td>
