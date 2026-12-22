@@ -21,6 +21,20 @@ One unit of a factory: a command step or an agent step with its harness, model, 
 Each time it runs it is one **run**.
 _Avoid_: Stage, phase, task
 
+**Verdict**:
+The named result a step ends with. An agent reports it; a command's is `passed` or `failed`, from
+its exit code. CI's result is a separate thing and stays in the `verdict` package.
+_Avoid_: Outcome (that is how a run ended)
+
+**Route**:
+Where one verdict of one step leads: another step, Done or Park.
+
+**Judging step**:
+A step whose verdict is about the work itself, such as check or review.
+
+**Format**:
+The rule set a revision runs under. `ccx/v1` is pass or fail; `ccx/v2` is routes.
+
 **Factory outcome**:
 What `Next(history, input?)` returns for a ticket: `Run(step)`, `Done(title, body)` or
 `Park(reason)`. Derive calls `Next` each tick; no current step is stored.
