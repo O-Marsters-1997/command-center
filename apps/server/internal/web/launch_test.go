@@ -14,6 +14,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
@@ -175,6 +177,15 @@ func TestLaunch(t *testing.T) {
 		want := map[string]string{"sandbox://CC-1": composedHash("sandbox://CC-1")}
 		if diff := cmp.Diff(want, activeLaunchHashes(t, store)); diff != "" {
 			t.Errorf("active launch hashes mismatch (-want +got):\n%s", diff)
+		}
+		in, err := store.PlanInput(t.Context())
+		if err != nil {
+			t.Fatalf("PlanInput: %v", err)
+		}
+		choices := in.Memberships["sandbox://CC-1"].Choices
+		wantChoice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
+		if len(choices) != 1 || choices[0] != (workflow.StepChoice{Step: "implement", Choice: wantChoice}) {
+			t.Errorf("step choices = %+v, want implement on %+v", choices, wantChoice)
 		}
 	})
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/web/view"
@@ -161,6 +162,33 @@ func TestLaunchCandidates(t *testing.T) {
 			want: outcome{Status: http.StatusBadRequest},
 		},
 	}
+	t.Run("lists each launch workflow's agent steps on today's defaults", func(t *testing.T) {
+		t.Parallel()
+		store := openStore(t)
+		reconciletest.Tickets(t, store,
+			storepkg.Ticket{URL: "sandbox://CC-1", Repo: "cc-sandbox", Branch: "cc-1-first", Feature: "project:x"},
+		)
+		server := newServer(store, testNow)
+		want := []view.LaunchStep{{Step: "implement", Model: config.AgentModel, Effort: "medium"}}
+
+		for _, path := range []string{featurePath, featurePath + "&workflow=v0"} {
+			var modal view.LaunchModal
+			response := do(t, server, http.MethodGet, path, req{})
+			if err := json.Unmarshal([]byte(response.Body), &modal); err != nil {
+				t.Fatalf("GET %s: decode: %v", path, err)
+			}
+			if len(modal.Launches) != 1 {
+				t.Fatalf("GET %s launches = %+v, want one", path, modal.Launches)
+			}
+			if diff := cmp.Diff(want, modal.Launches[0].Steps); diff != "" {
+				t.Errorf("GET %s steps mismatch (-want +got):\n%s", path, diff)
+			}
+		}
+		if got := do(t, server, http.MethodGet, featurePath+"&workflow=nope", req{}); got.Code != http.StatusBadRequest {
+			t.Errorf("GET with an unknown workflow status = %d, want 400", got.Code)
+		}
+	})
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
