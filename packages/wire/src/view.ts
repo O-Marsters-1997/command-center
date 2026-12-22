@@ -1405,8 +1405,8 @@ export interface SessionInsights {
   spent: boolean;
   tools: ToolBar[];
   tool_calls: number /* int */;
-  runs: RunRow[];
   breakdown: Option<insights.BreakdownView>;
+  runs: RunRow[];
 }
 export interface RunRow {
   id: number /* int64 */;

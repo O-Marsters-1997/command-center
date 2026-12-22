@@ -256,7 +256,7 @@ type BreakdownView struct {
 	Note         string          `json:"note"`
 }
 
-const noStageHistory = "No stage history was recorded for this ticket."
+const noStageHistory = "No launch or stage history was recorded for this ticket."
 
 func BreakdownViewOf(b derive.Breakdown, week spend.Factor) BreakdownView {
 	view := BreakdownView{Stages: []StageTimeView{}, Steps: []StepTimeView{}}

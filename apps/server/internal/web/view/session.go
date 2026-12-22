@@ -490,15 +490,14 @@ func weekShare(s option.Option[viewkit.Spend]) string {
 }
 
 type SessionInsights struct {
-	Report    insights.TicketReport `json:"-"`
-	Figures   []viewkit.Figure      `json:"figures"`
-	ChartSrc  string                `json:"chart_src"`
-	Spent     bool                  `json:"spent"`
-	Tools     []ToolBar             `json:"tools"`
-	ToolCalls int                   `json:"tool_calls"`
-	Runs      []RunRow              `json:"runs"`
-
+	Report    insights.TicketReport                 `json:"-"`
+	Figures   []viewkit.Figure                      `json:"figures"`
+	ChartSrc  string                                `json:"chart_src"`
+	Spent     bool                                  `json:"spent"`
+	Tools     []ToolBar                             `json:"tools"`
+	ToolCalls int                                   `json:"tool_calls"`
 	Breakdown option.Option[insights.BreakdownView] `json:"breakdown"`
+	Runs      []RunRow                              `json:"runs"`
 }
 
 type RunRow struct {
