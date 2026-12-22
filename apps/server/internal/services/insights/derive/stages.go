@@ -184,7 +184,9 @@ func DeriveStages(tickets []TicketFact, configured []string, byFeature bool) Sta
 	for _, s := range skills {
 		out.Order = append(out.Order, SkillStage{Kind: StageSkill, Skill: s})
 	}
-	out.Order = append(out.Order, SkillStage{Kind: StageOtherSkills}, SkillStage{Kind: StageFollowUps}, SkillStage{Kind: StageResolve})
+	for _, k := range []StageKind{StageOtherSkills, StageFollowUps, StageResolve} {
+		out.Order = append(out.Order, SkillStage{Kind: k})
+	}
 	out.Order = slices.DeleteFunc(out.Order, func(s SkillStage) bool { return s.Kind != StageSkill && totals[s] == 0 })
 
 	out.Share = stageShares(out.Order, totals)

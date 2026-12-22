@@ -94,7 +94,10 @@ func TestDeriveTicket(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			got := derive.DeriveTicket(tt.facts, tt.fit, nil)
-			opts := cmp.AllowUnexported(option.Option[time.Duration]{}, option.Option[float64]{}, option.Option[int]{}, option.Option[derive.Breakdown]{})
+			opts := cmp.AllowUnexported(
+				option.Option[time.Duration]{}, option.Option[float64]{},
+				option.Option[int]{}, option.Option[derive.Breakdown]{},
+			)
 			if diff := cmp.Diff(tt.want, got, opts); diff != "" {
 				t.Errorf("DeriveTicket mismatch (-want +got):\n%s", diff)
 			}
