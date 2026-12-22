@@ -19,12 +19,13 @@ import (
 const maxLaunchMemberships = 5000
 
 type launchPayload struct {
-	PromptHash string               `json:"prompt_hash"`
-	Group      string               `json:"group"`
-	Context    string               `json:"context"`
-	Choice     workflow.AgentChoice `json:"choice"`
-	Workflow   string               `json:"workflow"`
-	Revision   int                  `json:"workflow_revision"`
+	PromptHash string                `json:"prompt_hash"`
+	Group      string                `json:"group"`
+	Context    string                `json:"context"`
+	Choice     workflow.AgentChoice  `json:"choice,omitzero"`
+	Choices    []workflow.StepChoice `json:"choices,omitempty"`
+	Workflow   string                `json:"workflow"`
+	Revision   int                   `json:"workflow_revision"`
 }
 
 func choiceColumns(c workflow.AgentChoice) (model, effort sql.NullString) {
@@ -42,7 +43,7 @@ func choiceFrom(model, effort sql.NullString) workflow.AgentChoice {
 
 func (s *Store) QueueLaunch(ctx context.Context, l LaunchRequest) error {
 	payload, err := json.Marshal(launchPayload{
-		PromptHash: l.PromptHash, Group: l.Group, Context: l.Context, Choice: l.Choice,
+		PromptHash: l.PromptHash, Group: l.Group, Context: l.Context, Choices: l.Choices,
 		Workflow: l.Workflow.Name, Revision: l.Workflow.Revision,
 	})
 	if err != nil {
@@ -76,6 +77,7 @@ type pendingIntent struct {
 	promptHash string
 	context    string
 	choice     workflow.AgentChoice
+	choices    []workflow.StepChoice
 	workflow   workflow.Ref
 }
 
@@ -101,7 +103,7 @@ func claimLaunchIntents(
 		groups[payload.Group] = append(groups[payload.Group],
 			pendingIntent{
 				id: row.ID, ticketID: row.TicketID, promptHash: payload.PromptHash,
-				context: payload.Context, choice: payload.Choice,
+				context: payload.Context, choice: payload.Choice, choices: payload.Choices,
 				workflow: workflow.Ref{Name: payload.Workflow, Revision: payload.Revision},
 			})
 	}
@@ -140,11 +142,55 @@ func insertLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []
 		return fmt.Errorf("insert %d launch tickets: %w", len(members), err)
 	}
 
+	if err := insertStepChoices(ctx, q, launchID, members[0].choices); err != nil {
+		return err
+	}
+
 	detail := fmt.Sprintf("launch %d authorised with %d member(s)", launchID, len(members))
 	if err := q.InsertLaunchEvent(ctx, sqlc.InsertLaunchEventParams{At: at, Detail: detail}); err != nil {
 		return fmt.Errorf("append launch event: %w", err)
 	}
 	return nil
+}
+
+func insertStepChoices(ctx context.Context, q *sqlc.Queries, launchID int64, choices []workflow.StepChoice) error {
+	if len(choices) == 0 {
+		return nil
+	}
+	type choiceRow struct {
+		Step   workflow.StepName `json:"step"`
+		Model  string            `json:"model"`
+		Effort workflow.Effort   `json:"effort"`
+	}
+	rows := make([]choiceRow, len(choices))
+	for i, c := range choices {
+		rows[i] = choiceRow{Step: c.Step, Model: c.Choice.Model, Effort: c.Choice.Effort.UnwrapOr("")}
+	}
+	encoded, err := encodeJSON("launch step choices", rows)
+	if err != nil {
+		return err
+	}
+	if err := q.InsertLaunchStepChoices(ctx, sqlc.InsertLaunchStepChoicesParams{
+		LaunchID: launchID, Choices: encoded,
+	}); err != nil {
+		return fmt.Errorf("insert %d launch step choices: %w", len(choices), err)
+	}
+	return nil
+}
+
+func (s *Store) stepChoices(ctx context.Context) (map[int64][]workflow.StepChoice, error) {
+	rows, err := s.q.ListLaunchStepChoices(ctx, maxLaunchMemberships)
+	if err != nil {
+		return nil, fmt.Errorf("select launch step choices: %w", err)
+	}
+	out := map[int64][]workflow.StepChoice{}
+	for _, row := range rows {
+		out[row.LaunchID] = append(out[row.LaunchID], workflow.StepChoice{
+			Step:   workflow.StepName(row.Step),
+			Choice: workflow.AgentChoice{Model: row.Model, Effort: option.Some(workflow.Effort(row.Effort))},
+		})
+	}
+	return out, nil
 }
 
 func refuseLaunch(ctx context.Context, q *sqlc.Queries, at time.Time, members []pendingIntent) error {
@@ -176,6 +222,11 @@ func (s *Store) launchMemberships(ctx context.Context) (map[derive.TicketURL]der
 		return nil, fmt.Errorf("select launch tickets: %w", err)
 	}
 
+	choices, err := s.stepChoices(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	memberships := map[derive.TicketURL]derive.LaunchTicket{}
 	cancelled := map[derive.TicketURL]bool{}
 	for _, row := range rows {
@@ -189,6 +240,7 @@ func (s *Store) launchMemberships(ctx context.Context) (map[derive.TicketURL]der
 			PromptHash: row.PromptHash,
 			Context:    row.Context,
 			Choice:     choiceFrom(row.Model, row.Effort),
+			Choices:    choices[row.LaunchID],
 			Workflow:   workflow.Ref{Name: row.Workflow, Revision: int(row.WorkflowRevision)},
 		}
 	}

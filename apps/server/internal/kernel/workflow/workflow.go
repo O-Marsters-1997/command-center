@@ -28,12 +28,13 @@ type Ref struct {
 
 type Step struct {
 	Name    StepName
-	Command CommandKind `json:",omitempty"`
-	Model   string      `json:",omitempty"`
-	Tools   []string    `json:",omitempty"`
-	Prompt  string      `json:",omitempty"`
-	Writes  bool        `json:",omitempty"`
-	Resumes bool        `json:",omitempty"`
+	Command CommandKind           `json:",omitempty"`
+	Model   string                `json:",omitempty"`
+	Effort  option.Option[Effort] `json:",omitzero"`
+	Tools   []string              `json:",omitempty"`
+	Prompt  string                `json:",omitempty"`
+	Writes  bool                  `json:",omitempty"`
+	Resumes bool                  `json:",omitempty"`
 }
 
 type Workflow struct {

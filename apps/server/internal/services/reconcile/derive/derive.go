@@ -22,6 +22,7 @@ type LaunchTicket struct {
 	PromptHash string
 	Context    string
 	Choice     workflow.AgentChoice
+	Choices    []workflow.StepChoice
 	Workflow   workflow.Ref
 }
 
@@ -342,7 +343,7 @@ func (r Rules) Derive(in Input) Snapshot {
 		}
 		run, elapsed, logPath := r.runFor(t, in, peers[t.URL])
 		membership := in.Memberships[t.URL]
-		t.LaunchContext, t.Choice = membership.Context, membership.Choice
+		t.LaunchContext, t.Choice, t.Choices = membership.Context, membership.Choice, membership.Choices
 		authorised := membership.LaunchID != 0
 		var conflictedBase string
 		if r.conflictedBase(t, base, in) {

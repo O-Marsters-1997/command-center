@@ -19,6 +19,19 @@ INSERT INTO launch_tickets (launch_id, ticket_id, prompt_hash)
 SELECT sqlc.arg(launch_id)::bigint, m.ticket_id, m.prompt_hash
 FROM jsonb_to_recordset(sqlc.arg(tickets)::jsonb) AS m(ticket_id text, prompt_hash text);
 
+-- name: InsertLaunchStepChoices :exec
+INSERT INTO launch_step_choices (launch_id, step, model, effort)
+SELECT sqlc.arg(launch_id)::bigint, c.step, c.model, c.effort
+FROM jsonb_to_recordset(sqlc.arg(choices)::jsonb) AS c(step text, model text, effort text);
+
+-- name: ListLaunchStepChoices :many
+SELECT c.launch_id, c.step, c.model, c.effort
+FROM launch_step_choices c
+JOIN launches l ON l.id = c.launch_id
+WHERE l.state = 'active'
+ORDER BY c.launch_id DESC, c.step
+LIMIT sqlc.arg(max_rows);
+
 -- name: InsertLaunchEvent :exec
 INSERT INTO events (at, ticket_id, kind, detail) VALUES (sqlc.arg(at), NULL, 'launch', sqlc.arg(detail));
 

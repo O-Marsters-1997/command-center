@@ -37,6 +37,7 @@ type (
 	PlanState   = workflow.PlanState
 	Effort      = workflow.Effort
 	AgentChoice = workflow.AgentChoice
+	StepChoice  = workflow.StepChoice
 	StepName    = workflow.StepName
 	RedCheck    = workflow.RedCheck
 

@@ -87,8 +87,8 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 			}
 			err := q.InsertWorkflowStep(ctx, sqlc.InsertWorkflowStepParams{
 				Workflow: w.Ref.Name, Revision: revision, Section: section, Position: int32(i), Name: string(st.Name),
-				Command: text(string(st.Command)), Model: text(st.Model), Tools: tools, Prompt: text(st.Prompt),
-				Writes: st.Writes, Resumes: st.Resumes,
+				Command: text(string(st.Command)), Model: text(st.Model), Effort: text(string(st.Effort.UnwrapOr(""))),
+				Tools: tools, Prompt: text(st.Prompt), Writes: st.Writes, Resumes: st.Resumes,
 			})
 			if err != nil {
 				return 0, false, fmt.Errorf("insert %s step %s: %w", section, st.Name, err)
@@ -122,10 +122,15 @@ func head(ref workflow.Ref, hash string, maxFixRounds int32, onFailure, messages
 	return w
 }
 
-func step(name string, command, model, prompt pgtype.Text, tools []string, writes, resumes bool) workflow.Step {
+func step(
+	name string, command, model, effort, prompt pgtype.Text, tools []string, writes, resumes bool,
+) workflow.Step {
 	st := workflow.Step{
 		Name: workflow.StepName(name), Command: workflow.CommandKind(command.String),
 		Model: model.String, Prompt: prompt.String, Writes: writes, Resumes: resumes,
+	}
+	if effort.Valid {
+		st.Effort = option.Some(workflow.Effort(effort.String))
 	}
 	if len(tools) > 0 {
 		st.Tools = tools
@@ -173,7 +178,7 @@ func (s *Store) Current(ctx context.Context) (map[string]workflow.Workflow, erro
 	}
 	for _, st := range steps {
 		w := out[st.Workflow]
-		addStep(&w, st.Section, step(st.Name, st.Command, st.Model, st.Prompt, st.Tools, st.Writes, st.Resumes))
+		addStep(&w, st.Section, step(st.Name, st.Command, st.Model, st.Effort, st.Prompt, st.Tools, st.Writes, st.Resumes))
 		out[st.Workflow] = w
 	}
 	return out, nil
@@ -211,7 +216,7 @@ func (s *Store) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflo
 	for _, st := range steps {
 		ref := workflow.Ref{Name: st.Workflow, Revision: int(st.Revision)}
 		w := out[ref]
-		addStep(&w, st.Section, step(st.Name, st.Command, st.Model, st.Prompt, st.Tools, st.Writes, st.Resumes))
+		addStep(&w, st.Section, step(st.Name, st.Command, st.Model, st.Effort, st.Prompt, st.Tools, st.Writes, st.Resumes))
 		out[ref] = w
 	}
 	return out, nil

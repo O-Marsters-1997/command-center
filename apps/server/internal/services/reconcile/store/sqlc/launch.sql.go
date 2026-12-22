@@ -147,6 +147,22 @@ func (q *Queries) InsertLaunchEvent(ctx context.Context, arg InsertLaunchEventPa
 	return err
 }
 
+const insertLaunchStepChoices = `-- name: InsertLaunchStepChoices :exec
+INSERT INTO launch_step_choices (launch_id, step, model, effort)
+SELECT $1::bigint, c.step, c.model, c.effort
+FROM jsonb_to_recordset($2::jsonb) AS c(step text, model text, effort text)
+`
+
+type InsertLaunchStepChoicesParams struct {
+	LaunchID int64
+	Choices  json.RawMessage
+}
+
+func (q *Queries) InsertLaunchStepChoices(ctx context.Context, arg InsertLaunchStepChoicesParams) error {
+	_, err := q.db.ExecContext(ctx, insertLaunchStepChoices, arg.LaunchID, arg.Choices)
+	return err
+}
+
 const insertLaunchTickets = `-- name: InsertLaunchTickets :exec
 INSERT INTO launch_tickets (launch_id, ticket_id, prompt_hash)
 SELECT $1::bigint, m.ticket_id, m.prompt_hash
@@ -161,6 +177,43 @@ type InsertLaunchTicketsParams struct {
 func (q *Queries) InsertLaunchTickets(ctx context.Context, arg InsertLaunchTicketsParams) error {
 	_, err := q.db.ExecContext(ctx, insertLaunchTickets, arg.LaunchID, arg.Tickets)
 	return err
+}
+
+const listLaunchStepChoices = `-- name: ListLaunchStepChoices :many
+SELECT c.launch_id, c.step, c.model, c.effort
+FROM launch_step_choices c
+JOIN launches l ON l.id = c.launch_id
+WHERE l.state = 'active'
+ORDER BY c.launch_id DESC, c.step
+LIMIT $1
+`
+
+func (q *Queries) ListLaunchStepChoices(ctx context.Context, maxRows int32) ([]LaunchStepChoice, error) {
+	rows, err := q.db.QueryContext(ctx, listLaunchStepChoices, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LaunchStepChoice
+	for rows.Next() {
+		var i LaunchStepChoice
+		if err := rows.Scan(
+			&i.LaunchID,
+			&i.Step,
+			&i.Model,
+			&i.Effort,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listLaunchTickets = `-- name: ListLaunchTickets :many

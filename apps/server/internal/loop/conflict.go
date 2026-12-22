@@ -58,9 +58,7 @@ func (l *Loop) conflictOne(
 	if next.Kind != reconcile.NextRun || next.Input.Kind != reconcile.InputConflict {
 		return nil
 	}
-	_, err = l.spawnNext(ctx, t, ticket, entry, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
-		spec.choice = entry.Ticket.Choice
-	})
+	_, err = l.spawnNext(ctx, t, ticket, entry, begin.workflow, next, worktreePath, nil)
 	if err != nil {
 		return fmt.Errorf("spawn conflict run: %w", err)
 	}

@@ -62,6 +62,13 @@ type LaunchPause struct {
 	PausedAt time.Time
 }
 
+type LaunchStepChoice struct {
+	LaunchID int64
+	Step     string
+	Model    string
+	Effort   string
+}
+
 type LaunchTicket struct {
 	LaunchID   int64
 	TicketID   string
@@ -267,4 +274,5 @@ type WorkflowStep struct {
 	Writes   bool
 	Resumes  bool
 	Section  string
+	Effort   sql.NullString
 }

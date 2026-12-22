@@ -149,7 +149,8 @@ func TestModule_ApplyBuiltins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Builtin: %v", err)
 	}
-	if diff := cmp.Diff(builtin, stored, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
+	optional := cmpopts.EquateComparable(option.Option[workflow.StepName]{}, option.Option[workflow.Effort]{})
+	if diff := cmp.Diff(builtin, stored, optional); diff != "" {
 		t.Errorf("stored builtins differ from the embedded YAML (-want +got):\n%s", diff)
 	}
 	if v0 := stored["v0"]; len(v0.Steps) != 2 || v0.Steps[0].Name != "implement" || v0.Steps[1].Command != "verify" {

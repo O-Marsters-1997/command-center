@@ -1,6 +1,7 @@
 package loop
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -26,7 +27,7 @@ type spawnSpec struct {
 	ticket                           reconcile.Ticket
 	worktree, baseline, hash, prompt string
 	kind                             derive.RunKind
-	choice                           reconcile.AgentChoice
+	choice, picked                   reconcile.AgentChoice
 	resumeSessionID, message         string
 	workflow                         reconcile.Workflow
 	step                             reconcile.Step
@@ -53,7 +54,7 @@ func (s start) spec(
 ) spawnSpec {
 	return spawnSpec{
 		ticket: ticket, worktree: worktree, baseline: baseline, hash: hash,
-		kind: derive.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass), choice: launched.Choice,
+		kind: derive.RunKindAgent, prompt: stepPrompt(ticket, launched, s.step, pass),
 		workflow: s.workflow, step: s.step, command: s.command, input: s.input,
 		launchID: s.launchID, round: s.round,
 	}
@@ -222,15 +223,14 @@ func (l *Loop) withDefaults(ctx context.Context, t *tick, spec spawnSpec) (spawn
 			spec.step = w.Steps[0]
 		}
 	}
-	switch {
-	case spec.step.Command != reconcile.CommandNone:
+	if spec.step.Command != reconcile.CommandNone {
 		spec.kind = derive.RunKindCommand
 		spec.choice = reconcile.AgentChoice{}
-	case spec.step.Model != "":
-		spec.choice = reconcile.AgentChoice{Model: spec.step.Model}
-	case spec.choice.Model == "":
-		spec.choice.Model = config.AgentModel
+		return spec, nil
 	}
+	launch := t.input.Memberships[derive.TicketURL(spec.ticket.URL)]
+	spec.choice = spec.step.Resolve(spec.picked, launch.Choices, launch.Choice)
+	spec.choice.Model = cmp.Or(spec.choice.Model, config.AgentModel)
 	return spec, nil
 }
 

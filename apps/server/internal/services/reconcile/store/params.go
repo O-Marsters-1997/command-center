@@ -62,7 +62,7 @@ type LaunchRequest struct {
 	PromptHash string
 	Group      string
 	Context    string
-	Choice     workflow.AgentChoice
+	Choices    []workflow.StepChoice
 	Workflow   workflow.Ref
 	At         time.Time
 }

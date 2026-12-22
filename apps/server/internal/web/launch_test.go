@@ -165,8 +165,7 @@ func TestLaunch(t *testing.T) {
 			"ticket":  {"sandbox://CC-1"},
 			"hash":    {"sandbox://CC-1 " + composedHash("sandbox://CC-1")},
 			"context": {"  prefer table tests  "},
-			"model":   {"opus"},
-			"effort":  {"high"},
+			"choice":  {"v0 opus high implement"},
 		}
 
 		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch", req{Form: form})
@@ -181,7 +180,10 @@ func TestLaunch(t *testing.T) {
 
 	t.Run("rejects a model, effort or workflow outside the offered set", func(t *testing.T) {
 		t.Parallel()
-		for _, field := range []url.Values{{"model": {"gpt-9"}}, {"effort": {"extreme"}}, {"workflow": {"v9"}}} {
+		for _, field := range []url.Values{
+			{"choice": {"v0 gpt-9 high implement"}}, {"choice": {"v0 opus extreme implement"}},
+			{"choice": {"v0 opus"}}, {"workflow": {"v9"}},
+		} {
 			field.Set("ticket", "sandbox://CC-1")
 			server := openServer(seededStore(t, testNow), fixedClock(testNow), "")
 			if got := do(t, server, http.MethodPost, "/api/launch", req{Form: field}); got.Code != http.StatusBadRequest {

@@ -56,7 +56,7 @@ func (q *Queries) CurrentWorkflowRevision(ctx context.Context, name string) (Cur
 }
 
 const currentWorkflowSteps = `-- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.section, s.name, s.command, s.model, s.effort, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.section, s.position
@@ -69,6 +69,7 @@ type CurrentWorkflowStepsRow struct {
 	Name     string
 	Command  pgtype.Text
 	Model    pgtype.Text
+	Effort   pgtype.Text
 	Tools    []string
 	Prompt   pgtype.Text
 	Writes   bool
@@ -90,6 +91,7 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 			&i.Name,
 			&i.Command,
 			&i.Model,
+			&i.Effort,
 			&i.Tools,
 			&i.Prompt,
 			&i.Writes,
@@ -202,9 +204,9 @@ func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflow
 }
 
 const insertWorkflowStep = `-- name: InsertWorkflowStep :exec
-INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, tools, prompt, writes, resumes)
+INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, effort, tools, prompt, writes, resumes)
 VALUES ($1, $2, $3, $4, $5, $6,
-    $7, $8::text[], $9, $10, $11)
+    $7, $8, $9::text[], $10, $11, $12)
 `
 
 type InsertWorkflowStepParams struct {
@@ -215,6 +217,7 @@ type InsertWorkflowStepParams struct {
 	Name     string
 	Command  pgtype.Text
 	Model    pgtype.Text
+	Effort   pgtype.Text
 	Tools    []string
 	Prompt   pgtype.Text
 	Writes   bool
@@ -230,6 +233,7 @@ func (q *Queries) InsertWorkflowStep(ctx context.Context, arg InsertWorkflowStep
 		arg.Name,
 		arg.Command,
 		arg.Model,
+		arg.Effort,
 		arg.Tools,
 		arg.Prompt,
 		arg.Writes,
@@ -270,7 +274,7 @@ func (q *Queries) UpsertWorkflow(ctx context.Context, arg UpsertWorkflowParams) 
 }
 
 const workflowRevisionSteps = `-- name: WorkflowRevisionSteps :many
-SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.effort, s.tools, s.prompt, s.writes, s.resumes
 FROM workflow_steps s
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision
@@ -285,6 +289,7 @@ type WorkflowRevisionStepsRow struct {
 	Name     string
 	Command  pgtype.Text
 	Model    pgtype.Text
+	Effort   pgtype.Text
 	Tools    []string
 	Prompt   pgtype.Text
 	Writes   bool
@@ -307,6 +312,7 @@ func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]Wor
 			&i.Name,
 			&i.Command,
 			&i.Model,
+			&i.Effort,
 			&i.Tools,
 			&i.Prompt,
 			&i.Writes,

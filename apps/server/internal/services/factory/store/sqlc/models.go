@@ -60,6 +60,13 @@ type LaunchPause struct {
 	PausedAt pgtype.Timestamptz
 }
 
+type LaunchStepChoice struct {
+	LaunchID int64
+	Step     string
+	Model    string
+	Effort   string
+}
+
 type LaunchTicket struct {
 	LaunchID   int64
 	TicketID   string
@@ -265,4 +272,5 @@ type WorkflowStep struct {
 	Writes   bool
 	Resumes  bool
 	Section  string
+	Effort   pgtype.Text
 }

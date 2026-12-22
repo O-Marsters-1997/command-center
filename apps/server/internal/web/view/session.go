@@ -19,6 +19,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
@@ -347,7 +348,13 @@ func (r *Reader) Session(
 		return SessionPage{}, fmt.Errorf("load owner settings: %w", err)
 	}
 	defaults := owner.FollowUp()
-	model := cmp.Or(entry.Ticket.Choice.Model, defaults.Model)
+	revisions, err := r.reconcile.WorkflowRevisions(ctx, []workflow.Ref{entry.Workflow})
+	if err != nil {
+		return SessionPage{}, fmt.Errorf("load session workflow: %w", err)
+	}
+	messages := messagesStep(revisions[entry.Workflow])
+	follow := messages.Resolve(workflow.AgentChoice{}, entry.Ticket.Choices, entry.Ticket.Choice)
+	model := cmp.Or(follow.Model, defaults.Model)
 	models := config.AgentModels()
 	if !slices.Contains(models, model) {
 		models = append(models, model)
@@ -478,8 +485,15 @@ func (r *Reader) Session(
 		Model:           model,
 		Models:          modelChoices(models),
 		Efforts:         effortChoices(),
-		Effort:          string(entry.Ticket.Choice.Effort.UnwrapOr(defaults.Effort)),
+		Effort:          string(follow.Effort.UnwrapOr(defaults.Effort)),
 	}, nil
+}
+
+func messagesStep(w workflow.Workflow) workflow.Step {
+	if i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == w.Messages }); i >= 0 {
+		return w.Steps[i]
+	}
+	return workflow.Step{}
 }
 
 func weekShare(s option.Option[viewkit.Spend]) string {
