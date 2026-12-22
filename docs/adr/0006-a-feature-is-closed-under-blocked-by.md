@@ -26,7 +26,7 @@ also span repos, and the same tracker label can appear in more than one of them.
   pending state, then the candidates or the refusal. Reading the tracker directly from the handler was
   rejected because it adds a second DAG derivation.
 - A planner's output is checked by the same rules as an import
-  ([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)).
+  ([ADR 3](0003-factories-and-planners-are-applied-apart.md)).
 
 ## Consequences
 

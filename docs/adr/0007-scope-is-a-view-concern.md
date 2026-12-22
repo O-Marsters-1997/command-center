@@ -29,8 +29,8 @@ The tracker's label prefix `project:<slug>` marks a feature. It is an outside st
 decoder and the planning skills read, so code that reads a label says feature and code that reads a
 repo grouping says project.
 
-Scope is only this view filter. Workflow bindings to a repo, project or feature are configuration
-read at launch ([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)), and the loop never
+Scope is only this view filter. Factory bindings to a repo, project or feature are configuration
+read at launch ([ADR 3](0003-factories-and-planners-are-applied-apart.md)), and the loop never
 reads them while it reconciles.
 
 ## Consequences

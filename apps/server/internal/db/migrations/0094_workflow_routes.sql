@@ -1,15 +1,24 @@
 -- +goose Up
 SET lock_timeout = '5s';
+ALTER TABLE workflows
+    ADD COLUMN planner_revision int,
+    ALTER COLUMN revision DROP NOT NULL,
+    ADD CONSTRAINT workflows_revision_check CHECK (revision IS NOT NULL OR planner_revision IS NOT NULL);
+UPDATE workflows w SET planner_revision = w.revision
+WHERE EXISTS (
+    SELECT 1 FROM workflow_steps s
+    WHERE s.workflow = w.name AND s.revision = w.revision AND s.section = 'planner'
+);
+
 ALTER TABLE workflow_revisions
     ADD COLUMN format text NOT NULL DEFAULT ''
-        CONSTRAINT workflow_revisions_format_check CHECK (format IN ('', 'ccx/v2')),
-    ADD COLUMN red_ci_step text,
-    ADD COLUMN review_comments_step text,
-    ADD COLUMN conflicts_step text;
+        CONSTRAINT workflow_revisions_format_check CHECK (format IN ('', 'ccx/v2'));
 
 ALTER TABLE workflow_steps
     ADD COLUMN judges text CONSTRAINT workflow_steps_judges_check CHECK (judges IN ('commit', 'change')),
-    ADD CONSTRAINT workflow_steps_revision_name_key UNIQUE (workflow, revision, name);
+    ADD CONSTRAINT workflow_steps_revision_name_key UNIQUE (workflow, revision, name),
+    DROP CONSTRAINT workflow_steps_section_check,
+    ADD CONSTRAINT workflow_steps_section_check CHECK (section IN ('factory', 'planner', 'event'));
 
 CREATE TABLE workflow_routes (
     workflow text    NOT NULL,
@@ -31,11 +40,16 @@ CREATE INDEX workflow_routes_to_step_idx ON workflow_routes (workflow, revision,
 -- +goose Down
 SET lock_timeout = '5s';
 DROP TABLE workflow_routes;
+DELETE FROM workflow_steps WHERE section = 'event';
 ALTER TABLE workflow_steps
+    DROP CONSTRAINT workflow_steps_section_check,
+    ADD CONSTRAINT workflow_steps_section_check CHECK (section IN ('factory', 'planner')),
     DROP CONSTRAINT workflow_steps_revision_name_key,
     DROP COLUMN judges;
 ALTER TABLE workflow_revisions
-    DROP COLUMN conflicts_step,
-    DROP COLUMN review_comments_step,
-    DROP COLUMN red_ci_step,
     DROP COLUMN format;
+UPDATE workflows SET revision = planner_revision WHERE revision IS NULL;
+ALTER TABLE workflows
+    DROP CONSTRAINT workflows_revision_check,
+    DROP COLUMN planner_revision,
+    ALTER COLUMN revision SET NOT NULL;

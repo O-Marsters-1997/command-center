@@ -242,24 +242,22 @@ type UtilizationReading struct {
 }
 
 type Workflow struct {
-	Name     string
-	Revision int32
+	Name            string
+	Revision        sql.NullInt32
+	PlannerRevision sql.NullInt32
 }
 
 type WorkflowRevision struct {
-	Workflow           string
-	Revision           int32
-	Hash               string
-	MaxFixRounds       int32
-	OnFailure          sql.NullString
-	Source             string
-	CreatedAt          time.Time
-	Messages           sql.NullString
-	PullRequest        sql.NullString
-	Format             string
-	RedCiStep          sql.NullString
-	ReviewCommentsStep sql.NullString
-	ConflictsStep      sql.NullString
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    sql.NullString
+	Source       string
+	CreatedAt    time.Time
+	Messages     sql.NullString
+	PullRequest  sql.NullString
+	Format       string
 }
 
 type WorkflowRoute struct {

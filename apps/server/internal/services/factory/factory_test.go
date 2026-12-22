@@ -1,6 +1,8 @@
 package factory_test
 
 import (
+	"maps"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,7 +66,7 @@ func TestModule_Apply(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if want := (factory.Applied{Name: "w", Revision: 1, Changed: true}); first != want {
+	if want := (factory.Applied{Name: "w", Revision: 1, Hash: first.Hash, Changed: true}); first != want {
 		t.Errorf("first Apply = %+v, want %+v", first, want)
 	}
 
@@ -72,7 +74,7 @@ func TestModule_Apply(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Apply again: %v", err)
 	}
-	if want := (factory.Applied{Name: "w", Revision: 1}); same != want {
+	if want := (factory.Applied{Name: "w", Revision: 1, Hash: first.Hash}); same != want {
 		t.Errorf("unchanged Apply = %+v, want %+v and no new revision", same, want)
 	}
 
@@ -82,7 +84,7 @@ func TestModule_Apply(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Apply edited: %v", err)
 	}
-	if want := (factory.Applied{Name: "w", Revision: 2, Changed: true}); next != want {
+	if want := (factory.Applied{Name: "w", Revision: 2, Hash: next.Hash, Changed: true}); next != want {
 		t.Errorf("edited Apply = %+v, want %+v", next, want)
 	}
 
@@ -120,26 +122,33 @@ func TestModule_Apply_routes(t *testing.T) {
 	t.Parallel()
 	m := open(t)
 	document := []byte(`apiVersion: ccx/v2
-kind: Workflow
+kind: Factory
 name: routed
-factory:
-  inputs: {redCI: fix, reviewComments: fix, conflicts: fix, messages: implement}
-  steps:
-    - name: implement
-      verdicts: [{name: done, to: check, commits: true}, {name: blocked, to: park}]
-    - name: check
-      command: verify
-      judges: commit
-      verdicts: [{name: passed, to: done}, {name: failed, to: fix}]
-    - name: fix
-      judges: change
-      verdicts: [{name: fixed, to: check}]
+maxFixRounds: 1
+steps:
+  - name: implement
+    verdicts: [{name: done, to: check, commits: true}, {name: blocked, to: park}]
+  - name: check
+    command: verify
+    judges: commit
+    verdicts: [{name: passed, to: pr}, {name: failed, to: fix}]
+  - name: fix
+    judges: change
+    verdicts: [{name: fixed, to: check}]
+  - name: pr
+    verdicts: [{name: written, to: done}]
+events:
+  conflicts: {prompt: p.md, verdicts: [{name: resolved, to: done, commits: true}]}
+  redCI: {prompt: p.md, resumes: true, verdicts: [{name: fixed, to: check}]}
+  reviewComments: {to: fix}
+  messages: {to: implement}
 `)
-	applied, err := m.Apply(t.Context(), factory.ApplyInput{Document: document})
+	prompts := map[string][]byte{"p.md": []byte("do it")}
+	applied, err := m.Apply(t.Context(), factory.ApplyInput{Document: document, Prompts: prompts})
 	if err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	want, err := derive.Parse(document, nil)
+	want, err := derive.Parse(document, prompts)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
@@ -158,6 +167,76 @@ factory:
 		if diff := cmp.Diff(want, got, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
 			t.Errorf("%s mismatch (-want +got):\n%s", read, diff)
 		}
+	}
+}
+
+func TestModule_Apply_sharedName(t *testing.T) {
+	t.Parallel()
+	const (
+		both = "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps: [{name: implement}]\n" +
+			"planner:\n  steps: [{name: plan}]\n"
+		aFactory = "apiVersion: ccx/v2\nkind: Factory\nname: w\nsteps:\n" +
+			"  - name: implement\n    verdicts: [{name: done, to: done}]\n"
+		aPlanner = "apiVersion: ccx/v2\nkind: Planner\nname: w\nsteps: [{name: draft}]\n"
+	)
+	apply := func(t *testing.T, m *factory.Module, document string) int {
+		t.Helper()
+		applied, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(document)})
+		if err != nil {
+			t.Fatalf("Apply: %v", err)
+		}
+		return applied.Revision
+	}
+	heads := func(t *testing.T, m *factory.Module) (factoryRevision, plannerRevision int) {
+		t.Helper()
+		factories, err := m.Workflows(t.Context())
+		if err != nil {
+			t.Fatalf("Workflows: %v", err)
+		}
+		planners, err := m.Planners(t.Context())
+		if err != nil {
+			t.Fatalf("Planners: %v", err)
+		}
+		return factories["w"].Ref.Revision, planners["w"].Ref.Revision
+	}
+
+	tests := []struct {
+		name                     string
+		documents                []string
+		revisions                []int
+		wantFactory, wantPlanner int
+	}{
+		{
+			"a factory and a planner each keep their own current revision",
+			[]string{aFactory, aPlanner, aFactory, aPlanner},
+			[]int{1, 2, 1, 2},
+			1, 2,
+		},
+		{"a v1 document holds both", []string{both}, []int{1}, 1, 1},
+		{"a v2 factory leaves the v1 planner", []string{both, aFactory}, []int{1, 2}, 2, 1},
+		{
+			"dropping a v1 planner section drops that planner",
+			[]string{both, strings.Split(both, "planner:")[0]},
+			[]int{1, 2},
+			2, 0,
+		},
+		{"a planner name is not a factory", []string{aPlanner}, []int{1}, 0, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			m := open(t)
+			for i, document := range tt.documents {
+				if got := apply(t, m, document); got != tt.revisions[i] {
+					t.Errorf("apply %d = revision %d, want %d", i+1, got, tt.revisions[i])
+				}
+			}
+			gotFactory, gotPlanner := heads(t, m)
+			if gotFactory != tt.wantFactory || gotPlanner != tt.wantPlanner {
+				t.Errorf("heads = factory r%d, planner r%d, want r%d, r%d",
+					gotFactory, gotPlanner, tt.wantFactory, tt.wantPlanner)
+			}
+		})
 	}
 }
 
@@ -195,6 +274,11 @@ func TestModule_ApplyBuiltins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Builtin: %v", err)
 	}
+	planners, err := m.Planners(t.Context())
+	if err != nil {
+		t.Fatalf("Planners: %v", err)
+	}
+	maps.Copy(stored, planners)
 	if diff := cmp.Diff(builtin, stored, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
 		t.Errorf("stored builtins differ from the embedded YAML (-want +got):\n%s", diff)
 	}

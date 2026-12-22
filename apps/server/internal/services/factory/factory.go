@@ -23,6 +23,7 @@ type ApplyInput struct {
 type Applied struct {
 	Name     string
 	Revision int
+	Hash     string
 	Changed  bool
 	Binding  *Binding
 }
@@ -36,6 +37,7 @@ type Previewed struct {
 type Store interface {
 	Apply(ctx context.Context, w workflow.Workflow, source string, now time.Time) (revision int, changed bool, err error)
 	Current(ctx context.Context) (map[string]workflow.Workflow, error)
+	CurrentPlanners(ctx context.Context) (map[string]workflow.Workflow, error)
 	Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error)
 	Bind(ctx context.Context, level, target, workflow string) error
 	Unbind(ctx context.Context, level, target string) (removed bool, err error)
@@ -70,7 +72,7 @@ func (m *Module) Apply(ctx context.Context, in ApplyInput) (Applied, error) {
 	if err != nil {
 		return Applied{}, fmt.Errorf("apply workflow %s: %w", w.Ref.Name, err)
 	}
-	return Applied{Name: w.Ref.Name, Revision: rev, Changed: changed}, nil
+	return Applied{Name: w.Ref.Name, Revision: rev, Hash: w.Hash, Changed: changed}, nil
 }
 
 func (m *Module) Preview(ctx context.Context, in ApplyInput) (Previewed, error) {
@@ -78,7 +80,11 @@ func (m *Module) Preview(ctx context.Context, in ApplyInput) (Previewed, error) 
 	if err != nil {
 		return Previewed{}, fmt.Errorf("parse workflow: %w", err)
 	}
-	all, err := m.Workflows(ctx)
+	read := m.Workflows
+	if len(next.Steps) == 0 {
+		read = m.Planners
+	}
+	all, err := read(ctx)
 	if err != nil {
 		return Previewed{}, err
 	}
@@ -105,6 +111,14 @@ func (m *Module) Workflows(ctx context.Context) (map[string]workflow.Workflow, e
 		return nil, fmt.Errorf("read workflows: %w", err)
 	}
 	return ws, nil
+}
+
+func (m *Module) Planners(ctx context.Context) (map[string]workflow.Workflow, error) {
+	ps, err := m.store.CurrentPlanners(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read planners: %w", err)
+	}
+	return ps, nil
 }
 
 func (m *Module) Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error) {

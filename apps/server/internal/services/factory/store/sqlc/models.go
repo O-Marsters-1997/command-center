@@ -240,24 +240,22 @@ type UtilizationReading struct {
 }
 
 type Workflow struct {
-	Name     string
-	Revision int32
+	Name            string
+	Revision        pgtype.Int4
+	PlannerRevision pgtype.Int4
 }
 
 type WorkflowRevision struct {
-	Workflow           string
-	Revision           int32
-	Hash               string
-	MaxFixRounds       int32
-	OnFailure          pgtype.Text
-	Source             string
-	CreatedAt          pgtype.Timestamptz
-	Messages           pgtype.Text
-	PullRequest        pgtype.Text
-	Format             string
-	RedCiStep          pgtype.Text
-	ReviewCommentsStep pgtype.Text
-	ConflictsStep      pgtype.Text
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    pgtype.Text
+	Source       string
+	CreatedAt    pgtype.Timestamptz
+	Messages     pgtype.Text
+	PullRequest  pgtype.Text
+	Format       string
 }
 
 type WorkflowRoute struct {

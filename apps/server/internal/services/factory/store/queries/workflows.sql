@@ -1,20 +1,30 @@
 -- name: CurrentWorkflowRevision :one
-SELECT w.revision, r.hash
+SELECT w.revision, w.planner_revision, f.hash AS factory_hash, p.hash AS planner_hash,
+    GREATEST(w.revision, w.planner_revision)::int AS latest
 FROM workflows w
-JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
+LEFT JOIN workflow_revisions f ON f.workflow = w.name AND f.revision = w.revision
+LEFT JOIN workflow_revisions p ON p.workflow = w.name AND p.revision = w.planner_revision
 WHERE w.name = sqlc.arg(name)
 FOR UPDATE OF w;
 
 -- name: UpsertWorkflow :exec
-INSERT INTO workflows (name, revision) VALUES (sqlc.arg(name), sqlc.arg(revision))
-ON CONFLICT (name) DO UPDATE SET revision = EXCLUDED.revision;
+INSERT INTO workflows (name, revision, planner_revision)
+VALUES (sqlc.arg(name), sqlc.narg(revision), sqlc.narg(planner_revision))
+ON CONFLICT (name) DO UPDATE SET revision = EXCLUDED.revision, planner_revision = EXCLUDED.planner_revision;
+
+-- name: CurrentPlannerRefs :many
+SELECT name, planner_revision::int AS revision
+FROM workflows
+WHERE planner_revision IS NOT NULL
+ORDER BY name
+LIMIT 1000;
 
 -- name: InsertWorkflowRevision :exec
 INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, pull_request, source, created_at,
-    format, red_ci_step, review_comments_step, conflicts_step)
+    format)
 VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(hash), sqlc.arg(max_fix_rounds),
     sqlc.narg(on_failure), sqlc.narg(messages), sqlc.narg(pull_request), sqlc.arg(source), sqlc.arg(created_at),
-    sqlc.arg(format), sqlc.narg(red_ci_step), sqlc.narg(review_comments_step), sqlc.narg(conflicts_step));
+    sqlc.arg(format));
 
 -- name: InsertWorkflowStep :exec
 INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, tools, prompt, writes, resumes, judges)
@@ -27,8 +37,8 @@ VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(step), sqlc.arg(positio
     sqlc.narg(to_step), sqlc.arg(commits));
 
 -- name: CurrentWorkflows :many
-SELECT w.name AS workflow, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
-    r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
+SELECT w.name AS workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
+    r.format
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
 ORDER BY w.name
@@ -50,7 +60,7 @@ LIMIT 100000;
 
 -- name: WorkflowRevisions :many
 SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
-    r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
+    r.format
 FROM workflow_revisions r
 JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
   ON r.workflow = q.name AND r.revision = q.revision

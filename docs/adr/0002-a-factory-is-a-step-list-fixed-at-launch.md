@@ -15,7 +15,7 @@ with a handoff pays one harness startup and drops everything the earlier steps r
 
 Factories change far more often than Command Centre does, and an owner or an agent should be able to
 write one, preview it and use it without a release. They are bound to a repo, project or feature
-([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)), so an apply or a rebinding
+([ADR 3](0003-factories-and-planners-are-applied-apart.md)), so an apply or a rebinding
 could otherwise change a ticket's factory while it is in flight.
 
 ## Decision
@@ -36,11 +36,11 @@ could otherwise change a ticket's factory while it is in flight.
 
 **Factories are YAML, applied into a registry.** A factory is a YAML document whose prompts are
 Markdown files referenced by path. The user keeps the source wherever they like: their own repo with
-its own CI, a dotfiles repo, or no file at all when a builder writes it. `ccx workflow apply`
+its own CI, a dotfiles repo, or no file at all when a builder writes it. `ccx apply`
 validates a bundle (the YAML plus every prompt it references) against `ccx schema workflow` and stores
 it in Postgres, and the new version is live at once. Each apply whose content hash differs from the
 current one adds a numbered revision and moves the workflow name to it; an apply with the same hash
-changes nothing, and no revision is ever edited. `ccx workflow preview` applies nothing: the daemon
+changes nothing, and no revision is ever edited. `ccx preview` applies nothing: the daemon
 validates the bundle, holds the rendered page in memory behind a random token for 15 minutes, and
 prints its URL, where the steps show beside a diff against the current revision. The built-in
 factories ship as YAML embedded in the binary and are applied at startup like any other. The

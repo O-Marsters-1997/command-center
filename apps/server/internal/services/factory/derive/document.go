@@ -52,11 +52,12 @@ type StepDoc struct {
 }
 
 func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
-	var version struct {
+	var header struct {
 		APIVersion string `yaml:"apiVersion"`
+		Kind       string `yaml:"kind"`
 	}
-	if yaml.Unmarshal(doc, &version) == nil && version.APIVersion == string(workflow.FormatRoutes) {
-		return parseRoutes(doc, prompts)
+	if yaml.Unmarshal(doc, &header) == nil && header.APIVersion == string(workflow.FormatRoutes) {
+		return parseRoutes(doc, header.Kind, prompts)
 	}
 	var d Document
 	if err := decode(doc, &d); err != nil {

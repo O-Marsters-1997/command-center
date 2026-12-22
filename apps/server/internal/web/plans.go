@@ -14,10 +14,10 @@ import (
 )
 
 type planRequest struct {
-	Feature  string `json:"feature"`
-	SpecRef  string `json:"spec_ref"`
-	Spec     string `json:"spec"`
-	Workflow string `json:"workflow,omitempty"`
+	Feature string `json:"feature"`
+	SpecRef string `json:"spec_ref"`
+	Spec    string `json:"spec"`
+	Planner string `json:"planner,omitempty"`
 }
 
 type planStarted struct {
@@ -34,11 +34,9 @@ func (s *Server) handlePlanStart(w http.ResponseWriter, r *http.Request) error {
 	if strings.TrimSpace(in.Feature) == "" || strings.TrimSpace(in.Spec) == "" || in.SpecRef == "" {
 		return handlers.Errorf(http.StatusBadRequest, "a plan needs a feature, a spec and its reference")
 	}
-	id, version, err := s.reconcile.StartPlan(r.Context(), in.Feature, in.SpecRef, in.Spec, in.Workflow, s.clock.Now())
+	id, version, err := s.reconcile.StartPlan(r.Context(), in.Feature, in.SpecRef, in.Spec, in.Planner, s.clock.Now())
 	switch {
-	case errors.Is(err, reconcile.ErrNoPlanner):
-		return handlers.Errorf(http.StatusUnprocessableEntity, "%v", err)
-	case errors.Is(err, reconcile.ErrUnknownWorkflow):
+	case errors.Is(err, reconcile.ErrUnknownPlanner):
 		return handlers.Errorf(http.StatusBadRequest, "%v", err)
 	case err != nil:
 		return fmt.Errorf("start plan for %s: %w", in.Feature, err)

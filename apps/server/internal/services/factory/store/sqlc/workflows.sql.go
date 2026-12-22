@@ -35,23 +35,67 @@ func (q *Queries) Bindings(ctx context.Context) ([]Binding, error) {
 	return items, nil
 }
 
+const currentPlannerRefs = `-- name: CurrentPlannerRefs :many
+SELECT name, planner_revision::int AS revision
+FROM workflows
+WHERE planner_revision IS NOT NULL
+ORDER BY name
+LIMIT 1000
+`
+
+type CurrentPlannerRefsRow struct {
+	Name     string
+	Revision int32
+}
+
+func (q *Queries) CurrentPlannerRefs(ctx context.Context) ([]CurrentPlannerRefsRow, error) {
+	rows, err := q.db.Query(ctx, currentPlannerRefs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CurrentPlannerRefsRow
+	for rows.Next() {
+		var i CurrentPlannerRefsRow
+		if err := rows.Scan(&i.Name, &i.Revision); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const currentWorkflowRevision = `-- name: CurrentWorkflowRevision :one
-SELECT w.revision, r.hash
+SELECT w.revision, w.planner_revision, f.hash AS factory_hash, p.hash AS planner_hash,
+    GREATEST(w.revision, w.planner_revision)::int AS latest
 FROM workflows w
-JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
+LEFT JOIN workflow_revisions f ON f.workflow = w.name AND f.revision = w.revision
+LEFT JOIN workflow_revisions p ON p.workflow = w.name AND p.revision = w.planner_revision
 WHERE w.name = $1
 FOR UPDATE OF w
 `
 
 type CurrentWorkflowRevisionRow struct {
-	Revision int32
-	Hash     string
+	Revision        pgtype.Int4
+	PlannerRevision pgtype.Int4
+	FactoryHash     pgtype.Text
+	PlannerHash     pgtype.Text
+	Latest          int32
 }
 
 func (q *Queries) CurrentWorkflowRevision(ctx context.Context, name string) (CurrentWorkflowRevisionRow, error) {
 	row := q.db.QueryRow(ctx, currentWorkflowRevision, name)
 	var i CurrentWorkflowRevisionRow
-	err := row.Scan(&i.Revision, &i.Hash)
+	err := row.Scan(
+		&i.Revision,
+		&i.PlannerRevision,
+		&i.FactoryHash,
+		&i.PlannerHash,
+		&i.Latest,
+	)
 	return i, err
 }
 
@@ -156,8 +200,8 @@ func (q *Queries) CurrentWorkflowSteps(ctx context.Context) ([]CurrentWorkflowSt
 }
 
 const currentWorkflows = `-- name: CurrentWorkflows :many
-SELECT w.name AS workflow, w.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
-    r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
+SELECT w.name AS workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
+    r.format
 FROM workflows w
 JOIN workflow_revisions r ON r.workflow = w.name AND r.revision = w.revision
 ORDER BY w.name
@@ -165,17 +209,14 @@ LIMIT 1000
 `
 
 type CurrentWorkflowsRow struct {
-	Workflow           string
-	Revision           int32
-	Hash               string
-	MaxFixRounds       int32
-	OnFailure          pgtype.Text
-	Messages           pgtype.Text
-	PullRequest        pgtype.Text
-	Format             string
-	RedCiStep          pgtype.Text
-	ReviewCommentsStep pgtype.Text
-	ConflictsStep      pgtype.Text
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    pgtype.Text
+	Messages     pgtype.Text
+	PullRequest  pgtype.Text
+	Format       string
 }
 
 func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, error) {
@@ -196,9 +237,6 @@ func (q *Queries) CurrentWorkflows(ctx context.Context) ([]CurrentWorkflowsRow, 
 			&i.Messages,
 			&i.PullRequest,
 			&i.Format,
-			&i.RedCiStep,
-			&i.ReviewCommentsStep,
-			&i.ConflictsStep,
 		); err != nil {
 			return nil, err
 		}
@@ -229,26 +267,23 @@ func (q *Queries) DeleteBinding(ctx context.Context, arg DeleteBindingParams) (i
 
 const insertWorkflowRevision = `-- name: InsertWorkflowRevision :exec
 INSERT INTO workflow_revisions (workflow, revision, hash, max_fix_rounds, on_failure, messages, pull_request, source, created_at,
-    format, red_ci_step, review_comments_step, conflicts_step)
+    format)
 VALUES ($1, $2, $3, $4,
     $5, $6, $7, $8, $9,
-    $10, $11, $12, $13)
+    $10)
 `
 
 type InsertWorkflowRevisionParams struct {
-	Workflow           string
-	Revision           int32
-	Hash               string
-	MaxFixRounds       int32
-	OnFailure          pgtype.Text
-	Messages           pgtype.Text
-	PullRequest        pgtype.Text
-	Source             string
-	CreatedAt          pgtype.Timestamptz
-	Format             string
-	RedCiStep          pgtype.Text
-	ReviewCommentsStep pgtype.Text
-	ConflictsStep      pgtype.Text
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    pgtype.Text
+	Messages     pgtype.Text
+	PullRequest  pgtype.Text
+	Source       string
+	CreatedAt    pgtype.Timestamptz
+	Format       string
 }
 
 func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflowRevisionParams) error {
@@ -263,9 +298,6 @@ func (q *Queries) InsertWorkflowRevision(ctx context.Context, arg InsertWorkflow
 		arg.Source,
 		arg.CreatedAt,
 		arg.Format,
-		arg.RedCiStep,
-		arg.ReviewCommentsStep,
-		arg.ConflictsStep,
 	)
 	return err
 }
@@ -357,17 +389,19 @@ func (q *Queries) UpsertBinding(ctx context.Context, arg UpsertBindingParams) er
 }
 
 const upsertWorkflow = `-- name: UpsertWorkflow :exec
-INSERT INTO workflows (name, revision) VALUES ($1, $2)
-ON CONFLICT (name) DO UPDATE SET revision = EXCLUDED.revision
+INSERT INTO workflows (name, revision, planner_revision)
+VALUES ($1, $2, $3)
+ON CONFLICT (name) DO UPDATE SET revision = EXCLUDED.revision, planner_revision = EXCLUDED.planner_revision
 `
 
 type UpsertWorkflowParams struct {
-	Name     string
-	Revision int32
+	Name            string
+	Revision        pgtype.Int4
+	PlannerRevision pgtype.Int4
 }
 
 func (q *Queries) UpsertWorkflow(ctx context.Context, arg UpsertWorkflowParams) error {
-	_, err := q.db.Exec(ctx, upsertWorkflow, arg.Name, arg.Revision)
+	_, err := q.db.Exec(ctx, upsertWorkflow, arg.Name, arg.Revision, arg.PlannerRevision)
 	return err
 }
 
@@ -475,7 +509,7 @@ func (q *Queries) WorkflowRevisionSteps(ctx context.Context, refs []byte) ([]Wor
 
 const workflowRevisions = `-- name: WorkflowRevisions :many
 SELECT r.workflow, r.revision, r.hash, r.max_fix_rounds, r.on_failure, r.messages, r.pull_request,
-    r.format, r.red_ci_step, r.review_comments_step, r.conflicts_step
+    r.format
 FROM workflow_revisions r
 JOIN jsonb_to_recordset($1::jsonb) AS q(name text, revision int)
   ON r.workflow = q.name AND r.revision = q.revision
@@ -483,17 +517,14 @@ LIMIT 1000
 `
 
 type WorkflowRevisionsRow struct {
-	Workflow           string
-	Revision           int32
-	Hash               string
-	MaxFixRounds       int32
-	OnFailure          pgtype.Text
-	Messages           pgtype.Text
-	PullRequest        pgtype.Text
-	Format             string
-	RedCiStep          pgtype.Text
-	ReviewCommentsStep pgtype.Text
-	ConflictsStep      pgtype.Text
+	Workflow     string
+	Revision     int32
+	Hash         string
+	MaxFixRounds int32
+	OnFailure    pgtype.Text
+	Messages     pgtype.Text
+	PullRequest  pgtype.Text
+	Format       string
 }
 
 func (q *Queries) WorkflowRevisions(ctx context.Context, refs []byte) ([]WorkflowRevisionsRow, error) {
@@ -514,9 +545,6 @@ func (q *Queries) WorkflowRevisions(ctx context.Context, refs []byte) ([]Workflo
 			&i.Messages,
 			&i.PullRequest,
 			&i.Format,
-			&i.RedCiStep,
-			&i.ReviewCommentsStep,
-			&i.ConflictsStep,
 		); err != nil {
 			return nil, err
 		}

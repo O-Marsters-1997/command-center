@@ -1,5 +1,7 @@
 package workflow
 
+import "github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+
 type Format string
 
 const (
@@ -30,9 +32,16 @@ const (
 	JudgesChange  Judges = "change" // the ticket's own change, e.g. review
 )
 
-type Inputs struct {
-	RedCI          StepName
-	ReviewComments StepName
-	Conflicts      StepName
-	Messages       StepName
+const (
+	EventConflicts      StepName = "conflicts"
+	EventRedCI          StepName = "redCI"
+	EventReviewComments StepName = "reviewComments"
+	EventMessages       StepName = "messages"
+)
+
+func (s Step) CarriesOn() option.Option[Route] {
+	if len(s.Routes) != 1 || s.Routes[0].Verdict != "" {
+		return option.None[Route]()
+	}
+	return option.Some(s.Routes[0])
 }

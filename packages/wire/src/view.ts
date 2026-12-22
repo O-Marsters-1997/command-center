@@ -1642,8 +1642,9 @@ export const BannerRefused: BannerState = "refused";
 export interface WorkflowPreview {
   name: string;
   revision: number /* int */;
+  max_fix_rounds: Option<number /* int */>;
   steps: WorkflowStepView[];
-  rules: WorkflowRulesView;
+  events: WorkflowEventView[];
   diff: string;
 }
 export interface RouteView {
@@ -1661,10 +1662,8 @@ export interface WorkflowStepView {
   judges: string;
   routes: RouteView[];
 }
-export interface WorkflowRulesView {
-  max_fix_rounds: number /* int */;
-  red_ci: string;
-  review_comments: string;
-  conflicts: string;
-  messages: string;
+export interface WorkflowEventView {
+  name: string;
+  carries_on: string;
+  step: Option<WorkflowStepView>;
 }
