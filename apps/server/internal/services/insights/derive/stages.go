@@ -16,7 +16,7 @@ const (
 	StageResolve     StageKind = "resolve"
 )
 
-type Stage struct {
+type SkillStage struct {
 	Kind  StageKind
 	Skill string
 }
@@ -37,7 +37,7 @@ type SkillLoad struct {
 }
 
 type StageShare struct {
-	Stage  Stage
+	Stage  SkillStage
 	Tokens int64
 	Share  float64
 }
@@ -55,7 +55,7 @@ type SkillRow struct {
 }
 
 type Stages struct {
-	Order      []Stage
+	Order      []SkillStage
 	Source     StageSource
 	Share      []StageShare
 	Bars       []StageBar
@@ -91,20 +91,20 @@ func StageFacts(runs []RunFact) (loads []SkillLoad, followUp, resolve int64, rec
 	return loads, followUp, resolve, counted && !missing
 }
 
-func ticketTokens(f TicketFact, place func(skill string) Stage) map[Stage]int64 {
-	tokens := make(map[Stage]int64)
+func ticketTokens(f TicketFact, place func(skill string) SkillStage) map[SkillStage]int64 {
+	tokens := make(map[SkillStage]int64)
 	setup := f.Tokens - f.FollowUpTokens - f.ResolveTokens
 	for _, l := range f.Loads {
 		tokens[place(l.Skill)] += l.Tokens
 		setup -= l.Tokens
 	}
-	tokens[Stage{Kind: StageSetup}] = max(setup, 0)
-	tokens[Stage{Kind: StageFollowUps}] = f.FollowUpTokens
-	tokens[Stage{Kind: StageResolve}] = f.ResolveTokens
+	tokens[SkillStage{Kind: StageSetup}] = max(setup, 0)
+	tokens[SkillStage{Kind: StageFollowUps}] = f.FollowUpTokens
+	tokens[SkillStage{Kind: StageResolve}] = f.ResolveTokens
 	return tokens
 }
 
-func stageShares(order []Stage, tokens map[Stage]int64) []StageShare {
+func stageShares(order []SkillStage, tokens map[SkillStage]int64) []StageShare {
 	var total int64
 	for _, s := range order {
 		total += tokens[s]
@@ -117,22 +117,6 @@ func stageShares(order []Stage, tokens map[Stage]int64) []StageShare {
 		}
 	}
 	return out
-}
-
-func ticketStages(f TicketFact) []StageShare {
-	if !f.Recorded {
-		return nil
-	}
-	loads := slices.SortedFunc(slices.Values(f.Loads), func(a, b SkillLoad) int { return cmp.Compare(a.Order, b.Order) })
-	own := func(skill string) Stage { return Stage{Kind: StageSkill, Skill: skill} }
-	tokens := ticketTokens(f, own)
-	order := []Stage{{Kind: StageSetup}}
-	for _, l := range loads {
-		order = append(order, own(l.Skill))
-	}
-	order = append(order, Stage{Kind: StageFollowUps}, Stage{Kind: StageResolve})
-	order = slices.DeleteFunc(order, func(s Stage) bool { return tokens[s] == 0 })
-	return stageShares(order, tokens)
 }
 
 func observedSkills(tickets []TicketFact) []string {
@@ -163,15 +147,15 @@ func DeriveStages(tickets []TicketFact, configured []string, byFeature bool) Sta
 	if len(skills) == 0 {
 		skills, out.Source = observedSkills(recorded), StagesFromObserved
 	}
-	place := func(skill string) Stage {
+	place := func(skill string) SkillStage {
 		if slices.Contains(skills, skill) {
-			return Stage{Kind: StageSkill, Skill: skill}
+			return SkillStage{Kind: StageSkill, Skill: skill}
 		}
-		return Stage{Kind: StageOtherSkills}
+		return SkillStage{Kind: StageOtherSkills}
 	}
 
-	totals := make(map[Stage]int64)
-	groups := make(map[string]map[Stage]int64)
+	totals := make(map[SkillStage]int64)
+	groups := make(map[string]map[SkillStage]int64)
 	loaded := make(map[string]*SkillRow)
 	for _, f := range recorded {
 		label := f.Repo
@@ -179,7 +163,7 @@ func DeriveStages(tickets []TicketFact, configured []string, byFeature bool) Sta
 			label = f.Feature
 		}
 		if groups[label] == nil {
-			groups[label] = make(map[Stage]int64)
+			groups[label] = make(map[SkillStage]int64)
 		}
 		for s, n := range ticketTokens(f, place) {
 			totals[s] += n
@@ -196,12 +180,12 @@ func DeriveStages(tickets []TicketFact, configured []string, byFeature bool) Sta
 		}
 	}
 
-	out.Order = []Stage{{Kind: StageSetup}}
+	out.Order = []SkillStage{{Kind: StageSetup}}
 	for _, s := range skills {
-		out.Order = append(out.Order, Stage{Kind: StageSkill, Skill: s})
+		out.Order = append(out.Order, SkillStage{Kind: StageSkill, Skill: s})
 	}
-	out.Order = append(out.Order, Stage{Kind: StageOtherSkills}, Stage{Kind: StageFollowUps}, Stage{Kind: StageResolve})
-	out.Order = slices.DeleteFunc(out.Order, func(s Stage) bool { return s.Kind != StageSkill && totals[s] == 0 })
+	out.Order = append(out.Order, SkillStage{Kind: StageOtherSkills}, SkillStage{Kind: StageFollowUps}, SkillStage{Kind: StageResolve})
+	out.Order = slices.DeleteFunc(out.Order, func(s SkillStage) bool { return s.Kind != StageSkill && totals[s] == 0 })
 
 	out.Share = stageShares(out.Order, totals)
 	for _, label := range slices.Sorted(maps.Keys(groups)) {

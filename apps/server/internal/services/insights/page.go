@@ -234,6 +234,67 @@ type TileView struct {
 	Current     bool   `json:"current"`
 }
 
+type StageTimeView struct {
+	Label string `json:"label"`
+	Time  string `json:"time"`
+	Width string `json:"width"`
+}
+
+type StepTimeView struct {
+	Step  string        `json:"step"`
+	Runs  int           `json:"runs"`
+	Time  string        `json:"time"`
+	Spend viewkit.Spend `json:"spend"`
+	Width string        `json:"width"`
+}
+
+type BreakdownView struct {
+	Stages       []StageTimeView `json:"stages"`
+	Steps        []StepTimeView  `json:"steps"`
+	BetweenSteps string          `json:"between_steps"`
+	Total        string          `json:"total"`
+	Note         string          `json:"note"`
+}
+
+const noStageHistory = "No stage history was recorded for this ticket."
+
+func BreakdownViewOf(b derive.Breakdown, week spend.Factor) BreakdownView {
+	view := BreakdownView{Stages: []StageTimeView{}, Steps: []StepTimeView{}}
+	if b.Tickets == 0 {
+		view.Note = noStageHistory
+		return view
+	}
+	var total, building time.Duration
+	for _, s := range b.Stages {
+		total += s.Time
+		if s.Stage.Key == derive.BuildingStageKey {
+			building = s.Time
+		}
+	}
+	for _, s := range b.Stages {
+		view.Stages = append(view.Stages, StageTimeView{
+			Label: s.Stage.Label, Time: wallTime(s.Time), Width: widthOf(s.Time, total),
+		})
+	}
+	for _, s := range b.Steps {
+		view.Steps = append(view.Steps, StepTimeView{
+			Step: s.Step, Runs: s.Runs, Time: wallTime(s.Time),
+			Spend: viewkit.SpendOf(s.SpendUSD, week), Width: widthOf(s.Time, building),
+		})
+	}
+	view.BetweenSteps, view.Total = wallTime(b.BetweenSteps), wallTime(total)
+	return view
+}
+
+func wallTime(d time.Duration) string { return FormatMetric(derive.MetricWall, d.Seconds()) }
+
+func widthOf(part, whole time.Duration) string {
+	if whole == 0 {
+		return "0.00"
+	}
+	return fmt.Sprintf("%.2f", float64(part)/float64(whole)*100)
+}
+
 func StageRows(shares []derive.StageShare) []StageRow {
 	rows := make([]StageRow, len(shares))
 	var topShare float64

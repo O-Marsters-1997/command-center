@@ -33,6 +33,7 @@ type Scope struct {
 	Rollups  map[string][]string
 	Week     spend.Factor
 	Limits   []viewkit.Gauge
+	StageOf  map[string]derive.Stage // reconcile state name to lifecycle stage
 }
 
 type Scoper interface {

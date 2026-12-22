@@ -553,9 +553,8 @@
   "spent": false,
   "tools": [],
   "tool_calls": 0,
-  "stages": [],
-  "stage_times": [],
-  "runs": []
+  "runs": [],
+  "breakdown": null
  },
  "actions": [
   {
