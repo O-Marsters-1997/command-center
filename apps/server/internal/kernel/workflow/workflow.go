@@ -63,6 +63,7 @@ type StepRun struct {
 	InputKey string
 	Session  string
 	Baseline string
+	Cause    Cause
 }
 
 type NextKind int
@@ -81,6 +82,7 @@ type Next struct {
 	Round  int
 	Reason Reason
 	PR     option.Option[delivery.PullRequest]
+	Cause  Cause // set when Kind is NextRun
 }
 
 const FindingsMarker = "FINDINGS"
@@ -133,7 +135,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 		return w.answer(history, pass, in)
 	}
 	if len(pass) == 0 {
-		return runStep(w.Steps[0], 0)
+		return runStep(w.Steps[0], 0, Cause{Kind: CauseStart})
 	}
 	fix := w.fix()
 	rounds := 0
@@ -160,7 +162,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 		if again.IsNone() {
 			return unknownStep(failed)
 		}
-		return runStep(again.Unwrap(), rounds)
+		return runStep(again.Unwrap(), rounds, causeAfterFix(last, failed))
 	}
 
 	forward := slices.DeleteFunc(slices.Clone(w.Steps), func(s Step) bool {
@@ -176,9 +178,10 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	case final:
 		return park(last.Step, last.Evidence)
 	case passed:
-		return runStep(forward[i+1], rounds)
+		return runStep(forward[i+1], rounds, causeForward(pass, forward[i+1].Name))
 	case fix.IsSome() && rounds < w.MaxFixRounds:
-		return runStep(fix.Unwrap(), rounds+1)
+		verdict := cur.Unwrap().Verdict(last.Evidence)
+		return runStep(fix.Unwrap(), rounds+1, Cause{Kind: CauseRound, Step: last.Step, Verdict: verdict})
 	case fix.IsSome():
 		return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf(
 			"step %s still failing after %d fix rounds", last.Step, rounds))}
@@ -212,7 +215,10 @@ func (w Workflow) answer(history, pass []StepRun, in Input) Next {
 	if step.IsNone() {
 		return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf("no step takes %s input", in.Kind))}
 	}
-	n := Next{Kind: NextRun, Step: step, Input: in, Resume: option.None[string]()}
+	n := Next{
+		Kind: NextRun, Step: step, Input: in, Resume: option.None[string](),
+		Cause: Cause{Kind: CauseInput, Input: in.Kind},
+	}
 	if in.Kind == InputCILog {
 		rounds := 0
 		for _, r := range history {
@@ -259,8 +265,8 @@ func fromLatest(pass []StepRun, first StepName) []StepRun {
 	return pass
 }
 
-func runStep(s Step, round int) Next {
-	return Next{Kind: NextRun, Step: option.Some(s), Round: round}
+func runStep(s Step, round int, cause Cause) Next {
+	return Next{Kind: NextRun, Step: option.Some(s), Round: round, Cause: cause}
 }
 
 func park(step StepName, e StepEvidence) Next {

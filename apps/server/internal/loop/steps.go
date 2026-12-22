@@ -29,6 +29,7 @@ type start struct {
 	input    reconcile.Input
 	launchID int64
 	round    int
+	cause    reconcile.Cause
 }
 
 func (l *Loop) handoffPath(id derive.RunID) string {
@@ -85,7 +86,7 @@ func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
 	}
 	detail, err := reconcile.StepQueuedPayload{
 		Workflow: spec.workflow.Ref.Name, Revision: spec.workflow.Ref.Revision,
-		Step: string(spec.step.Name), Round: spec.round, InputKey: spec.input.Key,
+		Step: string(spec.step.Name), Round: spec.round, InputKey: spec.input.Key, Cause: spec.cause,
 	}.Encode()
 	if err != nil {
 		return fmt.Errorf("encode step queued payload: %w", err)
@@ -136,7 +137,10 @@ func (l *Loop) startOf(ctx context.Context, t *tick, entry derive.Entry) (start,
 			entry.LaunchID, entry.Workflow.Name, entry.Workflow.Revision, reconcile.ErrUnknownWorkflow)
 	}
 	command := t.obs.Settings[entry.Ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil
+	return start{
+		workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID,
+		cause: derive.NextFor(w, nil, reconcile.Input{}).Cause,
+	}, nil
 }
 
 func (l *Loop) reRunStart(ctx context.Context, t *tick, ticket reconcile.Ticket, entry derive.Entry) (start, error) {
@@ -153,7 +157,10 @@ func (l *Loop) reRunStart(ctx context.Context, t *tick, ticket reconcile.Ticket,
 		return start{}, fmt.Errorf("resolve %s's workflow for re-run: %w", ticket.URL, err)
 	}
 	command := t.obs.Settings[ticket.Repo].VerifyCommand
-	return start{workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID}, nil
+	return start{
+		workflow: w, step: w.Steps[0], command: command, launchID: entry.LaunchID,
+		cause: derive.NextFor(w, nil, reconcile.Input{}).Cause,
+	}, nil
 }
 
 func stepPrompt(ticket reconcile.Ticket, launched derive.Ticket, step reconcile.Step, pass []reconcile.StepRun) string {
@@ -186,7 +193,7 @@ func (l *Loop) advancePass(
 	}
 	begin := start{
 		workflow: w, step: entry.Next.Step.Unwrap(), command: command, input: entry.Next.Input,
-		launchID: entry.LaunchID, round: entry.Next.Round,
+		launchID: entry.LaunchID, round: entry.Next.Round, cause: entry.Next.Cause,
 	}
 	_, err = l.spawnRun(ctx, t, begin.spec(ticket, entry.Ticket, worktree, baseline, summary.PromptHash, pass))
 	return err

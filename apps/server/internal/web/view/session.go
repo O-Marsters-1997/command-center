@@ -57,6 +57,7 @@ type TimelineEntry struct {
 	Duration string                       `json:"duration"`
 	Spend    option.Option[viewkit.Spend] `json:"spend"`
 	Detail   string                       `json:"detail"`
+	Cause    string                       `json:"cause"`
 }
 
 type SessionPage struct {

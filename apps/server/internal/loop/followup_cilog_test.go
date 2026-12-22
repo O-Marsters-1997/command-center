@@ -6,6 +6,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/gh/ghtest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -46,5 +48,14 @@ func TestFollowUp_NoCILog(t *testing.T) {
 	}
 	if got := f.Forge.Calls("FailedLog"); len(got) != 0 {
 		t.Errorf("FailedLog calls = %+v, want none", got)
+	}
+	passes, err := f.Store.PassRuns(t.Context())
+	if err != nil {
+		t.Fatalf("PassRuns(): %v", err)
+	}
+	runs := passes[derive.TicketURL(f.Ticket.URL)]
+	want := reconcile.Cause{Kind: workflow.CauseInput, Input: reconcile.InputMessage}
+	if got := runs[len(runs)-1].Cause; got != want {
+		t.Errorf("follow-up cause = %+v, want %+v", got, want)
 	}
 }

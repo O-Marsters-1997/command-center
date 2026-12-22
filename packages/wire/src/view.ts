@@ -1298,6 +1298,7 @@ export interface TimelineEntry {
   duration: string;
   spend: Option<viewkit.Spend>;
   detail: string;
+  cause: string;
 }
 export interface SessionPage {
   timeline: TimelineEntry[];
@@ -1574,6 +1575,7 @@ export interface TraceEntry {
   duration?: string;
   spend?: number /* float64 */;
   detail?: string;
+  cause: string;
 }
 
 //////////
