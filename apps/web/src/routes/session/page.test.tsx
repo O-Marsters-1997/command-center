@@ -16,17 +16,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mount(shown: SessionPage = page) {
+async function mount(shown: SessionPage = page, path = "/s/acme/api/5") {
   vi.stubGlobal(
     "fetch",
     stubApi({
       "/api/keymap": [],
       "/api/rail": emptyRail,
       "/api/activity/tray": { glyph: "done", in_progress: [], recent: [] },
-      "/api/s/acme/api/5": shown,
+      [`/api${path}`]: shown,
     }),
   );
-  const App = createApp(memoryHistory("/s/acme/api/5"));
+  const App = createApp(memoryHistory(path));
   const view = render(() => <App />);
   await new Promise((r) => setTimeout(r, 0));
   flush();
@@ -206,6 +206,37 @@ test("the details panel shows the check word and attempt, PR state, week share, 
   expect(panel?.querySelector("section[aria-label='Checks'] tbody")?.textContent).toContain("PassedlintRerun");
   expect(panel?.querySelector("section[aria-label='Tool calls by kind'] h3")?.textContent).toContain("7");
   expect(panel?.querySelector("ul[aria-label='Step times']")?.textContent).toBe("Implement31m");
+});
+
+test("the insights tab shows time by stage, time by step with spend, and the time between steps", async () => {
+  const shown = {
+    ...page,
+    insights_on: true,
+    insights: {
+      ...page.insights,
+      breakdown: {
+        stages: [{ label: "Building", time: "50m", width: "100.00" }],
+        steps: [
+          {
+            step: "implement",
+            runs: 2,
+            time: "35m",
+            spend: { pct: "", usd: "$2.50", estimated: false, calibrating: false },
+            width: "70.00",
+          },
+        ],
+        between_steps: "15m",
+        total: "50m",
+        note: "",
+      },
+    },
+  } as unknown as SessionPage;
+  const { container } = await mount(shown, "/s/acme/api/5?log=insights");
+  const tab = container.querySelector("section[aria-label='Ticket insights']");
+
+  expect(tab?.querySelector("ul[aria-label='time by stage']")?.textContent).toContain("Building50m");
+  expect(tab?.querySelector("ul[aria-label='time by step']")?.textContent).toMatch(/implement35m .*\$2\.50.*2 runs/);
+  expect(tab?.textContent).toContain("Between steps15m");
 });
 
 test("the details panel lists the timeline's run with its verdict, duration and spend", async () => {
