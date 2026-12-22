@@ -33,13 +33,16 @@ func TestNewWorkflowPreview(t *testing.T) {
 		if got.Revision != 3 {
 			t.Errorf("Revision = %d, want 3", got.Revision)
 		}
-		if want := (WorkflowRulesView{MaxFixRounds: 1, OnFailure: "fix", Messages: "implement"}); got.Rules != want {
+		want := WorkflowRulesView{
+			MaxFixRounds: 1, RedCI: "fix", ReviewComments: "implement", Conflicts: "implement", Messages: "implement",
+		}
+		if got.Rules != want {
 			t.Errorf("Rules = %+v, want %+v", got.Rules, want)
 		}
 		if !got.Steps[0].Resumes {
 			t.Errorf("Steps[0].Resumes = false, want true")
 		}
-		want := "- maxFixRounds: 0\n" +
+		wantDiff := "- maxFixRounds: 0\n" +
 			"- onFailure: \n" +
 			"- messages: \n" +
 			"- step implement command= model= tools= writes=false resumes=false\n" +
@@ -48,7 +51,33 @@ func TestNewWorkflowPreview(t *testing.T) {
 			"+ messages: implement\n" +
 			"+ step implement command= model= tools= writes=false resumes=true\n" +
 			"+ step fix command= model=haiku tools=Read writes=true resumes=false"
-		if diff := cmp.Diff(want, got.Diff); diff != "" {
+		if diff := cmp.Diff(wantDiff, got.Diff); diff != "" {
+			t.Errorf("Diff mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("a routes workflow shows judges, routes and inputs", func(t *testing.T) {
+		t.Parallel()
+		routed := workflow.Workflow{
+			Ref: workflow.Ref{Name: "w"}, Format: workflow.FormatRoutes,
+			Inputs: workflow.Inputs{RedCI: "check"},
+			Steps: []workflow.Step{{Name: "check", Judges: workflow.JudgesCommit, Routes: []workflow.Route{
+				{Verdict: "passed", Kind: workflow.RouteDone},
+				{Verdict: "failed", Kind: workflow.RouteStep, Step: "check", Commits: true},
+			}}},
+		}
+		got := NewWorkflowPreview(factory.Previewed{Next: routed})
+		wantRoutes := []RouteView{{Verdict: "passed", To: "done"}, {Verdict: "failed", To: "check", Commits: true}}
+		if diff := cmp.Diff(wantRoutes, got.Steps[0].Routes); diff != "" || got.Steps[0].Judges != "commit" {
+			t.Errorf("Steps[0] = judges %q, routes mismatch (-want +got):\n%s", got.Steps[0].Judges, diff)
+		}
+		if want := (WorkflowRulesView{RedCI: "check"}); got.Rules != want {
+			t.Errorf("Rules = %+v, want %+v", got.Rules, want)
+		}
+		wantDiff := "+ maxFixRounds: 0\n+ redCI: check\n+ reviewComments: \n+ conflicts: \n+ messages: \n" +
+			"+ step check command= model= tools= resumes=false judges=commit\n" +
+			"+   route passed -> done\n+   route failed -> check commits"
+		if diff := cmp.Diff(wantDiff, got.Diff); diff != "" {
 			t.Errorf("Diff mismatch (-want +got):\n%s", diff)
 		}
 	})

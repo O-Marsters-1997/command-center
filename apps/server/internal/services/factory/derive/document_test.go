@@ -54,8 +54,8 @@ func TestParse(t *testing.T) {
 	if diff := cmp.Diff(want, got, optional); diff != "" {
 		t.Errorf("Parse mismatch (-want +got):\n%s", diff)
 	}
-	if got.Hash == "" {
-		t.Error("Parse hash is empty")
+	if got.Hash != "e1cb8080cf482372729a22528a3468d47a551775f093d0b4cfc4b9bdd3627e10" {
+		t.Errorf("Parse hash = %q, want the hash ccx/v1 revisions are already stored under", got.Hash)
 	}
 
 	again, err := derive.Parse([]byte(doc), prompts)

@@ -11,6 +11,7 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory/derive"
 )
 
 const doc = "apiVersion: ccx/v1\nkind: Workflow\nname: w\nfactory:\n  steps:\n    - name: implement\n"
@@ -112,6 +113,51 @@ func TestModule_Apply_messagesAndResumes(t *testing.T) {
 	if w.Messages != "implement" || !w.Steps[0].Resumes || w.Steps[1].Resumes {
 		t.Errorf("Workflows()[w] = messages %q, steps %+v, want messages implement and only implement resuming",
 			w.Messages, w.Steps)
+	}
+}
+
+func TestModule_Apply_routes(t *testing.T) {
+	t.Parallel()
+	m := open(t)
+	document := []byte(`apiVersion: ccx/v2
+kind: Workflow
+name: routed
+factory:
+  inputs: {redCI: fix, reviewComments: fix, conflicts: fix, messages: implement}
+  steps:
+    - name: implement
+      verdicts: [{name: done, to: check, commits: true}, {name: blocked, to: park}]
+    - name: check
+      command: verify
+      judges: commit
+      verdicts: [{name: passed, to: done}, {name: failed, to: fix}]
+    - name: fix
+      judges: change
+      verdicts: [{name: fixed, to: check}]
+`)
+	applied, err := m.Apply(t.Context(), factory.ApplyInput{Document: document})
+	if err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	want, err := derive.Parse(document, nil)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	ref := workflow.Ref{Name: "routed", Revision: applied.Revision}
+	want.Ref = ref
+
+	current, err := m.Workflows(t.Context())
+	if err != nil {
+		t.Fatalf("Workflows: %v", err)
+	}
+	revisions, err := m.Revisions(t.Context(), []workflow.Ref{ref})
+	if err != nil {
+		t.Fatalf("Revisions: %v", err)
+	}
+	for read, got := range map[string]workflow.Workflow{"Workflows": current["routed"], "Revisions": revisions[ref]} {
+		if diff := cmp.Diff(want, got, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
+			t.Errorf("%s mismatch (-want +got):\n%s", read, diff)
+		}
 	}
 }
 

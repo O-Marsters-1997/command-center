@@ -252,15 +252,30 @@ type Workflow struct {
 }
 
 type WorkflowRevision struct {
-	Workflow     string
-	Revision     int32
-	Hash         string
-	MaxFixRounds int32
-	OnFailure    pgtype.Text
-	Source       string
-	CreatedAt    pgtype.Timestamptz
-	Messages     pgtype.Text
-	PullRequest  pgtype.Text
+	Workflow           string
+	Revision           int32
+	Hash               string
+	MaxFixRounds       int32
+	OnFailure          pgtype.Text
+	Source             string
+	CreatedAt          pgtype.Timestamptz
+	Messages           pgtype.Text
+	PullRequest        pgtype.Text
+	Format             string
+	RedCiStep          pgtype.Text
+	ReviewCommentsStep pgtype.Text
+	ConflictsStep      pgtype.Text
+}
+
+type WorkflowRoute struct {
+	Workflow string
+	Revision int32
+	Step     string
+	Position int32
+	Verdict  string
+	Kind     string
+	ToStep   pgtype.Text
+	Commits  bool
 }
 
 type WorkflowStep struct {
@@ -275,5 +290,6 @@ type WorkflowStep struct {
 	Writes   bool
 	Resumes  bool
 	Section  string
+	Judges   pgtype.Text
 	Effort   pgtype.Text
 }

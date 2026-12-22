@@ -60,6 +60,33 @@ export interface Conflict {
 }
 
 //////////
+// source: route.go
+
+export const FormatPassFail = ""; // ccx/v1
+export const FormatRoutes = "ccx/v2";
+export type Format = typeof FormatPassFail | typeof FormatRoutes;
+export type RouteKind = string;
+export const RouteStep: RouteKind = "step";
+export const RouteDone: RouteKind = "done";
+export const RoutePark: RouteKind = "park";
+export interface Route {
+  Verdict: Verdict;
+  Kind: RouteKind;
+  Step: StepName; // set when Kind is RouteStep
+  Commits: boolean; // this verdict claims the step made a commit
+}
+export const JudgesNothing = "";
+export const JudgesCommit = "commit"; // this exact commit, e.g. check
+export const JudgesChange = "change"; // the ticket's own change, e.g. review
+export type Judges = typeof JudgesNothing | typeof JudgesCommit | typeof JudgesChange;
+export interface Inputs {
+  RedCI: StepName;
+  ReviewComments: StepName;
+  Conflicts: StepName;
+  Messages: StepName;
+}
+
+//////////
 // source: verdict.go
 
 export const VerdictPassed = "passed";
@@ -110,6 +137,8 @@ export interface Step {
   Prompt?: string;
   Writes?: boolean;
   Resumes?: boolean;
+  Judges?: Judges;
+  Routes?: Route[];
 }
 export interface Workflow {
   Ref: Ref;
@@ -120,6 +149,8 @@ export interface Workflow {
   OnFailure: Option<StepName>;
   Messages?: StepName;
   PullRequest: Option<StepName>;
+  Format?: Format;
+  Inputs?: Inputs;
 }
 export interface StepEvidence {
   ExitCode: Option<number /* int */>;
