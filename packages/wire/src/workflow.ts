@@ -147,7 +147,7 @@ export interface Workflow {
   Messages?: StepName;
   PullRequest: Option<StepName>;
   Format?: Format;
-  Events?: Step[]; // each named by its event
+  Events?: Step[];
 }
 export interface StepEvidence {
   ExitCode: Option<number /* int */>;
