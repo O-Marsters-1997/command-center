@@ -10,6 +10,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner/runnertest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
 	storepkg "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/store"
@@ -156,6 +160,90 @@ func TestDispose(t *testing.T) {
 				if verdict != tt.wantVerdict || round != 2 || gotLaunch != launchID {
 					t.Errorf("run = verdict %q round %d launch %d, want %q, 2, %d",
 						verdict, round, gotLaunch, tt.wantVerdict, launchID)
+				}
+				if got := len(reconciletest.Events(t, f.store, tt.wantEvent)); got != 1 {
+					t.Errorf("%s events = %d, want 1", tt.wantEvent, got)
+				}
+			})
+		}
+	})
+
+	t.Run("follows the verdict a routed step reports", func(t *testing.T) {
+		t.Parallel()
+		const doc = `apiVersion: ccx/v2
+kind: Factory
+name: routed
+steps:
+  - name: review
+    prompt: review.md
+    judges: change
+    verdicts:
+      - {name: clean, to: done}
+      - {name: findings, to: park}
+`
+		tests := []struct {
+			name, result, wantVerdict string
+			wantEvent                 storepkg.EventKind
+		}{
+			{
+				name: "a listed verdict takes its route", result: `ok\nVERDICT: clean`,
+				wantVerdict: "clean", wantEvent: storepkg.EventFactoryDone,
+			},
+			{name: "a missing verdict parks", result: `ok`, wantEvent: storepkg.EventFactoryParked},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				f := newRunFixture(t)
+				pool := cctest.Pool(f.store)
+				registry := factory.New(pool, time.Now)
+				applied, err := registry.Apply(t.Context(), factory.ApplyInput{
+					Document: []byte(doc), Prompts: map[string][]byte{"review.md": []byte("Review.")},
+				})
+				if err != nil {
+					t.Fatalf("Apply(): %v", err)
+				}
+				ref := workflow.Ref{Name: applied.Name, Revision: applied.Revision}
+				launch := storepkg.LaunchRequest{
+					Ticket: f.ticket.URL, PromptHash: applied.Hash, Group: "g", Workflow: ref, At: testAt,
+				}
+				if err := f.store.QueueLaunch(t.Context(), launch); err != nil {
+					t.Fatalf("QueueLaunch(): %v", err)
+				}
+				if err := f.store.ApplyLaunches(t.Context(), testAt); err != nil {
+					t.Fatalf("ApplyLaunches(): %v", err)
+				}
+				var launchID int64
+				if err := pool.QueryRow(t.Context(), `SELECT launch_id FROM launch_tickets`).Scan(&launchID); err != nil {
+					t.Fatalf("select launch_id: %v", err)
+				}
+				runID, _, err := f.store.InsertSessionRunSkeleton(t.Context(), storepkg.RunSkeleton{
+					Ticket: f.ticket.URL, Kind: "agent", BaselineSHA: f.baseline, PromptHash: "hash-1",
+					Workflow: ref, Step: "review", LaunchID: launchID,
+				})
+				if err != nil {
+					t.Fatalf("InsertSessionRunSkeleton(): %v", err)
+				}
+				spawn := storepkg.Spawn{
+					RunID: runID, Pgid: 999, StartedAt: testAt,
+					LogPath: writeLog(t, `{"type":"result","result":"`+tt.result+`"}`+"\n"),
+				}
+				if err := f.store.RecordSpawn(t.Context(), spawn); err != nil {
+					t.Fatalf("RecordSpawn(): %v", err)
+				}
+				fake := &runnertest.Runner{}
+				fake.Exit(999, 0)
+				f.tick(t, f.worktreeObs(), fake, func(d *loop.Deps) {
+					d.Reconcile = reconcile.New(f.store, usage.New(pool, nil), d.Config, registry)
+				})
+
+				var verdict string
+				row := pool.QueryRow(t.Context(), `SELECT COALESCE(verdict, '') FROM runs WHERE id = $1`, int64(runID))
+				if err := row.Scan(&verdict); err != nil {
+					t.Fatalf("select run %d: %v", runID, err)
+				}
+				if verdict != tt.wantVerdict {
+					t.Errorf("verdict = %q, want %q", verdict, tt.wantVerdict)
 				}
 				if got := len(reconciletest.Events(t, f.store, tt.wantEvent)); got != 1 {
 					t.Errorf("%s events = %d, want 1", tt.wantEvent, got)

@@ -23,15 +23,25 @@ could otherwise change a ticket's factory while it is in flight.
 **A factory is data: a list of steps plus declarative rules, interpreted by one generic `Next`**
 ([ADR 1](0001-command-centre-dispatches-factories-implement.md)).
 
-- A step is a command step or an agent step. An agent step names its model, its tools, its prompt and
-  whether it writes a handoff. A command step runs a command in the worktree, such as the repo's
-  `verify_command`. A command step whose command is unset records a skipped run with exit 0, so the
-  step list never changes with repo settings.
-- The rules are declarative fields: the step that runs on failure, the maximum number of fix rounds,
-  the step that takes owner messages and the step whose output is the pull request. The factory owns
-  fix rounds and parking, and evaluates each step's outcome from the evidence in `history`.
-- A step starts from a fresh context: the ticket plus the handoffs before it. Handoffs are files at
-  a path Command Centre names outside the git tree, and a handoff's shape is part of the factory.
+- A step is a command step or an agent step. An agent step names its model, its tools and its prompt.
+  A command step runs a command in the worktree, such as the repo's `verify_command`. A command step
+  whose command is unset records a skipped run with exit 0, so the step list never changes with repo
+  settings.
+- Each step lists the verdicts it can end with and where each one leads: another step, Done or Park.
+  `Next` is the only reader of routes; the loop passes it facts. An agent reports its verdict as the
+  last line of its last message, `VERDICT: <name>`, and dispatch adds that instruction and the step's
+  names to its prompt. The Claude adapter parses the line and leaves it out of the handoff. A
+  command's verdict is `passed` or `failed` from its exit code, and a skipped command follows its
+  `passed` route.
+- A missing or unlisted verdict parks the ticket, and so does a verdict marked `commits` when the
+  step made no commit.
+- A fix round is a route from a judging step to a step that can commit, one that lists a `commits`
+  verdict. `maxFixRounds` counts every fix round in the pass, and reaching it parks. `Next` sets the
+  cause on each run it asks for.
+- A step starts from a fresh context: the ticket plus the handoffs before it. A handoff is the step's
+  last message, or the output of a failed command, and its shape is part of the factory.
+- A `ccx/v1` revision has no routes. A step passes on a commit, a handoff or exit 0, `onFailure`
+  names the step that fixes and `messages` the step that takes owner messages.
 - A factory whose `Next` holds arbitrary logic is ruled out, because a stored copy could not carry it.
 
 **Factories are YAML, applied into a registry.** A factory is a YAML document whose prompts are
