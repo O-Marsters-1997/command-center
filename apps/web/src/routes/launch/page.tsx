@@ -1,7 +1,7 @@
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, Errored, flush, For, Loading, Match, onSettled, Show, Switch } from "solid-js";
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
-import { fetchLaunchPreview } from "../../api/actions.ts";
+import { choiceField, fetchLaunchPreview, fetchLaunchWorkflows, postLaunch } from "../../api/actions.ts";
 import type { JSX } from "@solidjs/web";
 import { type Candidate, cancelHref, inFlight, inSection, REFUSED, toggleResult } from "./logic.ts";
 import { Avatar } from "@cc/ui/avatar.tsx";
@@ -28,8 +28,14 @@ import {
   picker,
 } from "../../lib/launch-styles.ts";
 import { Separator } from "@cc/ui/separator.tsx";
-import { postLaunch } from "../../api/actions.ts";
-import type { LaunchMeter, LaunchModal, LaunchPicker, LaunchPreviewView, LaunchSection } from "@cc/wire/view.ts";
+import type {
+  LaunchMeter,
+  LaunchModal,
+  LaunchPicker,
+  LaunchPreviewView,
+  LaunchSection,
+  LaunchWorkflow,
+} from "@cc/wire/view.ts";
 import { useView } from "../../api/views.ts";
 
 const rowRef = "flex-none text-sm text-meta tabular-nums";
@@ -139,7 +145,74 @@ function Picker() {
   );
 }
 
-function Composer(props: { modal: LaunchModal }) {
+function StepPick(props: {
+  name: string;
+  label: string;
+  value: string;
+  fixed: boolean;
+  options: LaunchModal["models"];
+  suffix?: string;
+}) {
+  return (
+    <Show
+      when={!props.fixed}
+      fallback={
+        <span class={composerChip} title="Set by the factory">
+          {props.options.find((o) => o.value === props.value)?.label ?? props.value}
+          {props.suffix}
+        </span>
+      }
+    >
+      <span class={picker}>
+        <Select
+          variant="bare"
+          name={props.name}
+          label={props.label}
+          value={props.value}
+          valueSuffix={props.suffix ?? ""}
+          options={props.options}
+        />
+      </span>
+    </Show>
+  );
+}
+
+function Steps(props: { modal: LaunchModal; launches: LaunchWorkflow[] }) {
+  return (
+    <For each={props.launches} keyed={(w) => w.name}>
+      {(w) => (
+        <ul class="m-0 grid list-none gap-0.5 px-3 py-0.5" aria-label={`${w().name} steps`}>
+          <For each={w().steps} keyed={(s) => s.step}>
+            {(s) => (
+              <li class="flex flex-wrap items-center gap-2" data-launch-step>
+                <span class="min-w-28 font-mono text-xs text-muted">
+                  {props.launches.length > 1 ? `${w().name} ${s().step}` : s().step}
+                </span>
+                <StepPick
+                  name={`model ${w().name} ${s().step}`}
+                  label={`${w().name} ${s().step} model`}
+                  value={s().model}
+                  fixed={s().model_fixed}
+                  options={props.modal.models}
+                />
+                <StepPick
+                  name={`effort ${w().name} ${s().step}`}
+                  label={`${w().name} ${s().step} effort`}
+                  value={s().effort}
+                  fixed={s().effort_fixed}
+                  options={props.modal.efforts}
+                  suffix=" effort"
+                />
+              </li>
+            )}
+          </For>
+        </ul>
+      )}
+    </For>
+  );
+}
+
+function Composer(props: { modal: LaunchModal; launches: LaunchWorkflow[]; onWorkflow: (name: string) => void }) {
   return (
     <div
       class="block rounded-lg bg-raised shadow-raised focus-within:shadow-[var(--shadow-raised),var(--shadow-focus)]"
@@ -155,26 +228,8 @@ function Composer(props: { modal: LaunchModal }) {
         rows="2"
         placeholder="Extra context for every agent in this launch (optional)"
       />
+      <Steps modal={props.modal} launches={props.launches} />
       <div class={`${composerBar} px-2 pt-1 pb-2`}>
-        <span class={picker}>
-          <Select
-            variant="bare"
-            name="model"
-            label="Model"
-            value={props.modal.default_model}
-            options={props.modal.models}
-          />
-        </span>
-        <Separator />
-        <span class={picker}>
-          <Select
-            variant="bare"
-            name="effort"
-            label="Effort"
-            options={props.modal.efforts}
-          />
-        </span>
-        <Separator />
         <Show
           when={props.modal.workflows.length > 1}
           fallback={<input type="hidden" name="workflow" value="" />}
@@ -186,6 +241,7 @@ function Composer(props: { modal: LaunchModal }) {
               label="Workflow"
               value=""
               options={[{ value: "", label: "Bound" }, ...props.modal.workflows.map((w) => ({ value: w, label: w }))]}
+              onChange={props.onWorkflow}
             />
           </span>
           <Separator />
@@ -292,6 +348,28 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   );
   const label = () => (ticked().size === 0 ? "Select tickets to launch" : (preview()?.button ?? "Launch"));
   const shown = () => (ticked().size === 0 ? null : preview());
+  const [override, setOverride] = createSignal<LaunchWorkflow[] | null>(null, { name: "launch-override" });
+  const launches = () =>
+    (override() ?? props.modal.launches).filter((w, i, all) => all.findIndex((o) => o.name === w.name) === i);
+  const [stale, setStale] = createSignal(false, { name: "launch-steps-stale" });
+  const blocked = () => ticked().size === 0 || sending() || stale();
+  let overrideSeq = 0;
+
+  async function overrideWorkflow(name: string) {
+    const seq = ++overrideSeq;
+    setFailure(null);
+    setStale(Boolean(name));
+    if (!name) return setOverride(null);
+    const query = props.modal.feature ? `feature=${props.modal.feature_query}` : props.modal.ticket_query;
+    try {
+      const next = await fetchLaunchWorkflows(query, name);
+      if (seq !== overrideSeq) return;
+      setOverride(next);
+      setStale(false);
+    } catch {
+      if (seq === overrideSeq) setFailure(`could not load the steps of ${name}`);
+    }
+  }
 
   function toggle(c: Candidate, box: HTMLInputElement) {
     const result = toggleResult(props.modal.candidates, ticked(), c.url);
@@ -316,8 +394,14 @@ function Form(props: { modal: LaunchModal; feature: string }) {
       body.append("hash", `${c.url} ${c.prompt_hash}`);
       body.append("factory", `${c.url} ${c.workflow.name} ${c.workflow.revision}`);
     }
-    for (const field of ["context", "model", "effort", "workflow"]) {
+    for (const field of ["context", "workflow"]) {
       body.set(field, String(form.get(field) ?? ""));
+    }
+    for (const w of launches()) {
+      for (const s of w.steps) {
+        const picked = (kind: "model" | "effort") => String(form.get(`${kind} ${w.name} ${s.step}`) ?? s[kind]);
+        body.append("choice", choiceField(w.name, s, picked("model"), picked("effort")));
+      }
     }
     setSending(true);
     setFailure(null);
@@ -332,7 +416,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
   }
 
   function submitOnChord(e: KeyboardEvent & { currentTarget: HTMLFormElement }) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && ticked().size > 0) {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !blocked()) {
       e.preventDefault();
       e.currentTarget.requestSubmit();
     }
@@ -376,7 +460,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
           </details>
         </Show>
         <Show when={shown()}>{(p) => <PreviewPanel preview={p()} />}</Show>
-        <Composer modal={props.modal} />
+        <Composer modal={props.modal} launches={launches()} onWorkflow={overrideWorkflow} />
       </div>
       <div class={dlgFoot} data-part="dlg-foot">
         <span class="mr-auto text-xs text-muted max-phone:basis-full" data-launch-summary aria-live="polite">
@@ -390,7 +474,7 @@ function Form(props: { modal: LaunchModal; feature: string }) {
         >
           Cancel
         </a>
-        <Button type="submit" variant="primary" disabled={ticked().size === 0 || sending()}>
+        <Button type="submit" variant="primary" disabled={blocked()}>
           {label()} <Kbd>⌘↵</Kbd>
         </Button>
       </div>

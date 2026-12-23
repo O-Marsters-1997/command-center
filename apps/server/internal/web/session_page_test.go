@@ -429,6 +429,26 @@ func TestSessionPage(t *testing.T) {
 		}
 	})
 
+	t.Run("a follow-up starts on the launch's choice for the messages step", func(t *testing.T) {
+		t.Parallel()
+		st, _ := sessionStore(t, sessionRunOpts{Kind: "agent"})
+		chosen := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
+		if err := st.QueueLaunch(t.Context(), storepkg.LaunchRequest{
+			Ticket: sessionTicket, PromptHash: "hash", Group: "g", At: testNow, Workflow: reconciletest.DefaultRef,
+			Choices: []workflow.StepChoice{{Step: "implement", Choice: chosen}},
+		}); err != nil {
+			t.Fatalf("QueueLaunch: %v", err)
+		}
+		if err := st.ApplyLaunches(t.Context(), testNow); err != nil {
+			t.Fatalf("ApplyLaunches: %v", err)
+		}
+
+		page, _ := getSession(t, st, "/s/acme/web/1")
+		if page.Model != "opus" || page.Effort != "high" {
+			t.Errorf("follow-up defaults = %q %q, want opus high", page.Model, page.Effort)
+		}
+	})
+
 	t.Run("a parked session carries its reason and offers re-run", func(t *testing.T) {
 		t.Parallel()
 		failed, _ := sessionStoreEnding(t, sessionRunOpts{

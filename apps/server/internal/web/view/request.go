@@ -154,9 +154,9 @@ func (r *Reader) RequestChanges(
 	}
 	tip := board.in.Obs.LocalTips[entry.Ticket.Ref()]
 	offered := slices.Contains(derive.Verbs(entry.State), derive.VerbFollowUp)
-	owner, err := r.reconcile.OwnerSettings(ctx)
+	follow, err := r.followUpDefaults(ctx, entry)
 	if err != nil {
-		return RequestChanges{}, fmt.Errorf("load owner settings: %w", err)
+		return RequestChanges{}, err
 	}
-	return NewRequestChanges(ref.Path(), tip, offered, entry.Reason, note, comments, owner.FollowUp()), nil
+	return NewRequestChanges(ref.Path(), tip, offered, entry.Reason, note, comments, follow), nil
 }

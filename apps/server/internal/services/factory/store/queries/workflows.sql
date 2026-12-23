@@ -29,9 +29,11 @@ VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(hash), sqlc.arg(max_fix
     sqlc.arg(format));
 
 -- name: InsertWorkflowStep :exec
-INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, tools, prompt, writes, resumes, judges)
+INSERT INTO workflow_steps (workflow, revision, section, position, name, command, model, effort, tools, prompt, writes, resumes,
+    judges)
 VALUES (sqlc.arg(workflow), sqlc.arg(revision), sqlc.arg(section), sqlc.arg(position), sqlc.arg(name), sqlc.narg(command),
-    sqlc.narg(model), sqlc.arg(tools)::text[], sqlc.narg(prompt), sqlc.arg(writes), sqlc.arg(resumes), sqlc.narg(judges));
+    sqlc.narg(model), sqlc.narg(effort), sqlc.arg(tools)::text[], sqlc.narg(prompt), sqlc.arg(writes), sqlc.arg(resumes),
+    sqlc.narg(judges));
 
 -- name: InsertWorkflowRoute :exec
 INSERT INTO workflow_routes (workflow, revision, section, step, position, verdict, kind, to_step, commits)
@@ -47,7 +49,8 @@ ORDER BY w.name
 LIMIT 1000;
 
 -- name: CurrentWorkflowSteps :many
-SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.effort, s.tools, s.prompt, s.writes, s.resumes,
+    s.judges
 FROM workflow_steps s
 JOIN workflows w ON w.name = s.workflow AND w.revision = s.revision
 ORDER BY s.workflow, s.section, s.position
@@ -69,7 +72,8 @@ JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
 LIMIT 1000;
 
 -- name: WorkflowRevisionSteps :many
-SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.tools, s.prompt, s.writes, s.resumes, s.judges
+SELECT s.workflow, s.revision, s.section, s.name, s.command, s.model, s.effort, s.tools, s.prompt, s.writes, s.resumes,
+    s.judges
 FROM workflow_steps s
 JOIN jsonb_to_recordset(sqlc.arg(refs)::jsonb) AS q(name text, revision int)
   ON s.workflow = q.name AND s.revision = q.revision

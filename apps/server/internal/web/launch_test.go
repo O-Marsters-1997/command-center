@@ -14,6 +14,8 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
@@ -165,8 +167,7 @@ func TestLaunch(t *testing.T) {
 			"ticket":  {"sandbox://CC-1"},
 			"hash":    {"sandbox://CC-1 " + composedHash("sandbox://CC-1")},
 			"context": {"  prefer table tests  "},
-			"model":   {"opus"},
-			"effort":  {"high"},
+			"choice":  {"v0 opus high implement"},
 		}
 
 		got := do(t, openServer(store, fixedClock(testNow), ""), http.MethodPost, "/api/launch", req{Form: form})
@@ -177,11 +178,23 @@ func TestLaunch(t *testing.T) {
 		if diff := cmp.Diff(want, activeLaunchHashes(t, store)); diff != "" {
 			t.Errorf("active launch hashes mismatch (-want +got):\n%s", diff)
 		}
+		in, err := store.PlanInput(t.Context())
+		if err != nil {
+			t.Fatalf("PlanInput: %v", err)
+		}
+		choices := in.Memberships["sandbox://CC-1"].Choices
+		wantChoice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
+		if len(choices) != 1 || choices[0] != (workflow.StepChoice{Step: "implement", Choice: wantChoice}) {
+			t.Errorf("step choices = %+v, want implement on %+v", choices, wantChoice)
+		}
 	})
 
 	t.Run("rejects a model, effort or workflow outside the offered set", func(t *testing.T) {
 		t.Parallel()
-		for _, field := range []url.Values{{"model": {"gpt-9"}}, {"effort": {"extreme"}}, {"workflow": {"v9"}}} {
+		for _, field := range []url.Values{
+			{"choice": {"v0 gpt-9 high implement"}}, {"choice": {"v0 opus extreme implement"}},
+			{"choice": {"v0 opus"}}, {"workflow": {"v9"}},
+		} {
 			field.Set("ticket", "sandbox://CC-1")
 			server := openServer(seededStore(t, testNow), fixedClock(testNow), "")
 			if got := do(t, server, http.MethodPost, "/api/launch", req{Form: field}); got.Code != http.StatusBadRequest {

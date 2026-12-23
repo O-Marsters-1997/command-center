@@ -232,8 +232,8 @@ func TestLaunch(t *testing.T) {
 		const launchContext = "prefer table tests"
 		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
 		launch := storepkg.LaunchRequest{
-			Ticket: url, Group: "g", At: testAt, Context: launchContext, Choice: choice, Workflow: reconciletest.DefaultRef,
-			PromptHash: factoryHash("v0"),
+			Ticket: url, Group: "g", At: testAt, Context: launchContext, Workflow: reconciletest.DefaultRef,
+			PromptHash: factoryHash("v0"), Choices: []workflow.StepChoice{{Step: "implement", Choice: choice}},
 		}
 		if err := f.Store.QueueLaunch(t.Context(), launch); err != nil {
 			t.Fatalf("QueueLaunchIntent(%q): %v", url, err)

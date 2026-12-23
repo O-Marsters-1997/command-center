@@ -54,10 +54,23 @@ const modal = (over: Partial<LaunchModal> = {}): LaunchModal => ({
     { value: "sonnet", label: "Sonnet" },
   ],
   default_model: "sonnet",
-  efforts: [],
+  efforts: [
+    { value: "medium", label: "Medium" },
+    { value: "high", label: "High" },
+  ],
   workflows: ["default"],
   workflow: "default",
-  launches: [{ name: "v1", revision: 3, bound_by: "project" }],
+  launches: [
+    {
+      name: "v1",
+      revision: 3,
+      bound_by: "project",
+      steps: [
+        { step: "implement", model: "sonnet", effort: "medium", model_fixed: false, effort_fixed: false },
+        { step: "review", model: "opus", effort: "medium", model_fixed: true, effort_fixed: false },
+      ],
+    },
+  ],
   candidates: [
     candidate({ url: "a", dependents: ["b"] }),
     candidate({ url: "b", label: "on unlock", blocked_by: ["a"], launch_blockers: ["a"] }),
@@ -99,6 +112,10 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   expect(container.querySelector("details summary")?.textContent).toContain("Already in flight or armed");
   expect(container.querySelector("#launch-dialog-title")?.textContent).toBe("Launch The x feature");
   expect(container.querySelector("[data-launch-pin]")?.textContent).toBe("v1 r3 (project)");
+  const editable = [...container.querySelectorAll("[data-launch-step]")].map((row) =>
+    [...row.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")),
+  );
+  expect(editable).toEqual([["v1 implement model", "v1 implement effort"], ["v1 review effort"]]);
   const panel = container.querySelector("[data-launch-preview]")?.textContent ?? "";
   expect(panel).toContain("1 of 4 slots in use");
   expect(panel).toContain("Resets in 1h 48m");
@@ -133,7 +150,7 @@ test("a feature launch ticks what can launch, refuses a blocked tick, and posts 
   expect(body.getAll("ticket")).toEqual(["a"]);
   expect(body.getAll("hash")).toEqual(["a hash-a"]);
   expect(body.getAll("factory")).toEqual(["a v1 3"]);
-  expect(body.get("model")).toBe("sonnet");
+  expect(body.getAll("choice")).toEqual(["v1 sonnet medium implement", "v1 opus medium review"]);
 });
 
 test("an import in flight, a refused import and an empty feature each say so", async () => {

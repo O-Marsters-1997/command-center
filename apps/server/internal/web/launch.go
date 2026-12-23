@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/handlers"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 )
 
@@ -26,6 +28,43 @@ func previewedFactories(fields []string) (map[string]reconcile.WorkflowRef, erro
 			return nil, handlers.Errorf(http.StatusBadRequest, "malformed factory revision in %q", field)
 		}
 		out[parts[0]] = reconcile.WorkflowRef{Name: parts[1], Revision: revision}
+	}
+	return out, nil
+}
+
+func stepChoices(
+	fields []string, revisions map[reconcile.WorkflowRef]reconcile.Workflow,
+) (map[reconcile.WorkflowRef][]reconcile.StepChoice, error) {
+	type key struct{ workflow, step string }
+	submitted := make(map[key][2]string, len(fields))
+	for _, field := range fields {
+		parts := strings.SplitN(field, " ", 4)
+		if len(parts) != 4 {
+			return nil, handlers.Errorf(http.StatusBadRequest,
+				"malformed choice field %q, want \"<workflow> <model> <effort> <step>\"", field)
+		}
+		submitted[key{parts[0], parts[3]}] = [2]string{parts[1], parts[2]}
+	}
+	out := make(map[reconcile.WorkflowRef][]reconcile.StepChoice, len(revisions))
+	for ref, w := range revisions {
+		for _, step := range w.AgentSteps() {
+			raw, ok := submitted[key{ref.Name, string(step.Name)}]
+			if !ok {
+				continue
+			}
+			model, effort := cmp.Or(step.Model, raw[0]), string(step.Effort.UnwrapOr(reconcile.Effort(raw[1])))
+			if step.Model == "" && !slices.Contains(config.AgentModels(), model) {
+				return nil, handlers.Errorf(http.StatusBadRequest, "unknown model %q", model)
+			}
+			parsed, err := reconcile.ParseEffort(effort)
+			if err != nil {
+				return nil, handlers.Errorf(http.StatusBadRequest, "%w", err)
+			}
+			out[ref] = append(out[ref], reconcile.StepChoice{
+				Step:   step.Name,
+				Choice: reconcile.AgentChoice{Model: model, Effort: option.Some(parsed)},
+			})
+		}
 	}
 	return out, nil
 }

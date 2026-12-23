@@ -62,7 +62,7 @@ type LaunchModal struct {
 	Efforts      []Choice            `json:"efforts"`
 	Workflows    []string            `json:"workflows"`
 	Workflow     string              `json:"workflow"`
-	Launches     []WorkflowRef       `json:"launches"`
+	Launches     []LaunchWorkflow    `json:"launches"`
 	Candidates   []Candidate         `json:"candidates"`
 }
 
@@ -70,6 +70,61 @@ type WorkflowRef struct {
 	Name     string `json:"name"`
 	Revision int    `json:"revision"`
 	BoundBy  string `json:"bound_by"`
+}
+
+type LaunchStep struct {
+	Step        string `json:"step"`
+	Model       string `json:"model"`
+	Effort      string `json:"effort"`
+	ModelFixed  bool   `json:"model_fixed"`
+	EffortFixed bool   `json:"effort_fixed"`
+}
+
+type LaunchWorkflow struct {
+	WorkflowRef `tstype:",extends"`
+	Steps       []LaunchStep `json:"steps"`
+}
+
+func (r *Reader) launchWorkflows(ctx context.Context, refs []WorkflowRef) ([]LaunchWorkflow, error) {
+	keys := make([]workflow.Ref, len(refs))
+	for i, ref := range refs {
+		keys[i] = workflow.Ref{Name: ref.Name, Revision: ref.Revision}
+	}
+	byRef, err := r.reconcile.WorkflowRevisions(ctx, keys)
+	if err != nil {
+		return nil, fmt.Errorf("load launch workflows: %w", err)
+	}
+	out := make([]LaunchWorkflow, len(refs))
+	for i, ref := range refs {
+		out[i] = LaunchWorkflow{WorkflowRef: ref, Steps: launchSteps(byRef[keys[i]])}
+	}
+	return out, nil
+}
+
+func (r *Reader) NamedLaunchWorkflows(ctx context.Context, name string) ([]LaunchWorkflow, error) {
+	heads, err := r.reconcile.CurrentWorkflows(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list workflows: %w", err)
+	}
+	i := slices.IndexFunc(heads, func(h reconcile.WorkflowRef) bool { return h.Name == name })
+	if i < 0 {
+		return nil, fmt.Errorf("%w: unknown workflow %q", ErrInvalidInput, name)
+	}
+	return r.launchWorkflows(ctx, []WorkflowRef{{Name: name, Revision: heads[i].Revision}})
+}
+
+func launchSteps(w workflow.Workflow) []LaunchStep {
+	out := []LaunchStep{}
+	for _, s := range w.AgentSteps() {
+		out = append(out, LaunchStep{
+			Step:        string(s.Name),
+			Model:       cmp.Or(s.Model, config.AgentModel),
+			Effort:      string(s.Effort.UnwrapOr(workflow.EffortMedium)),
+			ModelFixed:  s.Model != "",
+			EffortFixed: s.Effort.IsSome(),
+		})
+	}
+	return out
 }
 
 func (r *Reader) newModal(ctx context.Context) (LaunchModal, WorkflowRef, error) {
@@ -179,9 +234,9 @@ func newLaunchModal(heads []reconcile.WorkflowRef) LaunchModal {
 		FlightTitle:  "Already in flight or armed",
 		Models:       modelChoices(config.AgentModels()),
 		DefaultModel: config.AgentModel,
-		Efforts:      effortChoices(),
+		Efforts:      effortChoices()[1:],
 		Workflows:    names,
-		Launches:     []WorkflowRef{},
+		Launches:     []LaunchWorkflow{},
 		Workflow:     config.DefaultWorkflow,
 	}
 }
@@ -426,7 +481,9 @@ func (r *Reader) FeatureModal(ctx context.Context, now time.Time, feature string
 	if modal.Candidates, err = r.pinned(ctx, candidates, in.marks, ref); err != nil {
 		return LaunchModal{}, err
 	}
-	modal.Launches = launchesOf(modal.Candidates)
+	if modal.Launches, err = r.launchWorkflows(ctx, launchesOf(modal.Candidates)); err != nil {
+		return LaunchModal{}, err
+	}
 
 	if len(candidates) == 0 {
 		lastErr, failed, err := r.reconcile.LastImportError(ctx)
@@ -468,7 +525,9 @@ func (r *Reader) TicketModal(ctx context.Context, now time.Time, requested []str
 	if modal.Candidates, err = r.pinned(ctx, candidates, in.marks, ref); err != nil {
 		return LaunchModal{}, err
 	}
-	modal.Launches = launchesOf(modal.Candidates)
+	if modal.Launches, err = r.launchWorkflows(ctx, launchesOf(modal.Candidates)); err != nil {
+		return LaunchModal{}, err
+	}
 	modal.TicketQuery = candidateQuery(requested)
 	modal.Launchable = canLaunch(modal)
 	return modal, nil

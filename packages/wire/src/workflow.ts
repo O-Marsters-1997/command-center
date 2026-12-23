@@ -130,6 +130,7 @@ export interface Step {
   Name: StepName;
   Command?: CommandKind;
   Model?: string;
+  Effort?: Option<Effort>;
   Tools?: string[];
   Prompt?: string;
   Writes?: boolean;

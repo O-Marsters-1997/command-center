@@ -252,6 +252,8 @@ func TestMigrations(t *testing.T) {
 			{"events_kind_check", toStrings(storepkg.AllEventKinds())},
 			{"launches_effort_check", toStrings(workflow.AllEfforts())},
 			{"runs_effort_check", toStrings(workflow.AllEfforts())},
+			{"workflow_steps_effort_check", toStrings(workflow.AllEfforts())},
+			{"launch_step_choices_effort_check", toStrings(workflow.AllEfforts())},
 			{"runs_cause_kind_check", toStrings([]workflow.CauseKind{
 				workflow.CauseStart, workflow.CauseRound, workflow.CauseStale, workflow.CauseInput,
 			})},

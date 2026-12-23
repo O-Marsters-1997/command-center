@@ -19,10 +19,12 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/apperr"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	rderive "github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/transcripts"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/settings"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
 )
@@ -343,15 +345,13 @@ func (r *Reader) Session(
 		}
 	}
 	entry, _ := board.snap.Entry(rderive.TicketURL(ticketURL))
-	owner, err := r.reconcile.OwnerSettings(ctx)
+	follow, err := r.followUpDefaults(ctx, entry)
 	if err != nil {
-		return SessionPage{}, fmt.Errorf("load owner settings: %w", err)
+		return SessionPage{}, err
 	}
-	defaults := owner.FollowUp()
-	model := cmp.Or(entry.Ticket.Choice.Model, defaults.Model)
 	models := config.AgentModels()
-	if !slices.Contains(models, model) {
-		models = append(models, model)
+	if !slices.Contains(models, follow.Model) {
+		models = append(models, follow.Model)
 	}
 
 	self := ref.Path()
@@ -476,10 +476,32 @@ func (r *Reader) Session(
 		InsightsPath:   self + "?log=insights",
 
 		PendingMessages: pendingMessages,
-		Model:           model,
+		Model:           follow.Model,
 		Models:          modelChoices(models),
 		Efforts:         effortChoices(),
-		Effort:          string(entry.Ticket.Choice.Effort.UnwrapOr(defaults.Effort)),
+		Effort:          string(follow.Effort),
+	}, nil
+}
+
+func (r *Reader) followUpDefaults(ctx context.Context, entry rderive.Entry) (settings.FollowUp, error) {
+	owner, err := r.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return settings.FollowUp{}, fmt.Errorf("load owner settings: %w", err)
+	}
+	revisions, err := r.reconcile.WorkflowRevisions(ctx, []workflow.Ref{entry.Workflow})
+	if err != nil {
+		return settings.FollowUp{}, fmt.Errorf("load follow-up workflow: %w", err)
+	}
+	w := revisions[entry.Workflow]
+	var step workflow.Step
+	if i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == w.Messages }); i >= 0 {
+		step = w.Steps[i]
+	}
+	chosen := step.Resolve(workflow.AgentChoice{}, entry.Ticket.Choices, entry.Ticket.Choice)
+	defaults := owner.FollowUp()
+	return settings.FollowUp{
+		Model:  cmp.Or(chosen.Model, defaults.Model),
+		Effort: chosen.Effort.UnwrapOr(defaults.Effort),
 	}, nil
 }
 

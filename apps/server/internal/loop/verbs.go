@@ -108,12 +108,9 @@ func (l *Loop) followUpOne(
 	}
 	runID, err := l.spawnNext(ctx, t, ticket, launched, begin.workflow, next, worktreePath, func(spec *spawnSpec) {
 		spec.review = picked.Comments
-		spec.choice = launched.Ticket.Choice
-		if picked.Model != "" {
-			spec.choice.Model = picked.Model
-		}
+		spec.picked.Model = picked.Model
 		if picked.Effort != "" {
-			spec.choice.Effort = option.Some(picked.Effort)
+			spec.picked.Effort = option.Some(picked.Effort)
 		}
 	})
 	if err != nil {

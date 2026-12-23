@@ -50,7 +50,8 @@ func TestParse(t *testing.T) {
 			{Name: "fix", Prompt: "read it"},
 		},
 	}
-	if diff := cmp.Diff(want, got, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
+	optional := cmpopts.EquateComparable(option.Option[workflow.StepName]{}, option.Option[workflow.Effort]{})
+	if diff := cmp.Diff(want, got, optional); diff != "" {
 		t.Errorf("Parse mismatch (-want +got):\n%s", diff)
 	}
 	if got.Hash != "e1cb8080cf482372729a22528a3468d47a551775f093d0b4cfc4b9bdd3627e10" {
@@ -79,7 +80,7 @@ func TestParse_plannerSteps(t *testing.T) {
 			t.Fatalf("Parse() = %v", err)
 		}
 		want := []workflow.Step{{Name: "plan", Model: "opus", Tools: []string{"Read", "Write"}, Prompt: "read it"}}
-		if diff := cmp.Diff(want, got.Planner); diff != "" {
+		if diff := cmp.Diff(want, got.Planner, cmpopts.EquateComparable(option.Option[workflow.Effort]{})); diff != "" {
 			t.Errorf("Parse().Planner mismatch (-want +got):\n%s", diff)
 		}
 		plain, err := derive.Parse([]byte(doc), prompts)

@@ -167,7 +167,8 @@ func TestParse_factory(t *testing.T) {
 			},
 			{Name: workflow.EventMessages, Routes: []workflow.Route{{Kind: workflow.RouteStep, Step: "implement"}}},
 		}
-		if diff := cmp.Diff(wantEvents, got.Events); diff != "" {
+		noEffort := cmpopts.EquateComparable(option.Option[workflow.Effort]{})
+		if diff := cmp.Diff(wantEvents, got.Events, noEffort); diff != "" {
 			t.Errorf("Parse().Events mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -196,7 +197,8 @@ func TestParse_plannerDocument(t *testing.T) {
 		{Name: "to-plan", Model: "opus", Tools: []string{"Read", "Grep", "Glob", "Write"}, Prompt: "planner/to-plan.md"},
 		{Name: "to-tickets", Model: "sonnet", Tools: []string{"Read", "Write"}, Prompt: "planner/to-tickets.md"},
 	}
-	if diff := cmp.Diff(want, got.Planner); diff != "" || len(got.Steps) != 0 {
+	noEffort := cmpopts.EquateComparable(option.Option[workflow.Effort]{})
+	if diff := cmp.Diff(want, got.Planner, noEffort); diff != "" || len(got.Steps) != 0 {
 		t.Errorf("Parse() = %d factory steps, planner mismatch (-want +got):\n%s", len(got.Steps), diff)
 	}
 }

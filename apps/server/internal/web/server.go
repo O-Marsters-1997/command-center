@@ -425,6 +425,11 @@ func (s *Server) handleCandidates(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
+	if name := q.Get("workflow"); name != "" {
+		if modal.Launches, err = s.view.NamedLaunchWorkflows(r.Context(), name); err != nil {
+			return fmt.Errorf("load workflow override: %w", err)
+		}
+	}
 	return writeView(w, r, modal)
 }
 
@@ -485,10 +490,6 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 			requested[i] = string(ticket)
 		}
 	}
-	choice, err := parseAgentChoice(r.FormValue("model"), r.FormValue("effort"))
-	if err != nil {
-		return handlers.Errorf(http.StatusBadRequest, "%w", err)
-	}
 	workflows, err := s.confirmedWorkflows(ctx, r, requested)
 	if err != nil {
 		return err
@@ -515,6 +516,10 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		}
 		hashes[ticketURL] = hash
 	}
+	choices, err := stepChoices(r.Form["choice"], revisions)
+	if err != nil {
+		return err
+	}
 
 	groups := map[reconcile.WorkflowRef]string{}
 	now := s.clock.Now()
@@ -529,7 +534,7 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) error {
 		}
 		launch := reconcile.LaunchRequest{
 			Ticket: ticketURL, PromptHash: hashes[ticketURL], Group: group,
-			Context: launchContext, Choice: choice, Workflow: ref, At: now,
+			Context: launchContext, Choices: choices[ref], Workflow: ref, At: now,
 		}
 		if err := s.reconcile.QueueLaunch(ctx, launch); err != nil {
 			return fmt.Errorf("queue launch intent: %w", err)

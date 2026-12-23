@@ -96,8 +96,9 @@ func apply(ctx context.Context, q *sqlc.Queries, w workflow.Workflow, source str
 			}
 			err := q.InsertWorkflowStep(ctx, sqlc.InsertWorkflowStepParams{
 				Workflow: w.Ref.Name, Revision: revision, Section: section, Position: int32(i), Name: string(st.Name),
-				Command: text(string(st.Command)), Model: text(st.Model), Tools: tools, Prompt: text(st.Prompt),
-				Writes: st.Writes, Resumes: st.Resumes, Judges: text(string(st.Judges)),
+				Command: text(string(st.Command)), Model: text(st.Model), Effort: text(string(st.Effort.UnwrapOr(""))),
+				Tools: tools, Prompt: text(st.Prompt), Writes: st.Writes, Resumes: st.Resumes,
+				Judges: text(string(st.Judges)),
 			})
 			if err != nil {
 				return 0, false, fmt.Errorf("insert %s step %s: %w", section, st.Name, err)
@@ -171,6 +172,9 @@ func step(st sqlc.CurrentWorkflowStepsRow) workflow.Step {
 		Name: workflow.StepName(st.Name), Command: workflow.CommandKind(st.Command.String),
 		Model: st.Model.String, Prompt: st.Prompt.String, Writes: st.Writes, Resumes: st.Resumes,
 		Judges: workflow.Judges(st.Judges.String),
+	}
+	if st.Effort.Valid {
+		out.Effort = option.Some(workflow.Effort(st.Effort.String))
 	}
 	if len(st.Tools) > 0 {
 		out.Tools = st.Tools

@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -244,14 +245,15 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		}
 	})
 
-	t.Run("carries the launch's context and agent choice", func(t *testing.T) {
+	t.Run("carries the launch's context and step choices", func(t *testing.T) {
 		t.Parallel()
 		store := openStore(t)
 		launchTickets(t, store, "sandbox://CC-1", "sandbox://CC-2")
 		choice := workflow.AgentChoice{Model: "opus", Effort: option.Some(workflow.EffortHigh)}
+		choices := []workflow.StepChoice{{Step: "implement", Choice: choice}}
 		queueLaunch(t, store, storepkg.LaunchRequest{
 			Ticket: "sandbox://CC-1", PromptHash: "hash", Group: "group-a",
-			Context: "prefer table tests", Choice: choice, Workflow: workflow.Ref{Name: "v1", Revision: 1}, At: testNow,
+			Context: "prefer table tests", Choices: choices, Workflow: workflow.Ref{Name: "v1", Revision: 1}, At: testNow,
 		})
 		queueLaunch(t, store, storepkg.LaunchRequest{
 			Ticket: "sandbox://CC-2", PromptHash: "hash", Group: "group-b", Workflow: defaultRef, At: testNow,
@@ -259,9 +261,10 @@ func TestStore_LaunchMemberships(t *testing.T) {
 		applyLaunches(t, store, testNow.Add(time.Second))
 
 		memberships := readMemberships(t, store)
-		if got := memberships["sandbox://CC-1"]; got.Context != "prefer table tests" || got.Choice != choice {
-			t.Errorf("LaunchMemberships()[CC-1] = %+v, want context %q and choice %+v",
-				got, "prefer table tests", choice)
+		got := memberships["sandbox://CC-1"]
+		if got.Context != "prefer table tests" || !slices.Equal(got.Choices, choices) {
+			t.Errorf("LaunchMemberships()[CC-1] = %+v, want context %q and choices %+v",
+				got, "prefer table tests", choices)
 		}
 		if got, want := memberships["sandbox://CC-1"].Workflow, (workflow.Ref{Name: "v1", Revision: 1}); got != want {
 			t.Errorf("LaunchMemberships()[CC-1].Workflow = %+v, want %+v", got, want)

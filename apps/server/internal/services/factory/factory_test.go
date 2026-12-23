@@ -164,8 +164,9 @@ events:
 	if err != nil {
 		t.Fatalf("Revisions: %v", err)
 	}
+	optional := cmpopts.EquateComparable(option.Option[workflow.StepName]{}, option.Option[workflow.Effort]{})
 	for read, got := range map[string]workflow.Workflow{"Workflows": current["routed"], "Revisions": revisions[ref]} {
-		if diff := cmp.Diff(want, got, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
+		if diff := cmp.Diff(want, got, optional); diff != "" {
 			t.Errorf("%s mismatch (-want +got):\n%s", read, diff)
 		}
 	}
@@ -344,7 +345,8 @@ func TestModule_ApplyBuiltins(t *testing.T) {
 		t.Fatalf("Planners: %v", err)
 	}
 	maps.Copy(stored, planners)
-	if diff := cmp.Diff(builtin, stored, cmpopts.EquateComparable(option.Option[workflow.StepName]{})); diff != "" {
+	optional := cmpopts.EquateComparable(option.Option[workflow.StepName]{}, option.Option[workflow.Effort]{})
+	if diff := cmp.Diff(builtin, stored, optional); diff != "" {
 		t.Errorf("stored builtins differ from the embedded YAML (-want +got):\n%s", diff)
 	}
 	if v0 := stored["v0"]; len(v0.Steps) != 2 || v0.Steps[0].Name != "implement" || v0.Steps[1].Command != "verify" {

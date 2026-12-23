@@ -17,6 +17,7 @@ type Ticket struct {
 	WorkedExampleBranch string
 	LaunchContext       string
 	Choice              AgentChoice
+	Choices             []StepChoice
 }
 
 func (t Ticket) Ref() kernel.BranchRef { return kernel.BranchRef{Repo: t.Repo, Branch: t.Branch} }
