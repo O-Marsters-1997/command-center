@@ -125,12 +125,19 @@ export interface StageTimeView {
   time: string;
   width: string;
 }
+export interface RepeatView {
+  cause: string; // "review: findings"
+  runs: number /* int */;
+  time: string;
+  spend: viewkit.Spend;
+}
 export interface StepTimeView {
   step: string;
   runs: number /* int */;
   time: string;
   spend: viewkit.Spend;
   width: string;
+  repeats: RepeatView[];
 }
 export interface BreakdownView {
   stages: StageTimeView[];

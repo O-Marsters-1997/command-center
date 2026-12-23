@@ -115,6 +115,7 @@ type RunOpts struct {
 	Step        workflow.StepName
 	Workflow    workflow.Ref
 	LaunchID    int64
+	Cause       workflow.Cause
 
 	Alive      bool
 	ObservedAt time.Time
@@ -131,6 +132,7 @@ func Run(tb testing.TB, st *store.Store, o RunOpts) (runID int64) {
 	id, _, err := st.InsertSessionRunSkeleton(tb.Context(), store.RunSkeleton{
 		Ticket: o.TicketURL, Kind: o.Kind, Session: o.Session, PromptHash: o.PromptHash,
 		BaselineSHA: o.BaselineSHA, Step: o.Step, Workflow: ref, LaunchID: o.LaunchID,
+		Cause: o.Cause,
 	})
 	if err != nil {
 		tb.Fatalf("InsertSessionRunSkeleton: %v", err)

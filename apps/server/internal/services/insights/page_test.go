@@ -3,6 +3,7 @@ package insights_test
 import (
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -79,6 +80,25 @@ func TestBuildKPIs(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("BuildKPIs() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestBreakdownViewOf_Repeats(t *testing.T) {
+	t.Parallel()
+	step := derive.StepTime{Step: "check", Repeats: []derive.RepeatCause{
+		{Kind: "round", Step: "review", Verdict: "findings", Runs: 2, Time: time.Minute},
+		{Kind: "stale", Runs: 1},
+		{Kind: "input", Input: "ci_log", Runs: 1},
+		{Runs: 1},
+	}}
+	got := insights.BreakdownViewOf(derive.Breakdown{Tickets: 1, Steps: []derive.StepTime{step}}, spend.Factor{})
+	labels := []string{}
+	for _, r := range got.Steps[0].Repeats {
+		labels = append(labels, r.Cause)
+	}
+	want := []string{"review: findings", "stale verdict", "input ci_log", "cause not recorded"}
+	if diff := cmp.Diff(want, labels); diff != "" {
+		t.Errorf("BreakdownViewOf() repeat causes mismatch (-want +got):\n%s", diff)
 	}
 }
 

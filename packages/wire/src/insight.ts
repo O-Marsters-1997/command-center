@@ -17,11 +17,21 @@ export interface StageTime {
   Stage: Stage;
   Time: number;
 }
+export interface RepeatCause {
+  Kind: string;
+  Step: string;
+  Verdict: string;
+  Input: string;
+  Runs: number /* int */;
+  Time: number;
+  SpendUSD: number /* float64 */;
+}
 export interface StepTime {
   Step: string;
   Runs: number /* int */;
   Time: number;
   SpendUSD: number /* float64 */;
+  Repeats: RepeatCause[];
 }
 export interface Breakdown {
   Tickets: number /* int */;
@@ -250,6 +260,8 @@ export interface RunFact {
   Tokens: number /* int64 */;
   Tools: { [key: string]: number /* int */};
   Outcome: string;
+  Verdict: string;
+  Cause: RepeatCause; // Runs, Time and SpendUSD unset
 }
 export interface TicketFacts {
   Runs: RunFact[];

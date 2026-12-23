@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/viewkit"
@@ -208,12 +209,20 @@ type StageTimeView struct {
 	Width string `json:"width"`
 }
 
-type StepTimeView struct {
-	Step  string        `json:"step"`
+type RepeatView struct {
+	Cause string        `json:"cause"` // "review: findings"
 	Runs  int           `json:"runs"`
 	Time  string        `json:"time"`
 	Spend viewkit.Spend `json:"spend"`
-	Width string        `json:"width"`
+}
+
+type StepTimeView struct {
+	Step    string        `json:"step"`
+	Runs    int           `json:"runs"`
+	Time    string        `json:"time"`
+	Spend   viewkit.Spend `json:"spend"`
+	Width   string        `json:"width"`
+	Repeats []RepeatView  `json:"repeats"`
 }
 
 type BreakdownView struct {
@@ -248,10 +257,35 @@ func BreakdownViewOf(b derive.Breakdown, week spend.Factor) BreakdownView {
 		view.Steps = append(view.Steps, StepTimeView{
 			Step: s.Step, Runs: s.Runs, Time: wallTime(s.Time),
 			Spend: viewkit.SpendOf(s.SpendUSD, week), Width: widthOf(s.Time, building),
+			Repeats: repeatViews(s.Repeats, week),
 		})
 	}
 	view.BetweenSteps, view.Total = wallTime(b.BetweenSteps), wallTime(total)
 	return view
+}
+
+func repeatViews(repeats []derive.RepeatCause, week spend.Factor) []RepeatView {
+	views := make([]RepeatView, len(repeats))
+	for i, r := range repeats {
+		views[i] = RepeatView{
+			Cause: causeLabel(r), Runs: r.Runs, Time: wallTime(r.Time), Spend: viewkit.SpendOf(r.SpendUSD, week),
+		}
+	}
+	return views
+}
+
+func causeLabel(c derive.RepeatCause) string {
+	switch workflow.CauseKind(c.Kind) {
+	case workflow.CauseRound:
+		return c.Step + ": " + c.Verdict
+	case workflow.CauseStale:
+		return "stale verdict"
+	case workflow.CauseInput:
+		return strings.TrimSpace("input " + c.Input)
+	case workflow.CauseStart:
+		return "start"
+	}
+	return "cause not recorded"
 }
 
 func wallTime(d time.Duration) string { return FormatMetric(derive.MetricWall, d.Seconds()) }
