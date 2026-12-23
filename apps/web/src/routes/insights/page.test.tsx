@@ -83,12 +83,21 @@ const page = {
     },
   ],
   jobs: [],
-  stages: { Unrecorded: 1 },
-  stage_flow: [],
-  stage_ranked: [],
-  stage_bars: [],
-  stage_source: "",
-  skills: [],
+  breakdown: {
+    stages: [{ label: "Building", time: "50m", width: "100.00" }],
+    steps: [
+      {
+        step: "implement",
+        runs: 2,
+        time: "35m",
+        width: "70.00",
+        spend: { pct: "5.0%", usd: "$2.50", estimated: false, calibrating: false },
+      },
+    ],
+    between_steps: "15m",
+    total: "50m",
+    note: "1 merged ticket has no stage history and is left out.",
+  },
   bands: [],
   empty: null,
 };
@@ -145,5 +154,10 @@ test("the insights page renders its sections, limits and chart from the view mod
   const kpis = container.querySelector('[data-component="kpi-strip"]')?.textContent ?? "";
   expect(kpis).toContain("30.0k");
   expect(kpis).toContain("2 in the prior 30 days");
-  expect(container.textContent).toContain("1 earlier ticket was not recorded");
+  const breakdown = container.querySelector('section[aria-labelledby="stage-share-h"]');
+  expect(breakdown?.querySelector("ul[aria-label='time by stage']")?.textContent).toContain("Building50m");
+  expect(breakdown?.querySelector("ul[aria-label='time by step']")?.textContent).toMatch(
+    /implement35m .*\$2\.50.*2 runs/,
+  );
+  expect(breakdown?.textContent).toContain("1 merged ticket has no stage history");
 }, 30_000);

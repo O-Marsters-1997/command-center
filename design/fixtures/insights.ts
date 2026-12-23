@@ -1,13 +1,13 @@
 import type { Metric, ReworkMetric } from "../../packages/wire/src/insight.ts";
 import type {
   BandView,
+  BreakdownView,
   ChartWire,
   KPIView,
   Page,
   ReworkWire,
   SectionCopy,
   SpendWire,
-  StageRow,
   TileView,
 } from "../../packages/wire/src/insights.ts";
 import type { Gauge, ScopeTab } from "../../packages/wire/src/viewkit.ts";
@@ -58,15 +58,20 @@ export function insightsViews(p: Prototype): Record<string, unknown> {
 
   const tiles: TileView[] = v.perTicket.map((m: Loose) => tile(m, `/insights?metric=${m.id}`, m.id === metric));
   const reworkTiles: TileView[] = v.rework.map((k: Loose) => tile(k, `/insights?rework=${k.id}`, k.id === rework));
-  const stageRow = (r: Loose, top: boolean): StageRow => ({
-    label: r.label,
-    hue: "",
-    tokens: r.tokens,
-    pct: r.share,
-    width: String(r.width),
-    top,
-  });
-  const stageRows = v.stages.rows.map((r: Loose, i: number) => stageRow(r, i === 0));
+  const timeRows = v.stages.rows.map((r: Loose) => ({ label: r.label, time: r.tokens, width: String(r.width) }));
+  const breakdown: BreakdownView = {
+    stages: timeRows,
+    steps: v.stages.rows.map((r: Loose) => ({
+      step: r.label,
+      runs: Number(r.tickets),
+      time: r.tokens,
+      width: String(r.width),
+      spend: { pct: r.share, usd: "$1.00", estimated: false, calibrating: false },
+    })),
+    between_steps: "0s",
+    total: "",
+    note: "",
+  };
   const weeks = green.cols.map((c: Loose, i: number) => ({ Start: daysAgo(green.cols.length - 1 - i), Hit: c.hit, Miss: c.rest }));
 
   const limits: Gauge[] = V.limits.rows.map((r: Loose) => ({
@@ -142,13 +147,7 @@ export function insightsViews(p: Prototype): Record<string, unknown> {
     rework_view: reworkTiles,
     parks: v.parks.map((r: Loose) => ({ reason: r.reason, example: r.example, times: Number(r.times), tokens: r.tokens, share: 0 })),
     jobs: v.jobs.map((r: Loose) => ({ name: r.name, repo: r.repo, failures: Number(r.failures), fix_tokens: r.fix, share: 0 })),
-    stages: { Order: [], Source: "observed", Share: [], Bars: [], Skills: [], Unrecorded: 0 },
-    stage_flow: stageRows,
-    stage_ranked: stageRows,
-    stage_bars: v.stages.bars.map((b: Loose) => ({ label: b.repo, rows: b.rows.map((r: Loose) => stageRow(r, false)) })),
-    stage_bars_by: V.copy.stages.byRepo,
-    stage_source: V.copy.stages.source,
-    skills: [],
+    breakdown,
     bands: v.bands.map(
       (b: Loose, i: number): BandView => ({ label: b.label, glyph: bandGlyphs[i] ?? "", share: b.share, tokens: b.tokens, wall: b.wall, count: Number(b.count) }),
     ),

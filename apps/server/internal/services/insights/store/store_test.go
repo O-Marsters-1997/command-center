@@ -73,17 +73,13 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	}
 	run("sandbox://CC-1", first.Add(time.Hour), mergedAt.Add(-3*time.Hour), 1, harness.RunMetrics{
 		Input: 10, CacheWrite: 20, CacheRead: 1000, Output: 30, Tools: map[string]int{"Bash": 2, "Read": 3},
-		Phases: []harness.PhaseTokens{{Skill: "", Tokens: 10}, {Skill: "tdd", Tokens: 50}},
 	})
 	run("sandbox://CC-1", first, mergedAt.Add(-2*time.Hour), 2, harness.RunMetrics{
 		Input: 1, Output: 1, Tools: map[string]int{"Bash": 1},
-		Phases: []harness.PhaseTokens{{Skill: "review", Tokens: 2}},
 	})
-	runKind(rderive.RunKindFollowUp, "sandbox://CC-1", first, mergedAt.Add(-time.Hour), 0, harness.RunMetrics{
-		Input: 5, Phases: []harness.PhaseTokens{{Tokens: 5}},
-	})
+	runKind(rderive.RunKindFollowUp, "sandbox://CC-1", first, mergedAt.Add(-time.Hour), 0, harness.RunMetrics{Input: 5})
 	runKind(rderive.RunKindFollowUp, "sandbox://CC-1", first, mergedAt.Add(-30*time.Minute), 0, harness.RunMetrics{
-		Input: 3, Phases: []harness.PhaseTokens{{Tokens: 3}},
+		Input: 3,
 	})
 	run("sandbox://CC-1", first, mergedAt.Add(time.Hour), 9, harness.RunMetrics{Input: 999})
 	reconciletest.Merged(t, seed, "sandbox://CC-1", mergedAt)
@@ -126,9 +122,7 @@ func TestStore_MergedTicketFacts(t *testing.T) {
 	want := []derive.TicketFact{
 		{
 			Ticket: "sandbox://CC-1", Repo: "cc-sandbox", Feature: "feat-a", FirstRunAt: first, MergedAt: mergedAt,
-			WeightUSD: 3, Tokens: 70, ToolCalls: 6, Recorded: true,
-			Loads:          []derive.SkillLoad{{Skill: "tdd", Order: 0, Tokens: 50}, {Skill: "review", Order: 1, Tokens: 2}},
-			FollowUpTokens: 8,
+			WeightUSD: 3, Tokens: 70, ToolCalls: 6,
 			Pushes: []derive.PushFact{
 				{At: mergedAt.Add(-4 * time.Hour), Verdict: derive.PushRed},
 				{At: mergedAt.Add(-3 * time.Hour), Verdict: derive.PushGreen},
@@ -337,6 +331,66 @@ func TestStore_ConflictFacts(t *testing.T) {
 	q.Since, q.Until = at(1, 0), at(2, 0)
 	if got, err := reader.ConflictFacts(ctx, q); err != nil || len(got.Conflicts) != 0 || len(got.Spans) != 0 {
 		t.Errorf("ConflictFacts(%+v) = %+v, %v, want nothing outside the window", q, got, err)
+	}
+}
+
+func TestStore_BreakdownFacts(t *testing.T) {
+	t.Parallel()
+	seed, reader := openSeedAndReader(t)
+	const url = "sandbox://CC-1"
+	mergedAt := time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC)
+	at := func(m int) time.Time { return mergedAt.Add(time.Duration(m) * time.Minute) }
+	for _, ticket := range []string{url, "sandbox://CC-2", "sandbox://CC-3", "sandbox://CC-4"} {
+		reconciletest.FeatureTicket(t, seed, ticket, "cc-sandbox", "feat-a")
+	}
+	reconciletest.Merged(t, seed, "sandbox://CC-4", mergedAt)
+	launch := reconciletest.FirstLaunch(t, seed, url, at(-60))
+	for i, r := range []struct {
+		url    string
+		launch int64
+		ended  time.Time
+	}{
+		{url, launch, at(-30)},
+		{url, launch, at(30)},
+		{"sandbox://CC-2", 0, at(-30)},
+		{"sandbox://CC-3", 0, at(-30)},
+	} {
+		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
+			TicketURL: r.url, Kind: rderive.RunKindAgent, Step: "implement", BaselineSHA: "deadbeef",
+			PromptHash: "h" + strconv.Itoa(i), StartedAt: at(-50), LaunchID: r.launch,
+		})
+		err := seed.RecordDisposition(t.Context(), store.Disposition{
+			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(2.0),
+			Metrics: option.Some(harness.RunMetrics{}), EndedAt: r.ended,
+		})
+		if err != nil {
+			t.Fatalf("RecordDisposition: %v", err)
+		}
+	}
+	entered := store.Event{At: at(-55), TicketURL: url, Kind: store.EventStateEntered, Detail: "running: agent alive"}
+	if err := seed.AppendEvent(t.Context(), entered); err != nil {
+		t.Fatalf("AppendEvent: %v", err)
+	}
+	reconciletest.Merged(t, seed, url, mergedAt)
+	reconciletest.Merged(t, seed, "sandbox://CC-2", mergedAt)
+
+	got, err := reader.BreakdownFacts(t.Context(), june10)
+	if err != nil {
+		t.Fatalf("BreakdownFacts: %v", err)
+	}
+	run := derive.RunFact{Step: "implement", Kind: "agent", StartedAt: at(-50), EndedAt: at(-30), WeightUSD: 2}
+	want := []derive.TicketFacts{
+		{
+			Runs:       []derive.RunFact{run},
+			States:     []derive.StateFact{{State: "running", EnteredAt: at(-55)}},
+			LaunchedAt: option.Some(at(-60)), MergedAt: option.Some(mergedAt),
+		},
+		{Runs: []derive.RunFact{run}, MergedAt: option.Some(mergedAt)},
+		{MergedAt: option.Some(mergedAt)},
+	}
+	utc := cmp.Transformer("utc", func(t time.Time) time.Time { return t.UTC() })
+	if diff := cmp.Diff(want, got, utc, cmp.AllowUnexported(option.Option[time.Time]{})); diff != "" {
+		t.Errorf("BreakdownFacts(june 10) mismatch (-want +got):\n%s", diff)
 	}
 }
 

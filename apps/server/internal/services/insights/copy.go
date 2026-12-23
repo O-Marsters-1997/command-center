@@ -36,8 +36,8 @@ var pageCopy = Copy{
 		Empty: "No merged tickets in this range.",
 	},
 	Stages: SectionCopy{
-		Title: "Where a ticket's tokens go",
-		Note:  "Share of tokens by stage, largest first.",
+		Title: "Where a ticket's time goes",
+		Note:  "Time by stage, then time and spend by step, across merged tickets. Largest first.",
 		Empty: "No recorded tickets in this range.",
 	},
 	Parks: SectionCopy{

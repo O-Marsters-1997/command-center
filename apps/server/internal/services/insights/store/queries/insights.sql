@@ -22,18 +22,40 @@ GROUP BY t.url, t.title, t.repo, t.feature, m.merged_at
 HAVING MIN(r.proc_started_at) IS NOT NULL
 ORDER BY m.merged_at, t.url;
 
--- name: MergedTicketRunMetrics :many
+-- name: BreakdownRuns :many
 WITH merges AS (
-    SELECT ticket_id, at AS merged_at FROM events WHERE kind = 'pr_merged'
+    SELECT ticket_id, MIN(at)::timestamptz AS merged_at FROM events WHERE kind = 'pr_merged' GROUP BY ticket_id
 )
-SELECT t.url AS ticket_id, r.id, r.kind, COALESCE(r.metrics, '{}'::jsonb) AS metrics
+SELECT t.url AS ticket_id, m.merged_at, COALESCE(r.step, '')::text AS step, COALESCE(r.kind, '')::text AS kind,
+       r.proc_started_at, r.ended_at, COALESCE(r.cost_usd, 0)::double precision AS cost_usd,
+       launch.created_at AS launched_at
 FROM tickets t
 JOIN merges m ON m.ticket_id = t.url
-JOIN runs r ON r.ticket_id = t.url AND r.ended_at IS NOT NULL AND r.ended_at < m.merged_at
+LEFT JOIN runs r ON r.ticket_id = t.url AND r.ended_at IS NOT NULL AND r.ended_at < m.merged_at
+LEFT JOIN LATERAL (
+    SELECT l.created_at FROM runs f
+    JOIN launches l ON l.id = f.launch_id
+    WHERE f.ticket_id = t.url
+    ORDER BY f.id LIMIT 1
+) launch ON true
 WHERE (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
   AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
   AND (m.merged_at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date
 ORDER BY t.url, r.id;
+
+-- name: BreakdownStates :many
+WITH merges AS (
+    SELECT ticket_id, MIN(at) AS merged_at FROM events WHERE kind = 'pr_merged' GROUP BY ticket_id
+)
+SELECT t.url AS ticket_id, e.at, COALESCE(e.detail, '')::text AS detail
+FROM events e
+JOIN tickets t ON t.url = e.ticket_id
+JOIN merges m ON m.ticket_id = t.url
+WHERE e.kind = 'state_entered'
+  AND (sqlc.narg(repo)::text IS NULL OR t.repo = sqlc.narg(repo))
+  AND (sqlc.narg(feature)::text IS NULL OR t.feature = sqlc.narg(feature))
+  AND (m.merged_at AT TIME ZONE sqlc.arg(timezone)::text)::date BETWEEN sqlc.arg(since)::date AND sqlc.arg(until)::date
+ORDER BY t.url, e.at, e.id;
 
 -- name: MergedTicketPushes :many
 WITH merges AS (

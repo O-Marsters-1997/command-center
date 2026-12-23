@@ -106,10 +106,6 @@ export interface TicketFact {
   Pushes: PushFact[];
   Refreshes: number /* int */;
   Conflicted: number /* int */;
-  Recorded: boolean;
-  Loads: SkillLoad[];
-  FollowUpTokens: number /* int64 */;
-  ResolveTokens: number /* int64 */;
 }
 export interface Change {
   Fraction: number /* float64 */;
@@ -234,52 +230,6 @@ export interface SpendDay {
 }
 
 //////////
-// source: stages.go
-
-export type StageKind = string;
-export const StageSetup: StageKind = "setup";
-export const StageSkill: StageKind = "skill";
-export const StageOtherSkills: StageKind = "other_skills";
-export const StageFollowUps: StageKind = "follow_ups";
-export const StageResolve: StageKind = "resolve";
-export interface SkillStage {
-  Kind: StageKind;
-  Skill: string;
-}
-export type StageSource = string;
-export const StagesFromConfig: StageSource = "config";
-export const StagesFromObserved: StageSource = "observed";
-export const MaxObservedStages = 6;
-export interface SkillLoad {
-  Skill: string;
-  Order: number /* int */;
-  Tokens: number /* int64 */;
-}
-export interface StageShare {
-  Stage: SkillStage;
-  Tokens: number /* int64 */;
-  Share: number /* float64 */;
-}
-export interface StageBar {
-  Label: string;
-  Shares: StageShare[];
-}
-export interface SkillRow {
-  Skill: string;
-  Tickets: number /* int */;
-  Share: number /* float64 */;
-  Tokens: number /* int64 */;
-}
-export interface Stages {
-  Order: SkillStage[];
-  Source: StageSource;
-  Share: StageShare[];
-  Bars: StageBar[];
-  Skills: SkillRow[];
-  Unrecorded: number /* int */;
-}
-
-//////////
 // source: ticket.go
 
 export type PushVerdict = string;
@@ -300,7 +250,6 @@ export interface RunFact {
   Tokens: number /* int64 */;
   Tools: { [key: string]: number /* int */};
   Outcome: string;
-  Phases: SkillLoad[];
 }
 export interface TicketFacts {
   Runs: RunFact[];

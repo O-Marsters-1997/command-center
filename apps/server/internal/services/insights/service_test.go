@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store"
@@ -29,6 +30,7 @@ type cannedStore struct {
 	rework    derive.ReworkFacts
 	ticket    derive.TicketFacts
 	spend     []derive.SpendDay
+	breakdown []derive.TicketFacts
 	err       error
 	queries   []store.Query
 }
@@ -58,6 +60,10 @@ func (s *cannedStore) ReworkFacts(context.Context, store.Query) (derive.ReworkFa
 
 func (s *cannedStore) StepFacts(context.Context, store.Query) ([]derive.StepRunFact, []derive.StepParkFact, error) {
 	return nil, nil, s.err
+}
+
+func (s *cannedStore) BreakdownFacts(context.Context, store.Query) ([]derive.TicketFacts, error) {
+	return s.breakdown, s.err
 }
 
 func mergedFact() derive.TicketFact {
@@ -97,6 +103,30 @@ func TestService_Page(t *testing.T) {
 		}
 	})
 
+	t.Run("the breakdown totals recorded tickets and counts the rest in the note", func(t *testing.T) {
+		t.Parallel()
+		recorded := derive.TicketFacts{
+			States:     []derive.StateFact{{State: "running", EnteredAt: now.Add(-time.Hour)}},
+			LaunchedAt: option.Some(now.Add(-time.Hour)), MergedAt: option.Some(now),
+		}
+		unrecorded := derive.TicketFacts{MergedAt: option.Some(now)}
+		st := &cannedStore{breakdown: []derive.TicketFacts{recorded, recorded, unrecorded}}
+
+		page, err := insights.NewService(st, fixedClock{now}).Page(t.Context(), cannedScope(), insights.ParseParams(nil))
+		if err != nil {
+			t.Fatalf("Page: %v", err)
+		}
+		want := insights.BreakdownView{
+			Stages:       []insights.StageTimeView{{Label: "running", Time: "2h 00m", Width: "100.00"}},
+			Steps:        []insights.StepTimeView{},
+			BetweenSteps: "0s", Total: "2h 00m",
+			Note: "1 merged ticket has no stage history and is left out.",
+		}
+		if diff := cmp.Diff(want, page.Breakdown); diff != "" {
+			t.Errorf("Page breakdown mismatch (-want +got):\n%s", diff)
+		}
+	})
+
 	t.Run("the page marks the current tabs and counts the merged tickets", func(t *testing.T) {
 		t.Parallel()
 		svc := insights.NewService(&cannedStore{merged: []derive.TicketFact{mergedFact()}}, fixedClock{now})
@@ -123,9 +153,6 @@ func TestService_Page(t *testing.T) {
 		}
 		if want := "/api/insights/chart?feature=feat-a&repo=alpha"; page.ChartSrc != want {
 			t.Errorf("Page chart src = %q, want %q", page.ChartSrc, want)
-		}
-		if want := "By feature"; page.StageBarsBy != want {
-			t.Errorf("Page stage bars by = %q, want %q for a repo scope", page.StageBarsBy, want)
 		}
 		var rework []bool
 		for _, tile := range page.ReworkView {

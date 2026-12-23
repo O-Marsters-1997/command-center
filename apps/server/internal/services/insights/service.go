@@ -20,6 +20,7 @@ type Store interface {
 	ReworkFacts(ctx context.Context, q store.Query) (derive.ReworkFacts, error)
 	DailySpend(ctx context.Context, q store.Query) ([]derive.SpendDay, error)
 	StepFacts(ctx context.Context, q store.Query) ([]derive.StepRunFact, []derive.StepParkFact, error)
+	BreakdownFacts(ctx context.Context, q store.Query) ([]derive.TicketFacts, error)
 }
 
 type Clock interface{ Now() time.Time }
@@ -29,7 +30,6 @@ type Scope struct {
 	Feature  string
 	Repos    []viewkit.ScopeTab
 	Features []string
-	Stages   []string
 	Rollups  map[string][]string
 	Week     spend.Factor
 	Limits   []viewkit.Gauge
@@ -105,6 +105,11 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		return Page{}, fmt.Errorf("load step facts: %w", err)
 	}
 
+	ticketFacts, err := s.store.BreakdownFacts(ctx, q)
+	if err != nil {
+		return Page{}, fmt.Errorf("load breakdown facts: %w", err)
+	}
+
 	repos := make([]viewkit.ScopeTab, len(sc.Repos))
 	for i, repo := range sc.Repos {
 		repo.Current = repo.Label == p.Repo
@@ -125,8 +130,6 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 			Path: p.path(pagePath, func(n *Params) { n.Range = rng }),
 		}
 	}
-	stages := derive.DeriveStages(c.facts, sc.Stages, p.Repo != "")
-	flow := StageRows(stages.Share)
 	reworkView := buildReworkTiles(p, c.rework)
 	return Page{
 		Empty:  emptyConsole(p, len(c.facts)),
@@ -139,18 +142,12 @@ func (s *Service) Page(ctx context.Context, sc Scope, p Params) (Page, error) {
 		SpendSrc: p.path(spendPath, func(*Params) {}), Copy: pageCopy,
 		Hotspots: hotspotViews(derive.Hotspots(conflicts.Conflicts)), Pairs: pairViews(derive.StackPairs(conflicts)),
 		Rework: c.rework, ReworkSrc: p.path(reworkPath, func(*Params) {}),
-		ReworkView:  reworkView,
-		Parks:       parkViews(derive.ParkLedger(reworkFacts.Parks)),
-		Jobs:        jobViews(derive.JobLedger(reworkFacts, sc.Rollups)),
-		Stages:      stages,
-		StageFlow:   flow,
-		StageRanked: stageRanked(flow),
-		StageBars:   stageBars(stages.Bars),
-		StageBarsBy: stageBarsBy(p),
-		StageSource: stageSource(stages.Source),
-		Skills:      skillViews(stages.Skills),
-		Bands:       bandViews(c.rework.Columns),
-		Workflows:   stepViews(derive.DeriveStepStats(stepRuns, stepParks), sc.Week),
+		ReworkView: reworkView,
+		Parks:      parkViews(derive.ParkLedger(reworkFacts.Parks)),
+		Jobs:       jobViews(derive.JobLedger(reworkFacts, sc.Rollups)),
+		Breakdown:  totalsView(derive.SumBreakdowns(ticketFacts, sc.StageOf), sc.Week),
+		Bands:      bandViews(c.rework.Columns),
+		Workflows:  stepViews(derive.DeriveStepStats(stepRuns, stepParks), sc.Week),
 	}, nil
 }
 

@@ -235,7 +235,6 @@ func (r *Reader) Scope(ctx context.Context, now time.Time, repo, feature string)
 	return insights.Scope{
 		Repo: f.params.Repo, Feature: f.params.Feature, Repos: repos,
 		Features: distinctFeatures(f.tickets),
-		Stages:   settings[f.params.Repo].Insights.Stages,
 		Rollups:  rollupChecks(f.repos, settings),
 		Week:     f.week,
 		Limits:   deriveGauges(f.spent, f.week, f.now),

@@ -247,7 +247,7 @@ generous reading type, and one blue for the place the owner is needed.
 - The rail top is the scope switcher, not a brand line, and the rail carries a vertical icon nav.
 - A phone's home is the page itself, except the session, where the rail stays home.
 - Header content fades under the bar rather than meeting a hard edge.
-- Insights and Activity charts are grey, and stage share alternates greys.
+- Insights and Activity charts are grey, and so are the stage and step time bars.
 - A syncing repo shows in a plain box, not a tinted banner.
 
 ## Rules

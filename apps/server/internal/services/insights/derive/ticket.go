@@ -31,7 +31,6 @@ type RunFact struct {
 	Tokens             int64
 	Tools              map[string]int
 	Outcome            string
-	Phases             []SkillLoad
 }
 
 type TicketFacts struct {
