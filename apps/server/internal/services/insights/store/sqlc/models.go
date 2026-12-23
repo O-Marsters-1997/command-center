@@ -242,8 +242,9 @@ type UtilizationReading struct {
 }
 
 type Workflow struct {
-	Name     string
-	Revision int32
+	Name            string
+	Revision        pgtype.Int4
+	PlannerRevision pgtype.Int4
 }
 
 type WorkflowRevision struct {
@@ -256,6 +257,20 @@ type WorkflowRevision struct {
 	CreatedAt    pgtype.Timestamptz
 	Messages     pgtype.Text
 	PullRequest  pgtype.Text
+	Format       string
+}
+
+type WorkflowRoute struct {
+	Workflow  string
+	Revision  int32
+	Section   string
+	Step      string
+	Position  int32
+	Verdict   string
+	Kind      string
+	ToSection string
+	ToStep    pgtype.Text
+	Commits   bool
 }
 
 type WorkflowStep struct {
@@ -270,4 +285,5 @@ type WorkflowStep struct {
 	Writes   bool
 	Resumes  bool
 	Section  string
+	Judges   pgtype.Text
 }

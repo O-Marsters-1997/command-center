@@ -25,6 +25,8 @@ import (
 
 type command func(ctx context.Context, logger *slog.Logger, env server.Env, args []string) error
 
+const documentDirUsage = "directory holding factory, planner and binding YAML and their prompt files"
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -289,61 +291,63 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				}},
 			},
 			{
+				Name:  "apply",
+				Usage: "apply the factory, planner and binding documents in a directory",
+				Flags: []cli.Flag{&cli.StringFlag{Name: "f", Usage: documentDirUsage}},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+						if c.String("f") == "" {
+							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx apply -f <dir>"}
+						}
+						inputs, err := client.ReadWorkflowDir(c.String("f"))
+						if err != nil {
+							return err
+						}
+						for _, in := range inputs {
+							out, err := cl.ApplyWorkflow(ctx, in)
+							if err != nil {
+								return err
+							}
+							if err := json.NewEncoder(stdout).Encode(out); err != nil {
+								return fmt.Errorf("print workflow: %w", err)
+							}
+						}
+						return nil
+					})
+				},
+			},
+			{
+				Name:  "preview",
+				Usage: "validate the factory and planner documents in a directory and print a preview URL, applying nothing",
+				Flags: []cli.Flag{&cli.StringFlag{Name: "f", Usage: documentDirUsage}},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
+						if c.String("f") == "" {
+							return &client.Error{Code: client.ExitUsage, Message: "usage: ccx preview -f <dir>"}
+						}
+						inputs, err := client.ReadWorkflowDir(c.String("f"))
+						if err != nil {
+							return err
+						}
+						outs := make([]client.WorkflowPreviewOutput, len(inputs))
+						for i, in := range inputs {
+							if outs[i], err = cl.PreviewWorkflow(ctx, in); err != nil {
+								return err
+							}
+						}
+						for _, out := range outs {
+							if err := json.NewEncoder(stdout).Encode(out); err != nil {
+								return fmt.Errorf("print workflow preview: %w", err)
+							}
+						}
+						return nil
+					})
+				},
+			},
+			{
 				Name:  "workflow",
 				Usage: "manage workflows",
 				Commands: []*cli.Command{{
-					Name:  "apply",
-					Usage: "apply the workflow documents in a directory",
-					Flags: []cli.Flag{&cli.StringFlag{Name: "f", Usage: "directory holding workflow YAML and its prompt files"}},
-					Action: func(ctx context.Context, c *cli.Command) error {
-						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
-							if c.String("f") == "" {
-								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx workflow apply -f <dir>"}
-							}
-							inputs, err := client.ReadWorkflowDir(c.String("f"))
-							if err != nil {
-								return err
-							}
-							for _, in := range inputs {
-								out, err := cl.ApplyWorkflow(ctx, in)
-								if err != nil {
-									return err
-								}
-								if err := json.NewEncoder(stdout).Encode(out); err != nil {
-									return fmt.Errorf("print workflow: %w", err)
-								}
-							}
-							return nil
-						})
-					},
-				}, {
-					Name:  "preview",
-					Usage: "validate the workflow documents in a directory and print a preview URL, applying nothing",
-					Flags: []cli.Flag{&cli.StringFlag{Name: "f", Usage: "directory holding workflow YAML and its prompt files"}},
-					Action: func(ctx context.Context, c *cli.Command) error {
-						return withClient(c, stdout, stderr, true, func(cl *client.Client) error {
-							if c.String("f") == "" {
-								return &client.Error{Code: client.ExitUsage, Message: "usage: ccx workflow preview -f <dir>"}
-							}
-							inputs, err := client.ReadWorkflowDir(c.String("f"))
-							if err != nil {
-								return err
-							}
-							outs := make([]client.WorkflowPreviewOutput, len(inputs))
-							for i, in := range inputs {
-								if outs[i], err = cl.PreviewWorkflow(ctx, in); err != nil {
-									return err
-								}
-							}
-							for _, out := range outs {
-								if err := json.NewEncoder(stdout).Encode(out); err != nil {
-									return fmt.Errorf("print workflow preview: %w", err)
-								}
-							}
-							return nil
-						})
-					},
-				}, {
 					Name:  "list",
 					Usage: "list each workflow's current revision",
 					Flags: []cli.Flag{jsonFlag},
@@ -366,7 +370,7 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 					},
 				}},
 			},
-			bindingCommand("bind", "bind a workflow to a feature, project, repo or the default", stdout, stderr),
+			bindingCommand("bind", "bind a factory to a feature, project, repo or the default", stdout, stderr),
 			bindingCommand("unbind", "remove a feature, project or repo binding", stdout, stderr),
 			{
 				Name:      "plan",
@@ -374,7 +378,7 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 				ArgsUsage: "<feature>",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "spec", Usage: "path or URL of the spec"},
-					&cli.StringFlag{Name: "workflow", Usage: "workflow whose planner runs"},
+					&cli.StringFlag{Name: "planner", Usage: "planner that turns the spec into tickets"},
 				},
 				Commands: []*cli.Command{
 					planVerbCommand("approve", "approve the proposed plan and file its tickets", stdout, stderr),
@@ -386,10 +390,10 @@ func newApp(logger *slog.Logger, stdout, stderr io.Writer) *cli.Command {
 						if c.NArg() != 1 || c.String("spec") == "" {
 							return &client.Error{
 								Code:    client.ExitUsage,
-								Message: "usage: ccx plan <feature> --spec <path or URL> [--workflow <name>]",
+								Message: "usage: ccx plan <feature> --spec <path or URL> [--planner <name>]",
 							}
 						}
-						out, err := cl.StartPlan(ctx, c.Args().First(), c.String("spec"), c.String("workflow"))
+						out, err := cl.StartPlan(ctx, c.Args().First(), c.String("spec"), c.String("planner"))
 						if err != nil {
 							return err
 						}

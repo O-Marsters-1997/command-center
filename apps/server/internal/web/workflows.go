@@ -29,17 +29,9 @@ func (s *Server) handleWorkflowApply(w http.ResponseWriter, r *http.Request) err
 	if err != nil {
 		return handlers.Errorf(http.StatusBadRequest, "%v", err)
 	}
-	all, err := s.factory.List(r.Context())
-	if err != nil {
-		return fmt.Errorf("list workflows: %w", err)
-	}
-	out := workflowResponse{Name: applied.Name, Revision: applied.Revision, Changed: applied.Changed}
-	for _, wf := range all {
-		if wf.Ref.Name == applied.Name {
-			out.Hash = wf.Hash
-		}
-	}
-	return writeJSON(w, out)
+	return writeJSON(w, workflowResponse{
+		Name: applied.Name, Revision: applied.Revision, Changed: applied.Changed, Hash: applied.Hash,
+	})
 }
 
 func (s *Server) handleWorkflowList(w http.ResponseWriter, r *http.Request) error {

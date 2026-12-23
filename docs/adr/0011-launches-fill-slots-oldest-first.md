@@ -15,7 +15,7 @@ already reads. A launch is also where a ticket's factory is chosen
   ([ADR 1](0001-command-centre-dispatches-factories-implement.md)). It authorises a slice closed
   under blockers, with its context, model, effort and prompt hash.
 - **A launch resolves each ticket's binding at confirm**: feature, then project, then repo, then the
-  default ([ADR 3](0003-a-workflow-is-an-optional-planner-plus-a-factory.md)). The modal shows the
+  default ([ADR 3](0003-factories-and-planners-are-applied-apart.md)). The modal shows the
   factory each ticket will run.
 - **In-flight tickets take slots first, then fresh tickets from the oldest launch not exhausted.**
   A ticket already Building whose factory wants another step holds a worktree and its handoffs, so

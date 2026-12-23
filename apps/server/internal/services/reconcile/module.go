@@ -61,6 +61,7 @@ type Module struct {
 
 type WorkflowSource interface {
 	Workflows(ctx context.Context) (map[string]workflow.Workflow, error)
+	Planners(ctx context.Context) (map[string]workflow.Workflow, error)
 	Revisions(ctx context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error)
 	Resolve(ctx context.Context, subjects []factory.Subject) ([]factory.Resolution, error)
 }
@@ -70,7 +71,17 @@ type staticWorkflows map[string]workflow.Workflow
 func StaticWorkflows(ws map[string]workflow.Workflow) WorkflowSource { return staticWorkflows(ws) }
 
 func (s staticWorkflows) Workflows(context.Context) (map[string]workflow.Workflow, error) {
-	return s, nil
+	return s.holding(func(w workflow.Workflow) []workflow.Step { return w.Steps }), nil
+}
+
+func (s staticWorkflows) Planners(context.Context) (map[string]workflow.Workflow, error) {
+	return s.holding(func(w workflow.Workflow) []workflow.Step { return w.Planner }), nil
+}
+
+func (s staticWorkflows) holding(steps func(workflow.Workflow) []workflow.Step) map[string]workflow.Workflow {
+	out := maps.Clone(s)
+	maps.DeleteFunc(out, func(_ string, w workflow.Workflow) bool { return len(steps(w)) == 0 })
+	return out
 }
 
 func (s staticWorkflows) Revisions(_ context.Context, refs []workflow.Ref) (map[workflow.Ref]workflow.Workflow, error) {
@@ -85,7 +96,8 @@ func (s staticWorkflows) Resolve(_ context.Context, subjects []factory.Subject) 
 	out := make([]factory.Resolution, len(subjects))
 	for i, subject := range subjects {
 		var err error
-		if out[i], err = factory.Resolve(nil, s, subject); err != nil {
+		heads := s.holding(func(w workflow.Workflow) []workflow.Step { return w.Steps })
+		if out[i], err = factory.Resolve(nil, heads, subject); err != nil {
 			return nil, fmt.Errorf("resolve builtin workflow: %w", err)
 		}
 	}

@@ -1,6 +1,7 @@
 package factory_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -79,6 +80,19 @@ func TestModule_Bind(t *testing.T) {
 	}
 	if err := m.Bind(t.Context(), factory.Binding{Level: factory.LevelRepo, Target: "o/r", Workflow: "w"}); err != nil {
 		t.Fatalf("Bind: %v", err)
+	}
+	v2 := "apiVersion: ccx/v2\nkind: Binding\nlevel: feature\ntarget: f\nfactory: w\n"
+	applied, err = m.Apply(t.Context(), factory.ApplyInput{Document: []byte(v2)})
+	if err != nil || applied.Binding == nil || applied.Binding.Workflow != "w" {
+		t.Fatalf("Apply(v2 binding) = %+v, %v, want a binding of w", applied, err)
+	}
+	for _, refused := range []string{
+		strings.Replace(v2, "factory: w", "workflow: w", 1),
+		strings.Replace(yamlBinding, "workflow: w", "factory: w", 1),
+	} {
+		if _, err := m.Apply(t.Context(), factory.ApplyInput{Document: []byte(refused)}); err == nil {
+			t.Errorf("Apply(%q) = nil error, want the other format's key refused", refused)
+		}
 	}
 	got, err := m.Resolve(t.Context(), []factory.Subject{{Project: "acme"}, {Repo: "o/r"}, {}})
 	if err != nil {

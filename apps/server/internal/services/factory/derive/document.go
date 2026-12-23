@@ -52,11 +52,16 @@ type StepDoc struct {
 }
 
 func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
+	var header struct {
+		APIVersion string `yaml:"apiVersion"`
+		Kind       string `yaml:"kind"`
+	}
+	if yaml.Unmarshal(doc, &header) == nil && header.APIVersion == string(workflow.FormatRoutes) {
+		return parseRoutes(doc, header.Kind, prompts)
+	}
 	var d Document
-	dec := yaml.NewDecoder(bytes.NewReader(doc))
-	dec.KnownFields(true)
-	if err := dec.Decode(&d); err != nil && !errors.Is(err, io.EOF) {
-		return workflow.Workflow{}, fmt.Errorf("decode workflow document: %w", err)
+	if err := decode(doc, &d); err != nil {
+		return workflow.Workflow{}, err
 	}
 	if err := d.validate(); err != nil {
 		return workflow.Workflow{}, err
@@ -87,6 +92,15 @@ func Parse(doc []byte, prompts map[string][]byte) (workflow.Workflow, error) {
 	return w, nil
 }
 
+func decode(doc []byte, into any) error {
+	dec := yaml.NewDecoder(bytes.NewReader(doc))
+	dec.KnownFields(true)
+	if err := dec.Decode(into); err != nil && !errors.Is(err, io.EOF) {
+		return fmt.Errorf("decode workflow document: %w", err)
+	}
+	return nil
+}
+
 func buildSteps(docs []StepDoc, prompts map[string][]byte) ([]workflow.Step, error) {
 	steps := make([]workflow.Step, len(docs))
 	for i, s := range docs {
@@ -104,6 +118,24 @@ func buildSteps(docs []StepDoc, prompts map[string][]byte) ([]workflow.Step, err
 		steps[i] = step
 	}
 	return steps, nil
+}
+
+func validateSteps(steps []StepDoc) (map[string]bool, error) {
+	seen := make(map[string]bool, len(steps))
+	for i, s := range steps {
+		switch {
+		case s.Name == "":
+			return nil, fmt.Errorf("step %d has no name", i+1)
+		case seen[s.Name]:
+			return nil, fmt.Errorf("step %s is repeated", s.Name)
+		case !slices.Contains([]string{"", "setup", "verify"}, s.Command):
+			return nil, fmt.Errorf("step %s: command %q is not setup or verify", s.Name, s.Command)
+		case s.Command != "" && (s.Prompt != "" || s.Model != "" || len(s.Tools) > 0):
+			return nil, fmt.Errorf("step %s: a command step takes no prompt, model or tools", s.Name)
+		}
+		seen[s.Name] = true
+	}
+	return seen, nil
 }
 
 func validatePlanner(steps []StepDoc) error {
@@ -138,19 +170,9 @@ func (d Document) validate() error {
 	case d.Factory.MaxFixRounds < 0:
 		return errors.New("factory.maxFixRounds is negative")
 	}
-	seen := make(map[string]bool, len(d.Factory.Steps))
-	for i, s := range d.Factory.Steps {
-		switch {
-		case s.Name == "":
-			return fmt.Errorf("step %d has no name", i+1)
-		case seen[s.Name]:
-			return fmt.Errorf("step %s is repeated", s.Name)
-		case !slices.Contains([]string{"", "setup", "verify"}, s.Command):
-			return fmt.Errorf("step %s: command %q is not setup or verify", s.Name, s.Command)
-		case s.Command != "" && (s.Prompt != "" || s.Model != "" || len(s.Tools) > 0):
-			return fmt.Errorf("step %s: a command step takes no prompt, model or tools", s.Name)
-		}
-		seen[s.Name] = true
+	seen, err := validateSteps(d.Factory.Steps)
+	if err != nil {
+		return err
 	}
 	if p, ok := d.Planner.Get(); ok {
 		if err := validatePlanner(p.Steps); err != nil {

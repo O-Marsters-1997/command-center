@@ -9,7 +9,7 @@ and never written.
 
 Product framing lives in `PRODUCT.md`, terms in `CONTEXT.md`; this document is the mechanism.
 Where it disagrees with an ADR, the ADR is the decision. The planner, the plan gate and the
-bindings of `docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md` are described
+bindings of `docs/adr/0003-factories-and-planners-are-applied-apart.md` are described
 there, not here. A launch pins a workflow revision, and each revision carries its bundle's content
 hash.
 
@@ -339,7 +339,7 @@ without the hash, the user's yes would attach to whatever the ticket says *later
 
 **The factory is pinned the same way** (`docs/adr/0002-a-factory-is-a-step-list-fixed-at-launch.md`).
 At confirm, each ticket's binding resolves feature, then project, then repo, then the default
-(`docs/adr/0003-a-workflow-is-an-optional-planner-plus-a-factory.md`) to a workflow, and the
+(`docs/adr/0003-factories-and-planners-are-applied-apart.md`) to a factory, and the
 launch records that workflow and its current **revision**. Each run records the revision it
 ran under. A later apply adds a revision only when the content hash changes and never edits
 an existing one, so a publish or a rebinding affects only later launches. Derive gives a
@@ -514,7 +514,7 @@ the handoffs before it, files at a path the app names outside the git tree.
 
 **Registry and configuration.** The factory service owns `workflows`, `workflow_revisions`,
 `workflow_steps` and bindings, and writes them directly as configuration, never through the
-loop (`docs/adr/0008-the-loop-owns-reconciled-state.md`). `ccx workflow apply` validates a
+loop (`docs/adr/0008-the-loop-owns-reconciled-state.md`). `ccx apply` validates a
 bundle and adds a revision only when its content hash changes. The reconcile service owns
 `launches`, `launch_tickets`, `runs` and `events`, which only the loop writes.
 `workflow_revisions` are kept because traces and Insights read them
