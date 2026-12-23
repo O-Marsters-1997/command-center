@@ -50,10 +50,13 @@ func NewRequestChanges(
 		Tip:         tip,
 		Note:        note,
 		Comments:    sorted,
-		Models:      config.AgentModels(),
+		Models:      []string{},
 		Model:       defaults.Model,
-		Efforts:     reconcile.AllEfforts(),
+		Efforts:     []reconcile.Effort{},
 		Effort:      defaults.Effort,
+	}
+	if defaults.Model != "" {
+		r.Models, r.Efforts = config.AgentModels(), reconcile.AllEfforts()
 	}
 	r.Preview = r.preview()
 	r.Attachment = attachmentJSON(ordered)
@@ -121,14 +124,11 @@ func (r RequestChanges) preview() PreviewParts {
 }
 
 func (r RequestChanges) Sent(model string, effort reconcile.Effort) SentRequest {
-	effortLabel := string(effort)
-	if effortLabel == "" {
-		effortLabel = "default effort"
+	meta := r.attached()
+	if model != "" {
+		meta += " · " + model + " · " + cmp.Or(string(effort), "default effort")
 	}
-	return SentRequest{
-		SessionPath: r.SessionPath, Comments: r.Comments,
-		Meta: r.attached() + " · " + model + " · " + effortLabel,
-	}
+	return SentRequest{SessionPath: r.SessionPath, Comments: r.Comments, Meta: meta}
 }
 
 type SentRequest struct {
@@ -154,7 +154,7 @@ func (r *Reader) RequestChanges(
 	}
 	tip := board.in.Obs.LocalTips[entry.Ticket.Ref()]
 	offered := slices.Contains(derive.Verbs(entry.State), derive.VerbFollowUp)
-	follow, err := r.followUpDefaults(ctx, entry)
+	follow, err := r.FollowUpDefaults(ctx, entry)
 	if err != nil {
 		return RequestChanges{}, err
 	}

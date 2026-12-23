@@ -173,6 +173,22 @@ func TestParse_factory(t *testing.T) {
 		}
 	})
 
+	t.Run("steps and events carry their effort", func(t *testing.T) {
+		t.Parallel()
+		doc := strings.Replace(factoryDoc, "model: haiku\n", "model: haiku\n    effort: low\n", 1)
+		doc = strings.Replace(doc, "prompt: v1/fix-ci.md\n", "prompt: v1/fix-ci.md\n    effort: max\n", 1)
+		got, err := derive.Parse([]byte(doc), routedPrompts())
+		if err != nil {
+			t.Fatalf("Parse() = %v", err)
+		}
+		if e := got.Steps[1].Effort.UnwrapOr(""); e != workflow.EffortLow {
+			t.Errorf("Parse() read effort = %q, want low", e)
+		}
+		if e := got.Events[1].Effort.UnwrapOr(""); e != workflow.EffortMax {
+			t.Errorf("Parse() redCI effort = %q, want max", e)
+		}
+	})
+
 	t.Run("events and the pr step are optional", func(t *testing.T) {
 		t.Parallel()
 		got, err := derive.Parse([]byte("apiVersion: ccx/v2\nkind: Factory\nname: w\nsteps:\n"+
@@ -261,6 +277,32 @@ func TestParse_routesRefused(t *testing.T) {
 				}
 				if refused.Step != tt.step || refused.Route != tt.route {
 					t.Errorf("Parse() names step %q, route %q, want %q, %q", refused.Step, refused.Route, tt.step, tt.route)
+				}
+			})
+		}
+	})
+
+	t.Run("effort is refused on a bad value or a step that runs no agent", func(t *testing.T) {
+		t.Parallel()
+		tests := []struct {
+			name, doc, old, new, step string
+		}{
+			{"unknown value", factoryDoc, "model: haiku\n", "model: haiku\n    effort: huge\n", "read"},
+			{"command step", factoryDoc, "command: setup\n", "command: setup\n    effort: low\n", "setup"},
+			{"event unknown value", factoryDoc, redCI, redCI + "    effort: huge\n", "redCI"},
+			{"event that carries on", factoryDoc, messages, "messages: {to: implement, effort: low}", "messages"},
+			{"planner", plannerDoc, "model: opus\n", "model: opus\n    effort: huge\n", "to-plan"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+				_, err := derive.Parse([]byte(strings.Replace(tt.doc, tt.old, tt.new, 1)), routedPrompts())
+				var refused *derive.RouteError
+				if !errors.As(err, &refused) {
+					t.Fatalf("Parse() = %v, want a *RouteError", err)
+				}
+				if refused.Step != tt.step {
+					t.Errorf("Parse() names step %q, want %q", refused.Step, tt.step)
 				}
 			})
 		}

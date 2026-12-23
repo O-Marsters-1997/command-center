@@ -148,6 +148,16 @@ test("renders every file, its diff lines and the pending comment on its line", a
   expect(container.querySelector(".review-thread")?.textContent).toContain("rename");
 });
 
+test("a request with no model choices offers no effort choice either", async () => {
+  expect((await mount()).queryByRole("button", { name: /effort/i })).not.toBeNull();
+  cleanup();
+  body = { request: { ...page().request, models: [], model: "" } };
+  const { queryByRole } = await mount();
+
+  expect(queryByRole("button", { name: /model/i })).toBeNull();
+  expect(queryByRole("button", { name: /effort/i })).toBeNull();
+});
+
 test("a viewed file stays viewed across a remount and collapses", async () => {
   const first = await mount();
   const box = first.container.querySelector<HTMLInputElement>("details#f-0 .diff-viewed input")!;

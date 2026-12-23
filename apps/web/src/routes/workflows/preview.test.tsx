@@ -10,6 +10,7 @@ const check: WorkflowStepView = {
   name: "check",
   command: "verify",
   model: "",
+  effort: "",
   tools: [],
   prompt: "",
   resumes: false,
@@ -25,6 +26,7 @@ const redCI: WorkflowStepView = {
   name: "redCI",
   command: "",
   model: "sonnet",
+  effort: "high",
   judges: "",
   routes: [{ verdict: "fixed", to: "done", commits: true }],
 };
@@ -62,7 +64,7 @@ test("shows steps, routes, rules, events and the diff", async () => {
   expect(step?.querySelector("[data-verdict=passed]")?.textContent).toBe("passed → done");
   expect(step?.querySelector("[data-verdict=failed]")?.textContent).toBe("failed → fix · commits");
   const event = container.querySelector("[data-event=redCI]");
-  expect(event?.textContent).toContain("sonnet");
+  expect(event?.textContent).toContain("sonnet · high effort");
   expect(event?.querySelector("[data-verdict=fixed]")?.textContent).toBe("fixed → done · commits");
   expect(container.querySelector("[data-event=messages]")?.textContent).toBe("messages→ check");
   expect(container.textContent).toContain("Max fix rounds");

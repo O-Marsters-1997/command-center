@@ -67,7 +67,7 @@ func TestNewWorkflowPreview(t *testing.T) {
 				{Verdict: "failed", Kind: workflow.RouteStep, Step: "check", Commits: true},
 			}}},
 			Events: []workflow.Step{
-				{Name: workflow.EventRedCI, Model: "sonnet", Routes: []workflow.Route{
+				{Name: workflow.EventRedCI, Model: "sonnet", Effort: option.Some(workflow.EffortMax), Routes: []workflow.Route{
 					{Verdict: "fixed", Kind: workflow.RouteDone},
 				}},
 				{Name: workflow.EventMessages, Routes: []workflow.Route{{Kind: workflow.RouteStep, Step: "check"}}},
@@ -81,7 +81,8 @@ func TestNewWorkflowPreview(t *testing.T) {
 		wantEvents := []WorkflowEventView{
 			{Name: "conflicts", CarriesOn: "park", Step: option.None[WorkflowStepView]()},
 			{Name: "redCI", Step: option.Some(WorkflowStepView{
-				Name: "redCI", Model: "sonnet", Tools: []string{}, Routes: []RouteView{{Verdict: "fixed", To: "done"}},
+				Name: "redCI", Model: "sonnet", Effort: "max", Tools: []string{},
+				Routes: []RouteView{{Verdict: "fixed", To: "done"}},
 			})},
 			{Name: "reviewComments", CarriesOn: "park", Step: option.None[WorkflowStepView]()},
 			{Name: "messages", CarriesOn: "check", Step: option.None[WorkflowStepView]()},
@@ -92,7 +93,7 @@ func TestNewWorkflowPreview(t *testing.T) {
 		wantDiff := "+ maxFixRounds: 0\n" +
 			"+ step check command= model= tools= resumes=false judges=commit\n" +
 			"+   route passed -> done\n+   route failed -> check commits\n" +
-			"+ event redCI command= model=sonnet tools= resumes=false judges=\n" +
+			"+ event redCI command= model=sonnet effort=max tools= resumes=false judges=\n" +
 			"+   route fixed -> done\n+ event messages -> check"
 		if diff := cmp.Diff(wantDiff, got.Diff); diff != "" {
 			t.Errorf("Diff mismatch (-want +got):\n%s", diff)

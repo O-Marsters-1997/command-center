@@ -11,8 +11,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/runner"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/loop"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
@@ -105,6 +109,35 @@ func TestLoop_RunOnce_plannerRun(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLoop_RunOnce_plannerStepEffort(t *testing.T) {
+	t.Parallel()
+	f := newLoopFixture(t, withTickets())
+	if err := factory.New(cctest.Pool(f.Store), time.Now).ApplyBuiltins(t.Context()); err != nil {
+		t.Fatalf("ApplyBuiltins() = %v", err)
+	}
+	workflows := reconciletest.Workflows(t)
+	planner := workflows[config.DefaultPlanner]
+	planner.Planner = slices.Clone(planner.Planner)
+	planner.Planner[0].Effort = option.Some(workflow.EffortHigh)
+	workflows[config.DefaultPlanner] = planner
+	rec := reconcile.New(f.Store, noSpend{}, f.Cfg, reconcile.StaticWorkflows(workflows))
+	f.Loop = newLoop(f.Store, noOpObserve, fixedClock(testAt), f.Cfg, f.WS, f.Fake,
+		loop.WithForge(f.Forge), loop.WithReconcile(rec))
+	if _, _, err := rec.StartPlan(t.Context(), "feat", "spec.md", "build it", "", testAt); err != nil {
+		t.Fatalf("StartPlan() = %v", err)
+	}
+
+	f.Tick(t)
+
+	spawns := f.Fake.Spawns()
+	if len(spawns) != 1 {
+		t.Fatalf("spawns = %d, want 1", len(spawns))
+	}
+	if got := spawns[0].Effort.UnwrapOr(""); got != runner.Effort(workflow.EffortHigh) {
+		t.Errorf("planner step effort = %q, want high", got)
 	}
 }
 

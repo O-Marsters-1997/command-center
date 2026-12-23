@@ -912,22 +912,24 @@ function ChangesBody(props: { view: ChangesView; api: string }) {
             {plural(pending(), "comment", "comments")}
           </button>
           <span class="mx-1.5 h-[18px] w-px bg-border max-phone:hidden" aria-hidden="true" />
-          <Select
-            variant="chip"
-            class="flex max-phone:hidden"
-            label="Model"
-            value={model()}
-            onChange={setModel}
-            options={props.view.request.models.map((m) => ({ value: m, label: m }))}
-          />
-          <Select
-            variant="chip"
-            class="flex max-phone:hidden"
-            label="Effort"
-            value={effort()}
-            onChange={setEffort}
-            options={[{ value: "", label: "Default effort" }, ...props.view.request.efforts.map((f) => ({ value: f, label: f }))]}
-          />
+          <Show when={props.view.request.models.length}>
+            <Select
+              variant="chip"
+              class="flex max-phone:hidden"
+              label="Model"
+              value={model()}
+              onChange={setModel}
+              options={props.view.request.models.map((m) => ({ value: m, label: m }))}
+            />
+            <Select
+              variant="chip"
+              class="flex max-phone:hidden"
+              label="Effort"
+              value={effort()}
+              onChange={setEffort}
+              options={[{ value: "", label: "Default effort" }, ...props.view.request.efforts.map((f) => ({ value: f, label: f }))]}
+            />
+          </Show>
           <span class="flex-1" />
           <Show when={allDone()}>
             <span class="mr-2 inline-flex items-center gap-2 font-medium text-fg-2">

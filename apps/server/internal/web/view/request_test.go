@@ -32,6 +32,17 @@ func TestNewRequestChanges(t *testing.T) {
 		}
 	})
 
+	t.Run("zero defaults offer no model or effort", func(t *testing.T) {
+		t.Parallel()
+		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "x", nil, settings.FollowUp{})
+		if len(got.Models) != 0 || len(got.Efforts) != 0 {
+			t.Errorf("Models, Efforts = %v, %v, want none", got.Models, got.Efforts)
+		}
+		if meta := got.Sent("", "").Meta; meta != "0 comments" {
+			t.Errorf("Sent().Meta = %q, want the comment count alone", meta)
+		}
+	})
+
 	t.Run("sorts comments by path then line", func(t *testing.T) {
 		t.Parallel()
 		got := view.NewRequestChanges("/s/o/n/1", "0123456789", true, "", "", comments, defaults)

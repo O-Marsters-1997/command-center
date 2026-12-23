@@ -107,7 +107,7 @@ func (r *Reader) Changes(ctx context.Context, now time.Time, ref SessionRef) (Ch
 		return ChangesPage{}, fmt.Errorf("load review comments: %w", err)
 	}
 
-	follow, err := r.followUpDefaults(ctx, entry)
+	follow, err := r.FollowUpDefaults(ctx, entry)
 	if err != nil {
 		return ChangesPage{}, err
 	}
