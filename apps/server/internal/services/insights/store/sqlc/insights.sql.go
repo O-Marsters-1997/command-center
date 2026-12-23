@@ -19,6 +19,9 @@ WITH merges AS (
 )
 SELECT t.url AS ticket_id, m.merged_at, COALESCE(r.step, '')::text AS step, COALESCE(r.kind, '')::text AS kind,
        r.proc_started_at, r.ended_at, COALESCE(r.cost_usd, 0)::double precision AS cost_usd,
+       COALESCE(r.verdict, '')::text AS verdict, COALESCE(r.input_kind, '')::text AS input_kind,
+       COALESCE(r.cause_kind, '')::text AS cause_kind, COALESCE(r.cause_step, '')::text AS cause_step,
+       COALESCE(r.cause_verdict, '')::text AS cause_verdict,
        launch.created_at AS launched_at
 FROM tickets t
 JOIN merges m ON m.ticket_id = t.url
@@ -51,6 +54,11 @@ type BreakdownRunsRow struct {
 	ProcStartedAt pgtype.Timestamptz
 	EndedAt       pgtype.Timestamptz
 	CostUsd       float64
+	Verdict       string
+	InputKind     string
+	CauseKind     string
+	CauseStep     string
+	CauseVerdict  string
 	LaunchedAt    pgtype.Timestamptz
 }
 
@@ -77,6 +85,11 @@ func (q *Queries) BreakdownRuns(ctx context.Context, arg BreakdownRunsParams) ([
 			&i.ProcStartedAt,
 			&i.EndedAt,
 			&i.CostUsd,
+			&i.Verdict,
+			&i.InputKind,
+			&i.CauseKind,
+			&i.CauseStep,
+			&i.CauseVerdict,
 			&i.LaunchedAt,
 		); err != nil {
 			return nil, err
@@ -808,7 +821,10 @@ func (q *Queries) TicketInsightPushes(ctx context.Context, ticket pgtype.Text) (
 const ticketInsightRuns = `-- name: TicketInsightRuns :many
 SELECT r.id, r.step, r.kind, r.proc_started_at, r.ended_at,
        COALESCE(r.cost_usd, 0)::double precision AS cost_usd,
-       COALESCE(r.metrics, '{}'::jsonb) AS metrics, COALESCE(r.outcome, '')::text AS outcome
+       COALESCE(r.metrics, '{}'::jsonb) AS metrics, COALESCE(r.outcome, '')::text AS outcome,
+       COALESCE(r.verdict, '')::text AS verdict, COALESCE(r.input_kind, '')::text AS input_kind,
+       COALESCE(r.cause_kind, '')::text AS cause_kind, COALESCE(r.cause_step, '')::text AS cause_step,
+       COALESCE(r.cause_verdict, '')::text AS cause_verdict
 FROM runs r
 WHERE r.ticket_id = $1 AND r.ended_at IS NOT NULL
   AND r.ended_at < COALESCE((SELECT MIN(e.at) FROM events e WHERE e.ticket_id = r.ticket_id AND e.kind = 'pr_merged'), 'infinity'::timestamptz)
@@ -824,6 +840,11 @@ type TicketInsightRunsRow struct {
 	CostUsd       float64
 	Metrics       json.RawMessage
 	Outcome       string
+	Verdict       string
+	InputKind     string
+	CauseKind     string
+	CauseStep     string
+	CauseVerdict  string
 }
 
 func (q *Queries) TicketInsightRuns(ctx context.Context, ticket pgtype.Text) ([]TicketInsightRunsRow, error) {
@@ -844,6 +865,11 @@ func (q *Queries) TicketInsightRuns(ctx context.Context, ticket pgtype.Text) ([]
 			&i.CostUsd,
 			&i.Metrics,
 			&i.Outcome,
+			&i.Verdict,
+			&i.InputKind,
+			&i.CauseKind,
+			&i.CauseStep,
+			&i.CauseVerdict,
 		); err != nil {
 			return nil, err
 		}

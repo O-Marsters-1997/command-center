@@ -31,6 +31,8 @@ type RunFact struct {
 	Tokens             int64
 	Tools              map[string]int
 	Outcome            string
+	Verdict            string
+	Cause              RepeatCause // Runs, Time and SpendUSD unset
 }
 
 type TicketFacts struct {

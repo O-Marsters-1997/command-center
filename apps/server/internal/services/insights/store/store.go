@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights/store/sqlc"
 )
@@ -92,6 +93,18 @@ func stateFact(at time.Time, detail string) derive.StateFact {
 	return derive.StateFact{State: state, EnteredAt: at}
 }
 
+func causeOf(kind, step, verdict, input string, prior []derive.RunFact) derive.RepeatCause {
+	c := derive.RepeatCause{Kind: kind, Step: step, Verdict: verdict}
+	if workflow.CauseKind(kind) != workflow.CauseInput {
+		return c
+	}
+	c.Input = input
+	if input == "" && len(prior) > 0 {
+		c.Input = prior[len(prior)-1].Cause.Input
+	}
+	return c
+}
+
 func (s *Store) BreakdownFacts(ctx context.Context, q Query) ([]derive.TicketFacts, error) {
 	repo, feature, tz := text(q.Repo), text(q.Feature), q.timezone()
 	runRows, err := s.q.BreakdownRuns(ctx, sqlc.BreakdownRunsParams{
@@ -129,6 +142,8 @@ func (s *Store) BreakdownFacts(ctx context.Context, q Query) ([]derive.TicketFac
 		ticket.Runs = append(ticket.Runs, derive.RunFact{
 			Step: row.Step, Kind: row.Kind, WeightUSD: row.CostUsd,
 			StartedAt: row.ProcStartedAt.Time, EndedAt: row.EndedAt.Time,
+			Verdict: row.Verdict,
+			Cause:   causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, row.InputKind, ticket.Runs),
 		})
 	}
 	return facts, nil
@@ -174,7 +189,8 @@ func (s *Store) TicketFacts(ctx context.Context, ticketURL string) (derive.Ticke
 			ID: row.ID, Step: row.Step, Kind: row.Kind,
 			StartedAt: row.ProcStartedAt.Time, EndedAt: row.EndedAt.Time,
 			WeightUSD: row.CostUsd, Tokens: m.Input + m.CacheWrite + m.Output, Tools: m.Tools,
-			Outcome: row.Outcome,
+			Outcome: row.Outcome, Verdict: row.Verdict,
+			Cause: causeOf(row.CauseKind, row.CauseStep, row.CauseVerdict, row.InputKind, facts.Runs),
 		})
 	}
 	for _, row := range pushRows {

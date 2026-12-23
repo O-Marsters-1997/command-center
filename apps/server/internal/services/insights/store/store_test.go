@@ -358,6 +358,7 @@ func TestStore_BreakdownFacts(t *testing.T) {
 		id := reconciletest.Run(t, seed, reconciletest.RunOpts{
 			TicketURL: r.url, Kind: rderive.RunKindAgent, Step: "implement", BaselineSHA: "deadbeef",
 			PromptHash: "h" + strconv.Itoa(i), StartedAt: at(-50), LaunchID: r.launch,
+			Cause: workflow.Cause{Kind: workflow.CauseStart},
 		})
 		err := seed.RecordDisposition(t.Context(), store.Disposition{
 			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Cost: option.Some(2.0),
@@ -378,7 +379,10 @@ func TestStore_BreakdownFacts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BreakdownFacts: %v", err)
 	}
-	run := derive.RunFact{Step: "implement", Kind: "agent", StartedAt: at(-50), EndedAt: at(-30), WeightUSD: 2}
+	run := derive.RunFact{
+		Step: "implement", Kind: "agent", StartedAt: at(-50), EndedAt: at(-30), WeightUSD: 2,
+		Cause: derive.RepeatCause{Kind: "start"},
+	}
 	want := []derive.TicketFacts{
 		{
 			Runs:       []derive.RunFact{run},
@@ -391,6 +395,54 @@ func TestStore_BreakdownFacts(t *testing.T) {
 	utc := cmp.Transformer("utc", func(t time.Time) time.Time { return t.UTC() })
 	if diff := cmp.Diff(want, got, utc, cmp.AllowUnexported(option.Option[time.Time]{})); diff != "" {
 		t.Errorf("BreakdownFacts(june 10) mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStore_TicketFacts_Cause(t *testing.T) {
+	t.Parallel()
+	seed, reader := openSeedAndReader(t)
+	ctx := t.Context()
+	const url = "sandbox://CC-1"
+	at := func(hour int) time.Time { return time.Date(2026, 6, 10, hour, 0, 0, 0, time.UTC) }
+	reconciletest.FeatureTicket(t, seed, url, "cc-sandbox", "feat-a")
+
+	findings := workflow.Cause{Kind: workflow.CauseRound, Step: "review", Verdict: "findings"}
+	red := workflow.Cause{Kind: workflow.CauseInput, Input: workflow.InputCILog}
+	for hour, r := range []struct {
+		input workflow.InputKind
+		cause workflow.Cause
+	}{
+		{cause: findings},
+		{input: workflow.InputCILog, cause: red},
+		{cause: red},
+	} {
+		id, _, err := seed.InsertSessionRunSkeleton(ctx, store.RunSkeleton{
+			Ticket: url, Kind: rderive.RunKindAgent, BaselineSHA: "deadbeef", PromptHash: "h" + strconv.Itoa(hour),
+			Step: "check", Workflow: reconciletest.DefaultRef, Input: workflow.Input{Kind: r.input}, Cause: r.cause,
+		})
+		if err != nil {
+			t.Fatalf("InsertSessionRunSkeleton: %v", err)
+		}
+		if err := seed.RecordDisposition(ctx, store.Disposition{
+			RunID: rderive.RunID(id), Outcome: rderive.OutcomePush, Metrics: option.Some(harness.RunMetrics{}),
+			EndedAt: at(hour), Verdict: option.Some(workflow.VerdictPassed),
+		}); err != nil {
+			t.Fatalf("RecordDisposition: %v", err)
+		}
+	}
+
+	facts, err := reader.TicketFacts(ctx, url)
+	if err != nil {
+		t.Fatalf("TicketFacts: %v", err)
+	}
+	var got []derive.RepeatCause
+	for _, run := range facts.Runs {
+		got = append(got, run.Cause)
+	}
+	inherited := derive.RepeatCause{Kind: "input", Input: "ci_log"}
+	want := []derive.RepeatCause{{Kind: "round", Step: "review", Verdict: "findings"}, inherited, inherited}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("TicketFacts causes mismatch (-want +got):\n%s", diff)
 	}
 }
 

@@ -223,6 +223,14 @@ test("the insights tab shows time by stage, time by step with spend, and the tim
             time: "35m",
             spend: { pct: "", usd: "$2.50", estimated: false, calibrating: false },
             width: "70.00",
+            repeats: [
+              {
+                cause: "review: findings",
+                runs: 1,
+                time: "5m",
+                spend: { pct: "", usd: "$0.50", estimated: false, calibrating: false },
+              },
+            ],
           },
         ],
         between_steps: "15m",
@@ -237,6 +245,10 @@ test("the insights tab shows time by stage, time by step with spend, and the tim
   expect(tab?.querySelector("ul[aria-label='time by stage']")?.textContent).toContain("Building50m");
   expect(tab?.querySelector("ul[aria-label='time by step']")?.textContent).toMatch(/implement35m .*\$2\.50.*2 runs/);
   expect(tab?.textContent).toContain("Between steps15m");
+  const step = tab?.querySelector("ul[aria-label='time by step'] details");
+  expect(step?.hasAttribute("open")).toBe(false);
+  step?.querySelector("summary")?.click();
+  expect(step?.querySelector("ul[aria-label='repeat runs']")?.textContent).toMatch(/review: findings5m .*\$0\.50.*1 run/);
 });
 
 test("the details panel lists the timeline's run with its verdict, duration and spend", async () => {

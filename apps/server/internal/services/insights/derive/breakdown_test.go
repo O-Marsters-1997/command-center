@@ -29,11 +29,17 @@ func TestDeriveTicket_Breakdown(t *testing.T) {
 		{State: "review_me", EnteredAt: at(60)},
 		{State: "merged", EnteredAt: at(101)},
 	}
+	start := derive.RepeatCause{Kind: "start"}
+	findings := derive.RepeatCause{Kind: "round", Step: "review", Verdict: "findings"}
 	runs := []derive.RunFact{
-		{ID: 1, Step: "implement", StartedAt: at(9), EndedAt: at(30), WeightUSD: 2},
-		{ID: 2, Step: "fix", StartedAt: at(40), EndedAt: at(50), WeightUSD: 1},
-		{ID: 3, Step: "implement", StartedAt: at(45), EndedAt: at(55), WeightUSD: 0.5},
+		{ID: 1, Step: "implement", StartedAt: at(9), EndedAt: at(30), WeightUSD: 2, Cause: start},
+		{ID: 2, Step: "fix", StartedAt: at(40), EndedAt: at(50), WeightUSD: 1, Cause: findings},
+		{ID: 3, Step: "implement", StartedAt: at(45), EndedAt: at(55), WeightUSD: 0.5, Cause: findings},
 		{ID: 4, Kind: "follow_up", StartedAt: at(70), EndedAt: at(75), WeightUSD: 0.25},
+	}
+	repeated := func(c derive.RepeatCause, took time.Duration, usd float64) []derive.RepeatCause {
+		c.Runs, c.Time, c.SpendUSD = 1, took, usd
+		return []derive.RepeatCause{c}
 	}
 
 	tests := []struct {
@@ -55,9 +61,9 @@ func TestDeriveTicket_Breakdown(t *testing.T) {
 					{Stage: review, Time: min(40)},
 				},
 				Steps: []derive.StepTime{
-					{Step: "implement", Runs: 2, Time: min(25), SpendUSD: 2.5},
-					{Step: "fix", Runs: 1, Time: min(10), SpendUSD: 1},
-					{Step: "follow_up", Runs: 1, SpendUSD: 0.25},
+					{Step: "implement", Runs: 2, Time: min(25), SpendUSD: 2.5, Repeats: repeated(findings, min(5), 0.5)},
+					{Step: "fix", Runs: 1, Time: min(10), SpendUSD: 1, Repeats: repeated(findings, min(10), 1)},
+					{Step: "follow_up", Runs: 1, SpendUSD: 0.25, Repeats: repeated(derive.RepeatCause{}, 0, 0.25)},
 				},
 				BetweenSteps: min(15),
 			}),
@@ -102,26 +108,34 @@ func TestSumBreakdowns(t *testing.T) {
 	ready := derive.Stage{Key: "ready", Label: "Ready"}
 	building := derive.Stage{Key: derive.BuildingStageKey, Label: "Building"}
 	stageOf := map[string]derive.Stage{"ready": ready, "running": building}
-	ticket := func(step string, ran int) derive.TicketFacts {
+	stale := derive.RepeatCause{Kind: "stale"}
+	red := derive.RepeatCause{Kind: "input", Input: "ci_log"}
+	ticket := func(step string, ran int, cause derive.RepeatCause) derive.TicketFacts {
 		return derive.TicketFacts{
 			States: []derive.StateFact{{State: "ready", EnteredAt: at(0)}, {State: "running", EnteredAt: at(5)}},
-			Runs:   []derive.RunFact{{Step: step, StartedAt: at(5), EndedAt: at(5 + ran), WeightUSD: 1}},
+			Runs: []derive.RunFact{
+				{Step: step, StartedAt: at(5), EndedAt: at(5 + ran), WeightUSD: 1, Cause: cause},
+			},
 
 			LaunchedAt: option.Some(at(0)), MergedAt: option.Some(at(35)),
 		}
 	}
 
 	got := derive.SumBreakdowns([]derive.TicketFacts{
-		ticket("check", 10), ticket("build", 20), ticket("build", 30),
+		ticket("check", 10, derive.RepeatCause{Kind: "start"}),
+		ticket("build", 5, stale), ticket("build", 20, red), ticket("build", 25, stale),
 		{MergedAt: option.Some(at(1))},
 		{States: []derive.StateFact{{State: "running", EnteredAt: at(0)}}},
 	}, stageOf)
 
 	want := derive.Breakdown{
-		Tickets: 3, Unrecorded: 1, BetweenSteps: min(30),
-		Stages: []derive.StageTime{{Stage: building, Time: min(90)}, {Stage: ready, Time: min(15)}},
+		Tickets: 4, Unrecorded: 1, BetweenSteps: min(60),
+		Stages: []derive.StageTime{{Stage: building, Time: min(120)}, {Stage: ready, Time: min(20)}},
 		Steps: []derive.StepTime{
-			{Step: "build", Runs: 2, Time: min(50), SpendUSD: 2},
+			{Step: "build", Runs: 3, Time: min(50), SpendUSD: 3, Repeats: []derive.RepeatCause{
+				{Kind: "stale", Runs: 2, Time: min(30), SpendUSD: 2},
+				{Kind: "input", Input: "ci_log", Runs: 1, Time: min(20), SpendUSD: 1},
+			}},
 			{Step: "check", Runs: 1, Time: min(10), SpendUSD: 1},
 		},
 	}

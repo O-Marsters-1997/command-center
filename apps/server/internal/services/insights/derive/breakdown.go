@@ -8,7 +8,10 @@ import (
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 )
 
-const BuildingStageKey = "building"
+const (
+	BuildingStageKey = "building"
+	firstRun         = "start"
+)
 
 type Stage struct {
 	Key   string
@@ -25,11 +28,19 @@ type StageTime struct {
 	Time  time.Duration
 }
 
+type RepeatCause struct {
+	Kind, Step, Verdict, Input string
+	Runs                       int
+	Time                       time.Duration
+	SpendUSD                   float64
+}
+
 type StepTime struct {
 	Step     string
 	Runs     int
 	Time     time.Duration
 	SpendUSD float64
+	Repeats  []RepeatCause
 }
 
 type Breakdown struct {
@@ -78,6 +89,9 @@ func SumBreakdowns(tickets []TicketFacts, stageOf map[string]Stage) Breakdown {
 	}
 	slices.SortStableFunc(sum.Stages, func(a, b StageTime) int { return cmp.Compare(b.Time, a.Time) })
 	slices.SortStableFunc(sum.Steps, func(a, b StepTime) int { return cmp.Compare(b.Time, a.Time) })
+	for _, step := range sum.Steps {
+		slices.SortStableFunc(step.Repeats, func(a, b RepeatCause) int { return cmp.Compare(b.Time, a.Time) })
+	}
 	return sum
 }
 
@@ -94,7 +108,26 @@ func (b *Breakdown) add(o Breakdown) {
 		b.Steps[at].Runs += s.Runs
 		b.Steps[at].Time += s.Time
 		b.Steps[at].SpendUSD += s.SpendUSD
+		for _, r := range s.Repeats {
+			b.Steps[at].addRepeat(r)
+		}
 	}
+}
+
+func (s *StepTime) addRepeat(r RepeatCause) {
+	at := slices.IndexFunc(s.Repeats, func(c RepeatCause) bool { return c.cause() == r.cause() })
+	if at < 0 {
+		s.Repeats = append(s.Repeats, r)
+		return
+	}
+	s.Repeats[at].Runs += r.Runs
+	s.Repeats[at].Time += r.Time
+	s.Repeats[at].SpendUSD += r.SpendUSD
+}
+
+func (c RepeatCause) cause() RepeatCause {
+	c.Runs, c.Time, c.SpendUSD = 0, 0, 0
+	return c
 }
 
 func (b *Breakdown) stage(stage Stage) int {
@@ -154,23 +187,30 @@ func (b *Breakdown) addSteps(all []RunFact, building []span) {
 	}
 	var counted time.Time
 	for _, run := range runs {
+		var took time.Duration
+		if !run.StartedAt.IsZero() {
+			ran := span{run.StartedAt, run.EndedAt}
+			if counted.After(ran.from) {
+				ran.from = counted
+			}
+			for _, s := range building {
+				took += ran.within(s).length()
+			}
+			if run.EndedAt.After(counted) {
+				counted = run.EndedAt
+			}
+		}
+		b.BetweenSteps -= took
+
 		at := b.step(cmp.Or(run.Step, run.Kind))
 		b.Steps[at].Runs++
+		b.Steps[at].Time += took
 		b.Steps[at].SpendUSD += run.WeightUSD
-		if run.StartedAt.IsZero() {
+		if run.Cause.Kind == firstRun {
 			continue
 		}
-		ran := span{run.StartedAt, run.EndedAt}
-		if counted.After(ran.from) {
-			ran.from = counted
-		}
-		for _, s := range building {
-			spent := ran.within(s).length()
-			b.Steps[at].Time += spent
-			b.BetweenSteps -= spent
-		}
-		if run.EndedAt.After(counted) {
-			counted = run.EndedAt
-		}
+		repeat := run.Cause
+		repeat.Runs, repeat.Time, repeat.SpendUSD = 1, took, run.WeightUSD
+		b.Steps[at].addRepeat(repeat)
 	}
 }
