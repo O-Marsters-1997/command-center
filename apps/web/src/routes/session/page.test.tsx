@@ -96,6 +96,15 @@ test("a settled ticket shows its summary, offers no composer and keeps the trans
   expect(runHeader(container)?.disabled).toBe(false);
 });
 
+test("a composer with no model choices offers no effort choice either", async () => {
+  expect((await mount()).queryByRole("button", { name: /effort/i })).not.toBeNull();
+  cleanup();
+  const { queryByRole } = await mount({ ...page, model: "", models: [], effort: "", efforts: [] });
+
+  expect(queryByRole("button", { name: /model/i })).toBeNull();
+  expect(queryByRole("button", { name: /effort/i })).toBeNull();
+});
+
 test("a run whose log expired says so instead of offering the transcript", async () => {
   const { container } = await mount(settledPage(true));
 

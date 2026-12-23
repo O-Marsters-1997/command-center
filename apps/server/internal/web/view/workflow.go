@@ -30,6 +30,7 @@ type WorkflowStepView struct {
 	Name    string      `json:"name"`
 	Command string      `json:"command"`
 	Model   string      `json:"model"`
+	Effort  string      `json:"effort"`
 	Tools   []string    `json:"tools"`
 	Prompt  string      `json:"prompt"`
 	Resumes bool        `json:"resumes"`
@@ -68,7 +69,7 @@ func NewWorkflowPreview(p factory.Previewed) WorkflowPreview {
 func workflowStep(s workflow.Step) WorkflowStepView {
 	out := WorkflowStepView{
 		Name: string(s.Name), Command: string(s.Command), Model: s.Model,
-		Tools: slices.Clone(s.Tools), Prompt: s.Prompt, Resumes: s.Resumes,
+		Effort: string(s.Effort.UnwrapOr("")), Tools: slices.Clone(s.Tools), Prompt: s.Prompt, Resumes: s.Resumes,
 		Judges: string(s.Judges), Routes: make([]RouteView, len(s.Routes)),
 	}
 	if out.Tools == nil {
@@ -151,8 +152,12 @@ func workflowLines(w workflow.Workflow) []string {
 }
 
 func stepLines(label string, s workflow.Step, format workflow.Format) []string {
+	model := s.Model
+	if effort, ok := s.Effort.Get(); ok {
+		model += " effort=" + string(effort)
+	}
 	head := fmt.Sprintf("%s %s command=%s model=%s tools=%s",
-		label, s.Name, s.Command, s.Model, strings.Join(s.Tools, ","))
+		label, s.Name, s.Command, model, strings.Join(s.Tools, ","))
 	if format == workflow.FormatRoutes {
 		head += fmt.Sprintf(" resumes=%t judges=%s", s.Resumes, s.Judges)
 	} else {

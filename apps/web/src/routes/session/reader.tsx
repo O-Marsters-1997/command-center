@@ -446,24 +446,26 @@ function Composer(props: { page: SessionPage }) {
         <IconButton icon="plus" label="Attach" title="Attach (not available yet)" disabled />
         <IconButton icon="shield" label="Permissions" title="Permissions (not available yet)" disabled />
         <span class="flex-1" />
-        <Select
-          variant="chip"
-          class="font-medium text-fg"
-          label="Model"
-          title="Model for the next run"
-          value={model()}
-          onChange={setModel}
-          options={props.page.models}
-        />
-        <Select
-          variant="chip"
-          label="Effort"
-          title="Effort for the next run"
-          valueSuffix=" effort"
-          value={effort()}
-          onChange={setEffort}
-          options={props.page.efforts}
-        />
+        <Show when={props.page.models.length}>
+          <Select
+            variant="chip"
+            class="font-medium text-fg"
+            label="Model"
+            title="Model for the next run"
+            value={model()}
+            onChange={setModel}
+            options={props.page.models}
+          />
+          <Select
+            variant="chip"
+            label="Effort"
+            title="Effort for the next run"
+            valueSuffix=" effort"
+            value={effort()}
+            onChange={setEffort}
+            options={props.page.efforts}
+          />
+        </Show>
         <IconButton icon="mic" label="Dictate" title="Dictate (not available yet)" disabled />
         <button
           class="ml-1 inline-grid size-[34px] flex-none cursor-pointer place-items-center rounded-[50%] border-0 bg-accent text-accent-on transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent-hover focus-visible:shadow-focus disabled:cursor-default disabled:bg-border-strong disabled:text-raised"

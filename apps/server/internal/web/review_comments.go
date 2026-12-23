@@ -157,11 +157,11 @@ func (s *Server) handleRequestChanges(w http.ResponseWriter, r *http.Request) er
 		return fmt.Errorf("clear comments after request: %w", err)
 	}
 	s.nudge()
-	owner, err := s.reconcile.OwnerSettings(ctx)
+	entry, _ := snap.Entry(ticket)
+	defaults, err := s.view.FollowUpDefaults(ctx, entry)
 	if err != nil {
-		return fmt.Errorf("load owner settings: %w", err)
+		return fmt.Errorf("load follow-up defaults: %w", err)
 	}
-	defaults := owner.FollowUp()
 	sent := view.NewRequestChanges(ref.Path(), "", true, "", note, comments, defaults).
 		Sent(cmp.Or(choice.Model, defaults.Model), cmp.Or(payload.Effort, defaults.Effort))
 	return writeView(w, r, sent)

@@ -345,13 +345,16 @@ func (r *Reader) Session(
 		}
 	}
 	entry, _ := board.snap.Entry(rderive.TicketURL(ticketURL))
-	follow, err := r.followUpDefaults(ctx, entry)
+	follow, err := r.FollowUpDefaults(ctx, entry)
 	if err != nil {
 		return SessionPage{}, err
 	}
-	models := config.AgentModels()
-	if !slices.Contains(models, follow.Model) {
-		models = append(models, follow.Model)
+	models, efforts := []string{}, []Choice{}
+	if follow.Model != "" {
+		models, efforts = config.AgentModels(), effortChoices()
+		if !slices.Contains(models, follow.Model) {
+			models = append(models, follow.Model)
+		}
 	}
 
 	self := ref.Path()
@@ -478,21 +481,24 @@ func (r *Reader) Session(
 		PendingMessages: pendingMessages,
 		Model:           follow.Model,
 		Models:          modelChoices(models),
-		Efforts:         effortChoices(),
+		Efforts:         efforts,
 		Effort:          string(follow.Effort),
 	}, nil
 }
 
-func (r *Reader) followUpDefaults(ctx context.Context, entry rderive.Entry) (settings.FollowUp, error) {
-	owner, err := r.reconcile.OwnerSettings(ctx)
-	if err != nil {
-		return settings.FollowUp{}, fmt.Errorf("load owner settings: %w", err)
-	}
+func (r *Reader) FollowUpDefaults(ctx context.Context, entry rderive.Entry) (settings.FollowUp, error) {
 	revisions, err := r.reconcile.WorkflowRevisions(ctx, []workflow.Ref{entry.Workflow})
 	if err != nil {
 		return settings.FollowUp{}, fmt.Errorf("load follow-up workflow: %w", err)
 	}
 	w := revisions[entry.Workflow]
+	if w.Format == workflow.FormatRoutes {
+		return settings.FollowUp{}, nil
+	}
+	owner, err := r.reconcile.OwnerSettings(ctx)
+	if err != nil {
+		return settings.FollowUp{}, fmt.Errorf("load owner settings: %w", err)
+	}
 	var step workflow.Step
 	if i := slices.IndexFunc(w.Steps, func(s workflow.Step) bool { return s.Name == w.Messages }); i >= 0 {
 		step = w.Steps[i]

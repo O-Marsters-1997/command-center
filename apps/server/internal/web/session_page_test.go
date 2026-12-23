@@ -18,9 +18,11 @@ import (
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/config"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/db/cctest"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/delivery"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/factory"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/insights"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/derive"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/services/reconcile/reconciletest"
@@ -426,6 +428,29 @@ func TestSessionPage(t *testing.T) {
 		}
 		if _, ok := verbOf(page, derive.VerbReRun); ok {
 			t.Error("a running session offers re-run")
+		}
+	})
+
+	t.Run("a follow-up on a ccx/v2 ticket offers neither model nor effort", func(t *testing.T) {
+		t.Parallel()
+		st, _ := sessionStore(t, sessionRunOpts{Kind: derive.RunKindAgent})
+		document := []byte("apiVersion: ccx/v2\nkind: Factory\nname: routed\nsteps:\n" +
+			"  - name: implement\n    verdicts: [{name: done, to: done}]\n")
+		applied, err := factory.New(cctest.Pool(st), time.Now).Apply(t.Context(), factory.ApplyInput{Document: document})
+		if err != nil {
+			t.Fatalf("Apply: %v", err)
+		}
+		reconciletest.Run(t, st, reconciletest.RunOpts{
+			TicketURL: sessionTicket, Kind: derive.RunKindAgent, Step: "implement",
+			Session: storepkg.RunSession{StartNew: true}, PromptHash: "hash",
+			Workflow: workflow.Ref{Name: "routed", Revision: applied.Revision},
+		})
+
+		page, _ := getSession(t, st, "/s/acme/web/1")
+
+		if page.Model != "" || page.Effort != "" || len(page.Models) != 0 || len(page.Efforts) != 0 {
+			t.Errorf("composer = %q of %v, %q of %v, want no model or effort choice",
+				page.Model, page.Models, page.Effort, page.Efforts)
 		}
 	})
 

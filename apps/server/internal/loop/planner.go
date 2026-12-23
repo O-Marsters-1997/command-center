@@ -146,7 +146,8 @@ func (l *Loop) spawnPlanStep(ctx context.Context, job reconcile.PlanJob, step re
 	}
 	spawned, spawnErr := l.harness.Spawn(ctx, harness.Spec{
 		WorktreePath: dir, SettingsPath: l.ws.SettingsPath, SystemPromptPath: systemPath, Model: model,
-		Tools: step.Tools, Prompt: prompt, PromptPath: promptPath, LogFile: logFile, OnExit: l.Nudge,
+		Effort: runnerEffort(step.Effort), Tools: step.Tools,
+		Prompt: prompt, PromptPath: promptPath, LogFile: logFile, OnExit: l.Nudge,
 	})
 	if spawnErr != nil {
 		if err := l.disposePlanRun(ctx, reconcile.PlanRun{ID: id}, option.None[int](), false); err != nil {

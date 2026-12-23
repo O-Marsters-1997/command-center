@@ -1666,6 +1666,7 @@ export interface WorkflowStepView {
   name: string;
   command: string;
   model: string;
+  effort: string;
   tools: string[];
   prompt: string;
   resumes: boolean;

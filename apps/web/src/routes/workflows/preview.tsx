@@ -14,7 +14,13 @@ function StepDetail(props: { step: WorkflowStepView }) {
   return (
     <>
       <span class="ml-2 text-xs text-muted">
-        {[props.step.command, props.step.model, props.step.tools.join(", "), props.step.judges && `judges ${props.step.judges}`]
+        {[
+          props.step.command,
+          props.step.model,
+          props.step.effort && `${props.step.effort} effort`,
+          props.step.tools.join(", "),
+          props.step.judges && `judges ${props.step.judges}`,
+        ]
           .filter(Boolean)
           .join(" · ")}
       </span>

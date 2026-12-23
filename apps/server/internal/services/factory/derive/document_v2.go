@@ -65,6 +65,7 @@ type EventsDoc struct {
 type EventDoc struct {
 	To       string       `yaml:"to,omitempty"`
 	Model    string       `yaml:"model,omitempty"`
+	Effort   string       `yaml:"effort,omitempty"`
 	Tools    []string     `yaml:"tools,omitempty"`
 	Prompt   string       `yaml:"prompt,omitempty"`
 	Resumes  bool         `yaml:"resumes,omitempty"`
@@ -75,6 +76,7 @@ type StepDocV2 struct {
 	Name     string       `yaml:"name"`
 	Command  string       `yaml:"command,omitempty"`
 	Model    string       `yaml:"model,omitempty"`
+	Effort   string       `yaml:"effort,omitempty"`
 	Tools    []string     `yaml:"tools,omitempty"`
 	Prompt   string       `yaml:"prompt,omitempty"`
 	Resumes  bool         `yaml:"resumes,omitempty"`
@@ -144,6 +146,9 @@ func buildRouted(docs []StepDocV2, prompts map[string][]byte) ([]workflow.Step, 
 		return nil, err
 	}
 	for i, s := range docs {
+		if s.Effort != "" {
+			steps[i].Effort = option.Some(workflow.Effort(s.Effort))
+		}
 		steps[i].Judges = workflow.Judges(s.Judges)
 		for _, v := range s.Verdicts {
 			steps[i].Routes = append(steps[i].Routes, route(v.Name, v.To, v.Commits))
@@ -201,7 +206,7 @@ func parseFactory(doc []byte, prompts map[string][]byte) (workflow.Workflow, err
 			continue
 		}
 		own, err := buildRouted([]StepDocV2{{
-			Name: string(e.name), Model: e.doc.Model, Tools: e.doc.Tools, Prompt: e.doc.Prompt,
+			Name: string(e.name), Model: e.doc.Model, Effort: e.doc.Effort, Tools: e.doc.Tools, Prompt: e.doc.Prompt,
 			Resumes: e.doc.Resumes, Verdicts: e.doc.Verdicts,
 		}}, prompts)
 		if err != nil {
@@ -226,7 +231,7 @@ func parsePlanner(doc []byte, prompts map[string][]byte) (workflow.Workflow, err
 		PullRequest: option.None[workflow.StepName](),
 	}
 	var err error
-	if w.Planner, err = buildSteps(commonSteps(d.Steps), prompts); err != nil {
+	if w.Planner, err = buildRouted(d.Steps, prompts); err != nil {
 		return workflow.Workflow{}, err
 	}
 	return w, nil
@@ -251,6 +256,9 @@ func (d PlannerDocV2) validate() error {
 		}
 		if s.Judges != "" {
 			return &RouteError{Step: s.Name, Reason: "a planner step judges nothing", Planner: true}
+		}
+		if err := checkEffort(s.Effort); err != nil {
+			return &RouteError{Step: s.Name, Reason: err.Error(), Planner: true}
 		}
 	}
 	return nil
@@ -301,6 +309,11 @@ func (s StepDocV2) validate(steps map[string]bool) error {
 		return &RouteError{Step: s.Name, Reason: fmt.Sprintf("judges %q is not commit or change", s.Judges)}
 	case len(s.Verdicts) == 0:
 		return &RouteError{Step: s.Name, Reason: "lists no verdicts"}
+	case s.Command != "" && s.Effort != "":
+		return &RouteError{Step: s.Name, Reason: "a command step takes no effort"}
+	}
+	if err := checkEffort(s.Effort); err != nil {
+		return &RouteError{Step: s.Name, Reason: err.Error()}
 	}
 	if refused := validateVerdicts(s.Verdicts, steps); refused != nil {
 		refused.Step = s.Name
@@ -324,8 +337,12 @@ func (s StepDocV2) validate(steps map[string]bool) error {
 
 func (e namedEvent) validate(steps map[string]bool) error {
 	d := e.doc
-	own := d.Model != "" || len(d.Tools) > 0 || d.Prompt != "" || d.Resumes || len(d.Verdicts) > 0
+	own := d.Model != "" || d.Effort != "" || len(d.Tools) > 0 || d.Prompt != "" || d.Resumes || len(d.Verdicts) > 0
 	refused := &RouteError{Step: string(e.name), Event: true}
+	if err := checkEffort(d.Effort); err != nil {
+		refused.Reason = err.Error()
+		return refused
+	}
 	switch {
 	case d.To != "" && own:
 		refused.Reason = "takes either to, or a prompt and verdicts of its own, not both"
@@ -342,6 +359,16 @@ func (e namedEvent) validate(steps map[string]bool) error {
 		refused.Step, refused.Event = string(e.name), true
 	}
 	return refused
+}
+
+func checkEffort(effort string) error {
+	if effort == "" {
+		return nil
+	}
+	if _, err := workflow.ParseEffort(effort); err != nil {
+		return fmt.Errorf("parse step effort: %w", err)
+	}
+	return nil
 }
 
 func routable(to string, steps map[string]bool) bool {
