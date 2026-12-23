@@ -118,7 +118,7 @@ func TestWorkflow_Next_routes(t *testing.T) {
 			reason:   "after 2 fix rounds",
 		},
 		{
-			name: "rounds still count after a route back to the first step",
+			name:     "rounds still count after a route back to the first step",
 			evidence: []workflow.StepEvidence{built, failed, fixed, passed, said("rethink", 0), built, failed},
 			steps:    "implement check fix check review implement check",
 			kind:     workflow.NextPark,
