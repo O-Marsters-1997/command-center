@@ -203,7 +203,8 @@ func (l *Loop) disposeRun(
 		return fmt.Errorf("append run disposed event: %w", err)
 	}
 	if known && in.Memberships[derive.TicketURL(run.TicketID)].LaunchID != 0 {
-		if err := l.recordFactoryOutcome(ctx, in, w, run, evidence); err != nil {
+		settled := reconcile.StepRun{ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence}
+		if err := l.recordFactoryOutcome(ctx, in, w, run, settled); err != nil {
 			return fmt.Errorf("record factory outcome for run %d: %w", run.ID, err)
 		}
 	}

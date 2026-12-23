@@ -111,12 +111,10 @@ func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
 }
 
 func (l *Loop) recordFactoryOutcome(
-	ctx context.Context, in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, evidence reconcile.StepEvidence,
+	ctx context.Context, in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, settled reconcile.StepRun,
 ) error {
 	url := derive.TicketURL(run.TicketID)
-	history := append(slices.Clone(in.Passes[url]), reconcile.StepRun{
-		ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence,
-	})
+	history := append(slices.Clone(in.Passes[url]), settled)
 	var kind reconcile.EventKind
 	var detail string
 	var err error

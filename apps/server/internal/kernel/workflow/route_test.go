@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/workflow"
 )
@@ -49,7 +50,8 @@ func walk(w workflow.Workflow, evidence []workflow.StepEvidence) (steps string, 
 		}
 		name := next.Step.Unwrap().Name
 		names = append(names, string(name))
-		history = append(history, workflow.StepRun{Step: name, Evidence: e, Cause: next.Cause})
+		id := kernel.RunID(len(history) + 1)
+		history = append(history, workflow.StepRun{ID: id, Step: name, Evidence: e, Cause: next.Cause})
 		next = w.Next(history, workflow.Input{})
 	}
 	return strings.Join(names, " "), next
@@ -146,6 +148,20 @@ func TestWorkflow_Next_routes(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("the pending copy of the run being settled is no fix round", func(t *testing.T) {
+		t.Parallel()
+		w := routedWorkflow()
+		w.MaxFixRounds = 1
+		history := []workflow.StepRun{
+			{ID: 1, Step: "implement", Evidence: built, Cause: workflow.Cause{Kind: workflow.CauseStart}},
+			{ID: 2, Step: "check"},
+			{ID: 2, Step: "check", Evidence: failed},
+		}
+		if next := w.Next(history, workflow.Input{}); next.Kind != workflow.NextRun {
+			t.Errorf("Next() = kind %v reason %q, want the fix to run", next.Kind, next.Reason)
+		}
+	})
 
 	t.Run("a fix round names the judging step and its verdict", func(t *testing.T) {
 		t.Parallel()

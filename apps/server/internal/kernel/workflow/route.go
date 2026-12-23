@@ -71,20 +71,21 @@ func (s Step) route(e StepEvidence) option.Option[Route] {
 	return option.None[Route]()
 }
 
-func (w Workflow) fixRound(from Step, r Route) bool {
+func (w Workflow) isFixRound(from Step, r Route) bool {
 	to, ok := w.step(r.Step).Get()
 	return ok && from.Judges != JudgesNothing &&
-		slices.ContainsFunc(to.Routes, func(r Route) bool { return r.Commits })
+		slices.ContainsFunc(to.Routes, func(out Route) bool { return out.Commits })
 }
 
-func (w Workflow) fixRounds(pass []StepRun) int {
+func (w Workflow) fixRoundsBefore(pass []StepRun) int {
+	settling := pass[len(pass)-1].ID
 	rounds := 0
-	for _, run := range pass {
+	for _, run := range pass[:len(pass)-1] {
 		s, ok := w.step(run.Step).Get()
-		if !ok {
+		if !ok || run.ID == settling {
 			continue
 		}
-		if r, ok := s.route(run.Evidence).Get(); ok && w.fixRound(s, r) {
+		if r, ok := s.route(run.Evidence).Get(); ok && w.isFixRound(s, r) {
 			rounds++
 		}
 	}
@@ -119,11 +120,11 @@ func (w Workflow) follow(pass []StepRun) Next {
 	if !ok {
 		return unknownStep(r.Step)
 	}
-	rounds := w.fixRounds(pass[:len(pass)-1])
+	rounds := w.fixRoundsBefore(pass)
 	cause := causeForward(pass, target.Name)
 	repeat := Cause{Kind: CauseRound, Step: last.Step, Verdict: r.Verdict}
 	switch {
-	case w.fixRound(cur, r):
+	case w.isFixRound(cur, r):
 		if rounds >= w.MaxFixRounds {
 			return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf(
 				"step %s ended %s after %d fix rounds", last.Step, r.Verdict, rounds))}
