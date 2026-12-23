@@ -69,6 +69,52 @@ func deriveBreakdown(f TicketFacts, stageOf map[string]Stage) option.Option[Brea
 	return option.Some(b)
 }
 
+func SumBreakdowns(tickets []TicketFacts, stageOf map[string]Stage) Breakdown {
+	var sum Breakdown
+	for _, f := range tickets {
+		if b, ok := deriveBreakdown(f, stageOf).Get(); ok {
+			sum.add(b)
+		}
+	}
+	slices.SortStableFunc(sum.Stages, func(a, b StageTime) int { return cmp.Compare(b.Time, a.Time) })
+	slices.SortStableFunc(sum.Steps, func(a, b StepTime) int { return cmp.Compare(b.Time, a.Time) })
+	return sum
+}
+
+func (b *Breakdown) add(o Breakdown) {
+	b.Tickets += o.Tickets
+	b.Unrecorded += o.Unrecorded
+	b.BetweenSteps += o.BetweenSteps
+	for _, s := range o.Stages {
+		at := b.stage(s.Stage)
+		b.Stages[at].Time += s.Time
+	}
+	for _, s := range o.Steps {
+		at := b.step(s.Step)
+		b.Steps[at].Runs += s.Runs
+		b.Steps[at].Time += s.Time
+		b.Steps[at].SpendUSD += s.SpendUSD
+	}
+}
+
+func (b *Breakdown) stage(stage Stage) int {
+	at := slices.IndexFunc(b.Stages, func(t StageTime) bool { return t.Stage.Key == stage.Key })
+	if at < 0 {
+		at = len(b.Stages)
+		b.Stages = append(b.Stages, StageTime{Stage: stage})
+	}
+	return at
+}
+
+func (b *Breakdown) step(name string) int {
+	at := slices.IndexFunc(b.Steps, func(t StepTime) bool { return t.Step == name })
+	if at < 0 {
+		at = len(b.Steps)
+		b.Steps = append(b.Steps, StepTime{Step: name})
+	}
+	return at
+}
+
 func (b *Breakdown) addStages(history []StateFact, life span, stageOf map[string]Stage) []span {
 	states := slices.Clone(history)
 	slices.SortStableFunc(states, func(a, c StateFact) int { return a.EnteredAt.Compare(c.EnteredAt) })
@@ -93,11 +139,7 @@ func (b *Breakdown) addStages(history []StateFact, life span, stageOf map[string
 		if stage.Key == BuildingStageKey {
 			building = append(building, held)
 		}
-		at := slices.IndexFunc(b.Stages, func(t StageTime) bool { return t.Stage.Key == stage.Key })
-		if at < 0 {
-			at = len(b.Stages)
-			b.Stages = append(b.Stages, StageTime{Stage: stage})
-		}
+		at := b.stage(stage)
 		b.Stages[at].Time += held.length()
 	}
 	return building
@@ -112,12 +154,7 @@ func (b *Breakdown) addSteps(all []RunFact, building []span) {
 	}
 	var counted time.Time
 	for _, run := range runs {
-		name := cmp.Or(run.Step, run.Kind)
-		at := slices.IndexFunc(b.Steps, func(t StepTime) bool { return t.Step == name })
-		if at < 0 {
-			at = len(b.Steps)
-			b.Steps = append(b.Steps, StepTime{Step: name})
-		}
+		at := b.step(cmp.Or(run.Step, run.Kind))
 		b.Steps[at].Runs++
 		b.Steps[at].SpendUSD += run.WeightUSD
 		if run.StartedAt.IsZero() {

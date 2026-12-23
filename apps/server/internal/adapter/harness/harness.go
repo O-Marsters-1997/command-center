@@ -157,12 +157,6 @@ type RequestUsage struct {
 	CacheCreate1h                         int64
 }
 
-type PhaseTokens struct {
-	Skill     string  `json:"skill"`
-	Tokens    int64   `json:"tokens"`
-	WeightUSD float64 `json:"weight"`
-}
-
 type RunMetrics struct {
 	Weight     float64                      `json:"-"`
 	Requests   []RequestUsage               `json:"-"`
@@ -174,6 +168,5 @@ type RunMetrics struct {
 	Output     int64                        `json:"output"`
 	Tools      map[string]int               `json:"tools"`
 	Skills     []string                     `json:"skills,omitempty"`
-	Phases     []PhaseTokens                `json:"phases,omitempty"`
 	InFlight   []string                     `json:"in_flight,omitempty"`
 }

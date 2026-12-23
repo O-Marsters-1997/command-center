@@ -49,13 +49,7 @@ export interface Page {
   rework_view: TileView[];
   parks: ParkView[];
   jobs: JobView[];
-  stages: insight.Stages;
-  stage_flow: StageRow[];
-  stage_ranked: StageRow[];
-  stage_bars: StageBarView[];
-  stage_bars_by: string;
-  stage_source: string;
-  skills: SkillView[];
+  breakdown: BreakdownView;
   bands: BandView[];
   workflows: StepView[];
   empty: Option<viewkit.EmptyState>;
@@ -109,25 +103,6 @@ export interface PairView {
   a_name: string;
   b_name: string;
   path: string;
-}
-export interface StageRow {
-  label: string;
-  hue: string;
-  tokens: string;
-  pct: string;
-  width: string;
-  top: boolean;
-}
-export interface StageBarView {
-  label: string;
-  rows: StageRow[];
-}
-export interface SkillView {
-  skill: string;
-  tokens: string;
-  pct: string;
-  tickets: number /* int */;
-  width: number /* int */;
 }
 export interface BandView {
   label: string;

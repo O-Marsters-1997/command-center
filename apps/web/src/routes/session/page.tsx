@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
+import { BreakdownLists } from "../../components/layout/breakdown-lists.tsx";
 import { useLocation, useParams } from "@solidjs/router";
-import type { JSX } from "@solidjs/web";
 import { Table } from "@cc/ui/table.tsx";
 import { Collapsible } from "@cc/ui/collapsible.tsx";
 import { EmptyState } from "@cc/ui/empty-state.tsx";
@@ -199,55 +199,14 @@ function SpendChart(props: { src: string }) {
   );
 }
 
-function TimeRow(props: { label: string; value: JSX.Element; aside?: JSX.Element; width: string }) {
-  return (
-    <li class={pulseLimit}>
-      <span class="flex items-baseline justify-between gap-2">
-        <span class="truncate">{props.label}</span>
-        <b class="whitespace-nowrap tabular-nums">
-          {props.value} <span class="font-normal text-muted">{props.aside}</span>
-        </b>
-      </span>
-      <span class="meter" aria-hidden="true">
-        <span class="meter-fill" style={{ width: `${props.width}%` }} />
-      </span>
-    </li>
-  );
-}
-
 function Breakdown(props: { breakdown: BreakdownView }) {
   return (
     <Show when={!props.breakdown.note} fallback={<EmptyState>{props.breakdown.note}</EmptyState>}>
-      <ul class={pulseLimits} aria-label="time by stage">
-        <For each={props.breakdown.stages}>
-          {(s) => <TimeRow label={s.label} value={s.time} width={s.width} />}
-        </For>
-      </ul>
-      <p class="mt-3 mb-0 flex justify-between text-sm text-muted">
-        <span>Launch to merge</span>
-        <span class="tabular-nums">{props.breakdown.total}</span>
-      </p>
-      <h3 class="mt-4 mb-0 border-t border-border-soft pt-3 text-sm font-medium text-muted">Steps while building</h3>
-      <ul class={pulseLimits} aria-label="time by step">
-        <For each={props.breakdown.steps}>
-          {(s) => (
-            <TimeRow
-              label={s.step}
-              value={s.time}
-              aside={
-                <>
-                  <SpendFigure spend={s.spend} /> · {s.runs === 1 ? "1 run" : `${s.runs} runs`}
-                </>
-              }
-              width={s.width}
-            />
-          )}
-        </For>
-      </ul>
-      <p class="mt-3 mb-0 flex justify-between text-sm text-muted">
-        <span>Between steps</span>
-        <span class="tabular-nums">{props.breakdown.between_steps}</span>
-      </p>
+      <BreakdownLists
+        breakdown={props.breakdown}
+        totalLabel="Launch to merge"
+        classes={{ list: pulseLimits, row: pulseLimit }}
+      />
     </Show>
   );
 }

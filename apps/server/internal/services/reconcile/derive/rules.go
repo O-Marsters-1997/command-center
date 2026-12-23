@@ -20,8 +20,8 @@ const (
 )
 
 type InsightsSettings struct {
-	Stages       []string `toml:"stages"`
-	RollupChecks []string `toml:"rollup_checks"`
+	RetiredStages []string `toml:"stages"`
+	RollupChecks  []string `toml:"rollup_checks"`
 }
 
 var DefaultRollupChecks = []string{"*-status-check"}

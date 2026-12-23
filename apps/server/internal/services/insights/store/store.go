@@ -49,23 +49,6 @@ func (s *Store) MergedTicketFacts(ctx context.Context, q Query) ([]derive.Ticket
 	if err != nil {
 		return nil, fmt.Errorf("select merged ticket facts: %w", err)
 	}
-	metricRows, err := s.q.MergedTicketRunMetrics(ctx, sqlc.MergedTicketRunMetricsParams{
-		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("select merged ticket run metrics: %w", err)
-	}
-	runs := make(map[string][]derive.RunFact)
-	for _, row := range metricRows {
-		var m harness.RunMetrics
-		if err := json.Unmarshal(row.Metrics, &m); err != nil {
-			return nil, fmt.Errorf("decode metrics of run %d: %w", row.ID, err)
-		}
-		runs[row.TicketID] = append(runs[row.TicketID], derive.RunFact{
-			ID: row.ID, Kind: row.Kind, Tokens: m.Input + m.CacheWrite + m.Output, Phases: phaseLoads(m),
-		})
-	}
-
 	pushRows, err := s.q.MergedTicketPushes(ctx, sqlc.MergedTicketPushesParams{
 		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
 	})
@@ -80,13 +63,11 @@ func (s *Store) MergedTicketFacts(ctx context.Context, q Query) ([]derive.Ticket
 
 	facts := make([]derive.TicketFact, len(rows))
 	for i, row := range rows {
-		loads, followUp, resolve, recorded := derive.StageFacts(runs[row.TicketID])
 		facts[i] = derive.TicketFact{
 			Ticket: row.TicketID, Title: row.Title, Repo: row.Repo, Feature: row.Feature,
 			FirstRunAt: row.FirstRunAt.Time, MergedAt: row.MergedAt.Time,
 			WeightUSD: row.WeightUsd, Tokens: row.Tokens, ToolCalls: int(row.ToolCalls),
 			Pushes: pushes[row.TicketID], Refreshes: int(row.Refreshes), Conflicted: int(row.Conflicted),
-			Recorded: recorded, Loads: loads, FollowUpTokens: followUp, ResolveTokens: resolve,
 		}
 	}
 	return facts, nil
@@ -106,12 +87,51 @@ func (s *Store) DailySpend(ctx context.Context, q Query) ([]derive.SpendDay, err
 	return days, nil
 }
 
-func phaseLoads(m harness.RunMetrics) []derive.SkillLoad {
-	var loads []derive.SkillLoad
-	for i, p := range m.Phases {
-		loads = append(loads, derive.SkillLoad{Skill: p.Skill, Order: i, Tokens: p.Tokens})
+func stateFact(at time.Time, detail string) derive.StateFact {
+	state, _, _ := strings.Cut(detail, ":")
+	return derive.StateFact{State: state, EnteredAt: at}
+}
+
+func (s *Store) BreakdownFacts(ctx context.Context, q Query) ([]derive.TicketFacts, error) {
+	repo, feature, tz := text(q.Repo), text(q.Feature), q.timezone()
+	runRows, err := s.q.BreakdownRuns(ctx, sqlc.BreakdownRunsParams{
+		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("select breakdown runs: %w", err)
 	}
-	return loads
+	stateRows, err := s.q.BreakdownStates(ctx, sqlc.BreakdownStatesParams{
+		Repo: repo, Feature: feature, Timezone: tz, Since: q.Since, Until: q.Until,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("select breakdown states: %w", err)
+	}
+
+	states := make(map[string][]derive.StateFact)
+	for _, row := range stateRows {
+		states[row.TicketID] = append(states[row.TicketID], stateFact(row.At.Time, row.Detail))
+	}
+	var facts []derive.TicketFacts
+	var last string
+	for _, row := range runRows {
+		if len(facts) == 0 || row.TicketID != last {
+			last = row.TicketID
+			ticket := derive.TicketFacts{States: states[row.TicketID], MergedAt: option.Some(row.MergedAt.Time)}
+			if row.LaunchedAt.Valid {
+				ticket.LaunchedAt = option.Some(row.LaunchedAt.Time)
+			}
+			facts = append(facts, ticket)
+		}
+		if !row.EndedAt.Valid {
+			continue
+		}
+		ticket := &facts[len(facts)-1]
+		ticket.Runs = append(ticket.Runs, derive.RunFact{
+			Step: row.Step, Kind: row.Kind, WeightUSD: row.CostUsd,
+			StartedAt: row.ProcStartedAt.Time, EndedAt: row.EndedAt.Time,
+		})
+	}
+	return facts, nil
 }
 
 func (s *Store) TicketFacts(ctx context.Context, ticketURL string) (derive.TicketFacts, error) {
@@ -140,8 +160,7 @@ func (s *Store) TicketFacts(ctx context.Context, ticketURL string) (derive.Ticke
 
 	var facts derive.TicketFacts
 	for _, row := range stateRows {
-		state, _, _ := strings.Cut(row.Detail, ":")
-		facts.States = append(facts.States, derive.StateFact{State: state, EnteredAt: row.At.Time})
+		facts.States = append(facts.States, stateFact(row.At.Time, row.Detail))
 	}
 	if len(launched) > 0 {
 		facts.LaunchedAt = option.Some(launched[0].Time)
@@ -155,7 +174,7 @@ func (s *Store) TicketFacts(ctx context.Context, ticketURL string) (derive.Ticke
 			ID: row.ID, Step: row.Step, Kind: row.Kind,
 			StartedAt: row.ProcStartedAt.Time, EndedAt: row.EndedAt.Time,
 			WeightUSD: row.CostUsd, Tokens: m.Input + m.CacheWrite + m.Output, Tools: m.Tools,
-			Outcome: row.Outcome, Phases: phaseLoads(m),
+			Outcome: row.Outcome,
 		})
 	}
 	for _, row := range pushRows {

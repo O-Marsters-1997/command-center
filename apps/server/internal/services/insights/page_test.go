@@ -82,28 +82,6 @@ func TestBuildKPIs(t *testing.T) {
 	}
 }
 
-func TestStageRanked(t *testing.T) {
-	t.Parallel()
-	flow := insights.StageRows([]derive.StageShare{
-		{Stage: derive.SkillStage{Kind: derive.StageSetup}, Tokens: 1000, Share: 0.1},
-		{Stage: derive.SkillStage{Kind: derive.StageSkill, Skill: "tdd"}, Tokens: 6000, Share: 0.6},
-		{Stage: derive.SkillStage{Kind: derive.StageSkill, Skill: "review"}, Tokens: 2000, Share: 0.2},
-		{Stage: derive.SkillStage{Kind: derive.StageResolve}, Tokens: 1000, Share: 0.1},
-	})
-
-	var got []string
-	for _, r := range insights.StageRanked(flow) {
-		got = append(got, r.Label+" "+r.Hue+" "+r.Pct)
-	}
-	want := []string{"tdd 1 60%", "review 2 20%", "Setup setup 10%", "Resolve resolve 10%"}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("StageRanked() mismatch (-want +got):\n%s", diff)
-	}
-	if ranked := insights.StageRanked(flow); !ranked[0].Top || ranked[1].Top {
-		t.Errorf("StageRanked() Top = %v %v, want only the first", ranked[0].Top, ranked[1].Top)
-	}
-}
-
 func TestLedgerShares(t *testing.T) {
 	t.Parallel()
 	t.Run("parks scale to the most frequent reason and format tokens", func(t *testing.T) {

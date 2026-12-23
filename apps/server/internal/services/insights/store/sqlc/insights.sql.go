@@ -13,6 +13,137 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const breakdownRuns = `-- name: BreakdownRuns :many
+WITH merges AS (
+    SELECT ticket_id, MIN(at)::timestamptz AS merged_at FROM events WHERE kind = 'pr_merged' GROUP BY ticket_id
+)
+SELECT t.url AS ticket_id, m.merged_at, COALESCE(r.step, '')::text AS step, COALESCE(r.kind, '')::text AS kind,
+       r.proc_started_at, r.ended_at, COALESCE(r.cost_usd, 0)::double precision AS cost_usd,
+       launch.created_at AS launched_at
+FROM tickets t
+JOIN merges m ON m.ticket_id = t.url
+LEFT JOIN runs r ON r.ticket_id = t.url AND r.ended_at IS NOT NULL AND r.ended_at < m.merged_at
+LEFT JOIN LATERAL (
+    SELECT l.created_at FROM runs f
+    JOIN launches l ON l.id = f.launch_id
+    WHERE f.ticket_id = t.url
+    ORDER BY f.id LIMIT 1
+) launch ON true
+WHERE ($1::text IS NULL OR t.repo = $1)
+  AND ($2::text IS NULL OR t.feature = $2)
+  AND (m.merged_at AT TIME ZONE $3::text)::date BETWEEN $4::date AND $5::date
+ORDER BY t.url, r.id
+`
+
+type BreakdownRunsParams struct {
+	Repo     pgtype.Text
+	Feature  pgtype.Text
+	Timezone string
+	Since    time.Time
+	Until    time.Time
+}
+
+type BreakdownRunsRow struct {
+	TicketID      string
+	MergedAt      pgtype.Timestamptz
+	Step          string
+	Kind          string
+	ProcStartedAt pgtype.Timestamptz
+	EndedAt       pgtype.Timestamptz
+	CostUsd       float64
+	LaunchedAt    pgtype.Timestamptz
+}
+
+func (q *Queries) BreakdownRuns(ctx context.Context, arg BreakdownRunsParams) ([]BreakdownRunsRow, error) {
+	rows, err := q.db.Query(ctx, breakdownRuns,
+		arg.Repo,
+		arg.Feature,
+		arg.Timezone,
+		arg.Since,
+		arg.Until,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BreakdownRunsRow
+	for rows.Next() {
+		var i BreakdownRunsRow
+		if err := rows.Scan(
+			&i.TicketID,
+			&i.MergedAt,
+			&i.Step,
+			&i.Kind,
+			&i.ProcStartedAt,
+			&i.EndedAt,
+			&i.CostUsd,
+			&i.LaunchedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const breakdownStates = `-- name: BreakdownStates :many
+WITH merges AS (
+    SELECT ticket_id, MIN(at) AS merged_at FROM events WHERE kind = 'pr_merged' GROUP BY ticket_id
+)
+SELECT t.url AS ticket_id, e.at, COALESCE(e.detail, '')::text AS detail
+FROM events e
+JOIN tickets t ON t.url = e.ticket_id
+JOIN merges m ON m.ticket_id = t.url
+WHERE e.kind = 'state_entered'
+  AND ($1::text IS NULL OR t.repo = $1)
+  AND ($2::text IS NULL OR t.feature = $2)
+  AND (m.merged_at AT TIME ZONE $3::text)::date BETWEEN $4::date AND $5::date
+ORDER BY t.url, e.at, e.id
+`
+
+type BreakdownStatesParams struct {
+	Repo     pgtype.Text
+	Feature  pgtype.Text
+	Timezone string
+	Since    time.Time
+	Until    time.Time
+}
+
+type BreakdownStatesRow struct {
+	TicketID string
+	At       pgtype.Timestamptz
+	Detail   string
+}
+
+func (q *Queries) BreakdownStates(ctx context.Context, arg BreakdownStatesParams) ([]BreakdownStatesRow, error) {
+	rows, err := q.db.Query(ctx, breakdownStates,
+		arg.Repo,
+		arg.Feature,
+		arg.Timezone,
+		arg.Since,
+		arg.Until,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BreakdownStatesRow
+	for rows.Next() {
+		var i BreakdownStatesRow
+		if err := rows.Scan(&i.TicketID, &i.At, &i.Detail); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const cIFixRuns = `-- name: CIFixRuns :many
 SELECT t.url AS ticket_id, r.proc_started_at::timestamptz AS launched_at,
        (COALESCE((r.metrics->>'input')::bigint, 0) + COALESCE((r.metrics->>'cache_write')::bigint, 0)
@@ -439,66 +570,6 @@ func (q *Queries) MergedTicketPushes(ctx context.Context, arg MergedTicketPushes
 	for rows.Next() {
 		var i MergedTicketPushesRow
 		if err := rows.Scan(&i.TicketID, &i.PushedAt, &i.Verdict); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const mergedTicketRunMetrics = `-- name: MergedTicketRunMetrics :many
-WITH merges AS (
-    SELECT ticket_id, at AS merged_at FROM events WHERE kind = 'pr_merged'
-)
-SELECT t.url AS ticket_id, r.id, r.kind, COALESCE(r.metrics, '{}'::jsonb) AS metrics
-FROM tickets t
-JOIN merges m ON m.ticket_id = t.url
-JOIN runs r ON r.ticket_id = t.url AND r.ended_at IS NOT NULL AND r.ended_at < m.merged_at
-WHERE ($1::text IS NULL OR t.repo = $1)
-  AND ($2::text IS NULL OR t.feature = $2)
-  AND (m.merged_at AT TIME ZONE $3::text)::date BETWEEN $4::date AND $5::date
-ORDER BY t.url, r.id
-`
-
-type MergedTicketRunMetricsParams struct {
-	Repo     pgtype.Text
-	Feature  pgtype.Text
-	Timezone string
-	Since    time.Time
-	Until    time.Time
-}
-
-type MergedTicketRunMetricsRow struct {
-	TicketID string
-	ID       int64
-	Kind     string
-	Metrics  json.RawMessage
-}
-
-func (q *Queries) MergedTicketRunMetrics(ctx context.Context, arg MergedTicketRunMetricsParams) ([]MergedTicketRunMetricsRow, error) {
-	rows, err := q.db.Query(ctx, mergedTicketRunMetrics,
-		arg.Repo,
-		arg.Feature,
-		arg.Timezone,
-		arg.Since,
-		arg.Until,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []MergedTicketRunMetricsRow
-	for rows.Next() {
-		var i MergedTicketRunMetricsRow
-		if err := rows.Scan(
-			&i.TicketID,
-			&i.ID,
-			&i.Kind,
-			&i.Metrics,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

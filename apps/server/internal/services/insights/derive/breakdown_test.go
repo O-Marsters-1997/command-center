@@ -94,3 +94,38 @@ func TestDeriveTicket_Breakdown(t *testing.T) {
 		})
 	}
 }
+
+func TestSumBreakdowns(t *testing.T) {
+	t.Parallel()
+	at := func(m int) time.Time { return day0.Add(time.Duration(m) * time.Minute) }
+	min := func(m int) time.Duration { return time.Duration(m) * time.Minute }
+	ready := derive.Stage{Key: "ready", Label: "Ready"}
+	building := derive.Stage{Key: derive.BuildingStageKey, Label: "Building"}
+	stageOf := map[string]derive.Stage{"ready": ready, "running": building}
+	ticket := func(step string, ran int) derive.TicketFacts {
+		return derive.TicketFacts{
+			States: []derive.StateFact{{State: "ready", EnteredAt: at(0)}, {State: "running", EnteredAt: at(5)}},
+			Runs:   []derive.RunFact{{Step: step, StartedAt: at(5), EndedAt: at(5 + ran), WeightUSD: 1}},
+
+			LaunchedAt: option.Some(at(0)), MergedAt: option.Some(at(35)),
+		}
+	}
+
+	got := derive.SumBreakdowns([]derive.TicketFacts{
+		ticket("check", 10), ticket("build", 20), ticket("build", 30),
+		{MergedAt: option.Some(at(1))},
+		{States: []derive.StateFact{{State: "running", EnteredAt: at(0)}}},
+	}, stageOf)
+
+	want := derive.Breakdown{
+		Tickets: 3, Unrecorded: 1, BetweenSteps: min(30),
+		Stages: []derive.StageTime{{Stage: building, Time: min(90)}, {Stage: ready, Time: min(15)}},
+		Steps: []derive.StepTime{
+			{Step: "build", Runs: 2, Time: min(50), SpendUSD: 2},
+			{Step: "check", Runs: 1, Time: min(10), SpendUSD: 1},
+		},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("SumBreakdowns() mismatch (-want +got):\n%s", diff)
+	}
+}

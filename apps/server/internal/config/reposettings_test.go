@@ -60,7 +60,7 @@ all_of = [{ success = "Lint" }, { any_of = [{ success = "A" }, { author = "bot" 
 				Deny: []string{"go.mod"}, MCP: []string{"twenty", "codegraph"}, VerifyCommand: []string{"go", "vet"},
 				Raise: derive.RaiseManual,
 				Insights: derive.InsightsSettings{
-					Stages: []string{"grill", "tdd"}, RollupChecks: []string{"gate", "*-all"},
+					RetiredStages: []string{"grill", "tdd"}, RollupChecks: []string{"gate", "*-all"},
 				},
 				Checks: verdict.Predicate{AllOf: []verdict.Predicate{
 					{Success: "Lint"},

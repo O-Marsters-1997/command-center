@@ -11,10 +11,7 @@ import (
 
 var ErrNoParseableLines = harness.ErrNoParseableLines
 
-type (
-	RunMetrics  = harness.RunMetrics
-	PhaseTokens = harness.PhaseTokens
-)
+type RunMetrics = harness.RunMetrics
 
 type taskLedger struct {
 	labels   map[string]string
@@ -74,8 +71,6 @@ func ParseLastMessage(logPath string) (option.Option[string], error) {
 // ParseMetrics reads Claude stream-json usage, rejecting logs with no parseable lines.
 func ParseMetrics(logPath string) (RunMetrics, error) {
 	var metrics RunMetrics
-	skillOf := map[string]string{}
-	var requestSkills []string
 	tasks := taskLedger{}
 	requests, settled, decoded, err := readUsage(logPath, func(parsed logLine, added bool) {
 		tasks.observe(parsed)
@@ -83,15 +78,8 @@ func ParseMetrics(logPath string) (RunMetrics, error) {
 			metrics.Wall = option.Some(time.Duration(parsed.DurationMS) * time.Millisecond)
 			return
 		}
-		if added {
-			skill, ok := skillOf[parsed.ParentToolUseID]
-			if !ok {
-				skill = skillOf[""]
-			}
-			requestSkills = append(requestSkills, skill)
-			if parsed.ParentToolUseID == "" {
-				metrics.Turns++
-			}
+		if added && parsed.ParentToolUseID == "" {
+			metrics.Turns++
 		}
 		if parsed.Type != "assistant" {
 			return
@@ -100,11 +88,8 @@ func ParseMetrics(logPath string) (RunMetrics, error) {
 			if block.Type != "tool_use" {
 				continue
 			}
-			if event := block.toolEvent(); event.Kind == Skill {
-				skillOf[parsed.ParentToolUseID] = event.Tool
-				if !slices.Contains(metrics.Skills, event.Tool) {
-					metrics.Skills = append(metrics.Skills, event.Tool)
-				}
+			if event := block.toolEvent(); event.Kind == Skill && !slices.Contains(metrics.Skills, event.Tool) {
+				metrics.Skills = append(metrics.Skills, event.Tool)
 			}
 			if metrics.Tools == nil {
 				metrics.Tools = make(map[string]int)
@@ -120,17 +105,6 @@ func ParseMetrics(logPath string) (RunMetrics, error) {
 	}
 	metrics.Requests = requests
 	metrics.InFlight = tasks.inFlight()
-	index := map[string]int{}
-	for i, r := range requests {
-		j, ok := index[requestSkills[i]]
-		if !ok {
-			j = len(metrics.Phases)
-			index[requestSkills[i]] = j
-			metrics.Phases = append(metrics.Phases, PhaseTokens{Skill: requestSkills[i]})
-		}
-		metrics.Phases[j].Tokens += r.Input + r.CacheCreate + r.Output
-		metrics.Phases[j].WeightUSD += Weight(r)
-	}
 	totals := requests
 	if settled.IsSome() {
 		totals = []RequestUsage{settled.Unwrap()}

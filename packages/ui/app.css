@@ -398,52 +398,6 @@
 }
 
 @layer components {
-  [data-stage="setup"] {
-    --stage: color-mix(in oklab, var(--color-ink), var(--color-surface) 25%);
-  }
-
-  [data-stage="1"] {
-    --stage: var(--color-chart-1);
-  }
-
-  [data-stage="2"] {
-    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 20%);
-  }
-
-  [data-stage="3"] {
-    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 38%);
-  }
-
-  [data-stage="4"] {
-    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 54%);
-  }
-
-  [data-stage="5"] {
-    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 68%);
-  }
-
-  [data-stage="6"] {
-    --stage: color-mix(in oklab, var(--color-chart-1), var(--color-surface) 80%);
-  }
-
-  [data-stage="other"] {
-    --stage: var(--color-s-queued);
-  }
-
-  [data-stage="follow-ups"] {
-    --stage: var(--color-s-running);
-  }
-
-  [data-stage="resolve"] {
-    --stage: var(--color-s-failed);
-  }
-
-  .meter-fill[data-top] {
-    background: var(--color-chart-1);
-  }
-}
-
-@layer components {
   @keyframes request-rise {
     from {
       opacity: 0;

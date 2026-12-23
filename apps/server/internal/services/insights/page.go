@@ -1,7 +1,6 @@
 package insights
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -18,7 +17,6 @@ const (
 	sparkWidth     = 72.0
 	sparkHeight    = 28.0
 	sparkMinPoints = 2
-	stageRampSteps = 6
 )
 
 type Page struct {
@@ -44,16 +42,9 @@ type Page struct {
 	ReworkView []TileView    `json:"rework_view"`
 	Parks      []ParkView    `json:"parks"`
 	Jobs       []JobView     `json:"jobs"`
-	Stages     derive.Stages `json:"stages"`
-
-	StageFlow   []StageRow     `json:"stage_flow"`
-	StageRanked []StageRow     `json:"stage_ranked"`
-	StageBars   []StageBarView `json:"stage_bars"`
-	StageBarsBy string         `json:"stage_bars_by"`
-	StageSource string         `json:"stage_source"`
-	Skills      []SkillView    `json:"skills"`
-	Bands       []BandView     `json:"bands"`
-	Workflows   []StepView     `json:"workflows"`
+	Breakdown  BreakdownView `json:"breakdown"`
+	Bands      []BandView    `json:"bands"`
+	Workflows  []StepView    `json:"workflows"`
 
 	Empty option.Option[viewkit.EmptyState] `json:"empty"`
 }
@@ -83,7 +74,7 @@ func emptyConsole(p Params, facts int) option.Option[viewkit.EmptyState] {
 		Kind:  viewkit.EmptyFirstRun,
 		Title: "Nothing merged yet",
 		Body: "Insights read the runs of tickets that have merged: cost, rework, conflicts and where the " +
-			"tokens go. Merge a first ticket and they fill in.",
+			"time goes. Merge a first ticket and they fill in.",
 		Actions: []viewkit.EmptyAction{{Label: "Open the factory", Path: "/factory", Key: "G", Primary: true}},
 		Chips:   chips,
 		Keys:    []viewkit.KeyHint{},
@@ -192,29 +183,6 @@ type PairView struct {
 	Path  string `json:"path"`
 }
 
-type StageRow struct {
-	Label  string `json:"label"`
-	Hue    string `json:"hue"`
-	Tokens string `json:"tokens"`
-	Pct    string `json:"pct"`
-	Width  string `json:"width"`
-	Top    bool   `json:"top"`
-	share  float64
-}
-
-type StageBarView struct {
-	Label string     `json:"label"`
-	Rows  []StageRow `json:"rows"`
-}
-
-type SkillView struct {
-	Skill   string `json:"skill"`
-	Tokens  string `json:"tokens"`
-	Pct     string `json:"pct"`
-	Tickets int    `json:"tickets"`
-	Width   int    `json:"width"`
-}
-
 type BandView struct {
 	Label  string `json:"label"`
 	Glyph  string `json:"glyph"`
@@ -295,79 +263,20 @@ func widthOf(part, whole time.Duration) string {
 	return fmt.Sprintf("%.2f", float64(part)/float64(whole)*100)
 }
 
-func StageRows(shares []derive.StageShare) []StageRow {
-	rows := make([]StageRow, len(shares))
-	var topShare float64
-	skills := 0
-	for i, s := range shares {
-		row := StageRow{
-			Tokens: FormatMetric(derive.MetricTokens, float64(s.Tokens)),
-			Pct:    fmt.Sprintf("%.0f%%", s.Share*100),
-			Width:  fmt.Sprintf("%.2f", s.Share*100),
-			share:  s.Share,
-		}
-		switch s.Stage.Kind {
-		case derive.StageSetup:
-			row.Label, row.Hue = "Setup", "setup"
-		case derive.StageSkill:
-			skills++
-			row.Label, row.Hue = s.Stage.Skill, strconv.Itoa(min(skills, stageRampSteps))
-		case derive.StageOtherSkills:
-			row.Label, row.Hue = "Other skills", "other"
-		case derive.StageFollowUps:
-			row.Label, row.Hue = "Follow-ups", "follow-ups"
-		case derive.StageResolve:
-			row.Label, row.Hue = "Resolve", "resolve"
-		}
-		rows[i] = row
-		topShare = max(topShare, s.Share)
-	}
-	if topShare > 0 {
-		if i := slices.IndexFunc(rows, func(r StageRow) bool { return r.share == topShare }); i >= 0 {
-			rows[i].Top = true
-		}
-	}
-	return rows
+func totalsView(b derive.Breakdown, week spend.Factor) BreakdownView {
+	view := BreakdownViewOf(b, week)
+	view.Note = leftOutNote(b.Unrecorded)
+	return view
 }
 
-func stageRanked(flow []StageRow) []StageRow {
-	rows := slices.Clone(flow)
-	slices.SortStableFunc(rows, func(a, b StageRow) int { return cmp.Compare(b.share, a.share) })
-	return rows
-}
-
-func stageBars(bars []derive.StageBar) []StageBarView {
-	views := make([]StageBarView, len(bars))
-	for i, b := range bars {
-		views[i] = StageBarView{Label: b.Label, Rows: StageRows(b.Shares)}
+func leftOutNote(tickets int) string {
+	switch tickets {
+	case 0:
+		return ""
+	case 1:
+		return "1 merged ticket has no stage history and is left out."
 	}
-	return views
-}
-
-func stageBarsBy(p Params) string {
-	if p.Repo != "" {
-		return "By feature"
-	}
-	return "By repo"
-}
-
-func stageSource(src derive.StageSource) string {
-	if src == derive.StagesFromConfig {
-		return "Stages: insights.stages"
-	}
-	return "Stages: skills these tickets loaded"
-}
-
-func skillViews(skills []derive.SkillRow) []SkillView {
-	rows := make([]SkillView, len(skills))
-	for i, s := range skills {
-		rows[i] = SkillView{
-			Skill: s.Skill, Tickets: s.Tickets, Pct: fmt.Sprintf("%.0f%%", s.Share*100),
-			Width:  int(s.Share * 100),
-			Tokens: FormatMetric(derive.MetricTokens, float64(s.Tokens)),
-		}
-	}
-	return rows
+	return fmt.Sprintf("%d merged tickets have no stage history and are left out.", tickets)
 }
 
 func hotspotViews(hotspots []derive.HotspotRow) []HotspotView {

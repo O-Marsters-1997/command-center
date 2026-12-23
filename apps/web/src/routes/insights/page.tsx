@@ -1,5 +1,6 @@
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
 import { ViewBoundary } from "../../components/layout/view-boundary.tsx";
+import { BreakdownLists } from "../../components/layout/breakdown-lists.tsx";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { Kpi } from "@cc/ui/kpi.tsx";
@@ -41,9 +42,6 @@ import type {
   PairView,
   ParkView,
   SectionCopy,
-  SkillView,
-  StageBarView,
-  StageRow,
   StepView,
   TileView,
 } from "@cc/wire/insights.ts";
@@ -198,70 +196,6 @@ function Limit(props: { gauge: Gauge }) {
   );
 }
 
-function StageList(props: { rows: StageRow[] }) {
-  return (
-    <ul class="m-0 flex list-none flex-col gap-2.5 p-0" aria-label="stage share">
-      <For each={props.rows}>
-        {(row) => (
-          <li class="flex flex-col gap-[5px] text-sm">
-            <span class={meterLine}>
-              <span class="stage-key" data-stage={row.hue}>
-                {row.label}
-              </span>
-              <b class="tabular-nums">
-                {row.pct} <span class="text-muted font-normal">{row.tokens}</span>
-              </b>
-            </span>
-            <span class="meter w-full" aria-hidden="true">
-              <span
-                class="meter-fill"
-                data-top={row.top ? "" : undefined}
-                style={{ width: `${row.width}%` }}
-              />
-            </span>
-          </li>
-        )}
-      </For>
-    </ul>
-  );
-}
-
-function Unrecorded(props: { count: number }) {
-  return (
-    <Show when={props.count}>
-      <p class={["mt-3", sub]}>
-        {props.count} earlier {props.count === 1 ? "ticket was" : "tickets were"} not recorded with skill
-        phases and {props.count === 1 ? "is" : "are"} left out.
-      </p>
-    </Show>
-  );
-}
-
-function StageBars(props: { bars: StageBarView[] }) {
-  return (
-    <ul class="m-0 grid list-none gap-3 p-0" aria-label="token share by stage">
-      <For each={props.bars}>
-        {(bar) => (
-          <li class="flex flex-col gap-[5px] text-sm">
-            <span class="min-w-0 truncate" title={bar.label}>
-              {bar.label}
-            </span>
-            <span
-              class="flex h-2 gap-0.5 overflow-hidden rounded-sm"
-              role="img"
-              aria-label={bar.rows.map((r) => `${r.label} ${r.pct}, `).join("")}
-            >
-              <For each={bar.rows}>
-                {(r) => <span class="h-full bg-(--stage)" data-stage={r.hue} style={{ width: `${r.width}%` }} />}
-              </For>
-            </span>
-          </li>
-        )}
-      </For>
-    </ul>
-  );
-}
-
 function Bands(props: { bands: BandView[] }) {
   return (
     <div class="grid grid-cols-3 gap-3 max-phone:grid-cols-[minmax(0,1fr)]">
@@ -282,51 +216,6 @@ function Bands(props: { bands: BandView[] }) {
         )}
       </For>
     </div>
-  );
-}
-
-function Skills(props: { rows: SkillView[]; days: number }) {
-  return (
-    <Show
-      when={props.rows.length > 0}
-      fallback={<EmptyState class="m-0">No skills loaded in the last {props.days} days</EmptyState>}
-    >
-      <Table label="skills" ledger class={flatTable}>
-        <thead>
-          <tr>
-            <th scope="col">Skill</th>
-            <th scope="col" class="text-right">
-              Tickets
-            </th>
-            <th scope="col" class="text-right">
-              Tokens
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <For each={props.rows}>
-            {(r) => (
-              <tr>
-                <th scope="row" class="w-full max-w-0">
-                  <span class="block truncate font-mono" title={r.skill}>
-                    {r.skill}
-                  </span>
-                </th>
-                <td class="text-right tabular-nums">
-                  <span class="inline-flex items-center justify-end gap-2">
-                    <span class={ledgerBar} aria-hidden="true">
-                      <span class={ledgerFill} style={{ width: `${r.width}%` }} />
-                    </span>
-                    {r.tickets} <span class="text-muted">{r.pct}</span>
-                  </span>
-                </td>
-                <td class="text-right tabular-nums">{r.tokens}</td>
-              </tr>
-            )}
-          </For>
-        </tbody>
-      </Table>
-    </Show>
   );
 }
 
@@ -741,35 +630,25 @@ export function Insights() {
                   <Sec id="stage-share-h" title={page.copy.stages.title} note={page.copy.stages.note}>
                     <Card class={panelBox}>
                       <Show
-                        when={page.stage_ranked.length > 0}
+                        when={page.breakdown.stages.length > 0}
                         fallback={<EmptyState class="m-0">{page.copy.stages.empty}</EmptyState>}
                       >
-                        <StageList rows={page.stage_ranked} />
-                        <Show when={page.stage_bars.length > 0}>
-                          <p class="mt-4 mb-2 border-t border-border-soft pt-3 text-sm font-medium text-muted">
-                            {page.stage_bars_by}
-                          </p>
-                          <StageBars bars={page.stage_bars} />
-                        </Show>
-                        <p class={["mt-3", sub]}>{page.stage_source}</p>
+                        <BreakdownLists
+                          breakdown={page.breakdown}
+                          totalLabel="Launch to merge, all tickets"
+                          classes={{
+                            list: "m-0 flex list-none flex-col gap-2.5 p-0",
+                            row: "flex flex-col gap-[5px] text-sm",
+                          }}
+                        />
                       </Show>
-                      <Unrecorded count={page.stages.Unrecorded} />
+                      <Show when={page.breakdown.note}>
+                        <p class={["mt-3", sub]}>{page.breakdown.note}</p>
+                      </Show>
                     </Card>
                   </Sec>
                 </aside>
               </div>
-              <Show when={page.params.repo}>
-                <Sec
-                  id="skills-h"
-                  title="Skills"
-                  note="Skills these tickets loaded, the share of tickets that loaded each, and the tokens spent in them."
-                >
-                  <Card class={tableBox}>
-                    <Skills rows={page.skills} days={days()} />
-                    <Unrecorded count={page.stages.Unrecorded} />
-                  </Card>
-                </Sec>
-              </Show>
               <Merged rows={page.merged} days={days()} />
               <Workflows rows={page.workflows} copy={page.copy.workflows} />
               <div class="grid grid-cols-2 items-start gap-8 max-phone:grid-cols-1 max-phone:gap-6">
