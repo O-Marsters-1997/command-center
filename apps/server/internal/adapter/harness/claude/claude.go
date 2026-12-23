@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
@@ -93,9 +94,24 @@ func (h Harness) Outcome(run harness.RunFiles) (harness.Outcome, error) {
 	if err != nil {
 		return harness.Outcome{}, fmt.Errorf("read claude outcome: %w", err)
 	}
-	out := harness.Outcome{Requests: requests(usage), Asked: option.None[string](), Handoff: last}
+	out := harness.Outcome{Requests: requests(usage), Asked: option.None[string]()}
+	out.Handoff, out.Verdict = splitVerdict(last)
 	out.Readings = readings
 	return out, nil
+}
+
+func splitVerdict(last option.Option[string]) (handoff, verdict option.Option[string]) {
+	body := strings.TrimSpace(last.UnwrapOr(""))
+	cut := strings.LastIndexByte(body, '\n')
+	name, ok := strings.CutPrefix(strings.TrimSpace(body[cut+1:]), "VERDICT:")
+	if name = strings.TrimSpace(name); !ok || name == "" {
+		return last, option.None[string]()
+	}
+	handoff = option.None[string]()
+	if rest := strings.TrimSpace(body[:max(cut, 0)]); rest != "" {
+		handoff = option.Some(rest)
+	}
+	return handoff, option.Some(name)
 }
 
 func (h Harness) LocalRequests(from, to time.Time) ([]spend.Request, error) {

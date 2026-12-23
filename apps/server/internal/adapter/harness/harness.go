@@ -42,7 +42,8 @@ type Outcome struct {
 	Requests []spend.Request
 	Readings []spend.Reading
 	Asked    option.Option[string]
-	Handoff  option.Option[string]
+	Handoff  option.Option[string] // the last message without its verdict line
+	Verdict  option.Option[string]
 }
 
 type Harness interface {

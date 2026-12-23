@@ -472,7 +472,8 @@ SELECT id, ticket_id::text AS ticket_id, step, exit_code, commits, skipped, last
   COALESCE(baseline_sha, '')::text AS baseline_sha,
   COALESCE(cause_kind, '')::text AS cause_kind,
   COALESCE(cause_step, '')::text AS cause_step,
-  COALESCE(cause_verdict, '')::text AS cause_verdict
+  COALESCE(cause_verdict, '')::text AS cause_verdict,
+  COALESCE(verdict, '')::text AS verdict
 FROM runs
 WHERE ticket_id IS NOT NULL ORDER BY id
 `
@@ -493,6 +494,7 @@ type ListPassRunsRow struct {
 	CauseKind    string
 	CauseStep    string
 	CauseVerdict string
+	Verdict      string
 }
 
 func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
@@ -520,6 +522,7 @@ func (q *Queries) ListPassRuns(ctx context.Context) ([]ListPassRunsRow, error) {
 			&i.CauseKind,
 			&i.CauseStep,
 			&i.CauseVerdict,
+			&i.Verdict,
 		); err != nil {
 			return nil, err
 		}
