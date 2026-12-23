@@ -324,7 +324,7 @@ func (l *Loop) recordSkipped(ctx context.Context, t *tick, spec spawnSpec, id de
 		return fmt.Errorf("commits for skipped run %d: %w", id, err)
 	}
 	evidence := reconcile.StepEvidence{ExitCode: option.Some(0), Commits: commits, Skipped: true}
-	stepRun := reconcile.StepRun{ID: id, Step: spec.step.Name, Evidence: evidence}
+	stepRun := reconcile.StepRun{ID: id, Step: spec.step.Name, Evidence: evidence, Cause: spec.cause}
 	outcome := derive.Settled(spec.workflow, t.input.Passes[derive.TicketURL(url)], stepRun)
 	skipped := reconcile.Disposition{
 		RunID: id, Outcome: outcome, ExitCode: option.Some(0), Cost: option.None[float64](),
@@ -339,7 +339,7 @@ func (l *Loop) recordSkipped(ctx context.Context, t *tick, spec spawnSpec, id de
 	if spec.launchID == 0 {
 		return nil
 	}
-	return l.recordFactoryOutcome(ctx, t.input, spec.workflow, run, evidence)
+	return l.recordFactoryOutcome(ctx, t.input, spec.workflow, run, stepRun)
 }
 
 func (l *Loop) recordSpawnFailure(ctx context.Context, ticketURL string, runID int64, spawnErr error) error {

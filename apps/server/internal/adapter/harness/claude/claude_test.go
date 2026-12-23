@@ -8,7 +8,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/adapter/harness/claude"
+	"github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
 	"github.com/O-Marsters-1997/command-center/apps/server/internal/spend"
 )
 
@@ -27,6 +29,44 @@ func TestHarness_Statusline(t *testing.T) {
 	}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("Statusline() (-want +got):\n%s", diff)
+	}
+}
+
+func TestHarness_Outcome(t *testing.T) {
+	t.Parallel()
+	none := option.None[string]()
+	tests := []struct {
+		name, result     string
+		handoff, verdict option.Option[string]
+	}{
+		{name: "no verdict line", result: `done`, handoff: option.Some("done"), verdict: none},
+		{
+			name: "verdict last", result: `two findings\nVERDICT: findings\n`,
+			handoff: option.Some("two findings"), verdict: option.Some("findings"),
+		},
+		{name: "verdict only", result: `VERDICT: clean`, handoff: none, verdict: option.Some("clean")},
+		{
+			name: "verdict not last", result: `VERDICT: clean\nand more`,
+			handoff: option.Some("VERDICT: clean\nand more"), verdict: none,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			path := filepath.Join(t.TempDir(), "run.jsonl")
+			line := `{"type":"result","result":"` + tt.result + `"}` + "\n"
+			if err := os.WriteFile(path, []byte(line), 0o600); err != nil {
+				t.Fatalf("write log: %v", err)
+			}
+			got, err := claude.Harness{}.Outcome(harness.RunFiles{LogPath: path})
+			if err != nil {
+				t.Fatalf("Outcome() error = %v", err)
+			}
+			if got.Handoff != tt.handoff || got.Verdict != tt.verdict {
+				t.Errorf("Outcome() = handoff %v, verdict %v, want %v, %v",
+					got.Handoff, got.Verdict, tt.handoff, tt.verdict)
+			}
+		})
 	}
 }
 

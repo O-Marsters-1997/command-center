@@ -1,5 +1,7 @@
 package workflow
 
+import "github.com/O-Marsters-1997/command-center/apps/server/internal/kernel/option"
+
 type Verdict string
 
 const (
@@ -8,12 +10,14 @@ const (
 	VerdictSkipped Verdict = "skipped"
 )
 
-func (s Step) Verdict(e StepEvidence) Verdict {
+func (s Step) Verdict(e StepEvidence) option.Option[Verdict] {
 	switch {
 	case e.Skipped:
-		return VerdictSkipped
+		return option.Some(VerdictSkipped)
+	case len(s.Routes) > 0 && s.Command == CommandNone:
+		return e.Reported
 	case s.Passed(e):
-		return VerdictPassed
+		return option.Some(VerdictPassed)
 	}
-	return VerdictFailed
+	return option.Some(VerdictFailed)
 }

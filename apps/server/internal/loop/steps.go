@@ -52,10 +52,23 @@ func (l *Loop) systemPromptFor(runID int64, spec spawnSpec) (string, error) {
 		return l.ws.SystemPromptPath, nil
 	}
 	path := filepath.Join(l.ws.RunsDir, fmt.Sprintf("%d.system.md", runID))
-	if err := os.WriteFile(path, []byte(agentSystemPrompt+"\n"+spec.step.Prompt), 0o600); err != nil {
+	prompt := agentSystemPrompt + "\n" + spec.step.Prompt + verdictInstruction(spec.step)
+	if err := os.WriteFile(path, []byte(prompt), 0o600); err != nil {
 		return "", fmt.Errorf("write system prompt for run %d: %w", runID, err)
 	}
 	return path, nil
+}
+
+func verdictInstruction(step reconcile.Step) string {
+	if len(step.Routes) == 0 {
+		return ""
+	}
+	names := make([]string, len(step.Routes))
+	for i, r := range step.Routes {
+		names[i] = string(r.Verdict)
+	}
+	return "\n\n## Verdict\n\nEnd your last message with the line `VERDICT: <name>`, " +
+		"where <name> is one of: " + strings.Join(names, ", ") + "."
 }
 
 func stepOf(in derive.Input, run reconcile.PendingRun) (reconcile.Workflow, reconcile.Step, bool) {
@@ -98,12 +111,10 @@ func (l *Loop) recordStepQueued(ctx context.Context, spec spawnSpec) error {
 }
 
 func (l *Loop) recordFactoryOutcome(
-	ctx context.Context, in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, evidence reconcile.StepEvidence,
+	ctx context.Context, in derive.Input, w reconcile.Workflow, run reconcile.PendingRun, settled reconcile.StepRun,
 ) error {
 	url := derive.TicketURL(run.TicketID)
-	history := append(slices.Clone(in.Passes[url]), reconcile.StepRun{
-		ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence,
-	})
+	history := append(slices.Clone(in.Passes[url]), settled)
 	var kind reconcile.EventKind
 	var detail string
 	var err error

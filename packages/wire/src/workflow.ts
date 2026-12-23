@@ -156,6 +156,7 @@ export interface StepEvidence {
   Handoff: Option<string>;
   Asked: boolean;
   Skipped: boolean;
+  Reported: Option<Verdict>; // what the agent said, listed or not
 }
 export interface StepRun {
   ID: number;

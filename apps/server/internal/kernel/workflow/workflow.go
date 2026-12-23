@@ -58,6 +58,7 @@ type StepEvidence struct {
 	Handoff  option.Option[string]
 	Asked    bool
 	Skipped  bool
+	Reported option.Option[Verdict] // what the agent said, listed or not
 }
 
 type StepRun struct {
@@ -98,6 +99,8 @@ func (s Step) Passed(e StepEvidence) bool {
 		return false
 	case s.Command != CommandNone:
 		return e.Skipped || e.ExitCode.IsSome() && e.ExitCode.Unwrap() == 0
+	case len(s.Routes) > 0:
+		return s.route(e).IsSome()
 	case s.Writes:
 		handoff := strings.TrimSpace(e.Handoff.UnwrapOr(""))
 		return handoff != "" && !strings.HasPrefix(handoff, FindingsMarker)
@@ -128,7 +131,15 @@ func (w Workflow) Pass(history []StepRun) []StepRun {
 	if len(w.Steps) == 0 {
 		return nil
 	}
-	return fromLatest(history, w.Steps[0].Name)
+	if w.Format != FormatRoutes {
+		return fromLatest(history, w.Steps[0].Name)
+	}
+	for i := len(history) - 1; i >= 0; i-- {
+		if history[i].Step == w.Steps[0].Name && history[i].Cause.Kind == CauseStart {
+			return history[i:]
+		}
+	}
+	return history
 }
 
 func (w Workflow) Next(history []StepRun, in Input) Next {
@@ -141,6 +152,9 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	}
 	if len(pass) == 0 {
 		return runStep(w.Steps[0], 0, Cause{Kind: CauseStart})
+	}
+	if w.Format == FormatRoutes {
+		return w.follow(pass)
 	}
 	fix := w.fix()
 	rounds := 0
@@ -185,7 +199,7 @@ func (w Workflow) Next(history []StepRun, in Input) Next {
 	case passed:
 		return runStep(forward[i+1], rounds, causeForward(pass, forward[i+1].Name))
 	case fix.IsSome() && rounds < w.MaxFixRounds:
-		verdict := cur.Unwrap().Verdict(last.Evidence)
+		verdict := cur.Unwrap().Verdict(last.Evidence).UnwrapOr(VerdictFailed)
 		return runStep(fix.Unwrap(), rounds+1, Cause{Kind: CauseRound, Step: last.Step, Verdict: verdict})
 	case fix.IsSome():
 		return Next{Kind: NextPark, Reason: Reason(fmt.Sprintf(

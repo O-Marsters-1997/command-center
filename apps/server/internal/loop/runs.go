@@ -177,18 +177,20 @@ func (l *Loop) disposeRun(
 		return l.harness.Outcome(harness.RunFiles{LogPath: logPath})
 	})
 	lastMessage := agent.Handoff
-	outcome, commits, err := l.outcomeFor(ctx, in, run, ticket, obs, exitCode, lastMessage)
+	evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage}
+	if name, ok := agent.Verdict.Get(); ok {
+		evidence.Reported = option.Some(reconcile.Verdict(name))
+	}
+	outcome, commits, err := l.outcomeFor(ctx, in, run, ticket, obs, evidence)
 	if err != nil {
 		return fmt.Errorf("outcome: %w", err)
 	}
 	w, step, known := stepOf(in, run)
-	evidence := reconcile.StepEvidence{
-		ExitCode: exitCode, Commits: commits, Handoff: lastMessage, Asked: outcome == derive.OutcomeAsked,
-	}
+	evidence.Commits, evidence.Asked = commits, outcome == derive.OutcomeAsked
 	verdict := option.None[reconcile.Verdict]()
 	if known {
 		l.writeHandoff(run, step, lastMessage, outcome == derive.OutcomeFailed)
-		verdict = option.Some(step.Verdict(evidence))
+		verdict = step.Verdict(evidence)
 	}
 	disposition := reconcile.Disposition{
 		RunID: derive.RunID(run.ID), Outcome: outcome, ExitCode: exitCode,
@@ -201,7 +203,8 @@ func (l *Loop) disposeRun(
 		return fmt.Errorf("append run disposed event: %w", err)
 	}
 	if known && in.Memberships[derive.TicketURL(run.TicketID)].LaunchID != 0 {
-		if err := l.recordFactoryOutcome(ctx, in, w, run, evidence); err != nil {
+		settled := reconcile.StepRun{ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence}
+		if err := l.recordFactoryOutcome(ctx, in, w, run, settled); err != nil {
 			return fmt.Errorf("record factory outcome for run %d: %w", run.ID, err)
 		}
 	}
@@ -227,7 +230,7 @@ func (l *Loop) recordRunSpend(
 
 func (l *Loop) outcomeFor(
 	ctx context.Context, in derive.Input, run reconcile.PendingRun, ticket reconcile.Ticket, obs derive.Observation,
-	exitCode option.Option[int], lastMessage option.Option[string],
+	evidence reconcile.StepEvidence,
 ) (outcome derive.Outcome, commits int, err error) {
 	if run.Kind.Steerable() && l.followUpQueued(in, run.TicketID) {
 		return derive.OutcomeContinued, 0, nil
@@ -249,7 +252,7 @@ func (l *Loop) outcomeFor(
 	if commits, err = l.commitsFor(ctx, in, w, step, run, ticket, obs); err != nil {
 		return 0, 0, err
 	}
-	evidence := reconcile.StepEvidence{ExitCode: exitCode, Handoff: lastMessage, Commits: commits}
+	evidence.Commits = commits
 	stepRun := reconcile.StepRun{ID: derive.RunID(run.ID), Step: run.Step, Evidence: evidence}
 	return derive.Settled(w, in.Passes[derive.TicketURL(run.TicketID)], stepRun), commits, nil
 }

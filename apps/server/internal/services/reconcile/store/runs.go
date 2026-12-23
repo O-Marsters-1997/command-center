@@ -154,7 +154,7 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 			ID: derive.RunID(row.ID), Step: workflow.StepName(row.Step),
 			Evidence: workflow.StepEvidence{
 				ExitCode: optInt(row.ExitCode), Commits: int(row.Commits), Handoff: optString(row.LastMessage),
-				Asked: row.Asked, Skipped: row.Skipped,
+				Asked: row.Asked, Skipped: row.Skipped, Reported: verdictOf(row.Verdict),
 			},
 			Input: workflow.InputKind(row.InputKind), InputKey: row.InputKey,
 			Session: row.SessionID, Baseline: row.BaselineSHA,
@@ -163,6 +163,13 @@ func (s *Store) PassRuns(ctx context.Context) (map[derive.TicketURL][]workflow.S
 		passes[url] = append(passes[url], run)
 	}
 	return passes, nil
+}
+
+func verdictOf(s string) option.Option[workflow.Verdict] {
+	if s == "" {
+		return option.None[workflow.Verdict]()
+	}
+	return option.Some(workflow.Verdict(s))
 }
 
 // PendingRunsAwaitingDisposition excludes runs without a process or with an outcome.
